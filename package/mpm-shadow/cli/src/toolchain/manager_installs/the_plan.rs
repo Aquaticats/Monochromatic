@@ -122,10 +122,12 @@ use super::the_manager_answer::{
     ManagerAnswer,
     ask_the_manager,
 };
-/// Imports the host tuple and its fallback line.
+/// Imports the host tuple, what it said when it could not be read, and its line.
 use self::the_host_tuple_it_compares_with::{
+    TheHostTupleItComparesWith,
     any_entry_needs_the_tuple,
     the_host_tuple_it_compares_with,
+    the_line_for_a_question_that_could_not_be_read,
 };
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
@@ -133,6 +135,7 @@ use super::the_sentences::{
     the_install_is_not_this_tools_sentence,
     the_forgotten_sentence,
     the_held_sentence,
+    the_host_tuple_held_it_sentence,
     the_install_the_row_asks_for,
     the_lean_retires_it_sentence,
     the_lock_declares_the_row_sentence,
@@ -169,6 +172,10 @@ pub use self::what_the_plan_is_made_of::{
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Preview {
+    /// What the run could not read and what that answer keeps,
+    /// in one line each,
+    /// printed before any line about a removal.
+    pub notices: Vec<String>,
     /// The lines,
     /// one per recorded install the lock no longer asks for and the manager still lists.
     pub removals: Vec<String>,
@@ -401,22 +408,32 @@ pub fn plan_the_retirement(
     // const rustupHost = judged.some((one) => one.entry.manager === 'rustup') ? theHostTuple(ctx) : undefined;
     // let named = namedInstalls(locks, ctx.host.family, rustupHost);
     // ```
-    // What: rustup's own answer about the host tuple, and the line to print when it could not be read.
+    // What: rustup's own answer about the host tuple, and what it said when it could not be read.
     // Why: one question answers every entry this run judges and every removal's read-back, and a run that could not
-    //  read the tuple compares by channel text alone and says so once (the second-pass read of `0.2.7-alpha.28`,
-    //  L3 and L5).
+    //  read the tuple decides nothing by it and says so once (the second-pass read of `0.2.7-alpha.28`, L3 and L5).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const { tuple: rustupHost, line } = theHostTupleItComparesWith(ctx, anyEntryNeedsTheTuple(judged));
-    // if (line) plan.left.push(line);
+    // const host = theHostTupleItComparesWith(ctx, anyEntryNeedsTheTuple(judged));
+    // if (host.whyNot) plan.notices.push(theLineForAQuestionThatCouldNotBeRead(host.whyNot));
     // ```
-    let (rustup_host, could_not_read): (Option<String>, Option<String>) =
+    let host: TheHostTupleItComparesWith =
         the_host_tuple_it_compares_with(ctx, any_entry_needs_the_tuple(&judged));
-    if let Some(line) = could_not_read {
-        plan.left.push(line);
+    // What: the line about the question that could not be read, in the plan's notices rather than among the lines
+    //  about what stays.
+    // Why: `install` prints its removals before the lines about what stays, and this line explains why nothing was
+    //  removed, so a person who read it after the removals read an explanation of a decision already made
+    //  (F2 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (host.whyNot) plan.notices.push(theLineForAQuestionThatCouldNotBeRead(host.whyNot));
+    // ```
+    if let Some(why) = &host.why_not {
+        plan.notices
+            .push(the_line_for_a_question_that_could_not_be_read(why));
     }
-    let named: NamedInstalls = named_installs(&locks, ctx.host.family, rustup_host.as_deref())?;
+    let named: NamedInstalls = named_installs(&locks, ctx.host.family, host.tuple.as_deref())?;
     if !named.unreadable.is_empty() {
         // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.
         // Why: reading an unreadable lock as naming nothing is what would let a removal take what it protects,
@@ -466,6 +483,25 @@ pub fn plan_the_retirement(
             // Why: `cargo-shadow lean` owns that retirement, and its test is stricter than a lock, so this crate
             //  must not uninstall what another command keeps.
             plan.forgotten.push(the_lean_retires_it_sentence(&one.entry));
+            continue;
+        }
+        // What: a rustup entry whose toolchain the host tuple would have decided about, in a run that could not read
+        //  that tuple.
+        // Why: without the tuple the only comparison left is the channel text, and a toolchain another lock spells
+        //  another way is one toolchain written two ways: compared by text it looks unwanted, and the release removed
+        //  it while that lock still names it (F2 of the second-pass read of `0.2.7-alpha.29`). Keeping an install the
+        //  tool cannot judge costs a leftover toolchain; removing one a lock names costs what a checkout runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (one.entry.manager === 'rustup' && host.whyNot) { plan.keep(one.entry, one.slot); plan.left.push(theHostTupleHeldItSentence(one.entry, host.whyNot)); continue; }
+        // ```
+        if one.entry.manager == Manager::Rustup
+            && let Some(why) = &host.why_not
+        {
+            plan.keep(&one.entry, one.slot);
+            plan.left
+                .push(the_host_tuple_held_it_sentence(&one.entry, why));
             continue;
         }
         match ask_the_manager(ctx, &one.entry) {

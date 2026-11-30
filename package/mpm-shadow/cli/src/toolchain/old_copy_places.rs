@@ -199,6 +199,24 @@ fn visible_checkouts(
                         "the worktree {} is listed by git but its directory is missing and not marked prunable, so its links are unseen",
                         worktree.directory.display()
                     ));
+                } else {
+                    // What: a worktree git marks prunable whose directory is not there, which is a state the lock reader
+                    //  keeps and this cleanup used to pass over in silence.
+                    // Why: the directory may be on a disk that is not mounted, and a link in it to an old copy of this
+                    //  repository's own tool is unseen: the copy was then removed after the visible links moved, and
+                    //  the link dangled until that worktree's next install. One state read two ways is one state read
+                    //  wrongly in one of the two (F7 of the second-pass read of `0.2.7-alpha.29`).
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // places.incomplete.push(`the worktree ${dir} is listed by git and marked prunable while its directory is missing, so its links are unseen: mount that disk if the worktree is on one, or run \`git worktree prune\` if it is gone`);
+                    // ```
+                    places.incomplete.push(format!(
+                        "the worktree {} is listed by git and marked prunable while its directory is missing, so \
+                         its links are unseen; mount that disk if the worktree is on one, or run `git worktree \
+                         prune` if it is gone",
+                        worktree.directory.display()
+                    ));
                 }
             }
         }

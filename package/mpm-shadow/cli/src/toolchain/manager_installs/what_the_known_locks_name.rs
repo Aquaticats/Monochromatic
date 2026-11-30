@@ -326,7 +326,7 @@ pub fn named_installs(
                 named.unreadable.push(UnreadableLock {
                     file: file.clone(),
                     state: format!("cannot be read ({error})"),
-                    remedy: "check that this account may read it".to_string(),
+                    remedy: the_remedy_for_a_lock_that_cannot_be_read(&error),
                 });
                 continue;
             }
@@ -393,6 +393,51 @@ pub fn named_installs(
 }
 
 /// What:
+/// What a person does about a lock whose bytes this release cannot read,
+/// chosen by the system's own answer.
+/// Why:
+/// The states ask different things of a person:
+/// a folder where the file belongs is moved,
+/// a link that points at itself is a loop to break,
+/// and a file this account may not read is a permission to widen.
+/// One remedy for all three sent its reader to `chmod` for a folder and for a loop, where it cannot help
+/// (F4 of the second-pass read of `0.2.7-alpha.29`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRemedyForALockThatCannotBeRead(error: Error): string {
+///   if (error.code === 'EISDIR') return 'the path is a folder: move it aside and put the lock file there';
+///   if (error.code === 'ELOOP') return 'one of the links in that path points at itself: run `readlink` on each folder above it and remove the loop';
+///   if (error.code === 'EACCES' || error.code === 'EPERM') return 'check that this account may read the file and search every folder above it';
+///   return 'check that this account may read it';
+/// }
+/// ```
+pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> String {
+    return match error.kind() {
+        std::io::ErrorKind::IsADirectory => String::from(
+            "the path is a folder and not a lock file: move the folder aside and put the lock file there",
+        ),
+        // What: the raw error number `ELOOP` (`errno.h`: too many levels of symbolic links), which the standard
+        //  library's own name for it is not stable yet.
+        // Why: a link loop is a state a person breaks, and `chmod` cannot help there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.code === 'ELOOP') return 'one of the links in that path points at itself: run `readlink` on each folder above it and remove the loop';
+        // ```
+        _ if error.raw_os_error() == Some(40) => String::from(
+            "one of the links in that path points at itself or at another link that leads back to it, and the system \
+             says so with `Too many levels of symbolic links (os error 40)`: run `readlink` on each folder above it \
+             and remove the loop",
+        ),
+        std::io::ErrorKind::PermissionDenied => String::from(
+            "check that this account may read the file and search every folder above it",
+        ),
+        _ => String::from("check that this account may read it"),
+    };
+}
+
+/// What:
 /// What a person does about a lock whose text this release cannot read:
 /// the repair for each state that leaves such a text,
 /// written as commands that work in those states.
@@ -422,11 +467,11 @@ pub fn named_installs(
 /// ```ts
 /// function theRemedyForALockThatIsNotALock(file: Path): string
 /// ```
-fn the_remedy_for_a_lock_that_is_not_a_lock(file: &Path) -> String {
+pub fn the_remedy_for_a_lock_that_is_not_a_lock(file: &Path) -> String {
     return format!(
         "finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with \
-         `git checkout HEAD -- {}` where that checkout is; the machine-wide lock, which is in no checkout, is put \
-         back from the copy you keep of it",
+         `git checkout HEAD -- {}` where that checkout is; a lock that a write that died cut short is put back from \
+         the copy you keep of it, which is also how the machine-wide lock is repaired, since it is in no checkout",
         file.display()
     );
 }

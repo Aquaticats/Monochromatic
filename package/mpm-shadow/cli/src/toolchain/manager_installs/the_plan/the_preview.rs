@@ -86,6 +86,16 @@ pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
     let held: Vec<HeldRecord> = held_records(ctx)?;
     let plan: Plan = plan_the_retirement(ctx, &held, None, &[])?;
     let mut preview: Preview = Preview::default();
+    // What: what this run could not read and what that answer kept, before any line about a removal.
+    // Why: `list` prints the lines of what stays after the leftovers it would remove, and a notice that arrives after
+    //  the removal it explains has explained a decision already shown (F2 of the second-pass read of
+    //  `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // preview.notices = [...plan.notices];
+    // ```
+    preview.notices.extend(plan.notices.iter().cloned());
     for one in &plan.removals {
         preview.removals.push(the_removal_of(one, false));
     }

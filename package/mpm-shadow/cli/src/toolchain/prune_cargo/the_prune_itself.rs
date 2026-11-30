@@ -64,6 +64,7 @@ use super::super::segment::RESERVED_TOOL_DIRECTORIES;
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
+    record_that_this_run_read_the_machine_wide_lock,
 };
 /// Imports the prefix that marks a crate this repository publishes.
 use crate::constants::OWN_CRATE_PREFIX;
@@ -201,6 +202,19 @@ pub fn prune_toolchain(
     //  cannot come to read different sets of locks.
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
     let locks: KnownLocks = known_locks(scope, runner, extra_locks)?;
+    // What: that this run read the machine-wide lock, when it did and when this run writes at all.
+    // Why: the record of read locks is the only witness a later run has for a machine-wide lock behind a folder it
+    //  cannot reach, and a run that removed a version on that lock's answer is the run that has to write it down
+    //  (F1 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recordLine = recordThatThisRunReadTheMachineWideLock(scope, !dryRun);
+    // if (recordLine) say(`mpm-shadow: ${recordLine}`);
+    // ```
+    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(scope, !dry_run) {
+        crate::notices::say(&format!("mpm-shadow: {line}"));
+    }
     // What: a known lock this run could not read stops the deletion, with the words and the remedy for that state.
     // Why: a lock read as naming nothing is a lock that protects nothing, and this command deletes directories;
     //  a person at a terminal typed this command, so a refusal is a remedy they can act on
@@ -212,6 +226,19 @@ pub fn prune_toolchain(
     // ```
     if let Some(first) = locks.unreadable.first() {
         return Err(ToolchainError::failure(first.refusal()));
+    }
+    // What: whether this scope's own lock is there at all, which its absence is not a lock that names nothing.
+    // Why: `install`, `list` and `prune --managers` refuse a checkout whose lock is missing, and this command deletes
+    //  version directories: reading a missing checkout lock as naming nothing deleted the versions it names, in
+    //  silence, while the other verbs refused the same state with the words a person can act on
+    //  (F5 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!existsSync(scope.lockFile)) throw theMissingLockRefusal(scope.lockFile);
+    // ```
+    if scope.lock_file.symlink_metadata().is_err() {
+        return Err(super::super::load::the_missing_lock_refusal(&scope.lock_file));
     }
     let (named, named_archive_tools, every_archive) =
         named_by_all(&locks.discovered, &locks.explicit)?;

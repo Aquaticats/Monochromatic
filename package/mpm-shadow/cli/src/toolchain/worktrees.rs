@@ -35,6 +35,26 @@ use std::path::{
     PathBuf,
 };
 
+/// The record of the locks a run of this tool has read,
+/// which is the only witness for a lock whose folder it cannot reach.
+mod the_locks_this_tool_has_read;
+/// What a missing machine-wide lock means,
+/// and the line a person reads when the run may not rest on it.
+mod the_machine_wide_lock_that_is_not_there;
+/// What this process's mount table says is mounted now.
+mod the_mounts_this_process_sees;
+
+/// Imports what the machine-wide lock's absence means,
+/// so the list of known locks asks its one question in one place.
+use self::the_machine_wide_lock_that_is_not_there::{
+    TheFolderAbove,
+    the_folder_above,
+    the_word_for_the_scope,
+};
+/// Re-exports that this run read the machine-wide lock,
+/// which the two verbs that remove write down for a later run.
+pub use self::the_machine_wide_lock_that_is_not_there::record_that_this_run_read_the_machine_wide_lock;
+
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports what this module uses from `super::runner`.
@@ -226,18 +246,21 @@ pub fn worktree_lock_files(
         // if (worktree.directory.isDir() && worktree.prunable) { ...unreadable...; continue; }
         // ```
         if worktree.directory.is_dir() && worktree.prunable {
-            // What: the state, which says the directory is there and is not a checkout any more.
-            // Why: a person reading it has to see that the disk may simply not be mounted, or that the worktree was
-            //  emptied, and that this run kept everything either way.
+            // What: the state, which says what git's own mark means and what the directory may hold.
+            // Why: git calls an entry prunable when the `.git` file the registration points at is gone, and that says
+            //  nothing about what else the directory holds: a disk that is not mounted leaves an empty one, a person's
+            //  worktree keeps its files, and this machine's own prunable entry holds 50 of them. A line that called all
+            //  three an empty directory described a state the tool never read (F3 of the second-pass read of
+            //  `0.2.7-alpha.29`).
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const state = `is behind the worktree ${dir}, which git lists and marks prunable while its directory is still there (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it cannot be read`;
+            // const state = `is behind the worktree ${dir}, which git lists and marks prunable while its directory is still there (the `.git` file the registration points at is gone, which is what a disk that is not mounted and a worktree a person removed the files of both leave), so it cannot be read`;
             // ```
             let state: String = format!(
                 "is behind the worktree {}, which git lists and marks prunable while its directory is still there \
-                 (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it \
-                 cannot be read",
+                 (the `.git` file the registration points at is gone, which is what a disk that is not mounted and a \
+                 worktree a person removed the files of both leave), so it cannot be read",
                 worktree.directory.display()
             );
             unreadable.push(UnreadableLock {
@@ -312,19 +335,27 @@ pub fn worktree_lock_files(
         // ```
         if worktree.locked {
             // What: the names inside the slot, which is what tells a clone that is not mounted from a mount point
-            //  whose disk is not there and from a worktree a person locked whose files are all there.
-            // Why: the three states need three sentences and three remedies, and a slot that cannot be listed is
-            //  read as a slot this run cannot see into, which keeps what the lock may name.
+            //  whose disk is not there and from a worktree a person locked whose files are all there,
+            //  or the reason this run could not list the slot at all.
+            // Why: the three listed shapes need three sentences and three remedies, and a slot that cannot be listed
+            //  is a fourth state: reading it as an empty folder told a person their locked worktree with all its files
+            //  held nothing, and the remedy it printed dropped the registration of a checkout that still had its files
+            //  (F3 of the second-pass read of `0.2.7-alpha.29`).
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const held = readDirNames(dir);  // [] when the directory cannot be listed
-            // const onlyGitFile = held.length > 0 && held.every((name) => name === '.git');
-            // const empty = held.length === 0;
+            // const held = readDirNames(dir);  // { kind: 'names', names } or { kind: 'cannot-be-listed', why }
+            // const named = held.kind === 'names' ? held.names : [];
+            // const onlyGitFile = named.length > 0 && named.every((name) => name === '.git');
+            // const empty = named.length === 0;
             // ```
-            let held: Vec<std::ffi::OsString> = the_names_in_a_directory(&worktree.directory);
-            let only_the_git_file: bool = !held.is_empty() && held.iter().all(|name| return name == ".git");
-            let empty: bool = held.is_empty();
+            let held: Result<Vec<std::ffi::OsString>, String> = the_names_in_a_directory(&worktree.directory);
+            let named: &[std::ffi::OsString] = match &held {
+                Ok(names) => names,
+                Err(_) => &[],
+            };
+            let only_the_git_file: bool = !named.is_empty() && named.iter().all(|name| return name == ".git");
+            let empty: bool = named.is_empty();
             // What: the state and the remedy for each of the three shapes a locked slot can have, chosen once.
             // Why: a person reading the line has to know which state their worktree is in, because the command that
             //  works there is the one for that state and each of the others is refused by git (the second-pass read
@@ -341,7 +372,18 @@ pub fn worktree_lock_files(
             //     : [`its files are there and its commit holds no \`toolchain.lock.json\`, which is what a worktree a person locked on an older commit looks like`,
             //        `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\`, which ends this keep: a checkout with no lock file names nothing, and that worktree's next install puts back what it wants`];
             // ```
-            let (what_the_slot_shows, remedy): (String, String) = if only_the_git_file {
+            let (what_the_slot_shows, remedy): (String, String) = if let Err(why) = &held {
+                (
+                    format!(
+                        "the slot is there and this run cannot list it ({why}), so whether a lock is in it cannot be \
+                         told"
+                    ),
+                    format!(
+                        "check that this account may list {}, then run the command again",
+                        worktree.directory.display()
+                    ),
+                )
+            } else if only_the_git_file {
                 (
                     "the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not \
                      mounted keeps"
@@ -397,31 +439,35 @@ pub fn worktree_lock_files(
 
 /// What:
 /// The names inside `directory`,
-/// or none at all when the directory cannot be listed.
+/// or the reason this run could not list it.
 /// Why:
 /// The names are what tells the slot of a locked registration from a checkout a person locked:
 /// a clone that is not mounted keeps the `.git` file git wrote and nothing else,
 /// a mount point whose disk is not there holds nothing,
-/// and a worktree a person locked holds the files its commit tracks,
-/// so a directory this run cannot list keeps what the lock may name rather than read as empty.
+/// and a worktree a person locked holds the files its commit tracks.
+/// "It cannot be listed" is a fourth answer and not an empty folder:
+/// a slot this run may not see into keeps what the lock may name,
+/// and a line that called it empty sent a person to a command that dropped the registration of a live worktree
+/// (F3 of the second-pass read of `0.2.7-alpha.29`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theNamesInADirectory(directory: string): string[] {
-///   try { return readdirSync(directory); } catch { return []; }
+/// function theNamesInADirectory(directory: string): { kind: 'names'; names: string[] } | { kind: 'cannot-be-listed'; why: string } {
+///   try { return { kind: 'names', names: readdirSync(directory) }; } catch (error) { return { kind: 'cannot-be-listed', why: `${error}` }; }
 /// }
 /// ```
-fn the_names_in_a_directory(directory: &Path) -> Vec<std::ffi::OsString> {
-    let mut names: Vec<std::ffi::OsString> = Vec::new();
-    // The directory's own entries, or nothing when it cannot be read: an unreadable slot keeps, and the states above
-    // are the three a slot a person can look at is in.
-    let Ok(listed) = fs::read_dir(directory) else {
-        return names;
+fn the_names_in_a_directory(directory: &Path) -> Result<Vec<std::ffi::OsString>, String> {
+    // What: the directory's own entries, or the system's own words for why they are not this run's to read.
+    // Why: the two answers are different states, and only one of them is a slot a person sees as empty.
+    let listed: fs::ReadDir = match fs::read_dir(directory) {
+        Ok(listed) => listed,
+        Err(error) => return Err(format!("{error}")),
     };
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
     for entry in listed.flatten() {
         names.push(entry.file_name());
     }
-    return names;
+    return Ok(names);
 }
 
 /// What:
@@ -440,14 +486,21 @@ fn the_names_in_a_directory(directory: &Path) -> Vec<std::ffi::OsString> {
 /// M1).
 /// `symlink_metadata` is what tells them apart,
 /// because it asks about the path itself and never follows the link.
+/// The same mistake one folder up is the second state named here:
+/// a folder above the lock that is a link whose target is gone answers "no such file or directory" for a lock that
+/// may name any install,
+/// and a person reading the line has to be told where the link points to put its target back
+/// (F1 and F4 of the second-pass read of `0.2.7-alpha.29`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theStateOfALockThatIsThereAndCannotBeReadThrough(file: string, error: Error): string | undefined {
 ///   const metadata = lstatSync(file);  // undefined when the path itself is not there
-///   if (!metadata) return undefined;
-///   if (metadata.isSymbolicLink()) return `is a symbolic link whose target is not there, so the lock it points at cannot be read (${error.message})`;
-///   return `is there and cannot be read (${error.message})`;
+///   if (metadata && metadata.isSymbolicLink()) return `is a symbolic link whose target ${readlink(file)} is not there, so the lock it points at cannot be read`;
+///   if (metadata) return `is there and cannot be read (${error.message})`;
+///   const above = theFolderAbove(file);  // the deepest folder that is there
+///   if (above.kind === 'link-to-nothing') return `is behind ${above.link}, which is a symbolic link whose target ${above.target} is not there, so the lock behind it cannot be read`;
+///   return undefined;
 /// }
 /// ```
 pub fn the_state_of_a_lock_that_is_there_and_cannot_be_read_through(
@@ -455,10 +508,35 @@ pub fn the_state_of_a_lock_that_is_there_and_cannot_be_read_through(
     error: &Error,
 ) -> Option<String> {
     // The path's own metadata, which is an error only when the path itself is not there (or cannot be reached).
-    let metadata: fs::Metadata = fs::symlink_metadata(file).ok()?;
+    let metadata: fs::Metadata = match fs::symlink_metadata(file) {
+        Ok(found) => found,
+        // What: the state of a path whose own metadata says it is not there.
+        // Why: the answer is not always "absent": a folder above the lock can be a link whose target is gone, which is
+        //  the state a disk that is not mounted and a folder a person moved both leave.
+        Err(_) => {
+            let above: TheFolderAbove = the_folder_above(file);
+            return match above {
+                TheFolderAbove::LinkToNothing {
+                    link,
+                    target,
+                } => Some(format!(
+                    "is behind {}, which is a symbolic link whose target {} is not there, so the lock behind it \
+                     cannot be read",
+                    link.display(),
+                    target.display()
+                )),
+                _ => None,
+            };
+        }
+    };
     if metadata.file_type().is_symlink() {
+        // What: what the link says it points at, so the line tells a person what to put back.
+        // Why: "check where the link points" without the target sent its reader to `readlink` to learn what the line
+        //  already knew (F4 of the second-pass read of `0.2.7-alpha.29`).
+        let target: PathBuf = fs::read_link(file).unwrap_or_else(|_| return file.to_path_buf());
         return Some(format!(
-            "is a symbolic link whose target is not there, so the lock it points at cannot be read ({error})"
+            "is a symbolic link whose target {} is not there, so the lock it points at cannot be read",
+            target.display()
         ));
     }
     return Some(format!("is there and cannot be read ({error})"));
@@ -555,13 +633,29 @@ pub fn known_locks(
     // Why: it asks for the same account-wide installs this scope's rows do,
     //  so reading it is the one way a checkout learns that a row it dropped is still wanted;
     //  a lock that is not there names nothing, which is the state before anyone ran `--global`.
+    //  That second sentence is true only of a lock that is really not there:
+    //  the folder above it can be a link to nothing, a folder this account cannot list, or a mount point whose file
+    //  system is away, and each answers the same absence for a lock that may name any install,
+    //  so the absence is asked about before it is read as naming nothing
+    //  (F1 of the second-pass read of `0.2.7-alpha.29`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (scope.otherScopeLock) discovered.push(scope.otherScopeLock);
+    // if (scope.otherScopeLock) {
+    //   discovered.push(scope.otherScopeLock);
+    //   if (!symlinkMetadataOk(scope.otherScopeLock)) { const word = theWordForTheScope(scope); if (word) unreadable.push(word); }
+    // }
     // ```
     if let Some(other) = &scope.other_scope_lock {
         discovered.push(other.clone());
+        // What: whether that path can be reached at all, without following a link.
+        // Why: a path whose own metadata fails is the one state this rule decides, and a path the reader names (a link,
+        //  a folder this account may not search) is left to the reader so one state does not earn two lines.
+        if other.symlink_metadata().is_err()
+            && let Some(word) = the_word_for_the_scope(scope)
+        {
+            unreadable.push(word);
+        }
     }
     return Ok(KnownLocks {
         discovered,
