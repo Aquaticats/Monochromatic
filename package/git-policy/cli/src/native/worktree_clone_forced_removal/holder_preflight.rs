@@ -42,6 +42,15 @@
 //!  is what the project's fifth answer of 2026-11-28 gives the act.
 //!  Every other refusal here stays a refusal in both reads:
 //!  the detach is the way past the protected set and no other state.
+//!  The protected set is this file's own,
+//!  and the sixth decision replaced the session and the ancestors with the tasks of the requester's own unit
+//!  (`the_never_end_set.rs`,
+//!  `TheNeverEndSet`):
+//!  a removal started in a scope spares that scope's tasks and not the shell that launched it,
+//!  and the manager,
+//!  the first process and anything above the requester's own unit are never ended by any count.
+//!  The refusal is this file's,
+//!  and the set it names is that file's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,7 +59,6 @@
 //! ```
 
 use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
-use crate::worktree_clone_forced_removal::caller_chain_walk::SparedBy;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::receiver_closure::{
@@ -59,6 +67,15 @@ use crate::worktree_clone_forced_removal::receiver_closure::{
     ReceiverSet,
     plan_the_receivers,
 };
+// What: the half of the never-end set a refusal names, which the set's own module decides.
+// Why:  a refusal that named a half this build no longer keeps would send a person to a process the removal may
+//       end, so the enum travels from the module that spares.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SparedBy } from './the_never_end_set.js';
+// ```
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 
 /// What:
 ///  Why a forced removal may not go on,
@@ -74,8 +91,9 @@ use crate::worktree_clone_forced_removal::receiver_closure::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ForcedRefusal {
     /// A holder is the command,
-    /// a task of its session,
-    /// or one of its ancestors.
+    /// a task of the requester's own unit,
+    /// a process above that unit,
+    /// or the first process.
     ProtectedHolds {
         /// The process number of the holder.
         holder: i32,
@@ -265,7 +283,8 @@ pub struct PreflightReads<'a> {
     pub handled: &'a [String],
     /// The protected holder the matcher found,
     /// if any,
-    /// with which half of the set holds it.
+    /// with which half of the set holds it,
+    /// which `the_never_end_set.rs`'s `the_holder_the_set_spares` answers.
     pub protected: Option<(i32, SparedBy)>,
     /// Whether these reads are the detached child's own,
     /// which sits in neither the recorded session nor the recorded ancestry of the command that
@@ -340,12 +359,17 @@ pub struct ForcedPlan {
     /// and the start time that proves its number later,
     /// which is what the act's own request names them by.
     pub holders_the_act_ends: Vec<AHolderProvedEndable>,
-    /// The holder the command's own session or an ancestor put in the way,
-    /// which the detached child ends and which a command's own read refuses.
+    /// The holder the command's own unit,
+    /// the first process or a control group above that unit put in the way,
+    /// which the act ends where the set is the unit's tasks and which every read refuses otherwise.
     /// Why:
     ///  The act must say which holder it ends for this reason,
     ///  and the value is the refusal's own two fields,
     ///  so a report that names the half of the set cannot disagree with what was decided.
+    ///  Only a task of the requester's own unit is ever this value:
+    ///  a holder the first process or a group above the unit put in the way is refused in both reads,
+    ///  because no force count ends the manager,
+    ///  the first process or anything above the requester's own unit.
     pub protected_holder: Option<(i32, SparedBy)>,
 }
 
@@ -371,18 +395,24 @@ pub struct ForcedPlan {
 /// ```
 pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan, ForcedRefusal> {
     // What: the protected set is the one refusal two forces turn into a route, and only for the read the detached child
-    //       makes.
+    //       makes of a holder that is a task of the requester's own unit.
     // Why:  a command that ends the session it prints into has no reader for its own answer, so the child that is in
-    //       neither that session nor that ancestry is what makes the ending lawful; every other read still refuses.
+    //       neither that session nor that ancestry is what makes the ending lawful; every other read still refuses,
+    //       and a holder that is the first process or a process above the unit is refused by both reads, because no
+    //       force count ends the machine or the manager that runs it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let endsTheProtected = undefined;
-    // if (reads.protected) { if (!reads.detached) throw protectedHolds(reads.protected); endsTheProtected = reads.protected; }
+    // if (reads.protected) {
+    //   const [holder, sparedBy] = reads.protected;
+    //   if (!reads.detached || sparedBy !== SparedBy.RequesterUnit) throw protectedHolds(holder, sparedBy);
+    //   endsTheProtected = reads.protected;
+    // }
     // ```
     let mut protected_holder: Option<(i32, SparedBy)> = None;
     if let Some((holder, spared_by)) = reads.protected {
-        if !reads.detached {
+        if !reads.detached || spared_by != SparedBy::RequesterUnit {
             return Err(ForcedRefusal::ProtectedHolds {
                 holder,
                 spared_by,

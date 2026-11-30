@@ -1,7 +1,11 @@
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { IMAGES_DIR, } from './config.ts';
+import {
+  DATA_IMAGES_DIR,
+  IMAGES_DIR,
+} from './config.ts';
+import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import { pathExists, } from './path-exists.ts';
 import type { ImageSpec, } from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
@@ -57,6 +61,15 @@ export async function ensureTemplate(spec: ImageSpec,): Promise<string> {
     tag: ensureTemplate.name,
     l,
   },);
+
+  // The only place a cached image is needed is here and the bake below it, so the
+  // images an earlier mvm left in the data folder move once, on the first command
+  // that needs one, and no other command touches them.
+  await moveImagesIntoTheCacheFolder({
+    cacheImagesFolder: IMAGES_DIR,
+    dataImagesFolder: DATA_IMAGES_DIR,
+  },);
+
   /**
    Cached template location reused when present, baked when missing.
    */
