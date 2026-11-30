@@ -3355,9 +3355,6 @@ though the next holder of the slot's claim repairs both without a person.
 The alternative is to print both as notes;
 in the code that is one match arm.
 
-
-
-
 ## Moved from the old handover
 
 From lines 46556 to 46556 of the old handover
