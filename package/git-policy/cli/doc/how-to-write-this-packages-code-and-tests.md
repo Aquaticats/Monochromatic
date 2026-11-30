@@ -1288,6 +1288,14 @@ and the entry and the reflow are one commit's work.
 `entries_that_match_nothing` fails an entry no finding took,
 so the list can only shrink.
 
+A guard over test sources excuses a site by what the source keeps when an edit writes lines above it:
+`every_test_wait_is_bounded_tests.rs`'s `Harness { file, item, call, why }` names the function the wait stands in and
+the call it makes,
+never the number of the line it sits on,
+because an entry naming a line is made stale by every edit earlier in the file.
+The scan answers that function (`item_a_line_declares`),
+so a wait that moved into another function is still a finding.
+
 Anchor.
 `anchors_the_scope_no_longer_holds(sources, anchors)` fails when no file of the scope holds a text that proves
 the scope is still the code the ban is about,

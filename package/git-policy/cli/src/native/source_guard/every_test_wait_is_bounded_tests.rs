@@ -59,9 +59,13 @@
 //!  a site whose bound is the harness's own is one line of `BOUNDED_BY_THE_HARNESS` with the record that decided it,
 //!  and a site not moved yet is one line of `test_waits_not_yet_bounded.txt` with its own reason,
 //!  the way `test_children_not_yet_owned.txt` holds its own.
-//!  A site the harness bounds is excused by the line that names it,
-//!  not by a count,
-//!  and an entry of either list whose site is gone is a finding.
+//!  A site the harness bounds is named by the function it stands in and the call it makes,
+//!  never by the number of the line it happens to sit on,
+//!  because a line number moves with every line an edit writes above it,
+//!  and the guard then reported a site no change had touched.
+//!  An entry whose function holds no such wait is a finding,
+//!  and an entry that would excuse two waits at once is one too,
+//!  so an entry covers one site and the list can only shrink.
 //!
 //! What it does not cover:
 //!  a bound a macro expands to,
@@ -81,6 +85,7 @@ use std::path::Path;
 
 use super::every_test_wait_is_bounded_scan_tests::{
     Site,
+    item_a_line_declares,
     unbounded_starts,
 };
 use super::test_children_owned_ledger_tests::{
@@ -115,7 +120,7 @@ const REPAIR: &str = "give the wait a bound of its own: a query of real Git goes
 /// What:
 ///  `struct Harness { ... }` is one site whose bound is the harness's own five minutes:
 ///  the file that holds it,
-///  the line it is written on,
+///  the function it stands in,
 ///  the call that waits,
 ///  and the record that decided it stays.
 ///  `&'static str` is a borrowed text that lives as long as the program (sibling:
@@ -125,18 +130,21 @@ const REPAIR: &str = "give the wait a bound of its own: a query of real Git goes
 ///  `.config/nextest.toml` ends a test at five minutes,
 ///  so a hang ends the run with the test named instead of holding it,
 ///  and `doc/planning/cli-git-no-unbounded-waits.md` item 35 accepted four fixture helpers that way.
-///  Naming the line rather than the file is what makes a line whose site moved a finding.
+///  Naming the function and the call rather than the line is what makes a site that moved into another function a
+///  finding,
+///  and what leaves the entry standing when an edit writes a line above the wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Harness = { file: string; line: number; call: string; why: string };
+/// type Harness = { file: string; item: string; call: string; why: string };
 /// ```
 struct Harness {
     /// The file that holds the site,
     /// `/`-separated and relative to `src/native`.
     file: &'static str,
-    /// The line the wait is written on today.
-    line: usize,
+    /// The function the wait stands in,
+    /// as its `fn` declaration names it.
+    item: &'static str,
     /// The call that waits,
     /// as the scan spells it.
     call: &'static str,
@@ -154,28 +162,28 @@ struct Harness {
 const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
     Harness {
         file: "command/command_test_support.rs",
-        line: 189,
+        item: "git_output",
         call: ".output(",
         why: "the command folder's fixture Git run, which item 35's survey named at line 190 and left to the harness's five \
               minutes because a hang ends the run with the test named",
     },
     Harness {
         file: "command/command_test_support.rs",
-        line: 237,
+        item: "git_with_input",
         call: ".wait_with_output(",
         why: "the same folder's fixture Git fed on standard input, left to the harness by the reason item 35 gives for the \
               helper above",
     },
     Harness {
         file: "index/index_reset_support_git.rs",
-        line: 77,
+        item: "git_with",
         call: ".wait_with_output(",
         why: "the index folder's fixture Git run, which item 35's survey named at line 58 of `index_reset_support.rs` \
               before that file split, and left to the harness's five minutes",
     },
     Harness {
         file: "testing/fixture_executable.rs",
-        line: 60,
+        item: "executable",
         call: ".wait(",
         why: "the writer of a fixture executable, which item 35's survey named at line 50 and left to the harness's five \
               minutes",
@@ -223,10 +231,10 @@ fn sites_in(
 }
 
 /// What:
-///  `fn without_the_harness_bound(sites, excused) -> BTreeMap<String, Vec<Site>>` is `sites` with every line an excused
+///  `fn without_the_harness_bound(sites, excused) -> BTreeMap<String, Vec<Site>>` is `sites` with every site an excused
 ///  entry names taken out.
 /// Why:
-///  A site the harness bounds is excused by its own line,
+///  A site the harness bounds is excused by the function it stands in and the call it makes,
 ///  and the ledger is compared with what is left,
 ///  so the two lists cannot excuse one site twice.
 ///
@@ -244,10 +252,12 @@ fn without_the_harness_bound(
             .iter()
             .filter(|site| {
                 return !excused.iter().any(|entry| {
-                    return entry.file == path.as_str() && entry.line == site.line;
+                    return entry.file == path.as_str()
+                        && entry.item == site.item
+                        && entry.call == site.call;
                 });
             })
-            .copied()
+            .cloned()
             .collect();
         if !kept.is_empty() {
             left.insert(path.clone(), kept);
@@ -257,11 +267,14 @@ fn without_the_harness_bound(
 }
 
 /// What:
-///  `fn harness_findings(sites, excused) -> Vec<String>` is every excused entry whose site the tree no longer holds.
+///  `fn harness_findings(sites, excused) -> Vec<String>` is every excused entry the tree no longer fits:
+///  an entry that names no function,
+///  an entry whose function holds no unbounded wait with that call,
+///  and an entry whose function holds more than one.
 /// Why:
-///  An excuse covers one line and one call,
+///  An excuse covers one site,
 ///  so the list can only shrink,
-///  and a line that moved or that now waits with another call is excused by nothing.
+///  and an entry that would excuse two waits at once would pass a wait nothing bounds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,22 +284,46 @@ fn harness_findings(
     sites: &BTreeMap<String, Vec<Site>>,
     excused: &[&Harness],
 ) -> Vec<String> {
-    return excused
-        .iter()
-        .filter(|entry| {
-            return !sites.get(entry.file).is_some_and(|found| {
-                return found
-                    .iter()
-                    .any(|site| return site.line == entry.line && site.call == entry.call);
-            });
-        })
-        .map(|entry| {
-            return format!(
-                "{}:{} [{}]: no unbounded wait stands there any more, so remove this excuse: {}",
-                entry.file, entry.line, entry.call, entry.why
-            );
-        })
-        .collect();
+    let mut found: Vec<String> = Vec::new();
+    for entry in excused {
+        if entry.item.is_empty() {
+            found.push(format!(
+                "{}: [{}]: this excuse names no function, and an excuse names the function its wait stands in: {}",
+                entry.file, entry.call, entry.why
+            ));
+            continue;
+        }
+        // What: `map_or` answers zero for a file the map does not name, and `filter` counts the sites of that file the
+        //       entry names.
+        // Why:  an entry that names no site is stale, and one that names two says less than the guard needs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const matching = (sites.get(entry.file) ?? []).filter((site) => site.item === entry.item && site.call === entry.call).length;
+        // ```
+        let matching: usize = sites.get(entry.file).map_or(0, |found_sites| {
+            return found_sites
+                .iter()
+                .filter(|site| return site.item == entry.item && site.call == entry.call)
+                .count();
+        });
+        if matching == 0 {
+            found.push(format!(
+                "{}: [{}] in `{}`: no unbounded wait with that call stands in that function any more, so remove this \
+                 excuse: {}",
+                entry.file, entry.call, entry.item, entry.why
+            ));
+            continue;
+        }
+        if matching > 1 {
+            found.push(format!(
+                "{}: [{}] in `{}`: {matching} unbounded waits with that call stand in that function, and an excuse \
+                 covers one site: give all but one a bound of its own: {}",
+                entry.file, entry.call, entry.item, entry.why
+            ));
+        }
+    }
+    return found;
 }
 
 /// What:
@@ -367,7 +404,14 @@ fn unexplained_by_the_ledger(
         if found_sites.len() <= named {
             continue;
         }
-        let unnamed: Site = found_sites[named.min(found_sites.len() - 1)];
+        // What: `unnamed` borrows the first site the ledger does not name, and its fields are read from the borrow.
+        // Why:  a site is no longer a value copied out of the list, so the message reads it in place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unnamed = foundSites[named];
+        // ```
+        let unnamed: &Site = &found_sites[named.min(found_sites.len() - 1)];
         found.push(format!(
             "{path}:{}: `{}` is an unbounded wait the ledger does not name, and the ledger names {named} of {} sites \
              here; {REPAIR}",
@@ -684,4 +728,267 @@ fn a_new_site_the_ledger_does_not_name_is_reported() {
 fn a_file_with_an_unterminated_literal_is_an_error() {
     let outcome = unbounded_starts("fn a() {\n    let text = \"starts and never ends;\n");
     assert!(outcome.is_err(), "{outcome:?}");
+}
+
+/// What:
+///  The two helpers the excuse controls below plant,
+///  written one line each so the line a wait stands on is the control's own.
+/// Why:
+///  One helper holds the wait an excuse names and the other holds a wait no excuse names,
+///  and the control writes a doc line above them to prove what moves and what does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLANTED_EXCUSED_WAITS = ['fn excused_helper() ...', '    return command.output() ...', '}', '', 'fn an_unexcused_helper() ...', '    return command.output() ...', '}'];
+/// ```
+const PLANTED_EXCUSED_WAITS: &[&str] = &[
+    "fn excused_helper() -> std::process::Output {",
+    "    return command.output().expect(\"the fixture Git runs\");",
+    "}",
+    "",
+    "fn an_unexcused_helper() -> std::process::Output {",
+    "    return command.output().expect(\"the fixture Git runs\");",
+    "}",
+];
+
+/// The two doc lines a control writes above `PLANTED_EXCUSED_WAITS`,
+/// which move every wait in that text two lines down.
+const AN_EDIT_ABOVE_THE_EXCUSED_HELPER: &[&str] = &[
+    "/// A doc line the edit wrote above the helper.",
+    "/// A second one, so every wait below it stands two lines lower.",
+];
+
+/// What:
+///  The helpers a control plants so the wait an excuse names has moved into another function.
+/// Why:
+///  A line number would still match the moved wait,
+///  and the excuse names a function that holds nothing now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLANTED_WAIT_THAT_MOVED = ['fn excused_helper() ...', '    return command.stdout_read() ...', '}', '', 'fn the_function_the_wait_moved_into() ...', '    return command.output() ...', '}'];
+/// ```
+const PLANTED_WAIT_THAT_MOVED: &[&str] = &[
+    "fn excused_helper() -> std::process::Output {",
+    "    return command.output_where_no_wait_is_made();",
+    "}",
+    "",
+    "fn the_function_the_wait_moved_into() -> std::process::Output {",
+    "    return command.output().expect(\"the fixture Git runs\");",
+    "}",
+];
+
+/// What:
+///  The one helper a control plants with two unbounded waits in it.
+/// Why:
+///  An excuse covers one site,
+///  and an entry that would excuse both must fail rather than pass the second wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLANTED_TWO_WAITS_IN_ONE_FUNCTION = ['fn a_helper_with_two_waits() ...', '    let first = command.output() ...', '    return command.output() ...', '}'];
+/// ```
+const PLANTED_TWO_WAITS_IN_ONE_FUNCTION: &[&str] = &[
+    "fn a_helper_with_two_waits() -> std::process::Output {",
+    "    let first: std::process::Output = command.output().expect(\"runs\");",
+    "    return command.output().expect(\"runs again\");",
+    "}",
+];
+
+/// What:
+///  `fn findings_of_a_planted_tree(name, text, excused) -> Vec<String>` writes one planted test file,
+///  reads the findings of that tree with no ledger,
+///  and removes the tree.
+///  `&[Harness]` is a borrowed list of excuses (sibling:
+///  `Vec<Harness>`,
+///  the list such a borrow is taken from).
+/// Why:
+///  Every excuse control asks the same question of a different tree and the same empty ledger,
+///  so only the text and the excuses differ between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findingsOfAPlantedTree(name, text, excused): string[]  // throws Error
+/// ```
+fn findings_of_a_planted_tree(
+    name: &str,
+    text: &str,
+    excused: &[&Harness],
+) -> Vec<String> {
+    let root: std::path::PathBuf = crate::test_support::fixture(name);
+    write_tree(root.as_path(), &[("planted_tests.rs", text)]);
+    let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
+    let found: Vec<String> =
+        findings_in(root.as_path(), roots.as_slice(), "", excused).expect("the fixture sources");
+    crate::test_support::remove(root.as_path());
+    return found;
+}
+
+/// The excuse the controls below hand in,
+/// which names the planted helper's own function and call.
+fn the_planted_excuse() -> Harness {
+    return Harness {
+        file: "planted_tests.rs",
+        item: "excused_helper",
+        call: ".output(",
+        why: "a planted excuse, whose site this control plants and reads",
+    };
+}
+
+/// An excuse names the function its wait stands in,
+/// so a doc line written above that function leaves the excuse standing,
+/// and the wait no excuse names is still reported.
+#[test]
+fn an_excuse_outlives_a_line_an_edit_wrote_above_its_wait() {
+    let mut lines: Vec<&str> = AN_EDIT_ABOVE_THE_EXCUSED_HELPER.to_vec();
+    lines.extend(PLANTED_EXCUSED_WAITS);
+    let planted: String = lines.join("\n");
+    let excuse: Harness = the_planted_excuse();
+    let found: Vec<String> = findings_of_a_planted_tree(
+        "source-guard-wait-excuse-above",
+        planted.as_str(),
+        &[&excuse],
+    );
+    assert_eq!(
+        found.len(),
+        1,
+        "the excused wait is taken out and the other one is reported: {found:?}"
+    );
+    assert!(
+        found[0].contains("planted_tests.rs:8"),
+        "the wait no excuse names is reported at its own line: {found:?}"
+    );
+}
+
+/// An excuse whose function holds no such wait is reported,
+/// and the wait that moved into another function is reported as one nothing names.
+#[test]
+fn an_excuse_whose_wait_moved_into_another_function_is_reported() {
+    let planted: String = PLANTED_WAIT_THAT_MOVED.join("\n");
+    let excuse: Harness = the_planted_excuse();
+    let found: Vec<String> = findings_of_a_planted_tree(
+        "source-guard-wait-excuse-moved",
+        planted.as_str(),
+        &[&excuse],
+    );
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(
+        found.iter().any(|each| {
+            return each.contains("no unbounded wait with that call stands in that function");
+        }),
+        "{found:?}"
+    );
+    assert!(
+        found
+            .iter()
+            .any(|each| return each.contains("planted_tests.rs:6")),
+        "the wait that moved is reported at the line it moved to: {found:?}"
+    );
+}
+
+/// An excuse that would cover two waits in one function is reported,
+/// so an entry always covers one site.
+#[test]
+fn an_excuse_that_would_cover_two_waits_is_reported() {
+    let planted: String = PLANTED_TWO_WAITS_IN_ONE_FUNCTION.join("\n");
+    let excuse: Harness = Harness {
+        file: "planted_tests.rs",
+        item: "a_helper_with_two_waits",
+        call: ".output(",
+        why: "a planted excuse that names a function holding two waits",
+    };
+    let found: Vec<String> = findings_of_a_planted_tree(
+        "source-guard-wait-excuse-two-waits",
+        planted.as_str(),
+        &[&excuse],
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains("2 unbounded waits with that call stand in that function"),
+        "{found:?}"
+    );
+}
+
+/// An excuse that names no function is reported,
+/// so no entry excuses a wait the guard could not place.
+#[test]
+fn an_excuse_that_names_no_function_is_reported() {
+    let planted: String = PLANTED_EXCUSED_WAITS.join("\n");
+    let excuse: Harness = Harness {
+        file: "planted_tests.rs",
+        item: "",
+        call: ".output(",
+        why: "a planted excuse that names no function at all",
+    };
+    let found: Vec<String> = findings_of_a_planted_tree(
+        "source-guard-wait-excuse-no-function",
+        planted.as_str(),
+        &[&excuse],
+    );
+    assert!(
+        found
+            .iter()
+            .any(|each| return each.contains("this excuse names no function")),
+        "{found:?}"
+    );
+}
+
+/// What:
+///  A `fn` declaration names the function it declares,
+///  whatever visibility or qualifier stands before it,
+///  and a line that declares no function names none.
+/// Why:
+///  The host carries no rustfmt,
+///  so the guard cannot ask a formatter,
+///  and a reader that took any line holding `fn` for a declaration would name a wait after a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(itemALineDeclares('pub(crate) fn git_with(')).toBe('git_with');
+/// expect(itemALineDeclares('let f = |x| x;')).toBeUndefined();
+/// ```
+#[test]
+fn a_declaration_names_its_function_and_another_line_names_none() {
+    assert_eq!(
+        item_a_line_declares("pub(crate) fn git_with("),
+        Some(String::from("git_with"))
+    );
+    assert_eq!(
+        item_a_line_declares("    fn a_method("),
+        Some(String::from("a_method"))
+    );
+    assert_eq!(
+        item_a_line_declares("pub(super) fn a_super_visor("),
+        Some(String::from("a_super_visor")),
+        "a visibility whose bracket closes in its own word is one word"
+    );
+    assert_eq!(
+        item_a_line_declares("async fn run("),
+        Some(String::from("run"))
+    );
+    assert_eq!(
+        item_a_line_declares("pub(in crate::a) fn inside("),
+        Some(String::from("inside"))
+    );
+    assert_eq!(
+        item_a_line_declares("pub unsafe extern     fn called("),
+        Some(String::from("called")),
+        "the ABI's literal is spaces in the text this reader is given"
+    );
+    assert_eq!(
+        item_a_line_declares("let f: fn() = nothing;"),
+        None,
+        "a `fn` written as a type declares no function"
+    );
+    assert_eq!(
+        item_a_line_declares("    let f = |x: u8| return x;"),
+        None,
+        "a closure declares no named function"
+    );
+    assert_eq!(item_a_line_declares(""), None);
+    assert_eq!(
+        item_a_line_declares("fn"),
+        None,
+        "a `fn` keyword with no name after it declares nothing"
+    );
 }

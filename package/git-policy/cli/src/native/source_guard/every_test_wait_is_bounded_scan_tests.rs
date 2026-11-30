@@ -91,7 +91,8 @@ const BOUND_WINDOW_ABOVE: usize = 1;
 /// What:
 ///  `struct Site { ... }` is one unbounded child wait of a source file:
 ///  the line it is written on,
-///  and the call that makes it.
+///  the call that makes it,
+///  and the function it stands in.
 ///  `&'static str` is a borrowed text that lives as long as the program (siblings:
 ///  `String`,
 ///  an owned buffer;
@@ -101,18 +102,158 @@ const BOUND_WINDOW_ABOVE: usize = 1;
 ///  A finding names a line a person can open and the call to look for there,
 ///  and the call is one of a fixed list of spellings,
 ///  so it is borrowed from that list rather than copied.
+///  The function is what an excuse names the site by,
+///  because a line number moves with every line an edit writes above it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Site = { line: number; call: string };
+/// type Site = { line: number; call: string; item: string };
 /// ```
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(super) struct Site {
     /// The one-based number of the line the wait is written on.
     pub(super) line: usize,
     /// The call that makes the wait,
     /// as one of `WAIT_CALLS` spells it.
     pub(super) call: &'static str,
+    /// The function the wait stands in,
+    /// by the name its `fn` declaration gives it,
+    /// and empty where no declaration encloses it.
+    pub(super) item: String,
+}
+
+/// The words a `fn` declaration writes before its own keyword:
+/// the visibility,
+/// the `const` and `async` qualifiers,
+/// and `unsafe` or `extern` before the `fn`.
+/// Why a list at all:
+///  a declaration is read by finding the word `fn`,
+/// and a line that opens with one of these words is no declaration when no `fn` follows it.
+const DECLARATION_WORDS: &[&str] = &["pub", "const", "async", "unsafe", "extern"];
+
+/// What:
+///  `pub(super) fn item_a_line_declares(line: &str) -> Option<String>` is the name of the function a line declares,
+///  or nothing where the line declares none.
+///  The line is the text `read_the_code_of` masks,
+///  whose comments and whose literals' bytes are spaces.
+///  `Option<String>` is "a name or nothing" (sibling:
+///  `Result<String, String>`,
+///  which would have to say what is wrong with a line that is simply no declaration).
+/// Why:
+///  A site names the function it stands in,
+///  so a doc line written above the wait leaves its excuse standing,
+///  while a wait that moved into another function is a finding.
+///  `String` and not `&str` because the name is kept beside the site,
+///  past the line it was read from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function itemALineDeclares(line: string): string | undefined
+/// ```
+pub(super) fn item_a_line_declares(line: &str) -> Option<String> {
+    // What: `split_whitespace` cuts the line at every run of spaces, and it skips the indentation before the first word.
+    // Why:  a method's declaration is indented, and a declaration's name is the word after `fn`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = line.trimStart().split(/\s+/);
+    // ```
+    let mut words: std::str::SplitWhitespace<'_> = line.split_whitespace();
+    // What: `inside_a_visibility` says whether the words being read are the path of a `pub(in ...)` visibility.
+    // Why:  that path may hold a space or a `::`, so its words are none of the declaration's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let insideAVisibility = false;
+    // ```
+    let mut inside_a_visibility: bool = false;
+    // What: `?` hands the caller nothing when the line holds no word at all.
+    // Why:  a line that opens with no word declares no function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = words.next(); if (first === undefined) return undefined;
+    // ```
+    let mut current: &str = words.next()?;
+    loop {
+        if inside_a_visibility {
+            // What: `ends_with(')')` is the word that closes the visibility's bracket.
+            // Why:  the declaration's own words start after it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (current.endsWith(')')) { insideAVisibility = false; }
+            // ```
+            if current.ends_with(')') {
+                inside_a_visibility = false;
+            }
+            current = words.next()?;
+            continue;
+        }
+        // What: a word that opens a `pub(` bracket starts a visibility, and `ends_with(')')` says whether the bracket
+        //       closes in that same word.
+        // Why:  `pub(crate)` closes at once, where `pub(in crate::a)` spans three words, and neither is the `fn`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (current.startsWith('pub(')) { insideAVisibility = !current.endsWith(')'); current = words.next(); continue; }
+        // ```
+        if current.starts_with("pub(") {
+            inside_a_visibility = !current.ends_with(')');
+            current = words.next()?;
+            continue;
+        }
+        // What: `any` answers whether the word is one of `DECLARATION_WORDS`.
+        // Why:  a qualifier before `fn` is stepped over, and the `fn` after it is what is read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (DECLARATION_WORDS.includes(current)) { current = words.next(); continue; }
+        // ```
+        if DECLARATION_WORDS.iter().any(|allowed| {
+            return *allowed == current;
+        }) {
+            current = words.next()?;
+            continue;
+        }
+        break;
+    }
+    if current != "fn" {
+        return None;
+    }
+    // What: `?` hands the caller nothing when the `fn` keyword ends the line with no name after it.
+    // Why:  nothing is declared by a line that names no function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const declared = words.next(); if (declared === undefined) return undefined;
+    // ```
+    let declared: &str = words.next()?;
+    // What: `find` answers the first character that is neither a letter or digit nor `_`, and `unwrap_or` reads the
+    //       whole word's length when every character belongs to a name.
+    // Why:  `executable(` and `git_with<T>(` carry the parameter list or the type parameters, which are no part of the
+    //       name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = declared.search(/[^A-Za-z0-9_]/); const end = cut === -1 ? declared.length : cut;
+    // ```
+    let cut: usize = declared
+        .find(|character: char| {
+            return !(character.is_alphanumeric() || character == '_');
+        })
+        .unwrap_or(declared.len());
+    if cut == 0 {
+        return None;
+    }
+    // What: `String::from` copies the name into an owned buffer, and `&declared[..cut]` borrows the part before the cut.
+    // Why:  the name outlives the line's own text, so the copy is the site's to keep.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return declared.slice(0, cut);
+    // ```
+    return Some(String::from(&declared[..cut]));
 }
 
 /// What:
@@ -197,7 +338,25 @@ pub(super) fn unbounded_starts(text: &str) -> Result<Vec<Site>, String> {
     // ```
     let masked: Vec<String> = read_the_code_of(text)?.masked;
     let mut found: Vec<Site> = Vec::new();
+    // What: the function every wait below it stands in, until a line declares another.
+    // Why:  a site names the function it stands in, and a wait outside every function names none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let item = '';
+    // ```
+    let mut item: String = String::new();
     for (index, line) in masked.iter().enumerate() {
+        // What: `item_a_line_declares` reads the name a line declares, or nothing.
+        // Why:  the waits after this line stand in that function.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const declared = itemALineDeclares(line); if (declared !== undefined) item = declared;
+        // ```
+        if let Some(declared) = item_a_line_declares(line.as_str()) {
+            item = declared;
+        }
         // What: `find` answers the first call of the list the line holds, or nothing.
         // Why:  one line is one site, so a line that waits twice is named once.
         //
@@ -216,6 +375,14 @@ pub(super) fn unbounded_starts(text: &str) -> Result<Vec<Site>, String> {
         found.push(Site {
             line: index + 1,
             call: *call,
+            // What: `clone` copies the function's name into the site's own buffer.
+            // Why:  the site is kept past this loop, and the name is read again by the guard.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // found.push({ line: index + 1, call, item: item });
+            // ```
+            item: item.clone(),
         });
     }
     return Ok(found);
