@@ -2292,7 +2292,7 @@ as the project's decision" (line 1725),
 in a record marked unapproved and not final,
 after the owner's words at line 1722.
 "Stand-in's numbers are the test's own input" is in no rule and nowhere but this page:
-`rg` over `AGENTS.md` and `doc/` finds it only here,
+`rg` over `AGENTS.md` and `doc/` finds it only in this page and in the gate read's quotation of it,
 and `MGN` has no stand-in exception.
 The three-part test for a recording contradicted the page's own text,
 which said the Neuralwatt snapshot serves before any live read,
