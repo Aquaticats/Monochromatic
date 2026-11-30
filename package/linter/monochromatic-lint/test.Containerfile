@@ -6,8 +6,8 @@
 #        name outlives nothing, and this file's `FROM` was an ID that left this host's store, so the image could not be
 #        built at all. The base arrives as the `CACHYOS_IMAGE` argument that `bin/base-image.ts` fills from the resolver in
 #        `package/test-harness/core-matrix`, on the `latest` tag.
-# Pins:  none. Asked where the tools a test image needs should come from, the owner answered "Pacman for everything it
-#        has" on 2026-11-04 (`doc/planning/git-policy-cli-cachyos-test-containers.md`), the exception
+# Pins:  none. Asked where a test image should take the tools it needs from, the owner answered on 2026-11-04 with
+#        "Pacman for everything it has" (`doc/planning/git-policy-cli-cachyos-test-containers.md`), the exception
 #        `package/git-policy/cli/native-test-base.Containerfile` records for the Git wrapper's gate; this image takes its
 #        compiler from the same place rather than from `toolchain.lock.json`'s archive. So the Rust compiler is pacman's
 #        current `rust`, its standard-library source is pacman's `rust-src`, and the runner is the pinned musl
