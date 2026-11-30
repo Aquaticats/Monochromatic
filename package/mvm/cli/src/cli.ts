@@ -283,7 +283,9 @@ async function dispatch(): Promise<void> {
       },);
       if (listing.leftOut > 0) {
         console.error(
-          `${String(listing.leftOut,)} other machines are not shown, because their names do not begin this round's prefix`,
+          `other rounds' machines are not shown: their names do not begin this round's prefix (${String(
+            listing.leftOut,
+          )} left out)`,
         );
       }
     }
