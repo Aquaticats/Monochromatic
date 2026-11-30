@@ -1910,7 +1910,8 @@ await describe({
           scratchFolderIsAPath: true,
         },);
         expect(answered.code,).toBe(1,);
-        expect(answered.stderr,).toContain('refusing to start: the scratch folder',);
+        expect(answered.stderr,).toContain('was not started:',);
+        expect(answered.stderr,).toContain('the scratch folder');
         expect(answered.stderr,).toContain('is not a folder');
         expect(answered.unitWasReached,).toBe(false,);
         // The checks passed before the folder was weighed, so their answer is kept beside the runs as it is for every start that

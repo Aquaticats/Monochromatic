@@ -1336,12 +1336,16 @@ await describe({
           caught = error;
         }
         expect(caught,).toBeInstanceOf(ScratchFolderNotNamedError,);
-        // The name would have put a folder beside `temp/agent` rather than under it, so nothing there was made either.
-        await expect(lstat(join(
+        /**
+         Where a folder named by the separator would have landed, which is beside the folder every run's scratch lives in.
+         */
+        const outside = join(
           home.agentScratchFolder,
           '..',
           'b-scratch',
-        ),),).rejects.toThrow('ENOENT',);
+        );
+        // The name would have put the folder there rather than under it, so nothing was made either.
+        await expect(lstat(outside,),).rejects.toThrow('ENOENT',);
       },
     },),
   ],

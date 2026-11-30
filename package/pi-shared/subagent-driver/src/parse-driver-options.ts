@@ -133,10 +133,11 @@ function retryCapOf({
 }
 
 /**
- Reads a folder the driver is handed, which is the run's scratch folder.
+ Reads the scratch folder a launcher made for a run.
 
  A launcher names the folder it made, absolute: the path is read by the run as the place everything it writes outside its worktree
- goes, and a name that is no place would send that work to whichever folder Pi happened to start in.
+ goes, and a name that is no place would send that work to whichever folder Pi happened to start in. A driver started by hand is
+ handed none, which is the empty answer here rather than an absent member.
 
  @param value - the option's value as the command line parser read it
 
@@ -146,23 +147,23 @@ function retryCapOf({
 
  @param errorOf - builds the error this command answers a refused option with
 
- @returns the folder's path, or nothing when this run was not handed one
+ @returns the option's value under the member it fills, which is nothing at all when this run was not handed one
 
  @throws the error this command answers a refused option with, when the value is not an absolute path
 
  @example
  ```ts
- const folder = scratchFolderOfTheOption({ value: '/home/a/temp/agent/a-scratch', name: 'scratch-folder', usage, errorOf, },);
+ const option = scratchFolderOfAnOption({ value: '/home/a/temp/agent/a-scratch', name: 'scratch-folder', usage, errorOf, },);
  ```
  */
-function folderOfAnOption({
+function scratchFolderOfAnOption({
   value,
   name,
   usage,
   errorOf,
-}: RequiredOption,): string | undefined {
+}: RequiredOption,): { readonly scratchFolder?: string } {
   if (value === undefined) {
-    return undefined;
+    return {};
   }
   /**
    The option's text.
@@ -176,7 +177,7 @@ function folderOfAnOption({
   if (!isAbsolute(text,)) {
     throw errorOf(`--${name} must be an absolute path, because the run writes there whatever folder it starts in; it was "${text}".\nUsage: ${usage}`,);
   }
-  return text;
+  return { scratchFolder: text, };
 }
 
 /**
@@ -235,16 +236,10 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         value: values['prompt-file'],
         name: 'prompt-file',
       },),),
-      ...(() => {
-        /**
-         The scratch folder this run was handed, or nothing when no launcher named one.
-         */
-        const scratchFolder = folderOfAnOption(optionOf({
-          value: values['scratch-folder'],
-          name: 'scratch-folder',
-        },),);
-        return (scratchFolder === undefined) ? {} : { scratchFolder, };
-      })(),
+      ...scratchFolderOfAnOption(optionOf({
+        value: values['scratch-folder'],
+        name: 'scratch-folder',
+      },),),
       provider: requiredText(optionOf({
         value: values.provider,
         name: 'provider',

@@ -353,17 +353,20 @@ export async function startRefusalsIn({
    */
   readonly runsFolder: string;
 },): Promise<StartChecks> {
+  // The scratch folder is read first and on its own, because it is the only check about the run's own identity rather than about the
+  // machine it would run on: a name no folder may be named from, or a home that is no place, is a run that could not have worked
+  // anywhere. It asks the machine nothing, so it waits on nothing.
+  /**
+   What the check about the run's scratch folder found.
+   */
+  const scratchAnswer = scratchFolderProblemIn({
+    agentScratchFolder,
+    runName,
+  },);
   /**
    What the checks about the run itself found, in the order a reader needs them.
-
-   The scratch folder comes first because it is the only one of them about the run's own identity rather than about the machine it
-   would run on: a name no folder may be named from, or a home that is no place, is a run that could not have worked anywhere.
    */
-  const [scratchAnswer, promptAnswer, baseAnswer, nameAnswer, recordsAnswer,] = await Promise.all([
-    scratchFolderProblemIn({
-      agentScratchFolder,
-      runName,
-    },),
+  const [promptAnswer, baseAnswer, nameAnswer, recordsAnswer,] = await Promise.all([
     promptProblemIn({ path: promptFile, },),
     baseProblemIn({
       git,

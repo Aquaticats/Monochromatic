@@ -577,8 +577,15 @@ await describe({
             },);
             expect(refusals.length,).toBe(1,);
             expect(refusals[0],).toContain('holds a path separator',);
+            /**
+             The folder every run's scratch would have lived in for this run's home.
+             */
+            const scratchRootFolder = join(
+              folder.path,
+              'temp',
+            );
             // The folder a run would have written in is never made by a check, so a refused start leaves nothing behind.
-            await expect(readdir(join(folder.path, 'temp',),),).rejects.toThrow('ENOENT',);
+            await expect(readdir(scratchRootFolder,),).rejects.toThrow('ENOENT',);
           },
         },),
         it({

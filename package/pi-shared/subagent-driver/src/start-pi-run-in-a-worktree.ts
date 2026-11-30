@@ -49,10 +49,7 @@ import {
 import {
   POOL_LIMITS_VARIABLE,
 } from './pool-limits.ts';
-import {
-  CommandAnswerMissingError,
-  requiredOutputOf,
-} from './required-output-of-a-command.ts';
+import { requiredOutputOf, } from './required-output-of-a-command.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
@@ -61,12 +58,7 @@ import {
   waitForUnitToEnd,
 } from './wait-for-a-unit-to-end.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
-import {
-  NO_FINISHED_RUN,
-  TURN_CAP_MARGIN,
-  finishedTurnsIn,
-  turnCapSizing,
-} from './turn-cap-of-finished-runs.ts';
+import { turnCapOfAStart, } from './turn-cap-of-finished-runs.ts';
 import { unitCommandOf, } from './unit-command-of-a-run.ts';
 import { unitNameOfGiven, } from './running-pi-units.ts';
 import {
@@ -74,13 +66,8 @@ import {
   unitStateNow,
 } from './the-line-a-launcher-ends-with.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
-import {
-  AGENT_SCRATCH_FOLDER_PARTS,
-  type ScratchFolderMade,
-  ScratchFolderNotMadeError,
-  ScratchFolderNotNamedError,
-  makeScratchFolderOfARun,
-} from './scratch-folder-of-a-run.ts';
+import { makeScratchFolderOfAStart, } from './making-the-scratch-folder-of-a-run.ts';
+import { AGENT_SCRATCH_FOLDER_PARTS, } from './scratch-folder-of-a-run.ts';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
 // or touches anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is
@@ -216,35 +203,6 @@ async function waitBetweenLooks(milliseconds: number,): Promise<void> {
 }
 
 /**
- Reads the turn cap from the finished runs of this kind, or stops the run when no finished run says how long this work takes.
-
- @returns the cap, in turns
-
- @throws CommandAnswerMissingError when nothing has finished to size a cap from, because a guessed cap would end a working run
-
- @example
- ```ts
- const cap = await sizedTurnCap();
- ```
- */
-async function sizedTurnCap(): Promise<number> {
-  /**
-   What the finished runs say about this kind of work.
-   */
-  const sizing = turnCapSizing({
-    runName: options.name,
-    finished: await finishedTurnsIn({ runsFolder: options.runsFolder, },),
-  },);
-  if (sizing === NO_FINISHED_RUN) {
-    throw new CommandAnswerMissingError(
-      `no finished run in ${options.runsFolder} says how many turns ${options.name} takes, so --turn-cap is required. Read what the finished runs of this kind used, and pass a cap a quarter above their longest.`,
-    );
-  }
-  console.log(`turn cap: longest of ${String(sizing.sampleRuns,)} finished runs (${sizing.sampleKind}) used ${String(sizing.longestTurns,)}`,);
-  return Math.ceil(sizing.longestTurns * TURN_CAP_MARGIN,);
-}
-
-/**
  The `PATH` the session's own processes get, which a systemd unit does not inherit from the shell that started this command.
 
  It is read before any check that asks about the session, and reading it makes nothing: it is one question of the mise
@@ -351,22 +309,10 @@ for (const warning of warnings) {
 /**
  What this start did with the run's scratch folder, and the line that says so.
  */
-let scratch: ScratchFolderMade;
-try {
-  scratch = await makeScratchFolderOfARun({
-    agentScratchFolder,
-    runName: options.name,
-  },);
-}
-catch (error) {
-  // Both answers end the start before the worktree, the run folder and the unit: the checks refused a name no folder may be named
-  // from already, so the naming arm is the same refusal a step later, and the folder itself is what cannot be made in the other.
-  if (!(error instanceof ScratchFolderNotMadeError) && !(error instanceof ScratchFolderNotNamedError)) {
-    throw error;
-  }
-  console.error(`${options.name}: refusing to start: ${error.message}`,);
-  process.exit(1,);
-}
+const scratch = await makeScratchFolderOfAStart({
+  agentScratchFolder,
+  runName: options.name,
+},);
 console.log(`${options.name}: ${scratch.line}`,);
 
 if (!readOnlyInMain) {
@@ -403,9 +349,15 @@ await mkdir(
 await refreshLines.writeTo(runFolder,);
 
 /**
- How many model turns the run may start.
+ How many model turns the run may start: the caller's, or one sized from the finished runs of this kind, which the answer says in one
+ line of this start's own.
  */
-const turnCap = options.turnCap ?? await sizedTurnCap();
+const turnCap = await turnCapOfAStart({
+  runName: options.name,
+  runsFolder: options.runsFolder,
+  ...((options.turnCap === undefined) ? {} : { turnCap: options.turnCap }),
+  report: console.log,
+},);
 
 /**
  The unit that runs the driver, with the `PATH` and the node a mise environment gives Pi.
