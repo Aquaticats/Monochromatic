@@ -24,7 +24,10 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 
-use crate::cgroup_test_support::delegated_route;
+use crate::cgroup_test_support::{
+    TEST_SCOPE_RUNTIME_MAX,
+    delegated_route,
+};
 use crate::control_group::{
     ControlGroup,
     Route,
@@ -399,7 +402,12 @@ fn the_launcher_carries_exactly_the_callers_limits_as_properties() {
     let route = route_with(limits);
     let planned = ControlGroup::plan(&route).expect("a scope name");
 
-    let launch = planned.launcher(&route, Command::new("true").arg("--flag"), false);
+    let launch = planned.launcher(
+        &route,
+        Command::new("true").arg("--flag"),
+        false,
+        TEST_SCOPE_RUNTIME_MAX,
+    );
 
     let name = planned
         .directory()
@@ -419,6 +427,8 @@ fn the_launcher_carries_exactly_the_callers_limits_as_properties() {
             "--property=CPUQuota=100.00%".to_string(),
             "--property=TasksMax=64".to_string(),
             "--property=IOWeight=5".to_string(),
+            // The fixture has no bound, so the manager gets its largest deadline (the launcher clamps it).
+            "--property=RuntimeMaxSec=9223372036854.775807s".to_string(),
             format!("--unit={name}"),
             "--slice=app.slice".to_string(),
             "--".to_string(),
@@ -435,15 +445,26 @@ fn a_caller_without_limits_gets_no_limit_properties() {
     let route = route_with(InheritedLimits::default());
     let planned = ControlGroup::plan(&route).expect("a scope name");
 
-    let launch = planned.launcher(&route, &Command::new("true"), false);
+    let launch = planned.launcher(&route, &Command::new("true"), false, TEST_SCOPE_RUNTIME_MAX);
 
-    let properties: Vec<String> = arguments_of(&launch)
+    // What:     the two properties every scope carries whatever its caller's limits are.
+    // Why:      A caller without limits must still get `Delegate=yes` and the manager's own deadline, and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carried = ["--property=Delegate=yes", `--property=RuntimeMaxSec=${...}`];
+    // ```
+    let invented: Vec<String> = arguments_of(&launch)
         .into_iter()
         .filter(|argument| {
             return argument.starts_with("--property=");
         })
+        .filter(|argument| {
+            return !argument.starts_with("--property=Delegate=")
+                && !argument.starts_with("--property=RuntimeMaxSec=");
+        })
         .collect();
-    assert_eq!(properties, ["--property=Delegate=yes"]);
+    assert!(invented.is_empty(), "{invented:?}");
 }
 
 /// The discovery of the route refuses a caller whose limits cannot be read (the run then takes the weaker path,
@@ -505,7 +526,7 @@ fn a_real_scope_carries_the_limits_of_its_route() {
     program.arg("-c").arg("d=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup); for f in memory.max cpu.max pids.max io.weight; do echo \"$f=$(cat $d/$f | tr '\\n' ' ')\"; done");
 
     let output = planned
-        .launcher(&route, &program, false)
+        .launcher(&route, &program, false, TEST_SCOPE_RUNTIME_MAX)
         .output()
         .expect("the launcher runs");
 

@@ -37,6 +37,7 @@ use crate::bounded_run::{
     output_within,
 };
 use crate::cgroup_test_support::{
+    TEST_SCOPE_RUNTIME_MAX,
     assert_scope_record,
     delegated_route,
     scope_directory_of,
@@ -147,7 +148,8 @@ fn a_launcher_that_has_not_made_its_scope_yet_is_not_read_as_a_run_that_ended() 
     let root = repository();
     let planned: ControlGroup = ControlGroup::plan(&route).expect("a scope name");
     let journal: PathBuf = journal_with_records(root.path(), &format!("{}\n", planned.record()));
-    let launch: Command = planned.launcher(&route, Command::new("sleep").arg("600"), false);
+    let launch: Command =
+        planned.launcher(&route, Command::new("sleep").arg("600"), false, TEST_SCOPE_RUNTIME_MAX);
     // The launcher is held at a gate before it asks the manager for anything: a shell waits for a file and then becomes the launcher.
     // `spawn` returns at once (the shell has exec'd), and the scope is absent until the test opens the gate.
     let gate: PathBuf = root.path().join("gate");
@@ -1076,7 +1078,8 @@ fn the_boot_discharge_keeps_every_other_check_and_a_scope_with_a_member() {
     let planned: ControlGroup = ControlGroup::plan(&route).expect("a scope name");
     let scoped: PathBuf =
         journal_with_records(contradiction.path(), &format!("{}\n", planned.record()));
-    let mut launch: Command = planned.launcher(&route, Command::new("sleep").arg("600"), false);
+    let mut launch: Command =
+        planned.launcher(&route, Command::new("sleep").arg("600"), false, TEST_SCOPE_RUNTIME_MAX);
     launch
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
