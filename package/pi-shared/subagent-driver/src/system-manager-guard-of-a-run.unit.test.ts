@@ -36,13 +36,17 @@ import {
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
+  writeThePassesTheCallOnScript,
 } from '../dist/final/node/index.mjs';
 
 /**
- The built entry an old link points at directly, which is the shape every run armed before 2026-11-30 holds: the kernel runs this
- entry in place of the tool, with no program between the caller's descriptors and Node.
+ The built entry the shell runs to ask what a call comes to.
+
+ A run's links point at the shell rather than at this file, and the shell names this file, so this test writes the shell the way
+ arming a run writes it. The entry the links of a run armed before this change start directly is
+ `the-old-stand-in-entry-answers-as-main-does.unit.test.ts`, which is where its answers are pinned.
  */
-const GUARD_ENTRY = join(import.meta.dirname, '..', 'dist', 'final', 'node', 'system-manager-guard-stand-in.mjs',);
+const GUARD_ENTRY = join(import.meta.dirname, '..', 'dist', 'final', 'node', 'system-manager-guard-of-a-run.mjs',);
 
 /**
  Hands one call's words to a program, taken from standard input as bytes: the words are read NUL-separated, so a word that is not
@@ -158,6 +162,13 @@ async function makeTestArms(name: string,): Promise<TestArms> {
   await Promise.all([links, realTools, runFolder,].map(async function makeOne(directory,) {
     await mkdir(directory, { recursive: true, },);
   },));
+  /**
+   The shell every link points at, which is the program that becomes the real tool.
+   */
+  const passOn = await writeThePassesTheCallOnScript({
+    folder: links,
+    entry: GUARD_ENTRY,
+  },);
   await Promise.all([
     'systemctl',
     'systemd-run',
@@ -168,7 +179,7 @@ async function makeTestArms(name: string,): Promise<TestArms> {
     const real = join(realTools, program,);
     await writeFile(real, RECORDS_ITS_WORDS,);
     await chmod(real, 0o700,);
-    await symlink(GUARD_ENTRY, join(links, program,),);
+    await symlink(passOn, join(links, program,),);
   },));
   return {
     links,
@@ -374,7 +385,7 @@ await describe({
              A link this test adds, because a run's guard folder holds one for each of the four names.
              */
             const link = join(arms.links, 'reboot',);
-            await symlink(GUARD_ENTRY, link,);
+            await symlink(join(arms.links, 'systemctl',), link,);
             /**
              What the call printed and ended with.
              */
