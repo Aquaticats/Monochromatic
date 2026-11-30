@@ -1,8 +1,18 @@
 [tasks.build]
-extends = "build"
+description = "Write the generated Pi facts from the installed Pi, then bundle the package"
+run = ["mise run build:generate", "mise run build:js"]
+
+[tasks."build:generate"]
+description = "Write src/generated/pi-owned-model-facts.ts from the installed Pi's Qwen catalog and from its own default window and cap; the file is never checked in"
+run = "node src/generate-pi-owned-facts.ts"
+
+[tasks."check:generated"]
+description = "Fail with one line naming the task that writes src/generated/pi-owned-model-facts.ts when a checkout has never generated it"
+run = "node src/generate-pi-owned-facts.ts --check"
 
 [tasks."build:js"]
-extends = "build:js"
+description = "Bundle the package once the generated facts file is there"
+run = ["mise run check:generated", "mise run build:js:node"]
 
 [tasks."build:js:node"]
 extends = "build:js:node"
@@ -11,7 +21,7 @@ extends = "build:js:node"
 extends = "watch:build"
 
 [tasks."watch:build:js"]
-extends = "watch:build:js"
+run = ["mise run check:generated", "mise run watch:build:js:node"]
 
 [tasks."watch:build:js:node"]
 extends = "watch:build:js:node"
@@ -20,6 +30,10 @@ extends = "watch:build:js:node"
 extends = "lint"
 
 [tasks."lint:types"]
+description = "Write the generated facts file when a fresh checkout has none, then type-check"
+run = ["mise run build:generate", "mise run lint:types:check"]
+
+[tasks."lint:types:check"]
 extends = "lint:types"
 
 [tasks."lint:oxlint"]

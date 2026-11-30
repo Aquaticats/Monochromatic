@@ -1222,7 +1222,7 @@ and configured excludes files.
 The source set includes ignored regular files,
 directories,
 and symbolic links,
-and an ignored entry that stands on another file system than the source root's own is left out whole:
+and an ignored entry that a copy would have to read real blocks from another file system for is left out whole:
 a checkout can hold the mount point of another dataset,
 and a copy that read behind it costs what that dataset holds,
 which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11-29
@@ -1235,10 +1235,23 @@ and one copy of that image raised the pool's allocated space by 3,744,153,600 by
 2026-11-30;
 OpenZFS refuses a clone between data sets whose master keys differ,
 `module/zfs/zfs_vnops.c` of 2.4.4).
-The walk reads each entry's file system from the metadata it already took,
-so the rule costs no second lookup,
-and one stderr line names the first mount points it left out and says that the new worktree stays on the
+An entry that answers the device number the walk's root answers is copied,
+which settles every ordinary entry and every bind mount of the checkout's own file system with one comparison of two numbers
+the metadata already holds,
+and only an entry that answers a different number is asked about further:
+an entry of the walk's own mount is copied,
+which keeps every object of an overlay whose layers lie on two file systems
+(the kernel's `Documentation/filesystems/overlayfs.rst` says a non-directory there reports the layer's `st_dev`)
+and a btrfs subvolume nested in a checkout
+(a subvolume has a device number of its own and a clone crosses it,
+`subvolume/fs_beneath_identity.rs` and `worktree/worktree_clone_domain.rs`);
+two mounts are still one file system when both are btrfs and the mount table names one source for them;
+every other pair is two file systems and the entry is left out.
+The mount table is read once for the walk and only when an entry first answers another device number.
+One stderr line names the first mount points it left out and says that the new worktree stays on the
 checkout's own file system.
+An entry the walk cannot place because the mount table could not be read is left out as well,
+and a separate line names the state that made the copy leave it out rather than calling the entry another file system's.
 Ignored sockets,
 FIFOs and device nodes cannot be copied into another worktree and mean nothing there,
 so the walk leaves each of them out before anything is opened,
@@ -4876,25 +4889,33 @@ because the filesystem writes both facts into every subvolume itself
 the subvolume a snapshot was taken from,
 and the transaction that created it.
 The source's UUID is read for every btrfs subvolume,
-a nested one as much as the filesystem's top-level one.
+a nested one as much as the filesystem's top-level one,
+and the same request is the one that reads the journal directory's generation
+and the stage's own record,
+so all three reads rest on that answer.
 Before `c5615e51eb`
 (`doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md`),
 the request's answer of 1 was read as a failure,
 which is the answer a source subvolume gives where its backref search ends inside a leaf,
-so the record named no source,
+so the record named no source and no transaction,
 and the stage a kill left beside its destination was kept and reported;
-the record now names that source,
+the record now names that source and that transaction,
 and the proof removes the stage a kill left.
 The controls that hold this are the ioctl's own
 (`a_positive_ioctl_answer_is_not_a_failure` on the reader,
 `answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails` on every host,
-`btrfs_a_positive_answer_to_the_subvolume_record_is_a_success` and
-`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record` on a btrfs fixture root),
+and `btrfs_a_positive_answer_to_the_subvolume_record_is_a_success` and
+`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record`,
+which need a btrfs fixture root and print one line and pass where a run has none),
 the `worktree_copy_stage_snapshot_origin` controls that read an origin,
 and the `worktree_copy_stage_claim` controls
 `btrfs_the_snapshot_created_before_its_record_is_removed`,
 `a_snapshot_holding_a_newer_entry_is_kept` and
 `a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left`.
+All four ioctl controls ran on a real top-level btrfs root in the guests of 2026-11-22 and 2026-11-30,
+the second on kernel 7.0.0-28 with `user_subvol_rm_allowed` on the mount,
+where the top-level control's wrapper assertion was also shown red by a reader that takes a zero answer for a failure
+(`package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`).
 A later command removes that folder only when it is a btrfs subvolume root,
 taken from the recorded source,
 and created in a transaction later than the recorded one,
@@ -5060,8 +5081,22 @@ and every step reads the state a kill at the step before it leaves:
   A source holding a path the fill's own restore would refuse makes the whole
   route decline,
   so that add takes the ladder,
-  whose own failed restore destroys its stage and finishes with Git's own
-  checkout:
+  and the decline prints one line on standard error before the ladder runs,
+  naming the check,
+  every path the check found,
+  and the route the slot takes instead,
+  in one line of this shape:
+  `managed add declined: <the check> <what it found>; this slot takes the reflink or ordinary Git route.`,
+  and a question the proof could not answer declines the same way,
+  in a line naming `the source the fill's own restore must prove could not be read` as its check,
+  whose finding is the question's own answer in brackets,
+  and whose last words are that same route.
+  An add the route was never asked to serve,
+  on another filesystem or in a checkout that is not the design's dataset,
+  prints nothing,
+  because that add never met the route and takes the route it took before.
+  The ladder's own failed restore destroys its stage,
+  and it finishes with Git's own checkout:
   an untracked Git repository of the source's own that `git clean --force -d`
   keeps,
   which the restore's proof then names as still untracked,
@@ -10343,6 +10378,13 @@ both,
 and a thread that unshared a mount namespace of its own is a group of its own.
 A process whose leader has ended is read through the thread that lives,
 because the leader's ending is not the process's.
+A thread whose link the kernel refuses is one thread whose namespace is unknown,
+and not a namespace:
+the scan counts it,
+names it while the result's own bound of those lines lasts,
+and goes on to read and name every namespace the links it may read name,
+so a machine that refuses the account thousands of such links is still a
+machine whose readable namespaces are all read.
 It reads one `<thread>/mountinfo` per distinct namespace,
 under the wrapper's own bound for a table another namespace holds,
 and a mount matches when its filesystem type is `zfs` and its source is exactly
@@ -10441,6 +10483,14 @@ a namespace or a thread rather than at a count:
   a task with more capabilities than itself.
   Each such thread is named with the errno,
   so a reduced capability set cannot turn into a clear answer;
+- more refused links than one result lists:
+  every refused link is counted,
+  and only the first 1024 of them are named,
+  so the line says how many the kernel refused,
+  how many of them are named,
+  and how many are named by no line.
+  The count of them is the count the result carries and the count that a sentence a person reads prints;
+  the number of lines is the result's bound and says nothing about the clone;
 - a task that ended:
   the thread left between the listing and its table read,
   and the namespace is reported by whichever other thread answered it,
@@ -10466,21 +10516,55 @@ a namespace or a thread rather than at a count:
 A namespace that answered no table names one cause and not two,
 so one unknown namespace is never counted as two.
 The scan reads at most 1024 namespaces,
-lists at most 1024 findings,
+lists at most 1024 findings of the namespaces it reads,
+names at most 1024 refused thread links,
 and lists at most eight mounts of the clone for one namespace;
 each bound that stops it is one of the causes listed under "Every read the scan
 could not complete",
 so a result cut by a bound is never reported as clear.
+A refused thread link is not a finding of a namespace:
+it is a thread whose namespace is unknown,
+it is never a namespace,
+and it spends neither the finding bound nor the reading of a namespace.
 
-The 1024-namespace bound is one an account can reach at will:
+Two floods are named here because they end differently.
+
+The 1024-namespace flood is one an account can reach at will:
 an integration pass made 1,100 processes each with a namespace of its own
 against a guest and the scan stopped at 1024 with one
 `namespaces-past-the-bound`,
 having named a holder made before the flood and none made after it.
-The scan is honest about it and not clear,
-and a later holder behind that bound is the destroy-anyway decision's own
-residual,
+A holder behind that bound is therefore named by no line,
+which is why the scan is honest about it and not clear,
+and why it is the destroy-anyway decision's own residual,
 not a fact the scan can state.
+
+The flood of refused links is one this machine holds at rest,
+because a caller without `CAP_SYS_PTRACE` cannot read the link of any thread,
+whether or not it may ptrace that thread:
+on 2026-11-30 one account's scan was refused 1,182 of them,
+675 of them kernel threads,
+and the record of that count is `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`,
+under "The holder scan's refused links of 2026-11-30".
+That flood and the namespace one are read apart,
+because a refused link says nothing about which namespaces exist:
+the scan lists the first 1024 refused links,
+counts them all in the result's own number of unfinished reads,
+adds one `refused-links-past-the-bound` line that names the true count and how many are left out,
+and reads and names every namespace it may read,
+whatever the number of refused links was.
+So a holder standing behind a flood of refused links is in the result exactly as it is without one,
+and a scan on a machine whose account is refused thousands of links still reads every namespace it may read.
+A kernel thread is not left out of that set:
+the kernel creates one with no namespace of its own,
+so it shares the namespace of the task that created it,
+and an `io_uring` worker is created from the submitting task itself with
+`CLONE_FS | CLONE_FILES | CLONE_VM` and no namespace flag,
+which `kernel/fork.c` writes in `create_io_thread`,
+so such a worker is in its submitter's mount namespace,
+with its submitter's working directory and open files.
+Which of those threads a scan's rights reach is therefore settled by the capability set alone,
+and not by the kind of task.
 
 #### What the scan cannot show
 

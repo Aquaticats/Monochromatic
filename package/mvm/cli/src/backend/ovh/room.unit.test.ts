@@ -183,7 +183,6 @@ await describe({
           fn: async () => {
             expect(roomFor({
               flavor: EIGHT_GIB,
-              quota: undefined,
               region: 'eu-west-par',
             },),).toEqual({ kind: 'room', },);
           },
@@ -192,12 +191,10 @@ await describe({
           name: 'asked before any size is picked, only the instance count is read',
           fn: async () => {
             expect(roomFor({
-              flavor: undefined,
               quota: THREE_OF_EIGHT_GIB,
               region: 'eu-west-par',
             },),).toEqual({ kind: 'room', },);
             expect(roomFor({
-              flavor: undefined,
               quota: quotaAnswer({
                 maxCores: 6,
                 maxInstances: 3,

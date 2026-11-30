@@ -186,3 +186,35 @@ which no reader is affected by,
 since no reader reads a staging name.
 
 [design]: ../planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md
+
+## Carried from the questions file on 2026-11-30: the question as it was put, and what it waited on
+
+The heading `Answered: approve ZFS step 4's slot identity store format?` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the answer recorded here is the one it waited on.
+
+What the entry held that this record's own sections do not:
+
+- Step 4 records,
+  for each worktree slot,
+  the identities the attach checks:
+  the device,
+  the inode,
+  the owner,
+  the permissions,
+  and the access lists of the folders.
+- Step 8 builds on this format.
+- The asking came from step 4's second integration pass,
+  which asked the owner to approve it because no decision record approved the format yet.
+- The entry kept the question as it was put,
+  for the record,
+  after the answer:
+  option (a) was the store as built,
+  one file with one line per slot appended under a lock only root can open and waited for with a bounded deadline;
+  option (b) was a folder with one file per slot,
+  each made with `O_EXCL` and no lock.
+  Its ranking read a > b,
+  because a keeps the one-read consistency step 8 needs and its lock covers one appended line,
+  held only by root,
+  while b buys lock-freedom at the cost of that consistency and a rewrite,
+  every refusal that names a line and about a thousand lines of controls.

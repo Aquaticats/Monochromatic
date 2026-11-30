@@ -53,6 +53,8 @@ mod what_the_plan_is_made_of;
 /// The host tuple this run compares a rustup channel with,
 /// and the line it prints when that answer could not be read.
 mod the_host_tuple_it_compares_with;
+/// What a run says and keeps when the host tuple could not be read.
+mod the_notice_about_a_question_that_could_not_be_read;
 /// What this run's own install step did,
 /// whether a row of this scope's lock still asks for an install,
 /// and the version that row names now.
@@ -82,6 +84,7 @@ use self::the_row_that_still_asks::the_listing_is_the_recorded_one;
 /// the sentence one planned removal reads as,
 /// and the record a control reads back.
 pub use self::the_preview::{
+    Preview,
     leftovers,
     the_record_in,
     the_removal_of,
@@ -122,8 +125,11 @@ use super::the_manager_answer::{
     ManagerAnswer,
     ask_the_manager,
 };
-/// Imports the host tuple and its fallback line.
+/// Imports the host tuple,
+/// what it said when it could not be read,
+/// and its line.
 use self::the_host_tuple_it_compares_with::{
+    TheHostTupleItComparesWith,
     any_entry_needs_the_tuple,
     the_host_tuple_it_compares_with,
 };
@@ -157,32 +163,6 @@ pub use self::what_the_plan_is_made_of::{
     PlannedRemoval,
     RemovalBecause,
 };
-
-/// What `list` prints about the record:
-/// one line per install the next `install` would remove,
-/// the lines for what it would leave,
-/// and whether that makes the scope drift.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Preview = { removals: string[]; stays: string[]; drifted: boolean };
-/// ```
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Preview {
-    /// The lines,
-    /// one per recorded install the lock no longer asks for and the manager still lists.
-    pub removals: Vec<String>,
-    /// The lines for what stays and what is only forgotten,
-    /// which `install` prints the same way.
-    pub stays: Vec<String>,
-    /// Whether any install the tool would remove is still there.
-    pub drifted: bool,
-    /// How many recorded installs stay only because a known lock still names them,
-    /// which the summary names so `tools in sync` is not read as `nothing of the sort is installed`.
-    pub kept: usize,
-    /// How many recorded installs stay only because a known lock could not be read.
-    pub kept_unread: usize,
-}
 
 /// What:
 /// The plan for the records a run reads:
@@ -401,22 +381,27 @@ pub fn plan_the_retirement(
     // const rustupHost = judged.some((one) => one.entry.manager === 'rustup') ? theHostTuple(ctx) : undefined;
     // let named = namedInstalls(locks, ctx.host.family, rustupHost);
     // ```
-    // What: rustup's own answer about the host tuple, and the line to print when it could not be read.
+    // What: rustup's own answer about the host tuple, and what it said when it could not be read.
     // Why: one question answers every entry this run judges and every removal's read-back, and a run that could not
-    //  read the tuple compares by channel text alone and says so once (the second-pass read of `0.2.7-alpha.28`,
-    //  L3 and L5).
+    //  read the tuple decides nothing by it and says so once (the second-pass read of `0.2.7-alpha.28`, L3 and L5).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const { tuple: rustupHost, line } = theHostTupleItComparesWith(ctx, anyEntryNeedsTheTuple(judged));
-    // if (line) plan.left.push(line);
+    // const host = theHostTupleItComparesWith(ctx, anyEntryNeedsTheTuple(judged));
+    // if (host.whyNot) plan.notices.push(theLineForAQuestionThatCouldNotBeRead(host.whyNot));
     // ```
-    let (rustup_host, could_not_read): (Option<String>, Option<String>) =
+    let host: TheHostTupleItComparesWith =
         the_host_tuple_it_compares_with(ctx, any_entry_needs_the_tuple(&judged));
-    if let Some(line) = could_not_read {
-        plan.left.push(line);
-    }
-    let named: NamedInstalls = named_installs(&locks, ctx.host.family, rustup_host.as_deref())?;
+    // What: the one line about a question that could not be read, in the plan's notices.
+    // Why: it explains why nothing was removed and is printed before any removal, which is its own file's rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // plan.notices.extend(theNoticeAboutAQuestionThatCouldNotBeRead(host.whyNot));
+    // ```
+    plan.notices
+        .extend(self::the_notice_about_a_question_that_could_not_be_read::the_notice(host.why_not.as_deref()));
+    let named: NamedInstalls = named_installs(&locks, ctx.host.family, host.tuple.as_deref())?;
     if !named.unreadable.is_empty() {
         // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.
         // Why: reading an unreadable lock as naming nothing is what would let a removal take what it protects,
@@ -466,6 +451,22 @@ pub fn plan_the_retirement(
             // Why: `cargo-shadow lean` owns that retirement, and its test is stricter than a lock, so this crate
             //  must not uninstall what another command keeps.
             plan.forgotten.push(the_lean_retires_it_sentence(&one.entry));
+            continue;
+        }
+        // What: the line for a rustup entry no comparison could decide, or nothing when this entry is not one.
+        // Why: keeping an install the tool cannot judge costs a leftover toolchain, and removing one a lock names costs
+        //  what a checkout runs, so that decision is its own file's rule.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = theRustupEntryNoComparisonCanDecide(one.entry, host.whyNot); if (held) { plan.keep(one.entry, one.slot); plan.left.push(held); continue; }
+        // ```
+        if let Some(line) = self::the_notice_about_a_question_that_could_not_be_read::the_entry_no_comparison_can_decide(
+            &one.entry,
+            host.why_not.as_deref(),
+        ) {
+            plan.keep(&one.entry, one.slot);
+            plan.left.push(line);
             continue;
         }
         match ask_the_manager(ctx, &one.entry) {

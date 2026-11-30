@@ -861,6 +861,7 @@ clone_holder_scan::held_mounts struct HeldMount
 clone_holder_scan::holder_scan const MAXIMUM_DETAIL_LINES
 clone_holder_scan::holder_scan const MAXIMUM_MOUNTS_PER_NAMESPACE
 clone_holder_scan::holder_scan const MAXIMUM_MOUNT_NAMESPACES
+clone_holder_scan::holder_scan const MAXIMUM_REFUSED_LINKS_LISTED
 clone_holder_scan::holder_scan const MAXIMUM_REASON_BYTES
 clone_holder_scan::holder_scan field HolderScan::dataset
 clone_holder_scan::holder_scan field HolderScan::holders
@@ -924,6 +925,7 @@ clone_holder_scan::incomplete_reads const NAMESPACES_PAST_THE_BOUND_WORD
 clone_holder_scan::incomplete_reads const NAMESPACE_LINK_UNREADABLE_WORD
 clone_holder_scan::incomplete_reads const NO_LIVE_MEMBER_WORD
 clone_holder_scan::incomplete_reads const NO_TASK_AT_THE_NAMESPACE_ROOT_WORD
+clone_holder_scan::incomplete_reads const REFUSED_LINKS_PAST_THE_BOUND_WORD
 clone_holder_scan::incomplete_reads const TABLE_UNREADABLE_WORD
 clone_holder_scan::incomplete_reads const TASK_ENDED_WORD
 clone_holder_scan::incomplete_reads enum IncompleteRead
@@ -7091,7 +7093,18 @@ service::service_busy struct LandingBoard
 service::service_busy_answers_and_name_checks enum EarlyAnswer
 service::service_busy_answers_and_name_checks field GroupAdmission::dropped
 service::service_busy_answers_and_name_checks field GroupAdmission::unavailable
+# What: `RefusedAdmission` is published on purpose: `LandingBoard::begin_group` answers with one for each request it could
+#       not admit, and the landing's journal line reads the request and what its record's write met.
+# Why:  the group carried the identities alone until 2026-11-30, so the write's `std::io::Error` was dropped where the
+#       decision was taken (`AGENTS.md` rule LG2) and a person could not tell a full file system from a permission, a
+#       read-only mount, a quota or a folder that is not there (issue 6289).
+# How:  the two field entries below and the struct entry after `struct GroupAdmission` are the three names this adds;
+#       the commit that added them is the one whose subject is
+#       `fix(git-policy-cli): the line for a request the record refused names what the write met`.
+service::service_busy_answers_and_name_checks field RefusedAdmission::id
+service::service_busy_answers_and_name_checks field RefusedAdmission::why
 service::service_busy_answers_and_name_checks struct GroupAdmission
+service::service_busy_answers_and_name_checks struct RefusedAdmission
 service::service_busy_withdrawals_beside_a_stuck_write fn LandingBoard::withdraw_early
 service::service_busy_words_of_a_stuck_write fn LandingBoard::describe
 service::service_busy_words_of_a_stuck_write fn LandingBoard::inside_notice
