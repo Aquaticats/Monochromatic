@@ -125,7 +125,8 @@ this list is here so that a reader can look one up without searching.
   *Masking* makes a unit impossible to start,
   by a symlink to `/dev/null` in `/etc/systemd/system`.
   *Disabling* removes the enablement.
-   Masking a unit whose file already sits in `/etc/systemd/system` is refused without another flag;
+   Masking a unit whose file already sits in `/etc/systemd/system` is refused,
+  with and without `--force`;
   see "The gate read of 2026-11-29,
   finding by finding",
   finding 1.
@@ -1425,7 +1426,12 @@ which was true of the units it wrote and false of the machine.
 
 ### Every file, with its whole content
 
-The iwd configuration:
+Every file below is written into `/root/iwd-alone`,
+which is root's own and mode 0700,
+and the commands in the next part install each one where it belongs;
+nothing of them is read from a folder that expires.
+The iwd configuration,
+for the first boot:
 
 ```ini
 # /etc/iwd/main.conf
@@ -1465,6 +1471,9 @@ systemctl restart iwd.service
 ```
 
 with this as the file it installs:
+
+The same file for every boot after it,
+written as `/root/iwd-alone/main.conf.by-network`:
 
 ```ini
 # /etc/iwd/main.conf, after the first boot has held
