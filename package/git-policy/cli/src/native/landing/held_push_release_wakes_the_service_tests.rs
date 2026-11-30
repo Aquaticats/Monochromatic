@@ -120,11 +120,9 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
 ///  and the order it replaced provisioned first:
 /// that wrote the unit links of a worktree a command only wanted to tell nothing
 ///  (the low a Claude Sonnet review of this branch left).
-///  No control constructed `AskTheService`
-///  until
-///  `a_settled_records_values_reach_the_service_of_their_worktree` beside this one did,
-///  and while none did,
-///  putting the old order back left every control green
+///  No control constructed `AskTheService` before
+///  `a_settled_records_values_reach_the_service_of_their_worktree` beside this one,
+///  so putting the old order back left every control green
 ///  (`closure3-mutation-the-seam-with-provision-before-the-ask.log` in the review's folder).
 ///  The two controls settle different lines:
 ///  this one reads the order of the manager's question and the provisioning,

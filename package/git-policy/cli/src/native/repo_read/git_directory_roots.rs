@@ -13,9 +13,8 @@
 //! and the `commondir` rule is the one reader of
 //!  `foundation/common_directory_of_a_git_directory.rs`:
 //! the copy that stood here read the file with a call that waits on a named pipe.
-//!  The pointer file's own rule is the one reader of
-//!  `foundation/git_directory_of_a_pointer_file.rs`:
-//! Git removes the line ends at the file's end and keeps every other byte,
+//!  The pointer file's own rule lives in `foundation/git_directory_of_a_pointer_file.rs`:
+//!  Git removes the line ends at the file's end and keeps every other byte,
 //! so a directory whose name ends in a space is the directory this command works in.
 //!
 //! In TS you'd write (pseudocode):
