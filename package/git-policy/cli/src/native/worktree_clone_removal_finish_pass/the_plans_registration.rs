@@ -26,6 +26,7 @@ use crate::fs_beneath::{
     ObjectId,
     identity_of,
 };
+use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::{
     CloneDestructionProof,
     TheLiveCloneAnswer,
@@ -195,6 +196,10 @@ pub fn settle_the_plans_registration(
         admin: plan.facts.admin.as_str(),
         slot_identity: facts.slot_identity,
         proof: &proof,
+        // A plan records no force count, and a resume of a forced removal carries no force of its own, so this settle
+        // keeps the registration's `modules` folder and refuses while one stands: the folder holds a submodule's own
+        // repository, and only a command that carried the force Git asks for may take it.
+        the_submodules_folder: TheSubmodulesFolder::Kept,
     });
 }
 

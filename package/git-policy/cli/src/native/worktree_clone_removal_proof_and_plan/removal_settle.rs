@@ -36,8 +36,9 @@ use crate::fs_beneath::{
 use crate::worktree_clone_binding_record::registration_recipe::{
     NoSeams,
     ToClear,
-    clear_registration,
+    clear_registration_with,
 };
+use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::CloneDestructionProof;
 use crate::worktree_clone_managed_lock::lock_installation::{
     InstallAnswer,
@@ -114,6 +115,20 @@ pub struct SettleRequest<'a> {
         Option<crate::worktree_clone_binding_record::binding_encoding::FolderIdentity>,
     /// The proof that this slot's clone is gone.
     pub proof: &'a CloneDestructionProof,
+    /// Whether the command carried the force Git asks for before it deletes the
+    /// registration's `modules` folder,
+    /// where a submodule's own repository stands.
+    ///
+    /// Why:
+    ///  Git's own removal refuses that folder without a force and deletes it with
+    ///  one,
+    ///  and a resume of a plan made with a force settles under no force of its
+    ///  own,
+    ///  so the count travels to the step that deletes rather than being read again
+    ///  there.
+    ///  It is this crate's to state, because no caller outside it can know the
+    ///  count a command carried.
+    pub(crate) the_submodules_folder: TheSubmodulesFolder,
 }
 
 /// What:
@@ -295,7 +310,7 @@ fn clear_the_registration(
         registration_name: OsStr::new(registration_name),
         registration: &worktrees.join(registration_name),
     };
-    return match clear_registration(&to, &mut NoSeams) {
+    return match clear_registration_with(&to, &mut NoSeams, request.the_submodules_folder) {
         Ok(()) => Ok(true),
         Err(refusal) => Err(RemovalStop::TheSettleRefused {
             step: String::from("the registration"),

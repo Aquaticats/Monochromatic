@@ -21,7 +21,9 @@
 //! ```
 
 use super::registration_removals::{
+    TheSubmodulesFolder,
     done_if_missing,
+    refuse_while_a_submodule_repository_stands,
     remove_the_other_entries,
     remove_the_ref_store,
     remove_the_slot_pointer,
@@ -129,6 +131,10 @@ impl RecipeSeams for NoSeams {
 ///  The rows differ only in which names stand,
 ///  and `ENOENT` is each step's own success,
 ///  so one run serves every row the table clears.
+///  A `modules` folder is kept,
+///  because the add this recipe clears writes none,
+///  and a submodule's own repository that stands in one is not the add's to
+///  delete.
 ///
 /// # Errors
 /// A refusal naming what stands where the recipe expected nothing,
@@ -142,6 +148,34 @@ pub fn clear_registration(
     to: &ToClear,
     seams: &mut dyn RecipeSeams,
 ) -> Result<(), RecipeRefusal> {
+    return clear_registration_with(to, seams, TheSubmodulesFolder::Kept);
+}
+
+/// What:
+///  The same run, told whether the command carried the force Git asks for before
+///  it deletes a registration's `modules` folder.
+/// Why:
+///  A removal's settle runs for one command,
+///  and Git's own removal deletes that folder only when the command carried a
+///  force;
+///  the one force the project's records pass Git's cleanliness refusal with is
+///  that force,
+///  so the settle names it here rather than deciding it again.
+///
+/// # Errors
+/// The same refusals the run above answers,
+/// and the one a `modules` folder makes while the folder is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await clearRegistrationWith(to, seams, theSubmodulesFolder);
+/// ```
+pub(crate) fn clear_registration_with(
+    to: &ToClear,
+    seams: &mut dyn RecipeSeams,
+    the_submodules_folder: TheSubmodulesFolder,
+) -> Result<(), RecipeRefusal> {
+    refuse_while_a_submodule_repository_stands(to, the_submodules_folder)?;
     seams.before_first_removal().map_err(RecipeRefusal::Io)?;
     for step in REMOVAL_STEPS {
         match step {
@@ -173,7 +207,8 @@ pub fn clear_registration(
                         remove_the_ref_store(&registration).map_err(RecipeRefusal::Io)?
                     }
                     RemovalStep::OtherEntries => {
-                        remove_the_other_entries(&registration).map_err(RecipeRefusal::Io)?
+                        remove_the_other_entries(&registration, the_submodules_folder)
+                            .map_err(RecipeRefusal::Io)?
                     }
                     _ => {
                         seams.before_the_lock().map_err(RecipeRefusal::Io)?;

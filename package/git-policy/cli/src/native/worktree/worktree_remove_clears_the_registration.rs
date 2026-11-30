@@ -1,6 +1,8 @@
 //! What:
 //!  What a removal does after the subvolume is gone:
 //!  clear the snapshots ahead of an add out of the registration,
+//!  keep the `modules` folder a submodule's own repository stands in when the
+//!  command carried no force,
 //!  empty the registration through the descriptors the removal holds,
 //!  remove it from the `worktrees` directory it stands in,
 //!  and say how that ended.
@@ -72,6 +74,16 @@ use crate::subvolume_remove_walk::{
 // import { clearThePoolsAheadOfAWorktree } from './worktree_removal_clears_the_ahead_pool';
 // ```
 use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
+// What:     `use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;`
+//           imports the one reading of the `modules` folder a registration may hold.
+// Why:      That folder is a submodule's own repository, which Git refuses to delete
+//           without a force, and this step empties the registration after the destroy.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { theRegistrationHoldsASubmoduleRepository } from './worktree_clean_a_removals_proof';
+// ```
+use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
 // What:     `use crate::worktree_removal_holds_the_worktree::Held;` imports the
 //           directories and identities one removal holds open.
 // Why:      The registration is emptied through the descriptor that record holds.
@@ -109,7 +121,10 @@ use crate::worktree_remove_registry::Registration;
 // ```ts
 // import { incompleteReport } from './worktree_remove_reports';
 // ```
-use crate::worktree_remove_reports::incomplete_report;
+use crate::worktree_remove_reports::{
+    a_submodule_repository_left_in_the_registration_report,
+    incomplete_report,
+};
 // What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports what the removal was asked and the tag its log lines carry.
 // Why:      The registration is reported against the plan the person named, and every
@@ -201,6 +216,22 @@ pub(crate) fn finish(
                 format!("it cannot be looked up ({error})"),
             );
         }
+    }
+    // Git refuses a worktree whose own Git directory holds a `modules` folder before it reads any file
+    // (`validate_no_submodules`, called from `check_clean_worktree` in `builtin/worktree.c` at Git `v2.56.1`), and that
+    //  folder is where `git submodule update` puts each submodule's own repository. A forced removal that was cut short runs
+    //  on as an unforced command, and this step is where its registration is emptied, so the folder is asked for again here:
+    //  nothing of the registration goes, and every later command says why it stands.
+    if !request.plan.force
+        && the_registration_holds_a_submodule_repository(registration.admin.as_path())
+    {
+        let report: String = a_submodule_repository_left_in_the_registration_report(
+            target,
+            registration.admin.as_path(),
+            registration.admin.join("modules").as_path(),
+        );
+        warn(TAG, report.as_str());
+        return RemoveOutcome::Incomplete(report);
     }
     let admin: File = match held.admin.try_clone() {
         Ok(admin) => admin,
