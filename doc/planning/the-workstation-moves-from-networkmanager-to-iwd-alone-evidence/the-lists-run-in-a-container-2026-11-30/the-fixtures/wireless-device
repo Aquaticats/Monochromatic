@@ -1,0 +1,55 @@
+#!/bin/sh
+# /usr/local/lib/iwd-alone-fixtures/wireless-device, a fixture and not part of the design.
+# The container has no wireless card, so this makes the device the design's two scripts look for: a dummy
+# interface named wlan0, a `phy80211` marker and a carrier, and a documentation-range default route on it
+# when the state these runs want says the link is up.
+#
+# The container's own interface is itself named wlan0, so it is renamed to eth0 first: the container's
+# network (and the package manager that needs it) stays on eth0, and the dummy is the only wlan0.  /sys is
+# a sysfs, so the marker is made by putting a tmpfs over /sys/class/net; that hides the container's other
+# devices from anything that walks that folder, and nothing in these runs needs them.
+set -eu
+
+carrier=$(cat /etc/iwd-alone-fixtures/carrier)
+route=$(cat /etc/iwd-alone-fixtures/route)
+ethernet=$(cat /etc/iwd-alone-fixtures/ethernet 2>/dev/null || echo up)
+
+# The container's own device, which the image or podman named wlan0, is renamed out of the way.
+if ip link show wlan0 >/dev/null 2>&1 && [ ! -e /sys/class/net/wlan0/phy80211 ]; then
+	ip link set dev wlan0 name eth0
+fi
+
+# podman bind-mounts /etc/resolv.conf, so the switch's link step cannot replace it; this puts a plain file
+# with the same nameservers there, and the same bytes at the path the switch's link points at, which on
+# this machine is the file systemd-resolved writes and in the container has to be a fixture.  What it
+# copies is what answers at this moment, read before the unmount.
+if [ -s /etc/resolv.conf ]; then
+	cat /etc/resolv.conf >/run/resolv.conf.for-the-container
+	umount /etc/resolv.conf 2>/dev/null || true
+	rm -f /etc/resolv.conf
+	cp /run/resolv.conf.for-the-container /etc/resolv.conf
+	install -d -m 0755 /run/systemd/resolve
+	cp /run/resolv.conf.for-the-container /run/systemd/resolve/stub-resolv.conf
+fi
+
+ip link show wlan0 >/dev/null 2>&1 || {
+	ip link add dev probe0 type dummy
+	ip link set dev probe0 name wlan0
+}
+ip link set dev wlan0 up
+ip address replace 192.0.2.10/24 dev wlan0
+
+mount --types tmpfs tmpfs /sys/class/net
+mkdir --parents /sys/class/net/wlan0/phy80211
+printf '%s\n' "$carrier" >/sys/class/net/wlan0/carrier
+
+if [ "$route" = 1 ]; then
+	ip route replace default via 192.0.2.1 dev wlan0
+fi
+
+# The container's own link, which stands in for the machine's absence of one: a boot that must be judged
+# with no network at all has it down, so a package that the copies do not hold cannot be fetched.
+if [ "$ethernet" = down ]; then
+	ip link set dev eth0 down
+	ip -4 route flush dev eth0 2>/dev/null || true
+fi

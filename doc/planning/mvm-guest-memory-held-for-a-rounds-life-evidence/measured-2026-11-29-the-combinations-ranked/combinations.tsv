@@ -1,0 +1,9 @@
+combination	measured-or-computed	minutes-to-every-result	ratio-to-todays-route	range	billed-minutes	longest-wait-and-its-kind	quota-needed-at-once
+every-driver-inside-on-b3-8-flex-all-at-once	computed-from-16-measured-inside-standing-arms	55.7	1.00	55.0-57.4	641.8-over-16-machines	8-s-room-for-b3-8-flex	18x8000MiB-144000MiB-36-of-82-cores-18-of-29-places
+every-driver-inside-on-b3-16-flex	computed-from-15-measured-inside-b3-16-flex-arms	67.0	1.20	65.9-68.0	444.9-over-15-machines	768-s-room-12.8-min	10-places-160000MiB-40-of-82-cores
+every-driver-inside-on-c3-8-flex-lightest-measured-heaviest-bounded	computed-from-1-measured-arm-and-17-carried	42.1	0.76	40.6-62.1	378.8-over-18-equal-machines	none-recorded-for-a-c3-8-create	13-places-104000MiB-52-of-82-cores
+every-driver-inside-on-c3-16-flex-lightest-measured-heaviest-bounded	computed-from-1-measured-arm-and-17-carried	122.8	2.20	110.0-279.3	220.4-over-18-equal-machines	302.6-s-room-5.0-min	2-places-32000MiB-16-of-82-cores
+every-driver-inside-on-c3-32-flex-lightest-measured-heaviest-bounded	computed-from-1-measured-arm-and-17-carried	181.2	3.25	179.6-558.6	180.6-over-18-equal-machines	1267.7-s-room-21.1-min	1-place-32000MiB-16-of-82-cores
+every-driver-outside-through-the-two-measured-host-slots	computed-from-15-measured-outside-standing-arms-and-3-carried	130.7	2.35	111.1-157.6-over-18-and-62.8-84.3-over-16	329.5-over-18-machines	100.4-min-slot-queue-2361-s-the-longest-single-wait	18-of-29-places-plus-2-host-slots-of-4-cores-and-10GiB
+one-rented-build-machine-and-eighteen-test-machines	computed-from-1-measured-arm-and-the-round-parts	44.9	0.81	38.6-51.2	302.0-to-775.4-over-19-machines	388.7-s-room-6.5-min	19-of-29-places-160000MiB-44-of-82-cores
+each-driver-on-its-own-fastest-measured-route	computed-from-16-measured-arms-and-2-carried	70.5	1.27	55.0-over-16-and-70.5-over-18	366.5-over-16-machines	slot-queue-of-its-outside-half-59.6-min	8-of-10-b3-16-places-1-b3-8-place-2-host-slots

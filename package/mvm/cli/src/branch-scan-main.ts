@@ -49,6 +49,7 @@ import {
   gitWhatTheBranchAdds,
   type BranchText,
 } from './branch-scan-what-a-branch-adds.ts';
+import { folderGitReadsRunIn, } from './folder-git-reads-run-in.ts';
 
 /**
  Logger root for the scan, whose lines count what it read and never name it.
@@ -191,6 +192,14 @@ export type BranchScanDependencies = {
     readonly repo: string;
   }) => Promise<BranchText>;
   /**
+   Finds the folder Git reads the repository in, which is the top of the checkout
+   the scan was started in: this repository's wrapper refuses a Git command run
+   below that top (`./folder-git-reads-run-in.ts`).
+   */
+  readonly readTheFolderGitReadsIn: (args: {
+    readonly folder: string;
+  }) => Promise<string>;
+  /**
    Reads the places in the branch's tree that hold a standing machine's name, which
    is the one question the diff cannot ask.
    */
@@ -217,6 +226,7 @@ const DEFAULT_DEPENDENCIES: BranchScanDependencies = {
   readHandedListing: namesInAHandedListing,
   readProviderListing: namesFromTheBackend,
   readTheBranch: gitWhatTheBranchAdds,
+  readTheFolderGitReadsIn: folderGitReadsRunIn,
   readTheTree: placesHoldingLiveNames,
   writeErr(line,) {
     console.error(line,);
@@ -351,7 +361,8 @@ async function readTheLiveNames({
  
  @param argv - the command's words
  
- @param cwd - the folder git reads in, this process's own when omitted
+ @param cwd - the folder the scan was started in, this process's own when omitted;
+ the Git reads run at the top of the checkout that folder stands in
  
  @param dependencies - the readers and writers it uses, the real ones when omitted
  
@@ -359,7 +370,7 @@ async function readTheLiveNames({
  
  @throws Error when the words name something the command cannot do, and when a
  reader cannot answer, which the caller reports as the refusal status
- 
+
  @example
  ```ts
  process.exitCode = await runBranchScan({ argv: process.argv.slice(2) });
@@ -405,12 +416,18 @@ export async function runBranchScan({
     },)
   } in the listing read`,);
   /**
+   The folder Git reads the repository in: the top of the checkout this scan was
+   started in, which this repository's wrapper requires a Git command to name.
+   */
+  const folderGitReadsIn = await dependencies.readTheFolderGitReadsIn({ folder: cwd, },);
+  rl.debug(`reading the repository at ${folderGitReadsIn}`,);
+  /**
    What the branch adds to its base.
    */
   const branch = await dependencies.readTheBranch({
     base: parsed.base,
     head: parsed.head,
-    repo: cwd,
+    repo: folderGitReadsIn,
   },);
   /**
    Every piece of the branch's text, as the places a scan reads.
@@ -426,7 +443,7 @@ export async function runBranchScan({
    */
   const treePlaces = await dependencies.readTheTree({
     names: liveNames,
-    repo: cwd,
+    repo: folderGitReadsIn,
     revision: parsed.head,
   },);
   /**
