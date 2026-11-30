@@ -256,6 +256,14 @@ fn a_commit_of_a_merge_carries_the_line_of_every_path_shape_whole() {
             .split('\n')
             .next()
             .expect("a first line");
+        // The one line of the block, whole: a name a raw line feed would cut leaves this line short of the part it
+        //  numbers, so the line that must stand in the message carries the whole of what the pass decided.
+        assert!(
+            line.starts_with("word-level merge: ")
+                && line.contains(": part 1 of 1: ")
+                && line.ends_with("theirs blob three"),
+            "{path:?}: the block's line is one whole line: {line:?}"
+        );
         assert!(
             message.lines().any(|held| return held == line),
             "{path:?}: the commit's message holds the line whole: {message:?}"
