@@ -38,6 +38,14 @@ PLQ:
  saying what still runs:
  a workaround for a Claude Code defect.
 
+RPW:
+ A shell command in a REPL script comes back unfinished after one second;
+ have it write its exit code to a file when done,
+ and wait for that file in the same script,
+ never with `Poll`.
+The helper and the cause:
+`doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
+
 RZN:
  Claude Code may restart at any moment,
  unasked;
@@ -595,8 +603,11 @@ UQT:
  transcript prose may go unread.
 
 YKZ:
- Before ranking several options:
- widen to plausible alternatives (with their libraries and repo incumbents);
+ Before ranking options:
+ widen to plausible alternatives
+ (their libraries,
+ repo incumbents,
+ more of a resource the owner called unconstrained);
  design each until disqualifying problems surface.
 
 ODM:
@@ -1953,8 +1964,11 @@ DL1:
  is `doc/<family>/README.md`.
 
 DL3:
- Bug reports become a section of the most relevant `doc/troubleshooting/<topic>.md`,
- never their own family.
+ Bug reports,
+ and an external tool's diagnosed defects,
+ quirks and workarounds,
+ go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
+ never their own family or another record alone.
 
 DL4:
  Delete a doc only when its work landed and no durable fact (root causes,

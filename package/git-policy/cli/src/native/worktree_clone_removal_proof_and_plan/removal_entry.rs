@@ -48,7 +48,11 @@
 //!  live reads,
 //!  the live unmount request,
 //!  the live clock and the force count.
-//!  The three process facts the plan records are `removal_clock.rs`.
+//!  The three process facts the plan records are `removal_clock.rs`,
+//!  and the steps that change something outside this process,
+//!  the unmount and the plan's write,
+//!  are `removal_entry_unmount_and_plan.rs`,
+//!  which this entry asks once.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,7 +61,6 @@
 //! ```
 
 use crate::subvolume::fs_beneath::ObjectId;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::bookmark_rule::{
     explanations_of,
@@ -68,16 +71,11 @@ use crate::worktree_clone_removal_proof_and_plan::lineage_proof::{
     prove_the_lineage,
 };
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
-use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
-    DestructionPlan,
-    PlanFacts,
-};
+use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::{
     TheProofsForce,
-    facts_of,
     history_of,
     refuse_a_plan_of_another_clone,
     the_proof_with_force,
@@ -85,6 +83,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::{
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::{
     PreparedRemoval,
     WhatTheEntryDoesWithAPlan,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_entry_unmount_and_plan::{
+    TheUnmountAndThePlan,
+    unmount_and_write_the_plan,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
@@ -100,13 +102,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
 };
-use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
-    ExpectedUnmount,
-    RemovalIntent,
-    RemovalUnmount,
-    UnmountProof,
-    verify_the_answer,
-};
+use crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount;
 use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
 use std::path::{
     Path,
@@ -324,61 +320,23 @@ fn enter_the_removal_over(
         what_the_plan_does,
     )
     .map(|(prepared, _standing)| return prepared)?;
-    // What: the clone the handler will name, which the pool answered for the name the add's record holds.
-    // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
-    //  removal that named the record's GUID makes a folder nothing opens over a reused name and waits for an answer
-    //  filed under another (issue 6672).
+    // What: the plan this removal writes and the file it was published at, which the steps after the proof make.
+    // Why: the unmount and the plan's write change things outside this process and every step above decides without
+    //  writing, so one file holds each half of the order and this body names both.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const cloneGuid = prepared.proven.identities.clone.guid;
+    // const [plan, planPath] = unmountAndWriteThePlan({ commonDir, slot, staging, unmount, clock, prepared });
     // ```
-    let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
-    request.staging.make_the_folder(clone_guid)?;
-    let intent: RemovalIntent = RemovalIntent::fresh()?;
-    let answer = request
-        .unmount
-        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
-    let proof: UnmountProof = verify_the_answer(
-        &answer,
-        &ExpectedUnmount {
-            clone_guid,
-            nonce: intent.nonce.clone(),
-        },
-    )?;
-    // The design verifies the clone GUID, the underlay identity and the Git registration again after the unmount, so a
-    // registration swapped during the request stops the plan rather than the destroy. The proof is the same identity
-    // comparison the entry made before the request, so a registration whose inode and birth time changed refuses here.
-    prove_the_adds_registration(request.entry.common_dir, &prepared.recorded)?;
-    let facts: PlanFacts = facts_of(
-        &prepared.recorded,
-        &prepared.proven,
-        &proof,
-        prepared.registration,
-        request.clock,
-    )?;
-    let plan: DestructionPlan =
-        DestructionPlan::first_write(facts, prepared.proven.own_snapshots.as_slice());
-    let folder: PlanFolder =
-        PlanFolder::open_or_create(request.entry.common_dir).map_err(|refusal| {
-            return RemovalStop::PlanUnreadable {
-                slot: String::from(request.entry.slot),
-                path: crate::worktree_clone_binding_record::registration_home::plans_folder(
-                    request.entry.common_dir,
-                ),
-                refusal,
-                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
-            };
+    let (plan, plan_path): (DestructionPlan, PathBuf) =
+        unmount_and_write_the_plan(&TheUnmountAndThePlan {
+            common_dir: request.entry.common_dir,
+            slot: request.entry.slot,
+            staging: request.staging,
+            unmount: request.unmount,
+            clock: request.clock,
+            prepared: &prepared,
         })?;
-    let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
-        return RemovalStop::PlanUnreadable {
-            slot: String::from(request.entry.slot),
-            path: folder.path().join(clone_guid.file_name()),
-            refusal,
-            what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
-        };
-    })?;
     return Ok(EnteredRemoval {
         pool: prepared.recorded.pool,
         plan,

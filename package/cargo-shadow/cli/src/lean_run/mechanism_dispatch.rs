@@ -18,12 +18,17 @@ use super::report_and_context::{
     MechanismReport,
     RunContext,
 };
-/// Imports the listing of the profile directories the units pass walks.
-use super::unit_profile_listing::unit_profiles;
-/// Imports the tree a reported position is named by.
+/// Imports the listing of the profile directories the units pass walks,
+/// and what a listed one is.
+use super::unit_profile_listing::{
+    ListedProfile,
+    unit_profiles,
+};
+/// Imports the tree a reported position is named by and the trees of the base with the folders of it this pass could not list.
 use crate::lean_build_trees::{
     SourceScopes,
     Tree,
+    TreeListing,
 };
 /// Imports the long pass and the position the last run stopped at.
 use crate::lean_progress::{
@@ -45,8 +50,8 @@ use crate::lean_run_steps::{
 };
 /// Imports the tree listing and the report of the idle-trees pass.
 use crate::lean_run_trees::{
-    tree_report,
-    trees_in_order,
+    tree_report_with_the_folders_not_listed,
+    trees_in_order_with_the_folders_not_listed,
 };
 /// Imports the owned path type the recorded positions are keys of.
 use std::path::PathBuf;
@@ -69,7 +74,16 @@ pub(crate) fn run_mechanism(
     return match mechanism {
         Mechanism::Trees => match context.base {
             Some(found) => {
-                let trees: Vec<Tree> = trees_in_order(found);
+                // What: `listing` is the base's trees in the pass's own order and every folder of it this pass could not list.
+                // Why: the trees behind such a folder are not judged, and the report names the folder so a person does not read the
+                // count as the whole base (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const listing = treesInOrderWithTheFoldersNotListed(found);
+                // ```
+                let listing: TreeListing = trees_in_order_with_the_folders_not_listed(found);
+                let trees: Vec<Tree> = listing.trees;
                 let mut keys: Vec<PathBuf> = Vec::with_capacity(trees.len());
                 for tree in &trees {
                     keys.push(tree.path.clone());
@@ -84,8 +98,9 @@ pub(crate) fn run_mechanism(
                 // const scopes = sourceScopes(found, context.cargoHome);
                 // ```
                 let scopes: SourceScopes = SourceScopes::new(found, context.cargo_home);
-                tree_report(
+                tree_report_with_the_folders_not_listed(
                     &trees,
+                    &listing.folders_not_listed,
                     start,
                     context.options,
                     &context.deadline,
@@ -105,24 +120,27 @@ pub(crate) fn run_mechanism(
             // Listing the profile directories reads every tree and every target directory,
             // and the deadline only starts to apply once a profile directory is judged.
             let listing_began: std::time::Instant = std::time::Instant::now();
-            let profiles: Vec<(PathBuf, u64)> = unit_profiles(context.base, context.checkouts);
+            let profiles: Vec<ListedProfile> = unit_profiles(context.base, context.checkouts);
             let listing_seconds: u64 = listing_began.elapsed().as_secs();
             let mut keys: Vec<PathBuf> = Vec::with_capacity(profiles.len());
-            for (profile, _cap) in &profiles {
+            for (profile, _cap, _place) in &profiles {
                 keys.push(profile.clone());
             }
             let start: usize = resume_index(&keys, context.progress.after(LongPass::Units));
-            let chosen: &[(PathBuf, u64)] = &profiles[start..];
+            let chosen: &[ListedProfile] = &profiles[start..];
+            let state: Option<PathBuf> = crate::lean_progress::state_directory();
             let UnitsPass {
                 mut lines,
                 judged,
             } = sweep_and_cap(
                 chosen,
+                context.base,
+                state.as_deref(),
                 context.options.dry_run,
                 &context.deadline,
                 context.environment,
             );
-            let last_judged: Option<&(PathBuf, u64)> = if judged > 0 {
+            let last_judged: Option<&ListedProfile> = if judged > 0 {
                 Some(&chosen[judged - 1])
             } else {
                 None

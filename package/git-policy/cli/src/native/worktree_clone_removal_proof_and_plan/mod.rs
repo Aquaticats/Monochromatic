@@ -136,6 +136,11 @@
 //!   the entry's own vocabulary:
 //!   its prepared inputs and proof,
 //!   and what it does with a plan that stands.
+//! - `removal_entry_unmount_and_plan.rs`:
+//!   the steps after a removal's proof that change something outside this process:
+//!   the staging folder the handler binds,
+//!   the unmount and its verified answer,
+//!   and the plan this run writes.
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
@@ -230,6 +235,7 @@ pub mod removal_destruction;
 pub mod removal_entry;
 pub mod removal_entry_facts;
 mod removal_entry_types;
+mod removal_entry_unmount_and_plan;
 pub mod removal_force;
 pub mod removal_force_refusal_sentences;
 pub mod removal_forced_acts;

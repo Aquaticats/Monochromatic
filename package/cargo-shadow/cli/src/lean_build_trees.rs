@@ -44,22 +44,20 @@ use crate::lean_identity::{
     Deadline,
     missing,
 };
-/// The ledger and the keyed directory name,
-/// and the answer a ledger gives that tells a folder with no record from one whose record could not be read.
+/// The ledger and the answer it gives that tells a folder with no record from one whose record could not be read.
 use crate::lean_keyed_folder::{
-    KEYED_DIRECTORY,
     Ledger,
     read_ledger_answer,
     workspace_key,
 };
-/// Named reads of paths and text.
-use crate::lean_text::{
-    all_hex,
-    name_of,
-};
+/// The final component of a path as text.
+use crate::lean_text::name_of;
 
 /// The dependency information a lead is read from.
 mod dependency_information;
+/// The trees of both layouts of the base,
+/// and the folders of it this pass could not list.
+mod list_trees;
 /// The listing of one directory,
 /// and the answer a folder this pass could not list gives.
 mod directory_listing;
@@ -70,14 +68,21 @@ mod profile_directories;
 /// The source scopes a lead is read with.
 mod source_scopes;
 
-/// Re-exports the directory listing and the answer a folder it could not list gives.
+/// Re-exports the directory listing,
+/// the listing that answers a folder it could not list,
+/// and that answer itself.
 pub use self::directory_listing::{
     NotRead,
     directories_of,
+    directories_read,
     entries_of,
 };
-/// Imports the listing the profile walk asks a directory for.
-use self::directory_listing::directories_read;
+/// Re-exports the trees of both layouts and the folders of the base this pass could not list.
+pub use self::list_trees::{
+    TreeListing,
+    list_trees,
+    list_trees_with_the_folders_not_listed,
+};
 /// Re-exports the profile directories of a tree.
 pub use self::profile_directories::{
     INSIDE_PROFILE,
@@ -177,44 +182,6 @@ pub enum Workspace {
         /// Why it was not read.
         why: String,
     },
-}
-
-/// What:
-/// `pub fn list_trees(base: &Path) -> Vec<Tree>` lists every tree under a build base in both layouts.
-/// Why:
-/// The shard directories (two characters) and the keyed directory are the only children it reads;
-/// the trash directory and anything else is not a tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function listTrees(base: string): Tree[]
-/// ```
-pub fn list_trees(base: &Path) -> Vec<Tree> {
-    let mut trees: Vec<Tree> = Vec::new();
-    for child in directories_of(base) {
-        let name: String = name_of(&child);
-        if name == KEYED_DIRECTORY {
-            for toolchain in directories_of(&child) {
-                let toolchain_name: String = name_of(&toolchain);
-                for shard in directories_of(&toolchain) {
-                    for tree in directories_of(&shard) {
-                        trees.push(Tree {
-                            path: tree,
-                            kind: TreeKind::Keyed(toolchain_name.clone()),
-                        });
-                    }
-                }
-            }
-        } else if name.len() == 2 && all_hex(&name) {
-            for tree in directories_of(&child) {
-                trees.push(Tree {
-                    path: tree,
-                    kind: TreeKind::Legacy,
-                });
-            }
-        }
-    }
-    return trees;
 }
 
 /// What:

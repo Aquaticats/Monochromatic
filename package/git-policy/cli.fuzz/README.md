@@ -562,6 +562,16 @@ pulls that tag once per campaign
 (and says so when the registry cannot be reached,
 continuing on the copy the host holds),
 and hands the reference to each Containerfile's `CACHYOS_IMAGE` build argument.
+The pull and the inspect that reads the pulled copy's ID each end at their own deadline,
+sized and recorded beside the value in `native-fuzz-base-image.ts`:
+120,000 ms for the pull,
+from a measured cold pull of 12,222 ms that downloaded the registry's 423,793,231-byte layer,
+and 60,000 ms for the ID read,
+which took 25 ms on this host's store.
+A pull its deadline ends is no verdict on the registry:
+the campaign goes on from the copy the host holds when there is one,
+saying the image and the deadline,
+and stops with the pull's failure when there is none.
 No image ID,
 version tag or digest is written anywhere,
 so no later sweep of the image store removes the image a campaign starts from,
