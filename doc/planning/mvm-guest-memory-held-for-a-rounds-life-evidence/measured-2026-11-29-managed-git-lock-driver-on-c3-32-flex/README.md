@@ -154,6 +154,31 @@ peaked at `AnonPages` 2,665,272 kB (2.54 GiB) inside the build window,
 with `MemAvailable` never below 4,781,140 kB (4.56 GiB).
 Its 6 GiB swap file was never written to.
 
+## The four facts of every machine
+
+- every machine booted `Ubuntu 24.04.4 LTS`,
+  `VERSION_ID=24.04`,
+  kernel `6.8.0-136-generic`,
+  and every prepared one ran OpenZFS `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`,
+  module `2.4.4-1`;
+- the two `b3-8-flex` machines printed the create's line
+  `made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax`;
+- the seven `c3-32-flex` machines printed
+  `made as typed, is c3-32-flex (16 vCPUs, 32000 MiB (31.25 GiB) of memory, which OVHcloud lists as 32 GiB, 50 GB of disk), 0.599985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax`.
+
+Each machine's own file holds its own reading:
+`<label>-guest-facts.log.txt` for the release,
+kernel,
+`nproc` and `MemTotal`,
+`<label>-guest-openzfs.log.txt` for its OpenZFS,
+and `<label>-mvm-create.log.txt` for the create's line.
+The three machines whose create never reached their facts,
+`yu-out-1`,
+`yu-out-1b` and `yu-out-2`,
+hold what they reached:
+the first two their release and kernel,
+the third only its create's line.
+
 ## What each file is
 
 - `steps.tsv`:
