@@ -946,6 +946,790 @@ fn the_report_of_a_fixture_names_every_entry_with_what_it_is() {
 
 //endregion
 
+//region Why `/bin/sleep` outlived the parent-death signal here (the measurement of 2026-11-25, taken again)
+
+// What:     `use` brings names from another module into this one; `OsStr` is borrowed operating-system text of raw
+//           bytes, whose owned sibling is `OsString` and whose UTF-8 sibling is `str`.
+// Why:      an environment value is bytes rather than text, so the requests below name it by `OsStr`.
+//           `Path` is a borrowed path (siblings: `PathBuf`, owned, and `OsStr`, which is not a path); `Duration` is a
+//           span and `Instant` a moment on the monotonic clock.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OsStr, Path, Duration, Instant } from 'std';
+// ```
+use std::ffi::OsStr;
+use std::path::Path;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+///  `PDEATH_PROBE_TEST` is the module path libtest answers to for this probe,
+///  which every run of this probe starts of this test binary is given.
+///  Its sibling a reader might expect is `module_path!()`,
+///  which names the crate's own first segment and so matches nothing under `--exact`.
+/// Why:
+///  The middle of each arm is this test binary running this one test,
+///  so the probe needs that test's name as libtest prints it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST = 'testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal';
+/// ```
+const PDEATH_PROBE_TEST: &str =
+    "testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal";
+
+/// What:
+///  The name of the variable that says what a run of this probe is:
+///  `middle` for the process that starts one arm's child,
+///  or `waits` for the child of the arm that runs this test binary.
+/// Why:
+///  The middle is this test binary re-started on this one test,
+///  so a variable is the only thing that tells the roles apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ROLE_VARIABLE = 'CLI_GIT_TEST_SUPPORT_PDEATH_PROBE_ROLE';
+/// ```
+const PDEATH_PROBE_ROLE: &str = "CLI_GIT_TEST_SUPPORT_PDEATH_PROBE_ROLE";
+
+/// What:
+///  The name of the variable that says which arm a middle process runs.
+/// Why:
+///  Every middle starts the same way and differs only in the program it starts,
+///  so the arm's name is what each middle is told.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ARM_VARIABLE = 'CLI_GIT_TEST_SUPPORT_PDEATH_PROBE_ARM';
+/// ```
+const PDEATH_PROBE_ARM: &str = "CLI_GIT_TEST_SUPPORT_PDEATH_PROBE_ARM";
+
+/// What:
+///  The name of the variable that carries the fixture folder an arm's child writes its number into,
+///  and that holds the arms' copies of two programs.
+/// Why:
+///  The middle is a process of its own with no memory shared with the probe,
+///  so the folder it was given is how the child's number reaches the probe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DIRECTORY_VARIABLE = 'CLI_GIT_TEST_SUPPORT_PDEATH_PROBE_DIRECTORY';
+/// ```
+const PDEATH_PROBE_DIRECTORY: &str = "CLI_GIT_TEST_SUPPORT_PDEATH_PROBE_DIRECTORY";
+
+/// The role a middle process runs as.
+const PDEATH_ROLE_MIDDLE: &str = "middle";
+
+/// The role the child of the test-binary arm runs as:
+/// it waits,
+/// and nothing but the kernel may end it.
+const PDEATH_ROLE_WAITS: &str = "waits";
+
+/// What:
+///  `PDEATH_WATCH` is how long the probe watches a child after the middle's death before it says the child outlived it.
+///  Its siblings a reader might expect are the 10 ms and the 100 ms the first measurement reported,
+///  which are shorter than this host takes to schedule one look under load.
+/// Why:
+///  A child that outlives the signal is still there long after it would have died,
+///  and a window that is too short would report "gone" for a child that was merely not looked at yet;
+///  two seconds is the window that measurement ended with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WATCH = 2000; // ms
+/// ```
+const PDEATH_WATCH: Duration = Duration::from_secs(2);
+
+/// What:
+///  `PDEATH_MOMENT` is how long the probe lets pass after reading a child's number before it reads that child's state.
+///  Its sibling a reader might expect is no pause at all,
+///  and a read then meets a child of the `tail` arm before it has opened the file it follows.
+/// Why:
+///  The state and the profile the probe prints are read once the arm's child has reached its own wait,
+///  which is the moment the measurement is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOMENT = 200; // ms
+/// ```
+const PDEATH_MOMENT: Duration = Duration::from_millis(200);
+
+/// How often a wait here looks again.
+const PDEATH_LOOK_EVERY: Duration = Duration::from_millis(5);
+
+/// What:
+///  `PdeathArm` is one arm of the measurement:
+///  the name the probe and the middle know it by,
+///  the program the middle starts,
+///  and that program's arguments.
+///  Its siblings a reader might expect are one function per arm,
+///  which would repeat the middle's whole start once per arm.
+/// Why:
+///  The probe and the middle must agree on what an arm is,
+///  and both build the list from the same function,
+///  so an arm's program path reaches the middle without being encoded into a variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PdeathArm = { name: string; program: string; arguments: readonly string[] };
+/// ```
+struct PdeathArm {
+    /// What:
+    ///  `name` is the text the probe and the middle share:
+    ///  it names the arm and the file the arm's child writes its number into.
+    ///  Its sibling is a position in the list,
+    ///  which says nothing in a printed line.
+    /// Why:
+    ///  A failure names the arm in one word a reader can repeat at the command line.
+    name: &'static str,
+    /// What:
+    ///  `program` is the path the middle starts.
+    ///  Its siblings a reader might expect are a bare name,
+    ///  which the `PATH` of whichever process started the middle would have to hold,
+    ///  and `&'static str`,
+    ///  which cannot name a copy under the fixture.
+    /// Why:
+    ///  Two arms start a copy of a program at a path of the fixture's own,
+    ///  so the path is known here and never searched for.
+    program: PathBuf,
+    /// What:
+    ///  `arguments` is what the arm's program is given.
+    ///  Its sibling is `Vec<String>`,
+    ///  which would own text that no arm changes.
+    /// Why:
+    ///  Every arm's arguments are literals of this file.
+    arguments: &'static [&'static str],
+    /// What:
+    ///  `forked_by` says which task of the middle starts the arm's child:
+    ///  the test body the middle runs (`TheMiddleItself`),
+    ///  or a thread of its own that ends at once (`AThreadThatEnds`).
+    ///  Its sibling a reader might expect is a number of threads,
+    ///  which would not say that one of them ends while the middle lives on.
+    /// Why:
+    ///  The parent-death signal belongs to the task that forked the child,
+    ///  so an arm that ends the forking thread while the middle stays alive asks the same question
+    ///  about a different death
+    ///  (`doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md`).
+    forked_by: PdeathFork,
+}
+
+/// What:
+///  `PdeathFork` is the two tasks of a middle that can start an arm's child.
+///  Its siblings a reader might expect are one variant per program,
+///  which says nothing about who forks.
+/// Why:
+///  The arms differ in what they start and in who starts it,
+///  and the measurement needs both differences one at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PdeathFork = 'the-middle-itself' | 'a-thread-that-ends';
+/// ```
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PdeathFork {
+    /// The middle's own test thread forks the child and then waits.
+    TheMiddleItself,
+    /// A thread of the middle forks the child and ends at once,
+    /// so the signal fires although the middle lives.
+    AThreadThatEnds,
+}
+
+/// What:
+///  `the_pdeath_arms(root)` is every arm of the measurement,
+///  in the order the probe takes them,
+///  with the two copies the measurement compares against named under `root`.
+/// Why:
+///  The middle looks its arm up by name here,
+///  so the probe and the middle cannot disagree about a program's path or its arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theArms(root: string): PdeathArm[]
+/// ```
+fn the_pdeath_arms(root: &Path) -> Vec<PdeathArm> {
+    // What: `this_test_binary()` answers the file this test binary runs from; `expect` panics with its text if the
+    //        question cannot be answered, where `unwrap` would say nothing useful.
+    // Why: the first arm's child is this test binary itself, which is the shape every helper of a control takes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const binary = thisTestBinary();
+    // ```
+    let binary: PathBuf = this_test_binary().expect("this test binary's own path");
+    // What: `vec![...]` builds a growable list (sibling: an array `[T; N]`, whose length is part of its type).
+    // Why: the probe walks the arms in this order and reports one line group each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [ /* one entry per arm, below */ ];
+    // ```
+    return vec![
+        PdeathArm {
+            name: "this-test-binary",
+            program: binary,
+            arguments: &[
+                "--exact",
+                PDEATH_PROBE_TEST,
+                "--ignored",
+                "--nocapture",
+                "--test-threads=1",
+            ],
+            forked_by: PdeathFork::TheMiddleItself,
+        },
+        PdeathArm {
+            name: "tail",
+            program: PathBuf::from("/usr/bin/tail"),
+            arguments: &["-f", "/dev/null"],
+            forked_by: PdeathFork::TheMiddleItself,
+        },
+        PdeathArm {
+            name: "sleep",
+            program: PathBuf::from("/bin/sleep"),
+            arguments: &["600"],
+            forked_by: PdeathFork::TheMiddleItself,
+        },
+        PdeathArm {
+            name: "sh-exec-sleep",
+            program: PathBuf::from("/bin/sh"),
+            arguments: &["-c", "exec /bin/sleep 600"],
+            forked_by: PdeathFork::TheMiddleItself,
+        },
+        PdeathArm {
+            name: "sleep-copy",
+            program: root.join("sleep-copy"),
+            arguments: &["600"],
+            forked_by: PdeathFork::TheMiddleItself,
+        },
+        PdeathArm {
+            name: "tail-copy",
+            program: root.join("tail-copy"),
+            arguments: &["-f", "/dev/null"],
+            forked_by: PdeathFork::TheMiddleItself,
+        },
+        PdeathArm {
+            name: "sleep-by-a-link",
+            program: root.join("sleep-link"),
+            arguments: &["600"],
+            forked_by: PdeathFork::TheMiddleItself,
+        },
+        PdeathArm {
+            name: "sleep-copy-from-a-thread-that-ends",
+            program: root.join("sleep-copy"),
+            arguments: &["600"],
+            forked_by: PdeathFork::AThreadThatEnds,
+        },
+        PdeathArm {
+            name: "sleep-from-a-thread-that-ends",
+            program: PathBuf::from("/bin/sleep"),
+            arguments: &["600"],
+            forked_by: PdeathFork::AThreadThatEnds,
+        },
+    ];
+}
+
+/// What:
+///  Be the middle process of one arm:
+///  start that arm's child with `spawn_owned`,
+///  write the child's number where the probe reads it,
+///  and wait for the probe's `SIGKILL`.
+/// Why:
+///   The parent-death signal belongs to the process that forked the child,
+///  so the child must be started by a process of its own that the probe then kills;
+///  a child started by the probe itself would not show the signal firing.
+///  This function does not return:
+///  the probe ends it,
+///  which is the arm.
+#[allow(
+    clippy::zombie_processes,
+    reason = "the probe ends this middle with `SIGKILL`, which runs no destructor, and whether the child goes with it is the measurement"
+)]
+fn be_the_middle(
+    directory: &Path,
+    arm_name: &str,
+) {
+    // What: `find` walks the list and answers the first entry the condition holds for, as `Option<PdeathArm>`; `expect`
+    //       takes it out or panics with the text.
+    // Why: a middle told an arm this file does not hold must fail here rather than start something else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arm = theArms(directory).find(a => a.name === armName)!;
+    // ```
+    // Why: a middle told an arm this file does not hold must fail here rather than start something else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arm = theArms(directory).find(a => a.name === armName)!;
+    // ```
+    let arm: PdeathArm = the_pdeath_arms(directory)
+        .into_iter()
+        .find(|one| return one.name == arm_name)
+        .expect("the arm this middle was told to run is one of the measurement's arms");
+    // What: the action in place for `SIGKILL` in this middle is what the child it forks starts from, and this reads it.
+    // Why:  the candidate about the signal being cleared needs the state the `pre_exec` starts from and the state the child
+    //       finds, and this arm's two files hold one each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inherited = theWordFor(theDispositionOf(SIGKILL));
+    // ```
+    let inherited: &str = crate::signal_disposition_of_the_process::the_word_for(
+        &crate::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    );
+    std::fs::write(
+        directory.join(format!("{arm_name}-middle-facts")),
+        format!(
+            "disposition-of-SIGKILL-in-the-middle={inherited}\nprofile-of-the-middle={}\n",
+            the_profile_of(std::process::id())
+        ),
+    )
+    .expect("what this middle found reaches the probe through the fixture");
+    if arm.forked_by == PdeathFork::TheMiddleItself {
+        start_the_child_and_remember_its_number(directory, &arm);
+        std::thread::sleep(WAITING_PATIENCE);
+        return;
+    }
+    // What: `std::thread::spawn` starts a task of this process and answers a handle to what the task returns; here the
+    //        handle is dropped, so the task ends and nothing waits for it.
+    // Why:  The parent-death signal belongs to the task that forked the child, so a task that ends fires it while this
+    //        middle lives on, which is the shape a control's worker thread has.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // void (async () => { const child = startTheChild(); await writeFile(numberPath, String(child.pid)); })();
+    // await sleep(FOREVER);
+    // ```
+    // What: `to_path_buf` makes the owned path a task of its own can hold; a borrowed `&Path` cannot outlive the frame.
+    // Why:  the task holds the folder past this function's return.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owned = String(directory);
+    // ```
+    let owned: PathBuf = directory.to_path_buf();
+    std::thread::spawn(move || {
+        start_the_child_and_remember_its_number(owned.as_path(), &arm);
+    });
+    std::thread::sleep(WAITING_PATIENCE);
+}
+
+/// What:
+///  Start one arm's child with `spawn_owned` and write its number where the probe reads it.
+/// Why:
+///  Both tasks of a middle start their arm the same way and differ only in whether the task lives on,
+///  so the start is written once.
+#[allow(
+    clippy::zombie_processes,
+    reason = "the probe ends this middle with `SIGKILL`, which runs no destructor, so nothing here reaps the arm's child and whether that child goes with the middle is the measurement"
+)]
+fn start_the_child_and_remember_its_number(
+    directory: &Path,
+    arm: &PdeathArm,
+) {
+    // What: `Command::new(path)` describes a program to start (the equivalent of TS's `{ program, args }`).
+    // Why: `spawn_owned` below takes one of these, and it is filled in from the arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(arm.program);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(arm.program.as_path());
+    command.args(arm.arguments);
+    // The child of the test-binary arm is a run of this probe that only waits; every other arm ignores both of these.
+    command.env(PDEATH_PROBE_ROLE, PDEATH_ROLE_WAITS);
+    command.env(PDEATH_PROBE_ARM, arm.name);
+    command.env(PDEATH_PROBE_DIRECTORY, directory.as_os_str());
+    // A child must not keep a stream of the test open after the test, and the probe reads no output here.
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    let child: Child = spawn_owned(&mut command).expect("the arm's child starts");
+    // What: `child.id()` is the child's process number, as `u32`; `to_string()` makes the owned text a file holds.
+    // Why: the probe cannot see this process's children, so the number has to reach it through the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await writeFile(join(directory, `${arm.name}-child`), String(child.pid));
+    // ```
+    std::fs::write(
+        directory.join(format!("{}-child", arm.name)),
+        child.id().to_string(),
+    )
+    .expect("the child's number reaches the probe that started this middle");
+}
+
+/// What:
+///  Write down what a child of the measurement finds in its own process once its `exec` has finished:
+///  the action in place for `SIGKILL` and the AppArmor profile it is confined by.
+/// Why:
+///   One candidate for the measurement is that the signal the `pre_exec` asked for is cleared before the child reaches its own
+///  `main`,
+///  and the crate's own reader of an action (`testing/signal_disposition_of_the_process.rs`) says what is in place there.
+///  A child that runs this test binary is the only arm whose own code can answer that;
+///  `sleep` and `tail` answer nothing of their own.
+fn record_what_the_child_finds(directory: &Path) {
+    let arm: String = std::env::var(PDEATH_PROBE_ARM).expect("the arm this child runs in");
+    // What: `the_disposition_of` reads the action in place for one signal without changing it, and `the_word_for` names it.
+    // Why:  that pair is the crate's single reader of an action, so this fact is read the way every control reads one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const disposition = theWordFor(theDispositionOf(SIGKILL));
+    // ```
+    let disposition: &str = crate::signal_disposition_of_the_process::the_word_for(
+        &crate::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    );
+    let facts: String = format!(
+        "disposition-of-SIGKILL-after-the-exec={disposition}\nprofile-after-the-exec={}\n",
+        the_profile_of(std::process::id())
+    );
+    std::fs::write(directory.join(format!("{arm}-child-facts")), facts)
+        .expect("what the child found reaches the probe through the fixture");
+}
+
+/// What:
+///  Say what a middle found in its own process,
+///  and,
+///  for an arm whose child is this test binary,
+///  what that child found after its `exec`,
+///  as the files they wrote hold it.
+/// Why:
+///  These reads are the answer to the candidate about the signal's action,
+///  and a reader of the record needs both to see that neither changed.
+///  Only the arm whose child is this test binary writes the second file:
+///  `sleep` and `tail` say nothing of their own.
+fn say_what_the_processes_found(
+    root: &Path,
+    arm_name: &str,
+) {
+    // What: `read_to_string` answers the whole file or the reason it could not, as `Result<String>`; `expect` here says
+    //        this arm's middle must have written it.
+    // Why:  a middle that wrote nothing is a defect of the probe rather than a fact about the arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = readFileSync(join(root, `${armName}-middle-facts`), 'utf8');
+    // ```
+    let middle_facts: String =
+        std::fs::read_to_string(root.join(format!("{arm_name}-middle-facts")))
+            .expect("this arm's middle wrote what it found");
+    for line in middle_facts.lines() {
+        println!("  {line}");
+    }
+    // The child's own file is there for the one arm whose child can write one.
+    if let Ok(child_facts) = std::fs::read_to_string(root.join(format!("{arm_name}-child-facts"))) {
+        for line in child_facts.lines() {
+            println!("  {line}");
+        }
+    }
+}
+
+/// What:
+///  The one line of a process's `/proc/<number>/status` that starts with `field`,
+///  with its name and colon removed,
+///  or empty text for a process that is gone.
+/// Why:
+///  The measurement says which state a child was in and how many threads its middle had,
+///  and those are the kernel's own answers rather than anything this file remembered.
+fn what_the_kernel_says_about(
+    number: u32,
+    field: &str,
+) -> String {
+    let status: String =
+        std::fs::read_to_string(format!("/proc/{number}/status")).unwrap_or_default();
+    // What: `lines` walks the text one line at a time.
+    // Why: each fact this file reads is one line of that file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of status.split('\n')) { ... }
+    // ```
+    for line in status.lines() {
+        if let Some(rest) = line.strip_prefix(field) {
+            return String::from(rest.trim_start_matches(':').trim());
+        }
+    }
+    return String::new();
+}
+
+/// What:
+///  The AppArmor profile a process's own task is confined by,
+///  as `/proc/<number>/attr/current` words it,
+///  or empty text for a process that is gone.
+/// Why:
+///   This is the per-process read that answers whether an exec of an arm entered a profile,
+///  and it needs no privilege;
+///  the profile list of the whole machine (`/sys/kernel/security/apparmor/profiles`) is root's alone.
+fn the_profile_of(number: u32) -> String {
+    return std::fs::read_to_string(format!("/proc/{number}/attr/current"))
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+}
+
+/// What:
+///  Say what one path is:
+///  what it resolves to,
+///  and the device and inode of the file it names,
+///  with its link count and size and permission bits.
+/// Why:
+///  One candidate for the measurement is that `/bin/sleep` is a different file than the path that was run,
+///  and these are the facts that settle it.
+fn say_what_a_path_is(path: &Path) {
+    // What: `canonicalize` resolves every symbolic link on the way and answers the real path, or why it could not.
+    // Why: `/bin` on this machine is a link, so the path a profile attaches to is the resolved one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolved = realpathSync(path);
+    // ```
+    let resolved: PathBuf = match std::fs::canonicalize(path) {
+        Ok(target) => target,
+        Err(error) => {
+            println!("{}: could not be resolved ({error})", path.display());
+            return;
+        }
+    };
+    let facts: std::fs::Metadata = match std::fs::metadata(path) {
+        Ok(facts) => facts,
+        Err(error) => {
+            println!("{}: could not be read ({error})", path.display());
+            return;
+        }
+    };
+    // What: `MetadataExt` adds the Unix fields a `Metadata` also holds (device, inode, link count, permission bits).
+    // Why: two names that are the same file are one device and one inode, which is what that candidate is about.
+    use std::os::unix::fs::MetadataExt as _;
+    println!(
+        "{} resolves to {}, device {}, inode {}, links {}, size {}, mode {:o}",
+        path.display(),
+        resolved.display(),
+        facts.dev(),
+        facts.ino(),
+        facts.nlink(),
+        facts.size(),
+        facts.mode()
+    );
+}
+
+/// What:
+///  Say what the machine's AppArmor profile list answers,
+///  and what the profile that attaches to the `sleep` path says.
+/// Why:
+///  One candidate is that a profile confines the exec of `/bin/sleep` and of no other arm,
+///  and these two answers are what that candidate is settled with.
+fn say_what_the_profiles_say() {
+    match std::fs::read_to_string("/sys/kernel/security/apparmor/profiles") {
+        Ok(listed) => println!(
+            "the profile list holds {} loaded profiles",
+            listed.lines().count()
+        ),
+        Err(error) => println!("the profile list could not be read: {error}"),
+    }
+    match std::fs::read_to_string("/etc/apparmor.d/sleep") {
+        Ok(profile) => {
+            // What: `lines` walks the profile text one line at a time.
+            // Why: the two lines that matter are the one naming the profile's program path and the one attaching it.
+            for line in profile.lines() {
+                if line.starts_with("profile ") || line.starts_with("@{exec_path}") {
+                    println!("the sleep profile says: {line}");
+                }
+            }
+        }
+        Err(error) => println!("the sleep profile could not be read: {error}"),
+    }
+}
+
+/// What:
+///  Take one arm of the measurement and say what it showed:
+///  start a middle that starts the arm's child,
+///  read that child's own state and profile,
+///  kill the middle with `SIGKILL`,
+///  and watch the child.
+///  An arm whose child was forked by a thread that ends is reported before the kill as well,
+///  because that arm's answer is decided before the middle dies.
+/// Why:
+///  Each arm differs only in the program the child runs and in which task of the middle starts it,
+///  so one function taking the arm is what keeps the four recorded arms and the copies compared alike.
+fn take_one_pdeath_arm(
+    root: &Path,
+    arm: &PdeathArm,
+) {
+    let arm_name: &str = arm.name;
+    let number_path: PathBuf = root.join(format!("{arm_name}-child"));
+    let environment: [(&str, &OsStr); 3] = [
+        (PDEATH_PROBE_ROLE, OsStr::new(PDEATH_ROLE_MIDDLE)),
+        (PDEATH_PROBE_ARM, OsStr::new(arm_name)),
+        (PDEATH_PROBE_DIRECTORY, root.as_os_str()),
+    ];
+    let mut middle: Child =
+        crate::child_test_process::started(crate::child_test_process::ChildTest {
+            exact_test: PDEATH_PROBE_TEST,
+            ignored: true,
+            environment: environment.as_slice(),
+            standard_output: std::process::Stdio::null(),
+            standard_error: std::process::Stdio::inherit(),
+            ..crate::child_test_process::ChildTest::default()
+        });
+    let middle_number: u32 = middle.id();
+    let begun: Instant = Instant::now();
+    while !number_path.exists() {
+        assert!(
+            begun.elapsed() < PARENT_DEATH_PATIENCE,
+            "the middle {middle_number} of the arm {arm_name} never recorded its child's number"
+        );
+        assert!(
+            middle.try_wait().expect("the middle's status").is_none(),
+            "the middle {middle_number} of the arm {arm_name} ended before it recorded its child"
+        );
+        std::thread::sleep(PDEATH_LOOK_EVERY);
+    }
+    let number: u32 = std::fs::read_to_string(number_path.as_path())
+        .expect("the child's number reaches the probe through the fixture")
+        .trim()
+        .parse()
+        .expect("a process number");
+    std::thread::sleep(PDEATH_MOMENT);
+    let ran_before: bool = running(i32::try_from(number).expect("a child's number fits"));
+    let state_before: String = what_the_kernel_says_about(number, "State");
+    let name_before: String = what_the_kernel_says_about(number, "Name");
+    let profile_before: String = the_profile_of(number);
+    let threads_of_the_middle: String = what_the_kernel_says_about(middle_number, "Threads");
+    let middle_ran_before: bool = middle.try_wait().expect("the middle's status").is_none();
+    // SAFETY: `kill` takes a process number and a signal and reads no memory; the number is the middle this control started.
+    let killed: libc::c_int = unsafe {
+        libc::kill(
+            libc::pid_t::try_from(middle_number).expect("a middle pid fits"),
+            libc::SIGKILL,
+        )
+    };
+    assert_eq!(
+        killed, 0,
+        "the middle {middle_number} of the arm {arm_name} is killed"
+    );
+    let _status: std::io::Result<std::process::ExitStatus> = middle.wait();
+    let watched: Instant = Instant::now();
+    while running(i32::try_from(number).expect("a child's number fits"))
+        && watched.elapsed() < PDEATH_WATCH
+    {
+        std::thread::sleep(PDEATH_LOOK_EVERY);
+    }
+    let went_with_the_middle: bool =
+        !running(i32::try_from(number).expect("a child's number fits"));
+    let watched_for: u128 = watched.elapsed().as_micros();
+    // A child that was already gone before the middle was killed was ended by what its forking thread did, and by
+    //  nothing the middle's death sent: the printed line says which of the two the arm showed.
+    let mut ending: String = if ran_before {
+        String::from("gone within the watch of the middle's death")
+    } else {
+        String::from("gone before the middle was killed, so the middle's death sent it nothing")
+    };
+    if !went_with_the_middle {
+        let parent_now: String = what_the_kernel_says_about(number, "PPid");
+        let state_now: String = what_the_kernel_says_about(number, "State");
+        // The number is the group leader the arm's child made with `process_group(0)`, and `own_group_of_number`
+        //  refuses a number that names no group, so nothing is signalled that this run did not start.
+        crate::testing::test_process_owner::own_group_of_number(number);
+        crate::testing::test_process_owner::end_owned_groups();
+        let ended: Instant = Instant::now();
+        while running(i32::try_from(number).expect("a child's number fits"))
+            && ended.elapsed() < PARENT_DEATH_PATIENCE
+        {
+            std::thread::sleep(PDEATH_LOOK_EVERY);
+        }
+        assert!(
+            !running(i32::try_from(number).expect("a child's number fits")),
+            "the child {number} of the arm {arm_name} went on a `SIGKILL` to the group it leads"
+        );
+        ending = format!(
+            "still running in state {state_now}, reparented to {parent_now}, and a `SIGKILL` to the group it leads ended it in {} us",
+            ended.elapsed().as_micros()
+        );
+    }
+    println!("the arm {arm_name}:");
+    match arm.forked_by {
+        PdeathFork::TheMiddleItself => println!(
+            "  the middle {middle_number} forked the child on its own test thread and kept {threads_of_the_middle} threads"
+        ),
+        PdeathFork::AThreadThatEnds => println!(
+            "  the middle {middle_number} forked the child on a thread that ended, and {threads_of_the_middle} threads are left; the middle was running {middle_ran_before}"
+        ),
+    }
+    println!(
+        "  the child {number} ran as {name_before} under the profile `{profile_before}`, state {state_before}, running {ran_before} just before the middle was killed"
+    );
+    println!("  after the middle was killed: {ending}");
+    println!("  the watch ran {watched_for} us");
+    say_what_the_processes_found(root, arm_name);
+}
+
+/// What:
+///  Take every arm of the parent-death measurement and say what each showed.
+/// Why:
+///   This is a measurement,
+///  not a control:
+///  it asserts only that it saw a child at all,
+///  and prints the numbers a record quotes,
+///  because what a child does here is the question and not a shape the code promises.
+///  It is `#[ignore]`d so no run of this module takes it,
+///  and the record quotes the command that does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const arm of theArms(root)) takeOneArm(root, arm.name)
+/// ```
+#[test]
+#[ignore = "a measurement of why /bin/sleep outlived the parent-death signal, not a control: it prints what it saw"]
+fn measure_which_child_keeps_the_parent_death_signal() {
+    // The variable that carries the fixture folder is the one that says this process is a helper of a probe,
+    //  which is the shape `helper_directory` reads (`PARENT_DEATH_CHILD` above is the same).
+    if let Some(directory) =
+        crate::helper_process_test_support::helper_directory(PDEATH_PROBE_DIRECTORY)
+    {
+        let role: String =
+            std::env::var(PDEATH_PROBE_ROLE).expect("the role this process was started as");
+        if role == PDEATH_ROLE_WAITS {
+            record_what_the_child_finds(directory.as_path());
+            std::thread::sleep(WAITING_PATIENCE);
+            return;
+        }
+        let arm: String = std::env::var(PDEATH_PROBE_ARM).expect("the arm this middle runs");
+        be_the_middle(directory.as_path(), arm.as_str());
+        return;
+    }
+    let root: PathBuf = fixture("parent-death-arms");
+    // The same bytes under a path no profile attaches to, which is what tells the profile apart from the program.
+    std::fs::copy("/bin/sleep", root.join("sleep-copy"))
+        .expect("a copy of sleep under the fixture");
+    std::fs::copy("/usr/bin/tail", root.join("tail-copy"))
+        .expect("a copy of tail under the fixture");
+    // What: `symlink` makes a second name for a file (sibling: `std::fs::copy`, which writes a second file).
+    // Why:  an arm reached through a link at an unprofiled path asks whether the profile attaches to the file or to the name
+    //       that was typed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync('/usr/bin/sleep', join(root, 'sleep-link'));
+    // ```
+    std::os::unix::fs::symlink("/usr/bin/sleep", root.join("sleep-link"))
+        .expect("a link to sleep under the fixture");
+    for path in ["/bin/sleep", "/usr/bin/sleep", "/usr/bin/tail", "/bin/sh"] {
+        say_what_a_path_is(Path::new(path));
+    }
+    say_what_a_path_is(root.join("sleep-copy").as_path());
+    say_what_the_profiles_say();
+    for arm in the_pdeath_arms(root.as_path()) {
+        take_one_pdeath_arm(root.as_path(), &arm);
+    }
+    remove(root.as_path());
+}
+
+//endregion
+
 //region The cache a fixture's work records its facts in is a folder of that fixture (issue 6571)
 
 /// What:
