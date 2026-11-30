@@ -4735,6 +4735,45 @@ the session wrote it.
   at most three times each;
   its script names the day in its note,
   so it is stopped before midnight.
+- **What three members cost**,
+  measured 2026-11-30T09:24:20-05:00.
+  From the run feeds written since 08:40,
+  read by kind and by each retry entry's own fields (its try number and its wait) and never by a message's text:
+  Pi scheduled a retry 1,349 times in 67 rounds because no member took a request,
+  and the waits it scheduled add up to 6,091 seconds,
+  about 101 minutes over all rounds together.
+  By the refusal that was handed up:
+  733 on Synthetic's `429 "Too many concurrent requests"` (2,766 seconds),
+  517 on the flex pool's limit of requests at once (2,948 seconds),
+  76 on Synthetic's `500` (258 seconds),
+  17 on a `429` reading "Rate limit exceeded.
+  Please try again later."
+  (60 seconds),
+  4 on a connection timeout,
+  and 2 on another rate-limit wording.
+  By try number:
+  467 first tries,
+  348 second,
+  257 third,
+  163 fourth,
+  78 fifth,
+  29 sixth,
+  5 seventh,
+  and 2 that were the eighth and last Pi allows.
+  An earlier version of this entry counted only the 808 entries whose text parsed whole and said no retry was the last;
+  the feed cuts a long entry short,
+  and the figures here read the try number and the wait from the text as it stands.
+  Of the nine runs that ended between 08:38 and 09:19,
+  six ended normally,
+  two on every member being held (one round,
+  twice),
+  and one on the flex pool's `429` handed up after Pi's tries ran out;
+  the resume loop takes all three kinds.
+  The session's pick,
+  open to a veto:
+  the writer stays on its three members while the Qwen member is held,
+  and standard Neuralwatt stays closed as the owner left it on 2026-11-23,
+  since the measured cost is waits of this size and three ended runs that were resumed.
 - **Rounds at once.**
   Fifty-nine rounds were running at 09:02,
   with 11.9 GiB of memory available,
@@ -4744,6 +4783,56 @@ the session wrote it.
   No start is held back for memory
   (`doc/handover/agents-at-once-on-this-machine.md`,
   section "The freeze of 2026-11-22 set no limit on runs").
+  A later read,
+  at 2026-11-30T09:10:03-05:00:
+  69 rounds running,
+  12 compiles,
+  0 worktree adds in flight,
+  load averages 163.25,
+  164.06 and 98.45,
+  the kernel's figures for all tasks stalled on the drive `avg10=8.06 avg60=14.08`,
+  on memory `avg10=1.55 avg60=1.45`,
+  and 9.3 GiB of memory available.
+  The session's own Git commands took tens of seconds then.
+  A ten-second sample ending 2026-11-30T09:10:47-05:00 split it by program,
+  from each process's own `/proc/<pid>/io`:
+  this account's processes read 2,620 MiB and wrote 373 MiB;
+  the Git wrapper's 115 processes read 656 MiB and wrote 180 MiB,
+  Pi's 69 read 645 MiB,
+  Node's 406 read 520 MiB,
+  and `cargo`,
+  `cargo-shadow`,
+  `rustc` and `clippy-driver` together read 539 MiB and wrote 178 MiB.
+  No worktree add was in flight during the sample.
+  So the drive's load at a mass start is mostly reads by the wrapper,
+  by Pi and by Node as rounds start,
+  and the figure for all tasks stalled on the drive was falling by then
+  (10.40 over ten seconds against 12.94 over a minute).
+  What the wrapper's 115 processes were reading is not split further;
+  the open task on the pool's slow syncs under round load is where that belongs.
+  At 2026-11-30T10:01:46-05:00 the kernel's figure for all tasks stalled on memory reached 46.10 over ten seconds
+  (16.33 over a minute),
+  with 62 rounds and 36 compiles running,
+  4.5 GiB of memory available and 40.2 GiB of swap in use;
+  the figure for the drive stood at 26.13 over a minute.
+  A minute later it read 2.49 over ten seconds.
+  Where memory was at 10:02:45:
+  `rustc` 15.1 GiB resident in 25 processes,
+  Node 9.5 GiB in 337,
+  Pi 8.6 GiB in 64,
+  `mise` 4.1 GiB in 39;
+  `agent-work.slice` 23.9 GiB resident and 5.8 GiB swapped,
+  `app.slice` 15.4 GiB and 26.2 GiB;
+  zram held 33.9 GiB of swapped pages in 2.7 GiB,
+  and the swap partition on the old NVMe held none.
+  The one-minute figures are at the level the stall of 2026-11-25 was recorded at
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`).
+  Nothing was held back for it.
+  A sampler writes these figures every thirty seconds to
+  `~/temp/agent/pressure-samples-while-sixty-rounds-run-2026-11-30/keep/samples.tsv`
+  (unit `sample-pressure-every-thirty-seconds-while-sixty-rounds-run-2026-11-30`,
+  six hours),
+  to be copied into that record before the scratch folder expires.
 - **The eight fix rounds on the wrapper's alpha.58 reads**,
   at 08:53:
   four merged,
