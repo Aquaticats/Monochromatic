@@ -2143,3 +2143,17 @@ and it says the control is a general one.
   rests on the first round's measurement and on the source it names.
   This round did not register such a worktree and run `doctor`.
 - Every quoted sentence of a record was checked against its file with `grep` before this page was committed.
+
+## Decided on 2026-11-30T17:35:58-05:00
+
+The project chose the ordinary policy,
+with the shared points the question listed.
+The record is
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The shape of the worktree rule (issue 6313)".
+The page's second question is not asked:
+`doctor` reports only,
+in a section of its own,
+with its exit status unchanged.
+Nothing is built until the project says the ZFS clone route has landed.
+The sections of this page that still read as questions are kept as the record of how the choice was reached.
