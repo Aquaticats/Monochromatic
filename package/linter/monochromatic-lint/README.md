@@ -57,7 +57,8 @@ Exit statuses:
 
 - `0`:
   no error finding,
-  and the warning count is within `--max-warnings`.
+  the warning count is within `--max-warnings`,
+  and no package was left out of `rust/avoidable-closure` for a missing Dylint driver.
 - `1`:
   at least one error finding,
   or more warnings than `--max-warnings` allows.
@@ -67,6 +68,26 @@ Exit statuses:
   an unreadable or invalid configuration,
   no configuration for any input file,
   or a `core/processing-failure` or `core/fix-refused` finding.
+- `3`:
+  the run left `rust/avoidable-closure` out because the Dylint driver that rule loads is missing,
+  so no package of that library was checked.
+  What the run prints does not change for this cause:
+  the skip stays a warning finding of the rule at the package's `Cargo.toml`,
+  with the code,
+  the severity and the keys it always had,
+  and there is no closing count line.
+  The states that end this way are in "Machine requirements and skips".
+
+A run that meets more than one of those causes ends with the one that says the most about the run's completeness,
+which is the order of the list:
+`2` over `3`,
+`3` over `1`,
+and `1` over `0`.
+So a missing driver ends the run `3` even when the same run also has an error finding or more warnings than
+`--max-warnings` allows,
+and a `core/processing-failure` finding still ends it `2`.
+`--quiet` and `--silent` change what is printed and never the status:
+a `--quiet` run whose only defect is the missing driver prints nothing and ends `3`.
 
 Options:
 
@@ -438,6 +459,9 @@ and checks each package once:
 1. It skips the package,
    with a warning finding,
    when a prerequisite is missing (see "Prerequisite manifest").
+   A package skipped this way keeps the run's status at `0`,
+   unless the missing prerequisite is the Dylint driver itself,
+   which ends it `3`.
 2. It runs `cargo dylint --path <library> --manifest-path <Cargo.toml> -- --locked --message-format json`
    with `CARGO_NET_OFFLINE=true`,
    `RUSTUP_AUTO_INSTALL=0`,
@@ -500,9 +524,17 @@ The compiler it names is `rustc 1.102.0-nightly (6181cc4f0 2026-11-28)`,
 and `dylint_linting` 6.4.0 does not compile on it.
 A run then reports one `core/processing-failure` per package with status `2`.
 `doc/dylint-on-this-machine-2026-11-29/README.md` holds that measurement and the arms beside it.
-Without the tools,
+Without `cargo-dylint`,
+without a compiler that carries `rustc-dev`,
 or without `cargo` itself,
-every package is skipped with one warning finding each.
+every package is skipped with one warning finding each,
+and the run keeps status `0`:
+that gap is named by neither the amendment of 2026-11-07 nor the answer of 2026-11-29,
+and this tool reads the answer narrowly,
+so only a driver gap has a status of its own.
+No `rustup` is a driver gap instead,
+because no toolchain of that machine can be named,
+and the run then ends `3`.
 The only evidence of a missing `cargo-dylint` is cargo's own `no such command` for `dylint`.
 Any other failure of `cargo dylint --version`,
 including the statuses 126 and 127 of a launcher that cannot start its program,
@@ -622,6 +654,8 @@ every package of the library is skipped with the exact command that fills the ca
 `env --unset=CARGO_NET_OFFLINE cargo dylint --path <library> --manifest-path <manifest> -- --locked`,
 which the owner runs once with network access,
 and again after each `cargo-dylint` upgrade.
+That skip is the driver gap the answer of 2026-11-29 gives a status of its own,
+and the run ends with status `3` (see "Exit statuses").
 A resolve probe that fails without saying that,
 such as a `cargo` rustup cannot choose or a manifest it cannot parse,
 is a check that could not be made instead:
@@ -648,6 +682,13 @@ beside `rustup toolchain link` and `rustup default <toolchain>` for a default th
 which an install cannot create either.
 No driver can exist for a toolchain that is not installed,
 so nothing of that library is checked and the record says so.
+The skip is one of the driver gaps the answer of 2026-11-29 gives a status of its own,
+so a run that meets it ends with status `3`:
+it is the same absence the amendment of 2026-11-07 calls a missing prerequisite,
+and what keeps status `0` there is a package's own prerequisite,
+the one its own directory or cache fills.
+A `rustup` that is not installed is a driver gap for the same reason,
+and its run ends `3` too.
 The check takes that state from `rustup`'s own answer that one of those three toolchains is not installed,
 and from nothing else:
 `0.5.2-alpha.26` called every non-zero answer of `rustup show active-toolchain` "not installed",
@@ -656,7 +697,9 @@ a directory that selects no toolchain at all,
 and a download error after a progress note were each skipped with exit status `0`
 and an install command that fills none of them.
 A `rustup` that is not installed keeps that skip with `mise run toolchain:install`,
-because no toolchain of the machine can be named without it.
+because no toolchain of the machine can be named without it,
+and it is a driver gap,
+so the run ends `3`.
 A `rustup` that exists and cannot start,
 and one that exits `0` naming no toolchain,
 are checks that could not be made instead:
@@ -700,10 +743,15 @@ and that run printed nothing and exited `0` too,
 which a reader could not tell from a clean package.
 The container run and the states above are recorded with their commands in
 `doc/closure-check-a-run-that-checked-nothing-2026-11-28/README.md`.
-A skip is a warning finding like any other:
-the exit status stays `0` unless `--max-warnings` is exceeded,
-`--max-warnings` counts it,
-and `--quiet` and `--silent` hide it with the other warnings.
+A skip is a warning finding like any other,
+with one exception for the run's status:
+a run that left the rule out because the Dylint driver is missing ends with status `3` (see "Exit statuses"),
+and a package skipped for its own missing prerequisite,
+for a cold dependency cache,
+or for a machine-wide gap keeps status `0`.
+`--max-warnings` counts every skip,
+`--quiet` and `--silent` hide them with the other warnings,
+and neither changes a status.
 The repository's own `lint:monochromatic-lint` task runs `mise run fetch:rust-dependencies` first,
 so a skip that remains there means a package that fetching could not fill.
 The owner decided this on 2026-11-07 ("Fetch then warn"):
