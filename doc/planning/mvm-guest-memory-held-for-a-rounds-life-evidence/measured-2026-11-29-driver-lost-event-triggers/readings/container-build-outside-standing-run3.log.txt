@@ -1,0 +1,53 @@
+Running as unit: run-p2125107-i10524462.scope; invocation ID: <hex>
+== the image
+PRETTY_NAME=CachyOS
+ldd (GNU libc) 2.44
+rustc 1.100.0 (0ef1bc386 2026-11-09) (Arch Linux rust 1:1.100.0-1)
+cargo 1.100.0 (3acc79c0c 2026-11-05) (Arch Linux rust 1:1.100.0-1)
+0.17.1
+cargo-zigbuild answers its own --help
+== the snapshot at the driver's crate path
+== the build
+build-started 2026-11-30T08:08:20+00:00
+build-ended 2026-11-30T08:15:18+00:00
+memory-peak-bytes=10737418240
+build-status=0
+   Compiling gix-index v0.59.0
+   Compiling rayon v1.12.0
+   Compiling zbus_macros v6.5.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling uuid v1.29.3
+   Compiling hex v0.4.3
+   Compiling adler2 v2.0.1
+   Compiling endi v1.1.1
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/lost-<base64>-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/lost-events/crate/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/lost-events/crate/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/lost-events/crate/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 6m 56s
+== the executables cargo reported
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0a37d3d2e115b06a/out/monochromatic_git_policy_cli-0a37d3d2e115b06a
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/48308bd07ffd25c0/out/native_candidates-48308bd07ffd25c0
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/fb8140667c1e58b2/out/native_binary-fb8140667c1e58b2
+/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/1a313b39454e39a7/out/git_policy_cli-1a313b39454e39a7
+== the test binary the driver's arms start
+native-binary-path=/opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/fb8140667c1e58b2/out/native_binary-fb8140667c1e58b2
+native-binary size=18376744
+GLIBC_2.39
+== the artifacts tarball, at their paths under the crate root
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/fb8140667c1e58b2/out/native_binary-fb8140667c1e58b2
+artifacts-tarball size=7751157
+container-build-finished 2026-11-30T08:15:18+00:00
