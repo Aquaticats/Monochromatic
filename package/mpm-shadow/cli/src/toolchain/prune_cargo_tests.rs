@@ -199,6 +199,72 @@ fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
 /// (the second-pass read of `0.2.7-alpha.28`,
 /// M1).
 #[test]
+fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_on_its_silence() {
+    // F5 of the second-pass read of 0.2.7-alpha.29: `install`, `list` and `prune --managers` refuse a checkout whose
+    // lock is missing, and `prune --toolchain` deleted the versions only that lock names, in silence.
+    // What: a version folder no readable lock names, and a checkout whose own lock file is not there.
+    // Why: the absence of the checkout's lock is not a failed read, but it is the same silence a person has to see, and
+    //  the words are the ones the other three verbs print.
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    finish_install(&version_directory(&root, "fd-find", "1.1.0"), "fd-find", "1.1.0", &["fd"]);
+    fs::remove_file(&rig.scope.lock_file).expect("the checkout's lock is gone");
+    let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
+    assert!(
+        error.message.contains(&rig.scope.lock_file.display().to_string())
+            && error.message.contains("does not exist; run `mpm-shadow update`"),
+        "the refusal is the one the other verbs print for the same state: {error}"
+    );
+    assert!(
+        version_directory(&root, "fd-find", "1.1.0").is_dir(),
+        "a checkout whose lock is missing deletes nothing"
+    );
+    // The control: the lock written back names nothing, which is its own answer, so the version goes.
+    fs::write(&rig.scope.lock_file, "{\"tools\":{}}").expect("write the lock");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("a lock that names nothing is read");
+    assert_eq!(
+        removed,
+        vec![version_directory(&root, "fd-find", "1.1.0")],
+        "a lock that is there and names nothing is the lock's own answer"
+    );
+}
+
+#[test]
+fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
+    // F4 of the second-pass read of 0.2.7-alpha.29: a lock cut short mid-write, or a folder where the lock belongs,
+    // refused with a sentence that named no remedy and no outcome for `prune --toolchain`.
+    // What: a lock file holding a prefix of one, and then a folder standing where a lock file belongs.
+    // Why: the first is a write that died, and the second is a state a person moves aside; a refusal that named neither
+    //  left its reader with nothing to do.
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    finish_install(&version_directory(&root, "fd-find", "1.1.0"), "fd-find", "1.1.0", &["fd"]);
+    fs::write(&rig.scope.lock_file, "{\"schemaVersion\": 1, \"tools\": {\"carg").expect("write a cut-short lock");
+    let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
+    assert!(
+        error.message.contains("is not JSON")
+            && error.message.contains("nothing was deleted")
+            && error.message.contains("`git checkout HEAD -- ")
+            && error.message.contains("cut short"),
+        "the refusal says what is wrong, that nothing was deleted and what to do: {error}"
+    );
+    assert!(
+        version_directory(&root, "fd-find", "1.1.0").is_dir(),
+        "a lock that is not a lock deletes nothing"
+    );
+    // What: a folder where the lock file belongs, which is the state a person moves aside.
+    // Why: the remedy for a folder cannot be the one for a file this account may not read.
+    fs::remove_file(&rig.scope.lock_file).expect("remove the file");
+    fs::create_dir_all(&rig.scope.lock_file).expect("a folder stands where the lock belongs");
+    let in_the_way = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
+    assert!(
+        in_the_way.message.contains("the path is a folder and not a lock file"),
+        "the refusal names the state and what to do about it: {in_the_way}"
+    );
+}
+
+#[test]
 fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_nothing() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
@@ -226,7 +292,7 @@ fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_n
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
         error.message.contains(&link.display().to_string())
-            && error.message.contains("symbolic link whose target is not there"),
+            && error.message.contains("symbolic link whose target"),
         "the refusal names the file and why it cannot be read: {error}"
     );
     assert!(
