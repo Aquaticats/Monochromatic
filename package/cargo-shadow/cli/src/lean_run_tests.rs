@@ -66,7 +66,9 @@ use crate::lean_run_trees::TreeTally;
 use crate::lean_run_trees::{
     counted_by_cause,
     tree_report,
+    tree_report_with_the_folders_not_listed,
     trees_in_order,
+    trees_in_order_with_the_folders_not_listed,
 };
 use crate::lean_test_support::{
     DAY,
@@ -150,13 +152,21 @@ fn report(
         start: PathBuf::from("/"),
         why_trees: why,
     };
-    let trees: Vec<Tree> = trees_in_order(base);
+    // What: the base's trees with the folders of it the pass could not list, which the report names.
+    // Why: a control of a folder that cannot be listed has to see what the pass says about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listing = treesInOrderWithTheFoldersNotListed(base);
+    // ```
+    let listing = trees_in_order_with_the_folders_not_listed(base);
     let scopes: SourceScopes = SourceScopes::new(
         base,
         &base.parent().expect("the fixture root").join(".cargo"),
     );
-    return tree_report(
-        &trees,
+    return tree_report_with_the_folders_not_listed(
+        &listing.trees,
+        &listing.folders_not_listed,
         0,
         &options,
         &Deadline::after(Duration::from_secs(120)),

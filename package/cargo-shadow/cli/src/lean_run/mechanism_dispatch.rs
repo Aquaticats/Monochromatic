@@ -20,10 +20,11 @@ use super::report_and_context::{
 };
 /// Imports the listing of the profile directories the units pass walks.
 use super::unit_profile_listing::unit_profiles;
-/// Imports the tree a reported position is named by.
+/// Imports the tree a reported position is named by and the trees of the base with the folders of it this pass could not list.
 use crate::lean_build_trees::{
     SourceScopes,
     Tree,
+    TreeListing,
 };
 /// Imports the long pass and the position the last run stopped at.
 use crate::lean_progress::{
@@ -45,8 +46,8 @@ use crate::lean_run_steps::{
 };
 /// Imports the tree listing and the report of the idle-trees pass.
 use crate::lean_run_trees::{
-    tree_report,
-    trees_in_order,
+    tree_report_with_the_folders_not_listed,
+    trees_in_order_with_the_folders_not_listed,
 };
 /// Imports the owned path type the recorded positions are keys of.
 use std::path::PathBuf;
@@ -69,7 +70,16 @@ pub(crate) fn run_mechanism(
     return match mechanism {
         Mechanism::Trees => match context.base {
             Some(found) => {
-                let trees: Vec<Tree> = trees_in_order(found);
+                // What: `listing` is the base's trees in the pass's own order and every folder of it this pass could not list.
+                // Why: the trees behind such a folder are not judged, and the report names the folder so a person does not read the
+                // count as the whole base (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const listing = treesInOrderWithTheFoldersNotListed(found);
+                // ```
+                let listing: TreeListing = trees_in_order_with_the_folders_not_listed(found);
+                let trees: Vec<Tree> = listing.trees;
                 let mut keys: Vec<PathBuf> = Vec::with_capacity(trees.len());
                 for tree in &trees {
                     keys.push(tree.path.clone());
@@ -84,8 +94,9 @@ pub(crate) fn run_mechanism(
                 // const scopes = sourceScopes(found, context.cargoHome);
                 // ```
                 let scopes: SourceScopes = SourceScopes::new(found, context.cargo_home);
-                tree_report(
+                tree_report_with_the_folders_not_listed(
                     &trees,
+                    &listing.folders_not_listed,
                     start,
                     context.options,
                     &context.deadline,

@@ -1395,7 +1395,14 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED_ABOVE_THE_LEDGER}\"}}}}}}"),
     )
     .expect("the copy's lock");
-    let locked: PathBuf = keyed_for(&base, "nightly-2026-11-70", &package, Some(&package.display().to_string()));
+    // What: the copy's tree is keyed under the nightly its lock names, which is the toolchain a build there takes.
+    // Why: a tree kept while its toolchain is uninstalled is the cost the finding is about, so the assertion is about that nightly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const locked = keyedFor(base, LOCKED_ABOVE_THE_LEDGER, package, package);
+    // ```
+    let locked: PathBuf = keyed_for(&base, LOCKED_ABOVE_THE_LEDGER, &package, Some(&package.display().to_string()));
     let pins: Pins = pinned_by(&[], &settings, Some(&base), &no_fallback(root.path()));
     assert!(
         pins.names.contains(LOCKED_ABOVE_THE_LEDGER),
@@ -1411,7 +1418,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         retired_toolchain_names(
             &[Tree {
                 path: locked,
-                kind: TreeKind::Keyed(String::from("nightly-2026-11-70")),
+                kind: TreeKind::Keyed(String::from(LOCKED_ABOVE_THE_LEDGER)),
             }],
             &pins
         )
@@ -1437,7 +1444,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     .expect("the second copy's environment record");
     let recorded_tree: PathBuf = keyed_for(
         &base,
-        "nightly-2026-11-71",
+        RECORDED_ABOVE_THE_LEDGER,
         &recorded_package,
         Some(&recorded_package.display().to_string()),
     );
@@ -1456,7 +1463,7 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         retired_toolchain_names(
             &[Tree {
                 path: recorded_tree,
-                kind: TreeKind::Keyed(String::from("nightly-2026-11-71")),
+                kind: TreeKind::Keyed(String::from(RECORDED_ABOVE_THE_LEDGER)),
             }],
             &second
         )

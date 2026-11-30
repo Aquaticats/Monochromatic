@@ -21,11 +21,14 @@ use std::{
     },
 };
 
-/// The trees of the host build base.
+/// The trees of the host build base,
+/// and the folders of it this pass could not list.
 use crate::lean_build_trees::{
+    NotRead,
     SourceScopes,
     Tree,
-    list_trees,
+    TreeListing,
+    list_trees_with_the_folders_not_listed,
 };
 /// The guard's environment.
 use crate::lean_guard::GuardEnvironment;
@@ -134,15 +137,36 @@ impl TreeTally {
 /// Why:
 /// The record of where a pass stopped is a path,
 /// and it is only a position if the list it indexes is ordered the same way every time.
+/// It is a test's entry and not the pass's:
+/// the pass lists the trees with the folders of the base it could not list,
+/// which `trees_in_order_with_the_folders_not_listed` answers,
+/// so a control that judges trees it built itself needs no folder line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const treesInOrder = (base: string): Tree[] => listTrees(base).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 /// ```
+#[cfg(test)]
 pub(crate) fn trees_in_order(base: &Path) -> Vec<Tree> {
-    let mut trees: Vec<Tree> = list_trees(base);
-    trees.sort_by(by_path);
-    return trees;
+    return trees_in_order_with_the_folders_not_listed(base).trees;
+}
+
+/// What:
+/// `pub(crate) fn trees_in_order_with_the_folders_not_listed(base: &Path) -> TreeListing` is the same listing in the same order,
+/// with the folders of the base this pass could not list.
+/// Why:
+/// A folder that is there and cannot be listed hides the trees inside it,
+/// and a pass that counted the base as whole left them out with no line
+/// (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const treesInOrderWithTheFoldersNotListed = (base: string): TreeListing => { const listing = listTreesWithTheFoldersNotListed(base); listing.trees.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0); return listing; };
+/// ```
+pub(crate) fn trees_in_order_with_the_folders_not_listed(base: &Path) -> TreeListing {
+    let mut listing: TreeListing = list_trees_with_the_folders_not_listed(base);
+    listing.trees.sort_by(by_path);
+    return listing;
 }
 
 /// What:
@@ -305,13 +329,55 @@ pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usiz
 /// The trees before the recorded position go in as guards rather than as work:
 /// they are not judged again,
 /// and the trees this pass does judge cannot be removed while one of them records a workspace inside them.
+/// It is a test's entry and not the pass's:
+/// the pass answers the folders of the base it could not list through `tree_report_with_the_folders_not_listed`,
+/// and a control whose fixture is whole has none to answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function treeReport(trees: Tree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Pins): MechanismReport
 /// ```
+#[cfg(test)]
 pub(crate) fn tree_report(
     trees: &[Tree],
+    start: usize,
+    options: &RunOptions,
+    deadline: &Deadline,
+    environment: &GuardEnvironment,
+    scopes: &SourceScopes,
+    pinned: &Pins,
+) -> MechanismReport {
+    return tree_report_with_the_folders_not_listed(
+        trees,
+        &[],
+        start,
+        options,
+        deadline,
+        environment,
+        scopes,
+        pinned,
+    );
+}
+
+/// What:
+/// `pub(crate) fn tree_report_with_the_folders_not_listed(trees: &[Tree], folders_not_listed: &[NotRead], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &Pins) -> MechanismReport`
+/// is the trees pass's report,
+/// with one line for each folder of the base the listing could not read.
+/// Why:
+/// The trees behind such a folder are not judged and not counted,
+/// so a person who reads the count alone reads a base the pass never finished as one it did,
+/// and the line names the folder and why
+/// (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+/// What the counts and the words of the reasons say is another reading's,
+/// so the line stands on its own and changes neither.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function treeReportWithTheFoldersNotListed(trees: Tree[], foldersNotListed: NotRead[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Pins): MechanismReport
+/// ```
+pub(crate) fn tree_report_with_the_folders_not_listed(
+    trees: &[Tree],
+    folders_not_listed: &[NotRead],
     start: usize,
     options: &RunOptions,
     deadline: &Deadline,
@@ -384,6 +450,27 @@ pub(crate) fn tree_report(
         "removed"
     };
     let mut lines: Vec<String> = vec![tally.line(verb)];
+    // What: one line for each folder of the base the listing could not read, after the count it qualifies.
+    // Why: the trees inside such a folder were neither judged nor counted, and a count that does not say so reads as the whole
+    // base (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const folder of foldersNotListed.slice(0, 25)) lines.push(`  a folder of the base could not be listed, so the trees inside it were not judged: ${folder.folder}: ${folder.why}`); if (foldersNotListed.length > 25) lines.push(`  and ${foldersNotListed.length - 25} more such folder(s)`);
+    // ```
+    for folder in folders_not_listed.iter().take(25) {
+        lines.push(format!(
+            "  a folder of the base could not be listed, so the trees inside it were not judged: {}: {}",
+            folder.folder.display(),
+            folder.why
+        ));
+    }
+    if folders_not_listed.len() > 25 {
+        lines.push(format!(
+            "  and {} more such folder(s)",
+            folders_not_listed.len() - 25
+        ));
+    }
     // What: one line says that no tree is retired under a toolchain while a pin file the pass could not read may name one.
     // Why: the trees of that toolchain are then judged by their own evidence alone, and a reader of the counts must see why
     // (High 1 of the alpha.22 read).
