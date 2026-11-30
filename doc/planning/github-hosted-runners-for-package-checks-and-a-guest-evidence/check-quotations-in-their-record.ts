@@ -12,7 +12,10 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const [pagePath, listPath] = process.argv.slice(1);
+// Run as a file, so argv[1] is this script and the two arguments follow it.
+const [pagePath, listPath] = process.argv.slice(2);
+if (pagePath === undefined || listPath === undefined)
+  throw new Error('usage: node check-quotations-in-their-record.ts <the page> <the list of quotations>');
 const pageWhole = await readFile(pagePath as string, 'utf8');
 const list = JSON.parse(await readFile(listPath as string, 'utf8')) as { record: string; quote: string; alsoInPage: boolean; }[];
 

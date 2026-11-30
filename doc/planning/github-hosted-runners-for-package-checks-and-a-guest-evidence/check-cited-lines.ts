@@ -6,7 +6,9 @@
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-const [pagePath] = process.argv.slice(1);
+// Run as a file, so argv[1] is this script and the page is the argument after it.
+const [pagePath] = process.argv.slice(2);
+if (pagePath === undefined) throw new Error('usage: node check-cited-lines.ts <the page>');
 const pageWhole = await readFile(pagePath as string, 'utf8');
 // Fenced blocks quote logs and vendor text; only the prose around them makes citations.
 const page = pageWhole.replace(/```[\s\S]*?```/g, '');
