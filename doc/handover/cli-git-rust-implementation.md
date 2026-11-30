@@ -4125,10 +4125,12 @@ and a tool this repository publishes is never pinned,
 so the only thing that keeps a release with a High off this machine is a newer release:
 when a read names one,
 a release that mends it,
-or one that takes the act's caller back out (a revert of merge `81e4b6ba9f`,
-the gate,
-and a release take under an hour by the times of this page),
+or one that takes the act's caller back out (a revert of merge `81e4b6ba9f`),
 is published before that hour.
+The gate and the release together took 30 minutes this morning
+(04:23:34 to 04:53:47);
+how long the revert itself takes is not measured,
+and the merges after it build on the caller.
 
 #### Releases of 2026-11-29
 
