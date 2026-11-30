@@ -7564,8 +7564,93 @@ in the order a session would meet it:
   the owner chose a precedence allow for `/usr/bin/git` to port 443,
   installed and proved at 14:03,
   a round on a rented machine that shows the fault and tries a fix,
-  and a restart of the daemon when its table refuses inserts,
-  which the unit `watch-opensnitch-program-table-fill-2026-11-30` makes and logs;
+  and,
+  since 2026-11-30T15:36:12-05:00,
+  the round's patch installed on the workstation,
+  which retired the watch that restarted the daemon when its table refused inserts;
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` holds a partition identifier of the old drive,
   which the session's own rule keeps out of records;
   whether the hardware watcher compares its first counters after a restart with the last ones it wrote.
+
+## The afternoon's answers as rounds, and what the session itself owes: state at 2026-11-30T15:40:51-05:00
+
+Unapproved and non-final;
+the owner declares completion.
+
+The owner's answers of 2026-11-30 from 14:51 to 15:29 are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+in its two newest sections.
+Two rules came with them:
+`QBP` in `AGENTS.md` (a pick against a recommendation that still looks bad is challenged that turn),
+and `RNW` in the troubleshooting skill (a readiness item written as not run is owed work).
+
+### Rounds running on those answers
+
+Handed out at 15:32:17 and 15:39:38,
+each to be read whole and merged by the merge owner when it ends:
+
+- `mvm`:
+  `destroy --by id|name`,
+  a name ends every machine holding it,
+  a shared name shows its identifiers.
+- The rolldown config:
+  every Pi plugin bundle reaches its path by a rename.
+- The Pi plugin `refresh-before-load`:
+  no wait at Pi's start,
+  its own checkout,
+  a reload when a file was rebuilt.
+- The driver:
+  a user unit that rebuilds the plugin files at each move of `main`.
+- The driver:
+  the plugin refresh rebuilds a plugin whose package generates a file before it bundles.
+- The move to iwd alone:
+  the design corrected against its third gate read,
+  with the answers.
+- The page on holders the scan cannot see:
+  a third revision.
+- Whether the forced removal as built unmounts before the scan its accepted design puts first:
+  an answer only,
+  no source changed.
+- The free-space page:
+  corrected,
+  its question withdrawn.
+- The polkit rule page:
+  revised.
+- OpenSnitch:
+  the readiness checks its draft report left unrun.
+- The worktree-place page (started 14:45):
+  revised against its first gate read.
+
+### What the session itself owes when they merge
+
+- The plugin goes into the account's Pi settings with the package's own task,
+  after the bundle round and the plugin round have merged and the plugin's controls are green.
+- The unit is installed on the workstation with its task,
+  after the bundle round has merged.
+- Each revised page that still asks something gets a Sonnet gate read before its questions go to the owner.
+- The corrected iwd design gets a gate read;
+  then the session runs the first rehearsal itself,
+  with `modprobe mac80211_hwsim radios=0` before and `rmmod mac80211_hwsim` after,
+  as the owner said.
+- If the forced removal's build departs from its accepted design,
+  a build round or an amendment put to the owner follows.
+- When the OpenSnitch readiness round has merged,
+  whether to file goes to the owner with the completed evidence;
+  nothing is posted before.
+- After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
+  `mise run prepare:pnpm:install` is run in the main checkout,
+  or no start rebuilds a plugin;
+  it was run at 15:37:44 after such a merge at 15:03.
+
+### State of the machine
+
+- The memory search judged eight wrapper rounds at once healthy at 15:35:18
+  (memory available lowest 9.8 GiB) and went on to sixteen;
+  every paused wrapper round is resumed.
+- The firewall runs the patched kernel program since 15:36:12;
+  the way back is the release 1 package file in the recipe folder,
+  and the record says how.
+  `systemctl` says the daemon's unit file changed on disk;
+  no reload was run.
+- Issue 6790:
+  the wrapper refuses a build tool's forced checkout in its own fresh clone.
