@@ -3277,7 +3277,8 @@ and it is quoted where the line answers it.
   is false:
   the binary target's own `support` re-exports that helper and seven of the target's files start a child with it,
   so six lines claimed a helper their folder holds.
-  Six more lines carried that clause and eighteen said only that a guest run is needed.
+  Six lines carried that clause in all,
+  and eighteen more said only that a guest run is needed.
   Every one of the 24 lines now names the folder's own reason first and keeps the true half it had,
   and no line was added or removed,
   so each site is still one line.
@@ -3286,7 +3287,10 @@ and it is quoted where the line answers it.
 - The alpha.55 "no change" read's L7,
   "the opening line of a bound slot's removal is a blocking write before the work":
   closed,
-  by `949e4fb596`.
+  by `949e4fb596` and `170a7e3496`:
+  the first wrote the line on a thread of its own at a ceiling of its own,
+  and the second gave that job to the crate's own stream of standard error,
+  because this folder may not name the service folder that holds the ceiling.
   The read's own words:
   "An error is dropped,
   but a standard error whose reader has stopped reading (a full pipe) can block `write_all`
