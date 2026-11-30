@@ -27,6 +27,7 @@ import {
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import { bringTheBuiltFilesOfThePiPluginsUpToDate, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
 import {
   StartRefusedError,
   startRefusalsIn,
@@ -279,6 +280,24 @@ catch (error) {
   }
   console.error(`${options.name}: refusing to start: ${error.message}`,);
   process.exit(1,);
+}
+
+/**
+ What bringing the built files of this repository's plugins up to date answered, which is read before Pi is asked whether it loads
+ what the session's settings name.
+
+ Pi loads each plugin from a file a build writes, and a merge changes sources and rebuilds nothing, so a run started after a merge
+ loaded code older than `main` until somebody rebuilt it by hand (2026-11-30; `../../doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
+ This is asked before the question about Pi so that the question is asked of the files this start would load.
+
+ Nothing here refuses a start: a build that fails leaves the file that was there, says so in one line, and the run goes ahead on it.
+ */
+const plugins = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+  mainCheckout: options.checkoutFolder,
+  run: runCommandWithChildProcess,
+},);
+for (const line of plugins.lines) {
+  console.error(`${options.name}: ${line}`,);
 }
 
 /**

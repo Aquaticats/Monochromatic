@@ -38,7 +38,6 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::worktree_clone_forced_removal::holder_endings::KindEvidence;
 // What: the half of the never-end set that spared a holder, which each sentence's reason names.
 // Why:  the halves are different next acts for a person, and a sentence that named the wrong one would send them to a
 //       process the removal may end after all.
