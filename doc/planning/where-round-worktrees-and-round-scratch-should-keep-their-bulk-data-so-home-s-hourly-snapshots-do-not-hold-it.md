@@ -87,7 +87,7 @@ and each changes what an option below would buy.
   with the veto open.
   The dataset and its mount point stay,
   empty but for the folder `qcow2`.
-  Measured at 2026-11-30T04:08:23-05:00:
+  Measured at 2026-11-30T04:08:15-05:00:
   31 worktree directories stand,
   6 were born after 02:54:48 and **none of them carries the image**,
   and 22 of the 25 older ones carry it.
@@ -108,7 +108,7 @@ and each changes what an option below would buy.
   what this page's figures rest on is the measurement,
   not the wrapper.
 - **Two stage folders that still stand hold the whole image.**
-  At 04:08:23 three folders named `.cli-git-worktree-copy-<id>` stand under `.claude/worktrees`,
+  At 04:08:15 three folders named `.cli-git-worktree-copy-<id>` stand under `.claude/worktrees`,
   and two of them hold the image at 3,966,238,720 bytes each.
   The owner's answer of 2026-11-29 is that a later stage folder whose maker is gone is deleted whole,
   and the record's section on the fourteen leftover folders says the round above takes up the three that stand.

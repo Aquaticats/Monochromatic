@@ -1182,7 +1182,8 @@ Measured with one `find` under `.claude/worktrees`,
 limited to that path
 (`find /home/user/Monochromatic/.claude/worktrees -maxdepth 7 -path '*/package/vm-builder/cli/output/qcow2/disk.qcow2'`),
 and with each worktree directory's birth time (`stat --format=%w`),
-at 2026-11-30T04:08:23-05:00:
+at 2026-11-30T04:08:15-05:00,
+with the `find` eight seconds later:
 
 - 31 worktree directories stand,
   and 3 stage folders;
@@ -1236,7 +1237,7 @@ What remains for the owner is in the proposal beside this record.
 
 ### Three stage folders still stand
 
-At 2026-11-30T04:08:23-05:00 three folders named `.cli-git-worktree-copy-<id>` stand under `.claude/worktrees`,
+At 2026-11-30T04:08:15-05:00 three folders named `.cli-git-worktree-copy-<id>` stand under `.claude/worktrees`,
 born 2026-11-29 at 20:02:08,
 20:18:23 and 20:18:23,
 and two of them hold the whole image at 3,966,238,720 bytes each.

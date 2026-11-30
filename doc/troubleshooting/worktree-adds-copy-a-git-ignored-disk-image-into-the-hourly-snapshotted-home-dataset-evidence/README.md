@@ -72,7 +72,7 @@ and the questions the proposal ends on are the owner's to answer.
 - `find-the-image-copies-in-the-worktrees-2026-11-30T04-12.txt`:
   one `find` under `.claude/worktrees`,
   limited to the image's path,
-  at 2026-11-30T04:08:23-05:00:
+  at 2026-11-30T04:08:15-05:00,
   the 22 copies that stood then,
   each 3,966,238,720 bytes.
 
