@@ -340,7 +340,7 @@ the window is one boot and holds no `GH009` at all.
 
 ### What the refused pushes carried
 
-Measured this round at 2026-11-29T22:24:00-05:00:
+Measured this round on 2026-11-29:
 
 ```sh
 # Repository root: the patterns and the store this repository's LFS holds.
@@ -370,7 +370,7 @@ git diff --name-only <commit>^ <commit> | git check-attr --stdin filter | grep -
 ```
 
 The six,
-read again at 2026-11-29T22:25:00-05:00:
+read again on 2026-11-29:
 
 - `0bd15253d5`,
   the refusal of 2026-11-27T01:26:26,
@@ -445,7 +445,7 @@ the first did not complete,
 the second answered with a `GH010` warning and a `GH009` error,
 and the third worked
 ([the thread's comment of 2024-03-21](https://github.com/git-lfs/git-lfs/issues/4787#issuecomment-2014016521),
-whose anchor was confirmed in `agent-browser` at 2026-11-29T22:31:00-05:00).
+whose anchor was confirmed in `agent-browser` on 2026-11-29).
 The planning page's link to that comment names `#issuecomment-2012707001`,
 which is not its anchor,
 because `gh api repos/git-lfs/git-lfs/issues/comments/2012707001` answers `404`,
@@ -459,7 +459,7 @@ and it is not evidence about this repository's refusals.
 
 GitHub documents the condition and not the code,
 on [Resolving Git Large File Storage upload failures](https://docs.github.com/en/repositories/working-with-files/managing-large-files/resolving-git-large-file-storage-upload-failures),
-read in `agent-browser` at 2026-11-29T22:29:00-05:00:
+read in `agent-browser` on 2026-11-29:
 
 > The Git LFS integrity check ensures that all referenced Git LFS files in a push have been uploaded properly.
 > If the check detects referenced files that have not been uploaded,
@@ -470,7 +470,7 @@ Its source line is pinned in the docs repository at the commit that last touched
 that page highlights line 16 and prints the sentence.
 A `#:~:text=` fragment cannot be used on the docs site:
 the site drops the fragment,
-measured twice at 2026-11-29T22:29:00-05:00,
+measured twice on 2026-11-29,
 where `location.hash` answered `""` and the selection was empty.
 The page names no error code anywhere:
 a search of its rendered text for `GH0` answered nothing,
@@ -482,7 +482,7 @@ and it says nothing about whether such a refusal clears by itself.
 
 The `git-lfs` maintainer reads the same text differently,
 in [the maintainers' comment on issue 4787](https://github.com/git-lfs/git-lfs/issues/4787#issuecomment-995811913),
-whose anchor was confirmed in `agent-browser` at 2026-11-29T22:30:00-05:00:
+whose anchor was confirmed in `agent-browser` on 2026-11-29:
 
 > This message comes from GitHub and it means that something went wrong on their end.
 > You'll want to contact GitHub support as directed to see if they can help you figure out
@@ -571,7 +571,7 @@ in the push's output.
   reinstall the client and run `git lfs push --all origin`,
   has nothing these refusals point at:
   the six commits this repository names for a refused push change `0` paths under an LFS pattern
-  (read at 2026-11-29T22:25:00-05:00,
+  (read on 2026-11-29,
   the command under "What the refused pushes carried"),
   and the upload that precedes every push of the commit service already ran before the server answered.
   A reinstall was therefore not a thing to try and not a thing that was tried.
@@ -937,7 +937,7 @@ and the server named no rejected requirement.
 
 ## Upstream filing decision, re-read on 2026-11-29
 
-Recorded 2026-11-29T22:36:00-05:00.
+Recorded 2026-11-29T22:44:00-05:00.
 Unapproved and non-final as a record.
 This continues the decision of the earlier section of the same name:
 nothing there is withdrawn,
