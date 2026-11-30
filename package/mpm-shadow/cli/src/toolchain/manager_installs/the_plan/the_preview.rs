@@ -20,6 +20,9 @@ use std::path::Path;
 
 /// Imports `Context` from `super::super::super::context`.
 use super::super::super::context::Context;
+/// Imports `ScopeKind` from `super::super::super::scope`,
+/// the scope whose record a control reads back.
+use super::super::super::scope::ScopeKind;
 /// Imports `ToolchainError` from `super::super::super::error`.
 use super::super::super::error::ToolchainError;
 /// Imports the records a run reads,
@@ -107,9 +110,12 @@ pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function theRecordIn(file: string): Record
+/// export function theRecordIn(scope: 'repo' | 'global', file: string): Record
 /// ```
-pub fn the_record_in(file: &Path) -> Record {
-    let (record, _unreadable): (Record, Option<String>) = read_record(file);
+pub fn the_record_in(
+    scope: ScopeKind,
+    file: &Path,
+) -> Record {
+    let (record, _unreadable): (Record, Option<String>) = read_record(scope, file);
     return record;
 }

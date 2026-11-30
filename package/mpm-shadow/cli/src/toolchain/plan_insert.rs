@@ -37,6 +37,9 @@ use super::model_encode::{
 };
 /// Imports `parse_plan` from `super::plan`.
 use super::plan::parse_plan;
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope whose plan the written text is read back as.
+use super::scope::ScopeKind;
 /// Imports what the parent module uses from `super::plan_insert_place`.
 use super::plan_insert_place::{
     ONE_LEVEL,
@@ -87,9 +90,10 @@ fn entry_text(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function planWithEntries(source: string, label: string, declarations: Declaration[]): string
+/// export function planWithEntries(scope: 'repo' | 'global', source: string, label: string, declarations: Declaration[]): string
 /// ```
 pub fn plan_with_entries(
+    scope: ScopeKind,
     source: &str,
     label: &str,
     declarations: &[Declaration],
@@ -144,7 +148,7 @@ pub fn plan_with_entries(
         .iter()
         .map(|declaration| return declaration.id.as_str())
         .collect();
-    if let Err(error) = parse_plan(&text, label) {
+    if let Err(error) = parse_plan(scope, &text, label) {
         return Err(ToolchainError::config(format!(
             "{label}: the entry for {} cannot be added: {}",
             ids.join(", "),

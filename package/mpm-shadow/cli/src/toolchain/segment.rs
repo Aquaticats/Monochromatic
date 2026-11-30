@@ -38,6 +38,11 @@
 use super::cargo_installs::CURRENT_LINK_NAME;
 /// Imports `install_dir_name` from `super::layout`.
 use super::layout::install_dir_name;
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope whose plan a refusal names the repair for.
+use super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 
 /// The names under the toolchain root that belong to no tool,
 /// so no tool id may map to one of them.
@@ -92,9 +97,41 @@ pub fn directory_name_problem(text: &str) -> Option<&'static str> {
 }
 
 /// What a person can do about a refused plan name (an id,
-/// a bin name or a package name).
-const PLAN_REMEDY: &str =
-    "rename it in toolchain.plan.jsonc and run `mpm-shadow update` to write the lock again";
+/// a bin name or a package name),
+/// in the scope of the run that read the plan.
+/// Why:
+/// The repair is a verb of this tool run where the plan is,
+/// so a machine-wide run's sentence carries `-g` and a checkout's names no scope word;
+/// a sentence without it was a second refusal when it was pasted (issue 6402).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planNameRemedy(scope: 'repo' | 'global'): string  // 'rename it in toolchain.plan.jsonc and run `mpm-shadow update` to write the lock again'
+/// ```
+pub fn plan_name_remedy(scope: ScopeKind) -> String {
+    return format!(
+        "rename it in toolchain.plan.jsonc and run `{}` to write the lock again",
+        the_command(scope, "update", "")
+    );
+}
+
+/// What a person can do about a refused plan name,
+/// for a caller that cannot know which scope's plan the name came from:
+/// the plan file by name,
+/// and the command that read it to run again.
+/// Why:
+/// The layout layer refuses a name while it builds a path,
+/// and the prune judges other checkouts' locks,
+/// so neither can name the scope the sentence would have to carry;
+/// the command that read the plan writes the lock again once the name is fixed,
+/// whatever scope it works in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PLAN_NAME_REMEDY = 'rename it in toolchain.plan.jsonc and run the command that read it again';
+/// ```
+pub const A_PLAN_NAME_REMEDY: &str =
+    "rename it in toolchain.plan.jsonc and run the command that read it again";
 
 /// What a person can do about a refused version.
 const VERSION_REMEDY: &str = "pin a version that is one plain name in the request, \
@@ -105,7 +142,7 @@ const VERSION_REMEDY: &str = "pin a version that is one plain name in the reques
 /// the name itself,
 /// the problem,
 /// and what the person can do about it.
-fn refusal(
+pub(crate) fn refusal(
     label: &str,
     text: &str,
     problem: &str,
@@ -117,6 +154,54 @@ fn refusal(
 }
 
 /// What:
+/// The problem with `id` as one directory name under the toolchain root,
+/// or `None` when it has none.
+/// Why:
+/// The layout layer builds paths from an id it read from a plan or a lock formed by `install`,
+/// and it refuses one that is not one plain name or that the root keeps for something else;
+/// it knows no scope, so the text it adds is `A_PLAN_NAME_REMEDY`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function toolIdProblem(id: string): string | undefined
+/// ```
+pub fn tool_id_problem(id: &str) -> Option<String> {
+    let directory: String = install_dir_name(id);
+    if let Some(problem) = directory_name_problem(&directory) {
+        return Some(format!(
+            "becomes the directory name {directory:?}, which {problem}"
+        ));
+    }
+    if RESERVED_TOOL_DIRECTORIES.contains(&directory.as_str()) {
+        return Some(format!(
+            "becomes the directory name {directory:?}, which the toolchain root already uses for something that is no tool"
+        ));
+    }
+    return None;
+}
+
+/// What:
+/// The problem with `text` as a directory name for `label`,
+/// or `None` when it has none:
+/// the refusal sentence without its repair,
+/// which a caller that knows the run's scope completes with `plan_name_remedy`.
+/// Why:
+/// The package name of a `cargo-binstall` entry is the third plan name,
+/// and one caller reads it while it does not know which scope's plan it came from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function directoryNameRefusal(label: string, text: string): string | undefined
+/// ```
+fn directory_name_refusal(
+    label: &str,
+    text: &str,
+) -> Option<String> {
+    let problem: &'static str = directory_name_problem(&install_dir_name(text))?;
+    return Some(refusal(label, text, problem, A_PLAN_NAME_REMEDY));
+}
+
+/// What:
 /// Checks a name that becomes a directory name as it is,
 /// and returns the refusal text when it cannot.
 /// Why:
@@ -124,14 +209,15 @@ fn refusal(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function checkDirectoryName(label: string, text: string): void  // throws
+/// export function checkDirectoryName(scope: 'repo' | 'global', label: string, text: string): void  // throws
 /// ```
 pub fn check_directory_name(
+    scope: ScopeKind,
     label: &str,
     text: &str,
 ) -> Result<(), String> {
     if let Some(problem) = directory_name_problem(&install_dir_name(text)) {
-        return Err(refusal(label, text, problem, PLAN_REMEDY));
+        return Err(refusal(label, text, problem, &plan_name_remedy(scope)));
     }
     return Ok(());
 }
@@ -147,29 +233,21 @@ pub fn check_directory_name(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function checkToolId(id: string): void  // throws
+/// export function checkToolId(scope: 'repo' | 'global', id: string): void  // throws
 /// ```
-pub fn check_tool_id(id: &str) -> Result<(), String> {
-    let directory: String = install_dir_name(id);
-    if let Some(problem) = directory_name_problem(&directory) {
-        return Err(refusal(
-            "the tool id",
-            id,
-            &format!("becomes the directory name {directory:?}, which {problem}"),
-            PLAN_REMEDY,
-        ));
-    }
-    if RESERVED_TOOL_DIRECTORIES.contains(&directory.as_str()) {
-        return Err(refusal(
-            "the tool id",
-            id,
-            &format!(
-                "becomes the directory name {directory:?}, which the toolchain root already uses for something that is no tool"
-            ),
-            PLAN_REMEDY,
-        ));
-    }
-    return Ok(());
+pub fn check_tool_id(
+    scope: ScopeKind,
+    id: &str,
+) -> Result<(), String> {
+    let Some(problem) = tool_id_problem(id) else {
+        return Ok(());
+    };
+    return Err(refusal(
+        "the tool id",
+        id,
+        &problem,
+        &plan_name_remedy(scope),
+    ));
 }
 
 /// What:
@@ -207,11 +285,50 @@ pub fn check_version(version: &str) -> Result<(), String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function checkBinName(name: string): void  // throws
+/// export function checkBinName(scope: 'repo' | 'global', name: string): void  // throws
 /// ```
-pub fn check_bin_name(name: &str) -> Result<(), String> {
+pub fn check_bin_name(
+    scope: ScopeKind,
+    name: &str,
+) -> Result<(), String> {
     if let Some(problem) = name_problem(name) {
-        return Err(refusal("the bin name", name, problem, PLAN_REMEDY));
+        return Err(refusal(
+            "the bin name",
+            name,
+            problem,
+            &plan_name_remedy(scope),
+        ));
     }
     return Ok(());
+}
+
+/// What:
+/// The refusal of a bin name that is not one plain name,
+/// for a caller that cannot know which scope's plan the name came from.
+/// Why:
+/// The prune judges the locks of other checkouts,
+/// so its sentence names `A_PLAN_NAME_REMEDY` rather than a scope's verb.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function bin_name_refusal(name: string): string | undefined
+/// ```
+pub fn bin_name_refusal(name: &str) -> Option<String> {
+    let problem: &'static str = name_problem(name)?;
+    return Some(refusal("the bin name", name, problem, A_PLAN_NAME_REMEDY));
+}
+
+/// What:
+/// The refusal of a package name that is not one plain directory name,
+/// for a caller that cannot know which scope's plan the name came from.
+/// Why:
+/// A lock read from another checkout names packages,
+/// and the prune refuses one before it builds a path from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function package_name_refusal(name: string): string | undefined
+/// ```
+pub fn package_name_refusal(name: &str) -> Option<String> {
+    return directory_name_refusal("the package name", name);
 }

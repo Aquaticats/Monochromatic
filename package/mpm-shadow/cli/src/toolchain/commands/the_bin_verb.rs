@@ -65,7 +65,7 @@ pub(super) fn bin_verb(
         return reached.the_status_when_the_report_is_the_only_product(0);
     }
     // Only the plan is read: the IDE sandbox may run this before any lock exists.
-    let outcome = match read_plan(&scope.plan_file) {
+    let outcome = match read_plan(scope.kind, &scope.plan_file) {
         Ok(plan) => bin_paths_output(&plan, scope, env),
         Err(error) => Err(error),
     };

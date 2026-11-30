@@ -14,6 +14,7 @@
 //! ```
 
 /// Imports what this module uses from `super::lock`.
+use super::scope::ScopeKind;
 use super::lock::{
     Lock,
     render_lock,
@@ -133,7 +134,7 @@ pub(crate) const SAMPLE_SHA256: &str =
 
 /// The sample plan decoded.
 pub(crate) fn sample_plan() -> Plan {
-    return parse_plan(SAMPLE_PLAN, "sample plan").expect("the sample plan parses");
+    return parse_plan(ScopeKind::Repo, SAMPLE_PLAN, "sample plan").expect("the sample plan parses");
 }
 
 /// The version the fixture lock gives a tool.

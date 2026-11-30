@@ -16,6 +16,10 @@
 //! export function loadAgreeing(scope: Scope): { plan: Plan; lock: Lock }  // throws when they disagree
 //! ```
 
+/// Imports `Path` from `std::path`,
+/// the path a missing lock is named by.
+use std::path::Path;
+
 /// Imports what this module uses from `super::agree`.
 use super::agree::{
     compare,
@@ -41,7 +45,12 @@ use super::publish::{
     revision_of,
 };
 /// Imports `Scope` from `super::scope`.
-use super::scope::Scope;
+use super::scope::{
+    Scope,
+    ScopeKind,
+};
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 /// Imports the check that every declared bin name fits the exposure folder's file system.
 use super::the_bin_names_the_exposure_folder_can_hold::refuse_bin_names_the_exposure_folder_cannot_hold;
 
@@ -90,7 +99,11 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
             )));
         }
     };
-    let plan: Plan = parse_plan(&plan_text, &scope.plan_file.display().to_string())?;
+    let plan: Plan = parse_plan(
+        scope.kind,
+        &plan_text,
+        &scope.plan_file.display().to_string(),
+    )?;
     // What:
     // the refusal of a bin name the exposure folder's file system cannot hold a link's temporary name for.
     // Why:
@@ -116,7 +129,11 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
                 )));
             }
         };
-        lock = Some(parse_lock(&text, &scope.lock_file.display().to_string())?);
+        lock = Some(parse_lock(
+            scope.kind,
+            &text,
+            &scope.lock_file.display().to_string(),
+        )?);
         lock_text = Some(text);
     }
     let revisions: Revisions = Revisions {
@@ -132,6 +149,32 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 }
 
 /// What:
+/// The refusal of a command that needs the lock when the file does not exist yet,
+/// with the command that resolves the plan's tools and writes it,
+/// in the scope of the run that found no lock.
+/// Why:
+/// `install`, `install --lockfile-only` and `verify-archive` all read the same two files,
+/// so they refuse with one sentence;
+/// a machine-wide run's sentence must carry `-g`,
+/// because `mpm-shadow update` run outside a checkout exits 2 with
+/// `no toolchain.plan.jsonc in <dir> or any parent directory` (issue 6402, measured 2026-11-11).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function missingLockSentence(scope: 'repo' | 'global', lockFile: string): Error
+/// ```
+pub fn missing_lock_sentence(
+    scope: ScopeKind,
+    lock_file: &Path,
+) -> ToolchainError {
+    return ToolchainError::drift(format!(
+        "{} does not exist; run `{}` to resolve the plan's tools and write it",
+        lock_file.display(),
+        the_command(scope, "update", "")
+    ));
+}
+
+/// What:
 /// The plan and the lock for a command that acts on installed tools (`install`,
 /// `list`):
 /// both must exist,
@@ -141,7 +184,8 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 /// Why:
 /// Installing from a lock that does not describe the plan would install the wrong tools,
 /// so the command
-///           refuses and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update`.
+///           refuses and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update`,
+/// in the scope of the run that refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,14 +194,11 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 pub fn load_agreeing(scope: &Scope) -> Result<(Plan, Lock), ToolchainError> {
     let loaded: Loaded = load(scope)?;
     let Some(parsed) = loaded.lock else {
-        return Err(ToolchainError::drift(format!(
-            "{} does not exist; run `mpm-shadow update` to resolve the plan's tools and write it",
-            scope.lock_file.display()
-        )));
+        return Err(missing_lock_sentence(scope.kind, &scope.lock_file));
     };
     let verdict = compare(&loaded.plan, &parsed);
     if !verdict.is_empty() {
-        return Err(refusal(&verdict));
+        return Err(refusal(scope.kind, &verdict));
     }
     return Ok((loaded.plan, parsed.lock));
 }

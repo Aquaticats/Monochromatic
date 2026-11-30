@@ -33,6 +33,7 @@ use super::error::ToolchainError;
 use super::load::{
     Loaded,
     load,
+    missing_lock_sentence,
 };
 /// Imports what this module uses from `super::lock`.
 use super::lock::{
@@ -85,15 +86,12 @@ pub fn run_lock(
 ) -> Result<String, ToolchainError> {
     let loaded: Loaded = load(scope)?;
     let Some(parsed) = &loaded.lock else {
-        return Err(ToolchainError::drift(format!(
-            "{} does not exist; run `mpm-shadow update` to resolve the plan's tools and write it",
-            scope.lock_file.display()
-        )));
+        return Err(missing_lock_sentence(scope.kind, &scope.lock_file));
     };
     let verdict = compare(&loaded.plan, parsed);
     if mode == LockMode::Check {
         if !verdict.is_empty() {
-            return Err(refusal(&verdict));
+            return Err(refusal(scope.kind, &verdict));
         }
         return Ok(format!(
             "toolchain lock is current: {} tools, digest verified ({})",
@@ -102,9 +100,9 @@ pub fn run_lock(
         ));
     }
     if verdict.digest_problem.is_some() || verdict.needs_update() {
-        return Err(refusal(&verdict));
+        return Err(refusal(scope.kind, &verdict));
     }
-    let projected: Lock = project(&loaded.plan, &parsed.lock)?;
+    let projected: Lock = project(scope.kind, &loaded.plan, &parsed.lock)?;
     let text: String = render_lock(&projected);
     if loaded.lock_text.as_deref() == Some(text.as_str()) {
         return Ok(format!(
@@ -113,7 +111,7 @@ pub fn run_lock(
         ));
     }
     // The text must itself be a lock mpm-shadow accepts: decode what is about to be published.
-    parse_lock(&text, "the new toolchain.lock.json")?;
+    parse_lock(scope.kind, &text, "the new toolchain.lock.json")?;
     publish_lock(scope, &loaded.revisions, &text)?;
     return Ok(format!(
         "toolchain lock rewritten from the plan, {} tools, resolution kept ({})",

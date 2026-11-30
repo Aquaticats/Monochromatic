@@ -9,6 +9,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use super::scope::ScopeKind;
 use super::context::{
     Context,
     Host,
@@ -128,7 +129,7 @@ fn plant_a_record(
 
 /// The record as it stands on disk.
 fn the_record_on_disk(rig: &Rig) -> Record {
-    let (record, unreadable): (Record, Option<String>) = read_record(&record_file(&rig.context()));
+    let (record, unreadable): (Record, Option<String>) = read_record(ScopeKind::Repo, &record_file(&rig.context()));
     assert_eq!(unreadable, None, "the record is readable");
     return record;
 }
@@ -1161,7 +1162,7 @@ fn a_record_written_by_an_older_release_is_read_as_an_entry_it_names() {
         "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"scope\": \"/x\",\n      \"route\": \"mpm-pnpm\",\n      \"manager\": \"pnpm\",\n      \"package\": \"gone\",\n      \"version\": \"1.0.0\"\n    }\n  }\n}\n",
     )
     .expect("write the record");
-    let (record, unreadable): (Record, Option<String>) = read_record(&file);
+    let (record, unreadable): (Record, Option<String>) = read_record(ScopeKind::Repo, &file);
     assert_eq!(unreadable, None);
     let entry: &Entry = record.installs.get("npm:gone").expect("the entry");
     assert_eq!(entry.programs, Vec::<String>::new(), "a record without programs names none");
@@ -1178,7 +1179,7 @@ fn an_entry_the_record_cannot_read_names_nothing() {
         "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"route\": \"mpm-pnpm\",\n      \"manager\": \"pnpm\"\n    }\n  }\n}\n",
     )
     .expect("write the record");
-    let (record, unreadable): (Record, Option<String>) = read_record(&file);
+    let (record, unreadable): (Record, Option<String>) = read_record(ScopeKind::Repo, &file);
     assert_eq!(unreadable, None);
     assert!(
         record.installs.is_empty(),
@@ -2127,7 +2128,7 @@ fn the_raw_lock_reader_names_what_the_decoded_lock_names() {
         .join("..")
         .join("toolchain.lock.json");
     let text: String = fs::read_to_string(&path).expect("this repository's lock is readable");
-    let parsed = super::lock::parse_lock(&text, "toolchain.lock.json").expect("the lock decodes");
+    let parsed = super::lock::parse_lock(ScopeKind::Repo, &text, "toolchain.lock.json").expect("the lock decodes");
     let mut decoded: std::collections::BTreeSet<(String, String)> = std::collections::BTreeSet::new();
     for tool in &parsed.lock.tools {
         match tool.declaration.route {
@@ -2443,7 +2444,7 @@ fn an_entry_whose_package_or_program_starts_with_a_dash_names_no_install() {
         "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"scope\": \"/x\",\n      \"route\": \"mpm-pnpm\",\n      \"manager\": \"pnpm\",\n      \"package\": \"--help\",\n      \"version\": \"1.0.0\"\n    },\n    \"ripgrep\": {\n      \"scope\": \"/x\",\n      \"route\": \"bin-sourced\",\n      \"manager\": \"bin\",\n      \"package\": \"\",\n      \"version\": \"1.0.0\",\n      \"programs\": [\"--force\"]\n    }\n  }\n}\n",
     )
     .expect("write the record");
-    let (record, unreadable): (Record, Option<String>) = read_record(&file);
+    let (record, unreadable): (Record, Option<String>) = read_record(ScopeKind::Repo, &file);
     assert_eq!(unreadable, None, "the text is a record, and two entries of it name no install");
     assert!(
         record.installs.is_empty(),
@@ -2565,6 +2566,7 @@ fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
     let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[]).expect("a plan");
     assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
     let theirs: Record = super::manager_installs::the_record_after(
+        ScopeKind::Repo,
         &other
             .join(".cache")
             .join("toolchain-launchers")

@@ -95,10 +95,13 @@ pub use self::the_record::{
 /// Re-exports the table of manager spellings,
 /// which a control reads to prove every one reads back.
 pub use self::the_record::MANAGER_NAMES;
-/// Re-exports the sentences a retirement says about one install.
+/// Re-exports the sentences a retirement says about one install,
+/// including the one a removal prints when the manager could not be asked.
 pub use self::the_sentences::{
+    UnansweredRemoval,
     the_command_of,
     the_removal_sentence,
+    the_unanswered_removal_sentence,
 };
 /// Re-exports the predicate that leaves a dated nightly's retirement to `cargo-shadow lean`.
 pub use self::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;

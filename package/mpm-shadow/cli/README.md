@@ -859,6 +859,32 @@ and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update <
 and otherwise updates the lock itself:
 it resolves the new entries and writes the plan's other declaration changes.
 
+#### The scope word of a printed command
+
+Every sentence a refusal prints names a command a person is meant to paste,
+and that command names the scope of the run that printed it:
+a machine-wide run's command carries `-g` after its verb,
+and a checkout's run names no scope word at all.
+The scope word follows the verb,
+so `mpm-shadow update -g <tool id>` and `mpm-shadow install -g --lockfile-only --offline` are one command each,
+and every sentence still names the same repair it named before.
+
+Issue 6402 reported what the missing word cost.
+In a disposable home that held a machine-global plan and lock,
+`mpm-shadow install --global --lockfile-only --offline` printed
+`run mpm-shadow update to resolve the plan's tools and write it`,
+and that command, run as printed in a shell outside any checkout, exited 2 with
+`no toolchain.plan.jsonc in <dir> or any parent directory; run mpm-shadow inside the repository,
+set MONOCHROMATIC_WORKTREE_ROOT, or use --global`.
+The pasted command was a second refusal instead of the repair.
+
+Two sentences printed the word before this rule and are the model for the rest:
+the machine-global older-lock warning (`mpm-shadow update -g <tool id>`)
+and the launcher's advice for a missing program (`mpm-shadow install -g`).
+The controls are in `tests/printed_remedy/`:
+one reads every such sentence in both scopes,
+and one runs the three machine-wide sentences a disposable home can build exactly as printed.
+
 ### Bins the exposure folder links nowhere
 
 After the installers,

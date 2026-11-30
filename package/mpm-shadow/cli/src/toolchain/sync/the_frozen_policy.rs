@@ -12,7 +12,7 @@
 //! ```ts
 //! export type FrozenReason = 'flag' | 'ci';
 //! export type LockPolicy = { kind: 'resolve' } | { kind: 'frozen'; reason: FrozenReason };
-//! function frozenRefusal(verdict: Disagreement, reason: FrozenReason): ToolchainError;
+//! function frozenRefusal(scope: 'repo' | 'global', verdict: Disagreement, reason: FrozenReason): ToolchainError;
 //! ```
 
 /// Imports the disagreement a frozen run refuses on,
@@ -23,6 +23,11 @@ use super::super::agree::{
 };
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope whose plan a frozen run left ahead of its lock.
+use super::super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::super::the_command_a_remedy_prints::the_command;
 /// What:
 /// The reason a frozen `install` did not resolve a plan that is ahead of the lock.
 /// Why:
@@ -61,12 +66,18 @@ pub enum LockPolicy {
 }
 
 /// The refusal for a frozen `install` whose plan is ahead of the lock:
-/// the usual disagreement message plus why `install` did not resolve.
+/// the usual disagreement message plus why `install` did not resolve,
+/// with the remedy in the scope of the run that refused.
+/// Why:
+/// The commands are verbs of this tool run where the plan is,
+/// so a machine-wide run's sentence carries `-g` and a checkout's names no scope word.
+///
 pub(super) fn frozen_refusal(
+    scope: ScopeKind,
     verdict: &Disagreement,
     reason: FrozenReason,
 ) -> ToolchainError {
-    let base: ToolchainError = refusal(verdict);
+    let base: ToolchainError = refusal(scope, verdict);
     let why: &str = match reason {
         FrozenReason::Flag => "`--frozen-lockfile` was given",
         FrozenReason::Ci => {
@@ -75,7 +86,9 @@ pub(super) fn frozen_refusal(
         }
     };
     return ToolchainError::drift(format!(
-        "{}\nmpm-shadow install did not resolve them itself because {why}; run `mpm-shadow update <ids>` (or `mpm-shadow install --no-frozen-lockfile`), commit the lock, then install again",
-        base.message
+        "{}\nmpm-shadow install did not resolve them itself because {why}; run `{}` (or `{}`), commit the lock, then install again",
+        base.message,
+        the_command(scope, "update", "<ids>"),
+        the_command(scope, "install", "--no-frozen-lockfile")
     ));
 }

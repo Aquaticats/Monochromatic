@@ -23,6 +23,11 @@ use super::the_record::{
     Entry,
     Manager,
 };
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope whose plan and record the sentence names the repair for.
+use super::super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the row type a sentence about a replacement names.
 use super::super::model::LockedTool;
 /// Imports what a row's compared text is.
@@ -256,6 +261,68 @@ pub fn the_command_of(entry: &Entry) -> String {
         Manager::Rustup => format!("`rustup toolchain uninstall {}`", entry.package),
         Manager::Bin => format!("`bin remove {}`", entry.programs.join(" ")),
     };
+}
+
+/// What:
+/// The facts a removal prints when the manager could not be asked afterwards whether the install went:
+/// the command that ran,
+/// the kind of install and the name the manager knows it by,
+/// the row it was installed for,
+/// the manager's program,
+/// and why the question could not be answered.
+/// Why:
+/// The sentence is one text with one remedy,
+/// so it stands here beside the other sentences of a retirement rather than inside the removal that prints it,
+/// and a control reads it without a manager to run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnansweredRemoval = { command: string; what: string; name: string; id: string; program: string; why: string };
+/// ```
+pub struct UnansweredRemoval<'a> {
+    /// The command the run tried.
+    pub command: &'a str,
+    /// What the manager calls this kind of install (`pnpm package` and the like).
+    pub what: &'a str,
+    /// The package, the channel, or the programs of a `bin`-installed entry.
+    pub name: &'a str,
+    /// The row the install was made for.
+    pub id: &'a str,
+    /// The manager's program.
+    pub program: &'a str,
+    /// Why the manager could not be asked.
+    pub why: &'a str,
+}
+
+/// What:
+/// The sentence for a removal whose manager could not be asked afterwards whether the install went,
+/// with the command that lists what the scope holds in the scope of the run that could not ask.
+/// Why:
+/// The run cannot tell whether the install is gone,
+/// so it says what it could not learn and how to see the answer for oneself;
+/// a machine-wide run's sentence must name `mpm-shadow list -g`,
+/// because `mpm-shadow list` outside a checkout exits 2 with no plan to read (issue 6402).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theUnansweredRemovalSentence(scope: 'repo' | 'global', facts: UnansweredRemoval): string
+/// ```
+pub fn the_unanswered_removal_sentence(
+    scope: ScopeKind,
+    facts: UnansweredRemoval<'_>,
+) -> String {
+    return format!(
+        "`{}` ran for the {} {} (installed for the row {}), but {} could not be asked afterwards \
+         whether it went ({}); run `{}` once {} answers",
+        facts.command,
+        facts.what,
+        facts.name,
+        facts.id,
+        facts.program,
+        facts.why,
+        the_command(scope, "list", ""),
+        facts.program
+    );
 }
 
 /// What:
