@@ -25,11 +25,13 @@ use super::{
     caller_holds_in_its_working_directory,
     the_callers_namespace_holds,
     the_refusal_text,
+    why_no_count_ends_it,
 };
 use crate::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
 
 /// A slot with a space in it,
@@ -71,24 +73,75 @@ const A_NAME_THAT_WOULD_REWRITE_THE_LINE: &str = "x) \\ \u{1b}[2K\n\u{202e}\u{20
 const A_PLAIN_NAME: &str = "zsh";
 
 /// What:
-///  The process number and session the two sentences below name.
+///  The process number the two sentences below name.
 /// Why:
 ///  A number the sentence prints is the same with either name,
-///  so the expected line is built from these and from the shown name alone.
+///  so the expected line is built from this and from the shown name alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const A_PID = 4321;
-/// const A_SESSION = 4300;
 /// ```
 const A_PID: i32 = 4321;
-const A_SESSION: i32 = 4300;
+
+/// What:
+///  The unit the sentences below name as the one whose tasks the removal never ends.
+/// Why:
+///  The sentences print the unit's name as one shell word,
+///  so the expected line is built from this and not from a name a sentence wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_UNIT = 'run-p498459-i546234.scope';
+/// ```
+const A_UNIT: &str = "run-p498459-i546234.scope";
+
+/// What:
+///  The reason each half of the never-end set gives,
+///  and the halves no force count ends say so rather than asking a person to leave a folder.
+/// Why:
+///  A person's next act differs by half:
+///  a task of their own unit is one they can end,
+///  and the manager and the first process are not theirs to end at all,
+///  so a sentence that offered to end them would send them at the machine.
+#[test]
+fn each_half_of_the_set_gives_its_own_reason() {
+    let a_task: String = why_no_count_ends_it(SparedBy::Caller, A_UNIT);
+    assert!(a_task.contains("which runs the removal"), "{a_task}");
+    let beside_the_unit: String = why_no_count_ends_it(SparedBy::AboveTheRequesterUnit, A_UNIT);
+    assert!(
+        beside_the_unit.contains("this account's own user manager"),
+        "{beside_the_unit}"
+    );
+    assert!(
+        beside_the_unit.contains("no force count ends it"),
+        "{beside_the_unit}"
+    );
+    let the_first: String = why_no_count_ends_it(SparedBy::TheFirstProcess, A_UNIT);
+    assert!(
+        the_first.contains("the first process of the machine"),
+        "{the_first}"
+    );
+    assert!(!the_first.contains("Leave the folder"), "{the_first}");
+    for (what, reason) in [
+        ("a task of the unit", a_task),
+        ("a half no count ends", beside_the_unit),
+        ("the first process", the_first),
+    ] {
+        assert!(!reason.contains('\n'), "{what} is one line");
+    }
+}
 
 #[test]
 fn a_protected_working_directory_sentence_names_the_process_and_the_one_way_out() {
-    let text: String = caller_holds_in_its_working_directory(A_SLOT, 4321, "zsh", 4300);
-    assert!(text.starts_with("the clone at '/home/user/work/.claude/worktrees/a slot' is held by the removal's own protected set"), "the slot is one shell word, and it reads {text}");
-    assert!(text.contains("process 4321 (zsh) holds it in its working directory, in session 4300"));
+    let text: String =
+        caller_holds_in_its_working_directory(A_SLOT, 4321, "zsh", SparedBy::RequesterUnit, A_UNIT);
+    assert!(text.starts_with("the clone at '/home/user/work/.claude/worktrees/a slot' is held by the processes a removal never ends"), "the slot is one shell word, and it reads {text}");
+    assert!(text.contains("process 4321 (zsh) holds it in its working directory, and "));
+    assert!(
+        text.contains("which runs the removal and whose tasks a removal never ends"),
+        "the reason names the unit's tasks, and it reads {text}"
+    );
     assert!(text.contains("Nothing was moved, unmounted or destroyed: the clone, its snapshots and the Git registration are as they were, and the folder is still mounted."));
     assert!(text.contains("Leave the folder (end that job, or run the command from another shell) and run the removal again."));
 }
@@ -102,7 +155,8 @@ fn the_namespace_sentence_says_leaving_the_folder_is_not_enough() {
         77,
         4321,
         "zsh",
-        4300,
+        SparedBy::RequesterUnit,
+        A_UNIT,
     );
     assert!(text.contains(
         "mount namespace mnt:[4026532001] keeps a copy at '/home/user/work/one' (mount 77)"
@@ -236,13 +290,19 @@ fn only_the_shown_name_differs(
 /// or reorder or erase what a person reads.
 #[test]
 fn a_name_in_the_protected_set_sentence_cannot_rewrite_its_line() {
-    let plain: String =
-        caller_holds_in_its_working_directory(A_SLOT, A_PID, A_PLAIN_NAME, A_SESSION);
+    let plain: String = caller_holds_in_its_working_directory(
+        A_SLOT,
+        A_PID,
+        A_PLAIN_NAME,
+        SparedBy::RequesterUnit,
+        A_UNIT,
+    );
     let hostile: String = caller_holds_in_its_working_directory(
         A_SLOT,
         A_PID,
         A_NAME_THAT_WOULD_REWRITE_THE_LINE,
-        A_SESSION,
+        SparedBy::RequesterUnit,
+        A_UNIT,
     );
     let shown: String = shown_so_it_cannot_rewrite_the_line(
         A_NAME_THAT_WOULD_REWRITE_THE_LINE,
@@ -250,10 +310,7 @@ fn a_name_in_the_protected_set_sentence_cannot_rewrite_its_line() {
     );
     assert!(
         hostile.contains(
-            format!(
-                "process {A_PID} ({shown}) holds it in its working directory, in session {A_SESSION}"
-            )
-            .as_str()
+            format!("process {A_PID} ({shown}) holds it in its working directory, and ").as_str()
         ),
         "the sentence names the process and shows its name escaped, and it reads {hostile}"
     );
@@ -271,7 +328,8 @@ fn a_name_in_the_namespace_sentence_cannot_rewrite_its_line() {
         77,
         A_PID,
         A_PLAIN_NAME,
-        A_SESSION,
+        SparedBy::RequesterUnit,
+        A_UNIT,
     );
     let hostile: String = the_callers_namespace_holds(
         A_SLOT,
@@ -280,16 +338,15 @@ fn a_name_in_the_namespace_sentence_cannot_rewrite_its_line() {
         77,
         A_PID,
         A_NAME_THAT_WOULD_REWRITE_THE_LINE,
-        A_SESSION,
+        SparedBy::RequesterUnit,
+        A_UNIT,
     );
     let shown: String = shown_so_it_cannot_rewrite_the_line(
         A_NAME_THAT_WOULD_REWRITE_THE_LINE,
         TheWrappingAroundTheName::Parentheses,
     );
     assert!(
-        hostile.contains(
-            format!("process {A_PID} ({shown}) in session {A_SESSION} is the caller").as_str()
-        ),
+        hostile.contains(format!("process {A_PID} ({shown}) holds it there, where ").as_str()),
         "the sentence names the process and shows its name escaped, and it reads {hostile}"
     );
     only_the_shown_name_differs(plain.as_str(), hostile.as_str(), shown.as_str());
@@ -311,6 +368,15 @@ fn an_unendable_sentence_carries_the_reason_and_what_was_left() {
     );
 }
 
+/// What:
+///  A locked namespace that is no service unit of this account's own user manager
+///  and holds no task the act may end is named without a stop command,
+///  with the reason and the act a person can take instead.
+/// Why:
+///  This is the one locked state the removal still refuses,
+///  and the reason changed with the round that gave every other locked namespace's tasks to the signal stage:
+///  the sentence may not say the removal refuses a locked holder for being no unit of the manager,
+///  because such a holder is now ended rather than refused.
 #[test]
 fn a_locked_holder_that_is_not_the_account_s_unit_is_named_without_a_stop_command() {
     let holder: TheHolder<'_> = TheHolder {
@@ -323,12 +389,18 @@ fn a_locked_holder_that_is_not_the_account_s_unit_is_named_without_a_stop_comman
         "mnt:[4026532360]",
         "/home/user/work/one",
         77,
-        &WhyNotStopped::NotAUnitOfThisAccountsManager,
+        &WhyNotStopped::NoTaskTheActMayEnd,
     );
     assert!(text.contains("because one of the holders has a user namespace of its own."));
     assert!(text.contains("holder process '4321 (bwrap)' in mount namespace mnt:[4026532360] keeps a copy at '/home/user/work/one' (mount 77)"));
     assert!(text.contains("the kernel locked every mount it received"));
-    assert!(text.contains("it is not a service unit of this account's own user manager, so this removal may not stop it"));
+    assert!(text.contains(
+        "it is no service unit of this account's own user manager, and the endability read proved no task of it that this act may end"
+    ));
+    assert!(
+        text.contains("end the sandbox or the container that holds the copy"),
+        "the person is told the one act that frees the copy, and it reads {text}"
+    );
     assert!(
         !text.contains("systemctl"),
         "a holder the removal may not stop gets no stop command, and it reads {text}"

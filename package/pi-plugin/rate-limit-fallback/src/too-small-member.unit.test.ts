@@ -5,6 +5,7 @@
  */
 
 import {
+  isContextOverflow,
   normalizeContext,
   type Api,
   type Model,
@@ -236,7 +237,11 @@ await describe({
         expect(calls,).toEqual([],);
         expect(result.stopReason,).toBe('error',);
         const message = result.errorMessage ?? '';
-        expect(message,).toContain('no eligible writer-pool member',);
+        // The failure states the overflow in a wording Pi's own detector reads, so Pi compacts the
+        // transcript and asks the turn again instead of ending the run here
+        // (`src/size-refusal.unit.test.ts` holds the wording against Pi's function).
+        expect(message,).toContain("No writer-pool member's window holds this request",);
+        expect(message,).toContain('exceeds the context window',);
         for (const member of MEMBER_LIMITS) {
           // Each member is named with the window it reports, so a reader can tell which member was
           // left out and by how much.
@@ -244,6 +249,7 @@ await describe({
           expect(message,).toContain(`its window is ${String(member.contextWindow,)} tokens`,);
         }
         expect(message,).toContain(`estimated at ${String(estimateRequestTokens(request,),)} tokens`,);
+        expect(isContextOverflow(result,),).toBe(true,);
       },
     },),
 

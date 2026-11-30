@@ -45,18 +45,7 @@ use std::path::{
     PathBuf,
 };
 
-/// What:
-///  The folder one repository's destruction plans live in,
-///  open for the one write a removal makes.
-/// Why:
-///  The folder outlives the clone,
-///  its registration and its dataset,
-///  and a plan inside the clone would be unreachable exactly when it is written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class PlanFolder { readonly path: string; static openOrCreate(commonDir): PlanFolder; publish(plan): string }
-/// ```
+#[derive(Clone)]
 pub struct PlanFolder {
     path: PathBuf,
 }

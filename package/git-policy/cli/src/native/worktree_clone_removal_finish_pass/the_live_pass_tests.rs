@@ -20,6 +20,7 @@
 
 use super::{
     TheDatasetReaderOpener,
+    TheLivePassOneCommandRuns,
     finish_the_removal_plans_over,
 };
 use crate::testing::test_support::fixture;
@@ -28,6 +29,7 @@ use crate::worktree_clone_binding_record::registration_home::{
     plans_folder,
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
+use crate::worktree_clone_removal_finish_pass::pass_fixtures::the_folder_no_act_filed_in;
 use std::cell::Cell;
 use std::path::PathBuf;
 
@@ -67,7 +69,11 @@ impl TheDatasetReaderOpener for TheReaderThatRecords {
 fn a_repository_with_no_plan_folder_prints_nothing_and_asks_no_reader() {
     let common: PathBuf = fixture("the_live_pass_with_no_plan_folder");
     let reader: TheReaderThatRecords = TheReaderThatRecords::new();
-    let said: Vec<String> = finish_the_removal_plans_over(common.as_path(), &reader);
+    let said: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
+        common_dir: common.as_path(),
+        receipts: &the_folder_no_act_filed_in(common.as_path()),
+        reader: &reader,
+    });
     assert!(
         !reader.asked.get(),
         "a repository the route never served opens no pool, and this one asked for a reader"
@@ -90,7 +96,11 @@ fn the_look_reads_the_configured_plan_folder_and_no_other() {
     let folder: PathBuf = plans_folder(configured.as_path());
     std::fs::create_dir_all(folder.as_path()).expect("the configured plan folder is made");
     let asked: TheReaderThatRecords = TheReaderThatRecords::new();
-    let said: Vec<String> = finish_the_removal_plans_over(configured.as_path(), &asked);
+    let said: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
+        common_dir: configured.as_path(),
+        receipts: &the_folder_no_act_filed_in(configured.as_path()),
+        reader: &asked,
+    });
     assert!(
         asked.asked.get(),
         "the configured plan folder stands, so the pass asks the pool before it reads a plan"
@@ -110,7 +120,11 @@ fn the_look_reads_the_configured_plan_folder_and_no_other() {
     let decoy: PathBuf = home_folder(elsewhere.as_path()).join("plans");
     std::fs::create_dir_all(decoy.as_path()).expect("the other place's folder is made");
     let unasked: TheReaderThatRecords = TheReaderThatRecords::new();
-    let quiet: Vec<String> = finish_the_removal_plans_over(elsewhere.as_path(), &unasked);
+    let quiet: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
+        common_dir: elsewhere.as_path(),
+        receipts: &the_folder_no_act_filed_in(elsewhere.as_path()),
+        reader: &unasked,
+    });
     assert!(
         !unasked.asked.get(),
         "a folder that is not the configured place stands, and the pass asked for the pool anyway"

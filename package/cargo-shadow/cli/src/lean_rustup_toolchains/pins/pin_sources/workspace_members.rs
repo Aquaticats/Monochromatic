@@ -1,5 +1,6 @@
 //! What:
-//! The directories a Cargo workspace's manifest names as members,
+//! The directories a Cargo workspace's members are:
+//! the ones its manifest names and the ones its path dependencies put in it,
 //! which are directories rustup's walk starts in for a build there.
 //! Why:
 //! rustup reads a `rust-toolchain` file in the directory the build runs in and in every directory above it
@@ -12,6 +13,7 @@
 //! because a workspace root can hold a `node_modules` of tens of thousands of directories,
 //! and a walk of it on every pass costs more than the pin files it would find.
 //! A workspace whose manifest cannot be read,
+//! whose patterns cargo's own glob would refuse,
 //! or whose patterns name more directories than the cap,
 //! answers as a file this pass could not read,
 //! so every dated nightly is kept rather than one retired on a reading that stopped short.
@@ -35,33 +37,27 @@
 /// ```
 use super::super::Pins;
 /// What:
-/// `use crate::lean_build_trees::entries_of;` imports the listing that answers a folder it could not list.
+/// `use super::pins_in;` imports the reading of the four pin files of one directory.
 /// Why:
-/// A member pattern with a wildcard in it is expanded by listing the directory above it;
-/// a listing that failed must not read as a workspace that has no members.
+/// A member directory gets the same four files a registered checkout's root gets,
+/// so the lock and the environment record of a member are read too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { entriesOf } from '../../lean_build_trees.ts'
+/// import { pinsIn } from './pin_sources.ts'
 /// ```
-use crate::lean_build_trees::entries_of;
+use super::pins_in;
 /// What:
-/// `use crate::lean_text::{is_directory, name_of, read_small_text};` imports the named small read of a file and the two tests a walk
-/// needs.
+/// `use crate::lean_text::read_small_text;` imports the named small read of a file.
 /// Why:
 /// The manifest is a name inside a workspace,
-/// so it is read with the read that waits on nothing and stops at a bound,
-/// and the walk never follows a link.
+/// so it is read with the read that waits on nothing and stops at a bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isDirectory, nameOf, readSmallText } from '../../lean_text.ts'
+/// import { readSmallText } from '../../lean_text.ts'
 /// ```
-use crate::lean_text::{
-    is_directory,
-    name_of,
-    read_small_text,
-};
+use crate::lean_text::read_small_text;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
@@ -87,6 +83,45 @@ use std::path::{
 /// ```
 use toml_edit::DocumentMut;
 
+/// What:
+/// `mod implicit_members;` declares the walk of the path dependencies cargo makes members.
+/// Why:
+/// Those folders are members the manifest never lists,
+/// so the pin files in them are read only by a walk of the manifests that name them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as implicitMembers from './implicit_members.ts'
+/// ```
+mod implicit_members;
+/// Imports the walk of the path dependencies one workspace's manifests name.
+use self::implicit_members::implicit_member_directories;
+/// What:
+/// `mod member_paths;` declares the expansion of the member patterns.
+/// Why:
+/// The pattern language,
+/// the walk of a `**` and the cap it stops at are a subject of their own,
+/// and the file above them keeps only the manifest and the folders it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as memberPaths from './member_paths.ts'
+/// ```
+mod member_paths;
+/// Imports the expansion of the member patterns and the words a reading that passed the cap leaves.
+use self::member_paths::expand;
+/// What:
+/// `mod member_pattern;` declares the reader and matcher of one pattern component.
+/// Why:
+/// The language is the `glob` crate's and its match is one loop,
+/// so a manifest of 250,000 stars neither recurses nor hangs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as memberPattern from './member_pattern.ts'
+/// ```
+mod member_pattern;
+
 /// The most bytes of a workspace manifest that are read.
 /// Why:
 /// A manifest is a few kilobytes,
@@ -96,12 +131,15 @@ use toml_edit::DocumentMut;
 /// (`src/lean_rustup_toolchains/pins.rs` bounds the records other tools write at 1 MiB for the same reason).
 const MANIFEST_BYTES: usize = 1024 * 1024;
 
-/// The most member directories one workspace's patterns may name.
+/// The most folders one workspace's member reading visits or matches.
 /// Why:
 /// A `**` pattern in `members` would otherwise walk a whole tree on every pass,
 /// and a workspace with more members than this is a case a person should see:
 /// the answer names the manifest and every dated nightly is kept for it,
 /// which is the same answer a pin file past its bound gets.
+/// The number is the release's own cap of 4,096,
+/// which this reading keeps rather than raising while it expands more shapes,
+/// so no reading of this round reads more folders than the release did.
 const MEMBER_DIRECTORY_CAP: usize = 4096;
 
 /// What one workspace's manifest said about its members.
@@ -114,18 +152,22 @@ const MEMBER_DIRECTORY_CAP: usize = 4096;
 /// ```ts
 /// type MemberAnswer = { absent: true } | { directories: string[] } | { notRead: { file: string; why: string } }
 /// ```
+#[derive(Debug)]
 pub(super) enum MemberAnswer {
     /// The workspace names no member this reader could find.
     Absent,
-    /// The directories the manifest names as members.
+    /// The directories the workspace's manifest names and its path dependencies put in it.
     Directories(
         /// Each member directory,
         /// sorted and without a repeat.
         Vec<PathBuf>,
     ),
-    /// The manifest or a listing the patterns needed could not be read.
+    /// The manifest,
+    /// or a listing the patterns needed,
+    /// could not be read.
     NotRead {
-        /// The file or folder that was not read.
+        /// The manifest that was not read whole,
+        /// or the folder that could not be listed.
         file: PathBuf,
         /// Why it was not read.
         why: String,
@@ -133,7 +175,7 @@ pub(super) enum MemberAnswer {
 }
 
 /// What:
-/// `pub(super) fn member_directories(root: &Path) -> MemberAnswer` is the member directories a workspace's manifest names.
+/// `pub(super) fn member_directories(root: &Path) -> MemberAnswer` is the member directories a workspace has.
 /// Why:
 /// Those are the directories a build of the workspace can run in,
 /// so they are where rustup reads a pin file this pass must read too.
@@ -171,226 +213,116 @@ pub(super) fn member_directories(root: &Path) -> MemberAnswer {
             };
         }
     };
-    let mut patterns: Vec<String> = Vec::new();
-    if let Some(section) = document.get("workspace").and_then(toml_edit::Item::as_table_like) {
-        for key in ["members", "default-members"] {
-            let Some(listed) = section.get(key).and_then(toml_edit::Item::as_array) else {
-                continue;
+    let patterns: Vec<String> = match member_patterns(&document, &manifest) {
+        Ok(found) => found,
+        Err(why) => {
+            return MemberAnswer::NotRead {
+                file: manifest,
+                why,
             };
-            for value in listed.iter() {
-                // What: `value.as_str()` is the entry as text, and `None` for an entry that is not a string.
-                // Why: cargo reads every member as a path, and an entry of another kind is a manifest whose members this reader
-                // cannot know.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const text = typeof value === 'string' ? value : undefined; if (text === undefined) return { notRead: { file: manifest, why: `its ${key} holds an entry that is not a path` } };
-                // ```
-                let Some(member) = value.as_str() else {
-                    return MemberAnswer::NotRead {
-                        file: manifest,
-                        why: format!("its `{key}` holds an entry that is not a path"),
-                    };
-                };
-                patterns.push(member.to_string());
-            }
         }
-    }
-    // What: `expand` turns the patterns into directories and answers a listing or the cap it could not finish within.
-    // Why: a pattern may hold a wildcard, and a directory the pass could not list may hold a member whose pin file names a nightly.
+    };
+    // What: `visited` counts the folders the two walks reach, and both stop on the same cap.
+    // Why: a `**` pattern beside a long chain of path dependencies would otherwise be two bounds to justify, and the line a
+    // stopped reading prints is one line about one number.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const expanded = expand(root, patterns); if ('notRead' in expanded) return expanded; return { directories: expanded.directories };
+    // const visited = { count: 0 };
     // ```
-    return match expand(root, &patterns) {
-        Ok(directories) => MemberAnswer::Directories(directories),
-        Err(why) => MemberAnswer::NotRead {
-            file: root.to_path_buf(),
-            why,
-        },
-    };
-}
-
-/// What:
-/// `fn expand(root: &Path, patterns: &[String]) -> Result<Vec<PathBuf>, String>` is every directory the member patterns name,
-/// sorted and without a repeat,
-/// and why the walk could not finish.
-/// Why:
-/// A pattern is a path relative to the workspace root and may hold `*`,
-/// `?` or `**`,
-/// as cargo's own member patterns do,
-/// and a directory that cannot be listed leaves members nobody read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const expand = (root: string, patterns: string[]): string[] => { const found: string[] = []; for (const pattern of patterns) { let bases = [root]; for (const component of pattern.split('/').filter((c) => c !== '')) { ... } found.push(...bases); } return [...new Set(found)].sort(); };
-/// ```
-fn expand(
-    root: &Path,
-    patterns: &[String],
-) -> Result<Vec<PathBuf>, String> {
-    let mut found: Vec<PathBuf> = Vec::new();
     let mut visited: usize = 0;
-    for pattern in patterns {
-        let mut bases: Vec<PathBuf> = vec![root.to_path_buf()];
-        for component in pattern.split('/') {
-            if component.is_empty() || component == "." {
-                continue;
-            }
-            let mut next: Vec<PathBuf> = Vec::new();
-            if component == "**" {
-                for base in &bases {
-                    descend(base, &mut next, &mut visited)?;
-                }
-            } else if holds_a_wildcard(component) {
-                for base in &bases {
-                    for child in subdirectories(base)? {
-                        if component_matches(name_of(&child).as_bytes(), component.as_bytes()) {
-                            next.push(child);
-                        }
-                    }
-                }
-            } else {
-                for base in &bases {
-                    next.push(base.join(component));
-                }
-            }
-            bases = next;
-            if bases.len() > MEMBER_DIRECTORY_CAP {
-                return Err(format!(
-                    "its member patterns name more than {MEMBER_DIRECTORY_CAP} directories, so the pin files in them were not all read"
-                ));
-            }
+    let named: Vec<PathBuf> = match expand(root, &patterns, &mut visited) {
+        Ok(directories) => directories,
+        Err(why) => {
+            return MemberAnswer::NotRead {
+                file: manifest,
+                why,
+            };
         }
-        found.extend(bases);
-    }
-    found.sort();
-    found.dedup();
-    return Ok(found);
-}
-
-/// What:
-/// `fn descend(directory: &Path, into: &mut Vec<PathBuf>, visited: &mut usize) -> Result<(), String>` adds a directory and every
-/// directory below it.
-/// Why:
-/// A `**` component of a member pattern names every directory at any depth,
-/// and each of them may hold a pin file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const descend = (directory: string): string[] => [directory, ...subdirectories(directory).flatMap(descend)];
-/// ```
-fn descend(
-    directory: &Path,
-    into: &mut Vec<PathBuf>,
-    visited: &mut usize,
-) -> Result<(), String> {
-    *visited += 1;
-    if *visited > MEMBER_DIRECTORY_CAP {
-        return Err(format!(
-            "its member patterns name more than {MEMBER_DIRECTORY_CAP} directories, so the pin files in them were not all read"
-        ));
-    }
-    into.push(directory.to_path_buf());
-    for child in subdirectories(directory)? {
-        descend(&child, into, visited)?;
-    }
-    return Ok(());
-}
-
-/// What:
-/// `fn subdirectories(directory: &Path) -> Result<Vec<PathBuf>, String>` lists the directories inside one,
-/// sorted,
-/// and says why a folder could not be listed.
-/// Why:
-/// A listing that failed hides members,
-/// and a walk never follows a link.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const subdirectories = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(directory, e.name)).sort();
-/// ```
-fn subdirectories(directory: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    for entry in entries_of(directory).map_err(|not_read| {
-        return format!("the folder {} could not be listed: {}", not_read.folder.display(), not_read.why);
-    })? {
-        if is_directory(&entry) {
-            found.push(entry.path());
-        }
-    }
-    found.sort();
-    return Ok(found);
-}
-
-/// What:
-/// `fn holds_a_wildcard(component: &str) -> bool` says whether a member pattern's component is to be matched rather than joined.
-/// Why:
-/// A component without a wildcard names one directory;
-/// asking the file system what is beside it would find a member that cannot be there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holdsAWildcard = (component: string): boolean => component.includes('*') || component.includes('?');
-/// ```
-fn holds_a_wildcard(component: &str) -> bool {
-    return component.contains('*') || component.contains('?');
-}
-
-/// What:
-/// `fn component_matches(name: &[u8], pattern: &[u8]) -> bool` says whether one directory name matches one member pattern
-/// component,
-/// where `*` matches any run of bytes and `?` matches one.
-/// Why:
-/// cargo expands a member pattern with the `glob` crate,
-/// and a name that does not match is not a member whose pin file the build in it would use.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const componentMatches = (name: string, pattern: string): boolean => new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*').replaceAll('?', '.')}$`).test(name);
-/// ```
-fn component_matches(
-    name: &[u8],
-    pattern: &[u8],
-) -> bool {
-    let Some((first, rest)) = pattern.split_first() else {
-        return name.is_empty();
     };
-    if *first == b'*' {
-        let mut index: usize = 0;
-        loop {
-            if component_matches(&name[index..], rest) {
-                return true;
-            }
-            if index == name.len() {
-                return false;
-            }
-            index += 1;
+    // What: `implicit_member_directories(root, &named, &mut visited)` follows the path dependencies of the root and of every member.
+    // Why: cargo makes those members without the manifest naming them, so a pin file in one is read by rustup and was skipped by the
+    // release (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const implicit = implicitMemberDirectories(root, named, visited); if ('stopped' in implicit) return { notRead: { file: manifest, why: implicit.stopped } }; return { directories: [...named, ...implicit].filter(dedupe).sort() };
+    // ```
+    let implicit: Vec<PathBuf> = match implicit_member_directories(root, &named, &mut visited) {
+        Ok(directories) => directories,
+        Err(why) => {
+            return MemberAnswer::NotRead {
+                file: manifest,
+                why,
+            };
         }
-    }
-    let Some((byte, tail)) = name.split_first() else {
-        return false;
     };
-    if *first == b'?' || *first == *byte {
-        return component_matches(tail, rest);
-    }
-    return false;
+    let mut directories: Vec<PathBuf> = named;
+    directories.extend(implicit);
+    directories.sort();
+    directories.dedup();
+    return MemberAnswer::Directories(directories);
 }
 
 /// What:
-/// `pub(super) fn pins_in_member_directories(root: &Path, pins: &mut Pins)` reads the two pin file names of every member directory
-/// of a workspace.
+/// `fn member_patterns(document: &DocumentMut, manifest: &Path) -> Result<Vec<String>, String>` is the `members` and `default-members`
+/// entries of a manifest,
+/// and why one of them is not a path.
+/// Why:
+/// cargo reads every entry of the two lists as a path,
+/// so an entry of another kind is a manifest whose members this reader cannot know,
+/// and the line that keeps every dated nightly names the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const memberPatterns = (document, manifest): string[] => { const patterns: string[] = []; const section = document.workspace; if (section === undefined) return patterns; for (const key of ['members', 'default-members']) { const listed = section[key]; if (listed === undefined) continue; if (!Array.isArray(listed)) return { refused: `its \`${key}\` is not the list of paths cargo reads` }; for (const value of listed) { if (typeof value !== 'string') return { refused: `its \`${key}\` holds an entry that is not a path` }; patterns.push(value) } } return patterns }
+/// ```
+fn member_patterns(
+    document: &DocumentMut,
+    manifest: &Path,
+) -> Result<Vec<String>, String> {
+    let mut patterns: Vec<String> = Vec::new();
+    let Some(section) = document.get("workspace").and_then(toml_edit::Item::as_table_like) else {
+        return Ok(patterns);
+    };
+    for key in ["members", "default-members"] {
+        let Some(listed) = section.get(key) else {
+            continue;
+        };
+        let Some(values) = listed.as_array() else {
+            return Err(format!(
+                "its `{key}` is not the list of paths cargo reads a manifest's members from, in {}",
+                manifest.display()
+            ));
+        };
+        for value in values.iter() {
+            let Some(member) = value.as_str() else {
+                return Err(format!("its `{key}` holds an entry that is not a path"));
+            };
+            patterns.push(member.to_string());
+        }
+    }
+    return Ok(patterns);
+}
+
+/// What:
+/// `pub(crate) fn pins_in_member_directories(root: &Path, pins: &mut Pins)` reads the pin files of every member directory of a workspace.
 /// Why:
 /// rustup reads a pin file in the directory a build runs in,
-/// and a build of a member runs in the member's directory
-/// (Medium 1 of the second-pass read of `0.1.5-alpha.24`).
+/// and a build of a member runs in the member's directory.
+/// Each member directory gets the same four files a registered checkout's root gets:
+/// its `toolchain.lock.json`,
+/// its `.cache/toolchain.env.json`,
+/// and the two `rust-toolchain` names.
+/// The release read the two names there and not the two records,
+/// so a pin a member's own lock or environment record names was retired
+/// (Medium 1 of the second-pass read of `0.1.5-alpha.25`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const pinsInMemberDirectories = (root: string, pins: Pins): void => { const answer = memberDirectories(root); if ('notRead' in answer) pins.notRead(answer.notRead.file, answer.notRead.why); else if ('directories' in answer) for (const directory of answer.directories) pinsInDirectory(directory, pins); };
+/// export const pinsInMemberDirectories = (root: string, pins: Pins): void => { const answer = memberDirectories(root); if ('notRead' in answer) pins.notRead(answer.notRead.file, answer.notRead.why); else if ('directories' in answer) for (const directory of answer.directories) pinsIn(directory, pins); };
 /// ```
-pub(super) fn pins_in_member_directories(
+pub(crate) fn pins_in_member_directories(
     root: &Path,
     pins: &mut Pins,
 ) {
@@ -402,8 +334,31 @@ pub(super) fn pins_in_member_directories(
         } => pins.not_read(&file, &why),
         MemberAnswer::Directories(directories) => {
             for directory in directories {
-                super::pins_in_directory(&directory, pins);
+                pins_in(&directory, pins);
             }
         }
     }
 }
+
+/// What:
+/// `pub(super) fn cap_reason() -> String` is the words a reading that passed the cap leaves,
+/// for the tests that read them.
+/// Why:
+/// One place writes the sentence a person acts on,
+/// and a control has to be able to say what it expects without copying it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const capReason = (): string => stoppedReason()
+/// ```
+#[cfg(test)]
+pub(super) fn cap_reason() -> String {
+    return self::member_paths::stopped_reason();
+}
+
+/// The tests of the member reading.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "workspace_members/workspace_members_tests.rs"]
+mod workspace_members_tests;

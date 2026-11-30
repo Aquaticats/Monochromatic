@@ -115,6 +115,30 @@ const UPSTREAM_BASE: &str = "@{upstream}";
 /// The remote default branches a local run tries when the current branch has no upstream.
 const DEFAULT_REMOTE_BASES: [&str; 2] = ["origin/main", "origin/master"];
 /// What:
+/// `pub fn declined_message(reason: &str) -> String` words the line a reader that declined prints:
+/// what the files could not say,
+/// that Git is asked instead,
+/// and the reason in the reader's own words.
+/// Why:
+/// The reason used to be dropped where the choice of the base was made (`git_base_resolution.rs`),
+/// so no run of this tool could say why it started Git at all;
+/// that was the largest unknown of the page about the bound on these calls (issue 6555).
+/// The reason itself names the file that was read and the setting that made the reader decline,
+/// which is the answer a person needs before changing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const declinedMessage = (reason: string): string =>
+///   `the repository's files cannot say which commit to compare with, so git is asked: ${reason}`;
+/// ```
+pub fn declined_message(reason: &str) -> String {
+    // Macro `format!`: builds a `String` from a template.
+    return format!(
+        "the repository's files cannot say which commit to compare with, so git is asked: {reason}"
+    );
+}
+
+/// What:
 /// `fn git_start_failure(error: std::io::Error) -> String` words the failure to start `git`.
 /// Why:
 /// The base lock reader runs `git`,
@@ -639,12 +663,22 @@ pub fn resolve_trust_base_with(
         };
     }
     // The files answer for the plain layouts.
-    if let Ok(native) = native_base_counting(root, in_ci, environment, &starts) {
-        return TrustBase {
-            spelling: native.spelling,
-            commit: native.commit,
-            git_starts: starts.get(),
-        };
+    // What: `match native_base_counting(...)` runs the arm whose pattern fits the choice the files made, or the refusal they gave.
+    // Why: a refusal is worth saying out loud, and it is the only place that knows the reason the files were not enough.
+    match native_base_counting(root, in_ci, environment, &starts) {
+        // `Ok(...)`: builds the success or the failure variant of a `Result`.
+        Ok(native) => {
+            // `Ok(...)`: builds the success or the failure variant of a `Result`.
+            return TrustBase {
+                spelling: native.spelling,
+                commit: native.commit,
+                git_starts: starts.get(),
+            };
+        }
+        // `Err(...)`: builds the success or the failure variant of a `Result`.
+        // What: `declined_message(&reason)` is the line that says why the files did not answer, and `eprintln!` writes it to the log the crate already writes.
+        // Why: a run that asks Git says so, and the reason names the file and the setting that made the files decline (issue 6555).
+        Err(reason) => eprintln!("cargo-shadow: warning: {}", declined_message(&reason)),
     }
     // CI keeps its base.
     if in_ci {

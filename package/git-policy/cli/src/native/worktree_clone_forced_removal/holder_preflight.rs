@@ -27,6 +27,14 @@
 //!  and a signal by number after a proof is a signal to a number
 //!  (`blocker_end.rs`,
 //!  `end_the_holders_the_request_names`).
+//!  A locked holder that is no service unit of this account's own user manager is read here the same way:
+//!  no unmount reaches a copy the kernel locked,
+//!  so the tasks of its namespace are what frees it,
+//!  and the read hands the act each of them with the kind they were proved by
+//!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+//!  the question headed "a locked mount namespace holds the copy").
+//!  A locked namespace whose tasks the endability read proved none of is still a refusal,
+//!  because nothing else frees that copy.
 //!  The route is a value rather than an act:
 //!  way 8 where the parent shares with a group of its own and no kept receiver
 //!  lies outside the act's namespaces,
@@ -42,6 +50,15 @@
 //!  is what the project's fifth answer of 2026-11-28 gives the act.
 //!  Every other refusal here stays a refusal in both reads:
 //!  the detach is the way past the protected set and no other state.
+//!  The protected set is this file's own,
+//!  and the sixth decision replaced the session and the ancestors with the tasks of the requester's own unit
+//!  (`the_never_end_set.rs`,
+//!  `TheNeverEndSet`):
+//!  a removal started in a scope spares that scope's tasks and not the shell that launched it,
+//!  and the manager,
+//!  the first process and anything above the requester's own unit are never ended by any count.
+//!  The refusal is this file's,
+//!  and the set it names is that file's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,7 +67,6 @@
 //! ```
 
 use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
-use crate::worktree_clone_forced_removal::caller_chain_walk::SparedBy;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::receiver_closure::{
@@ -59,6 +75,15 @@ use crate::worktree_clone_forced_removal::receiver_closure::{
     ReceiverSet,
     plan_the_receivers,
 };
+// What: the half of the never-end set a refusal names, which the set's own module decides.
+// Why:  a refusal that named a half this build no longer keeps would send a person to a process the removal may
+//       end, so the enum travels from the module that spares.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SparedBy } from './the_never_end_set.js';
+// ```
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 
 /// What:
 ///  Why a forced removal may not go on,
@@ -74,8 +99,9 @@ use crate::worktree_clone_forced_removal::receiver_closure::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ForcedRefusal {
     /// A holder is the command,
-    /// a task of its session,
-    /// or one of its ancestors.
+    /// a task of the requester's own unit,
+    /// a process above that unit,
+    /// or the first process.
     ProtectedHolds {
         /// The process number of the holder.
         holder: i32,
@@ -94,10 +120,12 @@ pub enum ForcedRefusal {
         /// The namespace's identity.
         namespace: String,
     },
-    /// A holder whose mount namespace is owned by a user namespace of its own,
+    /// A mount namespace whose owner is a user namespace of its own,
     /// so the kernel locked its copy,
-    /// and which is no service unit of this account's own user manager,
-    /// so this removal has no manager to stop it through.
+    /// whose tasks are no service unit of this account's own user manager,
+    /// so this removal has no manager to stop it through,
+    /// and no task of which the endability read proved this act may end,
+    /// so nothing frees the copy.
     Locked {
         /// The namespace's identity.
         namespace: String,
@@ -237,6 +265,34 @@ pub struct AHolderProvedEndable {
 }
 
 /// What:
+///  One locked mount namespace that is no service unit of this account's own user manager,
+///  with the tasks of it the endability read proved this act may end.
+/// Why:
+///  The kernel locked every mount such a namespace received,
+///  so neither way out of it takes the copy
+///  and its tasks are the one thing that frees it.
+///  A namespace with no such task is a refusal rather than a route,
+///  which is why the tasks travel with the namespace they were read in:
+///  one list of tasks and one list of namespaces could be paired wrongly,
+///  and the act would then end a task of one namespace for a copy in another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ALockedNamespaceTheActEnds = { namespace: string; holder: string; tasks: AHolderProvedEndable[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ALockedNamespaceTheActEnds {
+    /// The mount namespace's kernel identity,
+    /// such as `mnt:[4026532001]`.
+    pub namespace: String,
+    /// The process or unit the report names it by.
+    pub holder: String,
+    /// The tasks of that namespace the endability read proved this act may end,
+    /// each with the kind it was named by and the pair that proves its number.
+    pub tasks: Vec<AHolderProvedEndable>,
+}
+
+/// What:
 ///  What the reads answered,
 ///  one value per read the preflight makes.
 /// Why:
@@ -265,7 +321,8 @@ pub struct PreflightReads<'a> {
     pub handled: &'a [String],
     /// The protected holder the matcher found,
     /// if any,
-    /// with which half of the set holds it.
+    /// with which half of the set holds it,
+    /// which `the_never_end_set.rs`'s `the_holder_the_set_spares` answers.
     pub protected: Option<(i32, SparedBy)>,
     /// Whether these reads are the detached child's own,
     /// which sits in neither the recorded session nor the recorded ancestry of the command that
@@ -282,9 +339,12 @@ pub struct PreflightReads<'a> {
     pub blind: &'a [String],
     /// The namespaces the act cannot enter.
     pub unenterable: &'a [String],
-    /// The holder namespaces whose owner is a user namespace of their own,
-    /// with the holder the report names.
-    pub locked: &'a [(String, String)],
+    /// The locked mount namespaces that are no service unit of this account's own user manager,
+    /// each with the tasks of it the endability read proved this act may end.
+    /// Why:
+    ///  A copy the kernel locked is freed by the tasks of its namespace and by nothing else,
+    ///  so the namespace and its proved tasks are read together.
+    pub locked: &'a [ALockedNamespaceTheActEnds],
     /// The locked holders that are service units of this account's own user
     /// manager,
     /// which the act stops through that manager before it changes anything else.
@@ -335,17 +395,26 @@ pub struct ForcedPlan {
     /// The locked holders' own units the act stops first,
     /// in the order they were recorded.
     pub units_to_stop: Vec<ALockedHoldersUnit>,
+    /// The locked namespaces whose tasks this act ends,
+    /// each by its kernel identity,
+    /// so a report names the sandbox or the container whose copy went with its tasks.
+    pub locked_namespaces_the_act_ends: Vec<String>,
     /// The holders the act may end,
     /// each with the kind it was named by,
     /// and the start time that proves its number later,
     /// which is what the act's own request names them by.
     pub holders_the_act_ends: Vec<AHolderProvedEndable>,
-    /// The holder the command's own session or an ancestor put in the way,
-    /// which the detached child ends and which a command's own read refuses.
+    /// The holder the command's own unit,
+    /// the first process or a control group above that unit put in the way,
+    /// which the act ends where the set is the unit's tasks and which every read refuses otherwise.
     /// Why:
     ///  The act must say which holder it ends for this reason,
     ///  and the value is the refusal's own two fields,
     ///  so a report that names the half of the set cannot disagree with what was decided.
+    ///  Only a task of the requester's own unit is ever this value:
+    ///  a holder the first process or a group above the unit put in the way is refused in both reads,
+    ///  because no force count ends the manager,
+    ///  the first process or anything above the requester's own unit.
     pub protected_holder: Option<(i32, SparedBy)>,
 }
 
@@ -356,7 +425,10 @@ pub struct ForcedPlan {
 ///  The order is the design's and is checked in this order,
 ///  so a holder that is the caller's own is named as that rather than as a
 ///  blind or locked read,
-///  and a locked holder is refused before any signal.
+///  and a locked namespace whose tasks nothing may end is refused before any signal.
+///  A locked namespace whose tasks were proved endable is a route instead:
+///  its tasks travel to the signal stage,
+///  and the copy goes with the namespace they were in.
 ///  A route is chosen only after every refusal has passed,
 ///  because a structural change made before a refusal deeper in the list would
 ///  be a change the removal cannot justify.
@@ -364,25 +436,32 @@ pub struct ForcedPlan {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// if (reads.protected) throw protectedHolds; if (reads.blind.length) throw blind;
-/// if (reads.unenterable.length) throw unenterable; if (reads.locked.length) throw locked;
+/// if (reads.unenterable.length) throw unenterable;
+/// for (const locked of reads.locked) { if (locked.tasks.length === 0) throw lockedRefused(locked); }
 /// ...
 /// const plan = planTheReceivers(acting, copy, tables, dataset, handled);
 /// const route = plan.wayEight && reads.handleRecorded ? 'in-place-by-the-handle' : 'slave-move-and-unmount';
 /// ```
 pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan, ForcedRefusal> {
     // What: the protected set is the one refusal two forces turn into a route, and only for the read the detached child
-    //       makes.
+    //       makes of a holder that is a task of the requester's own unit.
     // Why:  a command that ends the session it prints into has no reader for its own answer, so the child that is in
-    //       neither that session nor that ancestry is what makes the ending lawful; every other read still refuses.
+    //       neither that session nor that ancestry is what makes the ending lawful; every other read still refuses,
+    //       and a holder that is the first process or a process above the unit is refused by both reads, because no
+    //       force count ends the machine or the manager that runs it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let endsTheProtected = undefined;
-    // if (reads.protected) { if (!reads.detached) throw protectedHolds(reads.protected); endsTheProtected = reads.protected; }
+    // if (reads.protected) {
+    //   const [holder, sparedBy] = reads.protected;
+    //   if (!reads.detached || sparedBy !== SparedBy.RequesterUnit) throw protectedHolds(holder, sparedBy);
+    //   endsTheProtected = reads.protected;
+    // }
     // ```
     let mut protected_holder: Option<(i32, SparedBy)> = None;
     if let Some((holder, spared_by)) = reads.protected {
-        if !reads.detached {
+        if !reads.detached || spared_by != SparedBy::RequesterUnit {
             return Err(ForcedRefusal::ProtectedHolds {
                 holder,
                 spared_by,
@@ -400,10 +479,23 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
             namespace: namespace.clone(),
         });
     }
-    if let Some((namespace, holder)) = reads.locked.first() {
+    if let Some(locked) = reads
+        .locked
+        .iter()
+        .find(|locked| return locked.tasks.is_empty())
+    {
+        // What: a locked namespace whose tasks the endability read proved none of refuses, at the place the design
+        //       gives the locked read.
+        // Why: no unmount reaches a copy the kernel locked, so a namespace whose tasks this act may not end has no way
+        //       out and a plan for it would be a plan for an unmount the kernel refuses.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (locked.tasks.length === 0) throw lockedRefused(locked.namespace, locked.holder);
+        // ```
         return Err(ForcedRefusal::Locked {
-            namespace: namespace.clone(),
-            holder: holder.clone(),
+            namespace: locked.namespace.clone(),
+            holder: locked.holder.clone(),
         });
     }
     if let Some(namespace) = reads.parents_not_the_checkout.first() {
@@ -470,15 +562,40 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
         // unitsToStop: reads.lockedUnits,
         // ```
         units_to_stop: reads.locked_units.to_vec(),
-        // What: the holders the act may end, with the kind each was named by and the start time the record proved.
-        // Why:  the signal stage's request names a task by more than its number, and the read that proved it is this
-        //       one, so the pair travels from the proof to the signal instead of being read again.
+        // What: the locked namespaces whose tasks the act ends, by their kernel identity, for the report's own line.
+        // Why: the copy goes with the namespace those tasks were in, so a report that named only the tasks would leave the
+        //       person unable to tell which sandbox or container lost its view of the clone.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // holdersTheActEnds: reads.provedEndable,
+        // lockedNamespacesTheActEnds: reads.locked.map((locked) => locked.namespace),
         // ```
-        holders_the_act_ends: reads.proved_endable.to_vec(),
+        locked_namespaces_the_act_ends: reads
+            .locked
+            .iter()
+            .map(|locked| return locked.namespace.clone())
+            .collect(),
+        // What: the holders the act may end, with the kind each was named by and the start time the record proved.
+        // Why:  the signal stage's request names a task by more than its number, and the read that proved it is this
+        //       one, so the pair travels from the proof to the signal instead of being read again; the tasks of a locked
+        //       namespace travel with the others, because the stage ends both the same way and the namespace's copy goes
+        //       when its own last task does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // holdersTheActEnds: [...reads.provedEndable, ...reads.locked.flatMap((locked) => locked.tasks)],
+        // ```
+        holders_the_act_ends: reads
+            .proved_endable
+            .iter()
+            .chain(
+                reads
+                    .locked
+                    .iter()
+                    .flat_map(|locked| return locked.tasks.iter()),
+            )
+            .copied()
+            .collect(),
         protected_holder,
     });
 }
