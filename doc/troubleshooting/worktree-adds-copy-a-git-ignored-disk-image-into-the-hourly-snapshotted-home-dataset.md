@@ -1,4 +1,4 @@
-# OpenZFS 2.4.4 with sanoid 2.3.0 keeps 25 hourlies of `/home`, and every `git worktree add` copied a git-ignored 3.9 GB disk image into them: one evening left 95 full copies, and sanoid frees their space a day later
+# OpenZFS 2.4.4 with sanoid 2.3.0 keeps 25 hourlies of `/home`, and every `git worktree add` copied a git-ignored 3.97 GB disk image into them: one evening left 95 full copies, and sanoid frees their space a day later
 
 Status:
 unapproved and non-final.
