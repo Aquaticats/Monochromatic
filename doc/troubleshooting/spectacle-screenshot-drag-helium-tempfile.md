@@ -8,6 +8,15 @@ and complete cache rebuild are verified.
 The owner's real drag retry remains open,
 so this is not a final or approved completion report.
 
+Spectacle was removed from this machine at 2026-11-29T21:17:33-05:00,
+by the owner's choice,
+so that retry will not happen,
+and the Helium rule this record added now matches nothing.
+The rule is left in place.
+What was done:
+section "Spectacle removed: LumineCapture for screenshots, OBS for recordings" of
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+
 ## Symptom
 
 Dragging a screenshot from Spectacle into Helium does not insert or open the image.
