@@ -1023,6 +1023,34 @@ and an HTTP 429 is retried after its `Retry-After`.
   That is the resolution of those four arms and six rounds,
   and what leaves alpha.14 indistinguishable from alpha.11 there;
   a null result at that resolution is no promise that the two cost the same.
+  The next run in the same workspace stops a leftover unit that the killed run's own open journal names.
+  A recovery reads that journal,
+  and where it records the launcher and shows that process gone,
+  and the scope's directory is still there with its `populated` line reading 0,
+  the recovery runs `systemctl --user --no-ask-password stop <the unit the journal records>` once,
+  bounded at five seconds (`ABANDONED_SCOPE_STOP_BOUND`;
+  the span is the owner's answer of 2026-11-30,
+  and the measurement beside it is that stop's 3.8 ms median on this host).
+  Exit status 5 ("not loaded") counts as done,
+  because that is what the manager answers for a unit it already collected;
+  a manager that cannot be reached,
+  refuses the stop,
+  or does not answer inside the bound prints one warning naming the unit and the command that ran,
+  and the recovery goes on with the journal.
+  One line names a unit that was stopped,
+  and nothing is said when the journal shows no abandoned scope,
+  when the scope holds a member,
+  when its directory is the manager's to free,
+  or when what it shows cannot be told.
+  What the recovery reaches is what an open journal names:
+  a run that finished settled its journal,
+  and a journal marked done is only finished and removed,
+  with no record read from it,
+  so that run's scope is out of the recovery's reach;
+  a scoped call made outside a journal records nothing for a later run to name;
+  and a workspace nobody runs again keeps its leftover unit until the manager is reloaded,
+  re-executed or restarted,
+  or the machine reboots.
   `systemd-run` reads the command it starts as a unit's command line (it turns two dollar signs into one and replaces a braced
   variable name),
   so every argument is encoded for that before it is handed over,
