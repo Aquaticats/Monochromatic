@@ -4,7 +4,7 @@ Harness-neutral NeuralWatt listing core shared by the DSH and pi NeuralWatt
 plugins:
  listing-to-facts mapping,
  thinking-level expansion,
- the checked-in listing snapshot,
+ the recording a build writes from the live listing,
  and the bounded listing fetch.
 It lives under `package/agent-harness-shared/` because two agent harnesses
 consume it
@@ -52,9 +52,9 @@ workspace consumers use `/ts` for their source
 - `fetchNeuralWattListing`:
  the bounded `GET` of the public listing endpoint,
  with `NeuralWattListingError` as its one failure shape.
-- `neuralWattListingSnapshot`:
- the checked-in listing snapshot,
- the offline fallback the mount fetch keeps serving.
+- `neuralWattListingRecording`:
+ the recorded listing the last build read,
+ the fallback a start serves when its live read does not answer.
 - Constants:
  `NEURALWATT_ROUTE`,
  `NEURALWATT_API`,
@@ -65,26 +65,58 @@ workspace consumers use `/ts` for their source
  `NEURALWATT_THINKING_LEVELS`,
  and `NEURALWATT_EFFORT_LEVEL_BY_SPELLING`.
 
-## Snapshot
+## The recording is generated at build
 
-The snapshot is a reduced listing fetched from
-`https://api.neuralwatt.com/v1/models`
-on 2026-10-22,
-keeping the fields the mapping reads.
-Its `metadata.pricing` block was merged from the live endpoint on
-2026-11-07T22:41:21-05:00
-so a harness that prices models can,
-and entries the endpoint has since dropped carry no pricing block.
-The `refresh-snapshot` task regenerates the chunks from the live listing
-and prints the drift it would change;
-update the fetch-date header in `src/snapshot.ts` with it.
+No copy of the provider's catalog is checked in:
+ the provider owns its model ids,
+windows and output caps,
+and this repository reads them rather than typing them (`AGENTS.md` rule `OLR`).
+The owner's answer of 2026-11-30 ("Both, build and read",
+[`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md))
+replaced the answer of 2026-11-07 that a checked-in snapshot serves first.
+
+What that means in practice:
+
+- `generate:listing-recording` reads
+  `https://api.neuralwatt.com/v1/models`
+  through the shared bounded fetch and writes
+  `src/generated/neuralwatt-listing-recording.ts` and its chunk modules.
+  Git ignores `src/generated/`, so a checkout never holds a catalog of the
+  provider's numbers, and a build's recording is as old as that build.
+- The task needs the network and nothing else: the endpoint serves the catalog
+  publicly, measured 2026-11-30T13:44:07Z at HTTP 200 with no credential.
+  It sends `NEURALWATT_API_KEY` as a bearer token when the plugin's credential
+  chain's environment home carries one, and never prints or logs the value.
+- A read that fails, times out, or maps to no serviceable model ends the build
+  with one line naming the task to run, and writes nothing, so the previous
+  recording stands rather than a half-written one.
+- `build:js:node`, `watch:build:js:node` and the bundling tasks of both plugins
+  name the generating task in their `depends`; `lint:types` and
+  `check:listing-recording` fail with the same one line when a checkout has no
+  recording, never with a resolved-import trace.
+
+A start of the pi plugin reads the live listing first and serves this recording
+only after that read fails, times out or maps to no serviceable model;
+[`package/pi-plugin/neuralwatt`](../../pi-plugin/neuralwatt/README.md) says which
+line a start prints then.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
+[`mise.toml`](mise.toml) defines this package's tasks, and
+[`task.ts`](task.ts) mirrors them for the mise-free CI:
+`build`,
+`build:js:node`,
+`watch:build`,
+`lint`,
+`lint:types`,
+`test:unit`,
+`buildAndTest`,
+`generate:listing-recording`,
+and `check:listing-recording`.
 Run one from this directory with `mise run <task>`.
 
 Unit tests import package behavior from the built `dist` entry,
 so run `build`
-before `test:unit` after source changes,
-or run `buildAndTest` for both.
+before `test:unit` after source changes;
+`test:unit` names `build` in its `depends`,
+and `buildAndTest` runs both.
