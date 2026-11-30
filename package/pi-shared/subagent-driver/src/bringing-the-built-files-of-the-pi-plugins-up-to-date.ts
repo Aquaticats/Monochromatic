@@ -5,7 +5,7 @@
  (`./built-files-of-the-pi-plugins.ts`; `../README.md`, "The built files Pi loads"). So this reads the commit the main checkout stands
  at, and when it is not the commit the last refresh recorded, it builds every plugin package that owes a build.
 
- Three things make that safe to do at a start:
+ Four things make that safe to do at a start:
 
  - A package's own rolldown config already moves each emitted file into place by rename
    (`package/config/rolldown/src/atomic-output-dir.ts`), so a Pi that starts while a build runs loads one whole file, the previous
@@ -15,8 +15,12 @@
    ordering, not a safety property: two refreshes of the same sources write the same bytes, so a claim taken over from a holder that
    died costs the work twice and never a wrong file.
  - A build that fails changes nothing: the file that was there stays, the start goes ahead, and one line says which plugin and the
-   command that mends it by hand. A start is never refused by this work: a checkout with no folder of plugin packages owes no built
-   file, and every failure this work did not expect ends in one line naming it.
+   command that mends it by hand. A start is never refused by this work: a checkout with no folder of packages owes no built file, and
+   every failure this work did not expect ends in one line naming it.
+ - Every state this work cannot bring a file up to date in ends in one line naming the plugin, why, and what the run will load: a commit
+   no reader could read, a working tree that holds changes no commit covers, an install that was not made from the checkout's lock file,
+   a manifest no reader could read, a build that failed, and a refresh another start was still doing at the bound
+   (`README.md`, "Every state the refresh cannot mend ends in one line").
 
  @module
  */
@@ -26,17 +30,16 @@ import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import type { RunCommand, } from './run-command.ts';
 import {
   lineOfAClaimThatCouldNotBeMade,
+  lineOfACommitThatCouldNotBeRead,
   lineOfARefreshThatStopped,
-  lineOfAnUnreadableRecord,
-  stampIsCurrentFor,
 } from './built-files-of-the-pi-plugins.ts';
+import { decideWhatTheRefreshBuilds, } from './deciding-what-a-refresh-builds.ts';
+import { headOf, } from './reading-the-main-checkout-before-a-refresh.ts';
 import { pluginPackagesOfACheckout, } from './reading-the-plugin-packages-of-a-checkout.ts';
 import {
   CLAIM_WAIT_SECONDS,
   claimTheRefresh,
-  keepTheStamp,
   removeAClaimNobodyHolds,
-  stampIn,
 } from './the-record-and-the-claim-of-a-pi-plugins-refresh.ts';
 import {
   refreshWithTheClaimHeld,
@@ -51,7 +54,7 @@ import {
 export type PiPluginsRefresh = {
   /**
    The lines to print, in the order a reader needs them: the records and manifests that cannot be read, the files rebuilt, the
-   rebuilds that failed, and the claim this start stopped waiting for.
+   rebuilds that failed, the working tree or install this start would not build, and the claim this start stopped waiting for.
    */
   readonly lines: readonly string[];
 
@@ -67,8 +70,9 @@ export type PiPluginsRefresh = {
 
   /**
    Whether every built file this checkout owes is the one its commit would produce, as far as this refresh could tell: false when a
-   build failed or the refresh stopped on something it did not expect. A caller that stops on a file older than `main` reads this,
-   and a start never does, because a start goes ahead whatever this says.
+   build failed, when a working tree or install would have put another state into the files, or when the refresh stopped on something
+   it did not expect. A caller that stops on a file older than `main` reads this, and a start never does, because a start goes ahead
+   whatever this says.
    */
   readonly current: boolean;
 
@@ -80,120 +84,6 @@ export type PiPluginsRefresh = {
 };
 
 //endregion What the refresh answers
-
-//region The main checkout
-
-/**
- The commit the main checkout stands at.
-
- @param run - how a command is run
-
- @param mainCheckout - the checkout whose commit is asked for
-
- @returns the commit, or no commit when git did not answer one
-
- @example
- ```ts
- const { head } = await headOf({ run, mainCheckout: '/repo', },);
- ```
- */
-async function headOf({
-  run,
-  mainCheckout,
-}: {
-  readonly run: RunCommand;
-  readonly mainCheckout: string;
-},): Promise<{ readonly head?: string }> {
-  /**
-   What git answered.
-   */
-  const answered = await run({
-    command: 'git',
-    words: [
-      'rev-parse',
-      'HEAD',
-    ],
-    folder: mainCheckout,
-  },);
-  /**
-   The commit it named, which is the whole of what is wanted.
-   */
-  const head = answered.stdout
-    .trim();
-  return (answered.status === 0) && (head.length > 0) ? { head, } : {};
-}
-
-/**
- Says whether a commit changed any source a bundle of this repository is made from.
-
- The paths are the packages, because every source a bundle inlines is under one of them, and the two files that decide which workspace
- and which bundler produce it: a newer bundler alone changes the bytes of every bundle while no source moved, which is how five
- plugins' built files changed on 2026-11-30 with no file of their own newer than the file Pi loaded
- (`../../doc/troubleshooting/a-merged-change-to-a-pi-plugin-is-not-loaded-because-pi-loads-a-built-file-nothing-rebuilds.md`).
-
- @param run - how a command is run
-
- @param mainCheckout - the checkout whose commits are compared
-
- @param recorded - what the checkout's record said, which holds no commit when the folder holds no record
-
- @param to - the commit the checkout stands at now
-
- @returns whether anything a bundle is made from changed, which a comparison that cannot be made answers yes to
-
- @example
- ```ts
- const moved = await bundleSourcesChanged({ run, mainCheckout: '/repo', recorded, to: 'cafef00d', },);
- ```
- */
-async function bundleSourcesChanged({
-  run,
-  mainCheckout,
-  recorded,
-  to,
-}: {
-  readonly run: RunCommand;
-  readonly mainCheckout: string;
-  readonly recorded: { readonly stamp?: { readonly head: string } };
-  readonly to: string;
-},): Promise<boolean> {
-  /**
-   The commit the last refresh brought the built files to, when there is a record of one.
-   */
-  const from = recorded.stamp
-    ?.head;
-  if (from === undefined) {
-    return true;
-  }
-  /**
-   What git answered about the two commits.
-   */
-  const answered = await run({
-    command: 'git',
-    words: [
-      'diff',
-      '--name-only',
-      from,
-      to,
-      '--',
-      'package',
-      'pnpm-lock.yaml',
-      'pnpm-workspace.yaml',
-    ],
-    folder: mainCheckout,
-  },);
-  if (answered.status !== 0) {
-    return true;
-  }
-  /**
-   The paths that changed, one per line.
-   */
-  const changed = answered.stdout
-    .trim();
-  return changed.length > 0;
-}
-
-//endregion The main checkout
 
 //region Bringing them up to date
 
@@ -287,8 +177,8 @@ async function refreshTheBuiltFiles({
   readonly claimWaitMilliseconds: number;
 },): Promise<PiPluginsRefresh> {
   /**
-   Every plugin that owes a build, the lines naming the manifests no reader could read, and whether the folder of plugin packages was
-   there at all.
+   Every plugin that owes a build, the lines naming the manifests no reader could read, and whether the folder of packages was there at
+   all.
    */
   const {
     plugins,
@@ -298,7 +188,10 @@ async function refreshTheBuiltFiles({
   /**
    The commit the checkout stands at, without which no refresh knows what it would bring the files to.
    */
-  const { head, } = await headOf({
+  const {
+    head,
+    problem: headProblem,
+  } = await headOf({
     run,
     mainCheckout,
   },);
@@ -315,66 +208,39 @@ async function refreshTheBuiltFiles({
     };
   }
   if (head === undefined) {
+    // A commit no reader could read leaves nothing to compare, so a start says so rather than loading whatever is there in silence:
+    // the state used to end in an empty answer, and the test asserted the silence.
     return {
-      lines: unreadable,
+      lines: [
+        ...unreadable,
+        lineOfACommitThatCouldNotBeRead({
+          mainCheckout,
+          reason: headProblem ?? 'git named no commit and gave no reason',
+        },),
+      ],
       rebuilt: [],
       failed: [],
       current: false,
     };
   }
   /**
-   What the checkout's record says, and the line naming one that cannot be read.
+   What this start must build, the lines it already owes a reader, and whether every file is the one this commit would produce.
    */
-  const record = await stampIn({ mainCheckout, },);
-  /**
-   The lines this start already owes a reader.
-   */
-  const said = record.unreadable === undefined
-    ? unreadable
-    : [
-      ...unreadable,
-      lineOfAnUnreadableRecord({
-        mainCheckout,
-        reason: record.unreadable,
-      },),
-    ];
-  if (stampIsCurrentFor({
-    recorded: record,
-    head,
-  },)) {
-    return {
-      lines: said,
-      rebuilt: [],
-      failed: [],
-      current: true,
-      head,
-    };
-  }
-  /**
-   Whether anything a bundle is made from moved since that record.
-   */
-  const moved = await bundleSourcesChanged({
-    run,
+  const decision = await decideWhatTheRefreshBuilds({
     mainCheckout,
-    recorded: record,
-    to: head,
+    run,
+    plugins,
+    unreadable,
+    head,
   },);
-  if (!moved) {
-    await keepTheStamp({
-      mainCheckout,
-      stamp: {
-        head,
-        refreshedAt: new Date().toISOString(),
-        files: record.stamp
-          ?.files
-          ?? {},
-      },
-    },);
+  if (decision.build
+    .length
+    === 0) {
     return {
-      lines: said,
+      lines: decision.lines,
       rebuilt: [],
       failed: [],
-      current: true,
+      current: decision.current,
       head,
     };
   }
@@ -386,7 +252,7 @@ async function refreshTheBuiltFiles({
     if (claimed.problem !== undefined) {
       return {
         lines: [
-          ...said,
+          ...decision.lines,
           lineOfAClaimThatCouldNotBeMade({
             mainCheckout,
             reason: claimed.problem,
@@ -404,7 +270,7 @@ async function refreshTheBuiltFiles({
       head,
       ...(waitBetweenLooks === undefined ? {} : { waitBetweenLooks, }),
       claimWaitMilliseconds,
-      lines: said,
+      lines: decision.lines,
     },);
   }
   /**
@@ -416,7 +282,8 @@ async function refreshTheBuiltFiles({
     run,
     head,
     plugins,
-    unreadable: said,
+    build: decision.build,
+    unreadable: decision.lines,
   },);
 }
 

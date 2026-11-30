@@ -1,0 +1,6 @@
+release=24.04
+pretty=Ubuntu 24.04.4 LTS
+kernel=6.8.0-136-generic
+hostname=mvm-ym-big1
+vcpus=4
+memtotal-kib=15989964

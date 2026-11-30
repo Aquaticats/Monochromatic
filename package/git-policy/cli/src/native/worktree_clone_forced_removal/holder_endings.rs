@@ -14,12 +14,14 @@
 //!  The waits the act needs have values
 //!  (`forced_arm_numbers.rs`),
 //!  and the table has one caller of its own,
-//!  which asks it for each holder a two-force removal met and makes no ending
+//!  which asks it for each holder a two-force removal met
 //!  (`the_holders_a_force_ends.rs`).
 //!  A person's two-force command reaches that caller,
 //!  so the table is asked for real,
-//!  and this build answers every kind with the ending it owes rather than ending the holder:
-//!  nothing ends a holder of any kind in this build.
+//!  and a kind whose ending is the blockers' end is ended through `blocker_end.rs`:
+//!  this build ends a holder of every kind the act's own weighing names,
+//!  which is the same-account kind and another account's,
+//!  and it reads no lock to tell a third.
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,
 //!  and a row whose evidence is a stand-in says so rather than calling it the thing itself.
@@ -33,8 +35,9 @@
 //!  the wait and `SIGKILL` follow through the descriptor alone.
 //!  Two host controls show that mechanism,
 //!  over children this account started in place of such tasks,
-//!  and no command reaches it,
-//!  so what its rows record is what those controls showed and not the act.
+//!  and a command reaches it:
+//!  the act's own caller asks this stage for every holder the table ends by ending its blockers,
+//!  so what its rows record is what those controls showed and what a two-force removal does.
 //!  The table is data rather than prose so that the wrap-level code has one
 //!  place to ask,
 //!  and a round that measures a new kind changes one row.

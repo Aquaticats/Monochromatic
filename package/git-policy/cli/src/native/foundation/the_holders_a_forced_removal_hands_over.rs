@@ -20,8 +20,9 @@
 //!  in the one folder every frame between the crate root and the removal's completion already names,
 //!  and the value is threaded down from the crate root that builds the arm.
 //!  Nothing here ends anything:
-//!  the one method is answered by the arm,
-//!  and the arm this build has makes no ending.
+//!  the methods are answered by the arm,
+//!  and the arm this build has answers `before_the_removal_acts` with the act's own caller
+//!  and answers the destroy's re-ask bound with its own two numbers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
