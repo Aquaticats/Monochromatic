@@ -4791,6 +4791,11 @@ Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
   the linter reports it against the folder a file uses,
   at line 1 of the file's use list or at line 1 of the file,
   whatever that file says.
+  That claim was measured rather than reasoned:
+  linting the twenty-one `.rs` files this round changed,
+  once in this worktree and once in the `main` checkout,
+  gave the same twelve finding messages in both,
+  so this round adds no finding of that rule and takes none away.
   The prose lines this round wrote break where the line-break rule asks,
   and this part was reflowed by that rule's own `--fix` in a copy,
   whose diff against the file lay wholly inside this part.
@@ -4801,6 +4806,21 @@ Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
   each read back.
 - `cargo fmt --check` in the crate,
   printing nothing.
+
+The round merged `origin/main` twice,
+the second time at the end,
+and ran every check above again after the last merge:
+`fmt`,
+`check`,
+`clippy` both ways,
+and forty-two tests of the six modules green,
+each log in the round's report folder.
+The second merge brought briefs of other rounds
+whose header lines a commit's forbidden-strings policy reads as codes it reserves,
+so that one commit,
+a merge holding another round's files unchanged,
+was made with `--no-enforce-security/forbidden-strings`;
+no line of this round is what that policy matched.
 
 ### What this round did not run, and why
 
