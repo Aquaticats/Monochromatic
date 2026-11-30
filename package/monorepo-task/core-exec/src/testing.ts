@@ -116,6 +116,7 @@ export {
   miseExec,
   miseTask,
   type PathSelector,
+  type PeerHold,
   RESOLVE_TIMEOUT_MS,
   selects,
   type UpdateCommand,
@@ -133,6 +134,51 @@ export {
   runGroup,
   runStep,
 } from './daily-update-run.ts';
+export {
+  type CatalogEntry,
+  catalogEntryOf,
+  catalogValueOf,
+  type HeldPackage,
+  type HoldPlan,
+  lockCatalogVersionOf,
+  planHold,
+  withCatalogValue,
+  wishesOfHeld,
+} from './daily-update-catalog-hold.ts';
+export {
+  holdSentence,
+  keptClause,
+  listOf,
+  needsOf,
+  type Side,
+  sidesOf,
+  waitsFor,
+} from './daily-update-hold-words.ts';
+export {
+  firstHeldAtOf,
+  type HoldRecord,
+  holdRecordOf,
+  NO_HOLDS,
+  type RecordedHold,
+  recordText,
+  withHolds,
+} from './daily-update-hold-record.ts';
+export {
+  type CommandRun,
+  commandFailureText,
+  runWithHold,
+} from './daily-update-peer-hold.ts';
+export {
+  type PeerConflict,
+  type PeerIssue,
+  type PeerWish,
+  installedPackages,
+  PEER_ISSUES_CODE,
+  peerConflictOf,
+  sectionOf,
+  wantersOf,
+  wishes,
+} from './daily-update-peer-conflict.ts';
 export {
   findOnPath,
   type InstallCommandRunner,

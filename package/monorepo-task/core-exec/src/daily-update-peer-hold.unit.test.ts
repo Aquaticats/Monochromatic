@@ -242,10 +242,12 @@ function scriptedNight({
   extraFiles = {},
   refusesEvenHeld = false,
   unattributable = false,
+  familyCanMove = false,
 }: {
   readonly extraFiles?: Readonly<Record<string, string>>;
   readonly refusesEvenHeld?: boolean;
   readonly unattributable?: boolean;
+  readonly familyCanMove?: boolean;
 },): { readonly effects: DailyUpdateEffects; readonly world: World; } {
   const world: World = {
     ran: [],
@@ -284,7 +286,11 @@ function scriptedNight({
         .replace(
           /'@luma\.gl\/engine':\n {6}specifier: '.+?'\n {6}version: .+?\n/u,
           `'@luma.gl/engine':\n      specifier: '${specifier}'\n      version: ${version}\n`,
-        ),
+        )
+        // The two floors the night moved beside the family, which is what makes the lock differ from the one the group
+        // found.
+        .replace('version: 3.3.1', 'version: 3.3.2',)
+        .replace('version: 0.35.5', 'version: 0.35.6',),
     );
   };
   /**
@@ -314,9 +320,11 @@ function scriptedNight({
       specifier: declaredRange(),
     },);
     /**
-     Whether this resolution is the one the peers refuse.
+     Whether this resolution is the one the peers refuse: the one that crosses the family, or any resolution at all on a
+     night the family cannot be put back.
      */
-    const refused = (version === '10.0.0') && !(refusesEvenHeld && (declaredRange() === '9.4.2'));
+    const refused = ((version === '10.0.0') && !familyCanMove)
+      || (refusesEvenHeld && (declaredRange() === '9.4.2'));
     return refused
       ? {
         exitCode: 1,
@@ -334,7 +342,12 @@ function scriptedNight({
       switch (command.label) {
         case 'mise run toolchain:update': {
           world.files.set(`${REPOSITORY}/toolchain.lock.json`, 'lock-after',);
-          return Promise.resolve({ exitCode: 0, outputScan: '', outputTail: '', },);
+          return Promise.resolve({
+            exitCode: 0,
+            timedOut: false,
+            outputScan: '',
+            outputTail: '',
+          },);
         }
         case 'mise run deps:update': {
           /**
@@ -343,13 +356,19 @@ function scriptedNight({
           const resolution = resolve({ keepLocked: false, },);
           return Promise.resolve({
             exitCode: resolution.exitCode,
+            timedOut: false,
             outputScan: resolution.output,
             outputTail: resolution.output,
           },);
         }
         case 'mise exec -- cargo-shadow update': {
           world.files.set(`${REPOSITORY}/package/a/Cargo.lock`, 'cargo-lock-after',);
-          return Promise.resolve({ exitCode: 0, outputScan: '', outputTail: '', },);
+          return Promise.resolve({
+            exitCode: 0,
+            timedOut: false,
+            outputScan: '',
+            outputTail: '',
+          },);
         }
         case 'mise run catalog:tighten': {
           // Every floor rises to what the last resolution installed, which is what raises the family's own row once a
@@ -361,7 +380,12 @@ function scriptedNight({
               .replace('jsonc-eslint-parser: \'>=3.3.1\'', 'jsonc-eslint-parser: \'>=3.3.2\'',)
               .replace('sharp: \'>=0.35.5\'', 'sharp: \'>=0.35.6\'',),
           );
-          return Promise.resolve({ exitCode: 0, outputScan: '', outputTail: '', },);
+          return Promise.resolve({
+            exitCode: 0,
+            timedOut: false,
+            outputScan: '',
+            outputTail: '',
+          },);
         }
         case 'mise exec -- pnpm install': {
           /**
@@ -371,6 +395,7 @@ function scriptedNight({
           const resolution = resolve({ keepLocked: true, },);
           return Promise.resolve({
             exitCode: resolution.exitCode,
+            timedOut: false,
             outputScan: resolution.output,
             outputTail: resolution.output,
           },);
@@ -381,15 +406,26 @@ function scriptedNight({
            */
           const recorded = /'@luma\.gl\/engine':\n {6}specifier: '(.+?)'/u.exec(textOf('pnpm-lock.yaml',),)?.[1];
           return declaredRange() === recorded
-            ? Promise.resolve({ exitCode: 0, outputScan: '', outputTail: '', },)
+            ? Promise.resolve({
+              exitCode: 0,
+              timedOut: false,
+              outputScan: '',
+              outputTail: '',
+            },)
             : Promise.resolve({
               exitCode: 1,
+              timedOut: false,
               outputScan: `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH: the workspace has ${declaredRange()} and the lock has ${String(recorded,)}`,
               outputTail: 'ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',
             },);
         }
         default:
-          return Promise.resolve({ exitCode: 0, outputScan: '', outputTail: '', },);
+          return Promise.resolve({
+            exitCode: 0,
+            timedOut: false,
+            outputScan: '',
+            outputTail: '',
+          },);
       }
     },
     dirtyPaths: () => Promise.resolve([],),
@@ -461,9 +497,9 @@ await describe({
         // The Cargo lock, the pnpm lock with everything outside the family moved, and the tightened workspace land in one
         // commit: what the night cost before this change was all three.
         expect(world.commits.at(-1,)?.paths,).toEqual([
-          'package/a/Cargo.lock',
           'pnpm-lock.yaml',
           'pnpm-workspace.yaml',
+          'package/a/Cargo.lock',
         ],);
         /**
          The workspace file as the commit leaves it.
@@ -504,7 +540,7 @@ await describe({
          Journal lines naming the held family.
          */
         const saidAboutTheHold = world.logLines.filter(function namesTheHold(line,) {
-          return line.includes('@luma.gl/engine',) && line.includes('9.4.2',);
+          return line.includes('met a version conflict',);
         },);
         expect(saidAboutTheHold.length,).toBe(1,);
       },
@@ -535,6 +571,7 @@ await describe({
          */
         const second = scriptedNight({
           extraFiles: { '.cache/toolchain-daily-update-holds.json': world.files.get(HOLD_RECORD,) ?? '', },
+          familyCanMove: true,
         },);
         await runDailyUpdate({
           effects: second.effects,
@@ -568,20 +605,28 @@ await describe({
       },
     },),
     it({
-      name: 'fails the group when the family is put back and the retry refuses it too',
+      name: 'lands the rest and says the family could not be put back when the retry is refused too',
       fn: async () => {
         const { effects, world, } = scriptedNight({ refusesEvenHeld: true, },);
         const reports = await runDailyUpdate({
           effects,
           groups: dailyUpdateGroups({ globalLockPath: GLOBAL_LOCK, },),
         },);
+        /**
+         The dependency group's report.
+         */
         const dependencyGroup = reports.at(-1,);
-        expect(dependencyGroup?.outcome,).toBe('failed',);
-        expect(dependencyGroup?.committed,).toEqual([],);
-        // Nothing the run wrote is left in the tree, and the second failure is named with the first.
-        expect(world.files.get(`${REPOSITORY}/pnpm-workspace.yaml`,),).toBe(WORKSPACE,);
-        expect(world.files.get(`${REPOSITORY}/pnpm-lock.yaml`,),).toBe(LOCK,);
-        expect(toldOf(world,),).toContain('@luma.gl/engine',);
+        // The pnpm update is a soft step: its own files go back, the rest of the group still lands, and the second
+        // refusal is said rather than swallowed.
+        expect(dependencyGroup?.outcome,).toBe('landed',);
+        expect(world.files.get(`${REPOSITORY}/pnpm-workspace.yaml`,),).not.toContain(PINNED_ROW,);
+        /**
+         Everything the owner was told.
+         */
+        const told = toldOf(world,);
+        expect(told,).toContain('@luma.gl/engine',);
+        expect(told,).toContain('did not let it through either',);
+        expect(told,).toContain('the rest of the group went on',);
       },
     },),
   ],

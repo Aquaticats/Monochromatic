@@ -21,6 +21,15 @@ import type { UpdateCommand, } from './daily-update-plan.ts';
 export const OUTPUT_TAIL_CHARACTERS = 1_500;
 
 /**
+ How much of a command's output is kept for reading it, in characters.
+
+ A package manager's refusal of a resolution is a block of a few dozen lines that ends before the last lines of the
+ command's own failure, so the tail a notification shows can lose the block's beginning; this buffer is sized for the
+ block, and nothing reads it but the reader that looks for one.
+ */
+export const OUTPUT_SCAN_CHARACTERS = 64_000;
+
+/**
  Milliseconds a stopped command gets to leave after the first signal before its process group is killed.
  A hung package manager answers a termination signal within seconds when it answers at all.
  */
@@ -171,23 +180,27 @@ export async function endOf(child: ChildProcess,): Promise<ChildEnd> {
 }
 
 /**
- Copies a child's output to the journal while keeping the tail of it.
+ Copies a child's output to the journal while keeping the tail of it and the longer part a reader scans.
 
  @param child - the child process, started with piped output
 
  @param tail - where the bounded tail is kept
 
+ @param scan - where the longer part kept for reading is kept
+
  @example
  ```ts
- copyOutput({ child, tail: { text: '', }, },);
+ copyOutput({ child, tail: { text: '', }, scan: { text: '', }, },);
  ```
  */
 export function copyOutput({
   child,
   tail,
+  scan,
 }: {
   readonly child: ChildProcess;
   readonly tail: { text: string; };
+  readonly scan: { text: string; };
 },): void {
   for (const stream of [
     child.stdout,
@@ -198,7 +211,12 @@ export function copyOutput({
       function keepChunk(chunk: Buffer,) {
         process.stderr
           .write(chunk,);
-        tail.text = `${tail.text}${chunk.toString('utf8',)}`.slice(-OUTPUT_TAIL_CHARACTERS,);
+        /**
+         Some of the chunk as text.
+         */
+        const text = chunk.toString('utf8',);
+        tail.text = `${tail.text}${text}`.slice(-OUTPUT_TAIL_CHARACTERS,);
+        scan.text = `${scan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
       },
     );
   }
@@ -249,9 +267,14 @@ export async function runCommandBounded({
    Output kept for the notification, bounded.
    */
   const tail = { text: '', };
+  /**
+   Output kept for reading a package manager's diagnostic block, bounded wider.
+   */
+  const scan = { text: '', };
   copyOutput({
     child,
     tail,
+    scan,
   },);
   /**
    The pending stop of the command's process group, cancelled when this function ends.
@@ -268,5 +291,6 @@ export async function runCommandBounded({
     exitCode: end.exitCode,
     timedOut: stopper.fired(),
     outputTail: tail.text,
+    outputScan: scan.text,
   };
 }
