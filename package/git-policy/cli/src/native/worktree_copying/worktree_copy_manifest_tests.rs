@@ -603,3 +603,126 @@ fn the_walk_the_copy_runs_copies_every_entry_of_a_fixture() {
     assert!(left_out.mount_table_unreadable.is_empty());
     remove(root.as_path());
 }
+
+/// What:
+///  A tmpfs the control mounted, which unmounts itself however the control ends.
+/// Why:
+///   A state the rule is about is a real mount below an ignored directory,
+///  and a control that made one must put the machine's mount table back even when an
+///  assertion fails, or every later test of the run walks a mount of a dead fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class MountedTmpfs { constructor(at) { mountTmpfs(at); } [Symbol.dispose]() { umount(at); } }
+/// ```
+#[cfg(target_os = "linux")]
+struct MountedTmpfs {
+    /// Where the tmpfs stands.
+    at: PathBuf,
+}
+
+impl Drop for MountedTmpfs {
+    fn drop(&mut self) {
+        // A state the control made is the control's to take back; a machine that refuses the unmount says so in the fixture's own
+        //  removal, which names the folder it could not empty.
+        let Ok(name) = std::ffi::CString::new(self.at.as_os_str().as_encoded_bytes()) else {
+            return;
+        };
+        // SAFETY: `name` is a NUL-terminated string that outlives the call, and the call only reads it.
+        let _unmounted: libc::c_int = unsafe { libc::umount2(name.as_ptr(), libc::MNT_DETACH) };
+    }
+}
+
+/// What:
+///  A tmpfs mounted at `path`,
+///  or nothing when this machine refuses one to this process.
+/// Why:
+///   The state needs a mount, and the brief of this round says a mount is made where that needs no privilege the host gives
+///  a run: in a container, where this process is root with `CAP_SYS_ADMIN` in the container's own mount namespace.
+///  A host run gets `EPERM` here and says the control did not run, rather than mounting on the owner's machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mountTmpfs = (path) => /* mount(2) "tmpfs" */ undefined;
+/// ```
+#[cfg(target_os = "linux")]
+fn mount_a_tmpfs_at(path: &Path) -> Option<MountedTmpfs> {
+    let source: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("a fixed word");
+    let filesystem: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("a fixed word");
+    let name: std::ffi::CString = std::ffi::CString::new(path.as_os_str().as_encoded_bytes())
+        .expect("a fixture path holds no NUL");
+    // SAFETY: every pointer is a live NUL-terminated string or null as the call documents, and `name` names a directory this
+    //  control made.
+    let mounted: libc::c_int = unsafe {
+        libc::mount(
+            source.as_ptr(),
+            name.as_ptr(),
+            filesystem.as_ptr(),
+            0,
+            std::ptr::null(),
+        )
+    };
+    if mounted != 0 {
+        return None;
+    }
+    return Some(MountedTmpfs {
+        at: path.to_path_buf(),
+    });
+}
+
+/// What:
+///  A real tmpfs mounted below an ignored directory that is itself on the checkout's own file system is left out,
+///  and its siblings are copied.
+/// Why:
+///   This is the state the rule exists for, made by the kernel and not by a stated table,
+///  and it is the one a round may not make on the owner's machine:
+///  the control mounts the tmpfs itself and reports that it did not run where the machine refuses the mount.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mount = mountTmpfs(join(root,'cache/mount')); if (!mount) { log('did not run'); return; }
+/// const walked = collectPrunedManifest(root, ['cache'], [], never, leftOut, unbounded);
+/// assert(leftOut.otherFileSystem === ['cache/mount'] && walked names cache/file);
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_walk_leaves_out_a_real_mount_below_an_ignored_directory_and_copies_its_siblings() {
+    let control: &str =
+        "a_walk_leaves_out_a_real_mount_below_an_ignored_directory_and_copies_its_siblings";
+    let root: PathBuf = fixture("manifest-a-real-mount-below-an-ignored-directory");
+    std::fs::create_dir_all(root.join("cache/mount")).expect("the mount point");
+    std::fs::write(root.join("cache/file"), b"kept").expect("the file beside the mount");
+    let Some(mounted): Option<MountedTmpfs> = mount_a_tmpfs_at(root.join("cache/mount").as_path())
+    else {
+        println!("{control} did not run: this machine refuses a tmpfs mount to this process");
+        return;
+    };
+    std::fs::write(root.join("cache/mount/data"), b"behind the mount").expect("the file behind it");
+    let mut left_out: LeftOut = LeftOut::default();
+    let entries: Vec<WorktreeCopyEntry> = collect_pruned_manifest(
+        root.as_path(),
+        &[b"cache".to_vec()],
+        &[],
+        Prune::Never,
+        &mut left_out,
+        &CopyCeiling::unbounded(),
+    )
+    .expect("manifest of a tree holding a real mount");
+    let paths: Vec<&[u8]> = entries
+        .iter()
+        .map(|entry| return entry.relative_path.as_slice())
+        .collect();
+    assert_eq!(
+        paths,
+        vec![b"cache".as_slice(), b"cache/file"],
+        "the mount point is left out whole and the file beside it is copied"
+    );
+    assert_eq!(
+        left_out.other_file_system,
+        vec![b"cache/mount".to_vec()],
+        "the mount point is the one entry named"
+    );
+    assert!(left_out.mount_table_unreadable.is_empty());
+    drop(mounted);
+    remove(root.as_path());
+}
