@@ -18,9 +18,9 @@
  */
 
 import {
-  renameSync,
-  writeFileSync,
-} from 'node:fs';
+  rename,
+  writeFile,
+} from 'node:fs/promises';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
@@ -104,8 +104,12 @@ const record: ChildRecord = {
 
 /**
  Path of the record file this child writes, which its caller hands it.
+
+ `slice(2)` drops the interpreter and this file, so these are the two arguments
+ a case passes after them.
  */
-const recordArgument = process.argv[2];
+const [recordArgument, destroyArgument,] = process.argv
+  .slice(2,);
 if (recordArgument === undefined) {
   throw new Error(
     `usage: node ${import.meta.filename} <record path> [${DESTROY_WAITS_ARGUMENT}]`,
@@ -120,25 +124,27 @@ const recordPath: string = recordArgument;
 /**
  Whether the destroy stand-in waits before it answers instead of answering at once.
  */
-const destroyWaits = process.argv[3] === DESTROY_WAITS_ARGUMENT;
+const destroyWaits = destroyArgument === DESTROY_WAITS_ARGUMENT;
 
 /**
  Writes what the operations have been asked, replacing the last snapshot.
 
  The snapshot is written beside its path and renamed onto it, so a reader never
- sees half a file: the case reads it while this child is still writing.
+ sees half a file: the case reads it while this child is still writing. Every
+ caller awaits it, so a snapshot is on the disk before the operation that wrote
+ it answers, and a signal that ends this process leaves the last one whole.
  */
-function writeRecord(): void {
+async function writeRecord(): Promise<void> {
   /**
    The snapshot's own temporary path, in the folder the case made for it.
    */
   const temporaryPath = `${recordPath}.part`;
-  writeFileSync(
+  await writeFile(
     temporaryPath,
     JSON.stringify(record,),
     'utf8',
   );
-  renameSync(
+  await rename(
     temporaryPath,
     recordPath,
   );
@@ -154,25 +160,28 @@ function writeRecord(): void {
  run is still in the middle when a signal arrives.
  */
 const ops: EphemeralOps = {
-  clone: async function clone() {
+  clone: function clone(): never {
     // This child asks for no source machine, so a clone is never reached here.
     throw new Error('this child asks for a fresh machine, not a clone',);
   },
   create: async function create({ name, },) {
-    record.creates.push(name,);
-    writeRecord();
+    record.creates
+      .push(name,);
+    await writeRecord();
     return { sizeLine: THE_SIZE_LINE, };
   },
   destroy: async function destroy({ name, },) {
-    record.destroys.push(name,);
-    writeRecord();
+    record.destroys
+      .push(name,);
+    await writeRecord();
     if (destroyWaits)
       await delay(DESTROY_WAIT_MS,);
   },
   exec: async function exec({ command, },) {
-    record.execs.push(command,);
+    record.execs
+      .push(command,);
     record.waiting = true;
-    writeRecord();
+    await writeRecord();
     await delay(EXEC_WAIT_MS,);
     return {
       exitCode: 0,
@@ -182,15 +191,16 @@ const ops: EphemeralOps = {
   },
 };
 
-writeRecord();
+await writeRecord();
 /**
- The run's answer, which this child never prints: a case interrupts the run
- before the exec answers, and the answer only matters for the exit status.
+ The run, which every case interrupts before its exec answers: a run that
+ returns here means no signal ever arrived, and this child says so rather than
+ pretending the run was interrupted.
  */
-const outcome = await ephemeralRun({
+await ephemeralRun({
   command: GUEST_COMMAND,
   ops,
 },);
-process.exitCode = outcome.result.exitCode;
+throw new Error('the run ended without a signal: this child exists to be interrupted',);
 
 //endregion The run under the signal

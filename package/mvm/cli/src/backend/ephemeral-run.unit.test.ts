@@ -39,6 +39,7 @@ import spawn, {
 
 import {
   ephemeralRun,
+  isAbsentPathError,
   type EphemeralOps,
   type ExecResult,
 } from '../../dist/final/node/index.mjs';
@@ -238,7 +239,18 @@ type ChildRecord = {
  */
 type ChildEnding =
   | { readonly kind: 'answered'; readonly result: Result; }
-  | { readonly kind: 'failed'; readonly error: unknown; };
+    | { readonly kind: 'failed'; readonly error: unknown; };
+
+/**
+ Thrown when the child has written no record yet, which is its state before its
+ first write rather than a failure of the read.
+ */
+class RecordNotWrittenError extends Error {
+  /**
+   Names the failure so a caught value says what it is.
+   */
+  override readonly name = 'RecordNotWrittenError';
+}
 
 /**
  A child a case started, with the number its start answered.
@@ -288,30 +300,51 @@ async function readTextIfPresent(path: string,): Promise<string> {
     );
   }
   catch (error: unknown) {
-    if (Error.isError(error,)
-      && ('code' in error)
-      && (error.code
-      === 'ENOENT'))
+    // An absent path is the child having written nothing yet; every other
+    // failure leaves the text unknown, which a case has to report.
+    if (isAbsentPathError(error,))
       return '';
     throw error;
   }
 }
 
 /**
- Reads the child's record, or nothing when the child has not written one yet.
+ Reads the child's record.
 
  @param path - the record path the child was given
 
- @returns the snapshot, or undefined before the child's first write
+ @returns the snapshot the child last wrote
 
- @throws The read's own failure, for every cause but an absent file
+ @throws RecordNotWrittenError when the child has written no snapshot yet
+
+ @throws The read's own failure, for every other cause
  */
-async function readChildRecord(path: string,): Promise<ChildRecord | undefined> {
+async function readChildRecord(path: string,): Promise<ChildRecord> {
   /**
    The snapshot's text, read whole so a rename is never caught half-way.
    */
   const text = await readTextIfPresent(path,);
-  return (text === '') ? undefined : JSON.parse(text,) as ChildRecord;
+  if (text === '')
+    throw new RecordNotWrittenError(`the child has written no record at ${path} yet`,);
+  return JSON.parse(text,) as ChildRecord;
+}
+
+/**
+ How many machines the child's record says it destroyed.
+
+ @param path - the record path the child was given
+
+ @returns the number, zero when the child wrote no record at all
+ */
+async function destroyedCount(path: string,): Promise<number> {
+  try {
+    return (await readChildRecord(path,)).destroys.length;
+  }
+  catch (error: unknown) {
+    if (error instanceof RecordNotWrittenError)
+      return 0;
+    throw error;
+  }
 }
 
 /**
@@ -340,18 +373,23 @@ async function readRecordUntil({
    */
   const startedAt = performance.now();
   for (;;) {
-    /**
-     The record as the child last wrote it, absent before its first write.
-     */
-    const record = await readChildRecord(path,);
-    if ((record !== undefined) && reached(record,))
-      return record;
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- a read after each wait: the file the child writes is the only thing asked
+      const record = await readChildRecord(path,);
+      if (reached(record,))
+        return record;
+    }
+    catch (error: unknown) {
+      if (!(error instanceof RecordNotWrittenError))
+        throw error;
+    }
     if ((performance.now() - startedAt)
       >= deadlineMs) {
       throw new Error(
-        `the child did not reach ${state} within ${String(deadlineMs)} ms; its record read ${JSON.stringify(record ?? null,)}`,
+        `the child did not reach ${state} within ${String(deadlineMs)} ms`,
       );
     }
+    // oxlint-disable-next-line no-await-in-loop -- the pause between two reads is the loop itself
     await delay(RECORD_POLL_MS,);
   }
 }
@@ -414,14 +452,14 @@ async function startChild({
     closeOutput: async function closeOutput(): Promise<void> {
       await output.close();
     },
-    ended: child.then(
-      function answered(result,): ChildEnding {
-        return { kind: 'answered', result, };
-      },
-      function failed(error: unknown,): ChildEnding {
+    ended: (async function settle(): Promise<ChildEnding> {
+      try {
+        return { kind: 'answered', result: await child, };
+      }
+      catch (error: unknown) {
         return { kind: 'failed', error, };
-      },
-    ),
+      }
+    })(),
     endNow: function endNow(): void {
       childProcess.kill('SIGKILL',);
     },
@@ -441,7 +479,7 @@ async function awaitEnding(child: StartedChild,): Promise<ChildEnding | typeof S
   return await Promise.race([
     child.ended,
     delay(CHILD_EXIT_DEADLINE_MS,)
-      .then(function passed() {
+      .then(function passed(): typeof STILL_RUNNING {
         return STILL_RUNNING;
       },),
   ],);
@@ -498,9 +536,9 @@ async function stillRunningReport({
   /**
    What the child had done by the time the case gave up on it.
    */
-  const record = await readChildRecord(recordPath,);
+  const destroyed = await destroyedCount(recordPath,);
   return new Error(
-    `the child (pid ${String(child.pid)}) was still running ${String(CHILD_EXIT_DEADLINE_MS)} ms after ${signal}, so this case killed it: an interruption the process still listens for re-enters its own handler and never ends it. By then it had destroyed ${String(record?.destroys.length ?? 0)} machine(s). Its output was:\n${await outputOf(child,)}`,
+    `the child (pid ${String(child.pid)}) was still running ${String(CHILD_EXIT_DEADLINE_MS)} ms after ${signal}, so this case killed it: an interruption the process still listens for re-enters its own handler and never ends it. By then it had destroyed ${String(destroyed)} machine(s). Its output was:\n${await outputOf(child,)}`,
   );
 }
 
@@ -544,30 +582,37 @@ function occurrencesOf({
 }
 
 /**
- Leaves the case's folder and its child behind.
+ What a case leaves behind when its scope ends: the folder it made and the child
+ it started, ended and removed in that order.
 
- @param options - the folder the case made and the child it started
+ @param options - the folder and the child
+
+ @returns the disposal a case holds with `await using`
  */
-async function endChildAndRemoveFolder({
+function leavesNothingBehind({
   folder,
   child,
 }: {
   readonly folder: string;
   readonly child: StartedChild;
-},): Promise<void> {
-  child.endNow();
-  // The child is ended before the folder goes, and awaited, so nothing of this
-  // case outlives it: a stand-in that outlived its test has written into a
-  // folder another case then owns.
-  await child.ended;
-  await child.closeOutput();
-  await rm(
-    folder,
-    {
-      force: true,
-      recursive: true,
+},): AsyncDisposable {
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      child.endNow();
+      // The child is ended before the folder goes, and awaited, so nothing of
+      // this case outlives it: a stand-in that outlived its test has written
+      // into a folder another case then owns.
+      await child.ended;
+      await child.closeOutput();
+      await rm(
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
     },
-  );
+  };
 }
 
 /**
@@ -604,68 +649,64 @@ async function interruptTheRun(signal: NodeJS.Signals,): Promise<void> {
     args: [recordPath,],
     folder,
   },);
-  try {
-    // The run has to be in the middle of its command when the signal arrives: a
-    // signal that reaches a process whose run registered no handler yet ends
-    // nothing the run made.
-    await readRecordUntil({
-      path: recordPath,
-      deadlineMs: CHILD_READY_DEADLINE_MS,
-      reached: function waiting(record,) {
-        return record.waiting;
-      },
-      state: 'its wait for the command',
-    },);
-    process.kill(
-      child.pid,
-      signal,
-    );
-    /**
-     How the child ended after the one signal this case sent.
-     */
-    const ending = await awaitEnding(child,);
-    if (ending === STILL_RUNNING) {
-      throw await stillRunningReport({
-        child,
-        recordPath,
-        signal,
-      },);
-    }
-    /**
-     What the signal did to the child: the status it ended with.
-     */
-    const failure = signalledEnding(ending,);
-    expect(failure.signalName,).toBe(signal,);
-    // A child that dies of the signal leaves no exit status of its own, which is
-    // how a shell and a manager tell an interrupted run from a failed one.
-    expect(failure.exitCode,).toBeUndefined();
-    /**
-     What the stand-in operations were asked before the process ended.
-     */
-    const record = await readChildRecord(recordPath,);
-    expect(record?.destroys,).toEqual(record?.creates,);
-    expect(record?.destroys,).toHaveLength(1,);
-    /**
-     What the child printed: the lines a person is left with after one interruption.
-     */
-    const printed = await readTextIfPresent(child.outputPath,);
-    // One cleanup line and one destroy line: the guard and the handler ran the
-    // same teardown, so the machine is destroyed once and said so once.
-    expect(occurrencesOf({
-      phrase: `received ${signal}, cleaning up`,
-      text: printed,
-    },),).toBe(1,);
-    expect(occurrencesOf({
-      phrase: 'destroying ephemeral VM',
-      text: printed,
-    },),).toBe(1,);
-  }
-  finally {
-    await endChildAndRemoveFolder({
+  await using _leavesNothingBehind = leavesNothingBehind({
+    child,
+    folder,
+  },);
+  // The run has to be in the middle of its command when the signal arrives: a
+  // signal that reaches a process whose run registered no handler yet ends
+  // nothing the run made.
+  await readRecordUntil({
+    path: recordPath,
+    deadlineMs: CHILD_READY_DEADLINE_MS,
+    reached: function waiting(record,) {
+      return record.waiting;
+    },
+    state: 'its wait for the command',
+  },);
+  process.kill(
+    child.pid,
+    signal,
+  );
+  /**
+   How the child ended after the one signal this case sent.
+   */
+  const ending = await awaitEnding(child,);
+  if (ending === STILL_RUNNING) {
+    throw await stillRunningReport({
       child,
-      folder,
+      recordPath,
+      signal,
     },);
   }
+  /**
+   What the signal did to the child: the status it ended with.
+   */
+  const failure = signalledEnding(ending,);
+  expect(failure.signalName,).toBe(signal,);
+  // A child that dies of the signal leaves no exit status of its own, which is
+  // how a shell and a manager tell an interrupted run from a failed one.
+  expect(failure.exitCode,).toBeUndefined();
+  /**
+   What the stand-in operations were asked before the process ended.
+   */
+  const record = await readChildRecord(recordPath,);
+  expect(record.destroys,).toEqual(record.creates,);
+  expect(record.destroys,).toHaveLength(1,);
+  /**
+   What the child printed: the lines a person is left with after one interruption.
+   */
+  const printed = await readTextIfPresent(child.outputPath,);
+  // One cleanup line and one destroy line: the guard and the handler ran the
+  // same teardown, so the machine is destroyed once and said so once.
+  expect(occurrencesOf({
+    phrase: `received ${signal}, cleaning up`,
+    text: printed,
+  },),).toBe(1,);
+  expect(occurrencesOf({
+    phrase: 'destroying ephemeral VM',
+    text: printed,
+  },),).toBe(1,);
 }
 
 /**
@@ -705,63 +746,59 @@ async function interruptTwiceDuringTheCleanup(): Promise<void> {
     ],
     folder,
   },);
-  try {
-    await readRecordUntil({
-      path: recordPath,
-      deadlineMs: CHILD_READY_DEADLINE_MS,
-      reached: function waiting(record,) {
-        return record.waiting;
-      },
-      state: 'its wait for the command',
-    },);
-    process.kill(
-      child.pid,
-      'SIGINT',
-    );
-    // The first signal's cleanup has to be in flight, which is the whole point of
-    // the second signal: a destroy that has been asked for and not answered.
-    await readRecordUntil({
-      path: recordPath,
-      deadlineMs: CHILD_READY_DEADLINE_MS,
-      reached: function destroying(record,) {
-        return record.destroys.length > 0;
-      },
-      state: 'the destroy of its machine',
-    },);
-    process.kill(
-      child.pid,
-      'SIGINT',
-    );
-    /**
-     How the child ended after the second signal.
-     */
-    const ending = await awaitEnding(child,);
-    if (ending === STILL_RUNNING) {
-      throw await stillRunningReport({
-        child,
-        recordPath,
-        signal: 'SIGINT',
-      },);
-    }
-    /**
-     What the second signal did to the child.
-     */
-    const failure = signalledEnding(ending,);
-    expect(failure.signalName,).toBe('SIGINT',);
-    expect(failure.exitCode,).toBeUndefined();
-    /**
-     What the stand-in operations were asked: the machine was destroyed once, and
-     the second signal did not ask for it again.
-     */
-    const record = await readChildRecord(recordPath,);
-    expect(record?.destroys,).toHaveLength(1,);
-  }
-  finally {
-    await endChildAndRemoveFolder({
+  await using _leavesNothingBehind = leavesNothingBehind({
+    child,
+    folder,
+  },);
+  await readRecordUntil({
+    path: recordPath,
+    deadlineMs: CHILD_READY_DEADLINE_MS,
+    reached: function waiting(record,) {
+      return record.waiting;
+    },
+    state: 'its wait for the command',
+  },);
+  process.kill(
+    child.pid,
+    'SIGINT',
+  );
+  // The first signal's cleanup has to be in flight, which is the whole point of
+  // the second signal: a destroy that has been asked for and not answered.
+  await readRecordUntil({
+    path: recordPath,
+    deadlineMs: CHILD_READY_DEADLINE_MS,
+    reached: function destroying(record,) {
+      return record.destroys.length > 0;
+    },
+    state: 'the destroy of its machine',
+  },);
+  process.kill(
+    child.pid,
+    'SIGINT',
+  );
+  /**
+   How the child ended after the second signal.
+   */
+  const ending = await awaitEnding(child,);
+  if (ending === STILL_RUNNING) {
+    throw await stillRunningReport({
       child,
-      folder,
+      recordPath,
+      signal: 'SIGINT',
     },);
   }
+  /**
+   What the second signal did to the child.
+   */
+  const failure = signalledEnding(ending,);
+  expect(failure.signalName,).toBe('SIGINT',);
+  expect(failure.exitCode,).toBeUndefined();
+  /**
+   What the stand-in operations were asked: the machine was destroyed once, and
+   the second signal did not ask for it again.
+   */
+  const record = await readChildRecord(recordPath,);
+  expect(record.destroys,).toHaveLength(1,);
 }
 
 //endregion Interrupting a run
