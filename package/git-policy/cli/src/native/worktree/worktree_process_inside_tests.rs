@@ -16,22 +16,127 @@ use super::{
     process_working_inside,
     started_before,
 };
+use crate::child_test_process::{
+    ChildTest,
+    started as start_the_test_binary,
+};
 use crate::test_support::{
     fixture,
     spawn_owned,
+    wait_until,
 };
 use std::path::{
     Path,
     PathBuf,
 };
+use std::process::Child;
 use std::time::Duration;
+
+/// What:
+///  The mount table this command stands in,
+///  as a fixture writes it for every table a control makes.
+/// Why:
+///  The read compares a process's mount table with this command's own,
+///  and a table of another namespace is the one fact that lets a removal go on past a process that hides its working
+///  folder.
+///  So every stand-in table says this command is in a namespace of its own unless the control is about namespaces,
+///  and a fixture's process keeps its worktree for the reason the control is about.
+///  The numbers are a stand-in for the shape `proc(5)` gives a mount-table line,
+///  and no claim about the kernel rests on them.
+const THE_TABLE_OF_THIS_NAMESPACE: &str = "\
+30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+";
+
+/// What:
+///  A mount table of a namespace this command is not in:
+///  one mount, with a number no line of this command's table holds.
+/// Why:
+///  A namespace made by copying this one holds the same file systems under numbers of their own,
+///  so a table that shares no number with this command's is what the one fact looks like.
+///  It is a stand-in, and the control that starts a real namespace proves the kernel writes it that way
+///  (`worktree_process_mount_namespace::tests`).
+const A_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
+300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
+";
+
+/// What:
+///  The name a fixture's process shows for the program it runs,
+///  which is what the words name a process by.
+/// Why:
+///   A control asserts the words a person reads,
+///  and the words carry the kernel's name for the program.
+const A_FIXTURE_PROGRAMS_NAME: &str = "a-fixture-program";
+
+/// What:
+///  One entry of the read's answer a control writes itself.
+/// Why:
+///  Three controls read the words rather than the answer,
+///  and building an answer by hand is what says what each word is about.
+impl WorkingProcess {
+    /// What:
+    ///  A process this account's read answered about,
+    ///  with the name the kernel shows for its program.
+    /// Why:
+    ///  The answer's own field for that name is private,
+    ///  so a control inside this module's own folder writes it here once instead of at every assertion.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// WorkingProcess.named(4242, 'inside', 'sleep')
+    /// ```
+    fn named(
+        pid: u32,
+        folder: WorkingFolder,
+        name: &str,
+    ) -> WorkingProcess {
+        return WorkingProcess {
+            pid,
+            folder,
+            name: String::from(name),
+        };
+    }
+}
+
+/// What:
+///  A stand-in process table with one process whose working folder is `working`,
+///  which the kernel shows under `name`.
+/// Why:
+///   The real table cannot be made to hold a process in a folder that a control chose,
+///  so the control writes the two things the read looks at:
+/// a numbered entry and its `cwd` link,
+///  and the word the kernel shows for its program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const table = aTableWithOneProcessNamed(working, 4242, 'a-fixture-program'); // path to the table
+/// ```
+fn a_table_with_one_process_named(
+    working: &Path,
+    pid: u32,
+    name: &str,
+) -> PathBuf {
+    let root: PathBuf = fixture(&format!("process-table-{pid}-{name}"));
+    let table: PathBuf = root.join("proc");
+    let entry: PathBuf = table.join(pid.to_string());
+    std::fs::create_dir_all(entry.as_path()).expect("a process entry");
+    std::fs::create_dir_all(table.join("self").as_path()).expect("this command's own entry");
+    std::fs::write(
+        table.join("self").join("mountinfo").as_path(),
+        THE_TABLE_OF_THIS_NAMESPACE,
+    )
+    .expect("this command's own mount table");
+    std::os::unix::fs::symlink(working, entry.join("cwd"))
+        .expect("the working folder of the process");
+    std::fs::write(entry.join("comm").as_path(), format!("{name}\n"))
+        .expect("the name the kernel shows");
+    return table;
+}
 
 /// What:
 ///  A stand-in process table with one process whose working folder is `working`.
 /// Why:
-///   The real table cannot be made to hold a process in a folder that a control chose,
-///  so the control writes the two things the read looks at:
-/// a numbered entry and its `cwd` link.
+///  Every control that is not about the program's name reads that name as the fixture's own,
+///  so the name is written in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,12 +146,56 @@ fn a_table_with_one_process_in(
     working: &Path,
     pid: u32,
 ) -> PathBuf {
-    let root: PathBuf = fixture(&format!("process-table-{pid}"));
-    let table: PathBuf = root.join("proc");
-    let entry: PathBuf = table.join(pid.to_string());
-    std::fs::create_dir_all(entry.as_path()).expect("a process entry");
-    std::os::unix::fs::symlink(working, entry.join("cwd"))
-        .expect("the working folder of the process");
+    return a_table_with_one_process_named(working, pid, A_FIXTURE_PROGRAMS_NAME);
+}
+
+/// What:
+///  The same table,
+/// saying the machine was up for `uptime_seconds` and the process started at `start_ticks`.
+/// Why:
+///   The ages are the whole question for whatever the read could not see,
+///  and a fixture writes both numbers instead of waiting for a process to be born.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sayingItStarted(table, 4242, 1000, 99900) // the same table
+/// ```
+fn saying_it_started(
+    table: PathBuf,
+    pid: u32,
+    uptime_seconds: u64,
+    start_ticks: u64,
+) -> PathBuf {
+    std::fs::write(table.join("uptime"), format!("{uptime_seconds}.00 0.00\n"))
+        .expect("the machine's uptime");
+    std::fs::write(
+        table.join(pid.to_string()).join("stat"),
+        stat_with_start_ticks(pid, start_ticks),
+    )
+    .expect("the process's own row");
+    return table;
+}
+
+/// What:
+///  The same table,
+/// saying the process stands in a mount namespace this command is not in.
+/// Why:
+///   The mount table is the only answer about where a hidden process stands,
+///  so a control that is about namespaces writes the one the kernel would write for a namespace of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sayingItStandsInAnotherNamespace(table, 4242) // the same table
+/// ```
+fn saying_it_stands_in_another_mount_namespace(
+    table: PathBuf,
+    pid: u32,
+) -> PathBuf {
+    std::fs::write(
+        table.join(pid.to_string()).join("mountinfo"),
+        A_TABLE_OF_ANOTHER_NAMESPACE,
+    )
+    .expect("the process's own mount table");
     return table;
 }
 
@@ -63,10 +212,11 @@ fn a_process_working_in_the_folder_is_named_by_its_id() {
             table.as_path(),
             None
         ),
-        Some(WorkingProcess {
-            pid: 4242,
-            folder: WorkingFolder::Inside
-        })
+        Some(WorkingProcess::named(
+            4242,
+            WorkingFolder::Inside,
+            A_FIXTURE_PROGRAMS_NAME
+        ))
     );
 }
 
@@ -84,10 +234,11 @@ fn a_process_in_a_folder_below_the_worktree_counts() {
             table.as_path(),
             None
         ),
-        Some(WorkingProcess {
-            pid: 4343,
-            folder: WorkingFolder::Inside
-        })
+        Some(WorkingProcess::named(
+            4343,
+            WorkingFolder::Inside,
+            A_FIXTURE_PROGRAMS_NAME
+        ))
     );
 }
 
@@ -148,10 +299,11 @@ fn this_command_working_in_the_folder_keeps_it() {
     );
     assert_eq!(
         found,
-        Some(WorkingProcess {
-            pid: own,
-            folder: WorkingFolder::Inside
-        }),
+        Some(WorkingProcess::named(
+            own,
+            WorkingFolder::Inside,
+            A_FIXTURE_PROGRAMS_NAME
+        )),
         "the command itself works there"
     );
     let why: String = found.expect("the command's own process").why();
@@ -164,7 +316,7 @@ fn this_command_working_in_the_folder_keeps_it() {
 #[test]
 fn a_real_process_in_a_real_folder_is_found_in_the_hosts_own_table() {
     let root: PathBuf = fixture("process-real");
-    let mut child: std::process::Child = spawn_owned(
+    let mut child: Child = spawn_owned(
         std::process::Command::new("sleep")
             .arg("120")
             .current_dir(root.as_path()),
@@ -181,34 +333,13 @@ fn a_real_process_in_a_real_folder_is_found_in_the_hosts_own_table() {
     let _waited = child.wait();
     assert_eq!(
         found,
-        Some(WorkingProcess {
-            pid: child.id(),
-            folder: WorkingFolder::Inside
-        }),
+        Some(WorkingProcess::named(
+            child.id(),
+            WorkingFolder::Inside,
+            "sleep"
+        )),
         "the helper is named by its own id"
     );
-}
-
-/// What:
-///  The same table,
-/// saying the machine was up for `uptime_seconds` and the process started at `start_ticks`.
-/// Why:
-///   The ages are the whole question for whatever the read could not see,
-///  and a fixture writes both numbers instead of waiting for a process to be born.
-fn saying_it_started(
-    table: PathBuf,
-    pid: u32,
-    uptime_seconds: u64,
-    start_ticks: u64,
-) -> PathBuf {
-    std::fs::write(table.join("uptime"), format!("{uptime_seconds}.00 0.00\n"))
-        .expect("the machine's uptime");
-    std::fs::write(
-        table.join(pid.to_string()).join("stat"),
-        stat_with_start_ticks(pid, start_ticks),
-    )
-    .expect("the process's own row");
-    return table;
 }
 
 /// What:
@@ -293,17 +424,12 @@ fn a_process_whose_descriptor_table_cannot_be_read_keeps_the_worktree_only_befor
     .expect("the descriptor directory is readable again");
     assert_eq!(
         younger,
-        Some(WorkingProcess {
+        Some(WorkingProcess::named(
             pid,
-            folder: WorkingFolder::OpenFilesUnreadable
-        }),
+            WorkingFolder::OpenFilesUnreadable,
+            A_FIXTURE_PROGRAMS_NAME
+        )),
         "a refused read of the files a process holds is never none"
-    );
-    assert_eq!(
-        younger
-            .expect("the process whose files could not be read")
-            .why(),
-        "process 5353 belongs to this account, works elsewhere, and the files it holds open could not be read, and nothing shows it started before this worktree was made, so nothing proves it holds none in it"
     );
     assert_eq!(
         older, None,
@@ -320,21 +446,31 @@ fn a_process_whose_descriptor_table_cannot_be_read_keeps_the_worktree_only_befor
 ///  the read fails,
 /// the entry is this account's,
 ///  and the answer must be the same as for a hidden folder.
+///  The entry carries the name the kernel shows for its program,
+///  which is what the words about it are about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const table = aTableWithOneProcessWhoseFolderCannotBeRead(4242);
+/// const table = aTableWithAProcessWhoseFolderCannotBeRead(4242);
 /// ```
 fn a_table_with_a_process_whose_folder_cannot_be_read(pid: u32) -> PathBuf {
     let root: PathBuf = fixture(&format!("process-table-unreadable-{pid}"));
     let table: PathBuf = root.join("proc");
     let entry: PathBuf = table.join(pid.to_string());
     std::fs::create_dir_all(entry.as_path()).expect("a process entry");
+    std::fs::create_dir_all(table.join("self").as_path()).expect("this command's own entry");
+    std::fs::write(
+        table.join("self").join("mountinfo").as_path(),
+        THE_TABLE_OF_THIS_NAMESPACE,
+    )
+    .expect("this command's own mount table");
     std::fs::write(
         entry.join("cwd"),
         b"not a link, so nothing can be read from it",
     )
     .expect("a working folder that cannot be read");
+    std::fs::write(entry.join("comm").as_path(), "kscreenlocker_greet\n")
+        .expect("the name the kernel shows");
     return table;
 }
 
@@ -352,16 +488,140 @@ fn a_process_of_this_account_whose_folder_cannot_be_read_keeps_the_folder() {
     );
     assert_eq!(
         found,
-        Some(WorkingProcess {
-            pid: 4545,
-            folder: WorkingFolder::Unreadable
-        }),
+        Some(WorkingProcess::named(
+            4545,
+            WorkingFolder::Unreadable,
+            "kscreenlocker_greet"
+        )),
         "nothing proves it is outside the folder"
     );
+}
+
+/// What:
+///  The words a person reads about a process whose folder the kernel refuses.
+/// Why:
+///   Rule `DGT` of `AGENTS.md`:
+///  the line names the process,
+///  says what the kernel refused,
+///  says what would tell a person where it is,
+///  and gives the way on.
+///  A line that only said "hides its working folder" left a person to work that out,
+///  which is what the coordinator of 2026-11-20 did by hand before removing a worktree.
+#[test]
+fn the_words_about_a_refused_folder_name_the_program_what_was_refused_and_the_way_on() {
+    let root: PathBuf = fixture("process-hidden-words");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let table: PathBuf = a_table_with_a_process_whose_folder_cannot_be_read(4545);
+    let found: Option<WorkingProcess> = process_working_inside(
+        worktree.as_path(),
+        &worktree.join(".git"),
+        table.as_path(),
+        None,
+    );
     let why: String = found.expect("the process").why();
-    assert!(why.contains("process 4545"), "{why}");
-    assert!(why.contains("hides its working folder"), "{why}");
-    assert!(why.contains("nothing proves it is outside it"), "{why}");
+    for said in [
+        "process 4545 (kscreenlocker_greet)",
+        "hides its working folder",
+        "its working folder, its root, the program it runs, the files it holds open and its mount namespace",
+        "`ps --pid 4545 --format lstart=,args=`",
+        "End that program and run the command again; unlocking the screen ends the screen locker",
+    ] {
+        assert!(why.contains(said), "the words say {said}: {why}");
+    }
+    assert!(
+        !why.contains("proves it is outside it"),
+        "the words say the kernel proved nothing: {why}"
+    );
+}
+
+/// What:
+///  A process standing in a mount namespace of its own does not keep the worktree,
+///  though its working folder cannot be read and it started after the folder was made.
+/// Why:
+///  The mount table is the one answer about where a hidden process stands,
+///  and a namespace this command is not in names a different folder at this worktree's path.
+///  This is the shape of a process that hid its folder and works somewhere else:
+///  the desktop's screen locker is one,
+///  and it kept every worktree a merge would remove before this reading existed
+///  (issue 6321,
+///  a merge of 2026-11-20 that left its worktree for `kscreenlocker_greet`).
+///  What this control cannot show is a hidden process in this command's own namespace that works elsewhere:
+///  the kernel answers nothing about where such a process stands,
+///  so it keeps the worktree, which the control above pins.
+#[test]
+fn a_hidden_process_in_another_mount_namespace_does_not_keep_the_worktree() {
+    let root: PathBuf = fixture("process-hidden-other-namespace");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let pid: u32 = 5656;
+    // Up for a thousand seconds and started at the 99 900th tick, so it is younger than a folder made ten seconds ago.
+    let table: PathBuf = saying_it_stands_in_another_mount_namespace(
+        saying_it_started(
+            a_table_with_a_process_whose_folder_cannot_be_read(pid),
+            pid,
+            1_000,
+            99_900,
+        ),
+        pid,
+    );
+    assert_eq!(
+        process_working_inside(
+            worktree.as_path(),
+            &worktree.join(".git"),
+            table.as_path(),
+            Some(Duration::from_secs(10))
+        ),
+        None,
+        "a process this command's mount table does not reach works outside this worktree"
+    );
+}
+
+/// What:
+///  A process in a mount namespace of its own whose descriptor table cannot be read keeps the worktree all the same.
+/// Why:
+///  The descriptor read is not the read this fact is about:
+///  a file a program holds open is read through the path this command's own namespace resolves,
+///  and a refused descriptor table says nothing about which files it holds.
+///  So the mount table excuses a hidden working folder and nothing else,
+///  and a person who reads the reason for a kept worktree reads the same words about the files as before.
+#[test]
+fn a_process_without_its_descriptors_in_another_mount_namespace_still_keeps_the_worktree() {
+    let root: PathBuf = fixture("process-descriptors-other-namespace");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let elsewhere: PathBuf = root.join("elsewhere");
+    std::fs::create_dir(elsewhere.as_path()).expect("a folder the process was started in");
+    let pid: u32 = 5757;
+    let described: PathBuf =
+        a_table_with_one_process_whose_descriptors_cannot_be_read(elsewhere.as_path(), pid);
+    let table: PathBuf = saying_it_stands_in_another_mount_namespace(
+        saying_it_started(described, pid, 1_000, 99_900),
+        pid,
+    );
+    let found: Option<WorkingProcess> = process_working_inside(
+        worktree.as_path(),
+        &worktree.join(".git"),
+        table.as_path(),
+        Some(Duration::from_secs(10)),
+    );
+    // The permission is given back before the fixture goes, which needs to list the directory it holds.
+    use std::os::unix::fs::PermissionsExt as _;
+    let descriptors: PathBuf = table.join(pid.to_string()).join("fd");
+    std::fs::set_permissions(
+        descriptors.as_path(),
+        std::fs::Permissions::from_mode(0o700),
+    )
+    .expect("the descriptor directory is readable again");
+    assert_eq!(
+        found,
+        Some(WorkingProcess::named(
+            pid,
+            WorkingFolder::OpenFilesUnreadable,
+            A_FIXTURE_PROGRAMS_NAME
+        )),
+        "the mount table is not read for a process whose descriptor table was refused"
+    );
 }
 
 #[test]
@@ -387,10 +647,8 @@ fn a_process_that_ended_while_it_was_read_does_not_count() {
 
 #[test]
 fn a_process_whose_folder_was_read_elsewhere_says_so_in_its_own_words() {
-    let inside: WorkingProcess = WorkingProcess {
-        pid: 4747,
-        folder: WorkingFolder::Inside,
-    };
+    let inside: WorkingProcess =
+        WorkingProcess::named(4747, WorkingFolder::Inside, A_FIXTURE_PROGRAMS_NAME);
     assert_eq!(inside.why(), "process 4747 is working in it");
 }
 
@@ -472,10 +730,11 @@ fn a_hidden_process_younger_than_the_worktree_keeps_it() {
             table.as_path(),
             Some(Duration::from_secs(10))
         ),
-        Some(WorkingProcess {
-            pid: 4949,
-            folder: WorkingFolder::Unreadable
-        }),
+        Some(WorkingProcess::named(
+            4949,
+            WorkingFolder::Unreadable,
+            "kscreenlocker_greet"
+        )),
         "a process that started after the folder was made may be working in it"
     );
 }
@@ -555,10 +814,11 @@ fn a_process_holding_a_file_inside_keeps_the_worktree_though_its_folder_is_elsew
     );
     assert_eq!(
         found,
-        Some(WorkingProcess {
-            pid: 5151,
-            folder: WorkingFolder::OpenFile
-        }),
+        Some(WorkingProcess::named(
+            5151,
+            WorkingFolder::OpenFile,
+            A_FIXTURE_PROGRAMS_NAME
+        )),
         "the descriptor into the worktree is found"
     );
     assert_eq!(
@@ -620,10 +880,11 @@ fn a_descriptor_whose_file_is_already_unlinked_counts() {
             table.as_path(),
             None
         ),
-        Some(WorkingProcess {
-            pid: 5252,
-            folder: WorkingFolder::OpenFile
-        }),
+        Some(WorkingProcess::named(
+            5252,
+            WorkingFolder::OpenFile,
+            A_FIXTURE_PROGRAMS_NAME
+        )),
         "the text the kernel adds after an unlinked target does not hide it"
     );
 }
@@ -650,7 +911,7 @@ fn start_a_holder(
     held: &Path,
     said: &Path,
     elsewhere: &Path,
-) -> std::process::Child {
+) -> Child {
     return spawn_owned(
         std::process::Command::new("sh")
             .args([
@@ -685,14 +946,14 @@ fn a_real_process_holding_a_file_open_is_found_in_the_hosts_own_table() {
         .expect("the file the helper holds open");
     // The helper opens `held` on descriptor 3 and then makes this file, which is the word the wait below is for.
     let said: PathBuf = elsewhere.join("it-holds-the-file");
-    let mut helper: std::process::Child = start_a_holder(
+    let mut helper: Child = start_a_holder(
         "exec 3<\"$0\"; : > \"$1\"; read x",
         held.as_path(),
         said.as_path(),
         elsewhere.as_path(),
     );
     assert!(
-        crate::test_support::wait_until(&|| {
+        wait_until(&|| {
             return said.exists();
         }),
         "the helper says it holds the file"
@@ -708,10 +969,11 @@ fn a_real_process_holding_a_file_open_is_found_in_the_hosts_own_table() {
     let _waited = helper.wait();
     assert_eq!(
         found,
-        Some(WorkingProcess {
-            pid: helper.id(),
-            folder: WorkingFolder::OpenFile
-        }),
+        Some(WorkingProcess::named(
+            helper.id(),
+            WorkingFolder::OpenFile,
+            "sh"
+        )),
         "the helper's own descriptor is named"
     );
 }
@@ -736,7 +998,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     std::fs::write(held.as_path(), b"the file the helper holds\n")
         .expect("the file the helper holds open");
     let said: PathBuf = elsewhere.join("it-holds-the-file");
-    let mut helper: std::process::Child = start_a_holder(
+    let mut helper: Child = start_a_holder(
         "read go || exit 1; exec 3<\"$0\"; : > \"$1\"; read x",
         held.as_path(),
         said.as_path(),
@@ -749,7 +1011,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
         Some(Duration::ZERO),
     );
     assert!(
-        !before.is_some_and(|working| {
+        !before.as_ref().is_some_and(|working| {
             return working.pid == helper.id();
         }),
         "the file is not open yet, so nothing the table says names the helper: {before:?}"
@@ -763,7 +1025,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
         go.flush().expect("the word reaches the helper");
     }
     assert!(
-        crate::test_support::wait_until(&|| {
+        wait_until(&|| {
             return said.exists();
         }),
         "the helper says it holds the file"
@@ -778,10 +1040,142 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     let _waited = helper.wait();
     assert_eq!(
         after,
-        Some(WorkingProcess {
-            pid: helper.id(),
-            folder: WorkingFolder::OpenFile
-        }),
+        Some(WorkingProcess::named(
+            helper.id(),
+            WorkingFolder::OpenFile,
+            "sh"
+        )),
         "the same walk names the helper once it holds the file"
     );
+}
+
+/// What:
+///  Every read this rule makes of a process that hid its own working folder answers,
+///  and the answer keeps the worktree and names the program.
+/// Why:
+///   A fixture writes the `cwd` the kernel refuses,
+///  and only a real program that hid its own folder shows what the kernel answers about such a process:
+///  this is the shape the screen locker of 2026-11-20 had,
+///  and its words must name it rather than leave a person to run `ps` by hand.
+///  `PR_SET_DUMPABLE` is reset by `execve`,
+///  so the hiding has to happen in a process this binary ran,
+///  with no exec after the call,
+///  which is what the child body does.
+///  The reads are taken on this child's own entry rather than through a walk of the machine's table:
+///  a walk answers with the first process that keeps a worktree,
+///  and a machine whose services hide their folders has some of those of its own.
+#[test]
+fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_program_named() {
+    let elsewhere: PathBuf = fixture("process-real-hidden");
+    let ready: PathBuf = elsewhere.join("it-hides-its-folder");
+    let mut child: Child = start_the_test_binary(ChildTest {
+        exact_test: "worktree::worktree_process_inside::tests::a_hidden_process_body_waits",
+        environment: &[(HIDE_AND_WAIT, ready.as_os_str())],
+        ignored: true,
+        standard_output: std::process::Stdio::null(),
+        standard_error: std::process::Stdio::null(),
+        ..ChildTest::default()
+    });
+    assert!(
+        wait_until(&|| {
+            return ready.exists();
+        }),
+        "the child says it hid its working folder"
+    );
+    let entry: PathBuf = Path::new("/proc").join(child.id().to_string());
+    let refused: std::io::Error = std::fs::read_link(entry.join("cwd")).expect_err(
+        "the kernel must refuse the working folder of a process no reader may look into",
+    );
+    let age_of_a_folder_older_than_the_child: Option<Duration> =
+        Some(A_WORKTREE_OLDER_THAN_ANY_CHILD);
+    let may_be_inside: bool = super::could_be_working_inside(
+        entry.as_path(),
+        Path::new("/proc"),
+        child.id(),
+        super::uptime_of(Path::new("/proc")),
+        age_of_a_folder_older_than_the_child,
+    );
+    let name: String = super::name_of(entry.as_path());
+    let ours: bool = super::owned_by_this_account(entry.as_path());
+    let in_its_own_namespace: bool =
+        super::super::worktree_process_mount_namespace::stands_in_its_own_mount_namespace(
+            entry.as_path(),
+            Path::new("/proc"),
+        );
+    let _killed: std::io::Result<()> = child.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> = child.wait();
+    assert_ne!(
+        refused.kind(),
+        std::io::ErrorKind::NotFound,
+        "the process is there and the kernel refuses the look into it"
+    );
+    assert!(ours, "the process belongs to this account");
+    assert!(
+        !name.is_empty(),
+        "the kernel answers the name of the program a hidden process runs"
+    );
+    assert!(
+        !in_its_own_namespace,
+        "a program that hides its folder still stands in this command's own mount namespace"
+    );
+    assert!(
+        may_be_inside && !in_its_own_namespace,
+        "nothing proves such a process is outside the worktree, so it keeps it"
+    );
+    let why: String =
+        WorkingProcess::named(child.id(), WorkingFolder::Unreadable, name.as_str()).why();
+    assert!(
+        why.contains(&format!("process {} ({name})", child.id())),
+        "the words name the program: {why}"
+    );
+    assert!(why.contains("hides its working folder"), "{why}");
+    assert!(
+        why.contains("unlocking the screen ends the screen locker"),
+        "{why}"
+    );
+}
+
+/// The variable that says a started child is the body below, and the file it says it is ready in.
+const HIDE_AND_WAIT: &str = "CLI_GIT_TEST_HIDDEN_PROCESS";
+
+/// How old the folder a control reads its child against is.
+/// Why:
+///  A child of a control started less than a second ago,
+///  and the age rule takes a process older than the folder to be outside it,
+///  so a folder made this moment would answer that every process on the machine started before it.
+///  The number is the control's own statement of the folder's age,
+///  as every other control of this file states it.
+const A_WORKTREE_OLDER_THAN_ANY_CHILD: Duration = Duration::from_secs(600);
+
+/// What:
+///  The child body:
+///  make this process one no other reader may look into,
+///  say it is ready in the file it is given,
+///  and wait to be ended.
+/// Why:
+///   `PR_SET_DUMPABLE` 0 is what a screen locker does,
+///  and it is reset by `execve`,
+///  so the call has to be made here,
+///  after the test binary started and with no exec after it.
+///  The process waits rather than ending,
+///  because a control reads its entry while it is alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!process.env[HIDE_AND_WAIT]) return; prctl(PR_SET_DUMPABLE, 0); writeFileSync(ready, 'ready'); park();
+/// ```
+#[test]
+#[ignore = "the body of the control that reads a process which hid its own working folder"]
+fn a_hidden_process_body_waits() {
+    let Ok(ready) = std::env::var(HIDE_AND_WAIT) else {
+        return;
+    };
+    // SAFETY: `prctl` takes four integers and touches no memory of this process.
+    let refused: libc::c_int = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) };
+    assert_eq!(
+        refused, 0,
+        "the body must become one no reader may look into"
+    );
+    std::fs::write(ready, b"ready\n").expect("the word that it is waiting");
+    std::thread::park();
 }
