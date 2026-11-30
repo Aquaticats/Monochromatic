@@ -32,6 +32,12 @@ use super::{
     ThePlanToReread,
     detach,
 };
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
+use crate::single_owner_claim::{
+    BusyOwner,
+    plant_claim_for_tests,
+};
 use crate::testing::test_support::fixture;
 use crate::testing::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
@@ -65,12 +71,13 @@ use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end:
     RecordedProcess,
     SessionLeaderRefusal,
 };
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::CloneMountReceipt;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
+use std::ffi::OsStr;
 use std::os::fd::RawFd;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
@@ -78,6 +85,10 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+
+/// The prefix the claim a control hands its child is named under,
+/// which is the value the child reads the generations with.
+const THE_CLAIMS_PREFIX: &str = "a-slot.claim";
 
 /// The heartbeat a control gives its progress file,
 /// which is short enough to keep a file moving and is not the shipped period.
@@ -125,13 +136,91 @@ fn a_commands_identity() -> CallerIdentity {
     };
 }
 
-/// A receipts folder at a fixture directory,
-/// owned by this account.
-fn a_receipts_folder(directory: &Path) -> ReceiptsFolder {
-    let owner: u32 = std::fs::metadata(directory)
-        .expect("the fixture folder's own facts")
-        .uid();
-    return ReceiptsFolder::at(PathBuf::from(directory), owner);
+/// What:
+///  The two files a control's child files its answer and its lines in,
+///  owned by the control so the value it hands outlives the call.
+/// Why:
+///  The child's answer is a pair of paths into the account's own record home,
+///  and a control that built them inline would hand the fork a value its own frame owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheForcedActsTraceOwned { #receipt: string; #lines: string; borrowed() { return { receipt: this.#receipt, lines: this.#lines, nonce: '...' }; } }
+/// ```
+struct TheForcedActsTraceOwned {
+    /// The file the answer is filed in.
+    receipt: PathBuf,
+    /// The file the act's own lines are filed in.
+    lines: PathBuf,
+}
+
+impl TheForcedActsTraceOwned {
+    /// The two files under one fixture folder.
+    fn under(folder: &Path) -> TheForcedActsTraceOwned {
+        return TheForcedActsTraceOwned {
+            receipt: folder.join("a-clone.forced-act-receipt"),
+            lines: folder.join("a-clone.forced-act-lines"),
+        };
+    }
+
+    /// The value the child is handed.
+    fn borrowed(&self) -> TheForcedActsTrace<'_> {
+        return TheForcedActsTrace {
+            receipt: self.receipt.as_path(),
+            lines: self.lines.as_path(),
+            nonce: "00112233445566778899aabbccddeeff",
+        };
+    }
+
+    /// What the child filed as its answer,
+    /// read the way the next command reads it.
+    fn read(&self) -> Result<Option<CloneMountReceipt>, String> {
+        // What: the answer's text, which is nothing when the child filed none.
+        // Why:  a child that a call stopped before it had a request files nothing at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const text = readOrUndefined(this.#receipt);
+        // ```
+        let text: String = match std::fs::read_to_string(self.receipt.as_path()) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(format!("{error}")),
+        };
+        return match crate::worktree_clone_mount_protocol::clone_mount_receipt_parse::parse_receipt(
+            text.as_str(),
+        ) {
+            Ok(receipt) => Ok(Some(receipt)),
+            Err(refusal) => Err(format!("{refusal:?}")),
+        };
+    }
+}
+
+/// What:
+///  The claim file a control's command holds when it forks,
+///  planted in the control's own folder.
+/// Why:
+///  The child takes the claim over before it acts,
+///  so a control whose subject is anything the child does afterwards needs a claim for the child to
+///  write over,
+///  and the record it plants is the one `take_claim` writes rather than a text written by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claim = plantAClaimIn(folder);   // folder/a-slot.claim.1
+/// ```
+fn a_claim_planted_in(folder: &Path) -> TheClaimTheChildTakesOver {
+    plant_claim_for_tests(
+        folder,
+        OsStr::new(THE_CLAIMS_PREFIX),
+        1,
+        i64::from(std::process::id()),
+        "linux:42",
+    );
+    return TheClaimTheChildTakesOver {
+        file: folder.join(format!("{THE_CLAIMS_PREFIX}.1")),
+        prefix: OsStr::new(THE_CLAIMS_PREFIX).to_os_string(),
+    };
 }
 
 /// A progress file at a fixture directory,
@@ -436,14 +525,17 @@ fn a_done_answer() -> TheActsAnswer {
 struct AHandedRequest {
     /// The recorded set the child may end.
     ancestry: RecordedAncestry,
-    /// The receipts folder the child files in.
-    receipts: ReceiptsFolder,
+    /// The two files the child files its answer and its lines in.
+    trace: TheForcedActsTraceOwned,
     /// The progress file the child publishes in.
     progress: ProgressFile,
     /// The command's own identity.
     command: CallerIdentity,
     /// The folder the plan file is named under.
     folder: PathBuf,
+    /// The claim the command hands the child,
+    /// which the child writes its own record over.
+    claim: TheClaimTheChildTakesOver,
 }
 
 impl AHandedRequest {
@@ -460,9 +552,10 @@ impl AHandedRequest {
                 },
                 ancestors: Vec::new(),
             },
-            receipts: a_receipts_folder(folder.as_path()),
+            trace: TheForcedActsTraceOwned::under(folder.as_path()),
             progress: a_progress_file(folder.as_path()),
             command: a_commands_identity(),
+            claim: a_claim_planted_in(folder.as_path()),
             folder,
         };
     }
@@ -475,10 +568,11 @@ impl AHandedRequest {
                 common_dir: self.folder.as_path(),
                 dataset: a_dataset(),
             },
-            receipts: &self.receipts,
+            trace: self.trace.borrowed(),
             progress: &self.progress,
             command: &self.command,
             outside: Path::new(THE_OUTSIDE_DIRECTORY),
+            claim: &self.claim,
         };
     }
 }
@@ -496,7 +590,7 @@ fn the_child_starts_a_session_and_a_group_of_its_own_and_leaves_the_clones_direc
         },
         |_request| {
             std::fs::write(marker.as_path(), b"ran").expect("the act's own marker");
-            return a_done_answer();
+            return (a_done_answer(), Vec::new());
         },
     )
     .expect("the child says which session it started");
@@ -551,7 +645,7 @@ fn the_child_records_itself_as_the_requester_and_the_command_as_its_parent() {
                 ),
             )
             .expect("the requester's own words");
-            return a_done_answer();
+            return (a_done_answer(), Vec::new());
         },
     )
     .expect("the child says which session it started");
@@ -615,7 +709,7 @@ fn a_hang_up_sent_to_the_child_does_not_stop_the_act() {
             assert!(let_go, "the control's own byte reached the child");
             close(read_end);
             std::fs::write(marker.as_path(), b"survived").expect("the act's own marker");
-            return a_done_answer();
+            return (a_done_answer(), Vec::new());
         },
     )
     .expect("the child says which session it started");
@@ -652,9 +746,10 @@ fn the_child_rereads_the_plan_from_the_file_it_was_handed() {
             },
             ancestors: Vec::new(),
         },
-        receipts: a_receipts_folder(folder.as_path()),
+        trace: TheForcedActsTraceOwned::under(folder.as_path()),
         progress: a_progress_file(folder.as_path()),
         command: a_commands_identity(),
+        claim: a_claim_planted_in(folder.as_path()),
         folder: common_dir.clone(),
     };
     let said: PathBuf = folder.join("the-plan-the-child-read");
@@ -664,10 +759,11 @@ fn the_child_rereads_the_plan_from_the_file_it_was_handed() {
             common_dir: common_dir.as_path(),
             dataset: a_guid(7),
         },
-        receipts: &request.receipts,
+        trace: request.trace.borrowed(),
         progress: &request.progress,
         command: &request.command,
         outside: Path::new(THE_OUTSIDE_DIRECTORY),
+        claim: &request.claim,
     };
     let child: TheDetachedChild = detach(
         &handed,
@@ -685,7 +781,7 @@ fn the_child_rereads_the_plan_from_the_file_it_was_handed() {
                 format!("{} {}", plan.facts.run.as_str(), plan.facts.clone_dataset),
             )
             .expect("what the child read");
-            return a_done_answer();
+            return (a_done_answer(), Vec::new());
         },
     )
     .expect("the child says which session it started");
@@ -717,7 +813,7 @@ fn a_plan_the_child_cannot_reread_files_a_failed_receipt_and_makes_no_act() {
         },
         |_request| {
             std::fs::write(marker.as_path(), b"ran").expect("the act's own marker");
-            return a_done_answer();
+            return (a_done_answer(), Vec::new());
         },
     )
     .expect("the child says which session it started");
@@ -732,9 +828,9 @@ fn a_plan_the_child_cannot_reread_files_a_failed_receipt_and_makes_no_act() {
         "no act is made over a plan the child could not reread"
     );
     let receipt = request
-        .receipts
-        .read(a_dataset())
-        .expect("the receipts folder answers")
+        .trace
+        .read()
+        .expect("the answer's own file answers")
         .expect("the child filed an answer");
     assert!(
         receipt.outcome == ReceiptOutcome::Failed,
@@ -759,7 +855,7 @@ fn the_act_the_child_makes_files_the_receipt_a_person_reads_after_the_shell_is_g
             let read: Result<String, String> = Ok(String::from("a plan"));
             return read;
         },
-        |_request| return a_done_answer(),
+        |_request| return (a_done_answer(), Vec::new()),
     )
     .expect("the child says which session it started");
     let owned: OwnedDetachedChild = OwnedDetachedChild::of(&child);
@@ -776,10 +872,10 @@ fn the_act_the_child_makes_files_the_receipt_a_person_reads_after_the_shell_is_g
         })
         .collect();
     let receipt = request
-        .receipts
-        .read(a_dataset())
+        .trace
+        .read()
         .unwrap_or_else(|refusal| {
-            panic!("the receipts folder refused: {refusal:?}; the folder holds {listing:?}")
+            panic!("the answer's own file refused: {refusal}; the folder holds {listing:?}")
         })
         .unwrap_or_else(|| panic!("the child filed no answer; the folder holds {listing:?}"));
     assert!(
@@ -820,7 +916,7 @@ fn the_child_publishes_the_acts_first_stage_before_it_acts() {
                 Err(refusal) => format!("refused: {refusal}"),
             };
             std::fs::write(stage_the_act_saw.as_path(), said).expect("the stage the act saw");
-            return a_done_answer();
+            return (a_done_answer(), Vec::new());
         },
     )
     .expect("the child says which session it started");
@@ -1086,7 +1182,7 @@ fn a_child_whose_parent_never_reads_its_line_still_makes_the_act() {
             },
             |_held| {
                 std::fs::write(marker.as_path(), b"acted").expect("the act's own marker");
-                return a_done_answer();
+                return (a_done_answer(), Vec::new());
             },
         );
     }
@@ -1112,9 +1208,9 @@ fn a_child_whose_parent_never_reads_its_line_still_makes_the_act() {
         "the act ran although the parent never read the line the child said before it"
     );
     let receipt = request
-        .receipts
-        .read(a_dataset())
-        .expect("the receipts folder answers")
+        .trace
+        .read()
+        .expect("the answer's own file answers")
         .expect("the child filed an answer with nobody waiting for it");
     assert!(
         receipt.outcome == ReceiptOutcome::Done,
@@ -1149,4 +1245,80 @@ fn the_session_line_a_child_writes_is_bounded_and_read_back_field_by_field() {
         "the refusal names the word the line must begin with: {}",
         other.said
     );
+}
+
+/// What:
+///  The child takes the slot's claim over before it acts,
+///  so while it works the claim names the child and a second command on the slot is refused with
+///  the moment the forced act began.
+/// Why:
+///  The command that forked the child returns at once and ends,
+///  so a claim that still named it would say the slot is free for the whole of the act,
+///  and two destroyers of one clone is the state the design forbids
+///  (the alpha.58 read's finding 4).
+///  The claim is read while the child waits on the control's own pipe,
+///  which is the only moment the state exists.
+#[test]
+fn the_child_takes_the_slots_claim_over_before_it_acts() {
+    let request: AHandedRequest = AHandedRequest::over("detached-child-claim");
+    let (read_end, write_end) = a_pipe();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let waited: PathBuf = request.folder.join("the-act-waited-for-the-control");
+    let child: TheDetachedChild = detach(
+        &handed,
+        |_plan: &ThePlanToReread<'_>| return Ok(()),
+        |_held| {
+            // The act waits for the control, so the claim can be read while the child still works.
+            assert!(
+                waits_on_the_control(read_end),
+                "the control lets the child go"
+            );
+            std::fs::write(waited.as_path(), "the act ran").expect("the act's own mark");
+            return (a_done_answer(), Vec::new());
+        },
+    )
+    .expect("the child started its session");
+    let owned: OwnedDetachedChild = OwnedDetachedChild::of(&child);
+    // What: the claim as a second command on the slot reads it, while this child still acts.
+    // Why:  this is the read a second removal makes before it writes anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = liveOwnerOf(folder, prefix);   // names the child, with the moment
+    // ```
+    let owner: BusyOwner = match crate::single_owner_claim::take_claim(
+        request.folder.as_path(),
+        OsStr::new(THE_CLAIMS_PREFIX),
+    )
+    .expect("the claim answers")
+    {
+        crate::single_owner_claim::ClaimOutcome::Busy(owner) => owner,
+        crate::single_owner_claim::ClaimOutcome::Held(_claim) => {
+            panic!("a second command took the claim while the child still acts")
+        }
+    };
+    assert_eq!(
+        owner.pid,
+        i64::from(child.number),
+        "the claim names the child, not the command that forked it"
+    );
+    assert!(
+        owner.forced_act_since.is_some(),
+        "the refusal says when the forced act began: {owner:?}"
+    );
+    let text: String = std::fs::read_to_string(
+        request
+            .folder
+            .join(format!("{THE_CLAIMS_PREFIX}.1"))
+            .as_path(),
+    )
+    .expect("the claim file reads");
+    assert!(
+        text.contains("act=forced-act"),
+        "the claim file a person may read says the owner is a forced act: {text:?}"
+    );
+    let_the_child_go(write_end);
+    close(read_end);
+    assert_eq!(owned.done(), 0, "the act finished");
+    assert!(waited.exists(), "the child made the act");
 }

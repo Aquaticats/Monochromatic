@@ -1023,6 +1023,42 @@ and an HTTP 429 is retried after its `Retry-After`.
   That is the resolution of those four arms and six rounds,
   and what leaves alpha.14 indistinguishable from alpha.11 there;
   a null result at that resolution is no promise that the two cost the same.
+  The next run in the same workspace stops a leftover unit that the killed run's own open journal names.
+  A recovery reads that journal,
+  and where it records the launcher and shows that process gone,
+  and the scope's directory is still there with its `populated` line reading 0,
+  the recovery runs `systemctl --user --no-ask-password stop <the unit the journal records>` once,
+  bounded at five seconds (`ABANDONED_SCOPE_STOP_BOUND`;
+  the span is the owner's answer of 2026-11-30,
+  and the measurement beside it is that stop's 3.8 ms median on this host).
+  Exit status 5 ("not loaded") counts as done,
+  because that is what the manager answers for a unit it already collected,
+  and that answer prints nothing:
+  this recovery stopped no unit in it;
+  a manager that cannot be started,
+  refuses the stop,
+  or does not answer inside the bound prints one warning naming the unit and the command that ran,
+  and says the stop is not shown to have happened,
+  because a request killed at its bound may have reached the manager all the same.
+  The recovery goes on with the journal after any of those.
+  One line names a unit that was stopped,
+  and nothing is said when the journal shows no abandoned scope,
+  when the scope holds a member,
+  when its directory is the manager's to free,
+  when the manager no longer loads the unit,
+  or when what it shows cannot be told.
+  A stop that does not answer holds the recovery for its bound while the workspace lock is held,
+  once for each scope the journal names,
+  so a manager that stops answering can hold a recovery for five seconds a journal.
+  What the recovery reaches is what an open journal names:
+  a run that finished settled its journal,
+  and a journal marked done is only finished and removed,
+  with no record read from it,
+  so that run's scope is out of the recovery's reach;
+  a scoped call made outside a journal records nothing for a later run to name;
+  and a workspace nobody runs again keeps its leftover unit until the manager is reloaded,
+  re-executed or restarted,
+  or the machine reboots.
   `systemd-run` reads the command it starts as a unit's command line (it turns two dollar signs into one and replaces a braced
   variable name),
   so every argument is encoded for that before it is handed over,
@@ -1269,12 +1305,58 @@ and an HTTP 429 is retried after its `Retry-After`.
   install and update then stop with the lockfiles
   neither rolled back nor accepted and the journal kept,
   and the command is not run.
+  Past that bound the stop keeps waiting while every member it lists has the stop pending and is in an
+  uninterruptible disk wait,
+  and refuses at a ceiling instead (the owner's answer of 2026-11-29;
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "How long `cargo-shadow`'s stop waits for a killed unit's members").
+  The two facts are read from the kernel's own record of each member and of each of its threads:
+  the state letter of `stat` (`D` is an uninterruptible disk wait),
+  and the pending-signal masks of `status`,
+  `SigPnd` for the thread and `ShdPnd` for the process,
+  both of which carry `SIGKILL` (signal 9,
+  bit `0x100`) while a stop has arrived and has nowhere to act
+  (`proc_pid_stat(5)`,
+  `proc_pid_status(5)`;
+  `src/control_group_stop_report_members.rs`).
+  A member in any other state ends the longer wait,
+  and the run is refused at the bound it already had:
+  a member that is running,
+  sleeping where a signal wakes it,
+  or stopped can act on the stop,
+  and one that has exited can write nothing.
+  A member whose record cannot be read is its own case and is never read as either held or gone:
+  a member that went away between the listing and the read is proved ended by its descriptor and read as one that can
+  write nothing,
+  the account's own `EACCES`,
+  a `/proc` entry another pid namespace or a mount hides,
+  a descriptor that cannot be opened,
+  and a listing bound that passed mid-read are all a record nobody read,
+  so the stop refuses at its bound instead of waiting on a guess,
+  and the refusal says the record could not be read and why.
+  The ceiling is `STALL_CEILING`,
+  five minutes,
+  sized from what this machine's records hold:
+  the kernel's own detector reported two tasks "blocked for more than 123 seconds" on 2026-11-22,
+  a `linkat` on this pool waited 31.1 s on 2026-11-29,
+  and two steps `git-policy` waits for were held for 37.153 s and 47.978 s on 2026-11-11
+  (`src/bounded_run.rs`,
+  where the derivation is written beside the constant).
+  While it waits,
+  the stop says one line on standard error every few seconds
+  (`STALL_NOTICE_INTERVAL`) that names the stop,
+  the time it has waited,
+  the reason,
+  the ceiling,
+  and every member with its state;
+  the refusal at the ceiling carries the same members and states and the whole time it waited.
   That refusal says how long the stop waited for `populated 0` and what it was waiting for:
   every process the scope and the groups below it still listed,
   with the group below the scope a member stands in and the state of its threads,
   so a reader can tell a member that has exited and only waits to be reaped (it can write nothing)
   from one that is alive,
-  and from a leader that exited behind a live thread (which can still write).
+  from a leader that exited behind a live thread (which can still write),
+  and from one the kernel is holding with the stop pending.
   The members are named in one order,
   which the walk gives and the file system does not:
   the scope's own group first,

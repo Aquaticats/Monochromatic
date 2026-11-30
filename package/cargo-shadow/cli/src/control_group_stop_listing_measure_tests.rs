@@ -210,7 +210,7 @@ fn the_listings_of(
         // What:     `Instant::now()` before and after the listing is the time the walk it makes takes.
         // Why:      The bound is spent inside that walk, so this is the reading the constant must cover.
         let started: Instant = Instant::now();
-        let listing = scope.group.listings();
+        let listing = scope.group.listings(&crate::control_group_stop::reading::KernelReading);
         times.push(started.elapsed());
         assert!(
             matches!(listing, crate::control_group_stop::report::Listing::Read(_)),

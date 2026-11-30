@@ -50,6 +50,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_remo
 use crate::worktree_clone_removal_proof_and_plan::removal_self_cancelling_step::at_the_unmount;
 use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::{
     RemovalClaim,
+    hand_the_claim_to_the_child,
     release_at_the_last_step,
     take_the_removals_claim,
 };
@@ -92,7 +93,27 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
     // ```ts
     // const done = theOrderedRemoval(input);
     // ```
-    let mut done: TheRemovalDone = the_ordered_removal(input)?;
+    let mut done: TheRemovalDone = match the_ordered_removal(input, &claim) {
+        Ok(done) => done,
+        // What: a stop that hands the act to a child of its own session leaves the claim to that child.
+        // Why:  the child rewrote the claim file to name itself before it said which session it started,
+        //  so a release here would put a released record over the child's own claim and let a second
+        //  command destroy the same clone while the child still works (the alpha.58 read's finding 4).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // catch (stop) { if (stop.kind === 'the-act-went-to-a-child-of-its-own-session') handTheClaimToTheChild(claim); throw stop; }
+        // ```
+        Err(RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        }) => {
+            hand_the_claim_to_the_child(&mut claim);
+            return Err(RemovalStop::TheActWentToAChildOfItsOwnSession {
+                said,
+            });
+        }
+        Err(stop) => return Err(stop),
+    };
     // Step 14: the release is last, after the plan is proved gone, so no command sees a free slot whose removal's
     // last witness still stands. Every way out before this line gives the claim back through its own drop.
     done.claim = release_at_the_last_step(&mut claim);
@@ -117,7 +138,10 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
 /// ```ts
 /// const done = theOrderedRemoval(input);
 /// ```
-fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, RemovalStop> {
+fn the_ordered_removal(
+    input: &RemovalCompletion<'_>,
+    claim: &RemovalClaim,
+) -> Result<TheRemovalDone, RemovalStop> {
     let started: TheStart = start_the_removal_with_force(&TheStartingRemoval {
         entry: input.entry,
         reads: input.reads,
@@ -164,7 +188,7 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
                     folder: folder.clone(),
                     entered: entered.clone(),
                 };
-                the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest)?;
+                the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest, claim)?;
                 entered.forced = forced;
             }
             let lost: NamesToBeLost = entered.lost.clone();

@@ -227,23 +227,45 @@ pub fn complete_the_bound_clones_removal(
             lines: done.text(),
             code: REMOVED_EXIT_CODE,
         },
-        // What: the act went to a child of the command's own session, so this command's last line is the act's own
-        //       and its status says the act was handed on, not that the clone is gone.
-        // Why:  the owner's answer gives up the terminal's removal output and the exit status, because the shell
-        //       dies with the session the child ends; the plan and the receipt are where the removal's own lines
-        //       stand, and this line is the one thing a person whose terminal survives can read.
+        Err(stop) => the_answer_of_a_stop(stop),
+    };
+}
+
+/// What:
+///  The answer one stop of a removal ends the command in:
+///  its own line and the status that line belongs with.
+/// Why:
+///  A stop's status is what a person's script reads,
+///  and one stop is not the ordinary refusal:
+///  a forced act that went on in a child of the command's own session left the removal unfinished,
+///  so its status is the one every unfinished removal answers with and not
+///  `REMOVED_EXIT_CODE`, which says the worktree is gone
+///  (the alpha.58 read's finding 5).
+///  The mapping lives here rather than inline, so a control reads the status without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = theAnswerOfAStop(stop);   // { lines, code }
+/// ```
+pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
+    return match stop {
+        // What: the act went to a child of the command's own session, whose line is the person's and whose work is
+        //       still going.
+        // Why:  the owner's answer gives up the terminal's removal output and the exit status, because the shell dies
+        //  with the session the child ends; the plan and the receipt are where the removal's own lines stand, and this
+        //  line is the one thing a person whose terminal survives can read.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (stop.kind === 'the-act-went-to-a-child-of-its-own-session') return { lines: stop.said, code: REMOVED_EXIT_CODE };
+        // case 'the-act-went-to-a-child-of-its-own-session': return { lines: said, code: REFUSED_EXIT_CODE };
         // ```
-        Err(RemovalStop::TheActWentToAChildOfItsOwnSession {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
             said,
-        }) => TheRemovalAnswer {
+        } => TheRemovalAnswer {
             lines: said,
-            code: REMOVED_EXIT_CODE,
+            code: REFUSED_EXIT_CODE,
         },
-        Err(stop) => TheRemovalAnswer::stopped(stop.message()),
+        other => TheRemovalAnswer::stopped(other.message()),
     };
 }
 
