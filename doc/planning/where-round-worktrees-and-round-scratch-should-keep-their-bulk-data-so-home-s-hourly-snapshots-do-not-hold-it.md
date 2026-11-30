@@ -43,7 +43,9 @@ and this page states each separately because one of them was never measured:
   **95 of them at full size**.
   **Each copy costs the pool about 3.74 gigabytes** of real allocation,
   measured twice with the pool's own counters,
-  because the two datasets have different master keys and a clone between them is refused.
+  because the two datasets have different master keys and a clone between them is refused
+  (the record shows that reason against OpenZFS 2.4.4's source,
+  and `zfs get keyguid` on this machine).
   If all 95 were full copies that is about 330.9 GiB,
   which is more than the whole net fall of the evening,
   and no share of the fall is computable from these figures.
