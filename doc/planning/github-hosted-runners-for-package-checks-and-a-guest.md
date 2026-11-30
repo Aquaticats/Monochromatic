@@ -827,7 +827,10 @@ and the unknowns a hosted gate would carry.
 
 ## What a push does today, measured
 
-Read with `gh run list --workflow advisory-core.yml --limit 400` at 2026-11-28T07:51-05:00,
+All of this section is one reading,
+made 2026-11-28,
+and the figures move with the repository.
+It was read with `gh run list --workflow advisory-core.yml --limit 400` at 2026-11-28T07:51-05:00,
 with the same workflow's runs read through the REST API for their actors at 2026-11-28T08:04-05:00,
 and with one job-list read per run of the newest hundred:
 
@@ -843,7 +846,7 @@ and with one job-list read per run of the newest hundred:
   mean 229 seconds,
   ninetieth percentile 508 seconds,
   longest 9,038 seconds (2 hours 31 minutes).
-  351 of the 399 gaps are shorter than the newest executed job's 476 seconds (88 percent),
+  351 of the 399 gaps are shorter than the 476 seconds the newest executed job measured when this was read (88 percent),
   372 shorter than 557 seconds (93 percent),
   and 394 shorter than 21 minutes (99 percent).
 - The rate is uneven:
@@ -855,9 +858,13 @@ and with one job-list read per run of the newest hundred:
 - 111 of the 399 push ranges (27.8 percent) change something under `package/git-policy/cli`,
   which is about 105 pushes a day that would start a path-filtered wrapper workflow.
 
-Every one of the newest hundred runs' job lists reads `advisory window=success;advisory core=skipped`:
+Every one of the newest hundred runs' job lists read `advisory window=success;advisory core=skipped`:
 the gate job ran,
 the checks did not.
+The same was true of the newest three push runs at 2026-11-29T19:53-05:00,
+read with `gh run list --workflow advisory-core.yml --limit 6 --json databaseId,event`
+and one `gh api repos/Aquaticats/Monochromatic/actions/runs/<id>/jobs` per run,
+so the installs that merged on 2026-11-29 have not been exercised by `main`'s own pushes.
 That is the closed door,
 and it is measured rather than argued.
 
@@ -924,11 +931,12 @@ and the count it does is a GraphQL query per 100 runs,
 with a cursor and a 32-page bound (`.github/workflows/scorecard.yml`,
 the `rate-limit` job).
 
-## What the advisory profile needs before it can be green, measured
+## What the advisory profile does on a runner, measured
 
-Three `workflow_dispatch` runs of the workflow exist,
-and all three are red.
-Their `core` jobs are the only ones this proposal can price:
+Five `workflow_dispatch` runs of the workflow have executed its `core` job,
+and every one of them is red.
+The three older ones are red for the profile's state as it was then,
+and the two of 2026-11-29 for the state `main` has now.
 
 - run `45531170934`,
   2026-11-25T02:11:46Z to 02:19:42Z,
@@ -942,170 +950,229 @@ Their `core` jobs are the only ones this proposal can price:
   2026-10-29T11:16:08Z to 11:22:49Z,
   401 seconds,
   `failure`.
+  This one ran an earlier workflow:
+  its steps are `Rust catalog drift` and `Rust lockfile trust verification`,
+  not today's five drift steps and tool install,
+  and its unit step failed after 6 seconds where today's takes 22 and 23.
+  Its log has expired (`gh run view 40864046534 --log` answers HTTP 410,
+  tried 2026-11-29),
+  so its step list is read from its run record alone.
+  It is the only source of the 401-second column of the arithmetic,
+  and that column therefore prices a different profile.
+- run `46257259129`,
+  2026-11-29T11:26:35Z,
+  `failure`;
+- run `46258168787`,
+  2026-11-29T11:37:32Z,
+  `failure`.
 
-So the job runs in 6 minutes 41 seconds to 9 minutes 17 seconds,
-and those are red runs that stopped early,
+So the job ran,
+in the older three,
+in 6 minutes 41 seconds to 9 minutes 17 seconds,
+and in the two of 2026-11-29 in 8 minutes 10 seconds and 8 minutes 30 seconds
+(11:26:46Z to 11:34:56Z,
+and 11:37:40Z to 11:46:10Z,
+read from the step records).
+Every one of those is a red run that stopped early,
 not a green run's length.
 The `Summary` and `Enforce advisory result` steps then fail the run for any failed step.
 
-The steps of run `45531170934`,
-read from its log:
-`Build fast subset` 352 seconds and success,
-`Unit fast subset` 19 seconds and failure.
-The unit step stops at its first failing task,
-which is the fifth of the six tasks that step runs;
-the sixth,
-`//package/linter/monochromatic-lint:test`,
-never starts,
-and neither unit task can start on a runner as things stand:
-the two crates' builds took 121 and 230 seconds in that log,
-and the tests behind them ran nowhere.
-So a green run is longer than 476 seconds by an unmeasured amount,
-and every "finished checks a day" figure in this file is an upper bound.
+Two things about the unit step shape every figure here:
 
-```text
-# the log of run 45531170934, the `Unit fast subset` step
-task-run [completed] "//package/container-limit/core:test:unit"
-task-run [started] "//package/forbidden-strings/cli:test"
-error: no such command: `nextest`
-task-run [failed] "//package/forbidden-strings/cli:test"
-```
+- it stops at its first failing task,
+  so a red run's verdict covers only the tasks before the one that failed;
+- it runs six tasks in one shell,
+  so the five behind a red one are not reported at all.
 
-Two installs are missing,
-and no workflow here adds either:
+A round is building the second point away on
+`ci/advisory-core-one-failing-task-of-the-fast-subsets-do-not-hide-the-tasks-after-it`,
+whose dispatch `46328522201` was running at 2026-11-30T00:22:37Z when this revision read it.
+That is work and not a question,
+and this file's figures are the shape the step has now.
 
-- `cargo nextest`,
-  which `//package/forbidden-strings/cli:test` runs as `cargo nextest run --release` (`package/forbidden-strings/cli/mise.toml`) and `//package/linter/monochromatic-lint:test` runs as `cargo nextest run --all-targets` (`package/linter/monochromatic-lint/mise.toml`).
-  `.github/actions/repo-tools-setup/action.yml` can install `file-enforcer`,
-  `mpm-shadow`,
-  `cargo-shadow` and `git-policy-cli`,
-  and `advisory-core.yml` asks it for the first three;
-  the workflow mentions `nextest` zero times.
-- `monochromatic-lint` on the path,
-  which the `Static changed paths` step needs:
-  it runs `task-run lint:monochromatic-lint`,
-  and the root task's body is the bare program name.
-  The record of the workflow's own runs has the failure in its own words:
-  "the step log says `task-run: line 1: monochromatic-lint: command not found`" ([keeping the repository linter at zero][linter record],
-  "The CI step cannot run").
-  That step is `continue-on-error: true`,
-  so its conclusion reads `success` and only its `outcome` is a failure,
-  which the last step turns into a failed run.
+### What the 2026-11-29 runs measured
 
-The same dispatch was also red for three reasons that are the state of that commit rather than a missing tool:
-the committed-file drift found four `Cargo.toml` files the catalog renders differently,
-the pnpr config drift found five packages missing from `config.yaml`,
-and the Rust lockfile gate found three stale `Cargo.lock` files.
-The unit step's first four tasks passed before it reached the one that needs `nextest`.
-The committed-file drift passes on `main` today:
-`file-enforcer check --outputs committed` printed `{"code":"check-clean","message":"check: every committed generated file is up to date","drifted":0}` and exited 0 (read 2026-11-28T07:58-05:00,
-in a capped scope).
-Whether the pnpr config gate and the Rust lockfile gate pass today was not measured here.
+Both runs installed every tool the profile needs,
+and neither stopped on a missing program:
 
-So a yes to any option of decision 1 buys a red run until `nextest` and `monochromatic-lint` are installed,
-whatever the window admits,
-and no example in this file shows the six unit tasks passing on a runner,
-because no run has shown it.
+- run `46257259129`,
+  2026-11-29T11:26:35Z,
+  concluded `failure`.
+  Its `Install the repository tools` step took 4 seconds and installed all five tools:
+  it is one line
+  (`tools: file-enforcer mpm-shadow cargo-shadow monochromatic-lint nextest`).
+  Its five drift steps,
+  `Committed file drift`,
+  `Toolchain lock drift`,
+  `Local file drift`,
+  `pnpr config drift` and `Rust lockfile frozen install`,
+  all concluded `success`.
+  Its `Build fast subset` step passed in 360 seconds,
+  all five builds including `//package/linter/monochromatic-lint:build`,
+  and the two long ones are `forbidden-strings/cli` at 123 seconds and the linter's at 236.
+  Its `Static changed paths` step found no changed static file and ran in 1 second,
+  because that commit changed none,
+  so it says nothing about the linter on a changed file.
+  Its `Unit fast subset` step failed in 22 seconds,
+  at its fourth task,
+  `//package/container-limit/core:test:unit`,
+  on the container start-sites ledger:
+  two tracked files name a container program and the ledger did not list them.
+- run `46258168787`,
+  2026-11-29T11:37:32Z,
+  concluded `failure`,
+  on `UNIT` and on `STATIC` (the `Enforce advisory result` step prints both).
+  Its install step took 4 seconds again.
+  Its builds took 377 seconds,
+  with the same two long ones at 128 and 247 seconds,
+  and its unit step 23 seconds,
+  failing at the same fourth task.
+  Its static step ran the linter,
+  which the 2026-11-25 run could not:
+  the log holds the linter's own JSON findings
+  (`"code":"markdown/semantic-line-breaks"`) instead of `task-run: line 1: monochromatic-lint: command not found`.
+  It failed on five errors in two README files,
+  with 700 warnings beside them in the files the merge had brought from `main`.
+  Two details matter for reading any later static step:
+  it ran the step as `advisory-core.yml` had it at that commit,
+  and its own command line names three pathspecs,
+  `'*.md' '*.mdx' '*.rs'`;
+  the linter it ran is `0.5.2-alpha.31`,
+  the version the lock names.
 
-The three package unit tasks this proposal's earlier round measured red on this host (`logger/core`,
-`toml-edit/core` and `container-limit/core`) are three of the four tasks the 2026-11-25 run completed,
-with `p-map`,
-in 19 seconds,
-before it stopped.
-That is not evidence they pass on a runner today:
-they were red on this host,
-and a runner's state was measured once.
+The unit step's own order is the six tasks of `.github/workflows/advisory-core.yml`:
+`logger/core`,
+`upstream-fork/p-map`,
+`toml-edit/core`,
+`container-limit/core`,
+`forbidden-strings/cli` and `linter/monochromatic-lint`.
+The first three passed in both runs,
+the fourth failed in both,
+and the last two never started,
+so whether those two suites pass on a runner is still unmeasured.
+The install is shown to work;
+the suites behind it are not.
 
-### The two missing installs, and the runs that show them, 2026-11-29
+### What still keeps the profile red, at this revision
 
-Both programs the 2026-11-25 runs lacked are installed by the workflow's own tool step,
-from the rows `toolchain.lock.json` already held,
-and the step is one `uses:` with a longer `tools:` list,
-so no shell line and no version entered the workflow:
+Five things,
+and none is a missing tool.
+Two were live when the fourth gate read was made and are fixed on `main` now.
 
-- `monochromatic-lint` comes from the archive row of `cargo:monochromatic-lint`,
-  checked against the SHA-256 recorded beside its URL,
-  the way `mpm-shadow` and `git-policy-cli` are installed.
-- `nextest` has no archive in its own row,
-  so the step installs the locked `cargo-binstall` from that row's archive and SHA-256,
-  and runs it as `cargo binstall --no-confirm --disable-strategies compile,quick-install --version 0.9.152 --root <cabinet> cargo-nextest`,
-  where the version is the one the `cargo:cargo-nextest` row records.
-  The two disabled strategies keep a missing archive a failure of the step instead of a compile inside the job.
+- The container start-sites ledger is fixed:
+  `2b491736c6`,
+  2026-11-29T07:27:19-05:00,
+  lists both files the ledger had missed:
+  `package/cargo-shadow/cli/src/lean_podman_real_tests.rs`,
+  and `package/git-policy/cli/bin/native-fuzz-base-image.ts`
+  (in `package/container-limit/core/src/container-start-sites.unit.test.ts:239` and `:285`),
+  and closes issue 6721.
+- The five `markdown/semantic-line-breaks` errors are fixed by `634e50c089`,
+  2026-11-29T06:56:21-05:00.
+  Read at this revision,
+  the repository's linter reports no finding of error severity in
+  `package/mcp/mvm/README.md` or `package/mvm/cli/README.md`.
+- The two suites no runner has been shown to pass are what is left:
+  `//package/forbidden-strings/cli:test` and `//package/linter/monochromatic-lint:test`.
+  They need `cargo nextest`,
+  which is installed,
+  and they never start because the step stops at its first failing task first.
+- The `Static changed paths` step's outcome belongs to the push range,
+  not to the profile:
+  366 of the sample's 399 push ranges change at least one file the step lints
+  (measured by `git diff --name-only <before> <after> --` with the step's seven pathspecs,
+  over the same 400 arrivals),
+  so a push that changes a Markdown,
+  Rust,
+  workflow or action file can turn a run red on that file's own lint debt.
+  The step on `main` lints seven pathspecs,
+  not three:
+  `.github/workflows/*.yml`,
+  `.github/workflows/*.yaml`,
+  `.github/actions/**/action.yml` and `.github/actions/**/action.yaml` are added since `1a4f31909e` (`ba801071d4`),
+  and the two dispatches of 2026-11-29 ran the three-pathspec step
+  (run `46258168787`'s log prints its own command line).
+- `main`'s own pushes never reach the profile:
+  the newest three push runs at 2026-11-29T19:53-05:00 still read `advisory core=skipped`,
+  so nothing on `main` exercises the installs or the profile.
 
-Run `46257259129`,
-2026-11-29T11:26:35Z,
-the first dispatch of this round,
-shows both installs and what they did and did not fix.
-Its `Install the repository tools` step took 4 seconds and printed:
+A green run is therefore possible and unshown:
+everything that made the two dispatches red is fixed on `main`,
+and the two `nextest` suites are the unmeasured remainder.
+
+### What the two installs are, and what the second one is not
+
+`monochromatic-lint` comes from the archive row of `cargo:monochromatic-lint` in `toolchain.lock.json`,
+checked against the SHA-256 recorded beside its URL,
+the way `mpm-shadow` and `git-policy-cli` are installed.
+
+`nextest` has no archive in its own row:
+that row holds a version and nothing else,
+`{"request":"cargo:cargo-nextest@latest","version":"0.9.152","route":"cargo-binstall","bins":["cargo-nextest"],"env":{},"options":{},"artifacts":{}}`.
+So the step installs the locked `cargo-binstall` from that row's archive and SHA-256
+and runs it as
+`cargo binstall --no-confirm --disable-strategies compile,quick-install --version 0.9.152 --root <cabinet> cargo-nextest`.
+The two disabled strategies keep a missing archive a failure of the step instead of a compile inside the job.
+What it does not get is a digest:
+the binary is fetched from `github.com` at the locked version with nothing recorded to check it against,
+and the install log says so in its own line,
+`cargo-binstall:  WARN The package cargo-nextest v0.9.152 (x86_64-unknown-linux-gnu, released 2026-11-13) has been downloaded from github.com`.
+Giving that row an archive is a toolchain decision,
+not this file's.
+
+The two runs' install step printed,
+in the first of them:
 
 ```text
 /home/runner/work/_temp/tool-eAwg2k/monochromatic-lint.tar.gz: OK
 monochromatic-lint 0.5.2-alpha.31
 /home/runner/work/_temp/tool-YPefuA/cargo-binstall.tar.gz: OK
 cargo-binstall:  INFO resolve: Resolving package: 'cargo-nextest@=0.9.152'
+cargo-binstall:  WARN The package cargo-nextest v0.9.152 (x86_64-unknown-linux-gnu, released 2026-11-13) has been downloaded from github.com
+cargo-binstall:  INFO This will install the following binaries:
+cargo-binstall:  INFO Installing binaries...
+...
 cargo-binstall:  INFO Done in 915.78815ms
 cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
 ```
 
-Its `Build fast subset` step passed in 360 seconds,
-all five builds including `//package/linter/monochromatic-lint:build`.
-Its `Static changed paths` step found no changed static file,
-because that commit changed none,
-so that run says nothing about the linter on a changed file.
-Its `Unit fast subset` step stopped at its fourth task,
-`//package/container-limit/core:test:unit`,
-for a failure of the code under test that the next subsection keeps apart from the installs.
+with the ellipsis standing where two lines about the binary's own destination are left out.
 
-Run `46258168787`,
-2026-11-29T11:37:32Z,
-the second dispatch,
-ran the merge of `origin/main` into the round's branch,
-so its changed static files were the ones that merge brought in.
-Its `Install the repository tools` step took 4 seconds again,
-and its `Static changed paths` step then ran the linter,
-which the 2026-11-25 run could not:
-the step's log holds the linter's own JSON findings
-(`"code":"markdown/semantic-line-breaks"` and the warnings beside them)
-instead of `task-run: line 1: monochromatic-lint: command not found`.
-That step still failed,
-on five `markdown/semantic-line-breaks` errors in two files the merge brought from `main`,
-and not on a missing program.
+### What the 2026-11-25 run stopped on, and why that no longer decides anything
 
-### What still keeps the profile red, 2026-11-29
+The 2026-11-25 dispatch `45531170934` stopped at its fifth task,
+on the line `error: no such command: `nextest``,
+and its static step could not run the linter at all
+(`task-run: line 1: monochromatic-lint: command not found`,
+[keeping the repository linter at zero][linter record],
+"The CI step cannot run").
+Both programs are installed now,
+so that log prices neither the profile nor a red's cause.
+Its other three reds were the state of that commit:
+the committed-file drift found four `Cargo.toml` files the catalog renders differently,
+the pnpr config drift five packages missing from `config.yaml`,
+and the Rust lockfile gate three stale `Cargo.lock` files.
+All five drift steps pass in both 2026-11-29 runs,
+so those three are gone too.
 
-Three things,
-and none is a missing tool.
+The three package unit tasks this proposal's earlier round measured red on this host on 2026-11-28
+(`logger/core`,
+`toml-edit/core` and `container-limit/core`) are the host's record and not a runner's:
+three of the four tasks the runner completed passed there in both 2026-11-29 runs,
+and the fourth failed on the ledger,
+which is fixed on `main`.
+Whether the host's reds were fixed since,
+or differ by machine,
+was not measured here.
 
-- `Static changed paths` fails on five `markdown/semantic-line-breaks` errors,
-  in `package/mcp/mvm/README.md` line 35,
-  and in `package/mvm/cli/README.md` lines 276 and 307,
-  beside 700 warnings in the files the same merge touched.
-  Those files came from `main`,
-  and the errors are the linter's own findings on them,
-  so the profile now reports a real lint debt where it used to report a missing program.
-- `//package/container-limit/core:test:unit` fails on `main` today:
-  its ledger test reports two tracked files that name a container program and that the ledger does not list,
-  `package/cargo-shadow/cli/src/lean_podman_real_tests.rs` and `package/git-policy/cli/bin/native-fuzz-base-image.ts`.
-  Both files came from other rounds' branches,
-  in `d99ab1e262` and `b12487a0be` on 2026-11-28,
-  and the ledger was not widened with them.
-  The same test fails in a worktree of this branch,
-  so it is the branch's state and not a runner's.
-- Because the unit step stops at its first failing task,
-  the two tasks that need `nextest` never start:
-  `//package/forbidden-strings/cli:test` and `//package/linter/monochromatic-lint:test`.
-  The install is shown to work;
-  that those two suites pass on a runner is still unmeasured,
-  and it stays unmeasured until the ledger test above passes or the step runs its tasks independently.
-
-A run now costs 8 minutes 10 seconds to 8 minutes 30 seconds of wall clock for the core job,
-from 11:26:46Z to 11:34:56Z for `46257259129` and from 11:37:40Z to 11:46:10Z for `46258168787`,
-against the three red runs' 6 minutes 41 seconds to 9 minutes 17 seconds.
+A run now costs 8 minutes 10 seconds to 8 minutes 30 seconds of wall clock for the core job.
 The installs take 4 seconds of it in both,
-and the builds take 6 minutes to 6 minutes 17 seconds.
+and the builds 6 minutes to 6 minutes 17 seconds.
 GitHub bills none of it:
 the repository is public,
-and the timing endpoint reports 0 milliseconds for every job of both runs.
+and the timing endpoint reports 0 milliseconds for every job of both runs
+(`gh api repos/Aquaticats/Monochromatic/actions/runs/<id>/timing`,
+read 2026-11-29).
 The figure that matters for a decision is therefore the wall clock a queue waits through,
 not a spend.
 
@@ -1449,13 +1516,16 @@ The refusal itself is the repository's own,
 recorded in `ide-release.yml`:
 
 ```yaml
-# .github/workflows/ide-release.yml, lines 215 to 220
+# .github/workflows/ide-release.yml:215 to :220, an excerpt: the file's own line breaks are kept, and the
+#   comment's first sentence, about the three probe containers' process limit, is the head of line 215 and is not
+#   repeated here.
 # There is no disk weight in this job: hosted runners do not delegate
 # the cgroup io controller, and run 42447009237 of music-player-release.yml (2026-11-08), on the same runner images, failed with
 # `crun: opening file 'io.weight' for writing: No such file or directory`. CONTAINER_LIMIT_DISK_WEIGHT=off tells
 # package/container-limit/core (read by package/ide/app/bin/container-bounds.ts and the task bodies) to leave the weight out.
 CONTAINER_EXTRA_OPTIONS: '--pids-limit=1024'
 CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+# the excerpt ends at line 220
 ```
 
 GitHub's documentation does not mention `io.weight` at all:
@@ -1725,6 +1795,11 @@ because the number is whatever the failing step returns and a red suite returns 
 read each container's own `libpod-*.scope` every 500 ms,
 and printed its own last line,
 `3079 samples of suite, clippy written to /home/runner/work/_temp/container-gate-peaks.jsonl; every container ended`.
+The file those samples went to held 3,081 lines,
+and the next step grouped 741 Clippy records and 2,340 suite ones
+(3,081 together),
+so two of the file's lines are not samples:
+the reader's `end` records for the two containers.
 The step "Print the runner after the gate" read their maxima:
 
 ```text
@@ -1733,7 +1808,7 @@ clippy container: memory.peak 5610471424 bytes, memory.max 8589934592 bytes, oom
 suite container: memory.peak 1145188352 bytes, memory.max 4294967296 bytes, oom_kill 0, 2340 samples
 ```
 
-So the suite's container peaked at 1,092.3 MiB of its 4,096 MiB bound and Clippy's at 5,350.9 MiB of its 8,192 MiB bound,
+So the suite's container peaked at 1,092.1 MiB of its 4,096 MiB bound and Clippy's at 5,350.6 MiB of its 8,192 MiB bound,
 and neither bound killed anything.
 Both scopes were read at `/sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/user.slice/libpod-<id>.scope`,
 which is the path `bin/native-gate-container-cgroup-memory.ts` builds,
@@ -1810,11 +1885,11 @@ and the run's own beside it:
   this host `Summary [1104.852s] 12517 tests run: 12517 passed (6 slow), 51 skipped` on an older commit of the same crate,
   whose test count the crate has since raised;
 - the suite's container peak:
-  the runner 1,092.3 MiB,
+  the runner 1,092.1 MiB,
   this host 1,486.0 MiB,
   both inside the 4,096 MiB bound;
 - Clippy's container peak:
-  the runner 5,350.9 MiB,
+  the runner 5,350.6 MiB,
   this host 5,278.7 MiB at the highest of its five gates of 2026-11-27,
   both inside the 8,192 MiB bound;
 - the gate's own length:
