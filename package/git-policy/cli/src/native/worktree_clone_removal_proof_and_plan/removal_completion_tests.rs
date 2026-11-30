@@ -485,9 +485,28 @@ fn a_refused_head_keeps_the_clone_and_the_word_refused() {
         budget: the_budget(),
     })
     .expect_err("a clone that still answers blocks the settle");
+    // What: the destroy is asked again under the release's own bound, and a pool that never takes it ends the removal
+    //  with the word that names a holder.
+    // Why:  a deferred release is the reason the act keeps asking, so one refusal is not the last word any more; the
+    //  control reads the count and the pool's own answer instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stop.kind).toBe('destroy-still-met-a-holder'); expect(head.sent.length).toBeGreaterThan(1);
+    // ```
     assert!(
-        matches!(stop, RemovalStop::TheHeadDestroyWasRefused { .. }),
-        "a head destroy the pool still answers is a refusal of its own, before any settle is asked"
+        matches!(stop, RemovalStop::TheDestroyStillMetAHolder { .. }),
+        "a head destroy the pool still answers after the wait is a holder outlasting the act's bound"
+    );
+    assert!(
+        head.sent.borrow().len() > 1,
+        "the release asks the destroy again before it stops: {} asks",
+        head.sent.borrow().len()
+    );
+    assert!(
+        stop.message().contains("holder-still-holds"),
+        "the sentence names the word the design gives it: {}",
+        stop.message()
     );
     let plan: DestructionPlan =
         read_the_plan(fixture.common(), fixture.recorded().clone_guid).expect("the plan stands");

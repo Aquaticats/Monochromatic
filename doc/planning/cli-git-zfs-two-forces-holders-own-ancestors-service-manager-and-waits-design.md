@@ -1534,18 +1534,20 @@ itself.
   a service whose own `ExecStop` takes longer than two seconds,
   which the manager's default stop timeout allows up to ninety,
   so the fallback can cut a graceful stop short.
-- `T_release` 1000 ms,
+- `T_release` 1000 ms with a pause of one millisecond between two asks,
   new:
   the kernel may release a mount's last reference from a delayed work item,
   so the act asks the
   destroy again rather than refusing at the first answer.
-  This round's four readings all answered `gone` on the first call,
-  so the retry never fired and
-  **no reading here sets this bound**;
-  1000 ms is a bound chosen from the kernel's own rule,
-  and the act says `holder-still-holds`,
+  The four readings of the round that wrote this passage all answered `gone` on the first call,
+  so the retry never fired there and
+  **no reading of that round set this bound**.
+  Round 8 measured one in its own guest of 2026-11-29,
+  over the six shapes the act ends,
+  and its figures are in "What round 8 measured" below;
+  the act says `holder-still-holds`,
   naming what the pool answered,
-  when it passes.
+  when the bound passes.
 
 Each of the last three is put to the owner as its own question,
 with a tighter and a looser arm,
@@ -4200,20 +4202,193 @@ Meets the fix rounds:
 
 ### Round 8: the destroy is re-asked under `T_release`
 
+Built.
+Unapproved and non-final.
+
+What stood when the round began,
+and what changed.
+The destroy was asked once,
+at `removal_head_destroy.rs`'s `destroy_the_head`,
+and its answer was read as final:
+a refusal left the plan's head word at `refused` and the removal stopped with
+`TheHeadDestroyWasRefused`.
 Touches:
-`forced_arm_numbers.rs` for the new constant,
-`removal_destruction.rs`,
+`forced_arm_numbers.rs` for the new constant and the pause,
+`removal_head_destroy.rs` for the re-ask,
 and their tests.
-Where the last holder has left,
-the act asks the destroy again until it answers or `T_release` passes,
-and says `holder-still-holds` with the pool's word when it passes.
+This paragraph named `removal_destruction.rs` as the file the re-ask lands in,
+and that is the one place the built round and the paragraph disagree:
+`removal_destruction.rs` ends before the head destroy and asks the snapshot batch,
+which no mount holds,
+so no refusal of it is a release still coming.
+The destroy the design's own readings measured,
+and the one a mount can hold,
+is the head destroy,
+and the mechanism landed in the file that owns it.
+
+The kernel's rule the retry answers,
+read at the guest's kernel.
+`mntput_no_expire` (`fs/namespace.c`,
+`v6.8`,
+lines 1288 to 1354) drops the caller's reference and,
+when the count reaches zero,
+marks the mount `MNT_DOOMED`,
+unhashes it,
+and then defers the release itself two ways:
+`init_task_work(&mnt->mnt_rcu, __cleanup_mnt)` and
+`task_work_add(task, &mnt->mnt_rcu, TWA_RESUME)` run `cleanup_mnt` when that task next
+returns to user mode,
+and a task that cannot take the work
+(`task_work_add` failing,
+or a kernel thread) parks the mount on `delayed_mntput_list`,
+where `schedule_delayed_work(&delayed_mntput_work, 1)` runs it one tick later.
+A mount still attached to a namespace is not released by that call at all:
+`if (likely(READ_ONCE(mnt->mnt_ns)))` returns after one count,
+because the namespace's own reference is dropped after an RCU delay once `mnt_ns`
+is turned NULL,
+so a task that held a namespace holds the dataset until its namespace goes.
+What bounds the delay in the source is the one-tick delay of `delayed_mntput_work`
+and the RCU grace period around the namespace's reference;
+nothing in the function waits for either,
+which is what the act's own bound is for.
+
+The value,
+and the measurement beside it.
+`T_release` is 1,000 ms and `RELEASE_ASK_PAUSE` is one millisecond.
+The design's readings all answered `gone` at the first call,
+so they set no bound,
+and this round measured one in its own guest
+(`e2e/forced-act-guest.ts`,
+the `release-*` phases):
+one holder of each kind the act ends,
+ended by each of the two signals,
+with the destroy asked while it still held as the positive control,
+and the time from the `waitpid` that reported the exit to the first destroy the pool took.
+Three runs of the six shapes are eighteen readings,
+and the first ask took 6.7 ms to 16.1 ms in every one of them,
+so the value is sixty times the longest of the times this round measured.
+The six phases' lines are in `e2e/README.md`,
+under "The forced act's guest arms",
+with the commit the guest built and the guest's four facts.
+What the value does not cover:
+a release the kernel defers past the bound,
+which no reading of this round made happen;
+the removal then stops with the sentence that names `holder-still-holds`,
+and the next run adopts the plan.
+
+What this round built,
+and what its controls hold.
+`removal_head_destroy.rs`'s `ask_the_destroy_again` is the loop:
+the first ask is made before any pause,
+a refusal that answers anything but `EBUSY` ends it at once,
+the pause is never longer than what the bound has left,
+and the answer carries the count of asks,
+the time they took and the pool's words.
+`destroy_the_head` asks through it and carries those three facts on `HeadDestroyed`,
+and `removal_completion_head_present.rs` turns a head the pool still answers under
+`EBUSY` with every name settled into `RemovalStop::TheDestroyStillMetAHolder`,
+whose sentence says `holder-still-holds`,
+the pool's answer, the count and the time;
+the self-cancelling stop point that was already there answers before it.
+The two numbers travel through the arm the crate root threads down,
+because the removal's folder may not name the forced folder,
+and a build whose bound is unset stops before the first ask with
+`RemovalStop::TheReAskBoundHasNoValue`.
+Reading the arm's answer and filling the destroy's request became a step of its own,
+`removal_head_destroy_the_act_asks_again.rs`,
+when the two files that could have held it reached the linter's 300-line bound:
+`the_head_destroy_the_act_asks_again` reads the arm once and asks the destroy,
+so a control that answers the arm answers the bound the same way.
+The guest phases' test module is declared in `the_forced_act_guest_arms_tests.rs`
+for the same bound,
+which the folder's own index reached with a third test module in it:
+the test keeps its file and its name in the driver's filter,
+and its module's path gains the arm's segment.
+Seven controls hold it:
+two in `removal_head_destroy_tests.rs` (a release the pool refuses twice and then takes,
+and a pool that never takes it,
+read against a control's own bound and pause),
+one in `removal_completion_tests.rs` (the head answer becomes the new stop and its
+sentence),
+two in `forced_arm_numbers_tests.rs` (the bound has a value, the pause is shorter than it,
+and the refusal names `T_release`),
+one in `removal_completion_forced_arm_tests.rs` (an arm that answers no bound stops the
+removal before its destroy),
+and the head control that was there already,
+which now reads the count and the empty pause of a first ask.
+Six guards were planted,
+each taking one line out and running the control that line belongs to:
+the re-ask,
+the bound,
+the pause,
+the count of asks,
+the stop that carries the word,
+and the refusal of a build with no bound.
+Their logs are the run's `keep/planted-control-reds/`.
+
+The picks this round made with the owner's veto open,
+and what each cost.
+The two numbers travel through `TheHoldersAForceEnds`,
+which the removal already holds,
+rather than through a parameter of `RemovalStart` that only a control would plant:
+the cost is a method on a seam whose other answer is an arm that ends things,
+and the other way threads a second value down every frame the arm already travels.
+The pause is its own constant of one millisecond rather than no pause at all,
+which would spend the whole bound asking and burn a core for it:
+the cost is a second number to keep.
+The stop is a new `RemovalStop` variant rather than a word added to
+`forced_removal_words.rs`,
+which is round 9's file and the receipt's own grammar:
+the cost is that the word `holder-still-holds` lives in the removal's sentence today,
+and round 9 decides whether the receipt carries it too.
+The re-ask is made in the file that owns the destroy rather than in
+`removal_destruction.rs`, for the folder's file-order rule:
+the cost is the disagreement with this paragraph's own touch list.
+
+What a command reaches after this round,
+and what still stops it.
+A removal with no force, with one force or with two reaches the same head destroy,
+so the re-ask is reached by every removal of a clone that still stands:
+a destroy the pool refuses with `EBUSY` is asked again,
+and a pool that never takes it stops the removal with the sentence this round wrote.
+The forced act's own endings are round 9's and the caller's round's:
+the caller's round landed on `main` after this one,
+and it asks `before_the_removal_acts` of the same arm,
+so this round's part of that seam is the destroy's two numbers
+and every command's removal answers them.
 
 Waits for:
 round 4,
 because a destroy is reached only after the holders go.
 Meets the fix rounds:
-**6673 gates its guest evidence**,
-because a clone standing on its staging folder never reaches a destroy at all.
+**6673 gated its guest evidence**,
+because a clone standing on its staging folder never reaches a destroy at all,
+and it is closed on `main` since,
+so this round's six phases ran.
+
+Touches of this round as built:
+`src/native/worktree_clone_forced_removal/forced_arm_numbers.rs`,
+`forced_arm_numbers_tests.rs`,
+`the_holders_a_force_ends.rs`,
+`the_forced_act_guest_arms_release_tests.rs`,
+`the_forced_act_guest_arms_tests.rs`,
+`mod.rs`,
+`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
+`src/native/testing/an_arm_that_ends_nothing.rs`,
+`src/native/worktree_clone_removal_proof_and_plan/removal_head_destroy.rs`,
+`removal_head_destroy_the_act_asks_again.rs`,
+`removal_head_destroy_tests.rs`,
+`removal_completion_head_present.rs`,
+`removal_completion_fixtures_tests.rs`,
+`removal_completion_tests.rs`,
+`removal_completion_forced_arm_tests.rs`,
+`removal_stop.rs`,
+`removal_stop_sentences.rs`,
+`e2e/forced-act-guest.ts`,
+`e2e/README.md`,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
 
 ### Round 9: the act's words, its receipts, `SPEC.md` and the records
 
@@ -4771,6 +4946,20 @@ It meets no fix round.
   the two printed sentences rebuilt around each half's own reason,
   the picks this round made with its costs,
   what the act's caller can stand on and what it must not assume,
+  and this entry.
+- The round that built round 8
+  (`22658f613b`,
+  2026-11-29T20:31:49-05:00,
+  and the commits after it):
+  round 8's paragraph rewritten from its touches to what was built,
+  the kernel's own rule for a mount's last release quoted from `fs/namespace.c` at `v6.8` with its lines,
+  what defers that release and what in the source bounds it,
+  the fourth value with this round's own guest measurement beside it,
+  three runs of that measurement and the range they answered,
+  the seven controls and the six plantings,
+  the re-ask's own seam file, named with the bound the folder's index reached,
+  the guest phases' module declared beside the arm its phases continue,
+  the picks this round made with their costs,
   and this entry.
 - The round that built round 4,
   `c81d5a8cb7` (2026-11-29T07:45:16-05:00),

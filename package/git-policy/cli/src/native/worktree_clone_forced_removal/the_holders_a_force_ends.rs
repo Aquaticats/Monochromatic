@@ -42,8 +42,13 @@
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     TheActToMake,
+    TheBoundsOnTheDestroysReAsk,
     TheHoldersAForceEnds,
     WhereTheActWasMade,
+};
+use crate::worktree_clone_forced_removal::forced_arm_numbers::{
+    RELEASE_ASK_PAUSE,
+    the_release_wait,
 };
 use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the_act;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::TheActTheArmMakes;
@@ -92,6 +97,27 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
                 said: refusal.said,
             },
         };
+    }
+
+    /// What:
+    ///  The bound on the destroy's re-ask and the pause between two asks,
+    ///  as this build's own constants set them.
+    /// Why:
+    ///  The removal's order asks the pool's destroy and may not name this folder,
+    ///  so the two numbers travel through the arm it is already handed;
+    ///  a build that leaves the bound unset answers the refusal that names the constant rather than a default.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return { wait: T_RELEASE, pause: RELEASE_ASK_PAUSE };   // throws while T_release is unset
+    /// ```
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
+        let wait: std::time::Duration =
+            the_release_wait().map_err(|refusal| return refusal.to_string())?;
+        return Ok(TheBoundsOnTheDestroysReAsk {
+            wait,
+            pause: RELEASE_ASK_PAUSE,
+        });
     }
 }
 

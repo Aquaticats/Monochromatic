@@ -1,7 +1,7 @@
 //! What:
 //!  The head destroy of one removal:
 //!  its `requested` line,
-//!  its one request,
+//!  the one request the act asks again until the pool takes it,
 //!  and the absence proof behind its word.
 //! Why:
 //!  The head is refused by the kernel while the clone holds snapshots of its own,
@@ -221,6 +221,144 @@ fn guid_of_reply(
 }
 
 /// What:
+///  The wait the destroy is re-asked under,
+///  and how the pool answered the last ask.
+/// Why:
+///  A mount's last reference can be released after the task that held it has gone,
+///  because the kernel may park the release on a delayed work item
+///  (`mntput_no_expire`,
+///  `fs/namespace.c`,
+///  the branch that schedules `delayed_mntput_work`),
+///  so a destroy asked at the instant the last holder's exit is reported can be
+///  refused though nothing holds the clone.
+///  The act therefore asks again until the pool answers,
+///  and says `holder-still-holds` when the wait passes with the clone still there.
+///  A refusal the pool does not answer with `EBUSY` is not a release still coming:
+///  it ends the asking at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheDestroyAwaited = { answer: Result; asks: number; waited: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TheDestroyAwaited {
+    /// The kernel's error number of the last refusal,
+    /// when it kept one.
+    pub errno: Option<i32>,
+    /// The pool's own words for the last refusal,
+    /// empty when the pool took the destroy.
+    pub said: String,
+    /// How many times the destroy was asked.
+    pub asks: u32,
+    /// How long the asking took,
+    /// measured from the first ask's start to the last ask's end.
+    pub waited: std::time::Duration,
+}
+
+impl TheDestroyAwaited {
+    /// Whether the pool took the destroy,
+    /// which no refusal of its own was answered with.
+    pub fn it_answered(&self) -> bool {
+        return self.errno.is_none() && self.said.is_empty();
+    }
+
+    /// The kernel's error number,
+    /// as a record or a sentence carries it.
+    pub fn errno_word(&self) -> Option<u32> {
+        return self.errno.and_then(|held| return u32::try_from(held).ok());
+    }
+}
+
+/// What:
+///  Ask the pool's destroy,
+///  and ask it again after each answer that would still hold the clone,
+///  until it answers or the wait passes.
+/// Why:
+///  This is the act's re-ask and nothing else:
+///  the caller decides the bound and the pause,
+///  and the answer says both how many asks the pool saw and how long they took,
+///  so the receipt and the report can name what happened rather than guess.
+///  The first ask is made before any pause,
+///  because the exit that emptied the clone is usually the whole of the wait.
+///
+/// # Throws
+///  Nothing:
+///  a refusal is the answer this returns,
+///  and only a request the pool could not receive at all would be a different shape of failure,
+///  which this crate's `DeviceError` already carries as its `Open` variant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waited = await askTheDestroyAgain({ device, clone, wait, pause, sleep });
+/// ```
+pub fn ask_the_destroy_again(request: &TheDestroyReAsk<'_>) -> TheDestroyAwaited {
+    let started: std::time::Instant = std::time::Instant::now();
+    let mut asks: u32 = 0;
+    loop {
+        asks = asks.saturating_add(1);
+        let answer: Result<Option<NvList>, DeviceError> =
+            request.device.destroy_the_dataset(request.clone);
+        let (errno, said): (Option<i32>, String) = match &answer {
+            Ok(_nothing) => (None, String::new()),
+            Err(error) => (error.errno(), error.to_string()),
+        };
+        let still_held: bool = errno == Some(libc::EBUSY);
+        let spent: std::time::Duration = started.elapsed();
+        let left: std::time::Duration = request.wait.saturating_sub(spent);
+        if !still_held || left.is_zero() {
+            return TheDestroyAwaited {
+                errno,
+                said,
+                asks,
+                waited: spent,
+            };
+        }
+        // What: the pause is never longer than what the wait has left, so the bound is the wait and not the pause.
+        // Why:  a pause that outlasted the bound would make the act keep asking past the value the record names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await sleep(Math.min(pause, wait - spent));
+        // ```
+        (request.sleep)(left.min(request.pause));
+    }
+}
+
+/// What:
+///  The destroy the re-ask asks,
+///  the clone's name and the two bounds it keeps.
+/// Why:
+///  One value carries the seam the ask goes through,
+///  so a control answers it with a device of its own and a pause of its own and no
+///  second parameter list exists to disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheDestroyReAsk = { device; clone; wait; pause; sleep };
+/// ```
+pub struct TheDestroyReAsk<'a> {
+    /// The device the destroy is sent to.
+    pub device: &'a dyn DatasetDestroyDevice,
+    /// The clone the destroy names.
+    pub clone: &'a str,
+    /// How long the asking may take.
+    pub wait: std::time::Duration,
+    /// How long one pause between two asks is.
+    pub pause: std::time::Duration,
+    /// The pause itself,
+    /// which a control answers without waiting.
+    pub sleep: &'a dyn Fn(std::time::Duration),
+}
+
+/// The pause the release makes between two asks:
+/// the thread the removal runs on waits,
+/// which is not the async runtime's
+/// (`source_guard`'s runtime guard).
+pub fn wait_out_the_pause(pause: std::time::Duration) {
+    std::thread::sleep(pause);
+}
+
+/// What:
 ///  The head destroy's inputs,
 ///  which are the plan it writes,
 ///  the pool it proves through and the one device it sends to.
@@ -230,7 +368,7 @@ fn guid_of_reply(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeadRequest = { plan; folder; probe; device };
+/// type HeadRequest = { plan; folder; probe; device; wait; pause; sleep };
 /// ```
 pub struct HeadDestroyRequest<'a> {
     /// The plan,
@@ -242,6 +380,14 @@ pub struct HeadDestroyRequest<'a> {
     pub probe: &'a dyn DatasetReader,
     /// The device the one destroy goes to.
     pub device: &'a dyn DatasetDestroyDevice,
+    /// How long the destroy is asked again,
+    /// which the removal's order takes from the forced act's own constants.
+    pub wait: std::time::Duration,
+    /// How long one pause between two asks is.
+    pub pause: std::time::Duration,
+    /// The pause itself,
+    /// which a control answers without waiting.
+    pub sleep: &'a dyn Fn(std::time::Duration),
 }
 
 /// What:
@@ -255,7 +401,7 @@ pub struct HeadDestroyRequest<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeadDestroyed = { head; settled: string[]; errno? };
+/// type HeadDestroyed = { head; settled: string[]; errno?; asks; waited; said };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HeadDestroyed {
@@ -266,6 +412,14 @@ pub struct HeadDestroyed {
     /// The errno of a refused request,
     /// when the kernel kept one.
     pub errno: Option<u32>,
+    /// How many times the destroy was asked,
+    /// which is one unless the pool answered a holder first.
+    pub asks: u32,
+    /// How long the asking took.
+    pub waited: std::time::Duration,
+    /// The pool's own words for its last refusal,
+    /// empty when it took the destroy.
+    pub said: String,
 }
 
 /// What:
@@ -296,19 +450,36 @@ pub fn destroy_the_head(
     let clone_guid: DatasetGuid = request.plan.facts.clone_guid;
     request.plan.head = HeadWord::Requested;
     publish(request)?;
-    let answer: Result<Option<NvList>, DeviceError> =
-        request.device.destroy_the_dataset(clone.as_str());
-    let errno: Option<u32> = match &answer {
-        Ok(_) => None,
-        Err(error) => error
-            .errno()
-            .and_then(|held| return u32::try_from(held).ok()),
-    };
+    // What: the destroy is asked at the instant this step reaches it, and again after every refusal that still
+    //  answers a holder, until the pool takes it or the act's own bound passes.
+    // Why:  a mount's last reference can be released after the task that held it has gone, so one ask can be refused
+    //  with nothing holding the clone any more.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = askTheDestroyAgain({ device: request.device, clone, wait: request.wait, pause: request.pause, sleep: request.sleep });
+    // ```
+    let asked: TheDestroyAwaited = ask_the_destroy_again(&TheDestroyReAsk {
+        device: request.device,
+        clone: clone.as_str(),
+        wait: request.wait,
+        pause: request.pause,
+        sleep: request.sleep,
+    });
+    let errno: Option<u32> = asked.errno_word();
     return match the_clone_absence(request.probe, clone.as_str(), clone_guid) {
-        Ok(CloneAbsence::Gone) => settle_the_head(request, HeadWord::Gone, None),
+        // What: a clone the pool still answers is the word `refused`, and how many asks it took travels with it.
+        // Why:  the caller decides whether a refusal is a holder outlasting the act's own bound, because the stop it
+        //  then takes is the removal's own and one of them asks the answer that puts the clone back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return settleTheHead(request, 'refused', errno, asked);
+        // ```
+        Ok(CloneAbsence::Gone) => settle_the_head(request, HeadWord::Gone, None, &asked),
         Ok(CloneAbsence::There {
             ..
-        }) => settle_the_head(request, HeadWord::Refused, errno),
+        }) => settle_the_head(request, HeadWord::Refused, errno, &asked),
         Ok(CloneAbsence::Reused {
             guid,
         }) => {
@@ -334,6 +505,7 @@ fn settle_the_head(
     request: &mut HeadDestroyRequest<'_>,
     head: HeadWord,
     errno: Option<u32>,
+    asked: &TheDestroyAwaited,
 ) -> Result<HeadDestroyed, RemovalStop> {
     request.plan.head = head;
     let mut settled: Vec<String> = Vec::new();
@@ -356,6 +528,9 @@ fn settle_the_head(
         head,
         settled,
         errno,
+        asks: asked.asks,
+        waited: asked.waited,
+        said: asked.said.clone(),
     });
 }
 
