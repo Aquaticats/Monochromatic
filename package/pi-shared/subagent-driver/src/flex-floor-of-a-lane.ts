@@ -64,8 +64,10 @@ export const FLEX_FLOOR_ENDPOINT_VARIABLE = 'PI_RUNS_FLEX_FLOOR_URL';
 
  The owner, 2026-11-11T17:0x-05:00: "Change flex concurrency to 22-2=20 per model and normal concurrency to 20-2=18 per model.
  Neuralwatt said to keep 1 to 2 below the limit because \"a slot frees up a moment after your client sees the response finish, so a
- request sent straight away can land as the 23rd\"." The decision of 2026-11-30 reads the floor at a start and keeps this 2 beside
- it: "the 2 stays typed" because it is the owner's margin.
+ request sent straight away can land as the 23rd\"."
+ (`doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner.md`,
+ `neuralwatt-flex`). The decision of 2026-11-30 reads the floor at a start and keeps this 2 beside it: "the 2 stays typed"
+ because it is the owner's margin.
  */
 export const FLEX_LANE_MARGIN: number = 2;
 
