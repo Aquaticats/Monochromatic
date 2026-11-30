@@ -1051,18 +1051,26 @@ fn the_stage_ends_nothing_whose_number_another_task_took() {
         .unwrap_or("none");
     println!("the stage's ending={ending}");
     println!("the stage's kills={}", stage.killed());
+    // What: the stage's own recorded answer comes first, because it is the one statement the kernel's timing cannot move:
+    //    a stage that sent its kill by number records the pinned task as one that survived.
+    // Why:  a control whose first assertion was the other task's liveness would fail or pass by how fast the kernel
+    //    marked that task dead (`AGENTS.md`'s SUF).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stage.endings).toEqual([[pinned, 'exited-after-the-ask']]);
+    // ```
     assert_eq!(
         stage.endings,
         vec![(pinned, EndResult::ExitedAfterTheAsk)],
-        "the stage recorded the pinned task as one that ended, because the descriptor said its number reached\
-         nothing"
+        "the stage recorded the pinned task as one that ended, because its descriptor said the number reached nothing"
     );
     let running: ATaskOfANumber = taker
         .into_inner()
         .expect("the control started a task holding the pinned number");
     assert!(
         !running.has_ended(),
-        "the stage's kill ended nothing, and the task holding the pinned number is still running"
+        "the stage's kill ended nothing, so the task that took the pinned number is still running"
     );
     println!("the taker=alive");
     running.end();
