@@ -1542,7 +1542,8 @@ The measured fact stands without the wrapper:
 worktrees made after 02:54:48 carry no image because the mount they would be copied from holds nothing.
 The releases that hold each rule this page names are in `The releases that hold each rule this page names` below.
 
-What remains for the owner is in the proposal beside this record.
+What remains for the owner is the one question the proposal beside this record ends on,
+and the one note it puts in place of the question the owner answered on 2026-11-18.
 
 ### Three stage folders still stand
 
