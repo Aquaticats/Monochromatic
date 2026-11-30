@@ -165,29 +165,21 @@ pub(super) async fn settle_after_the_push(
         Verdict::Retry(text) => {
             // Without handlers that retry, a retryable push is a failed one. A push that can pass is not known to
             //  have reached the remote, so its record says that instead of naming what was refused, and it says
-            //  whether a plan will try it again.
-            let (said, outcome, carried): (String, PushOutcome, bool) =
-                match (newest, replanning.first) {
-                    (Some(latest), Some(first)) => {
-                        let planned: PlannedRetry = planned_retry(
-                            git_dir,
-                            replanning,
-                            first,
-                            &latest.item,
-                            1,
-                            text.as_str(),
-                        )
-                        .await;
-                        // The framing promises a retry only when the plan the words speak of exists.
-                        let outcome: PushOutcome = if planned.kept {
-                            PushOutcome::Unfinished
-                        } else {
-                            PushOutcome::UnfinishedWithNoRetry
-                        };
-                        (planned.words, outcome, planned.kept)
-                    }
-                    _ => (text, PushOutcome::UnfinishedWithNoRetry, false),
-                };
+            //  whether a plan will try it again; a push the server refused says the remote took nothing of it.
+            let planned: Option<PlannedRetry> = match (newest, replanning.first) {
+                (Some(latest), Some(first)) => Some(
+                    planned_retry(git_dir, replanning, first, &latest.item, 1, text.as_str()).await,
+                ),
+                _ => None,
+            };
+            let planned_again: bool = planned.as_ref().is_some_and(|kept| {
+                return kept.kept;
+            });
+            let outcome: PushOutcome = outcome_of(text.as_str(), planned_again);
+            let said: String = match planned {
+                Some(kept) => kept.words,
+                None => text,
+            };
             let recorded: bool = match newest {
                 Some(latest) => record_push_failure_awaiting(
                     git_dir,
@@ -202,7 +194,7 @@ pub(super) async fn settle_after_the_push(
             };
             // A plan that carries the push says these words again on its next try, so the items may settle. Without one the claims
             //  are left to their lease: the push is tried again by itself, and its words are recorded then.
-            if !recorded && !carried {
+            if !recorded && !planned_again {
                 return Some(held);
             }
             // What: The values are given up for every record of this push except the one a kept plan carries.
@@ -210,7 +202,7 @@ pub(super) async fn settle_after_the_push(
             //  would search the manager's list instead: `git-lfs` it cannot find, and a transport nobody chose. A plan carries only
             //  the newest record of the branch, and a push no plan carries is over, so every other record keeps nothing
             //  (`service_push_programs_held_in_memory`).
-            let over: &[Claimed] = if carried {
+            let over: &[Claimed] = if planned_again {
                 &members[..members.len().saturating_sub(1)]
             } else {
                 members
