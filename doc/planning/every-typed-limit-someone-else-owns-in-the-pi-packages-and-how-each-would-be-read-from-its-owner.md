@@ -1706,8 +1706,7 @@ so a router that reads and then compares input alone against it commits exactly 
 with a fresher number.
 Second,
 for Qwen's plan the listing that our code reads carries ids and stamps only,
-and the audit measured that on this very host,
-from a session that requested it with a key,
+and the audit measured that on this very host from a session that requested it with a key
 (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`),
 so the field this option needs is absent where the code reads.
 Third,
@@ -1786,7 +1785,7 @@ which stand and are not a question:
   reported in "What the session read into those words,
   and what has since shipped".
 
-Why it is not Question 1 as the page first wrote it:
+Why it is not a question:
 the answer is the shipped behaviour,
 which the owner can change but does not have to decide.
 ### Option D: leave the window unknown
@@ -1842,8 +1841,8 @@ where the reason and the veto stand.
 The short form:
 a task that fetches the owner produced the Neuralwatt chunks and names its date,
 a person extracted the Qwen facts table from Pi's catalog,
-and both are served before any live read,
-so under one rule they fall on different sides only because of how they got there.
+and because both are served before any live read,
+the test that separates them is how each one got there.
 
 ### Literals in tests and stand-ins
 
