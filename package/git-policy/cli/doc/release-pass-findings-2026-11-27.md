@@ -5671,25 +5671,33 @@ no error and no warning.
 - `mise run //package/git-policy/cli:native:clippy` and `:clippy:test-only-switches`:
 both finished with no finding.
 - The threaded modules,
-each in its own capped scope:
-`worktree_copying::` (573 controls,
-all passing),
-`source_guard::` (238,
-all passing),
-`worktree_copy_recovery` and `worktree_copy_stage_left_out` (inside the first two counts),
-and `invocation::entry_slot_refusals`,
+each in its own capped scope,
+as the last run stands after `origin/main` was merged into this branch and every check was run again:
+`worktree_copying::`,
+`source_guard::`,
+`invocation::entry_slot_refusals`,
 `service::service_units_of_removed_worktrees`,
 `worktree_clone_record_settling::`,
 `worktree_clone_removal_proof_and_plan::`,
-`worktree_clone_slot_state::` and `worktree::` (1,457,
-all passing).
+`worktree_clone_slot_state::` and `worktree::` together (`2,289 tests run: 2,289 passed`).
+The counts before that merge were 573 in `worktree_copying::` and 238 in `source_guard::`,
+and 1,457 for the rest of that list.
 The btrfs controls were acknowledged absent (`CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`),
 this host's fixture root being on neither Btrfs nor a subvolume.
 - The binary target's owed-copy controls,
 red and green:
 `native_binary -- owed_copy` (`13 tests run: 13 passed` green,
 six failures red),
-as the package's own kill means are in that target.
+as the package's own kill means are in that target,
+and the same count again after the merge.
+- `monochromatic-lint` over every file this branch changed:
+no finding on a line this branch wrote.
+The findings the run reports all sit in files and lines that came from `origin/main`,
+and the round that merges this branch inherits them:
+`rust/folder-uses-links` in `invocation/`,
+`worktree_clone_cancel_and_settle_commands/` and `worktree_clone_forced_removal/`,
+and line breaks `markdown/semantic-line-breaks` refuses in `README.md`,
+`SPEC.md` and `binary_fault_trace_tests.rs`.
 - Each Markdown file this part changed,
 rendered once with `pandoc --from=gfm --to=html5` and read.
 
