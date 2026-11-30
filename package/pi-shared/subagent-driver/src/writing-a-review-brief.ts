@@ -24,7 +24,10 @@ import {
   type ReviewReading,
   materialOfAReview,
 } from './material-of-a-review.ts';
-import { briefOfAChangeToTests, briefOfAReview, } from './review-brief.ts';
+import {
+  briefOfAChangeToTests,
+  briefOfAReview,
+} from './review-brief.ts';
 import {
   briefFileOfAReview,
   diffFileOfAReview,
@@ -99,23 +102,32 @@ export async function writeReviewBrief({
     source,
     commit,
   },);
-  if (material.files
+  /**
+   The files this review judges: the code and build decisions a change touched, or, when it touched none, the tests its ranges
+   changed.
+   */
+  const files = (material.files
     .length
-    === 0
-    && material.tests
-      .length
-    === 0) {
+    === 0)
+    ? material.tests
+    : material.files;
+  if (files.length === 0) {
     return {
       written: false,
       line: `nothing to review under ${source} in ${ranges.join(' and ',)}`,
     };
   }
   /**
-   The files this review judges: the code and build decisions a change touched, or the changed tests when it touched no code.
+   Whether a code file or a build decision is among those files, which a reviewer judges as the change itself.
    */
-  const files = (material.files.length === 0)
-    ? material.tests
-    : material.files;
+  const readsAFile = material.files
+    .length
+    > 0;
+  /**
+   The filler of this review's brief, which is the code brief for a change of code and the brief of a change to tests alone
+   otherwise.
+   */
+  const fillBrief = readsAFile ? briefOfAReview : briefOfAChangeToTests;
   /**
    The review's own folder.
    */
@@ -155,27 +167,16 @@ export async function writeReviewBrief({
   );
   await writeFile(
     briefFile,
-    (material.files.length === 0)
-      ? briefOfAChangeToTests({
-        review,
-        commit,
-        source,
-        files,
-        focus,
-        reviewsFolder,
-        runsFolder,
-        rulesFile,
-      },)
-      : briefOfAReview({
-        review,
-        commit,
-        source,
-        files,
-        focus,
-        reviewsFolder,
-        runsFolder,
-        rulesFile,
-      },),
+    fillBrief({
+      review,
+      commit,
+      source,
+      files,
+      focus,
+      reviewsFolder,
+      runsFolder,
+      rulesFile,
+    },),
     'utf8',
   );
   // What the review read is kept beside its files: a branch moves on as soon as anyone commits to it, and a fix that answers

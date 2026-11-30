@@ -243,6 +243,37 @@ function aStandInGit({ paths, }: { readonly paths: readonly string[] },): (
 }
 
 /**
+ Reads the brief this review's writer left, or says none was written.
+
+ @param reviewsFolder - the folder that holds one folder per review
+
+ @returns the brief's text, or the words that say no brief was written
+
+ @example
+ ```ts
+ const brief = await briefOrTheWordsThatSayNone(folder.path);
+ ```
+ */
+async function briefOrTheWordsThatSayNone(reviewsFolder: string,): Promise<string> {
+  try {
+    return await readFile(
+      briefFileOfAReview({
+        reviewsFolder,
+        review: aReview(),
+      },),
+      'utf8',
+    );
+  }
+  catch (error) {
+    // A change that leaves nothing to review is one of the answers this file judges, and it writes no brief.
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return 'not written';
+    }
+    throw error;
+  }
+}
+
+/**
  Runs the writer for one change of a test's own folder.
 
  @param folder - the test's own folder
@@ -286,32 +317,10 @@ async function writeBriefFor({
     runsFolder: aRunsFolder(folder,),
     rulesFile: aRulesFile(),
   },);
-  /**
-   The brief's text, or the words that say none was written.
-   */
-  let brief: string;
-  try {
-    brief = await readFile(
-      briefFileOfAReview({
-        reviewsFolder,
-        review: aReview(),
-      },),
-      'utf8',
-    );
-  }
-  catch (error) {
-    // A change that leaves nothing to review is one of the answers this file judges, and it writes no brief.
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      brief = 'not written';
-    }
-    else {
-      throw error;
-    }
-  }
   return {
     written: briefed.written,
     line: briefed.line,
-    brief,
+    brief: await briefOrTheWordsThatSayNone(reviewsFolder,),
   };
 }
 

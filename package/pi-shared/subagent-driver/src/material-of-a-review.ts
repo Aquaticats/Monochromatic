@@ -597,6 +597,10 @@ export async function materialOfAReview({
     },),);
   /**
    Says whether the reviewed commit still holds a path a range touched.
+
+   @param path - the path, from the top of the checkout
+
+   @returns whether the commit's tree holds it
    */
   function isHeldByTheCommit(path: string,): boolean {
     return held.has(path,);
