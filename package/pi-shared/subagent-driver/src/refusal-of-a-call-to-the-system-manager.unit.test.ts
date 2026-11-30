@@ -26,10 +26,9 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
- What one call was answered with, as a word a test can compare: the refusal, or the words the guard puts in front of the call's
- own.
+ What one call was answered with, as a word a test can compare: the refusal, or the words that would be run.
  */
-type Answer = { readonly refused: string } | { readonly inFrontOfTheWords: readonly string[] };
+type Answer = { readonly refused: string } | { readonly runs: readonly string[] };
 
 /**
  Decides one call and reads nothing else out of it.
@@ -53,7 +52,7 @@ function answerOf({ program, words, }: {
    What the guard decided.
    */
   const decision: DecisionOfACallToTheSystemManager = decisionOfACallToTheSystemManager({ program, words, },);
-  return ('refused' in decision) ? { refused: decision.refused, } : { inFrontOfTheWords: decision.inFrontOfTheWords, };
+  return ('refused' in decision) ? { refused: decision.refused, } : { runs: decision.runs, };
 }
 
 /**
@@ -512,7 +511,7 @@ await describe({
             // (`src/systemctl/systemctl-start-special.c` at v262, `verb_start_system_special`), so refusing the call here would
             // only take a verb from a run that the tool never sends.
             expect(answerOf({ program: 'systemctl', words: ['--user', 'reboot',], },),).toStrictEqual({
-              inFrontOfTheWords: [],
+              runs: ['systemctl', '--user', 'reboot',],
             },);
           },
         },),
@@ -549,7 +548,7 @@ await describe({
             name: `runs ${one.what} untouched`,
             fn: async () => {
               expect(answerOf({ program: one.program, words: one.words, },),).toStrictEqual({
-                inFrontOfTheWords: [],
+                runs: [one.program, ...one.words,],
               },);
             },
           },);
@@ -564,7 +563,7 @@ await describe({
             name: `lets \`${one.verb}\` read a system unit, with --no-ask-password in force`,
             fn: async () => {
               expect(answerOf({ program: 'systemctl', words: one.words, },),).toStrictEqual({
-                inFrontOfTheWords: ['--no-ask-password',],
+                runs: ['systemctl', '--no-ask-password', ...one.words,],
               },);
             },
           },);
@@ -607,7 +606,7 @@ await describe({
           name: 'reads the word after --output as that option\'s value, not as a scope',
           fn: async () => {
             expect(answerOf({ program: 'systemctl', words: ['--output', '--user', 'status', 'a.service',], },),).toStrictEqual({
-              inFrontOfTheWords: ['--no-ask-password',],
+              runs: ['systemctl', '--no-ask-password', '--output', '--user', 'status', 'a.service',],
             },);
           },
         },),

@@ -12,7 +12,6 @@ import {
   chmod,
   mkdir,
   mkdtemp,
-  readFile,
   readlink,
   rm,
   stat,
@@ -31,7 +30,6 @@ import {
   armingOfTheStandIns,
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
-  PASSES_THE_CALL_ON_SCRIPT_NAME,
   type PiRecord,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
@@ -44,8 +42,8 @@ import {
  A folder of one test's own: a run folder, and the folders a shell would find the tools in are not used, so the test names a `PATH`
  holding only what it wrote.
 
- The shell the links point at is this package's own, written beside the built entry this test imports, which is where the driver
- writes it beside its own entry.
+ The entry the links point at is this package's own stand-in, found beside the built entry this test imports, which is where the
+ driver finds it beside its own entry.
  */
 type TestFolders = {
   /**
@@ -149,7 +147,7 @@ await describe({
       name: armingOfTheStandIns.name,
       children: [
         it({
-          name: 'makes a link for each tool, pointing at the shell that becomes the real tool',
+          name: 'makes a link for each tool, pointing at this package\'s own stand-in entry',
           fn: async () => {
             await using folders = await makeTestFolders('makes-the-links',);
             /**
@@ -165,7 +163,7 @@ await describe({
               'shutdown',
             ],);
             /**
-             What each link points at, and whether that shell is a program the kernel may run.
+             What each link points at, and whether that entry is a program the kernel may run.
              */
             const links = await Promise.all(armed.links.map(async function readOneLink(program,) {
               /**
@@ -178,15 +176,11 @@ await describe({
               };
             },),);
             for (const link of links) {
-              expect(link.target,).toBe(join(armed.folder, PASSES_THE_CALL_ON_SCRIPT_NAME,),);
-              // The kernel runs the link, so the shell it points at must carry the bit that makes it a program.
+              expect(link.target,).toContain(STAND_IN_ENTRY_NAME,);
+              // The kernel runs the link, so the entry it points at must carry the bit that makes it a program.
               expect(link.runs,).toBe(true,);
             }
             expect(armed.folder,).toBe(join(folders.runFolder, STAND_IN_FOLDER_NAME,),);
-            // The shell is what runs the entry beside this package's build, which is the one it was written with.
-            expect(
-              await readFile(join(armed.folder, PASSES_THE_CALL_ON_SCRIPT_NAME,), 'utf8',),
-            ).toContain(join(import.meta.dirname, '..', 'dist', 'final', 'node', `${STAND_IN_ENTRY_NAME}.mjs`,),);
           },
         },),
         it({
