@@ -2638,11 +2638,10 @@ from one list in the code.
       The lock could not be read, and the line names what could not be read.
   3.  Can the record of the locks this tool has read be read,
       and does it name a lock at or below that folder?
-      A record this run cannot read, and a record that names a lock there,
-      are both a lock this run could not read:
-      a lock was read below that folder before,
-      so what holds that folder now is not the file system that held the lock,
-      and the line names the folder and the two ways out.
+      A record this run cannot read says nothing about that folder,
+      and a record that names a lock there is a lock that existed;
+      both are a lock this run could not read,
+      and the line names the record or the folder and the ways out.
   4.  Does the kernel's own mount table name that folder?
       A file system is mounted there now and holds no lock,
       so the lock names nothing.
@@ -2674,6 +2673,25 @@ from one list in the code.
   and the line of a lock that will never be at that path again is deleted.
   `cargo-shadow` keeps the same kind of record for the mount points its build folder sits on
   (`package/cargo-shadow/cli/doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`).
+  The state this rule cannot close is read as that one and is not:
+  a mount point whose file system is away,
+  whose folder something wrote into while it was away,
+  on an account whose record has never named a lock below it.
+  That folder then holds entries,
+  the mount table does not name a file system there,
+  and the record names no lock below it,
+  so the rule answers "that lock names nothing",
+  and `install`, `prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+  with nothing in the output to tell the two states apart.
+  The answer that would close it is a register of mounts:
+  a record, kept by this tool, of the mount points it has seen a file system at,
+  so that a folder the mount table does not name and that record does is read as a file system that is away.
+  This tool keeps no such register;
+  what it keeps is the record of the locks it has read,
+  which names a lock only where a run read one,
+  so an account that never read this lock keeps no evidence of where it was.
+  Whether to keep a register of mounts is the owner's to decide,
+  and no release does.
 - Hidden installs under `<toolchain root>/<tool id>/` are judged too:
   one whose installer has provably ended is removed,
   except a finished copy whose marker records an archive digest,
