@@ -733,7 +733,7 @@ pub struct AHoldersAnswer {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHoldersAForceAsksAboutOwned = { slot: string; dataset: string; holders: AHoldersAnswer[] };
+/// type TheHoldersAForceAsksAboutOwned = { slot: string; dataset: string; holders: AHoldersAnswer[]; nonce: string; receipt: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TheHoldersAForceAsksAboutOwned {
@@ -743,6 +743,29 @@ pub struct TheHoldersAForceAsksAboutOwned {
     pub dataset: String,
     /// The holders the scan named.
     pub holders: Vec<AHoldersAnswer>,
+    /// What:
+    ///  The request the act was handed to answer,
+    ///  which is the plan's own unmount nonce.
+    /// Why:
+    ///  The next command matches the act's answer against the plan's nonce,
+    ///  so a control reads here whether the order handed the act that one or one of its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nonce: string;
+    /// ```
+    pub nonce: String,
+    /// What:
+    ///  The two files the act was told to file its answer and its lines in.
+    /// Why:
+    ///  An account without privilege cannot write the handler's folder,
+    ///  so a control reads whether the order named the account's own record home.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// receipt: string;
+    /// ```
+    pub receipt: std::path::PathBuf,
 }
 
 /// What:
@@ -860,6 +883,8 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
                 slot: String::from(over.slot),
                 dataset: String::from(over.dataset),
                 holders: kept,
+                nonce: String::from(over.trace.nonce),
+                receipt: over.trace.receipt.to_path_buf(),
             });
         if self.detaches {
             return WhereTheActWasMade::InAChildOfItsOwnSession {

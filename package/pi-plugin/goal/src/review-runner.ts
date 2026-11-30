@@ -17,7 +17,6 @@ import {
 } from '@monochromatic-dev/pi-shared-model-review/ts';
 
 import {
-  REVIEW_OUTPUT_TOKENS,
   REVIEW_TIMEOUT_MS,
 } from './constants.ts';
 import type {
@@ -106,7 +105,7 @@ async function runGoalReviewerAttempt(
     signal,
     toolName: GOAL_REVIEW_TOOL_NAME,
     tool: GOAL_REVIEW_TOOL,
-    maxOutputTokens: REVIEW_OUTPUT_TOKENS,
+    maxOutputTokens: candidate.maxOutputTokens,
     ...(testTransport === undefined ? {} : { testTransport, }),
   },);
   if (initial.kind === 'toolCall')
@@ -127,7 +126,7 @@ async function runGoalReviewerAttempt(
     prompt: retryPrompt,
     signal,
     expectedToolName: GOAL_REVIEW_TOOL_NAME,
-    maxOutputTokens: REVIEW_OUTPUT_TOKENS,
+    maxOutputTokens: candidate.maxOutputTokens,
     ...(testTransport === undefined ? {} : { testTransport, }),
   },);
   return parseGoalReviewVerdict(value,);

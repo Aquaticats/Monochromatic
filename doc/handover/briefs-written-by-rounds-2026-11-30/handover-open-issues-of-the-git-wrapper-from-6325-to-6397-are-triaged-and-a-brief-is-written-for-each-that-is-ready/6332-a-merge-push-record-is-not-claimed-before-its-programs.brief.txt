@@ -3,7 +3,7 @@ NAME: git-policy-cli-a-merges-push-record-is-not-claimed-before-its-programs-arr
 KIND: fix
 ISSUES: 6332
 TITLE: A push record a merge writes is not claimed by the commit service before the wake that carries the committing shell's programs reaches it.
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/SPEC.md :: A merge's, a cherry-pick's or a pull's own push is written as a record before the wake that carries its values, so a round that claims the record in that moment runs the push with the service's own list, and a push whose command chose a transport stops with those words rather than speaking another one.
 QUOTE: package/git-policy/cli/SPEC.md :: That window is issue 6332, which carries the ranked shapes of a fix and waits for its own round

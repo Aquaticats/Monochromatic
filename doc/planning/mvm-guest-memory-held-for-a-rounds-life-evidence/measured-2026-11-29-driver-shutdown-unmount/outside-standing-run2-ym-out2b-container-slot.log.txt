@@ -1,0 +1,38 @@
+Running as unit: run-p3892552-i12325337.scope; invocation ID: <hex-32>
+WAIT-START=2026-11-30T06:00:19-05:00
+SLOT-HELD=2026-11-30T06:00:19-05:00 file=slot-one
+crate=/opt/shutdown-unmount-pass
+host: 19.78 14.23 10.52 22/5269 3892646 load; 14159224 kB MemAvailable
+2026-11-30T06:00:19-05:00
+started 2026-11-30T11:00:20+00:00
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+0.17.1
+=== cargo
+cargo status=0
+finished 2026-11-30T11:07:40+00:00
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/shutdown-unmount-pass/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 7m 16s
+=== executables
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/97986da90fc0f88a/out/monochromatic_git_policy_cli-97986da90fc0f88a
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/bac1cd80280d218c/out/native_candidates-bac1cd80280d218c
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/98825069f16eec59/out/native_binary-98825069f16eec59
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d0bd595ccfe4afa5/out/git_policy_cli-d0bd595ccfe4afa5
+=== sizes and floors
+873032 330c16f5518fe289c2bcefdfabb94a94534fb16496bdbe51ad71e77c764c24c1 /opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/97986da90fc0f88a/out/monochromatic_git_policy_cli-97986da90fc0f88a GLIBC_2.39
+8592064 a67ebf1445d53e8c748173ed4a8bf4fcd4b4877a719ab0c80087d1da3a4f5c72 /opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/bac1cd80280d218c/out/native_candidates-bac1cd80280d218c GLIBC_2.39
+32543912 5102390bda6cd680852dd9d1a1aca3ea26b009774ce9c952822311d66e816b8a /opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli GLIBC_2.39
+18366904 b8948457028c418436b49b8b198eb5549406f6df8d6f3c7f341799b8f947ff57 /opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/98825069f16eec59/out/native_binary-98825069f16eec59 GLIBC_2.39
+92799232 11f9f6e9865e1868a3899c667aafe6ab4a5a2d65a19d3da376be499c0a466262 /opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d0bd595ccfe4afa5/out/git_policy_cli-d0bd595ccfe4afa5 GLIBC_2.39
+=== peak
+9917800448
+container end 2026-11-30T11:07:41+00:00
+podman status=0
+2026-11-30T06:07:42-05:00
+COMMAND-END=2026-11-30T06:07:42-05:00 status=0
+END=2026-11-30T06:07:42-05:00 status=0
