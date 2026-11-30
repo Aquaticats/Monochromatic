@@ -318,8 +318,25 @@ fn a_record_that_cannot_be_written_never_answers_withdrawn() {
             "no cancellation was established, so none is confirmed"
         );
         assert!(
-            admission.dropped.is_empty() && admission.unavailable == ids(&["later"]),
-            "a request is not landed on a decision that was not made, and is not dropped either"
+            admission.dropped.is_empty(),
+            "a request is not dropped either: {:?}",
+            admission.unavailable
+        );
+        assert_eq!(
+            admission.unavailable.len(),
+            1,
+            "one request could not be admitted: {:?}",
+            admission.unavailable
+        );
+        assert_eq!(admission.unavailable[0].id, "later");
+        // The refusal carries the file the write was refused at, beside the answer the operating system gave it:
+        //  without it a person reads that something failed and not what to repair (`AGENTS.md` rule LG2).
+        assert!(
+            admission.unavailable[0]
+                .why
+                .contains(record.decision_path("later").display().to_string().as_str()),
+            "the refusal names the record's own file: {}",
+            admission.unavailable[0].why
         );
     });
 }
