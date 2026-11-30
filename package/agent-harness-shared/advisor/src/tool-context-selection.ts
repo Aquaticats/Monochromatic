@@ -195,7 +195,11 @@ function selectedContextCandidate(
 /**
  Return the context built for an explicitly requested model.
 
- @param options - built contexts, capacity diagnostics, and the requested slug
+ @param contexts - context built per canonical slug
+
+ @param unsizedDiagnostics - capacity diagnostic per canonical slug
+
+ @param canonicalSlug - canonical slug of the explicitly requested model
 
  @returns serialized context using the requested model's own budget
 
@@ -223,9 +227,12 @@ function contextForSelectedModel(
   const advisorContext = contexts.get(canonicalSlug,);
   if (advisorContext !== undefined)
     return advisorContext;
+  /**
+   Capacity diagnostic the requested model raised, absent when it was never sized.
+   */
+  const diagnostic = unsizedDiagnostics.get(canonicalSlug,);
   throw new AdvisorOutputCapacityError(
-    unsizedDiagnostics.get(canonicalSlug,)
-    ?? `${canonicalSlug}: requested model has no context budget`,
+    diagnostic ?? `${canonicalSlug}: requested model has no context budget`,
   );
 }
 
@@ -257,7 +264,11 @@ export function selectAdvisorRunContext(
    Capacity diagnostic keyed by canonical slug for each model that cannot size a review.
    */
   const unsizedDiagnostics = new Map<string, string>();
-  for (const scopedModel of options.scope.entries) {
+  /**
+   Scoped entries the caller supplied.
+   */
+  const { entries: scopeEntries, } = options.scope;
+  for (const scopedModel of scopeEntries) {
     try {
       contexts.set(
         scopedModel.canonicalSlug,
@@ -277,7 +288,10 @@ export function selectAdvisorRunContext(
     catch (error) {
       if (!(error instanceof AdvisorOutputCapacityError))
         throw error;
-      unsizedDiagnostics.set(scopedModel.canonicalSlug, error.message,);
+      unsizedDiagnostics.set(
+        scopedModel.canonicalSlug,
+        error.message,
+      );
     }
   }
   /**
@@ -285,7 +299,7 @@ export function selectAdvisorRunContext(
    */
   const sizeableScope: ReadonlyDeep<EffectiveModelScope> = {
     ...options.scope,
-    entries: options.scope.entries.filter(function keepsSizeable(
+    entries: scopeEntries.filter(function keepsSizeable(
       scopedModel,
     ): boolean {
       return contexts.has(scopedModel.canonicalSlug,);
@@ -315,10 +329,17 @@ export function selectAdvisorRunContext(
       },),
     };
   }
-  if (sizeableScope.entries.length
-    === 0) {
+  /**
+   Scoped models whose own caps size a review.
+   */
+  const { entries: sizeableEntries, } = sizeableScope;
+  if (sizeableEntries.length === 0) {
+    /**
+     Every scoped model's capacity diagnostic, joined into one refusal.
+     */
+    const unsizedLines = [...unsizedDiagnostics.values(),];
     throw new AdvisorOutputCapacityError(
-      `no scoped model sizes a review: ${[...unsizedDiagnostics.values(),].join('; ',)}`,
+      `no scoped model sizes a review: ${unsizedLines.join('; ',)}`,
     );
   }
 
@@ -419,6 +440,16 @@ export function selectAdvisorRunContext(
       : {},
   },);
   /**
+   One line per candidate passed over because its own cap cannot size a review.
+   */
+  const passedOverLines: string[] = [];
+  for (const [
+    unsizedSlug,
+    unsizedMessage,
+  ] of unsizedDiagnostics) {
+    passedOverLines.push(`${unsizedSlug} (${unsizedMessage})`,);
+  }
+  /**
    Selection reason carrying every candidate passed over because its own cap cannot size a review.
    */
   const selectionReason = unsizedDiagnostics.size
@@ -429,13 +460,7 @@ export function selectAdvisorRunContext(
         === undefined
         ? ''
         : 'configured defaultReviewerModel falls through; '
-    }passed over ${
-      [...unsizedDiagnostics.entries(),]
-        .map(function passedOverEntry([slug, message,],): string {
-          return `${slug} (${message})`;
-        },)
-        .join('; ',)
-    }`;
+    }passed over ${passedOverLines.join('; ',)}`;
   /**
    Context candidate matching the initial default model.
    */

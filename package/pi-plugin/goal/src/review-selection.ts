@@ -235,8 +235,14 @@ function rankPromptedReviewers(
     },);
   },);
   return scores
-    .toSorted(function compareCandidateCost(left, right,) {
-      return compareCostScores({ left, right, },);
+    .toSorted(function compareCandidateCost(
+      left,
+      right,
+    ) {
+      return compareCostScores({
+        left,
+        right,
+      },);
     },)
     .map(function rankedCandidate(score,) {
       /**

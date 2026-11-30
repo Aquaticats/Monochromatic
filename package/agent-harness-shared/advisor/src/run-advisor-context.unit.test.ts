@@ -98,6 +98,23 @@ function providerUserText(context: Readonly<Context>,): string {
     .join('\n',);
 }
 
+/**
+ Run one operation and return the failure it raised.
+
+ @param run - operation expected to fail
+
+ @returns the raised value, or undefined when the operation succeeded
+ */
+async function failureOf(run: () => Promise<unknown>,): Promise<unknown> {
+  try {
+    await run();
+    return undefined;
+  }
+  catch (error) {
+    return error;
+  }
+}
+
 //endregion Fixtures
 
 await describe({
@@ -524,17 +541,13 @@ await describe({
           },
         } as unknown as AdvisorRunContext;
         /** Failure raised instead of dispatching a review without room. */
-        let caught: unknown;
-        try {
+        const caught = await failureOf(async function runExplicitReview() {
           await runAdvisor({
             ctx,
             config: advisorConfig,
             requestedSlug: 'filled-provider/filled-reviewer',
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
         expect(caught,).toBeInstanceOf(Error,);
         expect((caught as Error).message,).toContain('leaves no room',);
         expect(filledProvider.state.callCount,).toBe(0,);

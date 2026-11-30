@@ -1129,11 +1129,12 @@ and it needs nothing done to it.
 
 The window is the candidate's,
 so its owner is whoever serves that model.
-The other three are ours:
-an output request,
+The other three were ours when this entry was written,
+which are an output request,
 a framing allowance and a ratio.
-They are in the list because they are numbers about somebody else's window that decide
-whether the request is truncated before it is sent.
+They are in the list because they are numbers about somebody else's window,
+and they decide whether the request is truncated before it is sent.
+What stands now is in "The answer that replaced three of them".
 
 `package/agent-harness-shared/advisor/src/constants.ts` keeps both defaults.
 `DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 32_000` is now the request budget alone.

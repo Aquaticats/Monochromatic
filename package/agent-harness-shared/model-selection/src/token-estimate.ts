@@ -104,8 +104,11 @@ const FLAT_PROBE_DOUBLINGS = 2;
 export function maximumTextCharactersForTokens(
   options: MaximumTextCharactersOptions,
 ): number {
-  if (!Number.isFinite(options.tokens,) || (options.tokens
-    < 1))
+  /**
+   Whether the caller offered any room at all.
+   */
+  const anyRoom = Number.isFinite(options.tokens,) && (options.tokens >= 1);
+  if (!anyRoom)
     return 0;
   /**
    Longest probe length the estimator accepted so far.
@@ -131,9 +134,7 @@ export function maximumTextCharactersForTokens(
   while (counted
     <= options.tokens) {
     fitting = probeLength;
-    flatDoublings = counted
-      === previousCount ? flatDoublings
-      + 1 : 0;
+    flatDoublings = counted === previousCount ? (flatDoublings + 1) : 0;
     if (flatDoublings
       >= FLAT_PROBE_DOUBLINGS)
       return fitting;
