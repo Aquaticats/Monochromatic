@@ -997,8 +997,8 @@ exit 0.
 
 - `pandoc --from=gfm --to=html5 README.md`,
 read as rendered:
-27 headings,
-126 list items,
+28 headings,
+135 list items,
 5 code blocks,
 no table,
 no literal `**` and no literal backtick left in the output.
@@ -1022,5 +1022,52 @@ and no matched value is printed.
 The round's own script does that in the scratch folder,
 `node search-branch.ts`,
 and it also checks that no added path is outside the repository.
-Its answer is in the commit after this one,
-`README.md`'s last section.
+Its answer,
+which the section below states.
+
+## The search of this branch for a billed run's traces
+
+Run after the folder was committed,
+against `origin/main`,
+over the 59 files the branch adds,
+the 20,536 added lines and the 36 lines of its commit messages:
+
+- an IPv4 address outside the private and documentation ranges:
+0 in added lines,
+0 in new file names,
+0 in commit messages;
+- an IPv6 address:
+0,
+0 and 0;
+- a UUID:
+0,
+0 and 0;
+- a string of 32 hexadecimal digits:
+0,
+0 and 0;
+- a host name with `.ovh` in it:
+0,
+0 and 0;
+- the `SHA256` digest label followed by a colon:
+0 in added lines,
+0 in new file names,
+and 1 in the commit messages,
+which is the message of the commit before this one naming the pattern it had searched for.
+That is the one finding,
+it is not a trace of a run,
+and this round leaves it rather than rewriting a commit it has pushed;
+- SSH key material:
+0,
+0 and 0;
+- `ephemeral-` followed by eight hexadecimal digits:
+0,
+0 and 0;
+- an added path outside the repository:
+none.
+
+Two lines were masked between the first search and this answer:
+the linter's absolute path,
+which is now written relative to the worktree,
+and the digest label,
+which is now named without its colon.
+What the search looks for is described under "How each check was run".
