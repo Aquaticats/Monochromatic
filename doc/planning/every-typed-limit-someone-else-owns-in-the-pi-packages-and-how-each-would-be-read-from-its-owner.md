@@ -732,9 +732,11 @@ Which rows rest on the owner's words and which on a measured refusal:
   "Change flex concurrency to 22-2=20 per model",
   and,
   in the same answer,
-  "Neuralwatt said to keep 1 to 2 below the limit because \"a slot frees up a moment after your client sees the
-  response finish,
-  so a request sent straight away can land as the 23rd\"".
+  "Neuralwatt said to keep 1 to 2 below the limit",
+  and,
+  quoting Neuralwatt,
+  "a slot frees up a moment after your client sees the response finish,
+  so a request sent straight away can land as the 23rd".
   The 22 under it came from a refusal that named it
   ("max 22 in flight at once",
   the Kimi flex 429 of 2026-11-11T21:4xZ),
@@ -1402,7 +1404,7 @@ Every endpoint and the time it was read are in "Evidence".
   (`token-plan.maas.qwencloudapi.com`,
   from `src/snapshot.ts`),
   and the audit measured what that host returns,
-  with the account's key,
+  by the session that requested those endpoints,
   on 2026-11-11:
   21 bare ids carrying `id`,
   `created`,
@@ -1704,7 +1706,8 @@ so a router that reads and then compares input alone against it commits exactly 
 with a fresher number.
 Second,
 for Qwen's plan the listing that our code reads carries ids and stamps only,
-and the audit measured that on this very host with the account's key
+and the audit measured that on this very host,
+from a session that requested it with a key,
 (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`),
 so the field this option needs is absent where the code reads.
 Third,
@@ -2131,7 +2134,7 @@ four parts about the largest typed block on the list.
 Held:
 yes,
 on all four.
-The audit the page cites measured the answer on 2026-11-11 with the account's key:
+The audit the page cites measured the answer on 2026-11-11 from a session that requested those endpoints with a key:
 "`GET /models` on both Token Plan `/compatible-mode/v1` endpoints returned the same 21 bare model ids with only `id`,
 `created`,
 `owned_by`,
@@ -2986,7 +2989,7 @@ On 2026-11-11 you settled that a Pi catalog row wins and keeps Pi's numbers byte
 "Settled decisions").
 Since then your rule of 2026-11-29 says such a number is read from its owner at build or run time.
 The Token Plan list the code reads returns bare ids,
-measured with your key on 2026-11-11,
+measured on 2026-11-11 from a session that requested those endpoints with a key,
 so a read from that host is not available.
 Alibaba's own model page states an output cap of 393216 for this family today,
 while the table holds 384,000 for `deepseek-v4.1-flash` and `deepseek-v4.1-flash-1017`.
