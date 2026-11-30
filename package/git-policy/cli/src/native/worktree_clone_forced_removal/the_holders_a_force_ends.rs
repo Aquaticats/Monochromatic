@@ -41,28 +41,12 @@
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
-    TheEndingsItMade,
-    TheHoldersAForceAsksAbout,
+    TheActToMake,
     TheHoldersAForceEnds,
+    WhereTheActWasMade,
 };
-use crate::worktree_clone_forced_removal::holder_endings::{
-    HolderKind,
-    KindEvidence,
-    ending_of,
-};
-use crate::worktree_clone_forced_removal::process_session_record::{
-    ReadOutcome,
-    read_process_record,
-};
-use crate::worktree_clone_forced_removal::the_refusal_sentences::the_holders_no_ending_was_made_for;
-use std::os::unix::fs::MetadataExt as _;
-use std::path::Path;
-
-/// The root the record and the account of one holder's task are read under.
-/// Why:
-///  A person's machine answers a control's question from the same place a removal reads it,
-///  and the constant names that one place rather than repeating the literal.
-const THE_PROC_ROOT: &str = "/proc";
+use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the_act;
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::TheActTheArmMakes;
 
 /// What:
 ///  The arm this build has:
@@ -86,114 +70,29 @@ const THE_PROC_ROOT: &str = "/proc";
 pub struct TheForcedArmThisBuildHas;
 
 impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
-    fn end_the_holders(
+    fn before_the_removal_acts(
         &self,
-        request: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
-        let mut named: Vec<(String, KindEvidence)> = Vec::new();
-        for holder in request.holders {
-            let kind: HolderKind = match the_kind_the_scan_proves(holder.task.as_path()) {
-                // What: a task that has gone holds nothing, so no ending is owed for it.
-                // Why: the scan named it a moment ago, and the kernel's own answer about a task that
-                //  ended is not a blind read.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (kind === undefined) continue;
-                // ```
-                Ok(None) => continue,
-                Ok(Some(kind)) => kind,
-                Err(said) => {
-                    return Err(AHolderItCannotEnd {
-                        said,
-                    });
-                }
-            };
-            let row: KindEvidence = match ending_of(kind) {
-                Ok(row) => row,
-                Err(missing) => {
-                    return Err(AHolderItCannotEnd {
-                        said: missing.to_string(),
-                    });
-                }
-            };
-            named.push((holder.at.clone(), row));
-        }
-        if named.is_empty() {
-            return Ok(TheEndingsItMade::nothing());
-        }
-        return Err(AHolderItCannotEnd {
-            said: the_holders_no_ending_was_made_for(
-                request.slot,
-                request.dataset,
-                named.as_slice(),
-            ),
-        });
+        over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
+        let made: Result<WhereTheActWasMade, AHolderItCannotEnd> =
+            make_the_act(&TheActTheArmMakes {
+                slot: over.slot,
+                dataset: over.dataset,
+                common_dir: over.common_dir,
+                dataset_guid: over.dataset_guid,
+                holders: over.holders,
+                reread: over.reread,
+                rest: over.rest,
+                records_root: over.records_root,
+                detached: false,
+            });
+        return match made {
+            Ok(where_it_was_made) => where_it_was_made,
+            Err(refusal) => WhereTheActWasMade::Refused {
+                said: refusal.said,
+            },
+        };
     }
-}
-
-/// What:
-///  The kind this build names one scanned holder's task by,
-///  nothing for a task that has gone,
-///  or the sentence a read it could not make answers.
-/// Why:
-///  The account a task runs as is the one fact that tells this account's task from another account's,
-///  and both take the table's one ending for a task that holds a copy,
-///  so the naming is enough for the table and never for a signal:
-///  this build sends none.
-///  A record the kernel refused is the design's blind read and refuses the removal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const kind = theKindTheScanProves(task);   // 'session-task' | 'other-account-task' | undefined
-/// ```
-fn the_kind_the_scan_proves(task: &Path) -> Result<Option<HolderKind>, String> {
-    let Some(number) = task
-        .file_name()
-        .and_then(|name| return name.to_str())
-        .and_then(|text| return text.parse::<i32>().ok())
-    else {
-        return Err(format!(
-            "the scan named a holder whose task this build cannot read a number from ({}), so no kind is proved for it and nothing was ended",
-            task.display()
-        ));
-    };
-    match read_process_record(Path::new(THE_PROC_ROOT), number) {
-        ReadOutcome::Found(_record) => {}
-        ReadOutcome::Gone => return Ok(None),
-        ReadOutcome::Blind {
-            errno,
-            word,
-        } => {
-            return Err(format!(
-                "the record of the holder's task {number} could not be read ({}: errno {errno}), so no kind is proved for it and nothing was ended",
-                word.word()
-            ));
-        }
-    }
-    let ours: std::fs::Metadata = match std::fs::metadata(Path::new(THE_PROC_ROOT).join("self")) {
-        Ok(facts) => facts,
-        Err(error) => {
-            return Err(format!(
-                "this process's own account could not be read ({}), so no kind is proved for the holder's task {number} and nothing was ended",
-                error
-            ));
-        }
-    };
-    let theirs: std::fs::Metadata = match std::fs::metadata(task) {
-        Ok(facts) => facts,
-        Err(error) => {
-            return Err(format!(
-                "the account the holder's task {number} runs as could not be read ({}), so no kind is proved for it and nothing was ended",
-                error
-            ));
-        }
-    };
-    return Ok(Some(if ours.uid() == theirs.uid() {
-        HolderKind::SessionTask
-    } else {
-        HolderKind::OtherAccountTask
-    }));
 }
 
 /// Controls stay out of the release executable.

@@ -2854,19 +2854,28 @@ which the management grammar admits as well.
 
 The forced arm is built beside the cancel command and reached by `git worktree remove --force --force`.
 With `--force`,
-a removal may end the holders other than the caller and its session,
-once the owed measurement shows it works,
-and that is not this release:
-its waits have values and nothing arms them,
-and the arm this build answers with makes no ending
-(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`).
-Two forces are the count that reaches it and one force or none never do:
-the removal's fresh all-namespace scan before each destroy hands its holders
-over at two forces and stops on them at a smaller count,
-so a two-force removal of a held clone stops with the arm's sentence,
-naming every holder,
-its kind and what that kind owes,
-and nothing is ended and nothing destroyed.
+a removal ends the holders other than the caller and its session,
+through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
+the removal's order asks it once,
+after the entry wrote the plan and before its first unmount request,
+holder scan or destroy,
+and it reads every holder the fresh scan named,
+refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end,
+and otherwise sends `SIGTERM` through each holder's own pin,
+waits `T_wait`,
+and sends `SIGKILL` to a survivor.
+The requester's own pin is the authority read before every signal,
+so a request whose command has gone ends nothing.
+A holder that is the command's own session leader or one of its ancestors is ended by a child of the
+command's own session
+(`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
+the command forks,
+the child starts a session of its own,
+rereads the plan,
+makes the act and the rest of the removal,
+and files its receipt,
+and the command stops with the line that names the child and the receipt's file,
+ending `0`.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
@@ -2890,11 +2899,16 @@ and the ancestors are walked for the set the request records of the processes th
 `--force` asks the command's own control-group line which unit it belongs to:
 the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
-A line whose last component names no unit refuses,
-naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own.
-The read and its refusal are built and no command asks them yet.
+A line whose last component names no unit refuses only where the account's service manager started the command,
+naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
+a command no manager started, such as one inside a container that reads `0::/`, keeps its removal.
+What this caller does not reach is the structural stage of one holder namespace,
+and its unmount stage,
+and the `T_release` wait the destroy is re-asked under;
+the rounds beside this one build those.
 
-The child the act runs in is built and no command starts it yet either
+The child the act runs in is reached by a command whose holder is the command's own session
+leader or one of its ancestors
 (`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
 after the destruction plan is written,
 the removal forks,
@@ -2902,8 +2916,11 @@ and the child starts a session of its own,
 changes to a directory outside the clone,
 ignores `SIGHUP`,
 records itself as the requester,
-rereads the plan it was handed and makes the act,
-while the parent returns.
+rereads the plan it was handed,
+ends the holders,
+makes the rest of the removal,
+files its receipt,
+while the command stops with the line naming the child and the receipt's file and ends `0`.
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
@@ -2954,9 +2971,6 @@ Two host controls show it over children this account started in place of such ta
 and two more show a locked namespace's tasks ending the same way,
 over a child this account started in a user namespace and a mount namespace of its own,
 so each row says a stand-in showed its ending and names the guest arm still owed.
-No command reaches that mechanism,
-so no holder is ended in this release,
-and no sentence of this release offers `--force`.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
 takes one of two routes,
@@ -2974,9 +2988,11 @@ The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
 `e2e/forced-act-guest.ts`),
 but nothing arms a stop yet:
-the wait a stop is given has a value and no caller spends it,
-and no command reaches the signal stage either,
-so a locked holder of either kind is met by no command of this release.
+the wait a stop is given has a value and no caller spends it.
+A typed `git worktree remove --force --force` does reach the signal stage,
+through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
+so a holder the table ends by ending its blockers is ended by a command of this release,
+and a locked holder of either kind is still met by a refusal.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,
