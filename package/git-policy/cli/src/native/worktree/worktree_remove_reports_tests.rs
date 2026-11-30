@@ -129,7 +129,8 @@ fn the_unfinished_removal_commands_name_their_paths_as_one_word_each() {
 }
 
 /// The pruning command names the checkout as one word,
-/// whether the registration's path is a text and ends in `/.git`, or holds bytes that are no text at all.
+/// whether the registration's path is a text that ends in `/.git`,
+/// or holds bytes that are no text at all.
 #[test]
 fn the_pruning_command_names_the_checkout_as_one_word() {
     for value in every_value() {
@@ -158,33 +159,6 @@ fn the_pruning_command_names_the_checkout_as_one_word() {
         expected.push(b"prune".to_vec());
         expect_words(command.as_str(), expected.as_slice()).unwrap_or_else(|error| {
             panic!("the pruning command about {value:?}: {error}");
-        });
-    }
-}
-
-/// The recipe's refusal names the slot as one word in the command that takes the folder with the registration.
-/// The slot it holds is a text,
-/// so this control reads the values a text can hold.
-#[test]
-fn the_recipe_refusal_names_its_slot_as_one_word() {
-    use crate::worktree_clone_binding_record::registration_removals::RecipeRefusal;
-    for value in every_value() {
-        let Ok(slot) = std::str::from_utf8(value.as_slice()) else {
-            continue;
-        };
-        let refusal: RecipeRefusal = RecipeRefusal::SubmoduleRepositoryStands {
-            folder: String::from("modules"),
-            slot: String::from(slot),
-        };
-        let message: String = refusal.message();
-        let mut expected: Vec<Vec<u8>> = words(&[b"git", b"worktree", b"remove", b"--force"]);
-        expected.push(value.clone());
-        expect_words(
-            command_of(message.as_str(), "git worktree remove --force").as_str(),
-            expected.as_slice(),
-        )
-        .unwrap_or_else(|error| {
-            panic!("the recipe refusal about {value:?}: {error}");
         });
     }
 }

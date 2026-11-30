@@ -7831,8 +7831,8 @@ so it is copied);
 `test-results` and `.serena/cache`.
 The run records follow the constant `COPY_RUN_RECORDS` in `src/native/worktree_copying/worktree_copy_prune.rs`,
 which is `false`.
-A linked or bare source copies everything it ignores except its nested registered worktrees and an ignored entry that
-stands on another file system than the source root's own.
+A linked or bare source copies everything it ignores except its nested registered worktrees,
+and except an ignored entry that stands on another file system than the source root's own.
 An ignored file or directory that the user cannot read,
 such as a log written by `root`,
 is left out of any copy instead of

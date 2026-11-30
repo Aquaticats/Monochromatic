@@ -4660,8 +4660,8 @@ The repository root's own `.cache` is kept,
 because tasks read the tools and generated inputs it holds.
 Dependencies,
 builds and local files are copied.
-A linked or bare source copies everything it ignores except its nested registered worktrees and an ignored entry that
-stands on another file system than its own root does.
+A linked or bare source copies everything it ignores except its nested registered worktrees,
+and except an ignored entry that stands on another file system than its own root does.
 A file or directory the running user cannot read is left out of every source's copy instead of failing the copy,
 and one stderr line names the count and the first three paths:
 `monochromatic-git-policy-cli: left out <n> unreadable ignored entries from <source>: <paths>`.

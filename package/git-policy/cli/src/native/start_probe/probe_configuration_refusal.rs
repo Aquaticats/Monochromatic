@@ -156,8 +156,8 @@ impl SourceRefusal {
             } => format!(
                 "the probe's source is not configured: {} is not a file this program alone may write ({reason}). Nothing was attached. Ways forward: make it root's own file with `chown root:root {}` and `chmod go-w {}`, and run the probe again.",
                 path.display(),
-                crate::shell_quote::shell_quote(path.as_os_str().as_encoded_bytes()),
-                crate::shell_quote::shell_quote(path.as_os_str().as_encoded_bytes())
+                path.display(),
+                path.display()
             ),
             SourceRefusal::ConfigurationEmpty {
                 path,

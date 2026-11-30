@@ -175,7 +175,7 @@ impl SettlingStop {
             } => format!(
                 "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled; {}, which is the plan a refusal sent you here about, and this run stopped at the clone before its sixth read, the one that decides whether the records may be settled, reached that plan. Nothing was changed. Ways forward: `git worktree remove --force {}` goes past the plan: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan's file with the slot's records; the same command without force meets the plan's own refusal, and this command settles nothing while the clone stands.",
                 the_plan_nobody_could_read(plan),
-                crate::shell_quote::shell_quote(plan.slot.as_bytes())
+                plan.slot
             ),
             SettlingStop::TheNameHoldsAnother {
                 name,

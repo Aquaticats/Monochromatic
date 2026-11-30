@@ -3,8 +3,8 @@
 //! and it refuses the syntax a shell would run.
 
 use super::{
-    commands_a_line_prints,
     command_of,
+    commands_a_line_prints,
     every_value,
     the_words,
 };
@@ -70,7 +70,8 @@ fn a_value_with_a_backquote_is_one_word() {
     assert_eq!(from_bash(quoted.as_str()), value.to_vec(), "{quoted}");
 }
 
-/// A value is one word and not several: the same list holds one entry for it.
+/// A value is one word and not several:
+/// the same list holds one entry for it.
 #[test]
 fn a_value_the_quoter_handles_is_one_word() {
     for value in every_value() {
@@ -96,7 +97,8 @@ fn the_parser_refuses_what_a_shell_would_run() {
     }
 }
 
-/// A line's commands are the text between its backticks, in the order it prints them.
+/// A line's commands are the text between its backticks,
+/// in the order it prints them.
 #[test]
 fn the_commands_of_a_line_are_the_text_between_its_backticks() {
     let line: &str = "run `rm --recursive 'a b'`, and `git worktree remove 'a b'` when it refuses";

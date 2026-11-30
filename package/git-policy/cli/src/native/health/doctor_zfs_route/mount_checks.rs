@@ -223,12 +223,12 @@ pub fn check_checkout_propagation(facts: &MountCheckFacts) -> CheckOutcome {
             row.mount_id
         ));
     }
+    let path: String = row.mount_point.display().to_string();
     return finding(
         "propagation",
         format!(
-            "the checkout's mount is not private ({}), and the route needs a mount no other namespace receives; set it back with `mount --make-rprivate {quoted_path}` after the mount is made",
-            sharing.join(", "),
-            quoted_path = crate::shell_quote::shell_quote(row.mount_point.as_os_str().as_encoded_bytes())
+            "the checkout's mount is not private ({}), and the route needs a mount no other namespace receives; set it back with `mount --make-rprivate {path}` after the mount is made",
+            sharing.join(", ")
         ),
     );
 }

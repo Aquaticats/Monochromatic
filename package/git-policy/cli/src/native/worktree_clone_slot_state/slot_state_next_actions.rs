@@ -148,8 +148,7 @@ fn unfinished_add(
         None => String::new(),
     };
     return format!(
-        "do not run Git in this folder and do not add here: the add that made this slot did not finish at `phase=settling`{stopping}. Read the record and take the command its state names: run the add again at `{slot}` while its clone is proved gone and the registration stands, run `git worktree remove {quoted_slot}` while the clone still stands, or, when the clone's absence cannot be proved or the registration is gone, the settling command (`{SETTLING_COMMAND_WORDS} {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid {GUIDE_DIGITS_PLACEHOLDER}`) removes the records once you have confirmed the slot and the record's own clone GUID. The clone dataset is `{clone_dataset}`.",
-        quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
+        "do not run Git in this folder and do not add here: the add that made this slot did not finish at `phase=settling`{stopping}. Read the record and take the command its state names: run the add again at `{slot}` while its clone is proved gone and the registration stands, run `git worktree remove {slot}` while the clone still stands, or, when the clone's absence cannot be proved or the registration is gone, the settling command (`{SETTLING_COMMAND_WORDS} {slot} --confirm-removal-of {slot} --confirm-clone-guid {GUIDE_DIGITS_PLACEHOLDER}`) removes the records once you have confirmed the slot and the record's own clone GUID. The clone dataset is `{clone_dataset}`."
     );
 }
 
@@ -233,14 +232,11 @@ pub fn next_safe_action(
             //  way on (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
             ProofStoppedBy::ADestructionPlanThatCannotBeRead => format!(
                 "nothing until the plan is read or gone past: {reason} Do not add here and do not run Git here. `git monochromatic-git-policy-cli settle-worktree-clone-record {} --confirm-removal-of {} --confirm-clone-guid {GUIDE_DIGITS_PLACEHOLDER}` prints the plan it finds and acts on none it cannot read, and `git worktree remove --force {}` goes past it: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and removes the plan file with its own records.",
-                crate::shell_quote::shell_quote(readings.slot.as_bytes()),
-                crate::shell_quote::shell_quote(readings.slot.as_bytes()),
-                crate::shell_quote::shell_quote(readings.slot.as_bytes())
+                readings.slot, readings.slot, readings.slot
             ),
             ProofStoppedBy::ACloneAtTheStagingFolder => format!(
                 "nothing until the clone is back at its slot or gone: {reason} Do not add here and do not run Git here. `git monochromatic-git-policy-cli cancel-worktree-removal {}` puts the clone back at its slot, and `git worktree remove --force {}` unmounts it where it stands and destroys it once the record's GUID proves the clone.",
-                crate::shell_quote::shell_quote(readings.slot.as_bytes()),
-                crate::shell_quote::shell_quote(readings.slot.as_bytes())
+                readings.slot, readings.slot
             ),
             _ => format!(
                 "nothing until the reason is resolved: {reason} Do not add here, do not move or remove the slot, and do not write a mount request; read the record, the mount table or the folder the reason names, then run the command again."

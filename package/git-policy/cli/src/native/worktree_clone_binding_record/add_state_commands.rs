@@ -373,12 +373,10 @@ impl NextCommand {
                 "the command that settles this state is `{SETTLING_COMMAND_WORDS} <slot> --confirm-removal-of <slot> --confirm-clone-guid <the last four decimal digits of cloneGuid=>` with `{slot}` in both slot places: read the evidence above, and run it once the two values you type are the ones the record holds"
             ),
             NextCommand::GitWorktreeRemove => format!(
-                "run `git worktree remove {quoted_slot}`, and `--force` if Git refuses it because the worktree holds files it did not index",
-                quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
+                "run `git worktree remove {slot}`, and `--force` if Git refuses it because the worktree holds files it did not index"
             ),
             NextCommand::TheRemoval => format!(
-                "run `git worktree remove {quoted_slot}`: the removal this slot's destruction plan belongs to resumes from the plan and ends it, and every spelling takes that path, `-f -f` among them. Read the plan's own file first for the names it records as destroyed: the removal proves every name the plan records again, sends no request for a name the plan records as destroyed, and carries the loss forward into its report.",
-                quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
+                "run `git worktree remove {slot}`: the removal this slot's destruction plan belongs to resumes from the plan and ends it, and every spelling takes that path, `-f -f` among them. Read the plan's own file first for the names it records as destroyed: the removal proves every name the plan records again, sends no request for a name the plan records as destroyed, and carries the loss forward into its report."
             ),
             NextCommand::TheFinishPass => String::from(
                 "wait: the pool cannot prove the clone's absence and the plan's head is `gone`, so the settling command refuses it and the finish pass removes the plan once the pool answers",

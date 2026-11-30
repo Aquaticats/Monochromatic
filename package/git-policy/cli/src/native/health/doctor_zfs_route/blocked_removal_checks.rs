@@ -211,7 +211,7 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
     };
     let cancel: String = format!(
         "The cancel command the design keeps as the way back is `git monochromatic-git-policy-cli cancel-worktree-removal {}`: it puts the clone back at its slot and ends the removal's records without destroying anything, and a removal run again while a holder stands cancels itself and puts the clone back the same way, so nothing is destroyed until the holders let go.",
-        crate::shell_quote::shell_quote(facts.slot.as_bytes())
+        facts.slot
     );
     return finding(
         "removal",

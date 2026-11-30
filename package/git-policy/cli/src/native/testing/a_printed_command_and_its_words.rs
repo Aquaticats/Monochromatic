@@ -63,14 +63,12 @@ pub(crate) const HOSTILE_VALUES: &[&str] = &[
 /// ```ts
 /// const HOSTILE_BYTES: readonly Buffer[] = [Buffer.from([0x77, 0x6f, 0x72, 0x6b, 0x2d, 0xff])];
 /// ```
-pub(crate) const HOSTILE_BYTES: &[&[u8]] = &[
-    b"work-\xff",
-    b"it's \xff",
-    b"a space \xc3\x28 not utf8",
-];
+pub(crate) const HOSTILE_BYTES: &[&[u8]] =
+    &[b"work-\xff", b"it's \xff", b"a space \xc3\x28 not utf8"];
 
 /// What:
-///  One value the controls print: the bytes and whether they are also a text.
+///  One value a control prints.
+/// Some values are bytes that are no text at all.
 /// Why:
 ///   A path is bytes,
 /// a branch name or a remote name is a text,
@@ -92,7 +90,8 @@ pub(crate) fn every_value() -> Vec<Vec<u8>> {
 }
 
 /// What:
-///  The path one value makes, from its bytes.
+///  The path one value makes,
+/// from its bytes.
 /// Why:
 ///   A path is the one thing every printed command of this crate names,
 /// and a path may hold any byte but NUL.
@@ -332,7 +331,8 @@ fn hexadecimal(
 ///  The words of one printed command as a list of the words a control expects,
 ///  compared byte for byte.
 /// Why:
-///   One assertion says the whole set: the program,
+///   One assertion says the whole set:
+/// the program,
 /// every option,
 /// and each value as exactly one word with exactly the bytes the control handed in.
 ///

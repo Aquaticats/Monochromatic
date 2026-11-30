@@ -197,7 +197,8 @@ fn upstream_target<'a>(
             &format!(
                 "`push.default` is `{mode_name}` but its push remote `{}` is not the remote it tracks (`{}`), so Git refuses to say which \
              branch to update. Set `push.default` to `simple` or `current`, or push it with `git push {quoted_remote} {quoted_branch}`.",
-                settings.push_remote, settings.tracked_remote,
+                settings.push_remote,
+                settings.tracked_remote,
                 quoted_remote = crate::shell_quote::shell_quote(settings.push_remote.as_bytes()),
                 quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
             ),

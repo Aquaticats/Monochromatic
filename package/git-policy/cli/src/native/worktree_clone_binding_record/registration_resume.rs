@@ -201,9 +201,8 @@ pub fn decide(
         return EntryDecision::Refuse {
             row: EntryRow::ForeignLock,
             sentence: format!(
-                "the registration at `worktrees/{}` is this slot's and its lock holds words this add did not write (`{first_line}`), so a person's lock stands on it. Nothing was removed or rewritten. Ways forward: run `git worktree unlock {quoted_slot}` if the worktree is to be resumed, or remove it with `git worktree remove {quoted_slot}`.",
-                entry.name,
-                quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
+                "the registration at `worktrees/{}` is this slot's and its lock holds words this add did not write (`{first_line}`), so a person's lock stands on it. Nothing was removed or rewritten. Ways forward: run `git worktree unlock {slot}` if the worktree is to be resumed, or remove it with `git worktree remove {slot}`.",
+                entry.name
             ),
         };
     }
@@ -302,8 +301,7 @@ pub fn find_registrations(
     return Finding {
         decision: ListingDecision::Refuse {
             sentence: format!(
-                "no registration names this slot's `.git`, and the slot holds one, so nothing proves this add wrote that pointer. Nothing was removed. Ways forward: inspect the slot's `.git` and the registrations, then either run `git worktree remove {quoted_slot}` or restore the registration the pointer names.",
-                quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
+                "no registration names this slot's `.git`, and the slot holds one, so nothing proves this add wrote that pointer. Nothing was removed. Ways forward: inspect the slot's `.git` and the registrations, then either run `git worktree remove {slot}` or restore the registration the pointer names."
             ),
         },
         names_seen,

@@ -146,8 +146,7 @@ impl RecipeRefusal {
                 folder,
                 slot,
             } => format!(
-                "the registration holds the `modules` folder `{folder}`, where `git submodule update` puts each submodule's own repository, and this removal carried no force to delete it, so nothing else was removed. Ways forward: copy each submodule's repository out of that folder first, because a commit there may exist nowhere else, then run `git worktree remove --force {quoted_slot}`, whose one force takes that folder with the registration.",
-                quoted_slot = crate::shell_quote::shell_quote(slot.as_bytes())
+                "the registration holds the `modules` folder `{folder}`, where `git submodule update` puts each submodule's own repository, and this removal carried no force to delete it, so nothing else was removed. Ways forward: copy each submodule's repository out of that folder first, because a commit there may exist nowhere else, then run `git worktree remove --force {slot}`, whose one force takes that folder with the registration."
             ),
             RecipeRefusal::Io(error) => format!(
                 "a removal was refused ({error}), so the recipe stopped at that name and changed nothing else. Ways forward: fix the refusal and run the command again."

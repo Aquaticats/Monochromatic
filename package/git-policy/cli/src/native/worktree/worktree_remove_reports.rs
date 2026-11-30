@@ -272,7 +272,8 @@ pub(crate) fn incomplete_report(
         target = target.display(),
         admin = registration.admin.display(),
         worktrees = registration.worktrees.display(),
-        quoted_admin = crate::shell_quote::shell_quote(registration.admin.as_os_str().as_encoded_bytes()),
+        quoted_admin =
+            crate::shell_quote::shell_quote(registration.admin.as_os_str().as_encoded_bytes()),
         reason = reason,
         prune = prune
     );
