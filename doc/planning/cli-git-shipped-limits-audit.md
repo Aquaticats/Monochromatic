@@ -2380,9 +2380,24 @@ The owner decision "Offline is retried,
   With the default first pause the last try comes 150 seconds after the first refusal,
   past the two minutes the refusal recorded at `2026-11-11T06:42-05:00` took to clear
   (`doc/troubleshooting/github-protected-branch-refusal-that-cleared.md`).
-  A hook decline with no such words is still final.
   The words of the fifth refusal name what the server said,
   the count of tries and the span of their pauses.
+  A second cause takes these pauses and stays uncounted,
+  by the owner's answer of 2026-11-29
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "A push GitHub refuses with GH009:
+  keep trying"):
+  a push GitHub could not check the Git LFS objects of is answered with
+  `GH009: Git LFS object integrity could not be checked`,
+  and that refusal is tried until it lands or something moves the branch,
+  so the sentence above holds:
+  the pauses keep these values and stay uncounted for every cause but one,
+  and the one counted cause is still `GH006`.
+  The count cannot be borrowed from that figure,
+  because the one timed clearance of this refusal is an upper bound of 204 seconds,
+  past the 150 seconds the five tries cover
+  (`doc/troubleshooting/github-lfs-integrity-rejection.md`).
+  A hook decline whose output carries neither code is still final.
 
 ### LFS server-error retry, 2 and 5 seconds
 
