@@ -44,8 +44,11 @@ use std::fs;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 
-/// Imports the borrowed path type.
-use std::path::Path;
+/// Imports the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports `Command` (start a program) and `Output` (its result)
 /// and `Stdio` (what its standard input is attached to).
@@ -57,6 +60,8 @@ use std::process::{
 
 /// Imports the exit code for a missing real tool and the priority level the shim uses.
 use search_shadow::constants::NOT_FOUND_EXIT_CODE;
+/// Imports the exit code for a real tool that was found but could not be started.
+use search_shadow::constants::EXEC_FAILED_EXIT_CODE;
 /// What:
 /// `use search_shadow::constants::SHADOWED_NAMES;` imports the names the `link` subcommand shadows,
 /// the same declaration that subcommand iterates.
@@ -606,4 +611,179 @@ fn refuses_an_unbounded_find_from_a_repository_root_but_runs_a_bounded_one() {
     assert!(String::from_utf8_lossy(&refused.stderr).contains("-maxdepth 3"));
     assert!(String::from_utf8_lossy(&allowed.stdout).contains("REAL find . -maxdepth 2 -name x"));
     assert!(String::from_utf8_lossy(&escaped.stdout).contains("REAL find . -name x"));
+}
+
+/// What:
+/// `fn make_own_home(root: &Path) -> (PathBuf, PathBuf)` makes the two folders a fixture runs in:
+/// its own `HOME` and its own `XDG_RUNTIME_DIR`.
+/// Why:
+/// A start is probed in a world of its own,
+/// and a run must not read the person's own home or write their runtime directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeOwnHome(root: string): [string, string] {
+///   const home = path.join(root, 'home');
+///   const runtime = path.join(root, 'run');
+///   fs.mkdirSync(home); fs.mkdirSync(runtime, { mode: 0o700 });
+///   return [home, runtime];
+/// }
+/// ```
+fn make_own_home(root: &Path) -> (PathBuf, PathBuf) {
+    let home: PathBuf = root.join("home");
+    let runtime: PathBuf = root.join("run");
+    fs::create_dir(&home).expect("make the fixture's home");
+    fs::create_dir(&runtime).expect("make the fixture's runtime directory");
+    return (home, runtime);
+}
+
+/// What:
+/// `fn run_in_its_own_world(...) -> Output` runs the `rg` shadow link with the fixture's own `HOME`,
+/// `XDG_RUNTIME_DIR` and `PATH`, and with every other variable dropped.
+/// Why:
+/// `env_clear` is what keeps this machine's session bus address out of the run,
+/// and the two directories are what a start may read and write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runInItsOwnWorld(root, args, pathVariable, home, runtime): SpawnSyncReturns<Buffer> { ... }
+/// ```
+fn run_in_its_own_world(
+    root: &Path,
+    arguments: &[OsString],
+    path_variable: &str,
+    home: &Path,
+    runtime: &Path,
+) -> Output {
+    let mut command = Command::new(root.join("shadow").join("rg"));
+    command.args(arguments);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", home);
+    command.env("XDG_RUNTIME_DIR", runtime);
+    command.stdin(Stdio::null());
+    return command.output().expect("run the shadow");
+}
+
+/// The incident of issue 6773:
+/// a file the kernel refuses (the ELF magic followed by bytes no ELF header defines) must end with the
+/// shadow's own line and status 126,
+/// and no shell may take the start over and report a program nobody typed.
+#[test]
+fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
+    let (root, path_variable) = make_world();
+    let (home, runtime) = make_own_home(root.path());
+    // The first four bytes are the ELF magic; the rest is bytes no ELF header defines.
+    let mut corrupt: Vec<u8> = Vec::from(*b"\x7fELF");
+    corrupt.resize(512, 0x41);
+    crate::through_a_child_process::write_program(&root.path().join("real").join("rg"), &corrupt);
+
+    // The exec path: a search, so the shadow is replaced by the program.
+    let exec_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["needle"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(
+        exec_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "the status of a refused start: {line}"
+    );
+    assert!(
+        line.starts_with("search-shadow: could not start `rg` at "),
+        "the line must name the tool a person typed and the program the lookup chose: {line}"
+    );
+    assert!(
+        line.contains(&root.path().join("real").join("rg").display().to_string()),
+        "the line must name the program the lookup chose: {line}"
+    );
+    assert!(line.contains("Exec format error (os error 8)"), "{line}");
+    assert!(
+        line.contains("kernel"),
+        "the line must say the kernel refused the file: {line}"
+    );
+    assert!(
+        !line.contains("/bin/sh"),
+        "a shell took the start over: {line}"
+    );
+    assert!(
+        exec_mode.stdout.is_empty(),
+        "the program must not have run: {}",
+        String::from_utf8_lossy(&exec_mode.stdout)
+    );
+
+    // The spawn path of the same crate starts the same file, and must print the same line for the same fault.
+    let spawn_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["--version"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    assert_eq!(spawn_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE));
+    assert_eq!(
+        String::from_utf8_lossy(&spawn_mode.stderr),
+        line,
+        "the exec path and the spawn path must print one line for one fault"
+    );
+}
+
+/// The incident of issue 6781:
+/// a script whose interpreter does not exist is still there,
+/// and the line must say so,
+/// because the system's own words blame the file a person can see.
+#[test]
+fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
+    let (root, path_variable) = make_world();
+    let (home, runtime) = make_own_home(root.path());
+    crate::through_a_child_process::write_program(
+        &root.path().join("real").join("rg"),
+        b"#!/nonexistent/interpreter\nprintf 'unreachable\\n'\n",
+    );
+
+    let exec_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["needle"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(exec_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE), "{line}");
+    assert!(
+        line.starts_with("search-shadow: could not start `rg` at "),
+        "the line must name the tool a person typed and the program the lookup chose: {line}"
+    );
+    assert!(
+        line.contains("is there"),
+        "the program exists, so the line must not blame it: {line}"
+    );
+    assert!(
+        line.contains("/nonexistent/interpreter"),
+        "the line must name the interpreter that is missing: {line}"
+    );
+    assert!(
+        !line.contains("/bin/sh"),
+        "a shell took the start over: {line}"
+    );
+
+    let spawn_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["--version"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    assert_eq!(spawn_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE));
+    assert_eq!(
+        String::from_utf8_lossy(&spawn_mode.stderr),
+        line,
+        "the exec path and the spawn path must print one line for one fault"
+    );
 }
