@@ -5,10 +5,14 @@
 
 import type {
   Api,
+  AssistantMessageEventStream,
   Model,
   Provider,
+  SimpleStreamOptions,
+  TranscriptContext,
 } from '@earendil-works/pi-ai';
 import type { ModelRuntime, } from '@earendil-works/pi-coding-agent';
+import { estimateRequestTokens, } from '../dist/final/node/index.mjs';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   immediate,
@@ -49,9 +53,67 @@ export const HELD_LIMITS: WriterLimits = {
 };
 
 /**
+ Limits the size-refusal arms register, sized the way the record's pool is.
+
+ The answer's room is this arm's output limit, so a request above `contextWindow - maxTokens` is one a
+ member refuses while the window it publishes still covers it: the record's member published 524,288
+ tokens and refused requests its pool counted below that. The window is deliberately far larger than a
+ single request, so Pi's own threshold compaction (`@earendil-works/pi-coding-agent`
+ dist/core/settings-defaults.js, `compaction.reserveTokens` 16384, measured against this window) stays
+ above the two prompts the handoff arm sends one after the other. Without that room Pi would compact
+ the transcript before a second request could reach the size the head refused, and the arm would
+ measure Pi's threshold instead of the member's own bound.
+ */
+export const SIZE_ARM_LIMITS: WriterLimits = {
+  contextWindow: 4_000_000,
+  maxTokens: 3_400_000,
+};
+
+/**
+ Size at which the size-refusal arms' members refuse: what the window leaves once the answer's room is
+ taken.
+ */
+export const SIZE_ARM_REFUSAL_TOKENS: number = SIZE_ARM_LIMITS.contextWindow - SIZE_ARM_LIMITS.maxTokens;
+
+/**
+ What one stand-in member answers with, given what the host measured of the request.
+
+ A behaviour returns the refusal text for a member that refuses before producing anything, or the empty
+ string for one that answers: the empty string, never a nullish value, is how this repository writes
+ absence. It is a function rather than a fixed arm so each verifier states the case it measures: the 429
+ handoff, a refusal for size, or every member refusing for size.
+
+ The call carries the member's own label and the request's measured size, so a behaviour decides from
+ values this repository owns rather than from Pi's mutable model object.
+ */
+export type MemberBehaviour = (call: {
+  readonly label: string;
+  readonly requestTokens: number;
+}) => string;
+
+/**
  First two writer members, registered as stand-ins before extension loading.
  */
 const [refusingMember, answeringMember,] = WRITER_TARGETS;
+
+/**
+ The behaviour every earlier arm played: the head refuses a 429, and the member after it answers.
+
+ @param label - member the pool resolved, as `provider/id`
+
+ @returns the head's 429 text, or the empty string for the member that answers
+
+ @example
+ ```ts
+ const refusal = RATE_LIMIT_AT_THE_HEAD({ label: labelOfMember(refusingMember), requestTokens: 10 });
+ assert.notEqual(refusal, '');
+ ```
+ */
+export function RATE_LIMIT_AT_THE_HEAD({ label }: { readonly label: string },): string {
+  return label === labelOfMember(refusingMember,)
+    ? rateLimitRefusal({ model: refusingMember, },)
+    : '';
+}
 
 /**
  Exact member label, so two members of one provider stay distinguishable in the call record.
@@ -135,28 +197,42 @@ export async function registerWriterProvider({
   modelRuntime,
   calls,
   limits,
+  behaviour = RATE_LIMIT_AT_THE_HEAD,
+  answered,
 }: {
   readonly modelRuntime: ModelRuntime;
   readonly calls: string[];
   readonly limits: WriterLimits;
+  readonly behaviour?: MemberBehaviour;
+  readonly answered?: string[];
 },): Promise<StandingMembers> {
   /**
    Members this arm registers, which its streams answer for.
    */
   const members = writerMembers({ limits, },);
+  /**
+   Every member of the pool as a stand-in: Pi ships built-in catalogs for several of these providers,
+   and a built-in member with no credential ends a turn on its own error, so an arm that needs every
+   member to answer or refuse must hold all of them.
+   */
+  const standIns: Model<Api>[] = [];
+  for (const target of WRITER_TARGETS) {
+    standIns.push({
+      ...target,
+      baseUrl: STAND_IN_ORIGIN,
+      contextWindow: limits.contextWindow,
+      maxTokens: limits.maxTokens,
+    },);
+  }
   // A Pi provider holds only the models that carry its own id, so each provider the writer order
   // asks is registered on its own.
-  for (const providerId of new Set([
-    refusingMember.provider,
-    answeringMember.provider,
-  ],)) {
+  for (const providerId of new Set(WRITER_TARGETS.map(function providerOf(target: ModelIdentity,) {
+    return target.provider;
+  },),)) {
     /**
      The members of this provider the pool asks, in its order.
      */
-    const ofThisProvider = [
-      members.refusing,
-      members.answering,
-    ].filter(function isOfThisProvider(member: ModelIdentity,) {
+    const ofThisProvider = standIns.filter(function isOfThisProvider(member: ModelIdentity,) {
       return member.provider === providerId;
     },);
     /**
@@ -184,23 +260,24 @@ export async function registerWriterProvider({
       stream: streamUnsupported,
       streamSimple(
         physical: ModelIdentity,
-        _context: unknown,
-        options,
-      ) {
+        context: TranscriptContext,
+        options?: SimpleStreamOptions,
+      ): AssistantMessageEventStream {
         if (options?.apiKey !== MEMBER_KEY)
           throw new Error('Pi registry did not resolve the stand-in credential',);
         calls.push(labelOfMember(physical,),);
         /**
-         Head member this arm registers, which refuses once per handoff.
+         Refusal this behaviour gives the member, empty for one that answers.
          */
-        const { refusing, } = members;
-        /**
-         Whether Pi dispatched the refusing head.
-         */
-        const refuses = physical.id === refusing.id;
+        const refusal = behaviour({
+          label: labelOfMember(physical,),
+          requestTokens: estimateRequestTokens(context,),
+        },);
+        if (refusal === '')
+          answered?.push(labelOfMember(physical,),);
         return immediate({
           model: physical,
-          ...(refuses ? { errorMessage: rateLimitRefusal({ model: physical, },), } : {}),
+          ...(refusal === '' ? {} : { errorMessage: refusal, }),
         },);
       },
     };

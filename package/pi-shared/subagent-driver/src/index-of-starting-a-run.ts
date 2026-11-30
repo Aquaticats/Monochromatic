@@ -105,11 +105,45 @@ export {
   type WorktreeOutcome,
   WorktreeFolderOccupiedError,
   branchExists,
-  WORKTREE_ADD_TIMEOUT_MILLISECONDS,
+  WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
   makeWorktree,
   removeWorktree,
   worktreeOutcomeOf,
 } from './worktree-of-a-run.ts';
+export {
+  BULK_STEP_QUIET_SECONDS,
+  type GitStepClass,
+  QUICK_STEP_QUIET_SECONDS,
+  QUICK_STEP_SUBCOMMANDS,
+  QUIET_WINDOW_VARIABLE,
+  type QuietWindows,
+  classOfAGitRun,
+  classWordsOf,
+  quietWindowMillisecondsOf,
+  quietWindowsOf,
+} from './quiet-windows-of-the-git-wrapper.ts';
+export {
+  type LineMeaning,
+  type ReadingOfAnAdd,
+  aFreshReading,
+  meaningOfALine,
+} from './signs-of-work-an-add-shows.ts';
+export {
+  type ProcessOfAnAddsTree,
+  type TreeOfAnAdd,
+  aTreeNoLookHasSeen,
+  lookAtTheTreeOfAnAdd,
+  movedSinceTheLookBefore,
+} from './disk-bytes-an-add-moved.ts';
+export {
+  type WatchedCommandEnding,
+  type WatchedCommandRequest,
+  runWatchedCommand,
+} from './an-add-watched-while-it-runs.ts';
+export {
+  type QuietEnding,
+  theQuietEndingLine,
+} from './the-line-a-launcher-writes-when-an-add-shows-no-work.ts';
 export {
   GATE_OUTPUT_TAIL_CHARACTERS,
   type RetriedStart,
@@ -163,8 +197,10 @@ export {
   gitRunnerOf,
 } from './git-command.ts';
 export {
-  GIT_WRAPPER_PREFLIGHT_TIMEOUT_MILLISECONDS,
+  GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS,
+  GIT_WRAPPER_PREFLIGHT_SILENCE_MILLISECONDS,
   GitWrapperPreflightError,
+  GitWrapperPreflightUnansweredError,
   WRAPPER_COMMAND,
   refuseUnlessTheWrapperAnswersGit,
 } from './git-wrapper-preflight.ts';
@@ -244,3 +280,58 @@ export {
   waitForUnitToBecomeActive,
 } from './waiting-for-a-unit-to-become-active.ts';
 export { SUMMARY_FILE_NAME, } from './runs-that-ended-since.ts';
+
+/**
+ What one run's Pi is handed: its environment with every credential-named variable and every secret value taken out, the stand-ins
+ for the two service-manager tools first on its `PATH`, and the words that load the guard's extension.
+ */
+export {
+  type EnvironmentOfARun,
+  environmentOfARun,
+} from './environment-of-a-run.ts';
+
+/**
+ The system-manager guard a run is armed with: the links that stand in for `systemctl` and `systemd-run` first on its `PATH`, the
+ table of options those tools read, the reading of one call, the decision about it, and what a stand-in does with the call it was
+ given. The entry itself is `system-manager-guard-stand-in.ts`, which is not exported: it runs a program and replaces its process.
+ */
+export {
+  type ArmingOfTheStandIns,
+  armingOfTheStandIns,
+  realToolPathOf,
+} from './arming-the-stand-ins-of-a-run.ts';
+export {
+  CALLS_REFUSED_FILE_NAME,
+  CALLS_REFUSED_VARIABLE,
+  REAL_SYSTEMCTL_VARIABLE,
+  REAL_SYSTEMD_RUN_VARIABLE,
+  REAL_TOOL_VARIABLE_OF,
+  STAND_IN_ENTRY_NAME,
+  STAND_IN_FOLDER_NAME,
+  STAND_IN_PROGRAMS,
+} from './names-of-the-stand-ins.ts';
+export {
+  type DecisionOfACallToTheSystemManager,
+  decisionOfACallToTheSystemManager,
+  SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
+} from './refusal-of-a-call-to-the-system-manager.ts';
+export {
+  OPTIONS_OF_SYSTEMCTL,
+  OPTIONS_OF_SYSTEMD_RUN,
+  type OptionArity,
+  type OptionOfATool,
+  VERBS_OF_SYSTEMCTL_THAT_ONLY_READ,
+} from './options-the-system-manager-tools-accept.data.ts';
+export {
+  readTheWordsOfACall,
+  type ReadingOfTheWords,
+  type ScopeOfACall,
+  type SystemManagerProgram,
+} from './reading-the-words-of-a-call-to-the-system-manager.ts';
+export {
+  type BecomingTheRealTool,
+  type OutcomeOfAStandInCall,
+  outcomeOfACallToTheSystemManager,
+  pathOfTheRealTool,
+  programOfThisStandIn,
+} from './the-call-a-stand-in-runs.ts';

@@ -34,9 +34,8 @@ use super::{
     entries_of,
     profile_dirs_read,
 };
-/// The names read of a path's extension
-/// and the answer to whether a path is still there.
-use crate::lean_identity::missing;
+/// The answer to whether a path's absence is one a removal may rest on.
+use crate::lean_mounts::confirmed_gone;
 /// The named read of a file's bytes and the test of a path's extension.
 use crate::lean_text::{
     extension_is,
@@ -170,7 +169,7 @@ fn joined_lines(text: &[u8]) -> Vec<Vec<u8>> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const takeFragmentLead = (fragment: string): void => { if (!fragment.startsWith('/')) return; if (fragment.startsWith(tree)) return; if (!scopes.namesAWorkspaceSource(fragment)) return; if (missing(fragment)) return; leads.push(fragment); };
+/// const takeFragmentLead = (fragment: string): void => { if (!fragment.startsWith('/')) return; if (fragment.startsWith(tree)) return; if (!scopes.namesAWorkspaceSource(fragment)) return; if (confirmedGone(fragment)) return; leads.push(fragment); };
 /// ```
 fn takes_a_fragment_lead(
     tree: &Path,
@@ -194,15 +193,16 @@ fn takes_a_fragment_lead(
     if !scopes.names_a_workspace_source(fragment) {
         return;
     }
-    // What: `missing(fragment)` is true only when the entry at the token's name is confirmed absent.
+    // What: `confirmed_gone(fragment)` is true only when the entry at the token's name is confirmed absent.
     // Why: a token whose own last character is a backslash is the leading half of a space-escaped path at the reading every
-    // producer wrote, so it is a lead only where a file proves it is a whole path.
+    // producer wrote, so it is a lead only where an entry proves it is a whole path,
+    // and an entry on a file system that is not mounted is no evidence that the token names nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (missing(fragment)) return;
+    // if (confirmedGone(fragment)) return;
     // ```
-    if missing(fragment) {
+    if confirmed_gone(fragment) {
         return;
     }
     leads.push(fragment.to_path_buf());

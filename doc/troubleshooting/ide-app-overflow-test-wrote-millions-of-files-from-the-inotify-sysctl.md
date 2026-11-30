@@ -55,7 +55,11 @@ the `inspect-watch-limit.ts` script (which writes `/proc/sys/user/max_inotify_wa
 `/proc/sys/kernel/pid_max` read once as the number of an unused process id
 (`git-policy/cli` `single_owner_claim.rs`,
 `mutation-test/cli-cargo-mutants` `claim-test-support.ts`);
-and a `ns_last_pid` write inside a throwaway PID namespace (`git-policy/cli` `stale_ref_locks_tests.rs`).
+and a `ns_last_pid` write inside a throwaway PID namespace (`git-policy/cli` `stale_ref_locks_tests.rs`),
+which this repository's writer control no longer makes:
+it asks the kernel for the number with `clone3(2)`'s `set_tid`
+(`package/git-policy/cli/src/native/testing/a_task_of_a_number_the_control_asks_for.rs`),
+so no test of this repository writes under `/proc/sys`.
 None of these makes a count of files or processes from the value.
 
 ## Verified workaround

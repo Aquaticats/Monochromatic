@@ -24,6 +24,7 @@
 //! ```
 
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_finish_pass::pass_on_one_plan::finish_one_plan;
 use crate::worktree_clone_removal_finish_pass::pass_refusal_lines::{
@@ -41,6 +42,7 @@ use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
     read_the_plan,
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
+use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -59,7 +61,10 @@ use std::path::{
 /// ```ts
 /// const lines = finishTheRemovalPlans(pass);
 /// ```
-pub fn finish_the_removal_plans(pass: &FinishPass<'_>) -> Vec<String> {
+pub fn finish_the_removal_plans(
+    pass: &FinishPass<'_>,
+    receipts: &ReceiptsFolder,
+) -> Vec<String> {
     let folder: PathBuf = plans_folder(pass.common_dir);
     let mut lines: Vec<String> = Vec::new();
     let names: Vec<std::ffi::OsString> = match pass.folder.look(folder.as_path()) {
@@ -78,6 +83,23 @@ pub fn finish_the_removal_plans(pass: &FinishPass<'_>) -> Vec<String> {
     for name in &names {
         finish_one_entry(pass, folder.as_path(), name.as_os_str(), &mut lines);
     }
+    // What: the one line about a forced act of this slot that stopped short, for every plan this pass left standing.
+    // Why:  the plan is the state that line is read from,
+    //       so it is asked after the pass has taken every plan as far as its state allows:
+    //       a plan this pass ended is gone from the folder,
+    //       and every plan still there is one a person's next command resumes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of names) lines.push(...(theFailedActsLine(folder + '/' + name, receipts) ?? []));
+    // ```
+    for name in &names {
+        let path: PathBuf = folder.join(name);
+        if let Some(line) = the_failed_acts_line_beside_a_plan_file(path.as_path(), receipts) {
+            lines.push(line);
+        }
+    }
+
     // A folder a kill left empty between a plan's unlink and the folder's removal goes here, and an
     // empty folder is the whole of what this call can remove: a folder that still holds a record
     // answers `ENOTEMPTY` and stays.

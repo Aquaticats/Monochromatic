@@ -24,11 +24,6 @@
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::the_holder_lines;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
-use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::{
-    ForcedActs,
-    TheHoldersToHandOver,
-    the_holders_two_forces_hand_over,
-};
 use crate::worktree_clone_removal_proof_and_plan::removal_self_cancelling_step::{
     TheStopTheRemovalTakes,
     cancelled_at,
@@ -57,7 +52,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 pub(super) fn refuse_the_holders(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
-    forced: &mut ForcedActs,
 ) -> Result<usize, RemovalStop> {
     let scan = input
         .holders
@@ -78,13 +72,15 @@ pub(super) fn refuse_the_holders(
             return Err(stopped);
         }
         // What: two forces end what holds the clone, and one force or none stops here.
-        // Why:  the record keeps two forces as the count that ends every endable holder, so the arm is
-        //  asked at that count alone and a smaller one never reaches it.
+        // Why:  the record keeps two forces as the count that ends every endable holder, so the act is
+        //  asked at that count alone and a smaller one never reaches it. The act itself is asked once by
+        //  the order before this scan (`removal_forced_acts::the_act_the_removal_asks_for`), so this
+        //  scan only says whether a holder is still here.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (!input.force.isTwice()) throw holdersSeeTheClone;
-        // theHoldersTwoForcesHandOver(input.forcedArm, { slot, dataset, scan }, forced);
+        // throw holdersSeeTheClone;   // the act before the order's first act is where two forces end one
         // ```
         if !input.force.is_twice() {
             return Err(RemovalStop::HoldersSeeTheClone {
@@ -92,15 +88,10 @@ pub(super) fn refuse_the_holders(
                 incomplete: scan.incomplete.len(),
             });
         }
-        the_holders_two_forces_hand_over(
-            input.forced_arm,
-            &TheHoldersToHandOver {
-                slot: input.entry.slot,
-                dataset: plan.facts.clone_dataset.as_str(),
-                scan: &scan,
-            },
-            forced,
-        )?;
+        return Err(RemovalStop::TheForcedActEndedTheHoldersFirst {
+            holders: lines,
+            incomplete: scan.incomplete.len(),
+        });
     }
     return Ok(scan.incomplete.len());
 }
