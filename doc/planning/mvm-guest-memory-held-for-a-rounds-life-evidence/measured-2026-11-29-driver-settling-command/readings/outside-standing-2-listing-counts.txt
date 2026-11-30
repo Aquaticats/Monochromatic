@@ -1,0 +1,2 @@
+this file holds counts only: the project listing was filtered to the prefix yl-, and no machine line was kept
+listing after-destroy: 0 lines of the prefix yl-, and 7 lines in all
