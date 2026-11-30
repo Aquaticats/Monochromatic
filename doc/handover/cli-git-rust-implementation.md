@@ -3383,6 +3383,50 @@ Corrections the evening forced:
   which is the overlap the wait was meant to prevent.
   Nothing serialises them yet.
 
+#### What waits to start, and what stands, written 2026-11-29T20:24:10-05:00
+
+Units that each start a batch once no worktree add is in flight:
+
+- `start-three-rounds-the-libndp-package-the-iwd-alone-design-and-the-slow-wrapper-help-in-their-turn-2026-11-29.service`,
+  the session's own,
+  for the libndp package,
+  the design of the move to iwd alone,
+  and the launcher's preflight that refused a slow wrapper.
+  It looks twice,
+  forty-one seconds apart,
+  starts only while at most sixty-one rounds run,
+  and ends itself after three hours.
+  Brief script:
+  `~/temp/agent/briefs-script-of-2026-11-29/two-rounds-the-libndp-package-for-the-owners-install-and-the-design-of-the-move-to-iwd-alone.py`.
+- `start-three-troubleshooting-record-rounds-once-no-worktree-add-is-in-flight-2026-11-29.service`,
+  for the records on AppArmor's learning profiles,
+  Dylint on a nightly,
+  and OpenZFS access times.
+  The fork that queued them found most of the known findings already recorded;
+  its list is `~/temp/agent/audit-of-troubleshooting-records-owed-by-the-session-2026-11-29/keep/rounds-started-for-known-owed-records.md`.
+- The unit for the three `cargo-shadow` fix rounds and the two for the guest-build measurements,
+  named under "The evening of 2026-11-29 from 19:30".
+
+None of these rounds was confirmed active when this was written.
+
+Rented machines at 20:23:00:
+four stood,
+with the prefixes `qr`,
+`qt`,
+`ya` and `yg`,
+and the round that owns each was active.
+
+The overdue watch named two rounds,
+the IVPN record's and the shelly record's.
+Both were alive:
+one in a link check through the browser,
+one in a container build.
+The watch ends at once while such a call is open,
+so a command waits for both rounds to end and then starts it again.
+
+The merge owner had merged six rounds by 20:23.
+The cleanup service's question is parked in `doc/handover/questions-for-the-owner.md` until the dry run ends.
+
 #### The wrapper's gate and its next release
 
 The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
