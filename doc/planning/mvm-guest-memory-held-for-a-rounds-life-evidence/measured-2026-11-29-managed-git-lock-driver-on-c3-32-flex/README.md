@@ -36,8 +36,7 @@ no change to the driver,
 to `mvm` or to any package's source is committed.
 The scripts that ran the arms are an experiment of this round and stayed in its scratch folder.
 
-## The commit measured,
-and when
+## The commit measured, and when
 
 Every machine was made from the tree of commit `af5673fa8d`,
 whose own commit time is `2026-11-29T22:10:35-05:00`.
@@ -87,9 +86,7 @@ MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:m
 MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:managed-git-lock -- destroy --name <name> --log-dir <dir>
 ```
 
-## The control,
-run 1:
-`b3-8-flex`
+## The control, run 1: `b3-8-flex`
 
 `yu-ctl-1`,
 a `b3-8-flex` machine,
@@ -517,12 +514,128 @@ This is arithmetic on figures read and windows measured,
 marked as computed,
 and the owner's to weigh.
 
+## `outside-c3-32-flex`, run 2
+
+`yu-out-4`,
+the same arm as run 1,
+and the second measured run of it.
+
+- the slot wait 0.077 s;
+- the container build 227.2 s,
+  of which the container's own lines read 222 s;
+- its `memory.peak` 4,156,473,344 bytes,
+  or 3.87 GiB,
+  with `memory.events` all zero;
+- this host while that build ran:
+  a one-minute load average of 3.1 to 11.6,
+  and `MemAvailable` down to 18.6 GiB;
+- create 79.3 s,
+  the machine's facts 7.9 s,
+  the preparation 256.0 s,
+  its OpenZFS 9.4 s;
+- the source push 20.9 s,
+  the artifacts push 10.9 s,
+  the unpack 9.0 s,
+  the pool 7.4 s;
+- the arm 7.3 s by this host's clock and 1.0 s by the harness's own line;
+- the arm log pulled 9.1 s,
+  destroy 29.5 s;
+- the billed window 467.9 s,
+  or 7.8 minutes,
+  which is 0.269 of the control run 2 beside it.
+
+The arm passed with its fifteen `LOCK` lines and no `SKIP` line,
+and its machine is a `c3-32-flex` of the same four facts as the others.
+
+## What the three arms say
+
+Two runs of each arm,
+each beside the control run nearest to it in time:
+
+- the control on `b3-8-flex` at one job:
+  1,790.8 s and 1,737.8 s,
+  which is 29.9 and 29.0 minutes,
+  and its own two runs are 53.0 s apart,
+  or 3.0 percent;
+- the inside build on `c3-32-flex` at eleven jobs:
+  609.3 s and 598.6 s,
+  which is 10.2 and 10.0 minutes,
+  and 0.351 and 0.344 of the control;
+- the outside build on `c3-32-flex` at four jobs:
+  440.8 s and 467.9 s,
+  which is 7.3 and 7.8 minutes,
+  and 0.254 and 0.269 of the control.
+
+So the size alone,
+with the build still inside the machine,
+divides a round's billed window by about 2.9,
+and the size with the build in a container divides it by about 3.8,
+and both gaps are twenty times the control's own spread.
+What the size does to the two parts a round is made of:
+
+- the preparation,
+  654.1 and 658.2 s on two cores,
+  becomes 251.6 and 254.2 s on sixteen,
+  which is about 2.6 times faster,
+  and it is the same work with the same packages;
+- the build,
+  926.4 and 910.4 s at one job on two cores,
+  becomes 194.2 and 174.0 s at eleven jobs on sixteen,
+  which is 4.8 to 5.2 times faster inside the machine;
+  in the container at four jobs it is 211.6 and 227.2 s,
+  and it hides inside the create and the preparation,
+  which take 335 to 350 s together;
+- the build's peak,
+  2,665,272 and 2,706,848 kB of `AnonPages` at one job,
+  becomes 4,991,836 and 4,946,912 kB at eleven,
+  and no machine's swap file was ever written to;
+- the container's peak,
+  a cgroup figure that counts page cache,
+  is 4,279,365,632 and 4,156,473,344 bytes,
+  which is 3.99 and 3.87 GiB,
+  and no container met its memory bound.
+
+The waits this round paid,
+each its own line in `steps.tsv`:
+
+- for room,
+  642.7 s before the probe's create and 1,267.7 s before `inside-c3-32-flex` run 2's,
+  and an attempt that never got room waited 1,999.6 s;
+- for a container-build slot,
+  860.6 s and 2,741.8 s in two of the outside attempts,
+  and 0.074 s,
+  0.076 s,
+  0.077 s and 0.077 s in the four that found one free.
+
+The waits are the figure the owner's correction asks for:
+on this size a round waits for the whole first region's memory,
+and on the outside route it also waits for one of the two build slots.
+
 ## What this round did not measure, and why
 
-- The second run of each arm,
-  the two `c3-32-flex` arms and the quota arithmetic are recorded below as they land,
-  and this section names any of them that could not be made.
+- Nothing else on this size.
+  The round measures one driver's one arm,
+  the lock driver's `zfs_managed_lock_guest`,
+  which is one test of 1,397,
+  so what it says about a size is what that one arm costs.
+  The two heavier drivers' builds,
+  whose one-job peaks the proposal page puts at 6.6 to 7.0 GiB,
+  are not measured here at any job count.
 - No arm ran twice at once and no machine of this round stood beside another of its own:
-  one machine alive at a time.
+  one machine alive at a time,
+  as the brief asks,
+  and the waits in `steps.tsv` are what that costs.
 - No wrapper executable and no wrapper test ran on the measuring host:
-  every arm ran in the rented machine.
+  every arm ran in the rented machine,
+  and the only compile on this machine was the outside arm's container build.
+- A fifth job count is not measured:
+  eleven is what the rule gives,
+  and whether twelve would help on sixteen virtual CPUs is not shown.
+- The outside route's container build was not re-run at two jobs,
+  because no container met its memory bound and the brief asks for that second run only then.
+- The quota arithmetic is computed from the provider's own numbers read once,
+  at `2026-11-30T04:02:16Z`;
+  this round did not read each region's quota again before each create,
+  because a create reads them itself and reports the region it took.
+- This record is unapproved and non-final,
+  and the owner declares it complete.
