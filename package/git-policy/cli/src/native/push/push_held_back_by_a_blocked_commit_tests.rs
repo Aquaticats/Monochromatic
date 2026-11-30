@@ -856,7 +856,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     );
     let marker: PathBuf = world.root.join("stand-in-ran");
     let script: String = format!(
-        "#!/bin/sh\ncase \"$*\" in\n  *'@{{upstream}}'*)\n    if [ ! -e '{marker}' ]; then\n      '{real}' -C '{repo}' update-ref refs/heads/main '{racing}'\n      mv '{staged}' '{held}'\n      : > '{marker}'\n    fi\n    ;;\nesac\nexec '{real}' \"$@\"\n",
+        "#!/bin/sh\ncase \"$*\" in\n  *'config'*'--list'*)\n    if [ ! -e '{marker}' ]; then\n      '{real}' -C '{repo}' update-ref refs/heads/main '{racing}'\n      mv '{staged}' '{held}'\n      : > '{marker}'\n    fi\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
         real = crate::test_support::REAL_GIT,
         repo = world.repo.display(),
@@ -868,8 +868,10 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     crate::test_support::executable(stand_in.as_path(), script.as_bytes());
     let mut context: crate::transaction_git::GitContext = git_context();
     context.real_git = stand_in;
-    // Every question the push asks starts the stand-in, so the one that lands the commit is the push's own question about the
-    //  upstream, which it asks after the service read the worktree (`repo_read_hook.rs` answers a query in process otherwise).
+    // Every question the push asks starts the stand-in, so the one that lands the commit is the push's own reading of the
+    //  configuration (`--list`), which it asks after the service read the worktree (`repo_read_hook.rs` answers a query in
+    //  process otherwise). It hooks that reading and not `@{upstream}`, because the plan reads the upstream from
+    //  `branch.<name>.remote` and `branch.<name>.merge` and asks Git nothing else.
     let handlers: crate::service_work::GitHandlers = crate::service_work::GitHandlers::new(context)
         .with_push_environment(&[(crate::repo_read_hook::SWITCH_VARIABLE, "off")]);
     let first_item: crate::work_item::WorkItem = push_item_of(&world, first.as_str());

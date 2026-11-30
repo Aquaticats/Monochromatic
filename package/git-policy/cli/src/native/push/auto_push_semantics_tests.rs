@@ -200,8 +200,8 @@ fn service_push_in(
     landed: &str,
 ) -> (AutoPushResult, String) {
     let mut err: Vec<u8> = Vec::new();
-    let result = push_once(&push_git(repo), BRANCH_REF, landed, &[], &[], &mut err)
-        .expect("the push runs");
+    let result =
+        push_once(&push_git(repo), BRANCH_REF, landed, &[], &[], &mut err).expect("the push runs");
     return (result, String::from_utf8_lossy(&err).into_owned());
 }
 
@@ -1210,13 +1210,13 @@ fn three_remotes(name: &str) -> ThreeRemotes {
                 path.to_str().expect("the fixture path is UTF-8"),
             ],
         );
-        git(
-            &repo,
-            &["push", "--quiet", remote, "main:main"],
-        );
+        git(&repo, &["push", "--quiet", remote, "main:main"]);
     }
     git(&repo, &["fetch", "--quiet", "origin"]);
-    git(&repo, &["switch", "--quiet", "--create", BRANCH, "--no-track"]);
+    git(
+        &repo,
+        &["switch", "--quiet", "--create", BRANCH, "--no-track"],
+    );
     git(
         &repo,
         &[
@@ -1355,7 +1355,11 @@ fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
             &[("branch.feature.pushRemote", "fork")],
             "fork",
         ),
-        ("aps-no-upstream-current", &[("push.default", "current")], "origin"),
+        (
+            "aps-no-upstream-current",
+            &[("push.default", "current")],
+            "origin",
+        ),
     ];
     for (name, settings, expected_remote) in cells {
         let rig = three_remotes(name);
@@ -1532,7 +1536,11 @@ fn a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_sa
         Some(rig.landed.clone()),
         "the recorded fallback sends the branch to origin"
     );
-    assert_eq!(feature_on(&rig, "fork"), None, "no other remote received it");
+    assert_eq!(
+        feature_on(&rig, "fork"),
+        None,
+        "no other remote received it"
+    );
     assert_eq!(
         setting_of(&rig, &format!("branch.{BRANCH}.remote")),
         "origin"

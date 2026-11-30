@@ -21,6 +21,7 @@ use super::auto_push_destination_settings::{
     Destination,
     NamedPush,
     PushSettings,
+    names_a_remote,
 };
 
 /// Start of every note this module words,
@@ -35,7 +36,7 @@ const NOTE_PREFIX: &str = "monochromatic-git-policy-cli: auto-push: ";
 /// ```ts
 /// `monochromatic-git-policy-cli: auto-push: ${branch} was not pushed: ${reason} Nothing was pushed or changed.`
 /// ```
-fn note(
+pub(super) fn note(
     branch: &str,
     reason: &str,
 ) -> String {
@@ -102,8 +103,7 @@ fn simple_setting_words(mode: &str) -> &'static str {
 }
 
 ///  The target of a `simple` push on the remote the branch tracks,
-/// or the refusal Git makes there.
-/// Why:
+/// or the refusal Git makes there./// Why:
 ///   Git compares the branch's own ref with the ref it tracks and stops when the two differ,
 ///  so a branch created from `origin/main` is not pushed to `main` by a plain `git push`.
 /// The two commands a person may choose between are Git's own,
@@ -128,6 +128,50 @@ with `git push {remote} HEAD:{tracked}`, or to a branch of its own name on that 
             simple_setting_words(settings.mode.as_str()),
         ),
     ));
+}
+
+///  The push of a branch whose settings name no upstream at all,
+///  under `simple` or the setting Git uses where nothing is set.
+/// Why:
+///   Git refuses that branch ("The current branch <name> has no upstream branch") unless
+///  `push.autoSetupRemote` is set, and the record says the service sends it to its own name on the
+///  push remote and gives it an upstream with that push instead:
+///  a person's commit is backed up either way, and the note a skip would print on every commit of a
+///  branch nobody tracks is not worth the silence it would break.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// byMode('refs/heads/' + settings.branch)
+/// ```
+fn without_an_upstream(settings: &PushSettings) -> ByMode {
+    return ByMode::Target(format!("refs/heads/{}", settings.branch));
+}
+
+///  The skip of a branch whose settings name no upstream,
+///  under the setting that pushes a branch to the branch it tracks.
+/// Why:
+///   `upstream` names no ref to update without an upstream,
+///  and Git refuses such a branch ("The current branch <name> has no upstream branch");
+///  the note names the setting that refused it and both ways a person can choose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// skip(branch, `\`push.default\` is \`${mode}\` ... git push ${remote} ${branch} ...`)
+/// ```
+fn no_upstream_note(
+    settings: &PushSettings,
+    mode: &str,
+) -> NamedPush {
+    let branch: &str = settings.branch.as_str();
+    return skip(
+        branch,
+        &format!(
+            "`push.default` is `{mode}`, which pushes a branch to the branch it tracks, and this branch tracks none, so Git refuses it \
+(\"The current branch {branch} has no upstream branch\"). Push it to a branch of its own name with `git push {} {branch}`, or set \
+`push.default` to `current`.",
+            settings.push_remote
+        ),
+    );
 }
 
 /// The target when the push goes to the branch's upstream:
@@ -189,6 +233,10 @@ fn upstream_target<'a>(
 ///   `nothing` and a triangular `upstream` name no single ref;
 /// `matching` names none either,
 /// and Git is left to match.
+///   A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream is decided
+///  before the mode is, because `simple` and `upstream` both need an upstream to decide by:
+///  `simple` (and the setting Git uses where nothing is set) sends it to its own name,
+///  and `upstream` is the skip `no_upstream_note` words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,9 +246,38 @@ fn by_mode(
     branch_ref: &str,
     settings: &PushSettings,
 ) -> ByMode {
-    let branch = settings.branch.as_str();
     let mode = settings.mode.as_str();
     let triangular = settings.push_remote != settings.tracked_remote;
+    if settings.names_an_upstream() {
+        return by_mode_with_an_upstream(branch_ref, settings, triangular);
+    }
+    return match mode {
+        "" | "simple" => without_an_upstream(settings),
+        "upstream" | "tracking" => ByMode::Refused(no_upstream_note(settings, mode)),
+        _ => by_mode_with_an_upstream(branch_ref, settings, triangular),
+    };
+}
+
+///  The ref `push.default` sends the branch to,
+///  for a branch whose upstream the settings do name,
+///  or for a mode that decides without one.
+/// Why:
+///   Every mode but `simple` and `upstream` decides without an upstream at all,
+///  and those two have one here,
+/// so a branch with an upstream reads exactly as it did before a branch with
+///  none was decided first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byModeWithAnUpstream(branchRef: string, settings: PushSettings, triangular: boolean): ByMode;
+/// ```
+fn by_mode_with_an_upstream(
+    branch_ref: &str,
+    settings: &PushSettings,
+    triangular: bool,
+) -> ByMode {
+    let branch = settings.branch.as_str();
+    let mode = settings.mode.as_str();
     return match mode {
         "current" => ByMode::Target(branch_ref.to_owned()),
         "" | "simple" if triangular => ByMode::Target(branch_ref.to_owned()),
@@ -227,7 +304,9 @@ fn by_mode(
 ///  The destination one push's settings name,
 /// or nothing when they name none.
 /// Why:
-///   Both faces of `read_destination` decide from the same settings here.
+///   Both faces of `read_destination` decide from the same settings here,
+///  and only a branch the settings give an upstream has a remote-tracking ref
+///  the reconcile could merge into.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,7 +316,20 @@ pub(super) fn destination_of(
     branch_ref: &str,
     settings: &PushSettings,
 ) -> Option<Destination> {
-    if settings.mirror || !settings.refspecs.is_empty() {
+    // What:     A branch whose settings name no upstream has no remote-tracking ref this reading can name,
+    //           so there is nothing a reconcile could fetch or merge.
+    // Why:      The reconcile merges the tip of the branch the rejected push targeted, and a branch nobody
+    //           tracks has none; answering a destination here would name a ref the remote may not hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!namesAnUpstream(settings)) return undefined;
+    // ```
+    if !names_a_remote(settings.push_remote.as_str())
+        || !settings.names_an_upstream()
+        || settings.mirror
+        || !settings.refspecs.is_empty()
+    {
         return None;
     }
     return match by_mode(branch_ref, settings) {

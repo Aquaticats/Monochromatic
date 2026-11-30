@@ -3,18 +3,23 @@
 //!  read from one listing of the configuration:
 //!  the remote the push goes to,
 //!  the branches it tracks,
-//!  the push mode and the configured refspecs.
+//!  the push mode and the configured refspecs,
+//!  and the upstream those settings name.
 //! Why:
 //!  Every value of the multi-valued keys is needed,
 //!  which a `config --get` (the last value only) cannot give;
 //!  and both faces of the read,
 //!  the synchronous one and the one a task of the runtime awaits,
 //!  turn that one listing into one set of settings here.
+//!   The upstream is read from the settings and never from the remote-tracking ref,
+//!  because `git rev-parse <branch>@{upstream}` answers nothing once that ref is gone
+//!  and the branch's own settings still name it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type PushSettings = { branch: string; pushRemote: string; trackedRemote: string; merges: string[]; mode: string; refspecs: string[]; mirror: boolean };
 //! await readPushSettings({ git, branchRef }): Promise<PushSettings | undefined>;
+//! upstreamOf(settings): string | undefined;
 //! ```
 
 /// Import the probe's Git runner and its two faces of one query.
@@ -91,7 +96,10 @@ pub(super) struct PushSettings {
     /// The remote the push goes to,
     /// in Git's order (`branch.<name>.pushRemote`,
     /// `remote.pushDefault`,
-    /// `branch.<name>.remote`).
+    /// `branch.<name>.remote`),
+    /// and empty,
+    /// or `.` for a branch tracked on a local branch,
+    /// where those name none.
     pub(super) push_remote: String,
     /// `branch.<name>.remote`,
     /// empty when unset.
@@ -144,6 +152,27 @@ fn values_of(
     return values;
 }
 
+/// The name Git falls back to for a branch whose remote it cannot find one from,
+/// which is the remote `remote_for_branch` answers with no `branch.<name>.remote` set
+/// (`builtin/push.c`, `get_push_remote`).
+const THE_REMOTE_GIT_FALLS_BACK_TO: &str = "origin";
+
+/// What:
+///  Whether the configuration names a remote called `origin`,
+///  which is where Git's own last fallback looks.
+/// Why:
+///   A branch that names no remote is still pushed by Git to `origin` (`remote_get(NULL)`),
+///  and a repository without that remote has nowhere to push at all;
+///  the listing holds every `remote.<name>.url`, so the answer costs no second Git start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hasOrigin = (snapshot) => valuesOf(snapshot, 'remote.origin.url').length > 0;
+/// ```
+fn a_remote_named_origin_is_configured(snapshot: &ConfigSnapshot) -> bool {
+    return !values_of(snapshot, "remote.origin.url").is_empty();
+}
+
 /// The last value of `key`,
 /// empty when it is not set.
 ///
@@ -158,9 +187,46 @@ fn last_of(
     return values_of(snapshot, key).pop().unwrap_or_default();
 }
 
+///  The remote-tracking reference the branch's pushes update,
+///  as `origin/main`,
+///  or nothing when the settings name no single upstream branch.
+/// Why:
+///   The push's plan,
+///  the words it is held back with and the reference it repairs all ask where its push lands,
+///  and Git answers that from `branch.<name>.remote` and `branch.<name>.merge`,
+///  which survive a remote-tracking ref that a fetch or a prune took away.
+///   A remote of `.` is a branch tracked on a local branch,
+///  and several merge values name no one upstream (Git refuses them with "multiple upstream branches,
+///  refusing to push").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const upstreamOf = (settings) => { const [merge, ...rest] = settings.merges; if (merge === undefined || rest.length !== 0 || !namesARemote(settings.trackedRemote)) return undefined; const short = merge.startsWith('refs/heads/') ? merge.slice('refs/heads/'.length) : undefined; return short ? `${settings.trackedRemote}/${short}` : undefined };
+/// ```
+pub(super) fn upstream_of(settings: &PushSettings) -> Option<String> {
+    let [merge] = settings.merges.as_slice() else {
+        return None;
+    };
+    // What:     The branch's name under `refs/heads`,
+    //           and nothing when the value names a ref somewhere else,
+    //           which no remote-tracking ref stands for.
+    // Why:      `branch.<name>.merge` may hold a short name or another ref, and neither is a branch a push
+    //           updates; `?` ends the answer with `None` here, which is the one ref this function can name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const short = merge.startsWith('refs/heads/') ? merge.slice('refs/heads/'.length) : undefined;
+    // if (short === undefined) return undefined;
+    // ```
+    let short: &str = merge.strip_prefix("refs/heads/")?;
+    if short.is_empty() || !names_a_remote(settings.tracked_remote.as_str()) {
+        return None;
+    }
+    return Some(format!("{}/{short}", settings.tracked_remote));
+}
+
 ///  The settings that decide where the plain push of a branch goes,
-/// or nothing for a branch outside `refs/heads`
-///  and for the remote `.` or no remote.
+/// or nothing for a ref that is not a branch.
 /// Why:
 ///   One listing of the configuration (`config --list -z --show-scope`,
 /// answered without a Git process where the
@@ -210,10 +276,14 @@ pub(super) async fn read_push_settings_awaiting(
 }
 
 ///  The settings one finished configuration listing answers for `name`,
-/// or nothing for a branch with no remote to push to.
+///  or nothing for a ref that is not a branch.
 /// Why:
 ///   Both faces of the read turn one listing into one set of settings here,
 /// so a value read by either is judged by the same code.
+///   A branch whose settings name no remote is answered like any other,
+/// with `push_remote` empty or `.`,
+/// so the caller that words the skip and the caller that
+///  falls back to `origin` see the same settings instead of two kinds of nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -245,19 +315,77 @@ pub(super) fn push_settings_of(
     if push_remote.is_empty() {
         push_remote.clone_from(&tracked_remote);
     }
-    if push_remote.is_empty() || push_remote == "." {
-        return Ok(None);
+    // What:     Git's own last fallback for a branch that names no remote, taken from the listing.
+    // Why:      `remote_for_branch` answers `origin` where the branch names none, and a push there needs a
+    //           remote the configuration holds, which the listing says without a second Git start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pushRemote === '' && hasOrigin(snapshot)) pushRemote = 'origin';
+    // ```
+    if push_remote.is_empty() && a_remote_named_origin_is_configured(&snapshot) {
+        push_remote = String::from(THE_REMOTE_GIT_FALLS_BACK_TO);
     }
+    // What:     Everything keyed by the push remote is read only where there is one to key it by,
+    //           so a branch with none holds no refspecs and no mirror and says so through `names_a_remote`.
+    // Why:      `remote..push` is a key no configuration writes, and reading it would pretend this branch has
+    //           a remote whose settings were merely empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reachable = namesARemote(pushRemote);
+    // ```
+    let reachable: bool = names_a_remote(push_remote.as_str());
     return Ok(Some(PushSettings {
         branch: name.to_owned(),
-        refspecs: values_of(&snapshot, &format!("remote.{push_remote}.push")),
-        mirror: matches!(
-            snapshot.bool_value(&format!("remote.{push_remote}.mirror")),
-            Lookup::Found(true)
-        ),
+        refspecs: match reachable {
+            true => values_of(&snapshot, &format!("remote.{push_remote}.push")),
+            false => Vec::new(),
+        },
+        mirror: match reachable {
+            true => matches!(
+                snapshot.bool_value(&format!("remote.{push_remote}.mirror")),
+                Lookup::Found(true)
+            ),
+            false => false,
+        },
         merges: values_of(&snapshot, &format!("branch.{name}.merge")),
         mode: last_of(&snapshot, "push.default"),
         push_remote,
         tracked_remote,
     }));
+}
+
+/// What:
+///  Whether a push remote can receive a push at all,
+///  which is false for the empty text (no setting and no branch named one) and for `.` (a local branch).
+/// Why:
+///   Git refuses a branch whose remote is `.` or which names none ("No configured push destination"),
+///  and every caller that would skip and every caller that falls back to `origin`
+///  must tell that state from a remote it can use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reachable = (remote: string) => remote !== '' && remote !== '.';
+/// ```
+pub(super) fn names_a_remote(push_remote: &str) -> bool {
+    return !push_remote.is_empty() && push_remote != ".";
+}
+
+impl PushSettings {
+    /// What:
+    ///  Whether `branch.<name>.remote` and `branch.<name>.merge` name an upstream at all,
+    ///  whether or not the remote-tracking ref it names is here.
+    /// Why:
+    ///   Git answers a branch's upstream only while that ref exists
+    ///  (`git rev-parse <branch>@{upstream}` fails for a ref a fetch or a prune took away),
+    ///  so a push that asks Git alone reads a branch its person tracks as one with no upstream.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const namesAnUpstream = (settings: PushSettings) => settings.merges.length > 0 && namesARemote(settings.trackedRemote);
+    /// ```
+    pub(super) fn names_an_upstream(&self) -> bool {
+        return !self.merges.is_empty() && names_a_remote(self.tracked_remote.as_str());
+    }
 }
