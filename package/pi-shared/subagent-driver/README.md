@@ -651,10 +651,9 @@ and the order a run that names no model of its own takes the pools that accept o
   No session lowers its 5.
   A quota ending is reported instead of lowering it.
   The owner answered that on 2026-11-30 with "Only your word (Recommended)":
-  "both rows stay at 5 and change only when you say so.
-  A session that sees a quota ending reports it to you.
-  It counts the runs going by hand from the run feeds.
-  No tool counts them."
+  "both rows stay at 5 and change only when you say so;
+  a session that sees a quota ending reports it to you,
+  with the runs going counted by hand from the run feeds (no tool counts them)."
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "The two rows on the Qwen Token Plan").
   The owner reopened it on 2026-11-18:
@@ -755,7 +754,8 @@ and the order a run that names no model of its own takes the pools that accept o
 
 The owner decided on 2026-11-30 that the two Neuralwatt flex lanes follow the account and not a number in this table:
 "before it starts a run,
-the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's limit to it minus 2"
+the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's limit to it minus 2;
+the key comes from the Neuralwatt plugin's own credential chain."
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The two Neuralwatt flex limits").
 So every command that counts a pool's room reads it once,

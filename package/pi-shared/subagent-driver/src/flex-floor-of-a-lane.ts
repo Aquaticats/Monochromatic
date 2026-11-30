@@ -4,8 +4,9 @@
  The owner's answer of 2026-11-30, "Read flex_floor at start (Recommended)"
  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "The two Neuralwatt
  flex limits"): "before it starts a run, the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's
- limit to it minus 2". So the number is the account's, read at the start, and the 2 is the owner's margin, typed here because it is
- the owner's and not a provider's.
+ limit to it minus 2; the key comes from the Neuralwatt plugin's own credential chain."
+ So the number is the account's, read at the start, and the 2 is the owner's margin, typed here because it is the owner's and not a
+ provider's.
 
  The endpoint is the one Neuralwatt documents
  (https://docs.neuralwatt.com/guides/rate-limits.md, "Checking your current limit"), and the fields are the ones the
