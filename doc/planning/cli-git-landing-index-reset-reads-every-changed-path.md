@@ -439,7 +439,9 @@ so the figures describe the code the branch carries.
 The measurement is a script of the run's own,
 `landing-cost-beside-native-git.ts`,
 kept with its output in the evidence folder.
-It makes one throwaway repository per shape under the run's scratch folder,
+It makes two throwaway repositories for each shape under the run's scratch folder,
+one per arm,
+both copied from one fixture,
 with the run's own `HOME`,
 `XDG_RUNTIME_DIR`,
 `XDG_CACHE_HOME`,
