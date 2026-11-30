@@ -12,6 +12,18 @@ which is the round the owner asked for
 "The reject rule on Git,
 a round on OpenSnitch,
 and restarts of its daemon").
+Rewritten again 2026-11-30T16:13:10-05:00 (the clock's) by a second Pi round,
+which ran on a machine of its own every readiness item the first round's words left unrun:
+the release `v1.8.0` built and measured stock and patched,
+the draft's steps run as written and then corrected and run again,
+the upstream's workflows read,
+and the searches,
+the prior art and the trust search taken again on the day
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The checks owed before any upstream report").
+That round also gave the probe a home beside this record.
+Nothing was filed in either round,
+and filing is still the owner's decision.
 
 The first session measured the prompts,
 traced which process connects,
@@ -38,6 +50,13 @@ Files beside this record:
 - [the patch](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.patch),
   two changes to `ebpf_prog/opensnitch-procs.c`,
   applied and measured on the rented machine.
+- [the probe](opensnitch-program-table-probe/README.md),
+  the five programs,
+  the arm runner,
+  the table counter and the leak measurement that produced every count here,
+  kept in the repository so a reader can make them again,
+  with [its patch for the release](opensnitch-program-table-probe/patches/on-v1.8.0.patch)
+  and [a script that runs the draft's steps end to end](opensnitch-program-table-probe/scripts/reproduce-on-a-clean-machine.sh).
 
 ## Symptom
 
@@ -641,6 +660,216 @@ and left as the earlier session measured it:
   That this matters was measured:
   the first attempt without it ended that session.
 
+### The machine the second round built on
+
+- One OVHcloud machine,
+  named for the round and destroyed by it,
+  of the size `b3-8-flex`:
+  2 virtual CPUs,
+  7746 MiB of memory,
+  50 GB of disk.
+  It was made and destroyed through `mise exec -- mvm --backend ovh`,
+  its create line at 2026-11-30T20:41:52Z,
+  and gone from the project's listing at 2026-11-30T21:04:09Z.
+- The same image and the same kernel the first round measured on:
+  Ubuntu 26.04 and `7.0.0-28-generic`
+  (`#28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026`).
+  So the first round's kernel is the kernel every count below was taken on.
+- `go` 1.26.8,
+  Ubuntu `clang` 21.1.8,
+  `bpftool` 7.7.0,
+  and the image's `protobuf-compiler`,
+  `gcc`,
+  `jq` and `python3`.
+- The probe ran from its home in the repository,
+  unpacked at `/root/osprobe`,
+  so the scripts named below are the files that live beside this record.
+
+### The release `v1.8.0`, and how its kernel program differs from the commit's
+
+`v1.8.0` is the newest release.
+`gh release list --repo evilsocket/opensnitch --limit 40`,
+read on 2026-11-30 at 15:37:37 -05:00,
+names it `Latest`,
+dated 2025-12-15.
+The release before it is `v1.7.2` of 2025-08-12,
+and the one before that `v1.7.1` of 2025-07-02.
+
+The remote has no 1.7 or 1.8 branch.
+`git branch --remotes` in a clone made on 2026-11-30 names `master`,
+`gh-pages`,
+`legacy`,
+`multiple-nfqueues`,
+`passive-tls-query`,
+`python-poc`,
+`send-recv-bytes`,
+`wiki`,
+and the legacy lines `1.4.0`,
+`1.5.0` and `1.6.0`.
+So a release line here is a tag,
+not a branch that receives fixes,
+and `master` is past `v1.8.0` by 224 commits
+(`git rev-list --count v1.8.0..a1353848`,
+which is the `r224` in the installed package's version).
+
+Built and measured:
+`b404c4c6316760fa7bc415509d3f8d747f7dc9cc` (the tag's own commit),
+daemon `opensnitchd -version` `1.8.0`,
+kernel program `opensnitch-procs.o` SHA-256 `29ecdb0961e479c04a3fe88780c0f57a75627efafc67491a2d8276b6d1d4db2a`,
+and its patched build `6661e64e8b26daaf0ac2e4225fd9cc496a12f28bda80e2093027dfaca42de570`.
+Also built and measured again on the same machine,
+for a same-machine pair:
+the commit `a1353848`'s stock object `650be167115139dca3707fe0cd2d128e818711b1ed455d9bf08cf0b74a41279b` and the
+patch's object `0f7d7c4a4f905b18ab86d8334712477a51b2a04c271e101ce79e5c79ff278ab1`.
+
+Not built:
+`v1.7.2`,
+`v1.7.1` and the `1.6.0` line,
+whose newest tag is `v1.6.8`.
+Nothing in the finding is architecture-specific and those lines carry the same table and the same key,
+but no arm was run on any of them,
+so this record claims the fault on `v1.8.0` and on `a1353848` only.
+
+`ebpf_prog/opensnitch-procs.c` at `v1.8.0` against `a1353848` is 23 changed lines,
+15 added and 8 removed.
+Every changed line sits in one of the three blocks that decide how the table is written,
+and each names `__arm__`,
+`__i386__` or `__aarch64__`:
+the release sent an exec event to userspace and returned before the table insert on all three architectures,
+and the commit keeps the insert on `x86_64` and `i386` and sends the event only on `aarch64`.
+The four decisive lines are the same in both versions,
+and so is the table:
+
+- the declaration:
+  `__uint(type, BPF_MAP_TYPE_HASH);` and `__uint(max_entries, 1024);` at lines 17 and 20 in both;
+- the key at the exit tracepoint,
+  line 69 in both;
+- the key at the `execve` insert,
+  line 136 at the commit and 139 at the release;
+- the key at the `execveat` insert,
+  line 200 at the commit and 206 at the release.
+
+None of `__arm__`,
+`__i386__` or `__aarch64__` is defined on `x86_64`,
+so on this record's machine both files compile the same code,
+and the arms below agree with that reading.
+What the release's difference does change is its `ebpf_prog/Makefile`,
+which the next subsection records.
+
+### The release's kernel programs do not build on a 7.0 kernel
+
+The release's `ebpf_prog/Makefile` predates the kernel 6.19 header change and does
+not pass `-Wno-microsoft-anon-tag -fms-extensions`.
+With this image's `clang` 21.1.8 and the `7.0.0-28` headers,
+`make all` stops on `opensnitch-dns.c`:
+
+```text
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/ns_common.h:62:26: error: no member named '__ns_ref_active' in 'struct ns_common'
+   62 |         return atomic_read(&ns->__ns_ref_active);
+      |                             ~~  ^
+4 warnings and 4 errors generated.
+make: *** [Makefile:67: opensnitch-dns.bc] Error 1
+```
+
+The commit's Makefile differs from the release's in those flags,
+in its `KERNEL_VER` discovery,
+and in the two-step build rules,
+and its own three programs build from the same kinds of source at the same kernel.
+So the release's three sources were built with the commit's Makefile copied in:
+
+```sh
+# doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
+cp /root/os-stock/ebpf_prog/Makefile /root/os-v180/ebpf_prog/Makefile
+```
+
+What that leaves unproven is nothing about the fault and one thing about the release:
+its own build system does not carry a 7.0 kernel's flags,
+so a person on such a kernel who builds the release as it ships meets that error first.
+Whether the release built on the 6.0 kernel its own workflow pins was not tried.
+
+### The release's arms, and the commit's arms again
+
+The same four arms,
+the same 20 tries and the same control as the section below,
+run on the second round's machine.
+`allowed` counts the child's `connect ok` lines,
+which is the reading that does not depend on how the daemon words its log.
+
+- Commit `a1353848`,
+  stock object,
+  table `hash max_entries=1024`:
+  `room-spin0` held 2 entries and allowed 21 of 21;
+  `full-spin0` held 1024 entries and reset 19 of the 20 tries;
+  `stale-spin0` held 1024 entries and reset 19;
+  `full-spin4` held 1024 entries and reset 20.
+  Every arm's control was allowed.
+- Release `v1.8.0`,
+  stock object:
+  `room-spin0` 2 entries and 21 of 21 allowed;
+  `full-spin0` 1024 entries and 20 of 20 tries reset;
+  `stale-spin0` 1024 entries and 19 reset;
+  `full-spin4` 1024 entries and 20 reset.
+- Release `v1.8.0`,
+  the patch,
+  table `lru_hash max_entries=1024`:
+  `room-spin0` 2 entries and 0 reset;
+  `full-spin0` 846 entries and 0 reset;
+  `stale-spin0` 2 entries and 0 reset;
+  `full-spin4` 846 entries and 0 reset.
+  Every try of every arm was allowed.
+- Commit `a1353848`,
+  the patch,
+  same shape:
+  2,
+  846,
+  2 and 846 entries,
+  and 0 reset in all four arms.
+
+So the release shows the fault with its own kernel program and stops showing it with the patch,
+which is the same answer the commit gave on the first round's machine and on this one.
+Six arms were meant to show the fault,
+three on each kernel program,
+and all six did:
+each reset at least 19 of its 20 tries,
+and no arm reset a control try.
+
+### The leak, measured again on this machine
+
+`leak.sh`,
+one class at a time,
+each program waited for,
+on the commit's stock object (`table entries=... thread_level_keys=... keys_of_no_live_process=...`):
+
+- 100 runs of `/bin/true`:
+  2 before and 2 after.
+- 100 runs of `threadexec /bin/true`:
+  2 before and 104 after,
+  `thread_level_keys` 0 to 100,
+  `keys_of_no_live_process` 1 to 103.
+- 100 runs of `spawnexec /bin/true`:
+  102 before and 102 after.
+- 20 runs of `python3 -c 'import subprocess; ...'`:
+  102 before and 102 after.
+- 100 shell runs whose `execve` fails twice first:
+  102 before and 102 after.
+
+The counts are the first round's counts,
+which the same script produced on a second machine:
+100 programs that exec from a thread add 102 entries,
+and the other four classes add none.
+
+### Where the probe lives now
+
+The probe was kept in a session's scratch folder,
+which expires a day after its last change.
+It now lives at `doc/troubleshooting/opensnitch-program-table-probe/`,
+with the five programs in `sources/`,
+the runners in `scripts/`,
+and a `README.md` that says what each needs and how a run goes.
+The arms and the leak above were run from that copy,
+unpacked on the machine at `/root/osprobe`,
+so the counts and the scripts that made them are the same files.
+
 ### The probe
 
 - `parent <child-path> <env-bytes> <failed-tries> <port>` forks one child.
@@ -1177,8 +1406,7 @@ in the order the module record's own build takes them:
    The restart ends no connection that is already open,
    because `Internal.FlushConnsOnStart` is false in this machine's file.
 5. Check that the table the daemon made is the changed one:
-   `sudo bpftool map show name execMap` prints `lru_hash` and `max_entries 1024`
-   for the patch as it stands.
+   `sudo bpftool map show name execMap` prints `lru_hash` and `max_entries 1024` for the patch as it stands.
 
 How it is undone:
 the previous package file is kept,
@@ -1239,12 +1467,12 @@ which are the owner's rules to write.
 - Whether the workstation's own stale entries are the entries of programs that exec from a thread,
   which needs one look at its table's keys as root.
 - A test in the repository for the key's two halves.
-  The probe's `table-count.py` is what this round counted with,
-  and it lives in the round's scratch folder,
-  which expires.
-  A home for it would be the tool issue 6787 asks for.
+  The probe and its `table-count.py` now live at `doc/troubleshooting/opensnitch-program-table-probe/`,
+  so the counter has a home;
+  what is still open is a test of the daemon's or the kernel program's own,
+  which is what issue 6787 asks the tool for.
 - The failed-`execve` path.
-  This round measured it and did not change it.
+  The first round measured it and did not change it.
   The smallest change for it is one line in the daemon that ignores an event
   whose `ret_code` is not 0,
   and that is a change to a stated design
@@ -1259,9 +1487,12 @@ which are the owner's rules to write.
 - A watch writes the table's fill to disk every five minutes
   (unit `watch-opensnitch-program-table-fill-2026-11-30`),
   so the next refused push can be set beside the table's state at that minute.
-- Give the check a home in the repository.
+- Give the check a home in the tool,
+  and not only beside this record.
   `package/wg/cli-quicker` owns the generated allow rules and already inspects the rules folder;
   issue 6787 asks for a subcommand that takes program paths and prints the daemon's answer for each.
+  The probe the second round kept beside this record is the measurement such a subcommand would be tested against,
+  not the subcommand itself.
 - Before any hand-out of rounds,
   run that check over the programs the rounds' briefs name,
   and add what is missing first.
@@ -1271,9 +1502,15 @@ which are the owner's rules to write.
 ## Upstream filing decision
 
 Nothing was filed,
-commented or opened as a pull request.
-Filing is the owner's decision,
-and the round this record comes from was told to file nothing.
+commented or opened as a pull request,
+in either round.
+Filing is the owner's decision.
+
+This section walks each item the troubleshooting skill asks for,
+as it stood on 2026-11-30 after the second round,
+and the readiness list below says which items ran and which did not.
+No recommendation to file is made,
+and the paragraph on the risk to the poster is the one any filer should read first.
 
 ### `.out-of-scope/` and the duplicate search
 
@@ -1347,25 +1584,211 @@ the table's key being the thread group's id and the thread's id together,
 the exit tracepoint looking up a key that was never stored,
 and a program's entry outliving it.
 
+The same queries were run again on 2026-11-30 from 15:38:25 to 15:40:10 -05:00,
+twelve strings on issues and on pull requests,
+each in both states,
+with `--limit 30`,
+and each answer saved as JSON in this round's own logs:
+
+- `execMap`:
+  issues 1 open (#1481) and 1 closed (#1315);
+  pull requests 0 and 0.
+- `execMap full` and `max_entries 1024`:
+  issues 0 and 0 each;
+  pull requests 0 and 0 for the first,
+  and 0 open and 1 closed for the second (#1024,
+  read above,
+  unrelated).
+- `wrong process path fork exec` and `parent process path instead of child`:
+  0 everywhere.
+- `sched_process_exit execMap`,
+  `scp ssh process path`:
+  0 everywhere.
+- `git-remote-https`:
+  issues 2 open and 2 closed,
+  none about the table;
+  pull requests 0 open and 1 closed (#383,
+  packaging).
+- `execve`:
+  issues 2 open and 7 closed;
+  pull requests 0 open and 1 closed (#188,
+  a probed function rename).
+- `process path`:
+  issues 8 open and 30 closed,
+  the limit reached on the closed side;
+  pull requests 1 open (#1606,
+  a rule-data fix) and 0 closed.
+- `full table` and `table full`:
+  0 everywhere.
+- `opensnitch-procs`:
+  pull requests 0 open and 2 closed (#1422,
+  #1498).
+- `ebpf_prog`:
+  pull requests 0 open and 6 closed (#397,
+  #582,
+  #1185,
+  #1187,
+  #1339,
+  #1422).
+- `map`:
+  pull requests 2 open (#1711,
+  #1699) and 5 closed (#306,
+  #342,
+  #1396,
+  #1567,
+  #1604).
+
+No answer names the table's key or its exit tracepoint.
+
 ### Work in progress, on the day
 
-- `gh pr list --state open --limit 100` with its files,
-  filtered for `ebpf_prog`:
-  0 pull requests.
-- The last commit touching `ebpf_prog/opensnitch-procs.c` is `41525b8303` of
-  2026-02-17 (`notify new execs on !x86_64 archs`),
-  which is older than the installed build's commit,
-  so the installed build holds the current code.
+Re-read on 2026-11-30 at 15:39:25 -05:00,
+with the day's own queries:
+
+- `gh pr list --repo evilsocket/opensnitch --state open --limit 100` with its files answered 46 open pull requests,
+  and none of them touches a file under `ebpf_prog/`:
+  `jq '.[] | select([.files[].path] | any(startswith("ebpf_prog")))'` names none.
 - Open pull requests whose titles name this ground:
-  #1707 (`procmon: build the exec-time process once`,
-  2026-11-07) changes `daemon/procmon/activepids.go` and its test to stop building a process twice on
-  every exec event in `proc` mode.
-  Read,
-  it is about the cost of the read and not about the table's key,
-  and it touches no `ebpf_prog` file.
-  #1714,
-  #1699 and #1513 are elsewhere.
+  #1707 (`procmon: build the exec-time process once`),
+  #1714 (`ui: add a per-process instanceId to ClientConfig`),
+  #1699 (`loggers: don't send the process environment in json events by default`),
+  #1672 (`nftables: fixed QueueBypass for system rules`) and
+  #1513 (`Match by full command by default for high-risk executables`).
+  #1707 is the nearest,
+  and it is about the cost of building a process on every exec event in `proc` mode;
+  its body says the `ebpf` exec path and the events cache are untouched.
+- The last commit touching `ebpf_prog/opensnitch-procs.c` is still `41525b83` of
+  2026-02-17 (`notify new execs on !x86_64 archs`),
+  and `master`'s head is `a1353848` of 2026-07-27,
+  so the installed build holds the current code.
 - No assignee and no claim of work on the table's key was found in any thread read.
+
+### Prior art read in full, on the day
+
+The pull requests the earlier searches returned were read in full,
+body and comments,
+on 2026-11-30 between 15:39 and 15:45 -05:00:
+#397,
+#342,
+#1185,
+#1187,
+#1339,
+#582,
+#1567,
+#1604,
+#306,
+#383 and #1024,
+which are merged or closed,
+and #1422,
+#1396 and #1498,
+which are closed.
+What each adds to this record:
+
+- [opensnitch#1422][pr-1422] (closed 2026-08-20) rebuilt `ebpf_prog` for CO-RE and touched `opensnitch-procs.c`.
+  The maintainer's answer is the closest thing on the tracker to a stated policy
+  for this file:
+  > Unless the PR adds new interesting functionality or solves an issue,
+  > I'm usually reluctant to change things just because.
+
+  He then tested it across eleven kernels and architectures and reported failures on i386 and aarch64;
+  the pull request was closed on 2026-08-20.
+  So a change here is weighed by what it fixes,
+  which is what this record's draft claims and measures,
+  and it is expected to keep every architecture building.
+- [opensnitch#1396][pr-1396] (closed 2026-08-05) added a `process.parent.command` operand,
+  which is the same ground as a child judged as its parent.
+  Its author closed it himself,
+  after writing
+  > I'm tired of AI slop and the sense of your action really escapes me.
+
+  and
+  > Closing as it only seems to attract low quality contributions.
+
+  That is a contributor's judgement of one reply,
+  not a maintainer's policy and not a maintainer's decision on the code,
+  and it is the only sign of friction about AI assistance found anywhere in the tracker.
+- [opensnitch#1498][pr-1498] (closed 2026-01-04) was generated with Claude Code and says so in its body.
+  The maintainer closed it with one line,
+  > This is the actual expected behaviour.
+
+  which is a decision about the change and says nothing against the assistance.
+- #1604 (merged 2026-07-08) carries a section it calls "Commentary from Fable 5" and was merged after review,
+  so a contribution with AI commentary in its body has been merged here.
+- #397,
+  #342,
+  #582,
+  #306 and #383 are the eBPF monitor and the process cache growing up:
+  the table,
+  the cache of processes and the DNS hook arrived through them.
+  None of them touches the table's key or its exit tracepoint.
+- #1185,
+  #1187 and #1339 changed `ebpf_prog`'s Makefile and its BPF headers only.
+- #1567,
+  #1604 and #1498 are rule loading,
+  a data race and the UI.
+- #383 loosened the GUI's `grpcio-tools` requirement and is the packaging.
+- #1024 is a beginner's pull request that committed a vendor folder and was closed.
+
+What no thread holds,
+still:
+the table's key being the thread group's id and the thread's id together,
+the exit tracepoint looking up a key that was never stored,
+and a program's entry outliving it.
+
+[pr-1422]: https://github.com/evilsocket/opensnitch/pull/1422
+[pr-1396]: https://github.com/evilsocket/opensnitch/pull/1396
+[pr-1498]: https://github.com/evilsocket/opensnitch/pull/1498
+
+### What automation does to a new issue, and to a pull request
+
+The three workflow files were read on 2026-11-30,
+whole:
+`.github/workflows/build_ebpf_modules.yml`,
+`go.yml` and `generic_validations.yml`.
+
+A new issue sets off nothing.
+None of the three has an `issues:` trigger,
+and `.github` holds no bot configuration at all:
+the folder is `FUNDING.yml`,
+`ISSUE_TEMPLATE` and `workflows`,
+with no `CODEOWNERS`,
+no `dependabot.yml` and no triage,
+labeler,
+stale or trust-list workflow.
+The `bug` label comes from the issue form's own front matter,
+and the form asks for the version,
+the distribution,
+the window manager and `uname -a`,
+with the reproduction steps in a numbered list.
+So nothing closes,
+labels or holds an issue by itself,
+and the only thing a poster must do is fill the form.
+
+A pull request sets off these:
+
+- `build_ebpf_modules.yml` when a path it touches is `ebpf_prog/*`.
+  Three jobs run on `ubuntu-22.04`,
+  one per matrix row `v1.7.2`,
+  `v1.8.0` and `master`,
+  with kernel `6.0`.
+  Each row checks out `ref: ${{ matrix.tag }}`,
+  so a pull request that changes `ebpf_prog/opensnitch-procs.c` starts three builds of the tags and the branch,
+  and not one of them builds the pull request's own commit.
+  That is read from the workflow file;
+  no pull request was opened to watch it.
+- `go.yml` when a path it touches is `daemon/**`:
+  Go 1.23.0,
+  the daemon built and,
+  with `PRIVILEGED_TESTS=1 NETLINK_TESTS=1`,
+  `go test ./...`.
+  A change to `ebpf_prog/` alone does not start it.
+- `generic_validations.yml` when a path it touches is `ui/resources/*`:
+  `desktop-file-validate` and `appstreamcli validate`.
+
+So the patch this record keeps would start the eBPF build only,
+and that build would compile the tags rather than the patch.
+A pull request carrying it would need a run of the reproduction by hand,
+which is what the script in the probe's folder and the workflow kept there are for.
 
 ### Trust and blocklist search
 
@@ -1375,10 +1798,15 @@ the root tree holds no `CONTRIBUTING`,
 `VOUCHED` or similar file;
 `.github` holds `FUNDING.yml`,
 `ISSUE_TEMPLATE` and `workflows`;
-`gh search code --repo evilsocket/opensnitch vouch` returned nothing;
+`gh search code --repo evilsocket/opensnitch vouch` answered nothing;
 the issue templates are `bug_report.md`,
 `feature-request.md` and `config.yml`;
 no AI-assistance policy was found.
+`gh api repos/evilsocket/opensnitch` on the same day names the repository not archived,
+with issues open and `master` its default branch.
+The nearest thing to a rule about who may post is #1396,
+recorded above,
+and it is a contributor's opinion and not a policy.
 Absence of a policy is not a welcome.
 Check the live repository again on the day of any posting.
 
@@ -1424,53 +1852,222 @@ Check the live repository again on the day of any posting.
     0 of 21 wrong in three shapes against 20 of 21 with the stock object,
     and 2 entries left by 1100 threaded programs against 1024.
 
+### The draft's steps, run as written, and the seven corrections
+
+Run on 2026-11-30 from 20:58Z on the second round's machine,
+made clean for it:
+the two programs and the two rules at the draft's own paths under `/tmp/probe`,
+one daemon started for it,
+and nothing else of the probe running.
+Every numbered step was done as the draft words it,
+and each command the draft does not carry was invented to get past it.
+The transcript is `draft-as-written.out` in this round's own logs.
+
+What the run showed:
+
+- Step 1's build worked with the commands this round supplies,
+  and the daemon came up with `-debug` and the rules read from `/tmp/probe/rules`.
+- Step 2's own command,
+  `bpftool map dump name execMap | jq length`,
+  printed `1024` and exited 0.
+  On this image `bpftool` 7.7.0 prints JSON by default,
+  so the draft's command stays as written,
+  and `bpftool --json map dump name execMap | jq 'length'` printed the same number.
+- Step 3 gave what the draft predicts:
+  `parent: forked child pid 49763`,
+  `connect failed: errno 103 (Software caused connection abort)`,
+  and the daemon's own lines held `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child 18080]` for that child's process id.
+- Step 5 gave the other half:
+  `connect ok`,
+  and the daemon stored `/tmp/probe/child` and answered with `20-allow-child`.
+
+The seven gaps,
+and what the draft says now:
+
+1.  Step 1 carried no build command for the daemon and none for the kernel programs.
+    Now:
+    `cd proto && make ../daemon/ui/protocol/ui.pb.go`,
+    `cd daemon && go build -o opensnitchd .`,
+    and the `ebpf_prog` build with `KERNEL_VER`,
+    `KERNEL_DIR` and `KERNEL_HEADERS` taken from `uname -r`,
+    then the three objects installed under `/usr/lib/opensnitchd/ebpf/`.
+2.  Step 1 carried no rule files,
+    only their names and the programs they name.
+    Now:
+    the two files are given in full.
+3.  Step 1 carried no daemon command.
+    Now:
+    `opensnitchd -debug -rules-path /tmp/probe/rules`,
+    with the daemon's own configuration file and `Internal.FlushConnsOnStart` false so that starting it ends no open
+    connection,
+    and with no UI connected so that the daemon's own `DefaultAction` allow decides whatever no rule matches.
+4.  Step 2 carried no command that starts the 1100 programs,
+    and no wait.
+    Now:
+    `for _ in $(seq 1 1100); do /usr/bin/sleep 3600 & done`,
+    then a wait,
+    and then the count.
+5.  Step 3 carried no source for the program that forks and none for the child.
+    Now:
+    the draft carries both,
+    which is the only way the widened `execve` and the cold file can be reproduced by someone else.
+6.  Step 3 carried no listener,
+    and a connect with no listener is `ECONNREFUSED` whatever the daemon judges.
+    Now:
+    the draft carries the listener.
+7.  Step 5 said "Empty the table" and carried no command that does it.
+    Now:
+    it says that ending the 1100 programs is what empties it,
+    gives `pkill --full 'sleep 3600'`,
+    and says the table then holds the few entries the run's own commands left.
+
+The corrected steps are one script,
+`doc/troubleshooting/opensnitch-program-table-probe/scripts/reproduce-on-a-clean-machine.sh`,
+and were run again from it on the same machine:
+
+- against the commit's stock kernel program,
+  at 21:01:26Z:
+  `connect failed: errno 103`,
+  `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child 18080]`,
+  `✘ /tmp/probe/parent -> 35958:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)`,
+  and the script exited 1.
+- against the release's patched kernel program,
+  at 21:01:43Z,
+  with the table at 846 entries:
+  `connect ok`,
+  `[eBPF exec event] ... /tmp/probe/child -> [/tmp/probe/child 18080]`,
+  `✔ /tmp/probe/child -> 47120:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)`,
+  and the script exited 0.
+
+So the draft reproduces the fault on a clean machine with the stock kernel program,
+and shows it absent with the patch,
+which is what a maintainer would have to see.
+
 ### Readiness check
 
-1.  Latest release and other maintained lines:
-    only `a1353848` was built and run.
-    The release tag `v1.8.0` resolves to `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`
-    (read on 2026-11-30);
-    that commit was not built,
-    and its `ebpf_prog/opensnitch-procs.c` was not compared with `a1353848`.
-    Not run.
-2.  Prior art:
-    #1315,
-    #1369,
-    #1481 read;
-    merged and closed pull requests searched by the terms above and not read in full.
-    Read in part.
-3.  Intake:
-    the issue templates were listed and `bug_report.md` was read by the earlier session;
-    the draft below would follow it.
-    Read.
-4.  Automation:
-    `.github/workflows` was not read,
-    so what a new issue triggers is not recorded here.
-    Not run.
-5.  Day-of re-check:
-    the searches above are 2026-11-30's,
-    which is the day this was written.
-    The flight-check on the day of posting is not made.
-6.  The draft's reproduction run exactly as written:
-    the probe was run as this record describes it,
-    but not from the draft's steps on a cleaned machine.
-    Not run as the draft writes them.
-7.  A reproduction repository with a CI workflow:
-    not made.
-8.  Verdict:
-    no recommendation to file.
-    Filing is the owner's,
+The items are the troubleshooting skill's own
+(`.agents/skills/troubleshooting-doc/SKILL.md`,
+"Readiness check before anyone files"),
+re-walked on 2026-11-30 by the second round.
+Each says what was run,
+against what,
+and what was observed;
+an item that did not run says so.
+
+1.  Reproduction on the latest release and on every other maintained line.
+    Run on 2026-11-30.
+    The release list was read,
+    not recalled (`gh release list --repo evilsocket/opensnitch --limit 40` at 15:37:37 -05:00):
+    `v1.8.0` is `Latest`.
+    `v1.8.0` was built and the four arms were run on it,
+    stock and patched,
+    and it shows the fault with its own kernel program and none with the patch ("The release's arms,
+    and the commit's arms again").
+    No 1.7 or 1.8 maintenance branch exists on the remote,
+    and the older lines were not built.
+    Not run:
+    `v1.7.2`,
+    `v1.7.1` and the `1.6.0` line.
+    Why:
+    no arm was run on those lines,
+    so the record claims nothing about them.
+2.  Prior art read in the code the bug touches.
+    Run on 2026-11-30.
+    The searches were taken again at 15:39 -05:00 (`gh search issues` and `gh search prs`,
+    open and closed,
+    twelve query strings,
+    each saved as JSON in this round's own logs),
+    and every merged or closed pull request they returned was read in full,
+    plus #1422,
+    #1396 and #1498 by name ("Prior art read in full,
+    on the day").
+    The maintainer's stated reason on #1422 is quoted there,
+    and the draft now argues for narrowing a behaviour rather than for an oversight.
+3.  Fit the target's intake.
+    Run on 2026-11-30.
+    `bug_report.md`,
+    `feature-request.md` and `config.yml` were read whole.
+    The form requires the version,
+    the distribution,
+    the window manager and `uname -a`,
+    and those are the fields only the poster can answer;
+    they sit outside the fenced draft for that reason.
+    The draft's body follows the form's own sections in order.
+    The "I am working on a fix" box does not exist in this form,
+    so the prototyped patch is offered in the answer rather than in a checkbox.
+4.  What automation does to a new filing.
+    Run on 2026-11-30.
+    The three workflow files were read whole ("What automation does to a new issue,
+    and to a pull request").
+    A new issue sets off nothing:
+    no workflow has an `issues:` trigger and there is no bot configuration.
+    A pull request touching `ebpf_prog/*` starts three builds that check out the tags and `master` and not the pull
+    request's own commit.
+5.  The duplicate search,
+    the work-in-progress check and the trust search,
+    again on the day.
+    Run on 2026-11-30.
+    Every query and what it returned is in this round's logs,
+    `keep/search-prior-art-2026-11-30/`,
+    with the counts in "`.out-of-scope/` and the duplicate search" and "Work in progress,
+    on the day".
+    The cited code was confirmed to still exist on the default branch:
+    `master`'s head is `a1353848` and the four decisive lines are where the record says they are.
+    This is the day's re-check and not a posting day's;
+    a poster checks again on the day they post.
+6.  The draft's reproduction run exactly as written.
+    Run on 2026-11-30,
+    on a machine made clean for it.
+    Run once literally,
+    with each step as the draft words it,
+    and it showed the fault at its third step and the child's own path at its fifth ("The draft's steps,
+    run as written,
+    and the seven corrections").
+    Seven gaps were found,
+    the draft was corrected,
+    and the corrected steps were run again from a script that carries them,
+    stock and patched:
+    the stock kernel program reproduces the fault and the patched one does not.
+7.  A reproduction repository with a CI workflow.
+    Not run,
+    in part.
+    The reproduction that repository would hold is runnable and is kept beside this record:
+    `doc/troubleshooting/opensnitch-program-table-probe/scripts/reproduce-on-a-clean-machine.sh` runs the draft's
+    five steps end to end and exits 1 when the fault is there,
+    and it was run on 2026-11-30 with both kernel programs.
+    A workflow that pins the version and calls it is kept beside it.
+    What is not done is creating the repository:
+    it would be a public repository in the poster's account,
+    which the skill allows only with a permission this round has no record of,
+    and publishing it is the poster's act.
+8.  Verdict.
+    No recommendation to file.
+    Item 7 is not closed,
+    filing is the owner's decision,
     and any post carries a person's name to strangers.
+    What a recommendation would take is named at the end of that item,
+    and it is the poster's,
+    not this record's,
+    to supply.
 
 ### Risk to the poster
 
 Filing is the poster's decision.
 Some repositories run trust or blocklist systems that close or lock reports from unvouched accounts,
-and a denouncement can follow a person to other projects.
+and a denouncement can follow a person to other projects,
+where interviewers,
+employers and colleagues may see it.
 An agent-written report that a maintainer judges low-effort is the case those systems exist for,
 and a reproduction does not remove that risk.
 No such system was found in this repository on 2026-11-30,
-and no recommendation to file is made.
+and the one sign of friction about AI assistance found on the tracker is a
+contributor's closing of his own pull request (#1396).
+The maintainer's own answers on #1422 and #1498 read as judgements of the change,
+not of the assistance.
+That is not a welcome either.
+So no recommendation to file is made,
+and anyone who posts does it with their own name on it,
+after reading "Readiness check" item 7 and the risk above.
 
 ### Draft issue: do not file as-is
 
@@ -1537,19 +2134,82 @@ child that tried 200 missing paths before the real one was judged as its parent 
 
 ## To Reproduce:
 
-1. Build the daemon and the kernel programs from `a1353848`, and run
-   `opensnitchd -debug` with a rules directory holding a reject rule for
-   `/tmp/probe/parent` and an allow rule for `/tmp/probe/child`.
-2. Fill the table: start 1100 `/usr/bin/sleep 3600` processes.
-   `bpftool map dump name execMap | jq length` reads 1024.
-3. Run a program that forks and whose child execs `/tmp/probe/child` with a
-   5.8 MB environment, while the child's file is dropped from the page cache.
-   `/tmp/probe/child` connects to a loopback listener.
+The whole of this reproduction, sources included, is one script:
+`reproduce-on-a-clean-machine.sh` in the probe's folder of the repository that
+holds this draft.
+It is run as root on a machine that nothing else of the probe has touched.
+
+1. Build and install, from `a1353848`:
+
+   ```sh
+   cd proto && make ../daemon/ui/protocol/ui.pb.go
+   cd ../daemon && go build -o opensnitchd . && install -m755 opensnitchd /usr/local/bin/
+   cd ../ebpf_prog && make all "KERNEL_VER=$(uname -r)" \
+     "KERNEL_DIR=/lib/modules/$(uname -r)/build" \
+     "KERNEL_HEADERS=/usr/src/linux-headers-$(uname -r)/"
+   install -m644 opensnitch.o opensnitch-procs.o opensnitch-dns.o /usr/lib/opensnitchd/ebpf/
+   ```
+
+   Write the two rules, `10-reject-parent` with `action` `reject` on
+   `process.path` `/tmp/probe/parent`, and `20-allow-child` with `action` `allow`
+   on `/tmp/probe/child`, into `/tmp/probe/rules`.
+   Write the daemon's own `default-config.json` there with
+   `Internal.FlushConnsOnStart` false, so that starting the daemon ends no
+   connection that is already open.
+   Then run it with no UI connected, so that its own `DefaultAction` allow
+   decides whatever no rule matches:
+
+   ```sh
+   opensnitchd -debug -config-file /tmp/probe/config.json -rules-path /tmp/probe/rules
+   ```
+
+   Build the two probe programs, whose source is beside this draft, at the
+   paths the rules name:
+
+   ```sh
+   gcc -O1 -o /tmp/probe/parent parent.c
+   gcc -O1 -o /tmp/probe/child child.c
+   ```
+
+   and start the listener the child connects to:
+
+   ```sh
+   python3 listener.py 18080
+   ```
+
+2. Fill the table: start 1100 `/usr/bin/sleep 3600` processes, wait for them,
+   then count:
+
+   ```sh
+   for _ in $(seq 1 1100); do /usr/bin/sleep 3600 & done
+   sleep 8
+   bpftool map dump name execMap | jq length
+   ```
+
+   which reads 1024.
+3. Run the program that forks, whose child execs `/tmp/probe/child` with a
+   5.8 MB environment,
+   and which drops the child's file from the page cache before the fork:
+
+   ```sh
+   /tmp/probe/parent /tmp/probe/child 5800000 0 18080
+   ```
+
+   The child connects to the loopback listener.
 4. The child's connection is reset with `ECONNABORTED`, and the daemon's log holds
    `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child <port>]` for the
    child's pid, followed by a verdict naming the reject rule.
-5. Empty the table and run the same program again: the log holds the child's path
-   and the allow rule's verdict, and the connection is made.
+5. End the 1100 programs, which is what empties the table, and run the same
+   program again:
+
+   ```sh
+   pkill --full 'sleep 3600'
+   sleep 4
+   /tmp/probe/parent /tmp/probe/child 5800000 0 18080
+   ```
+
+   The log holds the child's path and the allow rule's verdict, and the
+   connection is made.
 
 ## Expected behavior
 

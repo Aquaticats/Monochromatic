@@ -84,6 +84,48 @@ It names the number of tries,
 the count of connections the daemon judged as the program that forked the child,
 and the count it judged as the child.
 
+## The draft's steps, end to end
+
+`scripts/reproduce-on-a-clean-machine.sh <tree> <stock|patched> [patch]` runs the
+five steps the record's draft issue gives,
+in the draft's own layout under `/tmp/probe`,
+and exits 1 when the fault is there and 0 when it is not.
+So a red run is the fault reproduced.
+It writes nothing outside `/tmp/probe` and the daemon's own log,
+and it removes the listener and the daemon when it ends.
+
+The same script is what a reproduction repository's workflow would call.
+`.github/workflows/reproduce-the-fault.yml` is that workflow,
+kept here so it sits beside the script.
+Two jobs pin the release `v1.8.0`,
+check the SHA-256 of `ebpf_prog/opensnitch-procs.c`,
+and run the script,
+once with the release's kernel program and once with the patch;
+the first job is meant to fail.
+
+No run of that workflow was watched.
+A GitHub runner has a 6.x kernel,
+where the release's own Makefile builds,
+and this record's measurements were taken on a 7.0 kernel,
+so the workflow's own runs are untested.
+
+Copying this folder to the root of a new repository is what would make the workflow run.
+Nothing here creates that repository.
+
+## The release's Makefile
+
+`v1.8.0` carries an `ebpf_prog/Makefile` from before the kernel 6.19 header change.
+On an image whose kernel is 6.19 or later its three programs do not compile.
+clang stops with `no member named '__ns_ref_active' in 'struct ns_common'`.
+The commit `a1353848` carries a Makefile that passes `-Wno-microsoft-anon-tag -fms-extensions` for such a kernel,
+and the release's own sources compile with it unchanged.
+The arms recorded for the release were built with that Makefile copied in:
+
+```sh
+# doc/troubleshooting/opensnitch-program-table-probe/README.md
+cp /root/os-stock/ebpf_prog/Makefile /root/os-v180/ebpf_prog/Makefile
+```
+
 ## What the probe does
 
 `parent <child-path> <env-bytes> <failed-tries> <port>` forks one child.
