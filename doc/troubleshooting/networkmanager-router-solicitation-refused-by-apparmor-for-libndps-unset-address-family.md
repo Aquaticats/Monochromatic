@@ -88,7 +88,7 @@ AppArmor writes no line for it.
 
 Two defects meet.
 libndp hands the kernel a destination whose address family field is zero.
-The raw IPv6 protocol has always accepted that,
+The raw IPv6 protocol accepts that,
 and since Linux 7.3 AppArmor refuses it before the protocol is asked,
 for any task whose profile is compiled for the newer network mediation.
 
@@ -327,7 +327,7 @@ both counted from the last solicitation that succeeded
 
 `last_rs_msec` is written only after a solicitation was sent
 ([lines 947 to 972 of the same file][nm-solicit-timer]),
-which never happens here,
+which does not happen while every solicitation is refused,
 so it keeps its initial zero and both bounds are counted from the start of NetworkManager's clock.
 `RFC7559_MRT` is 3600 seconds.
 For NetworkManager's first hour the next attempt is therefore set at the one-hour mark,
@@ -545,7 +545,7 @@ which failed and was logged at 19:02:48,
 with two retries four and eight seconds later in the probes.
 
 So the network answers a solicitation in milliseconds,
-and the wait of minutes is the solicitation that is never sent.
+and the wait of minutes is the solicitation that is not sent.
 
 ## Verified workarounds
 
@@ -648,8 +648,8 @@ Trade-offs:
 - The profile would lose,
   for NetworkManager,
   whatever else `abi/4.0` mediates and the older feature set does not.
-  Its own network rules name families and socket types and no address,
-  so they need nothing the newer class adds.
+  The main profile's network rules name families and socket types and no address,
+  so they ask for nothing the newer class adds.
 - The profile's file belongs to the rollout,
   whose next run writes `abi <abi/4.0>,` back.
 - A profile is reloaded for it,
@@ -720,8 +720,13 @@ and nothing else that starts in it is mended.
   `ipv6_accept_ra(ifp->idev) &&`),
   so `router_solicitations` and its neighbours decide nothing here.
 - Looking for the denial.
-  AppArmor logs none,
-  in either mode.
+  The audit log holds no AppArmor line that names NetworkManager for the boot,
+  and none that names the complain-mode profile for the minutes of the runs.
+  The source agrees:
+  the error returns from the mapping,
+  before the profile callbacks in which a decision is audited.
+  The audit system's own counter read 103 lost records,
+  so the log's silence alone would prove less.
 
 ## Upstream filing decision
 
@@ -881,7 +886,7 @@ a source trace and a tested line lower that risk and do not remove it.
 No trust or block-list system was found in `jpirko/libndp` at commit `2730638bf889`
 (no workflow folder,
 no list file),
-and AppArmor's tracker shows none on the issue;
+and no such marker was seen on AppArmor's issue 645;
 neither search is a guarantee,
 and the live repositories are read again on the day of posting.
 Posting is the poster's decision.
@@ -954,7 +959,7 @@ NetworkManager sends its router solicitations through libndp, so under a profile
 
 Complain mode is refused as well. The profile I used for that run is loaded in complain mode. The mapping runs before the profiles are walked ([`label_sk_has_perm2`](https://github.com/CachyOS/linux/blob/79ed98e5e0696bedb8509178ea844aaf9888e27a/security/apparmor/af_inet.c#L333-L350)), so nothing is audited and nothing is allowed.
 
-A kretprobe on `aa_inet_msg_perm` shows it returning -97 to `apparmor_socket_sendmsg`, with `rawv6_sendmsg` never reached.
+A kretprobe on `aa_inet_msg_perm` shows it returning -97 to `apparmor_socket_sendmsg`, with `rawv6_sendmsg` not reached.
 
 I have not written or tested a kernel change. This comment was prepared with AI assistance; these runs are from one machine.
 ~~~
