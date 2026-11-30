@@ -99,9 +99,34 @@ export {
   placeARunOnAVirtualSelection,
 } from './place-a-run-on-a-virtual-selection.ts';
 export {
+  limitsTheCallerSet,
+  poolsForTheCountsOfAStart,
   poolsWithTheCallersLimits,
   runsGoingForTheCount,
 } from './pool-counts-before-a-launch.ts';
+export {
+  FLEX_FLOOR_ENDPOINT,
+  FLEX_FLOOR_ENDPOINT_VARIABLE,
+  FLEX_FLOOR_READ_MILLISECONDS,
+  FLEX_LANE_MARGIN,
+  FLEX_LANE_MODEL_SUFFIX,
+  type FlexFloorReading,
+  flexFloorEndpointOf,
+  limitOfAFlexFloor,
+  readFlexFloorOfAModel,
+} from './flex-floor-of-a-lane.ts';
+export {
+  NEURALWATT_KEY_VARIABLE,
+  NEURALWATT_PROVIDER,
+  type NeuralwattKey,
+  type NeuralwattKeyHome,
+  resolveNeuralwattKey,
+} from './neuralwatt-key-of-the-account.ts';
+export {
+  flexLanesAStartReads,
+  isAFlexLane,
+  poolsAtTheAccountsFlexFloor,
+} from './pools-at-the-accounts-flex-floor.ts';
 export {
   type LauncherArguments,
   launcherArgumentsOf,

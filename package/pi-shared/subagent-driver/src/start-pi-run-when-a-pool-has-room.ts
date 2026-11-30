@@ -27,15 +27,19 @@ import {
   REPLACED_LAUNCHER_ENTRY_NAMES,
 } from './going-runs.ts';
 import {
+  type PoolGateOptions,
   POOL_GATE_USAGE,
   parsePoolGateOptions,
 } from './parse-pool-gate-options.ts';
 import {
-  limitsIn,
-  POOL_LIMITS_VARIABLE,
+  poolsForTheCountsOfAStart,
+} from './pool-counts-before-a-launch.ts';
+import {
   type ProviderPool,
+  MODEL_OF_A_RUN_NAMING_NONE,
+  PROVIDER_OF_A_RUN_NAMING_NONE,
   PoolLimitsError,
-  poolsWithTheseLimits,
+  membershipOfSelection,
 } from './pool-limits.ts';
 import { gateOutcomeOf, } from './pool-gate.ts';
 import { talliesOf, } from './pool-tallies.ts';
@@ -94,24 +98,40 @@ const freeSpace: FreeSpace = (GIVEN_FREE_SPACE_BYTES === '')
 const options = parsePoolGateOptions(argv.slice(2,),);
 
 /**
- Reads the pools this run counts against: the shipped table, with the limits a caller set in the environment overriding them, so a
- pool whose provider has a weekly or monthly quota is closed and reopened without a code change.
+ Reads the pools this run counts against: the shipped table at the limits a caller set in the environment, then each flex lane the
+ run may take at the account's own published floor, read now.
 
  This gate counts every pool, so a setting it cannot read is a setting it cannot count against: it is named with its fault and the
  gate ends without starting a run, rather than counting the shipped table as though the caller had said nothing.
 
- @returns the pools at the limits the caller set
+ @param gateOptions - what the gate was asked for, whose provider and model say which lanes a start may take
+
+ @returns the pools at the limits the caller set and at the account's own floors
 
  @throws PoolLimitsError when the setting names no pool of the table or holds anything but a whole number
 
  @example
  ```ts
- const pools = poolsTheCallerSet();
+ const pools = await poolsTheCallerSet({ gateOptions: options, });
  ```
  */
-function poolsTheCallerSet(): readonly ProviderPool[] {
+async function poolsTheCallerSet({
+  gateOptions,
+}: {
+  readonly gateOptions: PoolGateOptions
+},): Promise<readonly ProviderPool[]> {
   try {
-    return poolsWithTheseLimits({ limits: limitsIn({ listed: env[POOL_LIMITS_VARIABLE] ?? '', },), },);
+    return await poolsForTheCountsOfAStart({
+      environment: env,
+      requested: membershipOfSelection({
+        provider: gateOptions.provider ?? PROVIDER_OF_A_RUN_NAMING_NONE,
+        model: gateOptions.model ?? MODEL_OF_A_RUN_NAMING_NONE,
+      },),
+      home: env.HOME ?? '',
+      // The store the key may come from is the checkout's, and this gate is run from inside one: the folder it was started in is
+      // what the store reader's own discovery walks from, exactly as the launcher's checkout folder is.
+      checkoutFolder: process.cwd(),
+    },);
   }
   catch (error) {
     if (!(error instanceof PoolLimitsError)) {
@@ -123,9 +143,9 @@ function poolsTheCallerSet(): readonly ProviderPool[] {
 }
 
 /**
- The pools this run counts against, read from the setting the caller gave.
+ The pools this run counts against, read from the setting the caller gave and from the account's own flex floors.
  */
-const pools = poolsTheCallerSet();
+const pools = await poolsTheCallerSet({ gateOptions: options, });
 
 /**
  The runs going now, and every launcher that has not made its unit yet.

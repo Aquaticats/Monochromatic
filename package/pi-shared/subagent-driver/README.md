@@ -648,6 +648,15 @@ and the order a run that names no model of its own takes the pools that accept o
   The writer's own member list is the reviewer's since 2026-11-27
   ("The writer's members become the reviewer's"),
   which leaves this pool first for a run that names no model of its own.
+  No session lowers its 5.
+  A quota ending is reported instead of lowering it.
+  The owner answered that on 2026-11-30 with "Only your word (Recommended)":
+  "both rows stay at 5 and change only when you say so.
+  A session that sees a quota ending reports it to you.
+  It counts the runs going by hand from the run feeds.
+  No tool counts them."
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The two rows on the Qwen Token Plan").
   The owner reopened it on 2026-11-18:
   "Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool."
   and
@@ -691,8 +700,14 @@ and the order a run that names no model of its own takes the pools that accept o
   and a run naming the launcher's own default provider and model still reads as a default run.
 - `neuralwatt-flex`:
   DeepSeek flex,
-  20 runs,
   which a run that names no model of its own takes when `qwen-plan-deepseek` and `opencode-go` are full or closed.
+  A start counts this lane at the account's own `flex_floor`,
+  read from Neuralwatt's endpoint before the run starts,
+  less the owner's margin of 2
+  (see "The two flex lanes' limits are read at a start" below).
+  The 20 the row carries in `src/pool-limits.ts` is the reading of 2026-11-09 less that margin,
+  which is the last number on record,
+  and a start never counts the lane at it.
   Flex answers about 100% slower,
   so a run moved there gets twice the wall clock it asked for.
 - `neuralwatt-kimi-flex`:
@@ -708,8 +723,11 @@ and the order a run that names no model of its own takes the pools that accept o
   Anyway,
   I'll probably figure out something better in the next week."
   The runs already on it are still counted there and left to end,
-  and a run that names its model gets no room while it is closed.
-  `PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` reopens it for one command.
+  and a run that names its model gets no room while it is closed,
+  so no start reads this lane's account floor either:
+  a lane that takes no new run has no room a reading could set.
+  `PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` reopens it for one command,
+  and a lane a caller set that way keeps the caller's number rather than a reading.
 - `qwen-token-plan`:
   5 runs of `qwen4-max-preview`,
   taken only by a run that names that model.
@@ -729,6 +747,71 @@ and the order a run that names no model of its own takes the pools that accept o
   and that its largest personal tier is meant for six to eight agents at once,
   so five is a number inside that and a retry is what lets a run live through the answer.
   The measurements and the provider's words are beside the number in `src/pool-limits.ts`.
+  That lowering is past:
+  the same answer of 2026-11-30 says no session lowers either row and a quota ending is reported,
+  so this 5 changes only when the owner says so.
+
+### The two flex lanes' limits are read at a start
+
+The owner decided on 2026-11-30 that the two Neuralwatt flex lanes follow the account and not a number in this table:
+"before it starts a run,
+the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's limit to it minus 2"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The two Neuralwatt flex limits").
+So every command that counts a pool's room reads it once,
+at the start,
+and the pools it counts are at the account's floor less the owner's 2,
+which stays typed because it is the owner's margin.
+`src/flex-floor-of-a-lane.ts` reads it,
+`src/pools-at-the-accounts-flex-floor.ts` decides which lanes a start reads and what a reading leaves them,
+and `src/pool-counts-before-a-launch.ts` is the one place a start wires them together.
+
+Which lanes one start reads:
+the flex lanes the run could be counted in that take new runs and that no caller set by hand.
+A run naming no model of its own may be moved onto the DeepSeek flex lane,
+so that lane is read;
+a run pinned to a pool only its own model takes is read for that lane alone,
+which is the only case the Kimi lane is ever read in.
+A lane the owner closed is not read at all,
+because no reading could give it room.
+
+The key comes from the same three homes the Neuralwatt plugin resolves its own key through,
+in the plugin's order.
+First comes Pi's own `auth.json` credential for this provider.
+Then the checkout's encrypted store answers with `NEURALWATT_API_KEY`.
+Then the driver's own environment answers.
+`src/neuralwatt-key-of-the-account.ts` reads those three and nothing else.
+It is handed to one `fetch` in the driver's own process and never written anywhere:
+no command line,
+no log line,
+no unit property,
+no run folder.
+A key Pi writes as a `${NAME}` reference or as a `!` command is Pi's own to resolve,
+so that home answers nothing for one.
+
+What a start does when the read fails is the fallback the decision left open,
+which the coordinating session picked and the owner may veto:
+that lane takes no new run at that start,
+one line on standard error names the lane and the failure,
+and a run that names no model of its own goes to the next pool of the owner's order.
+No typed number stands in for a reading.
+The read is bounded at 2,500 ms,
+a bound taken from the measurement the `rate-limit-fallback` plugin's own read of this endpoint is bounded by,
+and a read that reaches the bound is that lane's failure.
+
+`PI_RUNS_POOL_LIMITS` still overrides by hand,
+and it meets the reading this way:
+the variable is applied first,
+a lane it names keeps the caller's number and is not read,
+and every other flex lane the start may take is read.
+So `PI_RUNS_POOL_LIMITS=neuralwatt-flex=0` closes the lane without a request,
+and `PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` reopens a closed lane at 20 rather than at a reading.
+
+A test that starts the gate or the launcher starts no request to Neuralwatt:
+`PI_RUNS_FLEX_FLOOR_URL` names an endpoint of the test's own,
+and `src/the-flex-lanes-follow-the-accounts-floor.unit.test.ts` answers the controls with a stand-in there.
+A refused endpoint is one that is neither Neuralwatt nor this machine:
+the key is sent nowhere else.
 
 A closed pool takes no new run at all,
 and keeps its place in the table,
