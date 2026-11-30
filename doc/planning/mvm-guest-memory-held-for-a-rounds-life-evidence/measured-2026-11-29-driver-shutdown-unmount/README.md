@@ -792,7 +792,7 @@ and both are false positives of the patterns and not traces of a machine:
   so the pattern now refuses a match holding one,
   and it takes the label at a boundary that is not a word character or a dot,
   so a code span's own word is no match.
-  Its positive control catches `mail.example.ovh.net`,
+  Its positive control catches a made-up three-label name ending in the account's own domain,
   and refuses both of those.
 
 With those two patterns tightened the same search over the same text found `0`.
