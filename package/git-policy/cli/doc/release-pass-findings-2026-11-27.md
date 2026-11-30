@@ -4806,7 +4806,7 @@ Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
 - `cargo fmt --check` in the crate,
   printing nothing.
 
-The round merged `origin/main` three times,
+The round merged `origin/main` four times,
 the last time at the end,
 and ran every check above again after the last merge:
 `fmt`,
