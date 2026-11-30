@@ -217,3 +217,8 @@ pub(crate) fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCop
         other_file_system: read_path_list(&value, "otherFileSystem").unwrap_or_default(),
     });
 }
+
+/// The left-out record's controls stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_copy_stage_left_out_tests.rs"]
+mod tests;

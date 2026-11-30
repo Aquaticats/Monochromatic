@@ -1742,3 +1742,166 @@ fn a_journal_resumed_settles_the_claim_that_names_its_stage() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A command that settles a journal in the complete phase of a copy that ended
+///  does not count it among the copies it recovered.
+/// Why:
+///  The ceiling stop writes the record that names the worktree and then removes the journal and the stage,
+///  and a kill inside that removal leaves the journal in the complete phase.
+///  The worktree holds none of its ignored state,
+///  so a command that counted that cleanup as a recovered copy would print the one line that says a copy was finished
+///  for a worktree nothing filled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantCompleteJournal(); rememberUnfilledWith({answer: 'never'}); expect(recoverWorktreeCopyTransactions(common).recovered).toBe(0);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_journal_of_a_copy_that_ended_is_settled_and_not_counted_as_recovered() {
+    let root: PathBuf = fixture("recovery-complete-of-an-ended-copy");
+    let (source, topic) = linked_source(root.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    // What: the journal the stop leaves when a kill cut its removal short, in the phase its own removal writes first.
+    // Why: that phase is the whole state such a kill leaves, so the control needs no kill to reach it.
+    let pending: PendingJournal = staged_journal(source.as_path(), topic.as_path());
+    let completed: Journal = Journal {
+        phase: Phase::Complete,
+        ..pending.journal.clone()
+    };
+    write_journal(pending.path.as_path(), &completed).expect("the phase the stop writes first");
+    // What: the record the stop writes before that removal begins.
+    // Why: it is what tells this command the worktree is unfilled, and it is the only state that says so.
+    let identity: crate::fs_beneath::ObjectId =
+        crate::worktree_add_binding::path_identity(topic.as_path()).expect("identity");
+    crate::worktree_copy_unfilled_record::remember_unfilled_with(
+        pending.path.as_path(),
+        topic.as_path(),
+        identity,
+        source.as_path(),
+        None,
+        "monochromatic-git-policy-cli: the ignored-state copy did not finish within the 360-second ceiling.",
+    )
+    .expect("the record of the copy that ended");
+    let report: RecoveryReport =
+        recover_worktree_copy_transactions(common.as_path()).expect("the pass");
+    assert_eq!(
+        report.recovered, 0,
+        "a worktree that holds none of its ignored state is not a recovered copy: {report:?}"
+    );
+    assert!(
+        report
+            .notices
+            .iter()
+            .any(|line| return line.contains("holds less than")),
+        "and the line that names it says its files are missing: {report:?}"
+    );
+    assert!(
+        read_pending_journals(common.as_path())
+            .expect("pending")
+            .is_empty(),
+        "the journal is settled all the same: {report:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A journal in the complete phase whose copy installed is still counted as recovered.
+/// Why:
+///  That journal is the cleanup of a copy that finished,
+///  and a worktree that holds its ignored state must not be reported as unfilled;
+///  the two states are told apart by whether a record names the worktree,
+///  and this arm proves the control can tell them apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantCompleteJournal(); expect(recoverWorktreeCopyTransactions(common).recovered).toBe(1);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_journal_of_a_copy_that_installed_is_counted_as_recovered() {
+    let root: PathBuf = fixture("recovery-complete-of-a-whole-copy");
+    let (source, topic) = linked_source(root.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let pending: PendingJournal = staged_journal(source.as_path(), topic.as_path());
+    let completed: Journal = Journal {
+        phase: Phase::Complete,
+        ..pending.journal.clone()
+    };
+    write_journal(pending.path.as_path(), &completed).expect("the phase the cleanup writes first");
+    let report: RecoveryReport =
+        recover_worktree_copy_transactions(common.as_path()).expect("the pass");
+    assert_eq!(
+        report.recovered, 1,
+        "a cleanup no record calls unfilled is the copy that installed: {report:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copy a kill cut off, finished by another command,
+///  says the same lines about the entries it left out that the command that staged it would have said.
+/// Why:
+///  The staging step is the only step that knows which entry it could not read,
+///  which no worktree can hold,
+///  which kept changing and which stands on another file system;
+///  the command that finishes an interrupted copy never saw that step,
+///  so before this round it installed the whole stage and said nothing about a file that never arrived.
+///  The stage writes those four lists into its own container,
+///  and the command that settles its journal reads them there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staged = await stage(...); await recordStageLeftOut(staged.stageContainer, {...staged, unreadable: ['cache/locked']}); await createJournalFor(common, topic, staged); const told = recoverPendingCopies(common, onlyThisWorktree(topic)); expect(told).toContain('left out 1 unreadable ignored entry');
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_resumed_copy_names_what_it_left_out() {
+    let root: PathBuf = fixture("recovery-resumed-copy-left-out");
+    let (source, topic) = linked_source(root.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let snapshot: StagedSnapshot = stage_ignored_snapshot(
+        &git_context(),
+        source.as_path(),
+        new_stage_container(topic.as_path())
+            .expect("container")
+            .as_path(),
+        &[],
+        &CopySelection::Ignored,
+    )
+    .expect("staged");
+    // What: the stage's own record of what its walk left out, written as the staging step writes it.
+    // Why: the command that finishes this copy is another one, and this record is the only thing that can tell it.
+    let left: StagedSnapshot = StagedSnapshot {
+        unreadable: vec![b"cache/locked".to_vec()],
+        ..snapshot.clone()
+    };
+    crate::worktree_copy_stage_left_out::record_stage_left_out(
+        snapshot.stage_container.as_path(),
+        &left,
+    )
+    .expect("the stage's left-out record");
+    let _journal: PendingJournal =
+        create_journal_for(common.as_path(), topic.as_path(), &snapshot, &dead_copy_owner())
+            .expect("journal");
+    let mut told: Vec<u8> = Vec::new();
+    recover_pending_worktree_copies(
+        common.as_path(),
+        RecoveryDestinations::OnlyThisWorktree(topic.as_path()),
+        &git_context(),
+        &mut told,
+    )
+    .expect("the pass");
+    let said: String = String::from_utf8_lossy(told.as_slice()).into_owned();
+    assert_eq!(
+        std::fs::read(topic.join("cache/data")).expect("the copy installed the stage"),
+        b"payload",
+        "the resumed copy installed what its stage held: {said}"
+    );
+    assert!(
+        said.contains("left out 1 unreadable ignored entry"),
+        "and it says which entry never arrived: {said}"
+    );
+    remove(root.as_path());
+}
