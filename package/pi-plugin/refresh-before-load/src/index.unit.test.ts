@@ -1,9 +1,10 @@
 /**
- The refresh before a load: what it runs, what it says, and where a session sees it.
+ The refresh after a session begins: what it runs, where it runs it, what it says, and when it reloads Pi's extensions.
 
  The refresh itself is the driver's by-hand command, tested in that package. What is tested here is the part only this plugin can get
- wrong: the folder the command is resolved from, the words it is given, the line a session is told, and the settings entry that decides
- whether this plugin is imported before the plugins it rebuilds.
+ wrong: the checkout the command is resolved from, the words it is given, the state a session is told about, the reload that a rebuilt
+ file owes, the reason that must start no refresh at all, and the settings entry that decides whether this plugin is seen before the
+ plugins it rebuilds.
 
  The settings fixtures are made under the test harness's scratch root, one folder per test, and are left to the harness: this package
  declares no built artifact, and no fixture of it is worth removing by hand.
@@ -24,6 +25,9 @@ import {
   resolve,
 } from 'node:path';
 import {
+  setImmediate as waitForTheMicrotasks,
+} from 'node:timers/promises';
+import {
   pathToFileURL,
 } from 'node:url';
 import {
@@ -33,6 +37,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import factoryDefault, {
+  checkoutOf,
   comparablePathOf,
   extensionsIn,
   factoryOf,
@@ -42,16 +47,22 @@ import factoryDefault, {
   readSettingsOf,
   refreshEntryOf,
   refreshThePiPluginsBeforePiLoadsThem,
+  RELOAD_COMMAND,
   settingsFolderOf,
   settingsPathIn,
   SettingsFileUnreadableError,
-  showableOf,
+  whatTheSessionGets,
   withTheExtensionFirst,
   withoutTheExtension,
   writeSettingsOf,
   type AnswerOfARefresh,
+  type PiCommandContext,
+  type PiCommandHandler,
+  type PiEventName,
+  type PiEventHandler,
   type PiExtensionApi,
   type PiExtensionContext,
+  type RunARefresh,
 } from './index.ts';
 
 //region Fixtures
@@ -67,49 +78,115 @@ const SOURCE_FOLDER = resolve(new URL('.', import.meta.url,).pathname,);
 const PLUGIN_FOLDER = resolve(SOURCE_FOLDER, '..',);
 
 /**
- The driver's by-hand refresh, which is the command Pi runs when this plugin loads.
+ The URL of this plugin's entry, which is the module Pi loads and the one every fixture here is built from.
  */
-const REFRESH_ENTRY = resolve(PLUGIN_FOLDER, '..', '..', 'pi-shared', 'subagent-driver', 'src', 'refresh-the-built-files-of-the-pi-plugins.ts',);
+const ENTRY_URL = pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href;
 
 /**
- Another plugin a settings file names, standing for one of the sixteen whose built file a refresh brings up to date.
+ The checkout this package was read from, which is the one whose built files the plugin refreshes.
+ */
+const THE_CHECKOUT = resolve(PLUGIN_FOLDER, '..', '..', '..',);
+
+/**
+ The driver's by-hand refresh, which is the command Pi runs when a session begins.
+ */
+const REFRESH_ENTRY = resolve(THE_CHECKOUT, 'package', 'pi-shared', 'subagent-driver', 'src', 'refresh-the-built-files-of-the-pi-plugins.ts',);
+
+/**
+ Another plugin a settings file names, standing for one of the eighteen whose built file a refresh brings up to date.
  */
 const ANOTHER_PLUGIN = '/home/someone/Monochromatic/package/pi-plugin/rate-limit-fallback';
 
 /**
- The folder Pi was started in, in a fixture.
+ The commit the fixture lines name, which is a made-up commit standing in for whatever `main` stands at. Nothing about a real checkout's
+ history is claimed by it.
  */
-const A_CHECKOUT = '/home/someone/Monochromatic';
+const A_MADE_UP_COMMIT = '1c0ffee';
 
 /**
- A stand-in Pi extension API, recording the events this plugin registers and leaving out the UI a factory has none of, which is what
- Pi hands a factory before its session exists.
+ A line the refresh prints when it rebuilt a built file: the sentence `linesOfTheFilesRebuilt` builds
+ (`package/pi-shared/subagent-driver/src/built-files-of-the-pi-plugins.ts:446-451`), with this test's own checkout, commit and plugin
+ name.
+ */
+const A_REBUILD_LINE = `pi plugins: 1 of 18 built files in ${THE_CHECKOUT} were older than main at ${A_MADE_UP_COMMIT}`
+  + ' and were rebuilt, so this start loads them: rate-limit-fallback';
+
+/**
+ A line the refresh prints when it would not build: the sentence `lineOfAWorkingTreeWithChanges` builds
+ (`package/pi-shared/subagent-driver/src/built-files-of-the-pi-plugins.ts:587-597`), with this test's own checkout, count and commit.
+ */
+const A_REFUSAL_LINE = `pi plugins: the working tree of ${THE_CHECKOUT} holds 2 changed path(s) under package,`
+  + ' pnpm-lock.yaml or pnpm-workspace.yaml, so nothing was rebuilt and this start loads the files built for'
+  + ` main at ${A_MADE_UP_COMMIT};`
+  + ' commit or discard those changes, and the next start builds them in';
+
+/**
+ An answer the refresh gives, as the fixture of a test answers it.
+ */
+type AnAnswer = AnswerOfARefresh;
+
+/**
+ A stand-in Pi extension API that records what the plugin registers and sends, and hands it no session.
  */
 type StandInPi = {
+  /**
+   The API Pi would hand the factory.
+   */
+  readonly api: PiExtensionApi;
+
   /**
    The events the plugin registered on, in the order it registered them.
    */
   readonly events: readonly string[];
 
   /**
-   The handlers the plugin registered.
+   The handler the plugin registered for each event, which Pi keeps until the session ends.
    */
-  readonly handlers: readonly ((event: unknown, context: PiExtensionContext,) => void)[];
+  readonly handlers: readonly {
+    readonly event: PiEventName;
+    readonly handler: PiEventHandler;
+  }[];
 
   /**
-   The API Pi would hand the factory.
+   The commands the plugin registered, by the name a person types after the slash.
    */
-  readonly api: PiExtensionApi;
+  readonly commands: ReadonlyMap<string, {
+    readonly description: string;
+    readonly handler: PiCommandHandler;
+  }>;
+
+  /**
+   The messages the plugin sent to the session, in the order it sent them.
+   */
+  readonly sent: readonly {
+    readonly content: string;
+    readonly expandPromptTemplates: boolean;
+  }[];
 };
 
 /**
- Builds a stand-in Pi API that records what the plugin registers on.
+ A line a stand-in session was told.
+ */
+type AShownLine = {
+  /**
+   What the line said.
+   */
+  readonly message: string;
 
- @returns the API, the events, and the handlers
+  /**
+   How the UI was asked to draw it.
+   */
+  readonly kind: 'info' | 'warning';
+};
+
+/**
+ Builds a stand-in Pi API that records what the plugin registers, what it sends, and nothing else.
+
+ @returns the API, the events, the handlers, the commands and the messages it sent
 
  @example
  ```ts
- const { api, events } = standInPi();
+ const pi = standInPi();
  ```
  */
 function standInPi(): StandInPi {
@@ -118,40 +195,188 @@ function standInPi(): StandInPi {
    */
   const events: string[] = [];
   /**
-   The handlers the plugin registered.
+   The handler registered for each event.
    */
-  const handlers: ((event: unknown, context: PiExtensionContext,) => void)[] = [];
+  const handlers: { event: PiEventName; handler: PiEventHandler }[] = [];
+  /**
+   The commands the plugin registered.
+   */
+  const commands = new Map<string, { description: string; handler: PiCommandHandler }>();
+  /**
+   The messages the plugin sent.
+   */
+  const sent: { content: string; expandPromptTemplates: boolean }[] = [];
   return {
     events,
     handlers,
+    commands,
+    sent,
     api: {
       on(event, handler,) {
         events.push(event,);
-        handlers.push(handler,);
+        handlers.push({ event, handler, },);
+      },
+      registerCommand(name, options,) {
+        commands.set(
+          name,
+          options,
+        );
+      },
+      sendUserMessage(content, options,) {
+        sent.push({
+          content,
+          expandPromptTemplates: options?.expandPromptTemplates === true,
+        },);
       },
     },
   };
 }
 
 /**
- A stand-in session context that records the lines it is told.
+ The handler the plugin registered for an event.
+
+ @param pi - the stand-in API the plugin registered on
+
+ @param event - the event whose handler is wanted
+
+ @returns the handler Pi would call
+
+ @throws when the plugin registered no handler for that event, which is what a test then asserts against
+ */
+function handlerOf({
+  pi,
+  event,
+}: {
+  readonly pi: StandInPi;
+  readonly event: PiEventName;
+},): PiEventHandler {
+  /**
+   The registration for that event, when there is one.
+   */
+  const found = pi.handlers.find(function isThatEvent(registered,) {
+    return registered.event === event;
+  },);
+  if (found === undefined) {
+    throw new Error(`the extension registered no ${event} handler`,);
+  }
+  return found.handler;
+}
+
+/**
+ The command the plugin registered, which is the one that reaches `ctx.reload()`.
+
+ @param pi - the stand-in API the plugin registered on
+
+ @returns the command's handler and the line Pi lists beside it
+
+ @throws when no such command was registered
+ */
+function reloadCommandOf({ pi, }: { readonly pi: StandInPi; },): {
+  readonly description: string;
+  readonly handler: PiCommandHandler;
+} {
+  /**
+   The command under the name this plugin documents.
+   */
+  const found = pi.commands.get(RELOAD_COMMAND,);
+  if (found === undefined) {
+    throw new Error(`the extension registered no ${RELOAD_COMMAND} command`,);
+  }
+  return found;
+}
+
+/**
+ A stand-in session context that records the lines it is told and answers whether the agent is idle.
 
  @param shown - where the lines go
+
+ @param idle - what the context answers to `isIdle()`, which is what decides when a reload is sent
 
  @returns the context Pi hands a handler
 
  @example
  ```ts
- const context = standInContext({ shown });
+ const context = standInContext({ shown, idle: true },);
  ```
  */
-function standInContext({ shown, }: { readonly shown: readonly string[]; },): PiExtensionContext {
+function standInContext({
+  shown,
+  idle,
+}: {
+  readonly shown: AShownLine[];
+  readonly idle: boolean;
+},): PiExtensionContext {
   return {
+    isIdle() {
+      return idle;
+    },
     ui: {
-      notify(message: string,) {
-        (shown as string[]).push(message,);
+      notify(message: string, kind: 'info' | 'warning',) {
+        shown.push({ message, kind, },);
       },
     },
+  };
+}
+
+/**
+ A stand-in command context, which is the one Pi hands a command handler and the only one that can reload.
+
+ @param reloaded - how many times the session was asked to reload
+
+ @returns the context, whose reload counts itself and does nothing else
+
+ @example
+ ```ts
+ const context = standInCommandContext({ reloaded });
+ ```
+ */
+function standInCommandContext({ reloaded, }: { readonly reloaded: { count: number }; },): PiCommandContext {
+  return {
+    isIdle() {
+      return true;
+    },
+    async reload() {
+      reloaded.count += 1;
+    },
+  };
+}
+
+/**
+ An answer that arrives when the test says so, so a test can see what a session shows while the refresh is still running.
+
+ @returns the promise the plugin awaits, and the way to answer it
+
+ @example
+ ```ts
+ const delayed = anAnswerThatArrivesLater();
+ ```
+ */
+function anAnswerThatArrivesLater(): {
+  readonly promise: Promise<AnAnswer>;
+  readonly answer: (value: AnAnswer) => void;
+} {
+  /**
+   The promise and the function that settles it, which Node hands together.
+   */
+  const { promise, resolve: answer, } = Promise.withResolvers<AnAnswer>();
+  return { promise, answer, };
+}
+
+/**
+ A refresh a test hands in, which answers from a function of its own and records nothing.
+
+ @param answer - what the refresh answers
+
+ @returns a refresh that answers that, whatever it is asked
+
+ @example
+ ```ts
+ const runRefresh = answering({ status: 0, stderr: '' });
+ ```
+ */
+function answering({ answer, }: { readonly answer: AnAnswer; },): RunARefresh {
+  return async function answerAtOnce() {
+    return answer;
   };
 }
 
@@ -222,7 +447,7 @@ async function refusalOf(work: () => Promise<unknown>,): Promise<unknown> {
 await describe({
   name: '',
   children: [
-    //region The command it runs
+    //region The command it runs, and the checkout it runs it in
 
     describe({
       name: refreshEntryOf.name,
@@ -230,11 +455,33 @@ await describe({
         it({
           name: 'resolves the driver refresh three folders above this package',
           fn: async function testResolvesTheDriverRefresh() {
-            const entry = refreshEntryOf({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-            },);
+            const entry = refreshEntryOf({ entryUrl: ENTRY_URL, },);
 
             expect(entry,).toBe(REFRESH_ENTRY,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: checkoutOf.name,
+      children: [
+        it({
+          name: 'answers the checkout this plugin was loaded from, wherever Pi was started',
+          fn: async function testAnswersTheCheckout() {
+            const checkout = checkoutOf({ entryUrl: ENTRY_URL, },);
+
+            expect(checkout,).toBe(THE_CHECKOUT,);
+          },
+        },),
+        it({
+          name: 'answers the same checkout whatever the working folder is',
+          fn: async function testIgnoresTheWorkingFolder() {
+            // Pi may be started anywhere: another repository, a home folder, or the root. This plugin's reach is the checkout its own
+            // module sits in, which is why the refresh is handed this answer and never `process.cwd()`.
+            const before = process.cwd();
+            expect(checkoutOf({ entryUrl: ENTRY_URL, },),).toBe(THE_CHECKOUT,);
+            expect(process.cwd(),).toBe(before,);
           },
         },),
       ],
@@ -244,12 +491,11 @@ await describe({
       name: refreshThePiPluginsBeforePiLoadsThem.name,
       children: [
         it({
-          name: 'runs the refresh entry in the folder Pi started in, asking it to be quiet when nothing is owed',
+          name: 'runs the refresh entry in the checkout this plugin came from, asking it to be quiet when nothing is owed',
           fn: async function testRunsTheEntry() {
             const seen: { command: string; words: readonly string[]; folder: string }[] = [];
             const outcome = await refreshThePiPluginsBeforePiLoadsThem({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-              cwd: A_CHECKOUT,
+              entryUrl: ENTRY_URL,
               runRefresh: async function record(options,) {
                 seen.push(options,);
                 return { status: 0, stderr: '', };
@@ -259,40 +505,46 @@ await describe({
             expect(seen,).toHaveLength(1,);
             const [first] = seen;
             expect(first?.command,).toBe(process.execPath,);
-            expect(first?.folder,).toBe(A_CHECKOUT,);
+            expect(first?.folder,).toBe(THE_CHECKOUT,);
             expect(first?.words,).toEqual([
               REFRESH_ENTRY,
               '--quiet-when-current',
             ],);
             expect(outcome.lines,).toEqual([],);
             expect(outcome.problem,).toBe('',);
+            expect(outcome.rebuilt,).toBe(false,);
           },
         },),
         it({
-          name: 'says what the refresh rebuilt, in its own words',
+          name: 'says what the refresh rebuilt, in its own words, and that a built file changed',
           fn: async function testKeepsTheLines() {
             const outcome = await refreshThePiPluginsBeforePiLoadsThem({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-              cwd: A_CHECKOUT,
-              runRefresh: async function answer() {
-                const answered: AnswerOfARefresh = {
-                  status: 0,
-                  stderr: 'pi plugins: 1 of 17 built files were older than main and were rebuilt: rate-limit-fallback\n',
-                };
-                return answered;
-              },
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 0, stderr: `${A_REBUILD_LINE}\n`, }, },),
             },);
 
-            expect(outcome.lines,).toEqual(['pi plugins: 1 of 17 built files were older than main and were rebuilt: rate-limit-fallback',],);
+            expect(outcome.lines,).toEqual([A_REBUILD_LINE,],);
             expect(outcome.problem,).toBe('',);
+            expect(outcome.rebuilt,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'keeps a refusal line and says no built file changed',
+          fn: async function testKeepsARefusal() {
+            const outcome = await refreshThePiPluginsBeforePiLoadsThem({
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 1, stderr: `${A_REFUSAL_LINE}\n`, }, },),
+            },);
+
+            expect(outcome.lines,).toEqual([A_REFUSAL_LINE,],);
+            expect(outcome.rebuilt,).toBe(false,);
           },
         },),
         it({
           name: 'says a refresh that could not be started rather than holding the start',
           fn: async function testSaysAnUnstartableRefresh() {
             const outcome = await refreshThePiPluginsBeforePiLoadsThem({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-              cwd: A_CHECKOUT,
+              entryUrl: ENTRY_URL,
               runRefresh: async function refuse() {
                 throw new Error('spawn /usr/bin/node ENOENT',);
               },
@@ -301,6 +553,7 @@ await describe({
             expect(outcome.lines,).toEqual([],);
             expect(outcome.problem,).toContain('could not be started',);
             expect(outcome.problem,).toContain('spawn /usr/bin/node ENOENT',);
+            expect(outcome.rebuilt,).toBe(false,);
           },
         },),
       ],
@@ -315,87 +568,113 @@ await describe({
             const outcome = linesOfTheAnswer({
               answered: {
                 status: 1,
-                stderr: 'pi plugins: rebuilt: goal\npi plugins: could not rebuild: spawn\n\n',
+                stderr: `${A_REBUILD_LINE}\n${A_REFUSAL_LINE}\n\n`,
               },
             },);
 
-            expect(outcome.lines,).toEqual(['pi plugins: rebuilt: goal', 'pi plugins: could not rebuild: spawn',],);
+            expect(outcome.lines,).toEqual([A_REBUILD_LINE, A_REFUSAL_LINE,],);
             expect(outcome.problem,).toBe('',);
+            expect(outcome.rebuilt,).toBe(false,);
           },
         },),
         it({
           name: 'says the status when the refresh exited non-zero and said nothing',
           fn: async function testSaysTheStatus() {
-            const outcome = linesOfTheAnswer({
-              answered: {
-                status: 2,
-                stderr: '',
-              },
-            },);
+            const outcome = linesOfTheAnswer({ answered: { status: 2, stderr: '', }, },);
 
             expect(outcome.problem,).toContain('status 2',);
             expect(outcome.problem,).toContain('said nothing',);
+            expect(outcome.rebuilt,).toBe(false,);
           },
         },),
         it({
           name: 'says nothing at all when the refresh was quiet and ended cleanly',
           fn: async function testSilentWhenCurrent() {
-            const outcome = linesOfTheAnswer({
-              answered: {
-                status: 0,
-                stderr: '',
-              },
-            },);
+            const outcome = linesOfTheAnswer({ answered: { status: 0, stderr: '', }, },);
 
-            expect(outcome,).toEqual({ lines: [], problem: '', },);
+            expect(outcome,).toEqual({
+              lines: [],
+              problem: '',
+              rebuilt: false,
+            },);
+          },
+        },),
+        it({
+          name: 'calls a clean answer with a line a rebuild, which is the one state that reloads a session',
+          fn: async function testACleanAnswerWithALineIsARebuild() {
+            const outcome = linesOfTheAnswer({ answered: { status: 0, stderr: `${A_REBUILD_LINE}\n`, }, },);
+
+            expect(outcome.rebuilt,).toBe(true,);
           },
         },),
       ],
     },),
 
-    //endregion The command it runs
+    //endregion The command it runs, and the checkout it runs it in
 
     //region The line a session sees
 
     describe({
-      name: showableOf.name,
+      name: whatTheSessionGets.name,
       children: [
         it({
-          name: 'shows what was rebuilt as information',
+          name: 'shows what was rebuilt, as information a session owes a reload for',
           fn: async function testShowsWhatWasRebuilt() {
-            const told = showableOf({
+            const told = whatTheSessionGets({
               outcome: {
-                lines: [
-                  'pi plugins: rebuilt: rate-limit-fallback',
-                  'pi plugins: could not rebuild: goal',
-                ],
+                lines: [A_REBUILD_LINE,],
                 problem: '',
+                rebuilt: true,
               },
             },);
 
             expect(told,).toEqual({
-              message: 'pi plugins: rebuilt: rate-limit-fallback\npi plugins: could not rebuild: goal',
-              kind: 'info',
+              message: A_REBUILD_LINE,
+              kind: 'rebuilt',
             },);
           },
         },),
         it({
-          name: 'shows a failure as a warning',
-          fn: async function testShowsAFailureAsAWarning() {
-            const told = showableOf({
+          name: 'shows a refusal line as a refusal, which reloads nothing',
+          fn: async function testShowsARefusal() {
+            const told = whatTheSessionGets({
               outcome: {
-                lines: [],
-                problem: 'the refresh of the Pi plugins ended with status 1 and said nothing',
+                lines: [A_REFUSAL_LINE,],
+                problem: '',
+                rebuilt: false,
               },
             },);
 
-            expect(told.kind,).toBe('warning',);
+            expect(told,).toEqual({
+              message: A_REFUSAL_LINE,
+              kind: 'refused',
+            },);
+          },
+        },),
+        it({
+          name: 'shows what went wrong as a refusal',
+          fn: async function testShowsAProblem() {
+            const told = whatTheSessionGets({
+              outcome: {
+                lines: [],
+                problem: 'the refresh of the Pi plugins ended with status 1 and said nothing',
+                rebuilt: false,
+              },
+            },);
+
+            expect(told.kind,).toBe('refused',);
           },
         },),
         it({
           name: 'shows nothing when every built file was already current',
           fn: async function testShowsNothing() {
-            const told = showableOf({ outcome: { lines: [], problem: '', }, },);
+            const told = whatTheSessionGets({
+              outcome: {
+                lines: [],
+                problem: '',
+                rebuilt: false,
+              },
+            },);
 
             expect(told.kind,).toBe('nothing',);
           },
@@ -407,97 +686,340 @@ await describe({
       name: factoryOf.name,
       children: [
         it({
-          name: 'registers no session handler when the refresh had nothing to say',
-          fn: async function testRegistersNothing() {
-            const { api, events, } = standInPi();
+          name: 'registers the reload command and the two handlers, and starts no refresh of its own',
+          fn: async function testRegistersAndStartsNothing() {
+            const pi = standInPi();
+            /**
+             How many refreshes were started.
+             */
+            const started: string[] = [];
+
             const factory = factoryOf({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-              runRefresh: async function answer() {
+              entryUrl: ENTRY_URL,
+              runRefresh: async function record() {
+                started.push('a refresh',);
                 return { status: 0, stderr: '', };
               },
             },);
+            /**
+             What Pi gets back from the factory, which it awaits before it continues starting.
+             */
+            const returned: unknown = factory(pi.api,);
 
-            await factory(api,);
-
-            expect(events,).toEqual([],);
+            expect(returned,).toBeUndefined();
+            expect(started,).toHaveLength(0,);
+            expect(pi.events,).toEqual(['session_start', 'agent_settled',],);
+            expect([...pi.commands.keys(),],).toEqual([RELOAD_COMMAND,],);
           },
         },),
         it({
-          name: 'shows what it rebuilt once, however many sessions start',
-          fn: async function testShowsOnce() {
-            const shown: string[] = [];
-            const { api, events, handlers, } = standInPi();
+          name: 'starts the refresh when a session begins, and returns before the refresh answers',
+          fn: async function testStartsWithoutWaiting() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const delayed = anAnswerThatArrivesLater();
+            /**
+             What the refresh was asked, in the order the plugin asked it.
+             */
+            const asked: { readonly folder: string }[] = [];
+
             const factory = factoryOf({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-              runRefresh: async function answer() {
-                const answered: AnswerOfARefresh = {
-                  status: 0,
-                  stderr: 'pi plugins: 1 of 2 built files were older than main and were rebuilt: rate-limit-fallback\n',
-                };
-                return answered;
+              entryUrl: ENTRY_URL,
+              runRefresh: async function holdTheAnswer(options,) {
+                asked.push({ folder: options.folder, },);
+                return await delayed.promise;
               },
             },);
+            factory(pi.api,);
 
-            await factory(api,);
-            const [handler] = handlers;
-            if (handler === undefined) {
-              throw new Error('the extension registered no session_start handler',);
+            /**
+             What the handler returns to Pi, which waits for it.
+             */
+            const returned: unknown = handlerOf({
+              pi,
+              event: 'session_start',
+            },)({
+              type: 'session_start',
+              reason: 'startup',
+            }, standInContext({
+              shown,
+              idle: true,
+            },),);
+
+            expect(returned,).toBeUndefined();
+            expect(asked,).toHaveLength(1,);
+            expect(asked[0]?.folder,).toBe(THE_CHECKOUT,);
+            expect(shown,).toHaveLength(0,);
+            expect(pi.sent,).toHaveLength(0,);
+
+            delayed.answer({ status: 0, stderr: '', },);
+            await waitForTheMicrotasks();
+
+            expect(shown,).toHaveLength(0,);
+            expect(pi.sent,).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'shows the refresh line and sends the reload command when a built file changed',
+          fn: async function testShowsAndReloads() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 0, stderr: `${A_REBUILD_LINE}\n`, }, },),
+            },);
+            factory(pi.api,);
+
+            handlerOf({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, standInContext({
+              shown,
+              idle: true,
+            },),);
+            await waitForTheMicrotasks();
+
+            expect(shown,).toEqual([{
+              message: A_REBUILD_LINE,
+              kind: 'info',
+            },],);
+            expect(pi.sent,).toEqual([{
+              content: `/${RELOAD_COMMAND}`,
+              expandPromptTemplates: true,
+            },],);
+          },
+        },),
+        it({
+          name: 'shows nothing and sends no reload when every built file was current',
+          fn: async function testSilentWhenCurrent() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 0, stderr: '', }, },),
+            },);
+            factory(pi.api,);
+
+            handlerOf({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, standInContext({
+              shown,
+              idle: true,
+            },),);
+            await waitForTheMicrotasks();
+
+            expect(shown,).toHaveLength(0,);
+            expect(pi.sent,).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'shows a refusal once as a warning, and sends no reload',
+          fn: async function testShowsARefusalWithoutReloading() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 1, stderr: `${A_REFUSAL_LINE}\n`, }, },),
+            },);
+            factory(pi.api,);
+
+            handlerOf({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, standInContext({
+              shown,
+              idle: true,
+            },),);
+            await waitForTheMicrotasks();
+
+            expect(shown,).toEqual([{
+              message: A_REFUSAL_LINE,
+              kind: 'warning',
+            },],);
+            expect(pi.sent,).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'keeps the reload for the next settle when the agent is running, and sends it once there',
+          fn: async function testWaitsForTheAgentToSettle() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 0, stderr: `${A_REBUILD_LINE}\n`, }, },),
+            },);
+            factory(pi.api,);
+
+            handlerOf({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, standInContext({
+              shown,
+              idle: false,
+            },),);
+            await waitForTheMicrotasks();
+
+            expect(shown,).toHaveLength(1,);
+            expect(pi.sent,).toHaveLength(0,);
+
+            /**
+             The settled handler, which Pi calls once the agent has nothing left to run.
+             */
+            const settled = handlerOf({
+              pi,
+              event: 'agent_settled',
+            },);
+            settled({ type: 'agent_settled', aborted: false, }, standInContext({
+              shown,
+              idle: true,
+            },),);
+            settled({ type: 'agent_settled', aborted: false, }, standInContext({
+              shown,
+              idle: true,
+            },),);
+
+            expect(pi.sent,).toHaveLength(1,);
+            expect(pi.sent[0]?.content,).toBe(`/${RELOAD_COMMAND}`,);
+          },
+        },),
+        it({
+          name: 'starts no refresh when Pi reloads the session, which is the guard against a reload loop',
+          fn: async function testNoRefreshOnAReload() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            /**
+             How many refreshes the plugin started.
+             */
+            const started: AnAnswer[] = [];
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: async function record() {
+                started.push({ status: 0, stderr: '', },);
+                return { status: 0, stderr: '', };
+              },
+            },);
+            factory(pi.api,);
+
+            /**
+             The session_start handler, which a reload calls again with its own reason.
+             */
+            const onSessionStart = handlerOf({
+              pi,
+              event: 'session_start',
+            },);
+            onSessionStart({ type: 'session_start', reason: 'startup', }, standInContext({
+              shown,
+              idle: true,
+            },),);
+            await waitForTheMicrotasks();
+            onSessionStart({ type: 'session_start', reason: 'reload', }, standInContext({
+              shown,
+              idle: true,
+            },),);
+            await waitForTheMicrotasks();
+
+            expect(started,).toHaveLength(1,);
+            expect(shown,).toHaveLength(0,);
+            expect(pi.sent,).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'starts a refresh for a session that is resumed or forked, which is not a reload',
+          fn: async function testStartsForANewSession() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 0, stderr: '', }, },),
+            },);
+            factory(pi.api,);
+
+            for (const reason of ['startup', 'new', 'resume', 'fork',]) {
+              handlerOf({
+                pi,
+                event: 'session_start',
+              },)({ type: 'session_start', reason, }, standInContext({
+                shown,
+                idle: true,
+              },),);
             }
-            const context = standInContext({ shown, },);
-            handler(undefined, context,);
-            handler(undefined, context,);
+            await waitForTheMicrotasks();
 
-            expect(events,).toEqual(['session_start',],);
-            expect(shown,).toHaveLength(1,);
-            expect(shown[0],).toContain('rate-limit-fallback',);
+            expect(pi.sent,).toHaveLength(0,);
+            expect(shown,).toHaveLength(0,);
           },
         },),
         it({
-          name: 'shows a refresh that could not run as a warning, and still loads Pi',
-          fn: async function testShowsAFailure() {
-            const shown: string[] = [];
-            const { api, handlers, } = standInPi();
+          name: 'reloads Pi\'s extensions when the command it registers runs',
+          fn: async function testTheCommandReloads() {
+            const pi = standInPi();
+            const factory = factoryOf({ entryUrl: ENTRY_URL, },);
+            factory(pi.api,);
+
+            /**
+             How many times the session was asked to reload.
+             */
+            const reloaded = { count: 0, };
+            /**
+             The command the plugin registered.
+             */
+            const command = reloadCommandOf({ pi, },);
+            await command.handler('', standInCommandContext({ reloaded, },),);
+
+            expect(reloaded.count,).toBe(1,);
+            expect(command.description,).toContain('Reload',);
+          },
+        },),
+        it({
+          name: 'shows a line only where a session has a UI, and still reloads a rebuilt file',
+          fn: async function testNoUi() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
             const factory = factoryOf({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-              runRefresh: async function refuse() {
-                throw new Error('spawn /usr/bin/node ENOENT',);
-              },
+              entryUrl: ENTRY_URL,
+              runRefresh: answering({ answer: { status: 0, stderr: `${A_REBUILD_LINE}\n`, }, },),
             },);
+            factory(pi.api,);
 
-            await factory(api,);
-            handlers[0]?.(undefined, standInContext({ shown, },),);
+            // A session Pi started with no UI hands its handler a context with no `ui` at all, and one that says nothing about whether
+            // the agent is idle. The line has nowhere to go, and the reload waits for the settle that says the agent has stopped.
+            handlerOf({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, {},);
+            await waitForTheMicrotasks();
 
-            expect(shown,).toHaveLength(1,);
-            expect(shown[0],).toContain('could not be started',);
+            expect(shown,).toHaveLength(0,);
+            expect(pi.sent,).toHaveLength(0,);
+
+            handlerOf({
+              pi,
+              event: 'agent_settled',
+            },)({ type: 'agent_settled', aborted: false, }, standInContext({
+              shown,
+              idle: true,
+            },),);
+
+            expect(pi.sent,).toEqual([{
+              content: `/${RELOAD_COMMAND}`,
+              expandPromptTemplates: true,
+            },],);
           },
         },),
         it({
-          name: 'is what Pi loads by default, and does nothing when a session has no UI to show a line in',
-          fn: async function testTheDefaultFactoryWithoutUi() {
-            // The default export is this factory with the entry of the module it sits in, and calling it runs a real refresh against
-            // whatever checkout the test runs in. What is asserted is the shape Pi needs, and that a session without a UI is left alone.
+          name: 'is what Pi loads by default, and returns at once',
+          fn: async function testTheDefaultFactory() {
             expect(typeof factoryDefault,).toBe('function',);
             expect(factoryDefault.name,).toBe('refreshBeforeLoad',);
             expect(factoryDefault.length,).toBe(1,);
-          },
-        },),
-        it({
-          name: 'shows nothing to a session that has no UI',
-          fn: async function testNoUi() {
-            const { api, handlers, } = standInPi();
-            const factory = factoryOf({
-              entryUrl: pathToFileURL(join(PLUGIN_FOLDER, 'src', 'index.ts',),).href,
-              runRefresh: async function answer() {
-                const answered: AnswerOfARefresh = { status: 0, stderr: 'pi plugins: rebuilt: goal\n', };
-                return answered;
-              },
-            },);
 
-            await factory(api,);
-            // `pi --help` is such a session, and Pi hands it a context with no UI at all.
-            handlers[0]?.(undefined, {},);
+            /**
+             What Pi gets back from the factory it loads, which it awaits before it continues starting.
+             */
+            const returned: unknown = factoryDefault(standInPi().api,);
 
-            expect(handlers,).toHaveLength(1,);
+            expect(returned,).toBeUndefined();
           },
         },),
       ],
