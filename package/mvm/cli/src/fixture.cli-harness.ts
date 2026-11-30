@@ -56,6 +56,11 @@ export const FAKE_VIRSH_PATH: string = join(
 //region Sandbox
 
 /**
+ Arguments of every fake virsh invocation so far, oldest first.
+ */
+export type SandboxCalls = readonly (readonly string[])[];
+
+/**
  One test's private world: a home directory, a directory for stand-in
  executables, and the fake virsh's state directory.
  */
@@ -67,7 +72,7 @@ export type Sandbox = AsyncDisposable & {
   /**
    Arguments of every fake virsh invocation so far, oldest first.
    */
-  readonly calls: () => Promise<readonly (readonly string[])[]>;
+  readonly calls: () => Promise<SandboxCalls>;
   /**
    Home directory handed to the child, so mvm's data directory is disposable.
    */
@@ -152,7 +157,7 @@ export async function createSandbox(
   );
   return {
     bin,
-    async calls() {
+    async calls(): Promise<SandboxCalls> {
       /**
        Call log written by the fake virsh, one JSON array per line.
        */
@@ -183,7 +188,7 @@ export async function createSandbox(
     home,
     state,
     vms,
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         root,
         {

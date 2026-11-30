@@ -210,7 +210,7 @@ await describe({
         // cx23 is too small, so cx33 and cx43 fit; cx33 is both cheapest and
         // smallest, so the mark is on the first row.
         expect(answer.lines,).toHaveLength(3,);
-        expect(answer.lines[1],).toMatch(/^\* cx33 /,);
+        expect(answer.lines[1]?.startsWith('* cx33 ',),).toBe(true,);
         expect(answer.lines[1],).toContain('0.0151 EUR per hour gross',);
         expect(answer.lines[1],).toContain('excludes the public IPv4 address',);
         expect(answer.lines[2],).toContain('cx43',);

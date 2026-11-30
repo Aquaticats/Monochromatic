@@ -125,9 +125,9 @@ export function roomsByRegion({
  instance, which saves reading a region's flavor and image lists for a count that
  already says no.
  
- @param flavor - the machine a create picked, already its flexible twin where the region has one, or `undefined` to ask only about the instance count
+ @param flavor - the machine a create picked, already its flexible twin where the region has one, or omitted to ask only about the instance count
  
- @param quota - the region's instance quota, or `undefined` when the API reported none
+ @param quota - the region's instance quota, or omitted when the API reported none
  
  @param region - region name, the first word of the line
  
@@ -144,8 +144,8 @@ export function roomFor({
   quota,
   region,
 }: {
-  readonly flavor: OvhFlavor | undefined;
-  readonly quota: OvhInstanceQuota | undefined;
+  readonly flavor?: OvhFlavor;
+  readonly quota?: OvhInstanceQuota;
   readonly region: string;
 },): RoomVerdict {
   if (quota === undefined) {

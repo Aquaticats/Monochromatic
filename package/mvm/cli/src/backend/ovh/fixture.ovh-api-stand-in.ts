@@ -33,6 +33,7 @@ import {
   type OvhFlavor,
   type OvhImage,
   type OvhInstance,
+  type OvhInstanceQuota,
   type OvhInstanceState,
   type OvhQuotas,
   type OvhRegion,
@@ -378,7 +379,7 @@ function install({
   };
   return {
     calls,
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       globalThis.fetch = original;
     },
   };
@@ -416,27 +417,11 @@ export function scriptedStandIn(answers: readonly Response[],): StandIn {
 const QUOTA_SUFFIX = '/quota';
 
 /**
- The region one of this table's flavor routes names, so the default quota answer
- covers every region a case plans a create in without the case planning it.
- 
- @param key - a `METHOD path` key of a planned-answer table
- 
- @returns the region the key's flavor or image route names, or `undefined`
- 
- @example
- ```ts
- regionOfFlavorRoute('GET /v1/cloud/project/p/flavor?region=bhs5'); // 'bhs5'
- ```
+ Where the region query of one `METHOD path` key begins, `-1` when the key names
+ none, so the default quota answer covers every region a case plans a read for
+ without the case planning the quota itself.
  */
-function regionOfFlavorRoute(key: string,): string | undefined {
-  /**
-   Where the region query begins in this key, `-1` when the key has none.
-   */
-  const at = key.indexOf('?region=',);
-  return (at === (-1))
-    ? undefined
-    : decodeURIComponent(key.slice(at + '?region='.length,),);
-}
+const REGION_QUERY = '?region=';
 
 /**
  Builds the quota answer a table that plans none is given: one entry per region
@@ -464,11 +449,11 @@ function defaultQuotaAnswer(
   const regions = new Set<string>();
   for (const key of Object.keys(routes,)) {
     /**
-     The region this key names, if any.
+     Where this key's region query begins, `-1` when the key names no region.
      */
-    const region = regionOfFlavorRoute(key,);
-    if (region !== undefined) {
-      regions.add(region,);
+    const at = key.indexOf(REGION_QUERY,);
+    if ((at !== (-1))) {
+      regions.add(decodeURIComponent(key.slice(at + REGION_QUERY.length,),),);
     }
   }
   return [...regions,].map(function quotaFor(region,) {
@@ -605,7 +590,7 @@ export function withEnv({
     process.env[name] = value;
   }
   return {
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       if (previous === undefined) {
         Reflect.deleteProperty(
           process.env,
@@ -1141,6 +1126,14 @@ export function sshKeyAnswer({
 }
 
 /**
+ A quota body whose instance quota is written, which every body this fixture
+ builds carries: a test reading `.instance` off one needs no absence check.
+ */
+export type OvhQuotasWithInstance = OvhQuotas & {
+  readonly instance: OvhInstanceQuota;
+};
+
+/**
  A quota body, from the schema's `cloud.quota.Quotas`.
 
  The memory figures are megabytes, as the schema's `cloud.quota.InstanceUsageQuotas`
@@ -1186,7 +1179,7 @@ export function quotaAnswer({
   readonly usedCores?: number;
   readonly usedInstances?: number;
   readonly usedRAM?: number;
-} = {},): OvhQuotas {
+} = {},): OvhQuotasWithInstance {
   return {
     region,
     instance: {

@@ -113,7 +113,6 @@ export const OVH_OVERRIDE_OPTIONS: string = overrideWords({
  */
 export const OVH_CLONE_OVERRIDE_OPTIONS: string = overrideWords({
   environmentVariable: FLAVOR_ENV,
-  flag: undefined,
 },);
 
 //endregion Selection

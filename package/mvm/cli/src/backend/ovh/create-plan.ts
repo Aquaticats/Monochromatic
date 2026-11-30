@@ -13,6 +13,11 @@
  take the machine they need from the plan, the create the first candidate and the
  list every candidate, so no second walk can pick a different size.
 
+ What one region can give of that resolution is `region-plan.ts`, read for a
+ region at a time; this module holds the shapes a plan and its steps take, the
+ words they are printed in, the walk over the fallback list and the one step that
+ makes anything.
+
  @module
  */
 
@@ -21,7 +26,6 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import {
   describeFloors,
   floorsInEffect,
-  NoSizeFitsError,
   overrideWords,
   refuseSizeAndOverride,
   type SizeFloors,
@@ -30,27 +34,14 @@ import {
 import type { NO_PRICE, } from './catalog-prices.ts';
 import {
   createInstance,
-  listImages,
   listQuotas,
 } from './api-resources.ts';
 import {
-  DEFAULT_IMAGE,
   FLAVOR_ENV,
   flavorOverride,
 } from './config.ts';
-import {
-  hourlyPriceFor,
-  NoFlavorInStockError,
-  resolveFlavor,
-  resolveFlavorsThatFit,
-  type FlavorFit,
-  type PriceChoice,
-} from './flavors.ts';
+import { regionPlan, } from './region-plan.ts';
 import { describeMachine, } from './size-words.ts';
-import {
-  resolveImage,
-  selectImage,
-} from './images.ts';
 import { readPriceChoice, } from './read-price-choice.ts';
 import { resolveRegions, } from './regions.ts';
 import {
@@ -246,40 +237,6 @@ export function describePlannedMachine({
 //region Reading a plan
 
 /**
- One region's answer to the caller's arguments: the machines it can make, or why
- it can make none and the create moves to the next region.
- 
- `room` is a region whose quota cannot hold the size it would make, `size` one
- that has no size meeting the floors, and `stock` one that has no flavor in stock
- at all. The three are told apart so a refusal that met only quotas can say the
- quota is the provider's and which command shows it.
- 
- @example
- ```ts
- const answer: RegionAnswer = { kind: 'plan', candidates: [candidate], ... };
- ```
- */
-type RegionAnswer =
-  | {
-    readonly kind: 'plan';
-    readonly candidates: readonly OvhCreateCandidate[];
-    readonly order: 'price' | 'size-numbers';
-    readonly twinsOutOfStock: readonly OvhFlavor[];
-  }
-    | {
-    /**
-     What this region could not give, in one line a reader can act on.
-     */
-      readonly line: string;
-      readonly kind: 'refused';
-      /**
-       The refusal a caller may want in its own words, when the size walk made one.
-       */
-      readonly reason?: NoSizeFitsError;
-      readonly why: 'room' | 'size' | 'stock';
-    };
-
-/**
  Everything one walk resolved once and every step of it shares: the regions in
  their order, the floors in effect and the currency the prices are stated in.
  
@@ -385,446 +342,6 @@ export function planOfStep({
 }
 
 /**
- Resolves the machines one region can make for a request, without making any,
- then keeps only those its quota can hold.
- 
- A caller that names a size outright gets that size, then the image it can boot. A
- caller that wrote a floor, and a caller that wrote neither and was given the
- default floors, get every size that meets both floors, ordered as the price read
- decided, and each candidate's image is resolved so the list can say what would
- boot.
-
- The region's quota is read after the sizes, because which of its three numbers is
- short depends on the size; a size the quota cannot hold is left out, and a region
- whose every fitting size is short is walked past with a line naming the numbers.
- 
- @param floors - the floors in effect, which are the caller's own or the default's
- 
- @param image - image shorthand such as `ubuntu`, or omitted for `ubuntu`
- 
- @param override - per-invocation flavor name or identifier, or `''` for none
- 
- @param overrideOptions - how the calling command can name a size outright, which
- a refusal spells out
- 
- @param priceChoice - the hourly prices, or the record that they could not be read
- 
- @param quota - the region's instance quota, or `undefined` when the API reported none
- 
- @param region - region to resolve in
- 
- @param rl - logger for the regions a create walks past
- 
- @returns the machines the region can hold, in the order a create tries them
- 
- @throws Error when the region's list cannot be read at all
- 
- @example
- ```ts
- const answer = await regionPlan({ floors, override: '', priceChoice, quota, region: 'bhs5', rl });
- ```
- */
-async function regionPlan({
-  floors,
-  image,
-  override,
-  overrideOptions,
-  priceChoice,
-  quota,
-  region,
-  rl,
-}: {
-  readonly floors: SizeFloors;
-  readonly image?: string;
-  readonly override: string;
-  readonly overrideOptions: string;
-  readonly priceChoice: PriceChoice;
-  readonly quota: OvhInstanceQuota | undefined;
-  readonly region: string;
-  readonly rl: Logger;
-},): Promise<RegionAnswer> {
-  /**
-   What this region can make of the caller's arguments, before its quota is read.
-   */
-  const answer = (override !== '')
-    ? await namedCandidate({
-      override,
-      overrideOptions,
-      priceChoice,
-      region,
-      rl,
-      shorthand: image ?? DEFAULT_IMAGE,
-    },)
-    : await sizedCandidates({
-      floors,
-      overrideOptions,
-      priceChoice,
-      region,
-      rl,
-      shorthand: image ?? DEFAULT_IMAGE,
-    },);
-  if (answer.kind === 'refused') {
-    return answer;
-  }
-  return keepWhatFits({
-    answer,
-    quota,
-    region,
-  },);
-}
-
-/**
- One region's answer for a caller that named a size outright: that size, made as
- typed, with the image it can boot.
- 
- @param override - per-invocation flavor name or identifier
- 
- @param overrideOptions - how the calling command can name a size outright
- 
- @param priceChoice - the hourly prices, or the record that they could not be read
- 
- @param region - region to resolve in
- 
- @param rl - logger for the region a create walks past
- 
- @param shorthand - image shorthand the create asked for
- 
- @returns the one machine the region can make, or why it can make none
- 
- @example
- ```ts
- const answer = await namedCandidate({ override: 'd2-8', priceChoice, region: 'bhs5', ... });
- ```
- */
-async function namedCandidate({
-  override,
-  overrideOptions,
-  priceChoice,
-  region,
-  rl,
-  shorthand,
-}: {
-  readonly override: string;
-  readonly overrideOptions: string;
-  readonly priceChoice: PriceChoice;
-  readonly region: string;
-  readonly rl: Logger;
-  readonly shorthand: string;
-},): Promise<RegionAnswer> {
-  try {
-    /**
-     The size a person named outright, made as typed, which no floor accompanies.
-     */
-    const flavor = await resolveFlavor({
-      override,
-      overrideOptions,
-      region,
-    },);
-    return {
-      kind: 'plan',
-      candidates: [{
-        flavor,
-        image: await resolveImage({
-          flavor,
-          region,
-          shorthand,
-        },),
-        price: hourlyPriceFor({
-          flavor,
-          priceChoice,
-        },),
-      },],
-      order: (priceChoice.kind === 'priced') ? 'price' : 'size-numbers',
-      twinsOutOfStock: [],
-    };
-  }
-  catch (error: unknown) {
-    if (error instanceof NoSizeFitsError) {
-      rl.info(`${region} has no size that fits what was named, trying the next region`,);
-      return {
-        kind: 'refused',
-        line: error.message,
-        reason: error,
-        why: 'size',
-      };
-    }
-    if (error instanceof NoFlavorInStockError) {
-      rl.info(`${region} has no flavor in stock, trying the next region`,);
-      return {
-        kind: 'refused',
-        line: error.message,
-        why: 'stock',
-      };
-    }
-    throw error;
-  }
-}
-
-/**
- One region's answer for a caller that wrote floors, or wrote neither number and
- was given the default floors: every size that meets them, cheapest first, with
- the image each can boot.
- 
- @param floors - the floors in effect
- 
- @param overrideOptions - how the calling command can name a size outright
- 
- @param priceChoice - the hourly prices, or the record that they could not be read
- 
- @param region - region to resolve in
- 
- @param rl - logger for the region a create walks past
- 
- @param shorthand - image shorthand the create asked for
- 
- @returns the machines the region can make, or why it can make none
- 
- @example
- ```ts
- const answer = await sizedCandidates({ floors, priceChoice, region: 'bhs5', shorthand: 'ubuntu', ... });
- ```
- */
-async function sizedCandidates({
-  floors,
-  overrideOptions,
-  priceChoice,
-  region,
-  rl,
-  shorthand,
-}: {
-  readonly floors: SizeFloors;
-  readonly overrideOptions: string;
-  readonly priceChoice: PriceChoice;
-  readonly region: string;
-  readonly rl: Logger;
-  readonly shorthand: string;
-},): Promise<RegionAnswer> {
-  /**
-   Images this region offers, read once for every candidate the size walk tries.
-   */
-  const images = await listImages({ region, },);
-  /**
-   Sizes that meet the floors in effect, in the order the price read put them, or
-   the refusal that says why the region can give none of them.
-   */
-  const answer = await flavorsThatFitOrRefusal({
-    overrideOptions,
-    priceChoice,
-    region,
-    request: floors.request,
-    rl,
-  },);
-  if (answer.kind === 'refused') {
-    return answer;
-  }
-  /**
-   The sizes that fit, which the answer above guarantees are not empty.
-   */
-  const {fit} = answer;
-  /**
-   Refusals the image walk made, in candidate order; the first is reported when
-   no candidate could boot one.
-   */
-  const refusals: unknown[] = [];
-  /**
-   Machines this region could make, in the order a create tries them.
-   */
-  const candidates: OvhCreateCandidate[] = [];
-  for (const flavor of fit.flavors) {
-    try {
-      candidates.push({
-        flavor,
-        image: selectImage({
-          flavor,
-          images,
-          region,
-          shorthand,
-        },),
-        price: hourlyPriceFor({
-          flavor,
-          priceChoice,
-        },),
-      },);
-    }
-    catch (error: unknown) {
-      refusals.push(error,);
-    }
-  }
-  if (candidates.length > 0) {
-    return {
-      kind: 'plan',
-      candidates,
-      order: fit.order,
-      twinsOutOfStock: fit.twinsOutOfStock,
-    };
-  }
-  /**
-   Refusal the smallest candidate earned, which is the one a create would hit.
-   */
-  const [firstRefusal,] = refusals;
-  if (Error.isError(firstRefusal,)) {
-    throw firstRefusal;
-  }
-  throw new Error(
-    `no size in ${region} boots an image matching "${shorthand}": ${refusals.length === 0 ? 'no size that fits was in stock' : 'every candidate was refused'}`,
-  );
-}
-
-/**
- Keeps the candidates one region's quota can hold, or says which of the three
- numbers is short for the first candidate a create would have taken.
- 
- @param answer - the machines the region could make before its quota was read
- 
- @param quota - the region's instance quota, or `undefined` when the API reported none
- 
- @param region - region name, the first word of a refusal
- 
- @returns the region's answer, with only the machines its quota holds
- 
- @example
- ```ts
- keepWhatFits({ answer, quota, region: 'BHS5' });
- ```
- */
-function keepWhatFits({
-  answer,
-  quota,
-  region,
-}: {
-  readonly answer: Extract<RegionAnswer, { readonly kind: 'plan'; }>;
-  readonly quota: OvhInstanceQuota | undefined;
-  readonly region: string;
-},): RegionAnswer {
-  /**
-   The machines the region's quota can hold, in the order a create tries them.
-   */
-  const holds = answer.candidates
-    .filter(function fits(candidate,) {
-      return roomFor({
-        flavor: candidate.flavor,
-        quota,
-        region,
-      })
-        .kind
-        === 'room';
-    },);
-  if (holds.length > 0) {
-    return {
-      ...answer,
-      candidates: holds,
-    };
-  }
-  /**
-   The machine a create would have taken, whose shortfall is the one to report.
-   */
-  const [first,] = answer.candidates;
-  if (first === undefined) {
-    throw new Error(
-      `region ${region} answered a plan with no machine in it, which this build does not expect`,
-    );
-  }
-  /**
-   What the region's quota lacks for that machine.
-   */
-  const verdict = roomFor({
-    flavor: first.flavor,
-    quota,
-    region,
-  },);
-  if (verdict.kind === 'room') {
-    throw new Error(
-      `region ${region} kept no machine although its quota holds ${first.flavor
-        .name}, which this build does not expect`,
-    );
-  }
-  return {
-    kind: 'refused',
-    line: verdict.line,
-    why: 'room',
-  };
-}
-
-/**
- One region's answer to a sized request: the sizes that fit, or the refusal that
- says why none does.
- */
-type FitAnswer =
-  | {
-    readonly fit: FlavorFit;
-    readonly kind: 'fit';
-  }
-    | {
-      readonly kind: 'refused';
-      readonly line: string;
-      readonly reason: NoSizeFitsError;
-      readonly why: 'size';
-    };
-
-/**
- The sizes one region can give for a request, or {@link NO_FIT} when it can give
- none.
- 
- A region that can give none is one a create walks past, so this reads no further
- than the region's own lists and says so rather than failing the whole command.
- 
- @param overrideOptions - how the calling command can name a size outright, which
- the refusal this answers with spells out
- 
- @param priceChoice - the hourly prices, or the record that they could not be read
- 
- @param region - region to resolve in
- 
- @param request - the floors the caller set
- 
- @param rl - logger for the regions a create walks past
- 
- @returns the sizes that fit, in the order a create tries them, or {@link NO_FIT}
- 
- @example
- ```ts
- const fit = await flavorsThatFitOrRefusal({ priceChoice, region: 'bhs5', request, rl });
- ```
- */
-async function flavorsThatFitOrRefusal({
-  overrideOptions,
-  priceChoice,
-  region,
-  request,
-  rl,
-}: {
-  readonly overrideOptions: string;
-  readonly priceChoice: PriceChoice;
-  readonly region: string;
-  readonly request: SizeRequest;
-  readonly rl: Logger;
-},): Promise<FitAnswer> {
-  try {
-    return {
-      fit: await resolveFlavorsThatFit({
-        overrideOptions,
-        priceChoice,
-        region,
-        request,
-      },),
-      kind: 'fit',
-    };
-  }
-  catch (error: unknown) {
-    if (error instanceof NoSizeFitsError) {
-      rl.info(`${region} has no size that fits, trying the next region`,);
-      return {
-        kind: 'refused',
-        line: error.message,
-        reason: error,
-        why: 'size',
-      };
-    }
-    throw error;
-  }
-}
-
-/**
  Reads the hourly prices once, then walks the region fallback list in order,
  yielding each region that can hold the machine or the reason it cannot.
 
@@ -838,9 +355,7 @@ async function flavorsThatFitOrRefusal({
  
  @param location - per-invocation region or comma-separated fallback series, or omitted
  
- @param overrideFlag - the option the calling command parses to name a size
- outright, or omitted when it parses none, so a refusal names only the ways that
- command has
+ @param overrideFlag - the option the calling command parses to name a size, or omitted when it parses none
  
  @param request - the floors the caller wrote, possibly neither, which the default
  fills when the caller wrote no number at all
@@ -850,6 +365,9 @@ async function flavorsThatFitOrRefusal({
  @param serverType - per-invocation flavor name or identifier, or omitted
  
  @yields each region's answer, in fallback order
+ 
+ @returns nothing: every region arrives through `@yields`, and the walk answers no
+ value of its own
  
  @throws Error when a size is named beside a floor
  
@@ -870,7 +388,7 @@ export async function * walkCreateRegions({
 }: {
   readonly image?: string;
   readonly location?: string;
-  readonly overrideFlag: string | undefined;
+  readonly overrideFlag?: string;
   readonly request: SizeRequest;
   readonly rl: Logger;
   readonly serverType?: string;
@@ -885,7 +403,7 @@ export async function * walkCreateRegions({
    */
   const overrideOptions = overrideWords({
     environmentVariable: FLAVOR_ENV,
-    flag: overrideFlag,
+    ...((overrideFlag === undefined) ? {} : { flag: overrideFlag, }),
   },);
   refuseSizeAndOverride({
     override,
@@ -929,17 +447,21 @@ export async function * walkCreateRegions({
   };
   for (const region of regions) {
     /**
-     This region's instance quota, `undefined` when the API reported none.
+     This region's instance quota as one argument both readers below spread, since
+     a region the API reported none for is a region nothing is known about.
      */
     const quota = rooms.get(region,);
+    /**
+     That quota as the argument a reader takes, empty when the API reported none.
+     */
+    const quotaOfRegion = (quota === undefined) ? {} : { quota, };
     /**
      Whether this region can hold one more instance at all, which answers without
      reading its flavor and image lists.
      */
     const instances = roomFor({
-      flavor: undefined,
-      quota,
       region,
+      ...quotaOfRegion,
     },);
     if (instances.kind === 'short') {
       rl.info(`${instances.line}; trying the next region`,);
@@ -961,10 +483,10 @@ export async function * walkCreateRegions({
       override,
       overrideOptions,
       priceChoice,
-      quota,
       region,
       rl,
       ...((image === undefined) ? {} : { image, }),
+      ...quotaOfRegion,
     },);
     if (answer.kind === 'refused') {
       yield {
@@ -1071,7 +593,7 @@ export function noRegionCanGiveMessage({
  
  @param location - per-invocation region or comma-separated fallback series, or omitted
  
- @param overrideFlag - the option the calling command parses to name a size
+ @param overrideFlag - the option the calling command parses to name a size, or omitted when it parses none
  
  @param request - the floors the caller wrote, possibly neither
  
@@ -1098,7 +620,7 @@ export async function planOvhCreate({
 }: {
   readonly image?: string;
   readonly location?: string;
-  readonly overrideFlag: string | undefined;
+  readonly overrideFlag?: string;
   readonly request: SizeRequest;
   readonly rl: Logger;
   readonly serverType?: string;
@@ -1108,31 +630,30 @@ export async function planOvhCreate({
    can give the machine.
    */
   const refusals: Extract<OvhRegionStep, { readonly kind: 'refused'; }>[] = [];
-  /**
-   What every step of this walk shares, read from the first step it yielded; a
-   walk over no region at all is one this build does not expect.
-   */
-  let resolution: OvhCreateResolution | undefined;
   for await (const step of walkCreateRegions({
-    overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
+    ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
     ...((serverType === undefined) ? {} : { serverType, }),
   },)) {
-    resolution ??= step.resolution;
     if (step.kind === 'refused') {
       refusals.push(step,);
       continue;
     }
     return planOfStep({ step, },);
   }
-  if (resolution === undefined) {
+  /**
+   The first region the walk refused, which carries what every step of the walk
+   shared; a walk over no region at all is one this build does not expect.
+   */
+  const [refused,] = refusals;
+  if (refused === undefined) {
     throw new Error('the region walk yielded no region at all, which this build does not expect',);
   }
   throw new Error(noRegionCanGiveMessage({
-    resolution,
+    resolution: refused.resolution,
     steps: refusals,
   },),);
 }

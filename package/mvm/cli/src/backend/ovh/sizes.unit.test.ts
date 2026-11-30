@@ -142,7 +142,7 @@ function catalogueRoutes() {
     [`GET ${cloudPath('/image',)}?region=${REGION}`]: [jsonAnswer([imageAnswer(),],),],
     'GET /v1/order/catalog/public/cloud?ovhSubsidiary=CA': [jsonAnswer(CATALOG,),],
     [`GET ${cloudPath('/instance',)}`]: [jsonAnswer([],),],
-    [`GET ${cloudPath('/region/${REGION}',)}`]: [jsonAnswer(regionAnswer(),),],
+    [`GET ${cloudPath(`/region/${REGION}`,)}`]: [jsonAnswer(regionAnswer(),),],
     [`GET ${cloudPath('/sshkey',)}`]: [jsonAnswer([],),],
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({ status: 'BUILD', },),),],
@@ -210,7 +210,7 @@ await describe({
         // so d2-8, b3-16 and its twin), and the listing prints at most four rows.
         expect(answer.lines,).toHaveLength(1 + 2,);
         // d2-8's row is the cheapest, so the mark is on the first one.
-        expect(answer.lines[1],).toMatch(/^\* d2-8 /,);
+        expect(answer.lines[1]?.startsWith('* d2-8 ',),).toBe(true,);
         expect(answer.lines[1],).toContain(TAKEN_MARK,);
         // The twin is cheaper than its plain size, so it comes before it and is
         // the machine the listing describes.
@@ -237,7 +237,7 @@ await describe({
         },);
         expect(answer.lines[0],).toContain('1 size fits',);
         expect(answer.lines,).toHaveLength(2,);
-        expect(answer.lines[1],).toMatch(/^\* b3-16-flex /,);
+        expect(answer.lines[1]?.startsWith('* b3-16-flex ',),).toBe(true,);
       },
     },),
     it({
@@ -315,7 +315,7 @@ await describe({
         expect(answer.lines.join('\n',),).toContain('no published hourly price could be read so the smallest numbers win',);
         expect(answer.lines.join('\n',),).not.toContain('CAD per hour',);
         // Without prices the smallest numbers win, which is d2-4 for this ask.
-        expect(answer.lines[1],).toMatch(/^\* d2-4 /,);
+        expect(answer.lines[1]?.startsWith('* d2-4 ',),).toBe(true,);
       },
     },),
     it({
@@ -432,7 +432,7 @@ await describe({
         expect(rowAt({
           index: 1,
           lines: answer.lines,
-        },),).toMatch(new RegExp(`^${made} \\(`,),);
+        },).startsWith(`${made} (`,),).toBe(true,);
         expect(answer.lines[1],).toContain(TAKEN_MARK,);
       },
     },),

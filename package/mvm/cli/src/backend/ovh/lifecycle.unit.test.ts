@@ -1659,7 +1659,6 @@ await describe({
         const steps: OvhRegionStep[] = [];
         for await (const step of walkCreateRegions({
           location: 'bhs5,gra9',
-          overrideFlag: undefined,
           request: { memoryGiB: 8, vcpus: 4, },
           rl: recordingLogger(said,),
         },)) {
@@ -1674,7 +1673,7 @@ await describe({
         /**
          The line the full region was walked past with.
          */
-        const firstStep = steps[0];
+        const [firstStep,] = steps;
         expect((firstStep !== undefined) && (firstStep.kind === 'refused') ? firstStep.line : '',)
           .toBe('region bhs5 has no room for another instance: instances: 3 of 3 used',);
         expect(steps[1],).toMatchObject({
@@ -1733,7 +1732,12 @@ await describe({
           path: cloudPath('/instance',),
         },);
         expect(created,).toHaveLength(1,);
-        expect((created[0]?.body as { readonly region: string; } | undefined)?.region,).toBe('gra9',);
+        /**
+         The body the create sent, which is an object this fixture can read the
+         region off.
+         */
+        const body = created[0]?.body;
+        expect((typeof body) === 'object' ? body : {},).toMatchObject({ region: 'gra9', },);
         // The full region's own lists were never read, so nothing was resolved to
         // make there and nothing was made there.
         expect(matching({
