@@ -351,7 +351,7 @@ keep the last good reading.
   The test derives both numbers rather than writing them,
   which is `AGENTS.md` rule `MGN`.
 - The control holds today:
-  `mise run //package/mpm-shadow/cli:test` was run in its own capped scope,
+  `mise run //package/git-policy/cli:native:test:host parallel_budget` was run in its own capped scope,
   and its output is quoted under "The run" below.
 - The reading is `System::new()` of `sysinfo`:
   line 302 of `parallel_budget.rs` reads `let mut system: sysinfo::System = sysinfo::System::new().ok()?;`,
