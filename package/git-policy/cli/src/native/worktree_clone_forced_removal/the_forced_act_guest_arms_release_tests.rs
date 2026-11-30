@@ -47,12 +47,15 @@ use super::the_forced_act_guest_fixture::{
     end_now,
     in_a_private_namespace,
     phase_line,
+    the_table,
     the_versions,
 };
 use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     RELEASE_ASK_PAUSE,
     the_release_wait,
 };
+use crate::worktree_clone_forced_removal::receiver_closure::MountRow;
+use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::topmost_at;
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     DatasetDestroyDevice,
     TheDestroyAwaited,
@@ -68,6 +71,20 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// What one mount row's presence says,
+/// in the words the phase's line carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const word = row === undefined ? 'absent' : 'present';
+/// ```
+fn word_of(row: Option<MountRow>) -> &'static str {
+    return match row {
+        Some(_one) => "present",
+        None => "absent",
+    };
+}
 
 /// The file the open-file holder keeps open inside the clone,
 /// written after the clone is mounted so it lives in the clone's own dataset.
@@ -374,12 +391,28 @@ pub(crate) fn a_release_measurement(
         Err(error) => format!("errno-{}", error.raw_os_error().unwrap_or(0)),
     };
     fields.push(("our-unmount-while-held", ours_while_held.as_str()));
+    // What: whether a mount of ours still sits at the slot, read from the kernel's own table before and after the
+    //  holder ends.
+    // Why:  the pool's destroy is a call that unmounts the dataset in the caller's namespace on its way, which is what
+    //  the arm's locked phase already records, so an unmount that answers `EINVAL` afterwards is a mount that went and
+    //  not a step that failed. The line says which.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = topmostAt(theTable(), slot) !== undefined; const after = ...;
+    // ```
+    fields.push((
+        "slot-mount-while-held",
+        word_of(topmost_at(the_table().as_slice(), slot.as_path())),
+    ));
     let start: Instant = end_the_holder(holder.pid, ending);
     let unmounted: String = match unmount_the_slot(slot.as_path()) {
         Ok(()) => String::from("accepted"),
         Err(error) => format!("errno-{}", error.raw_os_error().unwrap_or(0)),
     };
     fields.push(("our-unmount-after", unmounted.as_str()));
+    let after_holds_a_mount: &str = word_of(topmost_at(the_table().as_slice(), slot.as_path()));
+    fields.push(("slot-mount-after", after_holds_a_mount));
     let wait: Duration = the_release_wait().expect("the act's own bound has a value");
     let asked: TheDestroyAwaited = ask_the_destroy_again(&TheDestroyReAsk {
         device: &device,
@@ -406,9 +439,9 @@ pub(crate) fn a_release_measurement(
         control_word.starts_with("refused"),
         "the pool refuses a destroy while the holder holds: {control_word}"
     );
-    assert_eq!(
-        unmounted, "accepted",
-        "the host's unmount is accepted once the holder is gone: {unmounted}"
+    assert!(
+        unmounted == "accepted" || after_holds_a_mount == "absent",
+        "the holder's copy is gone and no mount of ours is left at the slot: unmount {unmounted}, row {after_holds_a_mount}"
     );
     assert_eq!(
         answer, "gone",
