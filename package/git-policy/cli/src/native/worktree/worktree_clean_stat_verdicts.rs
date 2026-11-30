@@ -48,8 +48,8 @@ pub const ASSUME_VALID: u16 = 0x8000;
 /// ```ts
 /// type CleanRefusalKind = { kind: 'operation-in-progress'; name: string } | { kind: 'unreadable' } | { kind: 'unmerged' }
 ///   | { kind: 'intent-to-add' } | { kind: 'skip-worktree' } | { kind: 'assume-unchanged' } | { kind: 'submodule' }
-///   | { kind: 'not-plain' } | { kind: 'staged-change' } | { kind: 'file-changed' } | { kind: 'stat-stale' }
-///   | { kind: 'racy' } | { kind: 'untracked' };
+///   | { kind: 'submodule-repository' } | { kind: 'not-plain' } | { kind: 'staged-change' }
+///   | { kind: 'file-changed' } | { kind: 'stat-stale' } | { kind: 'racy' } | { kind: 'untracked' };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CleanRefusalKind {
@@ -82,6 +82,11 @@ pub enum CleanRefusalKind {
     /// a submodule,
     /// whose own worktree this proof does not read.
     Submodule,
+    /// A `modules` folder in the worktree's own Git directory:
+    /// a submodule's own repository,
+    /// which the person's work may be the only copy of
+    /// (`validate_no_submodules` in Git's `builtin/worktree.c`).
+    SubmoduleRepository,
     /// An entry of no other named kind that a restore cannot be proven to undo.
     NotPlain,
     /// The index differs from the tree of `HEAD`:

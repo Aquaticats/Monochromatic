@@ -61,21 +61,81 @@ use super::util::find_tool;
 /// What:
 /// The machine the commands run on,
 /// as the lock names it:
-/// the platform id (`linux-x64`) and the OS family.
+/// the platform id (`linux-x64`),
+/// the OS family,
+/// and the host tuple `rustup` answered with,
+/// remembered so one run asks that question once.
 /// Why:
-/// Injected so tests exercise `linux-arm64-musl` or `macos-arm64` on any host.
+/// Injected so tests exercise `linux-arm64-musl` or `macos-arm64` on any host,
+/// and the tuple is remembered here because every place a run needs it reads the same `Host`:
+/// the plan asks it once,
+/// and each entry it judges and each removal's read-back reuses that answer instead of
+/// starting `rustup show` again (the second-pass read of `0.2.7-alpha.28`,
+/// L5).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Host = { platform: string; family?: OsFamily };
+/// type Host = {
+///   platform: string;
+///   family?: OsFamily;
+///   rustupHost: { answer?: { kind: 'answered'; tuple: string } | { kind: 'unreadable'; why: string } };
+/// };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Host {
     /// The key of the host's artifact row in the lock.
     pub platform: String,
     /// The OS family,
     /// or `None` for a family the plan cannot name.
     pub family: Option<OsFamily>,
+    /// What `rustup show` answered about the host tuple,
+    /// or nothing while no question of this run has needed it.
+    pub rustup_host: std::cell::RefCell<Option<TheRustupHostTuple>>,
+}
+
+/// What:
+/// What a run learned when it asked `rustup show` for the host tuple.
+/// Why:
+/// The tuple is what `rustup toolchain uninstall` resolves a channel with,
+/// so the answer decides whether a recorded channel is the toolchain that channel names on this machine;
+/// a question that could not be answered has to travel with its own words,
+/// because the line a person reads says what rustup answered instead of silently comparing by channel text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheRustupHostTuple = { kind: 'answered'; tuple: string } | { kind: 'unreadable'; why: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum TheRustupHostTuple {
+    /// What:
+    ///  The tuple `rustup show` printed.
+    /// Why:
+    ///  It is the tuple `rustup toolchain uninstall` resolves a channel with,
+    ///  so it is the one answer that tells a channel's own toolchain from the same channel for another target.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'answered'; tuple: string }
+    /// ```
+    Answered {
+        /// The host tuple as rustup printed it.
+        tuple: String,
+    },
+    /// What:
+    ///  The question `rustup show` was asked and could not answer.
+    /// Why:
+    ///  The words travel with the answer,
+    ///  so the one line a run prints names what rustup said rather than only that it said nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'unreadable'; why: string }
+    /// ```
+    Unreadable {
+        /// What rustup answered,
+        /// or the sentence naming what its answer lacked.
+        why: String,
+    },
 }
 
 /// The methods of `Host`.
@@ -85,7 +145,51 @@ impl Host {
         return Host {
             platform: current_platform_id(),
             family: current_family(),
+            rustup_host: std::cell::RefCell::new(None),
         };
+    }
+
+    /// What:
+    /// The host tuple `rustup show` printed,
+    /// asked with `ask` the first time a run needs it and remembered for the rest of the run.
+    /// Why:
+    /// One `rustup show` answers every entry a run judges and every removal's read-back,
+    /// so a run that judges ten rustup entries starts rustup once;
+    /// the closure's `None` is remembered as well,
+    /// because a question that could not be answered would not answer on the next try in the same run either.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rustupHostOrAsk(ask: () => string | undefined): string | undefined {
+    ///   const remembered = this.rustupHost.answer;
+    ///   if (remembered !== undefined) return remembered ?? undefined;
+    ///   const answer = ask();
+    ///   this.rustupHost.answer = answer ?? null;
+    ///   return answer;
+    /// }
+    /// ```
+    pub fn the_rustup_host_tuple(
+        &self,
+        ask: impl FnOnce() -> TheRustupHostTuple,
+    ) -> TheRustupHostTuple {
+        // What: what an earlier question in this run answered, or nothing when no question has been asked yet.
+        // Why: the borrow ends before the question is asked, because asking it writes the same field again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const remembered = this.rustupHost.answer;
+        // if (remembered !== undefined) return remembered;
+        // ```
+        let remembered: Option<TheRustupHostTuple> = self.rustup_host.borrow().clone();
+        if let Some(answer) = remembered {
+            return answer;
+        }
+        // What: the answer itself, asked once and kept for every later caller of this run.
+        // Why: a run that judges many rustup entries asks this question once, and a removal's read-back reuses it,
+        //  rather than starting `rustup show` once per entry and once per removal.
+        let answer: TheRustupHostTuple = ask();
+        self.rustup_host.replace(Some(answer.clone()));
+        return answer;
     }
 }
 
@@ -219,6 +323,22 @@ impl Context<'_> {
     ) -> RunRequest {
         let mut env: BTreeMap<String, String> = self.path_env();
         env.insert("RUSTUP_AUTO_INSTALL".to_string(), "0".to_string());
+        // What: the colour settings this crate's own code decides, which a caller's environment may not change.
+        // Why: rustup reads `RUSTUP_TERM_COLOR` and paints the line that says which toolchain it lists and the first
+        //  line of `show` (`src/process.rs`, `color_choice`: `always` asks for colour whatever the stream is;
+        //  `src/cli/common.rs`, `print_toolchain`, puts a style escape after the name and `show` puts one before
+        //  `Default host: `), and a real `rustup 1.29.3` run in a throwaway `RUSTUP_HOME` printed
+        //  `ESC[1mESC[92mDefault host: ESC[0mx86_64-unknown-linux-gnu` and
+        //  `nightly-x86_64-unknown-linux-gnu ESC[1mESC[94mESC[0m` with `always` and nothing with `never` or unset in
+        //  a pipe. Left to the caller, a person who exported `RUSTUP_TERM_COLOR=always` made both questions
+        //  unreadable, and every judged rustup record was forgotten under words that were false
+        //  (the second-pass read of `0.2.7-alpha.28`, L3).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // env.RUSTUP_TERM_COLOR = 'never';
+        // ```
+        env.insert("RUSTUP_TERM_COLOR".to_string(), "never".to_string());
         return RunRequest::new("rustup", args).with_env(env);
     }
 

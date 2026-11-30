@@ -21,6 +21,7 @@
 use super::{
     RegionReading,
     StrippedInvocation,
+    asks_for_the_namespace_help,
     command_region,
     command_word,
     strip_wrapper_controls,
@@ -34,6 +35,7 @@ use crate::wrapper_controls::{
     Controls,
     no_controls,
 };
+use crate::wrapper_names_old_and_new::COMMAND_WORD;
 use std::ffi::OsString;
 
 /// Strip one invocation written as text.
@@ -515,6 +517,140 @@ fn the_command_word_and_its_region_follow_the_global_options() {
             command_region(&stripped),
             os_arguments(region.as_slice()).as_slice(),
             "{values:?}"
+        );
+    }
+}
+
+/// What:
+///  `#[test] fn takes_the_namespace_help_in_either_spelling_of_its_word_and_its_flag` proves that the four spellings of the
+///  namespace's help question are all the question.
+/// Why:
+///  This answer decides whether the wrapper's start makes its pass over the repository's Git directories,
+///  so a spelling that answered `false` would put back the walk of 5,093 directory reads that asking for help does not need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('takes the question in either spelling', () => { for (const w of ['monochromatic-git-policy-cli', 'cli-git']) for (const f of ['--help', '-h']) expect(asksForTheNamespaceHelp([w, f])).toBe(true); });
+/// ```
+#[test]
+fn takes_the_namespace_help_in_either_spelling_of_its_word_and_its_flag() {
+    // What: The outer loop walks both spellings of the namespace word,
+    //  the inner one both help flags,
+    //  and `assert!` fails the control with the words that broke it.
+    // Why:  Four spellings reach one answer,
+    //  and a control naming one of them would pass while another answered `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const namespace of [COMMAND_WORD.current, COMMAND_WORD.earlier])
+    //   for (const flag of HELP_FLAGS)
+    //     expect(asksForTheNamespaceHelp([namespace, flag])).toBe(true);
+    // ```
+    for namespace in [COMMAND_WORD.current, COMMAND_WORD.earlier] {
+        for flag in ["--help", "-h"] {
+            assert!(
+                asks_for_the_namespace_help(os_arguments(&[namespace, flag]).as_slice()),
+                "{} {} is the namespace's help question",
+                namespace,
+                flag
+            );
+        }
+    }
+}
+
+/// What:
+///  `#[test] fn reads_the_question_behind_a_global_option` proves that a global option before the namespace word does not
+///  hide it,
+///  which is the spelling a launcher uses when it asks in a folder that is not this process's own.
+/// Why:
+///  A prefix the reader did not see through would make the walk run again for the one question that must not pay it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('reads the question behind a global option', () => { expect(asksForTheNamespaceHelp(['-C', '/x', COMMAND_WORD.current, '--help'])).toBe(true); });
+/// ```
+#[test]
+fn reads_the_question_behind_a_global_option() {
+    // What: Git's own "change to this folder" option,
+    //  its value,
+    //  the namespace word and the help flag.
+    // Why:  `git -C <folder> monochromatic-git-policy-cli --help` is the same question as the bare one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const args = ['-C', '/x', COMMAND_WORD.current, '--help'];
+    // ```
+    let args: Vec<OsString> = os_arguments(&["-C", "/x", COMMAND_WORD.current, "--help"]);
+    assert!(asks_for_the_namespace_help(args.as_slice()),);
+}
+
+/// What:
+///  `#[test] fn refuses_every_word_that_is_not_the_question` walks the invocations that must keep the pass over the
+///  repository:
+///  Git's own help,
+///  the namespace's commands,
+///  a namespace command's own help,
+///  a word after the namespace help flag,
+///  the namespace word alone,
+///  a word before it that is no global option,
+///  and an ordinary Git command.
+/// Why:
+///  A `true` here would skip the pass for an invocation that reads the repository,
+///  which is the one outcome this answer must never give.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('is false for every other invocation', () => { for (const args of cases) expect(asksForTheNamespaceHelp(args)).toBe(false); });
+/// ```
+#[test]
+fn refuses_every_word_that_is_not_the_question() {
+    // What: `&[&[&str]]` is a borrowed list of borrowed lists of words,
+    //  one real invocation per entry,
+    //  each written the way a person types it;
+    //  the sibling `Vec<Vec<String>>` would own and copy them for nothing.
+    // Why:  One walk over every case keeps a case from being added to one branch and forgotten in another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cases: readonly (readonly string[])[] = [ ['--help'], [COMMAND_WORD.current, 'check', '--all'], ... ];
+    // ```
+    let cases: &[&[&str]] = &[
+        // Git's own help, which the wrapper forwards to Git and which therefore reads the repository.
+        &["--help"],
+        // The namespace's `check`, which reads the repository.
+        &[COMMAND_WORD.current, "check", "--all"],
+        // The namespace's `doctor`, which reads the repository.
+        &[COMMAND_WORD.current, "doctor"],
+        // A namespace command followed by the help flag: the grammar answers the command's own help, not the namespace's.
+        &[COMMAND_WORD.current, "doctor", "--help"],
+        // The namespace word alone, which the grammar refuses without touching a repository.
+        &[COMMAND_WORD.current],
+        // A word after the help flag, which the grammar refuses.
+        &[COMMAND_WORD.current, "--help", "extra"],
+        // A word before the namespace word that is no global option, so the layout names no command.
+        &["not-a-namespace-word", COMMAND_WORD.current, "--help"],
+        // Git's own `check` and `fix`, which are no Git commands: their words are the namespace's command words, so the
+        // grammar alone would answer help for them and only the namespace word tells them apart from the question.
+        &["check", "--help"],
+        &["fix", "--help"],
+        // An ordinary Git command.
+        &["commit", "--message", "x"],
+    ];
+    // What: `for words in cases` yields each case as a borrowed list,
+    //  and `*words` reads what the borrowed reference points at,
+    //  which is the `&[&str]` the fixture helper takes.
+    // Why:  Every case must answer `false`,
+    //  and the message names the one that did not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const words of cases) expect(asksForTheNamespaceHelp(words), JSON.stringify(words)).toBe(false);
+    // ```
+    for words in cases {
+        assert!(
+            !asks_for_the_namespace_help(os_arguments(*words).as_slice()),
+            "{:?} is not the namespace's help question",
+            words
         );
     }
 }

@@ -73,6 +73,11 @@ use crate::git_refs::{
     NativeEnvironment,
 };
 // Imports `crate::test_scratch::scratch`.
+use crate::test_scratch::probe_test_in_a_child::{
+    is_the_child,
+    the_same_test_in_a_child,
+};
+// Imports `crate::test_scratch::scratch`.
 use crate::test_scratch::scratch;
 
 /// The real Git,
@@ -1570,5 +1575,47 @@ fn bytes_after_the_stream_of_a_loose_commit_are_not_confirmed() {
     assert!(
         confirm_commit(&common, &name).is_err(),
         "a loose commit with trailing bytes was confirmed"
+    );
+}
+
+/// Issue 6555,
+/// the work item the page calls "log the reader's decline reason":
+/// the reason a reader declined used to be dropped where the base was chosen,
+/// so no run of this tool could say why it started Git at all.
+/// The state asked here is a repository whose configuration sets an extension this reader still leaves to Git;
+/// the issue's own first run,
+/// which set `extensions.worktreeConfig`,
+/// is answered from the files now and is asked by
+/// `git_differential_tests::every_true_spelling_of_the_worktree_configuration_opens_the_per_worktree_file`.
+/// On `main` no line about a decline exists at all.
+#[test]
+fn a_declined_base_choice_names_the_file_and_the_setting_in_the_log() {
+    // What: `is_the_child()` says whether this is the half the outer one started.
+    // Why: the child does the choice and returns, and the outer half reads its standard error.
+    if is_the_child() {
+        let fixture = fixture("topic");
+        // Borrow `&fixture`: lends the value without copying or giving it away.
+        base_branch_at_first(&fixture);
+        // Borrow `&fixture`: lends the value without copying or giving it away.
+        write_config(&fixture, "[extensions]\n\trefStorage = reftable\n");
+        // Borrow `&fixture.work`: lends the value without copying or giving it away.
+        let base = resolve_trust_base_with(&fixture.work, false, None, &controlled(&fixture));
+        // What: `base.git_starts` is how many Git processes this choice started.
+        // Why: the line under test is printed exactly when the files declined and Git was asked.
+        assert!(base.git_starts >= 1, "{base:?}");
+        return;
+    }
+    // What: `the_same_test_in_a_child(...)` runs this test again and hands back what it wrote.
+    // Why: the line is on the child's standard error, which this half cannot read from inside itself.
+    let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    assert!(
+        heard.contains(
+            "cargo-shadow: warning: the repository's files cannot say which commit to compare with, so git is asked: the configuration file "
+        ),
+        "the run does not say why the files declined: {heard}"
+    );
+    assert!(
+        heard.contains("/config sets extensions.refstorage, a repository extension that only Git applies"),
+        "the reason does not name the file and the setting together: {heard}"
     );
 }

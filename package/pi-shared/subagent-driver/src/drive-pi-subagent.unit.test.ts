@@ -53,6 +53,7 @@ import {
   POLL_MILLISECONDS,
   POOL_LIMITS_VARIABLE,
   PROCESSES_RECORD_KIND,
+  promptThatSendsTheSessionOn,
   QWEN_PLAN_DEEPSEEK,
   SUMMARY_FILE_NAME,
   START_WITHOUT_A_RUN_FILE_NAME,
@@ -89,11 +90,15 @@ import {
   PI_AUTOMATIC_RETRIES,
   RATE_LIMIT_ERROR_TEXT,
   RECOVERED_REPLY,
+  REFUSAL_FOR_SIZE_TEXT,
   START_FAILURE_ADVICE,
   START_FAILURE_TEXT,
   TRANSIENT_ERROR_TEXT,
 } from './stand-in-pi-records-fixture.ts';
 import {
+  REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO,
+  REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO,
+  REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO,
   RETRY_MEETS_A_TURN_THAT_FAILED_AGAIN_SCENARIO,
   RETRY_MEETS_ITS_OWN_TURN_SCENARIO,
 } from './stand-in-pi-model-error-plays-fixture.ts';
@@ -299,10 +304,13 @@ const TEST_TEARDOWN_ALLOWANCE_SECONDS = 120;
 /**
  How much longer a wall clock is than the moment it was sized from.
 
- The clock has to outlast that moment, and the suite's other files stretch a start-up by however busy they keep this machine, so
- the clock leaves it room to take half again between the run that measured it and the run the clock bounds.
+ The clock has to outlast that moment, and the run it bounds is a second draw of the same number this host gives: on 2026-11-29
+ the moment a bounded run reached, as a share of the moment the run that sized its clock took to reach it, was 1.68 at the
+ package's ordinary cap and 3.01 while the host's load average was 151. Half again was not room enough, and both controls that
+ size a clock this way lost the state each of them is about (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`,
+ "A wall clock sized from another run's moment"). Three times the moment covers every share measured here.
  */
-const WALL_CLOCK_ROOM_SHARE = 0.5;
+const WALL_CLOCK_ROOM_SHARE = 3;
 /**
  How many times longer than the run's own wall clock the work a run leaves behind lives: the clock has to end the run while that
  work still runs, whatever the clock was sized to on this host.
@@ -1048,7 +1056,7 @@ async function runDriver(
 
  @param kind - the feed line the run under test has to reach before its clock ends
 
- @returns the milliseconds to give that run as its wall clock
+ @returns the moment that sized the clock, and the milliseconds to give the run under test as its wall clock
 
  @throws Error when the run that was to size the clock never showed the line, which is a start that failed
  */
@@ -1058,7 +1066,7 @@ async function wallClockMillisecondsToReach({
 }: {
   readonly scenario: string;
   readonly kind: string;
-},): Promise<number> {
+},): Promise<{ readonly measuredMilliseconds: number; readonly clockMilliseconds: number }> {
   const measured = await runDriver({ scenario, idleSeconds: 0, },);
   /**
    The feed's own record of that line.
@@ -1073,7 +1081,10 @@ async function wallClockMillisecondsToReach({
       `the run that was to size a wall clock showed no ${kind}: it ended ${measured.summary.endReason} with ${String(measured.feed.length,)} lines on its feed`,
     );
   }
-  return at * (1 + WALL_CLOCK_ROOM_SHARE);
+  return {
+    measuredMilliseconds: at,
+    clockMilliseconds: at * (1 + WALL_CLOCK_ROOM_SHARE),
+  };
 }
 
 await describe({
@@ -1373,15 +1384,22 @@ await describe({
       name: 'ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for',
       fn: async () => {
         /**
-         Milliseconds of wall clock for this run, sized from a run that reached the wait for its own work on this host.
+         The moment a run here reaches the wait for its own work, and milliseconds of wall clock for this run, sized from it with
+         the room two runs of this shape differ by.
          */
-        const clockMilliseconds = await wallClockMillisecondsToReach({
+        const {
+          clockMilliseconds,
+          measuredMilliseconds,
+        } = await wallClockMillisecondsToReach({
           scenario: 'leaves-work-running',
           kind: 'waiting',
         },);
         const run = await runDriver({
           scenario: 'leaves-work-running-past-its-wall-clock',
           wallSeconds: clockMilliseconds / MILLISECONDS_PER_SECOND,
+          // The idle window the run that sized the clock waited out is the one this run waits out, so the two moments are the same
+          // moment: the file's own window would add a wait to this run that the run it was sized from never spent.
+          idleSeconds: 0,
           // The work this run leaves behind outlasts the clock it was given, so only that clock can end the run.
           environment: { STAND_IN_PI_WORK_MILLISECONDS: String(WORK_OUTLASTS_THE_CLOCK_TIMES * clockMilliseconds,), },
         },);
@@ -1393,7 +1411,23 @@ await describe({
          The feed's own record of the wait, and of why the run ended while it waited.
          */
         const waiting = run.feed.find((entry,) => entry.kind === 'waiting',);
-        expect(String(waiting?.problem,),).toContain('native-build',);
+        if (waiting === undefined) {
+          // A clock that ended the run before this line is a clock too short for what this host gave the run, and never a driver
+          // that kept nothing: the failure names both moments and the feed's own record of the run, with the times it wrote.
+          throw new Error(
+            `the run ended ${run.summary.endReason} on the wall clock of ${
+              String(Math.round(clockMilliseconds,),)
+            } ms before its feed showed the wait for the work it left, which the run that sized that clock reached at ${
+              String(Math.round(measuredMilliseconds,),)
+            } ms: the clock left ${
+              String(Math.round(clockMilliseconds - measuredMilliseconds,),)
+            } ms of room, and the feed was:\n${
+              run.feed.map((entry,) => JSON.stringify(entry,),)
+                .join('\n',)
+            }`,
+          );
+        }
+        expect(String(waiting.problem,),).toContain('native-build',);
         expect(run.feed.some((entry,) => String(entry.problem,).includes('waited for the work it left running',)),)
           .toBe(true,);
         await endTheWorkLeftRunning(run.markers,);
@@ -1413,8 +1447,10 @@ await describe({
       fn: async () => {
         const run = await runDriver({
           scenario: 'compaction-never-ends',
-          wallSeconds: await wallClockMillisecondsToReach({ scenario: 'compaction-then-answer', kind: 'compaction_start', },)
-            / MILLISECONDS_PER_SECOND,
+          wallSeconds: (await wallClockMillisecondsToReach({
+            scenario: 'compaction-then-answer',
+            kind: 'compaction_start',
+          },)).clockMilliseconds / MILLISECONDS_PER_SECOND,
         },);
         expect(run.status,).toBe(FAILED_STATUS,);
         expect(run.summary.endReason,).toBe('wall-clock',);
@@ -1743,6 +1779,83 @@ await describe({
         expect(String(run.summary.modelError,),).toContain(PERMANENT_ERROR_TEXT,);
         expect(run.summary.retries,).toBe(0,);
         expect(run.summary.modelErrorAttempts,).toBe(1,);
+        expect(run.feed.some((entry,) => entry.kind === 'retry'),).toBe(false,);
+        expect(run.sentCommands.filter((command,) => command.type === 'prompt',).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'a run whose turn ended on a refusal for size Pi compacted after goes on and reaches its own end',
+      fn: async () => {
+        const run = await runDriver({ scenario: REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO, idleSeconds: 0, },);
+        // The transcript Pi compacted is what the ask answers with, so the run carries on and ends as one that came back.
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.lastAssistantText,).toBe(RECOVERED_REPLY,);
+        expect(run.summary.modelError,).toBeUndefined();
+        // The refusal and the ask it earned, where a reader of the summary finds them.
+        expect(run.summary.asksToGoOn,).toEqual([{
+          problem: REFUSAL_FOR_SIZE_TEXT,
+          compactionReason: 'threshold',
+        },],);
+        expect(run.summary.askToGoOnProblem,).toBeUndefined();
+        expect(run.summary.retries,).toBe(1,);
+        /**
+         The prompts the driver sent Pi, in order: the run's own, and the ask that answered the refusal.
+         */
+        const prompts = run.sentCommands.filter((command,) => command.type === 'prompt',)
+          .map((command,) => String(command.message,),);
+        expect(prompts,).toEqual([
+          'hello',
+          promptThatSendsTheSessionOn({ problem: REFUSAL_FOR_SIZE_TEXT, },),
+        ],);
+        /**
+         What the feed holds of the attempt: no wait, since the transcript was already compacted, and the refusal as its kind.
+         */
+        const retries = run.feed.filter((entry,) => entry.kind === 'retry',);
+        expect(retries.length,).toBe(1,);
+        expect(retries[0]?.attempt,).toBe(1,);
+        expect(retries[0]?.of,).toBe(1,);
+        expect(retries[0]?.delayMilliseconds,).toBe(0,);
+        expect(retries[0]?.errorKind,).toBe('refused-for-size',);
+        expect(retries[0]?.compactionAfterTheRefusal,).toBe('threshold',);
+        expect(run.feed.find((entry,) => entry.kind === 'retry_prompt')?.success,).toBe(true,);
+      },
+    },),
+    it({
+      name: 'a run that meets the same refusal again after it went on ends, and its summary names both attempts',
+      fn: async () => {
+        const run = await runDriver({ scenario: REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO, idleSeconds: 0, },);
+        expect(run.status,).toBe(FAILED_STATUS,);
+        expect(run.summary.endReason,).toBe('model-error',);
+        expect(run.summary.modelError,).toBe(REFUSAL_FOR_SIZE_TEXT,);
+        // The turn Pi made, and the ask the driver made after the compaction: two attempts at the refusal.
+        expect(run.summary.modelErrorAttempts,).toBe(2,);
+        expect(run.summary.retries,).toBe(1,);
+        expect(run.summary.asksToGoOn,).toHaveLength(1,);
+        // Why the run ended, in words that name the refusal and the compaction, in the summary and in the line the driver prints.
+        expect(String(run.summary.askToGoOnProblem,),).toContain(REFUSAL_FOR_SIZE_TEXT,);
+        expect(String(run.summary.askToGoOnProblem,),).toContain('threshold',);
+        expect(run.standardError,).toContain('after 2 attempts',);
+        expect(run.standardError,).toContain(REFUSAL_FOR_SIZE_TEXT,);
+        expect(run.feed.some((entry,) => entry.kind === 'retry'),).toBe(true,);
+        // The prompt a driver that asked twice would send is one the stand-in answers as a run that came back, so a second ask
+        // would have ended this run `idle` rather than on the refusal.
+        expect(run.sentCommands.filter((command,) => command.type === 'prompt',).length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'a refusal for size that no compaction got past keeps the ending it had, with no ask',
+      fn: async () => {
+        const run = await runDriver({ scenario: REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO, idleSeconds: 0, },);
+        expect(run.status,).toBe(FAILED_STATUS,);
+        expect(run.summary.endReason,).toBe('model-error',);
+        expect(run.summary.modelError,).toBe(REFUSAL_FOR_SIZE_TEXT,);
+        expect(run.summary.modelErrorAttempts,).toBe(1,);
+        expect(run.summary.retries,).toBe(0,);
+        expect(run.summary.asksToGoOn,).toBeUndefined();
+        expect(run.summary.askToGoOnProblem,).toBeUndefined();
+        // The compaction Pi could not finish is what kept the run from going on, and the summary carries it.
+        expect(String(run.summary.compactionProblem,),).toContain('Auto-compaction failed',);
         expect(run.feed.some((entry,) => entry.kind === 'retry'),).toBe(false,);
         expect(run.sentCommands.filter((command,) => command.type === 'prompt',).length,).toBe(1,);
       },

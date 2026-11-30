@@ -256,7 +256,10 @@ try {
     'COPY README.md /work/package/linter/monochromatic-lint/README.md',
     'RUN ["cargo","nextest","run","--offline","--locked","--all-targets","--no-run"]',
     'RUN ["cargo","build","--offline","--locked","--lib"]',
-    'RUN ["rustc","--edition=2024","--extern","monochromatic_lint=target/debug/libmonochromatic_lint.rlib","-L","dependency=target/debug/deps","src/processors_consumer.rs","--out-dir","target"]',
+    // Arch Linux's cargo 1.100 writes a unit's artifacts to target/debug/build/<crate>/<hash>/out and keeps no
+    // target/debug/deps, so the consumer takes one -L for every output directory that holds an rlib; the crate's own
+    // dependencies are then found where this cargo put them. Measured 2026-11-29.
+    'RUN ["sh","-c","cd /work/package/linter/monochromatic-lint && ls -d target/debug/build/*/*/out | sed s@^@-Ldependency=@ | xargs rustc --edition=2024 --extern monochromatic_lint=target/debug/libmonochromatic_lint.rlib src/processors_consumer.rs --out-dir target"]',
     'CMD ["cargo","nextest","run","--offline","--locked","--all-targets"]',
     '',
   ].join('\n'));
