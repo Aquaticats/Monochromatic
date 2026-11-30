@@ -44,14 +44,12 @@ and a polkit rule is what covers them:
 
 ## What a polkit rule can know about a requester
 
-Read from `man polkit` on this machine (polkit 128)
-and from polkit's own source at tag `128`.
+Read from `man polkit` on this machine (polkit 128) and from polkit's own source at tag `128`.
 
 The rules API is ECMAScript 5 JavaScript,
 read from `/etc/polkit-1/rules.d` first,
 then `/run/polkit-1/rules.d`,
-`/usr/local/share/polkit-1/rules.d` and
-`/usr/share/polkit-1/rules.d`,
+`/usr/local/share/polkit-1/rules.d` and `/usr/share/polkit-1/rules.d`,
 in lexical order
 (`man polkit`,
 "AUTHORIZATION RULES").
@@ -60,8 +58,7 @@ A rule returns `polkit.Result.NO`,
 or one of the `AUTH_*` values,
 or `undefined` to leave the action to the next rule.
 
-The `subject` a rule is given carries
-`pid`,
+The `subject` a rule is given carries `pid`,
 `uid`,
 `user`,
 `groups`,
@@ -69,8 +66,7 @@ The `subject` a rule is given carries
 `session`,
 `system_unit`,
 `no_new_privileges`,
-`local` and
-`active`,
+`local` and `active`,
 and two methods,
 `isInGroup` and `isInNetGroup`
 (`man polkit`,
@@ -213,12 +209,12 @@ and it cannot be narrowed later without the same helper.
   A command run from inside such a unit would be refused,
   which is a surprise rather than a loss:
   nothing typed in a terminal is in that unit.
-- Every action, not only the system manager's.
+- Every action,
+not only the system manager's.
   A run's `pkexec`,
   `udisksctl mount`,
   `nmcli connection up`,
-  `timedatectl set-time` and
-  `loginctl terminate-session` would all be refused.
+  `timedatectl set-time` and `loginctl terminate-session` would all be refused.
   A narrower rule can list actions,
   and the cost of a list is that a new mechanism's action is not covered until the list names it.
 
@@ -235,8 +231,7 @@ because the point is that no agent is ever consulted.
    and add an ordinary account `agent` numbered as the rule's uid.
 2. Without the rule,
    start a unit from that account
-   (`systemd-run --user --scope -- sleep infinity`)
-   and ask polkit for a system action with interaction allowed:
+   (`systemd-run --user --scope -- sleep infinity`) and ask polkit for a system action with interaction allowed:
    `pkcheck --process <pid of the sleep> --action-id org.freedesktop.systemd1.manage-units --allow-user-interaction`.
    With no agent registered the answer must be that no authentication agent was found,
    and polkitd's log must show the subject as `user@<uid>.service`.
@@ -251,8 +246,7 @@ because the point is that no agent is ever consulted.
    and confirm it still gets the challenge,
    so the rule refuses only the run's processes.
 5. Run `systemctl kill --signal=KILL systemd-random-seed.service` from inside the scope,
-   and confirm it answers `Access denied` in milliseconds
-   rather than waiting for a password nobody can type.
+   and confirm it answers `Access denied` in milliseconds rather than waiting for a password nobody can type.
 6. Add a second ordinary account that is not the rule's uid,
    and confirm nothing about its requests changed.
 
