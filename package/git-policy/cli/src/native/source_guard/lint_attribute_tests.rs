@@ -199,6 +199,26 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "worktree_clone_forced_removal/removal_progress_file.rs",
         "#[allow(dead_code)]",
     ),
+    // What: the three `dead_code` allows of the never-end set, which no release call reads yet.
+    // Why:  the preflight that asks the set has no production caller, and the round that asks the request from the
+    //       removal's order deletes these with its first caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theNeverEndSetsExcuses = ['worktree_clone_forced_removal/the_never_end_set.rs', ...];
+    // ```
+    (
+        "worktree_clone_forced_removal/the_never_end_set.rs",
+        "#[allow(dead_code)]",
+    ),
+    (
+        "worktree_clone_forced_removal/the_never_end_set.rs",
+        "#[allow(dead_code)]",
+    ),
+    (
+        "worktree_clone_forced_removal/the_never_end_set.rs",
+        "#[allow(dead_code)]",
+    ),
     (
         "worktree_clone_mount_handler/record_checkout_mode_record_file.rs",
         "#[allow(clippy::disallowed_methods)]",

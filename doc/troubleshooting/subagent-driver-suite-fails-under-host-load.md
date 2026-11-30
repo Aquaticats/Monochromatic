@@ -667,6 +667,603 @@ and the `300 ms` bound is unchanged.
 Reading the suite as green therefore still depends on the host,
 which is what this document says at its top.
 
+## A killed child a suite found still there, 2026-11-29
+
+The control this section is about is
+`names a real child a shell started the way the process tool starts one, through the run own process tree`
+in `package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts`,
+and the failure is issue 6319:
+one run of the whole package suite at `4811e9edf6`,
+whose own commit time is 2026-11-19T15:44:42-05:00,
+ended that control after 41.6 s with `<pid> is still there after the test ended it`,
+and the same file passed alone straight afterwards.
+This section says what the look reads,
+what was measured about who ends the child and when,
+what the test's ending did with the name it had taken,
+the cause of the message,
+and the fix.
+It is unapproved and non-final:
+the owner declares completion.
+
+### What the look reads, from the kernel's own source
+
+The look is `cgroupShownByMachine`,
+which is `cgroupOf` from the package entry,
+reading `<processFolder>/<pid>/cgroup` (`package/pi-shared/subagent-driver/src/work-the-run-left-running.ts:174-203`)
+and answering empty text for `ENOENT`,
+`ESRCH`,
+`EACCES` and `EPERM` only
+(`PROCESS_ENDED_CODES`,
+`package/pi-shared/subagent-driver/src/process-ended-codes.ts`).
+So it answers empty text exactly when the number names nothing this account can read a control group of,
+and that is not the same as "the process ended":
+
+- A process that was killed and not yet reaped is `EXIT_ZOMBIE`
+  (`kernel/exit.c:754`,
+  read at `fe6ff8d5d675c01793b9f051d16055dd4aa75244` of `torvalds/linux`),
+  it keeps its entry in the process folder,
+  and its control group record keeps answering:
+  `kernel/cgroup/cgroup.c:6796-6804` writes of the default hierarchy that a zombie cannot be migrated,
+  but its `/proc/PID/cgroup` "keeps reporting the cgroup it belonged to before exiting".
+  The entry goes when `release_task` runs
+  (`kernel/exit.c:243`),
+  which is the reaping,
+  not the ending.
+- When a parent exits,
+  its children go to another thread of its own group,
+  else to "the first ancestor process which prctl'd itself as a child_subreaper for its children (like a service manager)",
+  else to PID 1 of the pid namespace
+  (`kernel/exit.c:636-641`).
+  This machine's user manager is that subreaper,
+  so a killed grandchild whose shell died first waits for the manager.
+- The manager peeks at a dead child without reaping it,
+  and then reaps it
+  (`src/core/manager.c:3192-3194` and `:3248`,
+  read at `a28ccc33c51c9e2bc1d76eb4cf3053aeb0864252` of `systemd/systemd`),
+  one child per activation of its own `SIGCHLD` source,
+  which it turns off when the peek finds nothing left (`src/core/manager.c:3256-3262`).
+
+So the three states answer three ways:
+
+- a killed child its parent has not reaped:
+  a control group is answered,
+  and the look says it is there;
+- a killed child the manager holds:
+  a control group is answered,
+  until the manager's next activation;
+- a reaped child:
+  nothing is answered,
+  and only then does the look say it is gone.
+
+A wait built out of that look is therefore a wait on whoever reaps the process,
+and the test does not own that:
+the shell that started the child owns it while the shell lives,
+and the user manager owns it afterwards.
+
+### What was measured: who ends the child, and when
+
+The probe started the fixture's own tree,
+a login shell started the way the process tool starts one (`sh -lc 'sleep 60; :'`,
+detached,
+a process group of its own,
+running a real `sleep 60` as its child,
+read the child's `stat` and `cgroup` from `/proc` about four times a millisecond,
+and killed the process group the shell leads (`kill(-shellPid, SIGKILL)`):
+
+- 6 rounds in a scope capped at `CPUQuota=100%`,
+  one child each:
+  the child was `R` or `D` at the first look and `Z` at the next,
+  and its entry left the folder 0,
+  1,
+  1,
+  2,
+  4 and 27 ms after the signal.
+  In 4 of the 6 rounds the child was seen as a zombie whose parent was `2588`,
+  which is `/usr/lib/systemd/systemd --user`,
+  and in 2 it was reaped while it was still its shell's child.
+  A second run of the same probe,
+  at a load average of 22 to 27,
+  measured 1,
+  2,
+  6,
+  23,
+  40 and 156 ms,
+  so the window is that host's to set,
+  not a constant of the code.
+- 32 children at `CPUQuota=25%`,
+  four rounds of 8,
+  the shape the package's own `describe` runs its children in:
+  16 were gone within 1 ms of the signal,
+  26 within 50 ms,
+  and the slowest within 80 ms;
+  the parents the zombies were seen under were the shells themselves and `2588`;
+  the states seen were `R`,
+  `Z` and `D`.
+
+So on this host the window in which the look reads a killed child as still there is tens to hundreds of milliseconds,
+and the last process to hold that entry is the user manager.
+A 20 s bound of looks is not what that window needs;
+what the failure needed was something else,
+and it was measured next.
+
+### What was measured: the ending waited on a name, and the name had gone
+
+The ending the test shipped,
+and ships until this section's fix,
+made two decisions from that look,
+in `startAShellWhoseChildWorks` in `package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts`,
+which is quoted here as that file has it:
+
+```ts
+    if ((await cgroupShownByMachine({ pid: childPid, },)) !== '') {
+      process.kill(-shellPid, 'SIGKILL',);
+    }
+    await waitUntilGone({ pid: childPid, },);
+    await waitUntilGone({ pid: shellPid, },);
+```
+
+The first decision is the group kill,
+and it is taken on the control group of the name the fixture took,
+not of the tree it started.
+When that name has gone by then,
+no signal is sent at all,
+and the shell the fixture started is never ended,
+so the second wait is on a `sleep 60` that still runs.
+The test calls that ending twice,
+its own and the disposer's,
+so such a run spends two bounds and reports the same message twice,
+which is the suppressed error the issue quotes.
+
+The name is not stable.
+A login shell on this machine forks 5 or 6 children while it starts,
+one run of a probe that listed every child of the shell at `CPUQuota=100%` read six,
+of which four ran `sh` and one `tty`,
+all of them within the first 68 ms,
+and the work is the last of them.
+At `CPUQuota=25%` with 8 shells in flight the ending took the first child listed in 3 of 3 rounds,
+and that child was an `sh`;
+at `CPUQuota=100%` alone it took a child that was not the work in 1 of 12 rounds.
+The fixture now waits for the child that runs the work program
+(commit `8564430d40`),
+which takes that first route away,
+but not the second:
+a profile script that runs `sleep` is named the same way,
+and a name that has gone still leaves the group unsignalled.
+
+The probe is kept in this round's `keep/` folder,
+named for the arm it compares,
+and it ran both endings in every round of one capped scope,
+with the same plant for both:
+`.profile` in a planted `HOME` runs `timeout 0.9 sleep 5`,
+so the login shell's child lasts longer than one poll of the fixture's look,
+and the probe waits 1,200 ms between taking its name and ending the tree,
+which is the test body's own gap widened enough to reach on purpose.
+The plant stands in for a host on which that child lasts that long;
+it is not a host measured here.
+
+- The shipped ending:
+  3 of 3 rounds failed,
+  at 41,313 ms,
+  41,331 ms and 41,353 ms,
+  each with `<pid> is still there after the test ended it` twice,
+  and the number both messages named was the shell's,
+  not the child's;
+  the ending's own record of the round reads "the ending looked at the name it took:
+  no control group" and
+  "after both waits the shell was still there".
+- The ending this section ships:
+  0 of 3 rounds failed,
+  at 2,162 ms,
+  2,170 ms and 2,530 ms.
+
+41.3 s against the issue's 41.6 s is the same shape:
+two bounds of 20 s of looks,
+plus the fixture's own work.
+
+Every command ran in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
+`CPUQuota`,
+`TasksMax` and `IOWeight=1`;
+the rounds were interleaved inside one scope,
+one ending after the other in each round,
+so both met the same host.
+Three rounds each is what a failure this common needs:
+the shipped ending failed in every round,
+and no round of the other ending came near its one bound.
+
+### What was seen once more, at the cap: a login shell that reached no child
+
+One of four rounds of this file alone at `CPUQuota=20%`,
+started 2026-11-30T01:02:35-05:00 at load average 123.47,
+failed the same control after 25.2 s,
+before the ending this section describes had run at all:
+
+```text
+[FAIL] (25.2s) Error: 1929595 started no child running sleep  @work-the-run-left-running.unit.test.ts:770
+```
+
+The fixture waits for the child that runs the work program,
+and that wait spent its bound without any child of the shell running `sleep`.
+The other three rounds of the same arm passed,
+and so did the four rounds before the change.
+
+Three readings are possible and this record cannot tell them apart:
+
+- the shell was given no processor for the whole bound:
+  the login shell is a child of a scope at 20 percent of one processor while
+  the other eight tests of its `describe` run beside it;
+- the shell had gone,
+  which a read of its children file answers exactly as a shell with no children does;
+- a profile script was still running a child at the moment the bound was spent.
+
+What was measured is what that wait costs when the host is merely slow:
+8 login shells in flight in one scope at `CPUQuota=20%`,
+with the host at load average 33 to 35,
+reached their work in 166 to 357 ms over three rounds,
+24 shells in all,
+and none failed to reach it.
+So a shell that reaches no child within 20 s is an outlier of the same wait,
+not its ordinary cost.
+No journal entry of the user manager covers that minute.
+
+The wait now:
+
+- ends when the shell reaches the work,
+  which is what it waits for,
+  with `SHELL_START_WAIT_MILLISECONDS` (60,000 ms) as a backstop
+  three times the slowest shell measured above and three times what the wait used to allow;
+- says what the kernel showed when the backstop is spent:
+  the shell's own state letter,
+  and the numbers the last look found it listing;
+- fails at once,
+  saying so,
+  when the shell's own entry has gone,
+  instead of spending the backstop on a shell that can never run the work.
+
+That is a diagnosis in the code,
+not a cure for whatever starved that shell:
+a run of this file that fails that way now carries what is needed to say which of the three readings it was.
+The next failure of it decides whether this wait needs a retry of the whole start,
+which costs a second shell and can hide a fixture
+that fails on its own,
+or nothing more.
+
+### The cause, and what is still a guess
+
+Measured:
+the ending signalled the tree only when the name it had taken still answered a control group,
+and a name that has gone sends no signal at all,
+so the shell keeps running and the bound of looks is spent on a process that was never ended.
+Measured too:
+the look answers for a killed child until someone reaps it,
+which is not the test's to time,
+so a wait built out of those looks is a wait on a third party.
+
+A guess:
+which of the two the run of 2026-11-19 met.
+That run kept neither the number's identity nor a log line of the ending,
+so this section cannot say whether its name had gone or its child was waiting to be reaped.
+What it can say is that the file at `4811e9edf6` took the first child the login shell listed
+(there was no program check then;
+`waitForAChildOf` at that commit,
+lines 652 to 687),
+that such a child is usually gone within a few hundred milliseconds,
+and that this shape reproduces the message and its duration exactly.
+
+Against the other candidate:
+a killed child on this host was reaped within 164 ms in every round measured,
+so a reaping slower than 20 s was not measured here and is not what this section claims.
+It is not excluded either:
+the manager reaps one child per activation of its own `SIGCHLD` source,
+and a manager that is not scheduled is a manager that does not reap.
+
+### The fix
+
+The ending now ends the tree and waits for the tree's own end.
+In `startAShellWhoseChildWorks`:
+
+- the child is ended by the number the kernel gave it,
+  when its record still answers;
+- the wait is the shell's own exit event,
+  which the kernel delivers only after that shell has reaped the child it was waiting for,
+  and never a count of looks at the process folder;
+- a shell that outlives its one bound is ended through the group it leads before the failure is thrown,
+  so a failed round still leaves nothing of the test running;
+- the bound is only a backstop that turns a shell that never ends into a failed test rather than a held suite,
+  and its message names the shell;
+- the disposer's second call finds both numbers gone and sends nothing.
+
+The test then asserts the child's control group record is empty,
+as before,
+and the shell's too,
+which both hold once the shell has ended.
+
+The removal check is that probe,
+which holds both endings and switches between them by name:
+the same scope and the same 3 rounds failed 3 of 3 at 41.3 s for the shipped ending,
+and ended 0 of 3,
+at 2.2 to 2.5 s,
+for this one.
+The file itself,
+at `CPUQuota=20%`,
+does not fail this way any more,
+because the fixture's own naming took the first route away on 2026-11-26:
+2 rounds of it with the shipped ending put back as a copy passed,
+in 236.29 s and 131.66 s,
+and 4 rounds of the file as it stood before this fix passed too,
+at 220.07 s,
+118.08 s,
+196.23 s and 216.97 s.
+One of those four rounds failed the same control for its wait for the work,
+which the next part of this section is about.
+
+The whole package suite,
+`mise run //package/pi-shared/subagent-driver:test:unit`,
+at `CPUQuota=400%`,
+`MemoryMax=12G`,
+`TasksMax=3072` and `IOWeight=1`,
+was run before the change and after each of the round's two merges of `origin/main`,
+started 2026-11-29T19:24:30-05:00,
+2026-11-29T20:52:39-05:00 and 2026-11-29T21:08:50-05:00,
+in 172.28 s,
+179.56 s and 205.78 s,
+and every one of them saw 241 `[PASS]` lines and no `[FAIL]` line.
+The file itself at `CPUQuota=20%` then passed 3 rounds in a row,
+in 203.39 s,
+151.41 s and 127.08 s.
+
+Not claimed:
+that a longer wait would have been better;
+that no host reaps more slowly than the bound;
+and that this was the only way issue 6319's run could have failed.
+What is claimed is that the ending no longer decides anything on a name that may have gone,
+and no longer times a third party's reaping.
+
+### Whether issue 6651 shares this cause
+
+It does not.
+Issue 6651's driver ends Pi with `shutDown`
+(`package/pi-shared/subagent-driver/src/connection-to-pi.ts:306-320` and `:396-415`),
+which waits on `closed.promise`,
+resolved by `markExited` when Pi's `exit` or `close` arrives from the kernel (`:196-208`,
+`:440-460`).
+That is a wait on Pi's own end,
+not on a number leaving the process folder,
+there is no third party that reaps Pi,
+and no name can have gone.
+What the two share is only the general fact that a killed process takes as long as its own teardown takes:
+6651 met 5,000 ms of teardown on a host whose memory was gone (`MemAvailable` 0 kB),
+which is a bound on the kernel's own work.
+This section changes nothing of 6651's subject.
+
+## A wall clock sized from another run's moment, seen in the suite on 2026-11-16 and measured on 2026-11-29
+
+Unapproved and non-final:
+a Pi run of 2026-11-29 measured this case and changed two of the file's controls.
+The owner declares completion.
+
+### What the case is, and how it is known to be the one
+
+The case this record is about,
+`ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for`,
+is the only case of that file whose name carries "the build it left still runs",
+which `grep --count "the build it left still runs" src/drive-pi-subagent.unit.test.ts` answers with 1.
+Line 1217 of the file at `ab4834e815`,
+which issue 6416 quotes as the case's line,
+is that case's own `name:` line.
+
+Its subject has not moved since.
+What sizes its clock has.
+At `ab4834e815` the case gave the run a fixed `WORK_OUTLASTED_WALL_SECONDS = 8`,
+and `08b619ac3a` of 2026-11-26 replaced that with a moment measured from another run.
+That commit is no ancestor of `ab4834e815`,
+which `git merge-base --is-ancestor 08b619ac3a ab4834e815` answers by failing.
+So the run the issue reports met the fixed number,
+and every run of the suite since 2026-11-26 has met the measured one.
+Both shapes are one thing:
+a clock that has to outlast a wait this host gives.
+
+### The waits the case makes
+
+Each of these is named with the bound that ends it,
+as one bounded run's feed carried them.
+
+1. The driver's own start,
+   before it starts Pi:
+   the store read,
+   the masking armed,
+   Pi spawned.
+   The run's whole clock is its only bound.
+2. Pi's start to its `state` answer,
+   and from there to `commands`:
+   `START_UP_ANSWER_MILLISECONDS`,
+   120,000 ms,
+   cut to what the clock has left.
+3. `commands` to Pi taking the prompt:
+   the same start-up bound for the answer,
+   and `COMMAND_ANSWER_MILLISECONDS` for a command after it,
+   30,000 ms.
+4. The turn to its settle:
+   the clock,
+   and the turn cap of three.
+5. The settle to the feed's `waiting` line:
+   up to `POLL_MILLISECONDS` before the driver asks what the run left running,
+   300 ms,
+   and then that read of the process table.
+6. The `waiting` line to the end:
+   the run's own wall clock,
+   with the work set to live twice the clock so nothing else can end it.
+7. After the end,
+   Pi stopped,
+   its statistics asked,
+   and the summary written:
+   `TEST_TEARDOWN_ALLOWANCE_SECONDS`,
+   120 s over the clock,
+   for the test's outer bound.
+
+The clock has to outlast moments 1 to 5.
+The case sizes it from another run's moment 5,
+and the two runs are two draws of one number this host gives.
+
+### What was measured
+
+Every round ran in its own `systemd-run --user --scope --slice=agent-work.slice`,
+with `CPUQuota`,
+`MemoryMax`,
+`TasksMax`,
+and `IOWeight=1`.
+A quota is a limit and never load,
+and nothing synthetic ran.
+The machine was read as found,
+at load averages from 18 to 190 on 32 processors,
+with sixty to eighty Pi runs of other sessions in the process list throughout.
+The rounds are kept in the round's `keep/` folder until it expires,
+and what this record uses from them is stated here.
+
+A round is one sizing run and the runs the control bounds from that one draw.
+What a round is read for is a share:
+how long the bounded run took to reach its line,
+divided by how long the sizing run took to reach its.
+The case's assertion passes exactly when that share is smaller than the clock's room plus one.
+
+- With the case as it shipped,
+  52 rounds at caps from 10 percent to the package's ordinary 1000 percent,
+  and 12 of them at the ordinary cap with the idle window and the room the file gave:
+  the share ran from 0.31 to 1.47,
+  and one round lost.
+  The loss was a bounded run at `CPUQuota=1000%` started 2026-11-30T00:26:18Z:
+  the sizing run reached its wait at 1296 ms,
+  the clock was 1944 ms,
+  and the bounded run's feed carried `state` and `commands` at 1953 ms,
+  and then only `exit`,
+  at 6407 ms.
+  Another bounded run,
+  started 2026-11-30T00:36:20Z:
+  the sizing run drew 1022 ms for it,
+  and the clock it was given was 1533 ms.
+  Its `state` came at 1403 ms,
+  its prompt went at 1404 ms,
+  its settle at 1408 ms,
+  and its next look was after the clock.
+  No `waiting` line was written,
+  and the case failed with `expected 'undefined' to contain 'native-build'`.
+- With the bounded run waiting out the idle window the sizing run waits out,
+  12 rounds at `CPUQuota=1000%`:
+  the share ran from 0.85 to 1.56,
+  and none lost.
+  One of them would have lost at the room of half again:
+  its sizing run drew 1036 ms,
+  and its own line came at 1619 ms.
+- The share is a property of two draws and not of the cap.
+  At `CPUQuota=25%` three rounds and at `CPUQuota=10%` two rounds,
+  the share was 0.85,
+  1.4,
+  1.13,
+  and 1.2.
+  A smaller cap stretches both draws,
+  so it does not make this failure common,
+  and it was measured at the ordinary cap while other sessions ran.
+  At `CPUQuota=15%` the whole file lost eight cases inside their own outer deadlines,
+  this one among them with `expected 'driver-failed' to equal 'wall-clock'`,
+  which is the absent `summary.json` this record already carries under "Limits of this record",
+  never this case's subject.
+- The whole file was run fourteen times at `CPUQuota=1000%`,
+  seven with the file as `main` has it and seven with this branch's,
+  and this case passed every one of them.
+  A file run at a cap in this round was never the instrument that lost it.
+  The same family was seen in three neighbours of it,
+  on rounds at load averages above 100:
+  `a Pi whose compaction outlives the run ends at the wall clock, and the summary and the message name the compaction`
+  lost twice.
+  Both of those were on `expected false to equal true` at that case's `compaction_start` assertion,
+  which is a sized clock ending a run before the state it is about.
+  `leaves the statistics empty when Pi answers with neither data nor an error` lost once,
+  together with `reads the state, the commands and the statistics Pi starts with`,
+  each on `expected 'no answer in 5000 ms'`.
+  `a run Pi is at work on outlasts the retries the run has spent` lost once on `expected 1 to equal +0`.
+  None of those is this case's subject,
+  and this round changes only the clock of the compaction control.
+
+### The mechanism
+
+The driver checks its limits on every look,
+and it writes the `waiting` line later in the same look,
+inside `askAboutItsWork`,
+which `watch-pi-run.ts` reaches after the check.
+These are three of its lines,
+with the bodies left out:
+
+```text
+await wait(POLL_MILLISECONDS,);
+const progress = await progressAgainstLimits({ watch, wallDeadline: watch.deadline, },);
+if (progress !== 'still-running') { … return progress; }
+…
+const asked = await askAboutItsWorkOrReportAFailure({ watch, waited, },);
+```
+
+A run whose settle lands within one look of the clock ends `wall-clock` at the limit check,
+and it never reaches the line,
+so the case's first assertion then reads `undefined`.
+This is a clock that was too short for the draw the bounded run got,
+never a driver that kept nothing:
+the same binary wrote the `waiting` line and the note in 51 of those 52 rounds.
+
+### What changed
+
+- `WALL_CLOCK_ROOM_SHARE` is 3.
+  A clock is therefore four times the moment it was sized from,
+  where it was 0.5,
+  so a clock covered a share up to 1.5.
+  The shares measured here reach 1.56,
+  and one draw lost.
+  Both controls that size a clock from a moment use it,
+  because one draw cost each of them the state it is about.
+- The run of this case waits out `idleSeconds: 0`,
+  the window the run that sized its clock waits out,
+  so the two moments are one moment and this run carries no wait the other did not.
+  The file's 0.2 s window is not the driver's own default,
+  which is `0`,
+  and `README.md` says of it "It is optional and defaults to `0`".
+- A clock that ends the run before its `waiting` line now fails with the clock,
+  the moment that sized it,
+  the room it left,
+  and the feed's whole record,
+  so the next reader reads a sizing that lost rather than a bare `undefined`.
+
+The way not taken is to keep the room at half again and to size the clock from the slower of two sizing runs.
+It costs another driver run in every round of the file,
+about 1.5 s at the ordinary cap and about 4 s at `CPUQuota=25%`,
+and it states no share that it covers.
+
+The way measured out of the running was to size the clock from the run the control bounds,
+stopped at its own wait,
+so both moments are one shape.
+Those draws are no steadier:
+1028 and 876 ms against 1022 and 897 ms for the sizing run of the same rounds.
+
+### What this does not prove
+
+- Four times a single draw is an engineering bound from these rounds,
+  not a demonstrated worst case.
+  A host that serves a draw more than four times slower than the one that sized its clock still loses it.
+- The two losses are two observations and not a rate.
+  The file ran fourteen times in this round and the probe sixty-four.
+  Neither is a rate for a suite run on a host at another load.
+- Nothing here is a claim about the driver's shipped bounds,
+  and no shipped limit changed.
+  The driver keeps its clock over Pi's start-up on purpose,
+  which `README.md` states as "It bounds Pi's start-up,
+  every answer the driver waits for,
+  and the watch".
+  This record does not propose to change that.
+- Two planted rounds at `CPUQuota=1000%`,
+  1200 ms and 2400 ms before the bounded run's stand-in only,
+  lost the line at the room of half again and at twice the moment.
+  The first of them had its `state` at 3142 ms under a clock of 3129 ms.
+  At that moment the host's load average was 137 to 152,
+  and every draw of that minute was stretched,
+  so the plant could not be separated from the load it was measured under,
+  and this record draws no conclusion from those four runs.
+
 ## Limits of this record
 
 - The failing test name from the original report was never kept,

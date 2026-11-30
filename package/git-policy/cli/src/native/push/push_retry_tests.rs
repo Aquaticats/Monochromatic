@@ -14,18 +14,25 @@ use crate::push_retry_store::{
 };
 use crate::work_item::WorkKind;
 
-fn item(branch: &str) -> WorkItem {
+fn item_of(
+    branch: &str,
+    oid: &str,
+) -> WorkItem {
     return WorkItem {
         kind: WorkKind::Push,
         repository: PathBuf::from("/srv/repo"),
         git_dir: PathBuf::from("/srv/repo/.git"),
         branch_ref: branch.to_owned(),
-        oid: String::from("0123456789abcdef0123456789abcdef01234567"),
+        oid: oid.to_owned(),
         parent: String::new(),
         created: String::from("2026-11-03T05:40:00.000Z"),
         tries: 0,
         transport: false,
     };
+}
+
+fn item(branch: &str) -> WorkItem {
+    return item_of(branch, "0123456789abcdef0123456789abcdef01234567");
 }
 
 /// Each pause is twice the one before,
@@ -107,6 +114,47 @@ fn a_plan_is_per_branch_and_due_after_its_pause() {
     assert_eq!(due[0].item.branch_ref, "refs/heads/topic");
     retries.forget(here, "refs/heads/main");
     assert_eq!(retries.next_wait(here, now), None);
+}
+
+/// What:
+///  A plan of a branch that moved names the newest record of the branch,
+///  and the plan the earlier record's refusal left is dropped with it.
+/// Why:
+///   A plan names a record and a branch,
+/// and a branch carries only the newest of its records (`PushRetries::plan`):
+/// the retry pushes the branch's tip whatever commit its record names
+/// (`service_work_pushes`,
+/// `push_awaiting`,
+/// which reads the tip and sends that),
+/// so a plan left on an older record would keep a try of a commit the branch has moved past while the person reads a
+///  sentence about that commit.
+/// A plan lives until the push lands or the next commit's push takes it,
+/// and the ending a landed push makes is held by the controls of `landing/`.
+#[test]
+fn a_plan_of_a_branch_that_moved_names_the_newest_record() {
+    let mut retries: PushRetries = PushRetries::with_first_pause(Duration::from_secs(10));
+    let now: Instant = Instant::now();
+    let here: &Path = Path::new("/srv/repo/.git");
+    let older: WorkItem = item_of(
+        "refs/heads/main",
+        "0123456789abcdef0123456789abcdef01234567",
+    );
+    let newer: WorkItem = item_of(
+        "refs/heads/main",
+        "89abcdef0123456789abcdef0123456789abcdef",
+    );
+    retries.schedule(here, &older, 1, now);
+    retries.schedule(here, &newer, 1, now);
+    let due: Vec<Due> = retries.take_due(here, now + Duration::from_secs(10));
+    assert_eq!(
+        due.len(),
+        1,
+        "the branch carries one plan whatever the tip was: {due:?}"
+    );
+    assert_eq!(
+        due[0].item.oid, newer.oid,
+        "the plan the branch carries is the newest record's, not the refused commit's"
+    );
 }
 
 /// What:
