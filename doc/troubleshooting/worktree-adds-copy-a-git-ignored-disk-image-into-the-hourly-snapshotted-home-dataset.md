@@ -660,18 +660,25 @@ so no snapshot holds anything in it.
 Its copy of the disk image was deleted at 02:25:45:
 
 ```console
-$ date --iso-8601=seconds; zpool get -Hpo value allocated,free zpcachyos
+$ date --iso-8601=seconds; zpool get -Hpo value allocated,free,bclonesaved zpcachyos
 2026-11-30T02:25:45-05:00
 2371692838912
 1459417989120
-$ rm -rf .../package/vm-builder/cli/output/qcow2/disk.qcow2
-$ sync; sleep 13; date --iso-8601=seconds; zpool get -Hpo value allocated,free zpcachyos
+3461553848320
+$ rm -rf /home/user/Monochromatic/.claude/worktrees/<this run's worktree>/package/vm-builder/cli/output/qcow2
+$ sync; sleep 13; date --iso-8601=seconds; zpool get -Hpo value allocated,free,bclonesaved zpcachyos
 2026-11-30T02:26:10-05:00
 2367952723968
 1463158104064
+3461553848320
 ```
 
-3,740,114,944 bytes given back within 25 seconds,
+3,740,114,944 bytes of `allocated` given back within 25 seconds,
+and `bclonesaved` unchanged to the byte,
+which is what the deletion of a real copy looks like;
+home's `used` fell 3,962,818,560 bytes at the same moment,
+the file's own size,
+and its `referenced` fell by the same amount.
 and `bclonesaved` unchanged,
 which is what a real copy's deletion looks like.
 
