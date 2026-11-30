@@ -86,10 +86,9 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     path_text,
 };
 
-/// The words for a session that names a place and a program and still starts nothing,
-/// declared beside this file because the rendering of every failure is at its line bound.
-///  They are read by name through their own module (`service_messages_of_no_service_and_no_manager.rs`),
-///  so nothing here re-exports them.
+// The words for a session that names a place and a program and still starts nothing live beside this file
+// (`service_messages_of_no_service_and_no_manager.rs`), because the rendering of every failure is at its line bound, and
+//  the arm below names their module rather than re-exporting them.
 
 /// What:
 ///  The text for a failure.

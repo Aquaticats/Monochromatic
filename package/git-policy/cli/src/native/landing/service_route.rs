@@ -306,15 +306,18 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
     };
     // A Git directory that cannot be resolved (a link to a drive that is not mounted) names no instance: no socket path or
     // unit instance is made for it.
-    let instance: String =
-        try_instance_of(inputs.git_dir).map_err(|_unresolvable| NoRoute::GitDirectoryUnresolvable)?;
+    let instance: String = try_instance_of(inputs.git_dir).map_err(|_unresolvable| {
+        return NoRoute::GitDirectoryUnresolvable;
+    })?;
     let socket: Bind = socket_address_of(runtime_dir, instance.as_str());
     let socket_exists: bool = the_address_is_there(&socket);
     // The service is a mode of the wrapper's own executable (`service_main.rs`), so a unit names that file; a path that is
     //  not a file (a deleted executable) is no program for a unit to name.
     let namable: Option<PathBuf> = inputs
         .own_executable
-        .filter(|executable| executable.is_file())
+        .filter(|executable| {
+            return executable.is_file();
+        })
         .map(Path::to_path_buf);
     // A bus socket that is not there is no bus to provision through.
     let bus: PathBuf = match session_bus_path(inputs.bus_address, Some(runtime_dir)) {

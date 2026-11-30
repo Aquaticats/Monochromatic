@@ -444,8 +444,12 @@ pub(crate) fn refusal_without_route(
             "{}, so this commit was not made and nothing was written. If the repository is on a drive that is not mounted, \
              mount it and run the commit again.",
             try_instance_of(git_dir).err().map_or_else(
-                || String::from("the worktree's Git directory cannot be resolved"),
-                |unreachable| unreachable.to_string()
+                || {
+                    return String::from("the worktree's Git directory cannot be resolved");
+                },
+                |unreachable| {
+                    return unreachable.to_string();
+                }
             )
         )),
         // What: A program a manager could start is there and nothing listened, which a program that cannot load leaves too.

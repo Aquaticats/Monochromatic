@@ -1828,7 +1828,7 @@ fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() 
     };
     let Some(cannot_load_at): Option<u64> = loads_at
         .checked_sub(1)
-        .filter(|limit| *limit >= LOWEST_DESCRIPTOR_LIMIT)
+        .filter(|limit| return *limit >= LOWEST_DESCRIPTOR_LIMIT)
     else {
         panic!(
             "the commit service's program loaded at {loads_at} descriptors, the lowest limit this control searches, so there is no lower limit at which it cannot load"
