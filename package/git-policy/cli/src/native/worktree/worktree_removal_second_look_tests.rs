@@ -174,7 +174,8 @@ fn a_table_with_a_hidden_process(
     return table;
 }
 
-/// The mount table of this command's namespace, as a fixture writes it.
+/// The mount table of this command's namespace,
+/// as a fixture writes it.
 /// Why:
 ///  The proof compares a process's table with this command's own,
 ///  and a control writes both:
@@ -184,17 +185,21 @@ const THE_TABLE_OF_THIS_COMMAND: &str = "\
 30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
 ";
 
-/// The mount table of a namespace this command is not in, as a fixture writes it.
+/// The mount table of a namespace this command is not in,
+/// as a fixture writes it.
 /// Why:
 ///  A namespace made from this one holds the same file systems under numbers of their own,
 ///  so a table that shares no number with this command's is what a process standing elsewhere shows.
-///  A stand-in, as the table above is.
+///  A stand-in,
+/// as the table above is.
 const THE_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
 300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 ";
 
 /// What:
-///  A process this account may not look into, standing in a mount namespace of its own, does not stop the removal.
+///  A process this account may not look into,
+///  standing in a mount namespace of its own,
+///  does not stop the removal.
 /// Why:
 ///  The proof made immediately before the destruction is the second of the two callers that judge this:
 ///  the landed sweep makes it on the merge's side,
@@ -222,7 +227,9 @@ fn a_hidden_process_in_another_mount_namespace_does_not_stop_the_removal_on_the_
 }
 
 /// What:
-///  A process this account may not look into, standing in this command's own mount namespace, keeps the worktree,
+///  A process this account may not look into,
+///  standing in this command's own mount namespace,
+///  keeps the worktree,
 ///  and the reason names the program beside the number.
 /// Why:
 ///  This is the shape of the screen locker of 2026-11-20,

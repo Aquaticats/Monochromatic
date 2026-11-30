@@ -52,7 +52,8 @@
 //!  so a process whose table shares no mount with this command's stands in a namespace of its own,
 //!  where the folder at this worktree's path is not this worktree at all.
 //!  Such a process is taken to work outside the worktree and the removal goes on
-//!  (measured on this host, 2026-11-30:
+//!  (measured on this host,
+//!  2026-11-30:
 //!  `cwd`,
 //!  `root`,
 //!  `exe`,
@@ -172,7 +173,8 @@ impl WorkingProcess {
     ///  so it names the process and its own command line,
     ///  says whether its folder or the files it holds could not be read at all,
     ///  names what the kernel refused and what it still answers,
-    ///  and gives the way on: a program that hides its working folder shows it again once it has ended,
+    ///  and gives the way on:
+    ///  a program that hides its working folder shows it again once it has ended,
     ///  and the notice that prints these words adds the command that removes the worktree by hand.
     ///  This command's own process is named as itself:
     ///  "process 4242 is working in it" about the command a person just ran says nothing to them.
@@ -217,7 +219,8 @@ impl WorkingProcess {
     ///  a screen locker's is obviously not,
     ///  and a shell's obviously is.
     ///  `/proc/<pid>/comm` is one file the kernel answers for a process that hides the rest
-    ///  (measured on this host, 2026-11-30),
+    ///  (measured on this host,
+    ///  2026-11-30),
     ///  and it may also be gone by the time the words are written,
     ///  which is said rather than left as an empty bracket.
     ///  It is the kernel's name for the program and never its arguments,
@@ -344,12 +347,14 @@ pub fn process_working_inside(
 /// Why:
 ///   The words a person reads name the program,
 ///  and the kernel's own name for it is one of the few things it still answers about a process that hides the rest
-///  (measured on this host, 2026-11-30:
+///  (measured on this host,
+///  2026-11-30:
 ///  `/proc/<pid>/comm` and `cmdline` are answered while `cwd`,
 ///  `exe` and `fd` are refused).
 ///  The name carries no argument,
 ///  so a folder a person's command line holds stays out of a line this program prints.
-///  A process that ended between the read and this one shows nothing, and its words say it has ended.
+///  A process that ended between the read and this one shows nothing,
+///  and its words say it has ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -373,7 +378,8 @@ fn working_process(
 /// Why:
 ///  `/proc/<pid>/comm` holds the program's name as the kernel keeps it,
 ///  and it is one of the files a process that hides its working folder still answers
-///  (measured on this host, 2026-11-30).
+///  (measured on this host,
+///  2026-11-30).
 ///  It holds no argument,
 ///  so nothing a person typed reaches a line this program prints.
 ///
@@ -393,11 +399,13 @@ fn name_of(entry: &Path) -> String {
 
 /// How many bytes of a process's name this reads.
 /// Why:
-///  The kernel holds a process's name in `TASK_COMM_LEN`, which is 16 bytes including its end,
+///  The kernel holds a process's name in `TASK_COMM_LEN`,
+/// which is 16 bytes including its end,
 ///  so a name and the newline after it fit in far less than this;
 ///  the bound is stated rather than derived from that constant because the name is another program's text and a
 ///  bound is all this read needs.
-///  The file is read through `plain_file`, which opens without blocking and refuses anything but a plain file.
+///  The file is read through `plain_file`,
+/// which opens without blocking and refuses anything but a plain file.
 const THE_KERNEL_S_COMM_LIMIT: u64 = 64;
 
 /// What a read of one process's open files showed.

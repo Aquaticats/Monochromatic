@@ -49,11 +49,13 @@ const THE_TABLE_OF_THIS_NAMESPACE: &str = "\
 
 /// What:
 ///  A mount table of a namespace this command is not in:
-///  one mount, with a number no line of this command's table holds.
+///  one mount,
+///  with a number no line of this command's table holds.
 /// Why:
 ///  A namespace made by copying this one holds the same file systems under numbers of their own,
 ///  so a table that shares no number with this command's is what the one fact looks like.
-///  It is a stand-in, and the control that starts a real namespace proves the kernel writes it that way
+///  It is a stand-in,
+///  and the control that starts a real namespace proves the kernel writes it that way
 ///  (`worktree_process_mount_namespace::tests`).
 const A_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
 300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
@@ -548,7 +550,8 @@ fn the_words_about_a_refused_folder_name_the_program_what_was_refused_and_the_wa
 ///  a merge of 2026-11-20 that left its worktree for `kscreenlocker_greet`).
 ///  What this control cannot show is a hidden process in this command's own namespace that works elsewhere:
 ///  the kernel answers nothing about where such a process stands,
-///  so it keeps the worktree, which the control above pins.
+///  so it keeps the worktree,
+///  which the control above pins.
 #[test]
 fn a_hidden_process_in_another_mount_namespace_does_not_keep_the_worktree() {
     let root: PathBuf = fixture("process-hidden-other-namespace");
@@ -1135,7 +1138,8 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
     );
 }
 
-/// The variable that says a started child is the body below, and the file it says it is ready in.
+/// The variable that says a started child is the body below,
+/// and the file it says it is ready in.
 const HIDE_AND_WAIT: &str = "CLI_GIT_TEST_HIDDEN_PROCESS";
 
 /// How old the folder a control reads its child against is.

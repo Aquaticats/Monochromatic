@@ -1296,7 +1296,8 @@ fn a_table_with_one_process(
     return table;
 }
 
-/// The mount table of the namespace this command stands in, as a fixture writes it.
+/// The mount table of the namespace this command stands in,
+/// as a fixture writes it.
 /// Why:
 ///  A process's mount table is compared with the command's own,
 ///  and a control writes both:
@@ -1306,11 +1307,13 @@ const THE_TABLE_OF_THIS_COMMAND: &str = "\
 30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
 ";
 
-/// The mount table of a namespace this command is not in, as a fixture writes it.
+/// The mount table of a namespace this command is not in,
+/// as a fixture writes it.
 /// Why:
 ///  A namespace made from this one holds the same file systems under numbers of their own,
 ///  so a table that shares no number with this command's is what a process standing elsewhere shows.
-///  A stand-in, as the table above is.
+///  A stand-in,
+/// as the table above is.
 const THE_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
 300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 ";

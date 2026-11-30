@@ -7,7 +7,8 @@
 //!  `root`,
 //!  `exe`,
 //!  `fd` and every `ns/` link as well
-//!  (measured on this host, 2026-11-30:
+//!  (measured on this host,
+//!  2026-11-30:
 //!  each of those reads answers `EACCES`,
 //!  and `/proc/<pid>/mountinfo`,
 //!  `stat`,
@@ -48,7 +49,8 @@ use std::path::Path;
 ///  and a table that shares a mount with this command's is the namespace this command stands in,
 ///  where the worktree is at the path the caller read.
 ///  A process that ended while it was being read is read as one standing in this command's namespace:
-///  it cannot be working there any more, so the caller's next reading has the last word.
+///  it cannot be working there any more,
+///  so the caller's next reading has the last word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,7 +87,8 @@ pub(crate) fn stands_in_its_own_mount_namespace(
 ///  so the count of the mounts it answered is held against the count of the lines the file holds,
 ///  and a table that lost a line answers nothing rather than the mounts it happened to read.
 ///  Nothing is charged here for a file the kernel or another process may swap for a pipe:
-///  the file is read through `plain_file`, which opens without blocking and reads to a bound,
+///  the file is read through `plain_file`,
+///  which opens without blocking and reads to a bound,
 ///  and the bound is the wrapper's own for a mount table of another namespace.
 ///
 /// In TS you'd write (pseudocode):

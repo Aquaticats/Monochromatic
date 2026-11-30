@@ -33,8 +33,10 @@ use std::process::Child;
 ///  The reading takes the number each line starts with and nothing else,
 ///  so a fixture needs the first field to be the whole of what it stands for,
 ///  and the rest is the shape `proc(5)` gives a mount-table line
-///  ("Mount info", the fields `36 35 98:0 /mnt1 /mnt2 rw,noatime ...`).
-///  These are a stand-in: the numbers are made up for the fixture,
+///  ("Mount info",
+/// the fields `36 35 98:0 /mnt1 /mnt2 rw,noatime ...`).
+///  These are a stand-in:
+/// the numbers are made up for the fixture,
 ///  and no claim about the kernel rests on them.
 const OUR_MOUNTS: &str = "\
 30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
@@ -42,12 +44,14 @@ const OUR_MOUNTS: &str = "\
 ";
 
 /// The mount-table a process of another namespace shows:
-/// the same file systems, mounted with numbers of their own.
+/// the same file systems,
+/// mounted with numbers of their own.
 /// Why:
 ///  A namespace made from this one copies every mount,
 ///  and a copy is a mount of its own with a number of its own,
 ///  which is what the reading compares.
-///  This is a stand-in with made-up numbers, as `OUR_MOUNTS` is.
+///  This is a stand-in with made-up numbers,
+/// as `OUR_MOUNTS` is.
 const THEIR_MOUNTS: &str = "\
 300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 301 300 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
@@ -108,7 +112,8 @@ fn a_table_whose_mounts_are_this_commands_own_is_not_outside() {
 ///  A table the kernel refused,
 ///  a table with a line this reading cannot parse,
 ///  and an empty table are the same answer:
-///  nothing was read, so nothing is proved.
+///  nothing was read,
+///  so nothing is proved.
 #[test]
 fn one_shared_mount_keeps_the_process_with_this_command() {
     let shared: &str = "\
@@ -141,7 +146,8 @@ fn this_command_stands_in_its_own_namespace() {
     );
 }
 
-/// The variable that says a started child is the body below, and the folder it stands in.
+/// The variable that says a started child is the body below,
+/// and the folder it stands in.
 const STAND_IN_ANOTHER_MOUNT_NAMESPACE: &str = "CLI_GIT_TEST_MOUNT_NAMESPACE_CHILD";
 
 /// What:
