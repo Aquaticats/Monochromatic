@@ -208,13 +208,13 @@ like a 429.
 
 A member's server error before any output moves the request on the same way,
 and the member that answered it is then asked last for a while.
-The statuses are HTTP 500, 502 and 504:
+The statuses are HTTP 500,
+502 and 504:
 the plain internal server error and the two gateway failures,
 each saying that the provider itself could not serve this request,
 which a repeat at another member may clear.
-NeuralWatt's retry example names "500/502" a "transient server error"
-([its rate-limit guide][nw-rates],
-"Handling Rate Limits"),
+NeuralWatt's retry example names "500/502" a "transient server error",
+in "Handling Rate Limits" of [its rate-limit guide][nw-rates],
 Alibaba Cloud's error table answers a 500 `InternalError` and a 504 with "Please try again later"
 ([its error table][qwen-errors]),
 and Pi's own retry classifier repeats every one of them at the same member,
@@ -226,14 +226,20 @@ Pi's own retry then makes a new request,
 the pool starts at its head,
 and a head that keeps answering 500 is asked again until Pi's attempts run out.
 Three rounds ended that way on 2026-11-30,
-101, 144 and 159 times on one member's recorded 500
+with 101,
+144 and 159 entries of one member's recorded 500
 (`doc/troubleshooting/pi-virtual-writer-a-members-server-error-before-output-ended-three-rounds.md`).
 
 A status a provider documents as the request's own fault is not one of these:
-a 400, a 401, a 403, a 404, a 413 and a 422 are the member's answer,
+a 400,
+a 401,
+a 403,
+a 404,
+a 413 and a 422 are the member's answer,
 so the request ends there and nothing is asked again.
 The owner's words of 2026-11-29 cover the case that is not:
-"What model error? Shouldn't the virtual model deal with it automatically?"
+"What model error?
+Shouldn't the virtual model deal with it automatically?"
 ([the answer record][owner-2026-11-29],
 "Context limits are never typed as a number").
 The coordinating session of that round read those words,
@@ -359,7 +365,8 @@ there is no 429 and no transient provider status,
 and they never move a request
 on:
 such a stop ends it.
-A 503, a Cloudflare status or a server error whose body carries only those words
+A 503,
+a Cloudflare status or a server error whose body carries only those words
 therefore moves the request on like any other transient refusal;
 one that also
 carries OpenAI's opening ends the request at that member,
@@ -631,8 +638,8 @@ and a member that answered a server error before any output.
 It holds that member for a minute
 (`FAILED_REQUEST_HOLD_MS` in `src/rate-limit-evidence.ts`).
 The minute rests on the three rounds of 2026-11-30:
-after a 500 the very next request came back to the same member
-within 3.41 s, 3.58 s and 4.71 s in the three sessions,
+after a 500 the very next request came back to the same member within 3.41 s,
+3.58 s and 4.71 s in the three sessions,
 and Pi's own backoff gaps in those same sessions reach 62 and 64 s,
 so a minute covers the whole ladder one failing request climbs,
 and no retry of that request re-asks the member that failed it.
@@ -987,7 +994,8 @@ a member's own non-size error still ends the turn at that member either way.
   the edge where the input fits and the output limit does not,
   and the output limit clamped at the small member;
   `src/request-size.unit.test.ts` pins the size the router compares with a window.
-  `src/member-server-error.unit.test.ts` holds a member's 500, 502 and 504 before any output:
+  `src/member-server-error.unit.test.ts` holds a member's 500,
+  502 and 504 before any output:
   the recorded 500 in the quoted form the three sessions hold,
   the Completions form,
   a status the adapter exposed while the text named none,
@@ -995,9 +1003,10 @@ a member's own non-size error still ends the turn at that member either way.
   a 400 a provider documents as the request's own fault,
   a 500 after output was exposed,
   every member answering 500,
-  the hold that makes the next request ask the member after that one and asks the first again once it
-  passes,
-  and the warning that names the member, the status and the hold.
+  the hold that makes the next request ask the member after that one,
+  and that asks the first again once it passes,
+  and the warning that names the member,
+  the status and the hold.
   `src/size-refusal.unit.test.ts` holds a member's refusal for size:
   the recorded wording and one Pi's list already knows,
   a wording neither reads,
