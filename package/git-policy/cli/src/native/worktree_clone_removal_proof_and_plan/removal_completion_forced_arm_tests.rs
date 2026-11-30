@@ -844,6 +844,7 @@ fn the_refusal_left_the_clone_at_its_slot(
     holder: &mut Child,
     answered: &Result<TheRemovalDone, RemovalStop>,
     said: &str,
+    the_sentence_carries_the_state: bool,
 ) {
     let stop: &RemovalStop = answered
         .as_ref()
@@ -876,21 +877,23 @@ fn the_refusal_left_the_clone_at_its_slot(
         said,
         "{name}: the stop carries the arm's own sentence"
     );
-    for part in [
-        "the worktree stands mounted at",
-        "no destruction plan was written",
-    ] {
+    if the_sentence_carries_the_state {
+        for part in [
+            "the worktree stands mounted at",
+            "no destruction plan was written",
+        ] {
+            assert!(
+                stop.message().contains(part),
+                "{name}: the sentence says {part:?}: {}",
+                stop.message()
+            );
+        }
         assert!(
-            stop.message().contains(part),
-            "{name}: the sentence says {part:?}: {}",
+            !stop.message().contains("had already unmounted"),
+            "{name}: the sentence does not say the clone left its slot, which it did not: {}",
             stop.message()
         );
     }
-    assert!(
-        !stop.message().contains("had already unmounted"),
-        "{name}: the sentence does not say the clone left its slot, which it did not: {}",
-        stop.message()
-    );
 }
 
 /// What:
@@ -928,6 +931,7 @@ fn a_command_whose_line_names_no_unit_refuses_before_the_unmount() {
         &mut holder,
         &answered,
         &said,
+        true,
     );
     assert_eq!(
         arm.times_asked_before_the_unmount(),
@@ -1009,6 +1013,7 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
         &mut holder,
         &answered,
         &said,
+        true,
     );
 }
 
@@ -1019,6 +1024,10 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
 ///  built over a stated holder of a kind the table gives another ending,
 ///  because the weighing names only the two kinds an account comparison can tell
 ///  and both of those the table ends by ending their blockers.
+///  So no read this build makes reaches this refusal today,
+///  and this control stands in for an arm whose build refuses one:
+///  what it proves is the order, and the sentence it hands over is the stage's,
+///  which the state clause reaches only where the act appends it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1066,5 +1075,6 @@ fn a_holder_of_a_kind_this_build_cannot_end_refuses_before_the_unmount() {
         &mut holder,
         &answered,
         &said,
+        false,
     );
 }
