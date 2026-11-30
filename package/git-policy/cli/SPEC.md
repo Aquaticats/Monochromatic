@@ -21780,6 +21780,19 @@ by the names Git's summary lines carry:
 `monochromatic-git-policy-cli: the branch moved during the commit, so it was built again; 1a2b3c4 did not land, 5d6e7f8 did.`
 Several builds that did not land are joined with commas and `and`.
 A commit that was not built again prints no note.
+A commit the service refuses after Git built it keeps the same shape,
+and the refusal after Git's lines is where the wrapper says what stands of it:
+Git's summary and change lines are Git's own output from the build step,
+and the ending that follows them names the commit Git printed,
+says it was built and is in the repository and that no branch names it,
+and names the read of it (`git show <name>`) and the command that gives it a branch
+(`git update-ref refs/heads/<the name you want> <name>`) (issue 6290).
+"Nothing in the repository changed."
+is never printed beside a commit object that exists;
+that sentence stays the ending of a refusal of a commit no object was built for,
+which is the commit the service builds itself from the request.
+The name the refusal prints is the one Git's summary printed,
+abbreviated by the same function that names a commit the service built itself.
 That note,
 and every other note the commit path writes on standard error (issue 6421:
 the policy events of the landing and of the gate,

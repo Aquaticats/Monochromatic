@@ -237,6 +237,12 @@ mod support_process_cpu_counters;
 #[path = "binary_support_package_filling.rs"]
 mod support_package_filling;
 
+/// The moves a filling's record makes between the states of one work directory,
+/// the order a look at that queue reads them in,
+/// and the watch that says whether the queue moved while a look read.
+#[path = "binary_support_a_fillings_record_moves.rs"]
+mod support_a_fillings_record_moves;
+
 /// The user namespace a control needs when the files it judges must be root's,
 /// and the inner half that runs the same test there;
 /// the same file the unit tests use,
@@ -1271,6 +1277,12 @@ mod client_service;
 /// gives up the index lock and keeps the commit's work on its side ref.
 #[path = "binary_service_stop_ends_its_gits_tests.rs"]
 mod service_stop_ends_its_gits;
+
+/// What a person reads from a commit the service refuses:
+/// the summary of a commit Git built,
+/// then a refusal that says what stands of it and names it.
+#[path = "binary_refused_commit_tells_what_stands_tests.rs"]
+mod refused_commit_tells_what_stands;
 
 /// The package-manager repair of a new worktree:
 /// pnpm,
