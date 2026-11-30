@@ -1,12 +1,12 @@
 /**
- What one stand-in does with the call it was given: reads the words, refuses a call that would ask the system service manager, and
- otherwise becomes the real tool in the same process, so a call that is let through keeps its exit status, its output and its
- signals.
+ What one stand-in does with the call it was given: reads the words, refuses a call that would ask the system service manager or end
+ this machine, and otherwise becomes the real tool in the same process, so a call that is let through keeps its exit status, its
+ output and its signals.
 
- The two stand-ins are links this run's guard makes first on the run's `PATH`, named `systemctl` and `systemd-run`
- (`arming-the-stand-ins-of-a-run.ts`), because a program the run wrote reaches the same links a typed command does: on 2026-11-29 a
- round's own script ran `systemd-run systemd-run --user --scope ...` eleven times, and a guard that reads typed commands only could
- not see any of them.
+ The stand-ins are links this run's guard makes first on the run's `PATH`: `systemctl` and `systemd-run`, because a program the run
+ wrote reaches the same links a typed command does, and `reboot`, `poweroff`, `halt` and `shutdown`, which this machine links to
+ `systemctl` and which a run may not name at all. On 2026-11-29 a round's own script ran `systemd-run systemd-run --user --scope ...`
+ eleven times, and a guard that reads typed commands only could not see any of them.
 
  @module
  */
@@ -22,8 +22,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   CALLS_REFUSED_VARIABLE,
+  LINK_NAMES_OF_THE_GUARD,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  type AProgramTheGuardStandsInFor,
 } from './names-of-the-stand-ins.ts';
 import { decisionOfACallToTheSystemManager, } from './refusal-of-a-call-to-the-system-manager.ts';
 import type { SystemManagerProgram } from './reading-the-words-of-a-call-to-the-system-manager.ts';
@@ -109,21 +111,21 @@ export type BecomingTheRealTool = (request: {
 //region Which tool this is
 
 /**
- Says which tool this program stands in for, from the name it was started as.
+ Says which program this program stands in for, from the name it was started as.
 
  `process.argv[1]` is the link's own path, because the kernel starts the entry with the link's path and Node resolves the link only
  afterwards, so the last segment is the program's name even when the link stands in a folder of the run's own.
 
  @param argv - the words this program was started with, the program's own path first
 
- @returns the tool it stands in for
+ @returns the program it stands in for, which is `systemd-run` when no link of this run's guard named it
 
  @example
  ```ts
  const program = programOfThisStandIn({ argv: ['/node', '/run/bin/systemctl', 'status'], });
  ```
  */
-export function programOfThisStandIn({ argv, }: { readonly argv: readonly string[] },): SystemManagerProgram {
+export function programOfThisStandIn({ argv, }: { readonly argv: readonly string[] },): AProgramTheGuardStandsInFor {
   /**
    The path this program was started as, which is the link's path when a link started it.
    */
@@ -132,7 +134,13 @@ export function programOfThisStandIn({ argv, }: { readonly argv: readonly string
    That path's last segment.
    */
   const name = startedAs.slice(startedAs.lastIndexOf('/',) + 1,);
-  return (name === 'systemctl') ? 'systemctl' : PROGRAM_WHEN_UNNAMED;
+  /**
+   The program of this guard that name is, when it is one of them at all.
+   */
+  const named = LINK_NAMES_OF_THE_GUARD.find(function sameAsThisName(one,) {
+    return one === name;
+  },);
+  return named ?? PROGRAM_WHEN_UNNAMED;
 }
 
 //endregion Which tool this is
@@ -336,7 +344,7 @@ async function withTheRefusalNoted({
 }: {
   readonly refused: string;
   readonly words: readonly string[];
-  readonly program: SystemManagerProgram;
+  readonly program: AProgramTheGuardStandsInFor;
   readonly environment: Readonly<NodeJS.ProcessEnv>;
 },): Promise<string> {
   /**
@@ -363,9 +371,12 @@ async function withTheRefusalNoted({
 }
 
 /**
- Runs one call to a service manager: answers it with a refusal, or becomes the real tool in this same process.
+ Runs one call to a program this guard stands in front of: answers it with a refusal, or becomes the real tool in this same process.
 
- @param program - the tool this program stands in for
+ A name that only ends the machine is always refused, so the real tool is looked for only after the decision says a manager client is
+ the one to run.
+
+ @param program - the program this entry stands in for
 
  @param words - the words after the program's own name
 
@@ -391,7 +402,7 @@ export async function outcomeOfACallToTheSystemManager({
   invokedAs,
   becomes,
 }: {
-  readonly program: SystemManagerProgram;
+  readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
   readonly environment: NodeJS.ProcessEnv;
   readonly invokedAs: string;
@@ -418,7 +429,7 @@ export async function outcomeOfACallToTheSystemManager({
    Where the real tool is.
    */
   const realTool = await pathOfTheRealTool({
-    program,
+    program: decision.program,
     environment,
     invokedAs,
   },);

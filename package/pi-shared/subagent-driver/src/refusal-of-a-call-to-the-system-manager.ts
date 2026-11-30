@@ -1,16 +1,23 @@
 /**
- What this run's guard does with one `systemctl` or `systemd-run` call: hands the real tool the words, with `--no-ask-password` in
- front when the call only reads the system manager, or refuses it with a sentence that says what it would have done and what to
- write instead.
+ What this run's guard does with one call to a program it stands in front of: hands the real tool the words, with
+ `--no-ask-password` in front when the call only reads the system manager, or refuses it with a sentence that says what it would have
+ done and what to write instead.
 
- The refusal's subject is the password dialog. A request an account's process makes to the system manager does not fail: polkit
- asks the person at the screen, the dialog waits, and the request ends only when that dialog is cancelled or expires
- (`doc/troubleshooting/a-system-manager-request-that-needs-authorization-opens-a-password-dialog-on-the-owners-desktop.md`).
- So a refused call reads as refused, never as a manager that was busy, and the sentence says so.
+ Two subjects are refused here. A call that would ask the system service manager for something the run did not start is refused
+ because of the password dialog it opens. A call that would power this machine off, reboot it, halt it or put it to sleep is refused
+ because polkit answers those with no dialog at all for a local active session, so the machine would go down with every run on it.
 
  @module
  */
 
+import {
+  isAProgramThatEndsTheMachine,
+  isAProgramTheGuardStandsInFor,
+  LINK_NAMES_OF_THE_GUARD,
+  PROGRAMS_THAT_END_THE_MACHINE,
+  type AProgramTheGuardStandsInFor,
+  type MachineEndingProgram,
+} from './names-of-the-stand-ins.ts';
 import { VERBS_OF_SYSTEMCTL_THAT_ONLY_READ, } from './options-the-system-manager-tools-accept.data.ts';
 import {
   readTheWordsOfACall,
@@ -58,6 +65,11 @@ export type DecisionOfACallToTheSystemManager =
      The words to hand the real tool, the program's own name first.
      */
     readonly runs: readonly string[];
+
+    /**
+     The manager client those words are for, which is never a name that only ends the machine: no such name ever runs.
+     */
+    readonly program: SystemManagerProgram;
   }
     | {
     /**
@@ -73,15 +85,16 @@ export type DecisionOfACallToTheSystemManager =
 /**
  Decides one call, from its words alone.
 
- A call that says `--user` runs untouched, so a run's own `systemd-run --user --scope` keeps its exit status, its output and its
- signals, which is what most commands of a run are. A call that only reads a system unit runs with `--no-ask-password` in front. Every
- other call is refused before it leaves this process.
+ A call of a name that only ends the machine is refused whatever words it carries, before anything is read: there is no word that
+ makes `reboot` safe for a run. A call that says `--user` runs untouched, so a run's own `systemd-run --user --scope` keeps its exit
+ status, its output and its signals, which is what most commands of a run are. A call that only reads a system unit runs with
+ `--no-ask-password` in front. Every other call is refused before it leaves this process.
 
- @param program - the tool the words were given to
+ @param program - the program the words were given to
 
  @param words - the words after the program's own name
 
- @returns the words to run, or the sentence that refuses them
+ @returns the words to run and the manager client they are for, or the sentence that refuses them
 
  @example
  ```ts
@@ -92,9 +105,15 @@ export function decisionOfACallToTheSystemManager({
   program,
   words,
 }: {
-  readonly program: SystemManagerProgram;
+  readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
 },): DecisionOfACallToTheSystemManager {
+  if (isAProgramThatEndsTheMachine(program,)) {
+    return { refused: refusedForEndingTheMachine({
+      program,
+      words,
+    },), };
+  }
   /**
    What the words say about the manager they name.
    */
@@ -109,11 +128,44 @@ export function decisionOfACallToTheSystemManager({
       option: reading.elsewhere,
     },), };
   }
-  if ((reading.scope === 'user') || reading.printsAndExits) {
-    return { runs: [
+  if (reading.printsAndExits) {
+    return {
+      runs: [
+        program,
+        ...words,
+      ],
       program,
-      ...words,
-    ], };
+    };
+  }
+  if (program === 'systemd-run') {
+    /**
+     The name the manager would start, when it is one this run's `PATH` alone covers.
+     */
+    const commandOutsideThisRunsPath = commandWordThisRunsPathCannotCover((reading.command === undefined ? {} : { command: reading.command }),);
+    if ('name' in commandOutsideThisRunsPath) {
+      return {
+        refused: refusedForACommandWordThisRunsPathCannotCover({
+          program,
+          words,
+          command: commandOutsideThisRunsPath.name,
+          ...(namesAnotherManagerClient((reading.command === undefined ? {} : { command: reading.command }))
+            ? {
+              alsoNote:
+                `The program name is written once: this call's command word \`${reading.command}\` names a second service-manager client, whose own \`--user\` is not this call's. Report a refusal from the manager and return it; never try it again.`,
+            }
+            : {}),
+        },),
+      };
+    }
+  }
+  if (reading.scope === 'user') {
+    return {
+      runs: [
+        program,
+        ...words,
+      ],
+      program,
+    };
   }
   if (reading.unknown !== undefined) {
     return { refused: refusedForAnOptionThisGuardDoesNotKnow({
@@ -139,11 +191,14 @@ export function decisionOfACallToTheSystemManager({
     };
   }
   if ((reading.verb === undefined) || VERBS_OF_SYSTEMCTL_THAT_ONLY_READ.includes(reading.verb,)) {
-    return { runs: [
+    return {
+      runs: [
+        program,
+        NO_ASK_PASSWORD,
+        ...words,
+      ],
       program,
-      NO_ASK_PASSWORD,
-      ...words,
-    ], };
+    };
   }
   return {
     refused: refusedForTheSystemManager({
@@ -157,6 +212,47 @@ export function decisionOfACallToTheSystemManager({
 }
 
 //endregion Deciding
+
+//region A word this run's PATH cannot cover
+
+/**
+ What a `systemd-run` command word came to: the name the manager would start, when that name is one the guard's folder covers on this
+ run's `PATH` and cannot cover on a unit's, or that it names nothing of the guard's.
+
+ A shape of two kinds rather than a union with an absent side, because this repository models absence without nullish unions.
+ */
+type ACommandWordTheRunCannotCover =
+  | { readonly name: AProgramTheGuardStandsInFor }
+    | { readonly namesNothingOfTheGuards: true };
+
+/**
+ Reads the name a `systemd-run` command word would start, without the folder it stands in, when that name is one of the guard's own.
+
+ The guard's links are on this run's `PATH`. A unit the manager starts is handed the manager's `PATH` instead, so a command word of
+ `systemctl` there reaches the real tool whatever this run's `PATH` says, and `--user` is no help: it selects which manager starts the
+ unit, not which `PATH` the unit gets.
+
+ @param command - the command `systemd-run` was asked to run, when the words name one
+
+ @returns the name, when it is one the guard's folder stands in front of for this run and cannot for a unit
+
+ @example
+ ```ts
+ const uncovered = commandWordThisRunsPathCannotCover({ command: '/usr/bin/systemctl' });
+ ```
+ */
+function commandWordThisRunsPathCannotCover({ command, }: { readonly command?: string },): ACommandWordTheRunCannotCover {
+  if (command === undefined) {
+    return { namesNothingOfTheGuards: true, };
+  }
+  /**
+   The command word's own name, without the folder it stands in, because a folder skips the guard's link just as well here.
+   */
+  const name = command.slice(command.lastIndexOf('/',) + 1,);
+  return isAProgramTheGuardStandsInFor(name,) ? { name, } : { namesNothingOfTheGuards: true, };
+}
+
+//endregion A word this run's PATH cannot cover
 
 //region The sentences
 
@@ -187,7 +283,7 @@ function namesAnotherManagerClient({ command, }: { readonly command?: string },)
 /**
  Writes one call the way it was given, so a refusal names what the run wrote rather than a paraphrase of it.
 
- @param program - the tool the words were given to
+ @param program - the program the words were given to, which is any name this guard stands in front of
 
  @param words - the words after the program's own name
 
@@ -202,7 +298,7 @@ function callAsWritten({
   program,
   words,
 }: {
-  readonly program: SystemManagerProgram;
+  readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
 },): string {
   /**
@@ -256,6 +352,93 @@ function refusedForTheSystemManager({
       words,
     },)}\` is refused, and nothing was sent: ${why}, and a request like that puts a password dialog on the owner's desktop and waits there for an answer nobody gives.`,
     `Write ${instead} instead.`,
+    ...((alsoNote === undefined) ? [] : [alsoNote,]),
+    THE_REFUSAL_COMES_FROM_THE_GUARD,
+  ].join(' ',);
+}
+
+/**
+ Says what the run is answered with when it names a program whose whole purpose is to end this machine.
+
+ The sentence gives the policy its weight: polkit answers a power-off, a reboot, a suspend and a hibernate `yes` for a local active
+ session (`/usr/share/polkit-1/actions/org.freedesktop.login1.policy`, `allow_active`), and a run's process is mapped to the owner's
+ display session, so no dialog stands between the word and the machine.
+
+ @param program - the name that only ends the machine
+
+ @param words - the words the call was given
+
+ @returns the refusal
+
+ @example
+ ```ts
+ const refusal = refusedForEndingTheMachine({ program: 'reboot', words: ['now'], });
+ ```
+ */
+function refusedForEndingTheMachine({
+  program,
+  words,
+}: {
+  readonly program: MachineEndingProgram;
+  readonly words: readonly string[];
+},): string {
+  return [
+    `\`${callAsWritten({
+      program,
+      words,
+    },)}\` is refused, and nothing was sent: no run may power this machine off, reboot it, halt it or put it to sleep.`,
+    'The login manager answers a power-off, a reboot, a suspend and a hibernate `yes` for a local active session with no dialog, so one word would end this machine and every run on it, and a reboot can make data on this machine\'s solid-state drive permanently unreadable (rule `RBT` in `AGENTS.md`).',
+    'Nothing stands in its place: report that the machine needs restarting or powering off, and the owner decides.',
+    THE_REFUSAL_COMES_FROM_THE_GUARD,
+  ].join(' ',);
+}
+
+/**
+ Says what the run is answered with when a `systemd-run` would start a program the guard's folder covers only on this run's
+ `PATH`.
+
+ The unit is handed the manager's `PATH`, so a command word naming `systemctl` reaches the real tool even though a typed `systemctl`
+ in the run does not, and `systemctl suspend` there asks the login manager for the machine.
+
+ @param program - the manager client the words were given to
+
+ @param words - the words the call was given
+
+ @param command - the command word the guard's folder covers for this run and cannot for a unit
+
+ @param alsoNote - one more sentence, when this call has a second thing to say
+
+ @returns the refusal
+
+ @example
+ ```ts
+ const refusal = refusedForACommandWordThisRunsPathCannotCover({ program: 'systemd-run', words: ['--user', '--scope', 'reboot'], command: 'reboot' });
+ ```
+ */
+function refusedForACommandWordThisRunsPathCannotCover({
+  program,
+  words,
+  command,
+  alsoNote,
+}: {
+  readonly program: SystemManagerProgram;
+  readonly words: readonly string[];
+  readonly command: AProgramTheGuardStandsInFor;
+  readonly alsoNote?: string;
+},): string {
+  return [
+    `\`${callAsWritten({
+      program,
+      words,
+    },)}\` is refused, and nothing was sent: its command word \`${command}\` is a name this run's guard stands in front of, and the unit the manager starts is handed the manager's own \`PATH\` rather than this run's, so the guard's link is not in front of it.`,
+    ...(isAProgramThatEndsTheMachine(command,)
+      ? [
+        'No run may power this machine off, reboot it, halt it or put it to sleep: the login manager answers those `yes` for a local active session with no dialog, so one word would end this machine and every run on it.',
+      ]
+      : [
+        'A service-manager call made from inside that unit is the one this guard exists to refuse, and a `--user` in front of it selects which manager starts the unit, not which `PATH` the unit gets.',
+      ]),
+    'Write `systemd-run --user --scope -- <command>` with the command that does the work instead: that unit keeps this run\'s `PATH`, so the guard\'s link is in front of it. If the machine should be restarted or powered off, report that and the owner decides.',
     ...((alsoNote === undefined) ? [] : [alsoNote,]),
     THE_REFUSAL_COMES_FROM_THE_GUARD,
   ].join(' ',);

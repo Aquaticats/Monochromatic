@@ -1,0 +1,9 @@
+outside-c3-16-flex	1	c3-16-flex	4	snapshot	2026-11-30T04:50:34.589Z	2026-11-30T04:50:43.229Z	8.640	host-clock
+outside-c3-16-flex	1	c3-16-flex	4	wait-for-slot	2026-11-30T04:50:43.233Z	2026-11-30T05:18:44.239Z	1681.006	host-clock
+outside-c3-16-flex	1	c3-16-flex	4	create	2026-11-30T05:18:52.938Z	2026-11-30T05:20:22.207Z	89.269	host-clock
+outside-c3-16-flex	1	c3-16-flex	4	prepare	2026-11-30T05:20:22.207Z	2026-11-30T05:26:08.083Z	345.876	host-clock
+outside-c3-16-flex	1	c3-16-flex	4	guest-facts	2026-11-30T05:26:08.086Z	2026-11-30T05:26:17.411Z	9.325	host-clock
+outside-c3-16-flex	1	c3-16-flex	4	source-push	2026-11-30T05:26:17.412Z	2026-11-30T05:26:32.725Z	15.313	host-clock
+outside-c3-16-flex	1	c3-16-flex	4	container-build	2026-11-30T05:18:44.239Z	2026-11-30T05:26:32.725Z	468.486	host-clock
+outside-c3-16-flex	1	c3-16-flex	4	container-build	2026-11-30T05:18:54.000Z	2026-11-30T05:22:35.000Z	221.000	guest-log
+outside-c3-16-flex	1	c3-16-flex	4	destroy	2026-11-30T05:26:48.803Z	2026-11-30T05:27:24.232Z	35.429	host-clock

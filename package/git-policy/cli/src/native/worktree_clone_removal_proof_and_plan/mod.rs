@@ -106,6 +106,9 @@
 //!   the names settled by their GUIDs and the amended plan a new own snapshot takes.
 //! - `removal_head_destroy.rs`:
 //!   the head destroy with its absence proof.
+//! - `removal_head_destroy_the_act_asks_again.rs`:
+//!   that destroy asked under the two numbers the forced act answers,
+//!   which is the ask a mount's last reference can refuse.
 //! - `removal_reads.rs`:
 //!   the pool reads the proof makes,
 //!   as a seam with one live implementation over the binding.
@@ -172,7 +175,9 @@
 //! - `removal_destruction.rs`:
 //!   the deferred-origin check before every snapshot request,
 //!   the batch those requests destroy,
-//!   the fresh enumeration and the check before the head destroy.
+//!   the fresh enumeration and the check before the head destroy,
+//!   and the head destroy itself,
+//!   asked under the two numbers the forced act answers.
 //! - `removal_reading.rs`:
 //!   the removal's read-only reading:
 //!   what a removal would prove and lose,
@@ -253,6 +258,7 @@ pub mod removal_force_refusal_sentences;
 pub mod removal_forced_acts;
 pub mod removal_forced_start;
 pub mod removal_head_destroy;
+mod removal_head_destroy_the_act_asks_again;
 pub mod removal_identities;
 pub mod removal_inventory;
 mod removal_origin_of_an_unproved_clone;

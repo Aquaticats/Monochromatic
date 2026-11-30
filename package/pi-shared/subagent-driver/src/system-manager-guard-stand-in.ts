@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- The program this run reaches as `systemctl` and as `systemd-run`: it refuses a call that would ask the system service manager and
- otherwise becomes the real tool in this same process, so a call that is let through keeps its exit status, its output and its
- signals. What it does is `the-call-a-stand-in-runs.ts`; this entry only says which program named it and how a refusal ends.
+ The program this run reaches as `systemctl`, as `systemd-run`, and as any of the four names this machine links to `systemctl`: it
+ refuses a call that would ask the system service manager or end the machine, and otherwise becomes the real tool in this same
+ process, so a call that is let through keeps its exit status, its output and its signals. What it does is
+ `the-call-a-stand-in-runs.ts`; this entry only says which program named it and how a refusal ends.
 
  @module
  */

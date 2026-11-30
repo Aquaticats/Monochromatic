@@ -1221,7 +1221,23 @@ repository exclude state,
 and configured excludes files.
 The source set includes ignored regular files,
 directories,
-and symbolic links.
+and symbolic links,
+and an ignored entry that stands on another file system than the source root's own is left out whole:
+a checkout can hold the mount point of another dataset,
+and a copy that read behind it costs what that dataset holds,
+which is a disk image of 3,966,238,720 bytes on the checkout measured on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"What was found").
+Such a copy pays for every byte on this machine:
+`FICLONE` answers `EXDEV` across two data sets and `copy_file_range` copies the whole file,
+and one copy of that image raised the pool's allocated space by 3,744,153,600 bytes with `bclonesaved` unchanged
+(a gate read of the free-space record, 2026-11-30;
+OpenZFS refuses a clone between data sets whose master keys differ,
+`module/zfs/zfs_vnops.c` of 2.4.4).
+The walk reads each entry's file system from the metadata it already took,
+so the rule costs no second lookup,
+and one stderr line names the first mount points it left out and says that the new worktree stays on the
+checkout's own file system.
 Ignored sockets,
 FIFOs and device nodes cannot be copied into another worktree and mean nothing there,
 so the walk leaves each of them out before anything is opened,
@@ -4773,6 +4789,11 @@ and removes it when the installation completes.
 An installation that ends without finishing rewrites that record's reason with what ended it,
 so every later command prints which entry differs or which step failed,
 not only that files are missing.
+The record also says whether the copy ended or a kill cut it off:
+the line `ended=1` is a copy that ended,
+and `ended=0` or no such line is one nothing has finished,
+which is what every record an earlier release wrote reads as.
+A record whose copy ended stops every later command from staging that source again for it.
 Every command that runs the recovery names a worktree whose record's owner is dead and whose destination is still that
 object,
 with the `git worktree remove --force` and same `git worktree add` commands that settle it,
@@ -6734,6 +6755,17 @@ and each names the measurement it rests on beside it in that module
   so the value bounds a manager that never answers.
   It does not bound a service whose own `ExecStop` runs longer,
   which the manager's default allows up to ninety seconds.
+- `T_release` (`RELEASE_WAIT`) is 1,000 ms with a pause of one millisecond between two asks
+  (`RELEASE_ASK_PAUSE`):
+  a mount's last reference can be released after the task that held it has gone,
+  because the kernel may park that release on a delayed work item
+  (`fs/namespace.c`'s `mntput_no_expire`,
+  which schedules `delayed_mntput_work` one tick out),
+  so the destroy is asked again rather than read once,
+  and the guest of 2026-11-29 measured how long each of the six holder shapes takes to reach a destroy the pool takes.
+  It does not cover a release the kernel defers past the bound:
+  the removal then stops with the sentence that names `holder-still-holds`,
+  and the next run adopts the plan.
 
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
@@ -6819,6 +6851,34 @@ Nothing stops anything in this release:
 the wait a stop is given has a value
 and no caller arms a stop with it,
 so the stop is built and measured ahead of its caller.
+
+The destroy the removal reaches after its holders is asked again,
+and that is the one part of the act a command reaches in this release.
+The head destroy is the last request of a removal whose clone still stands
+(`src/native/worktree_clone_removal_proof_and_plan/removal_head_destroy.rs`),
+and every holder the act ends has gone by then,
+so a refusal there can be a release the kernel has not finished:
+the destroy is asked at the instant the step reaches it,
+and again after every refusal that answers `EBUSY`,
+one millisecond apart,
+until the pool takes it or `T_release` passes.
+The plan's word is written once before the first ask and once after the last,
+and the answer carries how many asks the pool saw,
+how long they took and the pool's own words.
+A clone every ask left standing stops the removal with `RemovalStop::TheDestroyStillMetAHolder`,
+whose sentence says `holder-still-holds`,
+names the pool's answer,
+the count of requests and the time they took,
+and sends the person to the wrapper's own holder scan;
+a build whose `T_release` is unset stops before the first ask with `RemovalStop::TheReAskBoundHasNoValue`.
+The two numbers are the act's own and the removal's folder may not name the folder that holds them,
+so the arm the crate root threads down answers them
+(`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
+and a control answers the same question with an arm of its own.
+A removal with no force reaches the same destroy and the same re-ask:
+where the two numbers come from is the act's seam,
+and a removal of one force or none asks that seam too,
+because the order asks `before_the_removal_acts` whatever the count.
 
 The two kinds only another account's privilege reaches,
 a task of another account and a task of a unit,
@@ -7368,6 +7428,8 @@ Every pending transaction then reaches an end:
   every other existing entry still requires an exact match.
   A resumed installation that fails ends its transaction as a first attempt would,
   and the recovering invocation writes the failure as a notice and continues.
+  Only the worktree a copy fills resumes it.
+  A stage a live command is filling is never touched.
 - Completed cleanup is resumed without reinstalling entries.
 
 Before the journals,
@@ -7396,6 +7458,14 @@ A command in another worktree writes the line that names the worktree and makes 
 Nothing is overwritten,
 because the installation accepts an exact entry and refuses a differing one,
 so a worktree that gained anything since the add is named instead of written into.
+A worktree that a copy ended in is named by every command of the repository,
+and no command stages its source again:
+the record says the copy ended,
+which is the one state a second attempt cannot change,
+and the two commands that settle the worktree by hand are printed with it.
+A copy a kill cut off is the other state:
+its record says so,
+and the first command run in the worktree it fills finishes it from the source its add recorded.
 One command copies into one destination:
 before it stages,
 it creates a marker in the journal root whose name carries its owner,
@@ -7416,13 +7486,16 @@ and the copy a creating command makes for the worktree it just registered holds 
 because the owner allows that add its own time.
 A copy that reaches the ceiling ends as a copy that could not be finished:
 the installation rolls back what it wrote,
-the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
-and `git worktree remove --force` with the same `git worktree add` line copies the same state again,
+its journal and its stage are removed,
+and the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
+saying that the copy ended rather than being cut off,
+so no later command stages the source again for a copy that would stop at the same bound.
+`git worktree remove --force` with the same `git worktree add` line copies the same state again,
 with no ceiling on the add.
 So no command waits without a bound for state another command left,
 and no checkout's size decides how long one does.
 A copy that cannot be made ends with the record of an unfilled worktree,
-naming the reason the failure gave,
+naming the reason the failure gave and saying that the copy ended,
 so every later command prints that reason instead of staging the source again;
 the worktree is named with `git worktree remove --force <path>` and the same `git worktree add` line,
 and the record goes when the worktree is removed or replaced.
@@ -7430,6 +7503,9 @@ That record is written before the claim is settled,
 so a command killed between the two leaves the record and the claim that names it,
 and a record that cannot be written leaves the claim too:
 every later command still names the worktree.
+A record that says its copy ended is what the pass that finishes an owed copy reads before it stages anything:
+it releases the claim the copy ran under and stages nothing,
+and the person reads the one line the record already makes.
 A source that is no longer a worktree of this repository ends the copy the same way,
 and so does a source whose directory is gone or is no longer a directory,
 which the registration query cannot even be started in;

@@ -86,6 +86,43 @@ fn every_wait_has_a_value_and_a_window_arms_from_them() {
     assert!(STOP_WAIT.expect("a value") > Duration::ZERO);
 }
 
+/// What:
+///  The destroy's re-ask has a bound,
+///  the pause between two asks is shorter than it,
+///  and a build that unsets the bound refuses with the constant's own name.
+/// Why:
+///  A bound that a build answered with nothing would make the removal ask once and read that answer as final,
+///  and a pause as long as the bound would spend the whole of it before the second ask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theReleaseWait()).toBe(RELEASE_WAIT); expect(RELEASE_ASK_PAUSE < RELEASE_WAIT!).toBe(true);
+/// ```
+#[test]
+fn the_destroys_re_ask_has_a_bound_and_a_pause_shorter_than_it() {
+    let bound: Duration = the_release_wait().expect("the release sets its own bound");
+    assert_eq!(Some(bound), RELEASE_WAIT);
+    assert!(bound > Duration::ZERO, "a bound of zero would ask once");
+    assert!(
+        RELEASE_ASK_PAUSE > Duration::ZERO,
+        "a pause of zero would ask without letting the kernel's deferred work run at all"
+    );
+    assert!(
+        RELEASE_ASK_PAUSE < bound,
+        "the pause is shorter than the bound, so one pause can never spend the whole of it"
+    );
+    // The bound holds more than one pause, which is what makes a second ask possible at all.
+    let pauses_the_bound_holds: u32 =
+        u32::try_from(bound.as_nanos() / RELEASE_ASK_PAUSE.as_nanos()).expect("a small count");
+    assert!(
+        pauses_the_bound_holds > 1,
+        "the bound holds {pauses_the_bound_holds} pause, which asks the pool once"
+    );
+    assert_eq!(RefusedClock::ReleaseWait.constant(), "T_release");
+    let refusal: String = RefusedClock::ReleaseWait.to_string();
+    assert!(refusal.contains("T_release"), "{refusal}");
+}
+
 /// The reader answers "gone" at exactly the shipped window,
 /// and "alive" one whole period sooner.
 #[test]

@@ -1,0 +1,13 @@
+2026-11-29T22:10:42-05:00 the container build holds <round folder>/slot-one after 600 s
+2026-11-29T22:10:53-05:00 the listing before the create: 11 machines, 0 of this round's
+step create: 2026-11-29T22:10:53-05:00 to 2026-11-29T22:12:24-05:00
+step machine-facts: 2026-11-29T22:12:24-05:00 to 2026-11-29T22:12:33-05:00
+step harness-check: 2026-11-29T22:12:33-05:00 to 2026-11-29T22:13:51-05:00
+step prepare: 2026-11-29T22:13:51-05:00 to 2026-11-29T22:25:49-05:00
+step guest-facts-after-prepare: 2026-11-29T22:25:49-05:00 to 2026-11-29T22:26:20-05:00
+step source-push: 2026-11-29T22:26:20-05:00 to 2026-11-29T22:27:21-05:00
+2026-11-29T22:27:22-05:00 the container build exited 2; memory.peak 0 bytes; cargo log 0 bytes
+2026-11-29T22:27:22-05:00 the arm stopped: Error: the container build exited 2
+step destroy: 2026-11-29T22:27:22-05:00 to 2026-11-29T22:28:33-05:00
+2026-11-29T22:28:46-05:00 the listing after the destroy: 9 machines, 0 of this round's
+2026-11-29T22:28:46-05:00 summary	outside-standing	run1	b3-8-flex	4	1060.000	1716.641		0	not-run		

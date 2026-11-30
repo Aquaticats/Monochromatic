@@ -1,0 +1,53 @@
+$ flock --exclusive --nonblocking --conflict-exit-code 200 <round folder>/slot-one <round folder>/scripts/slot-run.sh <round folder>/slots/yr-b1.held systemd-run --user --scope --slice=agent-work.slice -p MemoryMax=12G -p CPUQuota=400% -p TasksMax=2048 -p IOWeight=1 -p RuntimeMaxSec=3600 --expand-environment=no -- podman run --rm --cpus 4 --memory 10g --pids-limit 4096 --blkio-weight 10 --volume <round folder>/logs/outside-standing-run1:/in:ro --volume <round folder>/logs/outside-standing-run1/container-out:/out:rw localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29 bash -c set -eu
+echo "container-start=$(date --iso-8601=seconds)"
+mkdir --parents /opt/step22-measurement
+tar --extract --gzip --file /in/subject.tar.gz --directory /opt/step22-measurement
+cd /opt/step22-measurement/package/git-policy/cli
+df --human-readable /
+free
+echo "cargo-start=$(date --iso-8601=seconds)"
+status=0
+cargo zigbuild --release --tests --locked --jobs 4 --target x86_64-unknown-linux-gnu.2.39 --message-format json > /out/cargo.json.log 2> /out/cargo-stderr.log || status=$?
+echo "cargo-end=$(date --iso-8601=seconds)"
+tail --lines=30 /out/cargo-stderr.log || true
+cat /sys/fs/cgroup/memory.peak > /out/container-memory-peak.txt
+echo "container-end=$(date --iso-8601=seconds)"
+if [ "$status" != 0 ]; then exit "$status"; fi
+jq --raw-output "select(.reason==\"compiler-artifact\") | select(.executable != null) | .executable" /out/cargo.json.log | grep --extended-regexp "native_(binary|candidates)" | sort --unique > /out/executables.txt
+wc --lines /out/executables.txt
+sed "s|^$PWD/||" /out/executables.txt > /out/artifact-paths.txt
+cat /out/artifact-paths.txt
+tar --create --gzip --file /out/artifacts.tar.gz --directory "$PWD" --files-from /out/artifact-paths.txt
+ls -l /out/artifacts.tar.gz
+while read -r path; do sha256sum "$path"; ls -l "$path"; done < /out/artifact-paths.txt
+exit 0
+the slot is held; starting systemd-run --user --scope --slice=agent-work.slice -p MemoryMax=12G -p CPUQuota=400% -p TasksMax=2048 -p IOWeight=1 -p RuntimeMaxSec=3600 --expand-environment=no -- podman run --rm --cpus 4 --memory 10g --pids-limit 4096 --blkio-weight 10 --volume <round folder>/logs/outside-standing-run1:/in:ro --volume <round folder>/logs/outside-standing-run1/container-out:/out:rw localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29 bash -c set -eu
+echo "container-start=$(date --iso-8601=seconds)"
+mkdir --parents /opt/step22-measurement
+tar --extract --gzip --file /in/subject.tar.gz --directory /opt/step22-measurement
+cd /opt/step22-measurement/package/git-policy/cli
+df --human-readable /
+free
+echo "cargo-start=$(date --iso-8601=seconds)"
+status=0
+cargo zigbuild --release --tests --locked --jobs 4 --target x86_64-unknown-linux-gnu.2.39 --message-format json > /out/cargo.json.log 2> /out/cargo-stderr.log || status=$?
+echo "cargo-end=$(date --iso-8601=seconds)"
+tail --lines=30 /out/cargo-stderr.log || true
+cat /sys/fs/cgroup/memory.peak > /out/container-memory-peak.txt
+echo "container-end=$(date --iso-8601=seconds)"
+if [ "$status" != 0 ]; then exit "$status"; fi
+jq --raw-output "select(.reason==\"compiler-artifact\") | select(.executable != null) | .executable" /out/cargo.json.log | grep --extended-regexp "native_(binary|candidates)" | sort --unique > /out/executables.txt
+wc --lines /out/executables.txt
+sed "s|^$PWD/||" /out/executables.txt > /out/artifact-paths.txt
+cat /out/artifact-paths.txt
+tar --create --gzip --file /out/artifacts.tar.gz --directory "$PWD" --files-from /out/artifact-paths.txt
+ls -l /out/artifacts.tar.gz
+while read -r path; do sha256sum "$path"; ls -l "$path"; done < /out/artifact-paths.txt
+exit 0
+Running as unit: run-p3825416-i7986508.scope; invocation ID: <identifier>
+container-start=2026-11-30T03:11:34+00:00
+tar (child): /in/subject.tar.gz: Cannot open: No such file or directory
+tar (child): Error is not recoverable: exiting now
+tar: Child returned status 2
+tar: Error is not recoverable: exiting now
+--- exit 2 at 2026-11-29T22:11:35-05:00
