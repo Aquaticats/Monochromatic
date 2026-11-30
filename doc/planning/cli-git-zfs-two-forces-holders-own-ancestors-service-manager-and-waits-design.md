@@ -4134,7 +4134,9 @@ and no round here touches it.
   what rounds 5 and 8 can stand on,
   and this entry.
 - The round that built round 5,
-  `365c92ca20` (`2026-11-29T20:04:56-05:00`) and the commit after it:
+  `365c92ca20`,
+  whose build time is `2026-11-29T20:04:56-05:00`,
+  and the commits after it:
   round 5's paragraph rewritten from its touches to what was built,
   the kernel's rule for a mount namespace another user namespace owns quoted from `mount_namespaces(7)`,
   the read that tells the person's own unit from every other named,
