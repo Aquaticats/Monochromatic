@@ -751,9 +751,12 @@ fn first_line(text: &[u8]) -> String {
 }
 
 /// The controls of this module (issue 6578).
+/// Crate-visible because the one control that plants a real leftover unit is shared with the controls of the stop a recovery makes
+/// (`journal_abandoned_scope_tests.rs`),
+/// and one way of making that state is better than two.
 #[cfg(test)]
 #[path = "control_group_retire_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 /// The control of what a run's last look at its scope answers when the scope's directory was never made,
 /// which is the state a launcher that exits before the manager makes the group leaves.

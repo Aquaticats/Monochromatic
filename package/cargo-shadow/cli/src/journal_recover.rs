@@ -75,6 +75,10 @@ pub(crate) use crate::journal_unready::survivor_note;
 /// which lives in its own file (split out of this module).
 use crate::journal_recover_one::recover_one;
 
+/// Imports the stop of the scope unit an earlier run's open journal names,
+/// which lives in its own file (split out of this module).
+use crate::journal_abandoned_scope::stop_abandoned_scopes;
+
 /// The ready record of a journal that only its tests read.
 #[cfg(test)]
 pub(crate) use crate::journal_directory_readers::read_ready;
@@ -339,6 +343,17 @@ fn recover_messages(
         return messages;
     }
     for directory in open {
+        // What:     `stop_abandoned_scopes(&directory, &mut messages)` asks the manager to stop a scope unit the earlier run recorded
+        //           and left loaded with nothing in it, and adds the one line each answer needs.
+        // Why:      No journal of this workspace holds a live writer here, so a unit this workspace's own earlier run started may be
+        //           ended; the journal is read before `recover_one` removes it, and only a unit its record names is ever named.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stopAbandonedScopes(directory, messages)
+        // recoverOne(root, directory, judge, between, messages, mandatory)
+        // ```
+        stop_abandoned_scopes(&directory, &mut messages);
         recover_one(root, &directory, judge, between, &mut messages, mandatory);
     }
     return messages;
