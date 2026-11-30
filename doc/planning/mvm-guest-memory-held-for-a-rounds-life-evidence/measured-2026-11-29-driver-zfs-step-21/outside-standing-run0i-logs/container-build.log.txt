@@ -1,0 +1,77 @@
+Running as unit: run-p3946792-i12362666.scope; invocation ID: <identifier>
+== the image and its glibc
+image=CachyOS
+ldd (GNU libc) 2.44
+== the tools the image carries
+zig=0.17.1
+rustc=rustc 1.100.0 (0ef1bc386 2026-11-09)
+cargo=cargo 1.100.0 (3acc79c0c 2026-11-05)
+== the snapshot at the crate path
+build-started 2026-11-30T11:03:06+00:00
+build-ended 2026-11-30T11:15:05+00:00
+   Compiling unicase v2.10.0
+   Compiling monochromatic-jsonc-edit v0.1.3 (/opt/step21-arms/package/jsonc-edit/core-rust)
+   Compiling triomphe v0.1.17
+   Compiling nu-ansi-term v0.50.3
+   Compiling byteorder v1.5.0
+   Compiling tower-service v0.3.3
+   Compiling fallible-iterator v0.3.0
+   Compiling futures-io v0.3.34
+   Compiling smol_str v0.3.7
+   Compiling fnv v1.0.7
+   Compiling gix-index v0.59.0
+   Compiling ra_ap_syntax v0.0.336
+   Compiling zruntime v0.2.4
+   Compiling btf-rs v2.0.1
+   Compiling hyper-util v0.1.21
+   Compiling tracing-subscriber v0.3.23
+   Compiling rayon v1.12.0
+   Compiling zbus_macros v6.5.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling uuid v1.29.3
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling adler2 v2.0.1
+   Compiling endi v1.1.1
+   Compiling hex v0.4.3
+   Compiling zbus v6.5.0
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/step21-arms/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/step21-arms/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/step21-arms/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/step21-arms/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 11m 55s
+cargo-status=0
+== the executables cargo made
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/1c8296f6f3b438ad/out/monochromatic_git_policy_cli-1c8296f6f3b438ad
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/7922706ad1a59687/out/native_binary-7922706ad1a59687
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/b30a340b4bc992c5/out/native_candidates-b30a340b4bc992c5
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/cb668fc8b3c9a432/out/git_policy_cli-cb668fc8b3c9a432
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+== what each artifact is
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/1c8296f6f3b438ad/out/monochromatic_git_policy_cli-1c8296f6f3b438ad size=873032 sha256=330c16f5518fe289c2bcefdfabb94a94534fb16496bdbe51ad71e77c764c24c1 floor=GLIBC_2.39
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/7922706ad1a59687/out/native_binary-7922706ad1a59687 size=18409688 sha256=47fb391827c3372fce00f175aaddc7c11810d954ca5d836ab85a38cbeb808502 floor=GLIBC_2.39
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/b30a340b4bc992c5/out/native_candidates-b30a340b4bc992c5 size=8621512 sha256=a67b0e6ee2d806c519f86365e671e50ca98b5074756227e79699198c978699ff floor=GLIBC_2.39
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/cb668fc8b3c9a432/out/git_policy_cli-cb668fc8b3c9a432 size=92767440 sha256=191b5e7be9a097d459dc410d8b83e6c84f4f3b0667c5a64bd3b7bae3d42cd719 floor=GLIBC_2.39
+/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32636104 sha256=ee6b106b5057a64ad009c34fa2fa44c224c8bc85a358a136c0ac631d074780a7 floor=GLIBC_2.39
+== the artifacts tarball, at their paths under the crate root
+artifacts-bytes=57327306
+== the container own memory peak and events
+container-peak-bytes=10119966720
+container-memory-events
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+container-build-finished 2026-11-30T11:15:10+00:00
