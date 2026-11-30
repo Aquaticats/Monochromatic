@@ -3439,9 +3439,14 @@ The home dataset keeps `sync=standard`.
 
 Open:
 
-- A watcher records where Spectacle waits the next time the owner opens it;
-  its file is `~/temp/agent/spectacle-slow-while-zram-writes-back-to-the-old-nvme-2026-11-29/keep/where-spectacle-waits-after-sync-disabled-on-the-cache-datasets.txt`,
-  and it ends by itself after two hours.
+- Spectacle was removed at 2026-11-29T21:17:33-05:00 by the owner's choice,
+  and LumineCapture took its keys,
+  so the watcher waiting for the next Spectacle start
+  (`~/temp/agent/spectacle-slow-while-zram-writes-back-to-the-old-nvme-2026-11-29/keep/where-spectacle-waits-after-sync-disabled-on-the-cache-datasets.txt`)
+  has nothing left to record and ends by itself.
+  What was done:
+  section "Spectacle removed: LumineCapture for screenshots, OBS for recordings" of
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 - The record's upstream search and filing decision are not made;
   a round follows it.
 - The second-pass read of the wrapper's `0.6.1-alpha.57` found one High,

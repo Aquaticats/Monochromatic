@@ -9,6 +9,17 @@ the upstream search and filing decision,
 which a round follows up,
 and whether saving a picture under the home dataset still waits long enough to notice.
 
+Spectacle itself was removed from this machine at 2026-11-29T21:17:33-05:00,
+by the owner's choice,
+and LumineCapture took its keys.
+Traced at about 21:19,
+LumineCapture saves with a plain `O_CREAT|O_EXCL` open and no `linkat`,
+so its saves do not wait here;
+every Qt program still does.
+What was done:
+section "Spectacle removed: LumineCapture for screenshots, OBS for recordings" of
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+
 ## Symptom
 
 The owner:
