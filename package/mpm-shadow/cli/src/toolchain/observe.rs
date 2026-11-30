@@ -33,6 +33,9 @@ use super::across_roots::winning_version;
 use super::cargo_installs::is_repository_published;
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Imports `ToolchainError` from `super::error`,
+/// which carries the failure of a question this command ended at its deadline.
+use super::error::ToolchainError;
 /// Imports `applies_to_family` from `super::layout`.
 use super::layout::applies_to_family;
 /// Imports what this module uses from `super::model`.
@@ -132,31 +135,35 @@ pub fn the_name_a_row_installs(
 /// Each route leaves its record somewhere different;
 /// this is the one switch over them.
 ///
+/// A question this command ended at its deadline is the one failure here:
+/// the route's answer would otherwise read as "the tool is not installed",
+/// which is the state an install acts on.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function observeTool(ctx: Context, tool: LockedTool): string | undefined
+/// export function observeTool(ctx: Context, tool: LockedTool): string | undefined  // throws when the question ended
 /// ```
 pub fn observe_tool(
     ctx: &Context,
     tool: &LockedTool,
-) -> Option<String> {
+) -> Result<Option<String>, ToolchainError> {
     match tool.declaration.route {
         Route::BinSourced => return observe_bin_sourced(ctx, tool),
-        Route::CargoBinstall => return observe_cargo_binstall(ctx, tool),
+        Route::CargoBinstall => return Ok(observe_cargo_binstall(ctx, tool)),
         // A build from a Git source is finished when its marker and the plan's own executables are there,
         // because `cargo install --root` makes the directory before it fetches anything.
-        Route::CargoGit => return observe_cargo_git(ctx.scope, tool),
+        Route::CargoGit => return Ok(observe_cargo_git(ctx.scope, tool)),
         Route::MpmPnpm => return observe_mpm_pnpm(ctx, tool),
         Route::MpmUvx => return observe_mpm_uvx(ctx, tool),
-        Route::GoInstall => return observe_go_install(ctx, tool),
+        Route::GoInstall => return Ok(observe_go_install(ctx, tool)),
         Route::RustupToolchain => return observe_rustup_toolchain(ctx, tool),
-        Route::AndroidSdk => return observe_android_sdk(ctx, tool),
+        Route::AndroidSdk => return Ok(observe_android_sdk(ctx, tool)),
         // A release archive of this repository: the newest finished version, as for a `monochromatic-` crate.
         Route::Archive if is_published_archive(tool) => {
-            return winning_version(ctx.scope, tool);
+            return Ok(winning_version(ctx.scope, tool));
         }
         Route::Archive | Route::RustupComponents => {
-            return observe_version_directory(ctx, tool);
+            return Ok(observe_version_directory(ctx, tool));
         }
     }
 }
@@ -235,18 +242,28 @@ pub struct Observation {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function observeAll(ctx: Context, tools: LockedTool[]): Observation[]
+/// export function observeAll(ctx: Context, tools: LockedTool[]): Observation[]  // throws when a question ended
 /// ```
 pub fn observe_all(
     ctx: &Context,
     tools: &[LockedTool],
-) -> Vec<Observation> {
+) -> Result<Vec<Observation>, ToolchainError> {
     let mut observations: Vec<Observation> = Vec::new();
     for tool in tools {
         if !applies_to_family(&tool.declaration.os, ctx.host.family) {
             continue;
         }
-        let observed: Option<String> = observe_tool(ctx, tool);
+        // What:
+        // this tool's installed version, or the failure of a `rustup` question this command ended.
+        // Why:
+        // A report that named such a tool `absent` would state a fact nobody observed,
+        // so the whole observation stops with the question's own sentence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const observed = observeTool(ctx, tool);  // throws the deadline failure
+        // ```
+        let observed: Option<String> = observe_tool(ctx, tool)?;
         let in_sync: bool = match observed.as_deref() {
             Some(version) => satisfies_lock(tool, version),
             None => false,
@@ -259,7 +276,7 @@ pub fn observe_all(
             missing_parts: Vec::new(),
         });
     }
-    return observations;
+    return Ok(observations);
 }
 
 /// What:

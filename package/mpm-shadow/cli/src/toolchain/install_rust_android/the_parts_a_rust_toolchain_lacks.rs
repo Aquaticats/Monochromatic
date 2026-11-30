@@ -13,6 +13,9 @@
 //! (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs` keeps exactly those components),
 //! and `rustup target add` installs that component.
 //! `install_rust_android.rs` keeps the two installing routes and this file the parts question.
+//! This question ends at `THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`:
+//! an answer that never comes stops the install or the listing with a failure saying the toolchain's parts
+//! could not be read, and it is never read as a toolchain that holds nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
