@@ -29,7 +29,9 @@
 //! printed `<name> (active, default)` for `toolchain list`,
 //! and answered a channel it holds no toolchain of with
 //! `error: toolchain '<channel>-<host>' is not installed` and a `help:` line
-//! (the captures are in this run's `keep/real-rustup-captures`).
+//! (`package/mpm-shadow/cli/doc/the-answers-of-rustup-1-29-3-that-the-rustup-components-route-reads-2026-11-30.txt`
+//! holds that capture,
+//! taken on 2026-11-30).
 
 use std::fs;
 use std::path::PathBuf;
@@ -198,7 +200,10 @@ fn a_scope_with_one_components_row(rig: &mut Rig) -> LockedTool {
 /// The component listing of a toolchain that holds every part the row declares,
 /// written the way `rustup 1.29.3` writes `component list --installed`:
 /// bare names,
-/// one per line.
+/// one per line,
+/// which the capture in
+/// `package/mpm-shadow/cli/doc/the-answers-of-rustup-1-29-3-that-the-rustup-components-route-reads-2026-11-30.txt`
+/// shows.
 /// Why:
 /// This is the answer the present control needs,
 /// and every other control removes or decorates one line of it,
@@ -243,7 +248,9 @@ fn the_toolchain_listing_of(channels: &[&str]) -> String {
 
 /// What:
 /// The two streams a real `rustup` prints for a channel it holds no toolchain for,
-/// as this machine's `rustup 1.29.3` printed them on 2026-11-30.
+/// as this machine's `rustup 1.29.3` printed them on 2026-11-30
+/// (the capture is
+/// `package/mpm-shadow/cli/doc/the-answers-of-rustup-1-29-3-that-the-rustup-components-route-reads-2026-11-30.txt`).
 /// Why:
 /// The failure controls read this answer,
 /// so it is copied from the real one rather than invented;
