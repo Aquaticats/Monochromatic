@@ -1389,6 +1389,11 @@ Read-only commands,
      what it holds,
      the record of the writer when the wrapper keeps one,
      and the command that takes it once nothing writes there.
+     That look belongs to a removal that promised a folder that is gone,
+     which is the destroy and Git's own walk;
+     a removal that went around a volume someone else put inside the worktree answered with that volume's own report,
+     so the folder standing there is what its own report said,
+     and no second line calls it a writer the wrapper cannot name.
      A worktree whose stat fields prove nothing yet,
      because its files and its index were written in the same whole second just after the add,
      is proven by its files instead:

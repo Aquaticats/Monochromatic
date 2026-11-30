@@ -368,6 +368,10 @@
 //!   the settled run of one forwarded invocation:
 //!   the copy's lifecycle with real Git as its runner,
 //!   and how its ending becomes this command's answer.
+//! - `worktree_copy_forward_the_name_a_removal_freed.rs`:
+//!   what a served invocation answered,
+//!   who answered for the name a removal freed,
+//!   and the line a folder that no removal of this program left makes the command answer with.
 //! - `worktree_copy_forward.rs`:
 //!   which forwarded invocations the copy applies to,
 //!   and the runs that answer them:
@@ -883,6 +887,12 @@ pub mod worktree_copy_forward_step_runner;
 /// the copy's lifecycle with real Git as its runner,
 /// and how its ending becomes this command's answer.
 pub mod worktree_copy_forward_settled_run;
+
+/// What a served invocation answered,
+/// who answered for the name a removal freed,
+/// and the line a folder that no removal of this program left makes the command answer with.
+#[cfg(unix)]
+pub mod worktree_copy_forward_the_name_a_removal_freed;
 
 /// Which forwarded invocations the copy applies to,
 /// and the runs that answer them:
