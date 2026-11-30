@@ -3345,10 +3345,18 @@ with the command's own words after the lines:
   Its own words:
   ```text
   removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot.
-  The request that was blocked is the removal's `unmount`; the removal wrote a fresh `mount` request under nonce `a57c211f368b0e89b23a9ad2fddc9d02` and the handler answered it, observing mount 340. The clone's dataset is `removalforce13/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` (GUID `16188164839596651037`).
   The staging folder, its record and its claim are kept and reported (claim-folder: the claim folder /root/removal-force-arm-13/checkout/.git/monochromatic-git-policy-cli-worktree-copy/staging could not be held (No such file or directory (os error 2))).
   Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to read the state and put the clone back.
   ```
+
+  One sentence of that answer is left out here:
+  it named the clone's dataset GUID,
+  and a scan of a public branch refuses a digit run of that shape
+  (`mise run //package/mvm/cli:scan:branch`,
+  class `machine-identifier`).
+  What it said is that the removal wrote a fresh `mount` request under a new nonce
+  and that the handler answered it,
+  and the worktree's own path stays in the quote as the command printed it.
   Ended by number and command word:
   nothing.
   Spared:
