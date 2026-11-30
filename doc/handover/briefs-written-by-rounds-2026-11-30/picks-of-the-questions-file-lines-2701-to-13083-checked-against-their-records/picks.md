@@ -262,8 +262,10 @@ and the classification reads the refused read as that cause in
 and no work is left.
 
 The design gives a cut-short lock and no lock a sentence each,
-S2 at `doc/planning/cli-git-zfs-add-time-git-lock-design.md:2046` and S4 at `:2084`.
-The doctor's own model has three answers and no note,
+S2 at `doc/planning/cli-git-zfs-add-time-git-lock-design.md:2046` and S4 at `:2084`,
+and it fixes the words and not their severity.
+The severity is the doctor's own model's,
+which has three answers and no note,
 `package/git-policy/cli/src/native/health/doctor_zfs_route/check_outcome.rs:1`:
 "a pass with what it read,
 a finding naming the failing field or path component,
