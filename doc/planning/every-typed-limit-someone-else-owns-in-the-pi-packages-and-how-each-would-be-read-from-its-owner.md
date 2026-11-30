@@ -1862,15 +1862,19 @@ by `MGN`:
 
 Where a test repeats a number it should derive:
 
-- `member-limits-fixture.ts` holds the four real members' windows a second time;
+- `member-limits-fixture.ts` holds four real members' windows,
+  two of which the shipped code also carries and two of which it does not
+  (`member-limits-fixture.ts` is the only typed copy of Synthetic's and `opencode-go`'s windows here);
 - `builtin-catalog.fixture.json` holds Pi's old catalog a second time;
 - `model-retirement`'s 272_000 appears in a comment,
   a constant's docstring and a check line,
   so a change to the bundled window has three places to find.
 
-A fix here does not need new machinery:
+A fix for the two rows that have a shipped table needs no new machinery:
 the fixture can import the shipped constant,
 as `model-selection`'s fixture already does.
+The other two rows are the same question as every other copy of a number this tree does not produce,
+which is Question 1.
 
 ## What each option costs a run
 
