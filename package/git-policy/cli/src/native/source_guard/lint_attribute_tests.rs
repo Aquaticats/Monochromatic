@@ -162,43 +162,6 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "push/bounded_query_input.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
-    // What: the seven `dead_code` allows of the forced act's detached child and the two files it uses, which no
-    //       release call reaches yet.
-    // Why:  the removal's order writes the plan that child rereads, and no round of the design's list calls the act
-    //       from there, so the round that wires the act deletes these with its first caller.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const theDetachedChildsExcuses = ['worktree_clone_forced_removal/caller_property.rs', ...];
-    // ```
-    (
-        "worktree_clone_forced_removal/caller_property.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/caller_property.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/caller_property.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/mod.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/mod.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/mod.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/removal_progress_file.rs",
-        "#[allow(dead_code)]",
-    ),
     (
         "worktree_clone_mount_handler/record_checkout_mode_record_file.rs",
         "#[allow(clippy::disallowed_methods)]",

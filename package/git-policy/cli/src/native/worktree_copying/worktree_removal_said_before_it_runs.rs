@@ -111,16 +111,15 @@ pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
         None => String::new(),
     };
     // What: what this command's force count does with a holder the removal meets.
-    // Why:  one force and no force end no holder, and two forces hand the holders a fresh scan saw to the
-    //       forced arm, whose own table names each kind and what it owes; this build's arm makes no ending, so
-    //       the removal stops there rather than destroying under a holder.
+    // Why:  one force and no force end no holder, and two forces ask the forced act to end the holders a fresh
+    //       scan saw, through each holder's own pin, before the removal's first destroy.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const holders = forces >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE ? handsItToTheForcedArm : endsNoHolder;
     // ```
     let holders: &'static str = if line.forces >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE {
-        "Two forces hand what holds the clone to the forced arm, whose own table names each holder's kind and the ending that kind owes; this build's arm makes no ending, so the removal stops with that sentence before anything is destroyed."
+        "Two forces ask the forced removal to end the holders a fresh all-namespace scan saw, through each holder's own pin; a holder that is this command's own session leader or one of its ancestors is ended by a child of the command's own session, and a holder that takes the clone after that act stops the destroy."
     } else {
         "This removal ends no holder, because fewer than two forces were given: a holder a fresh all-namespace scan sees stops the removal."
     };
