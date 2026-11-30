@@ -37,7 +37,10 @@ import {
   GuestDriverError,
   refusalOf,
 } from './mvm-guest-error.ts';
-import { holdTheLiveStep, } from './mvm-guest-live-steps.ts';
+import {
+  holdTheLiveStep,
+  keepTheWatchWhileAStepStarts,
+} from './mvm-guest-live-steps.ts';
 import { runGateCommand, } from './native-gate-run.ts';
 
 /**
@@ -307,6 +310,11 @@ export async function runStepCommand({
     LOG_FILE_MODE,
   );
   /**
+   The watch a signal that ends the driver is answered by, kept from before the command is started: the kernel lists the
+   command before `spawn` answers, so a watch installed afterwards would miss a signal that arrived in that stretch.
+   */
+  using _watching = keepTheWatchWhileAStepStarts();
+  /**
    The started command, leading a process group of its own so its bound reaches everything it starts.
    */
   const child = spawn(
@@ -424,6 +432,11 @@ export async function runQuietStepCommand({
   readonly timeoutMilliseconds: number;
 },): Promise<number> {
   /**
+   The watch a signal that ends the driver is answered by, kept from before the command is started, which the kernel lists
+   before `spawn` answers.
+   */
+  using _watching = keepTheWatchWhileAStepStarts();
+  /**
    The started command, leading a process group of its own so its bound reaches everything it starts.
    */
   const child = spawn(
@@ -478,6 +491,11 @@ export async function runVisibleStepCommand({
   readonly argumentWords: readonly string[];
   readonly timeoutMilliseconds: number;
 },): Promise<number> {
+  /**
+   The watch a signal that ends the driver is answered by, kept from before the command is started, which the kernel lists
+   before `spawn` answers.
+   */
+  using _watching = keepTheWatchWhileAStepStarts();
   /**
    The started command, leading a process group of its own so its bound reaches everything it starts.
    */
