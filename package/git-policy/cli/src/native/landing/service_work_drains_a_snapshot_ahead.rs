@@ -92,6 +92,18 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
                 );
                 Some(FAILED)
             }
+            // Only a push answers this, and nothing of this kind's work is a push, so its words are said and the record is
+            //  settled as a failed one rather than left to a lease that would ask again for the same reason.
+            crate::service_work_handlers_and_verdicts::Verdict::NoRemoteAtTheAddress {
+                address,
+                said,
+            } => {
+                crate::service_warn!(
+                    "the snapshot ahead of {} could not be made: a push of it went to `{address}`, which holds no repository: {said}",
+                    item.item.repository.display()
+                );
+                Some(FAILED)
+            }
             // The copy could not be made for a reason that can pass, so nothing is settled: the claim keeps its lease,
             //  and the lease running out queues the record again with one more try.
             crate::service_work_handlers_and_verdicts::Verdict::Retry(reason) => {

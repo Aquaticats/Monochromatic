@@ -2619,7 +2619,25 @@ from one list in the code.
   and nothing when no known lock names the crate.
   A release archive of this repository that some known lock names keeps only its newest finished version too,
   and its `current` link follows;
-  an archive directory no lock names as a release archive is never judged.
+  a directory that holds a `current` link and that no lock names as a release archive keeps the versions in it,
+  because the newest-finished rule needs a known lock to say which tool a directory belongs to.
+- The version directories the other routes install directly under the toolchain root are judged by the same rule:
+  `archive` (of a repository other than this one,
+  and of this one through the rule above),
+  `cargo-git`,
+  `go-install` and `android-sdk` each install one copy per version into `<toolchain root>/<tool id>/<version>`,
+  so a row that leaves would otherwise keep its directory and its program for ever,
+  and a version any known lock names stays while the rest goes.
+  A copy is judged only once its own finish shows,
+  because a copy whose install is still running belongs to that install:
+  an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
+  a Go copy's `bin` directory holds the executables `go install` wrote,
+  and an Android copy holds `cmdline-tools/<version>` and the programs the plan declares.
+  A directory whose name two different tool ids share,
+  and one this build would spell differently,
+  is not judged.
+  The tool's own directory stays after its last version goes,
+  so the hidden names an install left inside it are still judged by the bullet above.
 - It refuses,
   deleting nothing,
   when git cannot list the worktrees,

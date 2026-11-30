@@ -211,8 +211,9 @@ pub struct Meter {
     /// processor time of a process that holds no connection,
     /// or a task of it able to run or waiting for the disk.
     other_last: bool,
-    /// Whether the last sample found a process of the tree holding a connected socket.
-    connected: bool,
+    /// What the last sample found the connection to the remote to be (`RemoteConnection`),
+    /// which keeps a remote that closed from a look that could not say.
+    connection: RemoteConnection,
     /// Every process of the tree that has been seen to hold a connected socket,
     /// by its number and start time:
     /// the helpers that speak to the remote,
@@ -223,6 +224,33 @@ pub struct Meter {
     ///  sample,
     /// which grows with the number of processes the machine runs.
     scans: u64,
+}
+
+/// What:
+///  What one look at the tree's sockets learned about the connection to the remote.
+/// Why:
+///   The clock that judges a push must tell a remote that closed the connection,
+///  from a look that could not read the kernel's socket list (`push_progress.rs`).
+///  Only the first is a moment the stall window can start at,
+///  and reading the second as a close is what made a push's window all but spent when its remote hung up
+///  (issue 6350).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RemoteConnection = 'open' | 'shut' | 'unread';
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) enum RemoteConnection {
+    /// A process of the tree holds a socket in state `ESTABLISHED`,
+    /// so the remote has not closed it.
+    Open,
+    /// The sockets of the tree were listed and none of them is connected to a remote,
+    /// and a meter that has looked at nothing has found none either.
+    #[default]
+    Shut,
+    /// A process of the tree holds a socket and the kernel's socket list could not be read,
+    /// so the look says nothing about the connection either way.
+    Unread,
 }
 
 /// What a push that waits for its remote with the connection open has shown,
@@ -287,9 +315,19 @@ impl Meter {
     /// whatever the phase.
     ///  Where the kernel's socket list cannot be read,
     /// nothing says the connection is open,
-    /// and the stall rule applies.
+    /// and the look is no evidence that the remote closed it either (`connection`).
     pub fn connected(&self) -> bool {
-        return self.connected;
+        return self.connection == RemoteConnection::Open;
+    }
+
+    /// What the last sample found the connection to the remote to be (`RemoteConnection`):
+    /// open,
+    /// shut,
+    /// or a look that could not read the kernel's socket list.
+    /// The clock starts a push's stall window at the look that finds it shut (`push_progress.rs`),
+    /// so the clock has to tell that look from one that could not say.
+    pub(crate) fn connection(&self) -> RemoteConnection {
+        return self.connection;
     }
 
     /// Take one look at the connected sockets of the tree:
@@ -311,11 +349,14 @@ impl Meter {
         members: &[TreeMember],
     ) -> bool {
         let held: Vec<(i32, Vec<u64>)> = members.iter().map(inodes_of).collect();
-        self.connected = false;
+        // Nothing says a connection is open until a socket of the tree is found in the kernel's list.
+        self.connection = RemoteConnection::Shut;
         if held.iter().all(holds_no_socket) {
             return false;
         }
         let Some(connected) = established_sockets() else {
+            // A socket is held and the kernel's list could not be read, so this look is no evidence of a close either.
+            self.connection = RemoteConnection::Unread;
             return false;
         };
         let mut progressed: bool = false;
@@ -336,7 +377,7 @@ impl Meter {
             if !carried_by_a_holder {
                 continue;
             }
-            self.connected = true;
+            self.connection = RemoteConnection::Open;
             let total: u64 = socket.bytes_acked.saturating_add(socket.bytes_received);
             let seen_before: Option<u64> = self.sockets.insert(socket.inode, total);
             let carried: u64 = match seen_before {

@@ -346,6 +346,14 @@
 //! - `service_provision_refusals_before_the_wait.rs`:
 //!   the states in which provisioning already knows no service can answer this command,
 //!   so the command says why instead of waiting out the start ceiling.
+//! - `service_provision_which_program_the_install_is.rs`:
+//!   the file the toolchain's launcher record of this checkout names,
+//!   which is the installed wrapper,
+//!   or nothing where no install is known.
+//! - `service_provision_the_line_a_program_that_is_not_the_install_says.rs`:
+//!   the one line a program that is not the installed wrapper says when it moves the link the commit service is
+//!   started from,
+//!   and the reading that decides whether the line is due.
 //! - `service_provision_the_unit_texts.rs`:
 //!   the two unit files for one host,
 //!   with every placeholder filled in.
@@ -821,6 +829,16 @@ pub mod service_provision_instance_unloaded;
 /// The states in which provisioning already knows no service can answer this command,
 /// so the command says why instead of waiting out the start ceiling.
 pub mod service_provision_refusals_before_the_wait;
+
+/// The file the toolchain's launcher record of this checkout names,
+/// which is the installed wrapper,
+/// or nothing where no install is known.
+pub mod service_provision_which_program_the_install_is;
+
+/// The one line a program that is not the installed wrapper says when it moves the link the commit service is started
+/// from,
+/// and the reading that decides whether the line is due.
+pub mod service_provision_the_line_a_program_that_is_not_the_install_says;
 
 /// The record of the unit texts the service manager last read for one instance,
 /// which tells an installation it runs from files a kill left behind.

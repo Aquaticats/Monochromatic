@@ -264,6 +264,42 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     forget_the_programs_of(due);
                 }
             }
+            Verdict::NoRemoteAtTheAddress {
+                address,
+                said,
+            } => {
+                // What:
+                //  A plan whose try went to an address that holds no repository ends here, and the person is told once.
+                // Why:
+                //  A standing plan of such an address spends one try after another for as long as the clone lives, which is
+                //  what `DISABLED` cost (issue 6320), and the owner's decision of 2026-11-13 is that it ends on the first
+                //  refusal with one line. This is the round that owes the plan its try, so this is where it ends: the record
+                //  goes first, then the journal line, then the plan's file, and a storage that refused the record keeps the
+                //  plan for a later look.
+                let recorded: Result<(), String> =
+                    crate::service_work_storage_awaited::record_no_remote_at_the_address_awaiting(
+                        git_dir,
+                        branch,
+                        commit,
+                        address.as_str(),
+                        said.as_str(),
+                    )
+                    .await;
+                if recorded.is_err() {
+                    continue;
+                }
+                crate::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
+                    branch,
+                    commit,
+                    due.item.repository.as_path(),
+                    address.as_str(),
+                    said.as_str(),
+                );
+                replanning.forget(git_dir, branch).await;
+                // No plan carries this push, so nothing runs its record again and the values of the command that asked for this
+                //  try are given up with it.
+                forget_the_programs_of(due);
+            }
             Verdict::Failed(text) => {
                 crate::service_warn!(
                     "the push of {branch:?} {} failed on try {} and needs you: {}",

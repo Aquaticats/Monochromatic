@@ -11,6 +11,15 @@
 //!  The group kill is the guard,
 //!  and the kernel's parent-death signal is what still runs when a
 //!  process is killed outright.
+//!  That signal is the second guard and never the first:
+//!  an `exec` that enters an enforced AppArmor profile clears it,
+//!  so on this machine it does not reach a child that runs `/bin/sleep`
+//!  or `git`,
+//!  and it does reach one that runs a test binary or `tail`
+//!  (`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`,
+//!  the part "Why `/bin/sleep` outlived the parent-death signal here").
+//!  So a stand-in must be in a group this file owns,
+//!  whoever started it and whatever it runs.
 //!  Written once here,
 //!  every target that starts such a child answers the same way:
 //!  the library's tests,

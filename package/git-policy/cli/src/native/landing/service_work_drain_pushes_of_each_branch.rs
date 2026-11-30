@@ -165,6 +165,14 @@ pub(super) async fn push_the_branches_awaiting<H: WorkHandlers + Sync + ?Sized>(
                         ..
                     } => (Priority::Info, "done", ""),
                     Verdict::Failed(text) => (Priority::Warning, "failed", text.as_str()),
+                    Verdict::NoRemoteAtTheAddress {
+                        address,
+                        ..
+                    } => (
+                        Priority::Warning,
+                        "no-remote-at-the-address",
+                        address.as_str(),
+                    ),
                     Verdict::Retry(text) => (Priority::Warning, "retrying", text.as_str()),
                     Verdict::Skipped(text) => (Priority::Info, "skipped", text.as_str()),
                 };
