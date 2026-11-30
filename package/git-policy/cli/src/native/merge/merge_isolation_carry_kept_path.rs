@@ -292,22 +292,25 @@ fn held_noun(holds: Holds) -> &'static str {
 /// a staged version and a later save are what stood after `git add` replaced one
 ///  with the other (`merge-notice-for-a-deleted-file` round 133,
 /// finding 2).
+///  `quoted_path` is the path as `crate::shell_quote::shell_quote` spells it and not the path itself:
+/// every command below takes it,
+/// and the caller quotes it once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const insteadWords = (path, holds, staged) => `${staged === 'nothing' ? `rm -- ${path}` : `git rm --force -- ${path}`} takes the merge's deletion, and ...`;
+/// const insteadWords = (quotedPath, holds, staged) => `${staged === 'nothing' ? `rm -- ${quotedPath}` : `git rm --force -- ${quotedPath}`} takes the merge's deletion, and ...`;
 /// ```
 fn instead_words(
-    path: &str,
+    quoted_path: &str,
     holds: Holds,
     staged: Staged,
 ) -> String {
     // The wrapper's own worktree policy guards a forced `git rm` in a main worktree, so the command names the flag that
     //  policy asks for; `rm` is not Git and takes no flag.
     let take: String = if staged == Staged::Nothing {
-        format!("`rm -- {path}`")
+        format!("`rm -- {quoted_path}`")
     } else {
-        format!("`git rm --no-enforce-worktree --force -- {path}`")
+        format!("`git rm --no-enforce-worktree --force -- {quoted_path}`")
     };
     let noun: &str = held_noun(holds);
     return match staged {
@@ -315,7 +318,7 @@ fn instead_words(
         //  here, because it deletes the path.
         Staged::Nothing | Staged::TheMergesVersion => {
             format!(
-                "{take} takes the merge's deletion, and `git add -- {path}` keeps your {noun} in the index instead"
+                "{take} takes the merge's deletion, and `git add -- {quoted_path}` keeps your {noun} in the index instead"
             )
         }
         // The index holds the bytes at the path already, so staging them again says nothing new.
@@ -324,7 +327,7 @@ fn instead_words(
         }
         // `git add` would put the bytes at the path in the index in place of the version the person staged there.
         Staged::OwnVersion => format!(
-            "{take} takes the merge's deletion; leave the path as it is and both stand, because `git add -- {path}` would \
+            "{take} takes the merge's deletion; leave the path as it is and both stand, because `git add -- {quoted_path}` would \
              replace the version the index holds with your {noun} at the path"
         ),
     };

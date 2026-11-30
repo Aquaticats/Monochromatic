@@ -237,6 +237,22 @@ impl StopReport {
     }
 
     /// What:
+    /// `pub(crate) fn waited(&self) -> Duration` is how long the stop waited for the kernel to report the scope empty,
+    /// on the clock the stop was handed.
+    /// Why:
+    /// A control judges what the stop did against the span it waited,
+    /// so the one number the sentence also states has to be readable on its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waited(): number
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn waited(&self) -> Duration {
+        return self.waited;
+    }
+
+    /// What:
     /// `pub(crate) fn empty(&self) -> bool` says whether the stop showed the scope empty.
     /// Why:
     /// A caller must ask this and nothing else before it treats the run as settled.
@@ -436,7 +452,7 @@ impl StopReport {
 /// ```ts
 /// function namedMembers(members: MemberListing[]): string
 /// ```
-fn named_members(members: &[MemberListing]) -> String {
+pub(crate) fn named_members(members: &[MemberListing]) -> String {
     let listed: Vec<String> = members
         .iter()
         .map(|member| {

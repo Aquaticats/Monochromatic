@@ -4681,8 +4681,12 @@ and what its controls hold.
 `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs` is the act's own caller.
 The removal's order asks it once, through
 `TheHoldersAForceEnds::before_the_removal_acts`,
-after the entry wrote the plan and before its first unmount request, holder scan or destroy
+after the entry unmounted the clone and wrote the plan,
+and before this removal's first destroy
 (`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`).
+The unmount comes first,
+so a holder that refuses it stops the removal before the act is asked;
+the round of 2026-11-30 that corrected the records to that order wrote these four lines.
 It reads the requester's own unit,
 refuses by round 3's sentence where the account's service manager started the command and its line names no unit,
 records the requester's own identity and walks its chain,
@@ -4991,3 +4995,14 @@ It meets no fix round.
   Its way of landing the split is a pick the round made with the owner's veto open:
   the word `holder-locked` stays as the refusal for a locked namespace whose copy nothing may free.
   The other way deletes it.
+- The round of 2026-11-30 that read the alpha.58 second pass over the act's words and its order
+  (`d61309e6e9`):
+  the act's caller's paragraph corrected to the order the code has
+  (the entry's unmount comes first,
+  the plan last,
+  and the act after both),
+  with the sentence that drew the wrong order from it,
+  and what follows for a holder that refuses the unmount.
+  That round changed no code of the act:
+  it is unapproved and non-final,
+  and the owner declares completion.

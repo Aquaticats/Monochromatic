@@ -11,6 +11,11 @@ which answered a second pass over that release.
 The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
 and the round of 2026-11-29 over `0.6.1-alpha.57`,
 which answered the second pass over that release.
+The last two parts are the rounds of 2026-11-30 over `0.6.1-alpha.58`:
+one took four Mediums of that release's second pass,
+which are what the removal prints and records around the forced act,
+and the holder that blocks the unmount;
+the other took the printed lines that tell a person to paste a command.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -4408,3 +4413,862 @@ and the records now say it.
   parent between a fork and a read,
   which no control can do without a race.
   That the same drop happens under `detach` rests on the code both paths share.
+
+## The alpha.58 second pass: what the removal prints and records around the forced act, and the holder that blocks the unmount
+
+Round of 2026-11-30,
+over `0.6.1-alpha.58`,
+release commit `3d083152cc`.
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release,
+by a reviewer on Claude Sonnet,
+found two findings it ranks High,
+nine Medium and five Low.
+This round took four of its Mediums:
+Finding 3,
+the records that say the opposite of what the code does;
+Finding 6,
+a partly ended act that says nothing else changed and loses the lines of those it ended;
+Finding 10,
+the printed lines at the act's stops;
+and Finding 16,
+two forces not reaching the holder that blocks the unmount.
+The read wrote of itself that it "changes nothing in the repository or on this machine",
+and of its Mediums that they are "reasoned from the code" and not shown.
+So each of the four was checked against the code of this branch first,
+and only what held was mended.
+
+The read's own words this part rests on,
+each checked against its file:
+
+> ### Finding 3 (Medium): records that say the opposite of what the code does
+>
+> Each of these is a sentence a person or an agent would act on.
+> Basis:
+> reasoned from the code,
+> each line pair read.
+
+> - `SPEC.md:6935` and the same words in `README.md` and `removal_act_the_order_asks_for.rs` say the act is asked
+>   "after the entry wrote the destruction plan and before the removal's first unmount request".
+>   The entry's `unmount_and_write_the_plan` (`removal_entry_unmount_and_plan.rs:149` to `:153`) asks the unmount first
+>   and writes the plan last (`:184`);
+>   the act is asked afterwards (`removal_completion.rs:161` to `:167`).
+
+> What would mend it:
+> one edit pass of those sentences against the code once Findings 1 and 2 are decided.
+
+> ### Finding 6 (Medium): a partly ended act says nothing else changed, loses the lines of those it ended, and counts a holder that left as a failure
+
+> What would mend it:
+> collect every ending before judging any,
+> print a line per holder ended,
+> say that the clone is unmounted and the plan
+> stands,
+> and treat `Gone` as ended.
+
+> ### Finding 10 (Medium): the wrapper's printed lines at the act's stops read wrongly to a stranger
+
+> Basis:
+> reasoned from the strings.
+> What would mend it:
+> one sentence per stop that states the slot's state,
+> what was ended by name,
+> and the next command.
+
+> ### Finding 16 (Medium): two forces do not reach the holder that blocks the unmount, and the stop's sentence says they do
+
+> What would mend it:
+> find path holders before the entry's unmount (or retry the unmount after the act),
+> or make the sentence say that two forces end only holders in other namespaces that remain after the unmount.
+
+And its summary's judgement of the same three sentences,
+which this round found true:
+
+> Three things the release says it does are not so,
+> and a person reading the wrapper's own sentences would be misled:
+> the typed command does not spare the never-end set (Finding 1),
+> a detached child never files the receipt the next command is said to print and releases the slot's claim
+> while it works (Findings 4 and 5),
+> and the order's unmount comes before the act,
+> not after it (Finding 3).
+
+The read's Findings 1,
+2,
+4,
+5,
+7,
+8,
+9,
+11 to 15 are not this round's:
+rounds beside this one take whom the act ends,
+the detached child's claim and its receipt,
+and the guest arm's phase 11.
+
+### Finding 3, held: eight passages put the act before the unmount, or said no command ends a holder
+
+What the read claimed:
+`SPEC.md`,
+`README.md`,
+`removal_act_the_order_asks_for.rs` and `the_act_the_removal_asks_for.rs` put the act's call
+"after the entry wrote the destruction plan and before the removal's first unmount request",
+where the entry's unmount comes first and the plan last;
+`SPEC.md` said the act "reads the command's own unit and spares that unit's tasks",
+where nothing spares a unit's tasks;
+`SPEC.md` said "nothing of this release starts a child,
+detaches one,
+or ends a holder",
+where the act's own caller forks and the signal stage ends a holder;
+`SPEC.md` said a locked holder "still refuses `holder-locked`",
+where no command reads that refusal;
+`SPEC.md` said the order asks the act "whatever the count",
+where the act is asked at two forces alone;
+`SPEC.md` named another account's task and a system unit's task as kinds "only another account's privilege reaches",
+where the signal is the wrapper's own call;
+and eleven module documents still said the arm "makes no ending",
+"no command reaches" the stage,
+or that the table has no caller.
+
+It held.
+The lines that decide,
+read in this branch:
+
+- `removal_completion.rs:121` to `:130` starts the removal through `start_the_removal_with_force` and returns
+  `at_the_unmount(input, stop)` on its error,
+  and `:161` to `:167` asks the act inside `if input.force.is_twice()`,
+  after `TheStart::Present` has come back.
+- `removal_entry_unmount_and_plan.rs:149` makes the staging folder,
+  `:153` requests the unmount,
+  and `:184` publishes the plan,
+  so the plan is the last thing that half writes.
+- `the_acts_shapes_and_endings.rs:374` weighs each holder with `the_command_may_not_end` over the caller chain,
+  which spares the command,
+  its session leader and its ancestors,
+  and no line of the act reads `the_never_end_set.rs`.
+- `the_childs_act.rs:141` to `:172` builds the detach's line,
+  and `detach_the_act` forks.
+- `the_holders_a_force_ends.rs`'s `before_the_removal_acts` calls `make_the_act`,
+  and `blocker_end.rs`'s `end_the_holders_the_request_names` sends the signal from the wrapper's own process.
+- `holder_preflight.rs`'s `plan_the_forced_removal` and `namespace_owner.rs` answer no production caller,
+  which a search of `src/native` outside `*_tests.rs` shows for each name.
+
+What changed,
+and where:
+
+- `SPEC.md`,
+  the README's forced-arm passage,
+  `removal_act_the_order_asks_for.rs` and
+  `the_act_the_removal_asks_for.rs` now say the act is asked after the entry unmounted the clone and wrote the plan,
+  and before the first destroy,
+  with what follows for a holder that refuses that unmount.
+- The SPEC and the README say what the act spares in place:
+  the command,
+  its session leader and its ancestors,
+  and that `TheNeverEndSet` answers no caller.
+- The SPEC says the act's caller reaches the child that detaches,
+  and that the act's signal stage ends a holder.
+- The SPEC and the README say no command reads `holder-locked`,
+  because the preflight that answers it is read by nothing,
+  and a locked namespace's task is ended by the same signal stage as any other holder's.
+- The SPEC says the destroy's re-ask bound is asked by every removal and `before_the_removal_acts` at two forces alone.
+- The SPEC and the README say the signal is the wrapper's own call,
+  so another account's task and a system unit's task
+  are signalled unprivileged and a mount-namespace link this account cannot read is never named.
+- The module docs of `worktree_clone_forced_removal/` (`mod.rs`,
+  `holder_endings.rs`,
+  `blocker_end.rs`,
+  `the_holders_a_force_ends.rs`,
+  `forced_arm_numbers.rs`,
+  `the_units_tasks_ended_where_the_stop_did_not.rs`,
+  `the_refusal_sentences.rs`) and of `foundation/the_holders_a_forced_removal_hands_over.rs` say what the act does.
+- The design's own paragraph for the round that gave the act its caller carried the same wrong order,
+  and this round
+  corrected it too (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`).
+
+No control holds a sentence:
+the read's own mend for Finding 3 is an edit pass of prose,
+and the controls beside the sentences this round rewrote are listed under Findings 6,
+10 and 16.
+
+### Finding 6, held: the act stopped at the first holder it could not end and lost what it had done
+
+What the read claimed:
+`end_here` walked the stage's endings in the order the stage pushed them and returned at the first that was neither
+`ExitedAfterTheAsk` nor `Killed`,
+so a holder whose process had gone (`Gone`),
+or one that outlived `SIGKILL`,
+took the lines of every holder already ended with it,
+and the stop said "nothing further was sent and nothing else was changed" of a slot whose clone was already unmounted
+and whose plan already stood.
+
+It held.
+`the_acts_shapes_and_endings.rs` at `3d083152cc` read the endings in one loop and returned `Err` on the first `Gone`,
+`Unproven` or `Survived`,
+and both of its sentences ended "nothing else was changed".
+
+What changed:
+
+- `the_acts_shapes_and_endings.rs`'s `end_here` collects every ending before it judges any:
+  a holder that left after the ask or was killed goes to the report's lines,
+  a holder whose number named no process goes as having left on its own,
+  and one it could not end is named in the sentence that stops the removal.
+  A `Gone` holder no longer stops the act.
+- The sentence is `the_act_that_could_not_end_every_holder`:
+  it names what the act ended,
+  names each holder it did not end,
+  says the clone was already unmounted from its slot and its destruction plan stands,
+  and says the cancel command restores none of the processes the act ended.
+- The requester-gone sentence says the same,
+  and that a holder the act had already asked may have ended.
+
+The controls,
+red and green:
+
+- `the_act_the_removal_asks_for::tests::a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps_its_line`
+  over two children this control started,
+  one ended by the act and one killed and reaped before the act saw it.
+  Red with `Gone` put back among the failures,
+  where `end_here` answered "this removal ... could not end every holder the holder scan named",
+  and stopped;
+  green after,
+  at `2 passed` of the module's four.
+- `the_act_the_removal_asks_for::tests::a_requester_that_has_gone_stops_the_act_before_the_next_signal`
+  now also holds that the sentence names the unmounted clone and the plan,
+  and never says nothing else changed.
+- `the_act_the_removal_asks_for::tests::the_sentence_of_a_partly_ended_act_names_what_went_and_what_stayed`
+  over the sentence's own two lists.
+  Red with the clause naming the unmounted clone and the standing plan taken out,
+  green with it in.
+
+### Finding 10, held: the four lines a person reads at the act's stops
+
+What the read claimed:
+the detach line said "this command changed nothing else" after that command had unmounted the clone and written
+the plan;
+the stop a later scan reaches said the scan saw the clone "after the forced act ended the holders the scan before it
+saw",
+which is false when the act ended nothing;
+the receipt line named the step `holder-unendable` with no meaning and offered `git worktree remove <slot>`,
+which at no force ends no holder;
+and the opening line did not say that the process ended is one per namespace,
+chosen by number.
+
+It held,
+in all four.
+
+What changed,
+and where:
+
+- `the_childs_act.rs`'s `the_line_naming_a_child` (line 169) states what the command had already done
+  (the unmount and the plan),
+  what the child does,
+  where its answer is filed,
+  that the command ends `0`,
+  and the next command.
+- `removal_stop_sentences.rs:208` (`TheForcedActEndedTheHoldersFirst`) says the act was asked once before that scan,
+  names both states the scan cannot tell apart,
+  and sends the person to a removal that carries `--force --force`,
+  with what no scan names.
+- `the_failed_acts_receipt_sentence.rs:143` says what the step word means,
+  that a clone still held needs `--force --force`,
+  and that neither command restores a process the act ended.
+- `worktree_removal_said_before_it_runs.rs:139` says a scan names one task per mount namespace,
+  the lowest-numbered task of that namespace this account may read,
+  and that a task holding the clone through its working directory in the command's own namespace is named by no read
+  and ended by no count.
+
+The controls,
+red and green:
+
+- `the_childs_act::tests::the_line_says_what_this_command_already_did_and_where_the_act_goes_on`,
+  red with "and this command changed nothing else" put back,
+  green with it out.
+- `removal_stop::tests::the_stop_that_sees_a_holder_again_says_what_the_act_was_asked_and_what_ends_it`,
+  red with the old cause clause put back,
+  green with the new one.
+- `the_failed_acts_receipt_sentence::tests::the_sentence_says_what_the_step_word_means_and_what_the_commands_do_not_restore`,
+  red with the three clauses taken out,
+  green with them in.
+- `worktree_removal_said_before_it_runs::tests::each_arm_says_what_it_promises`,
+  whose list gained the two new clauses of the opening line.
+
+### Finding 16, held: the design decides a holder in the command's own namespace is ended, and no read names one
+
+What the read claimed:
+the commonest holder of a clone is a process of the command's own namespace with its working directory or an open
+file inside it;
+no production code lists processes by working directory or open file;
+the entry's unmount comes first and such a process refuses it;
+the refusal returns before the act is asked,
+whatever the count;
+and `UnmountFailed` still said "two forces hand the holders to the forced arm".
+
+It held,
+and the order control shows it:
+with the unmount refused,
+the act is asked nothing and no holder is ended
+(`removal_completion_forced_arm::an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked`,
+red with `unmount_request.rs`'s own outcome check planted out,
+where the removal went on to destroy the clone,
+green with it in).
+
+What the design decides,
+read whole:
+its holder table gives "a task of the same account in a session of its own" the blockers' end at one force and at two,
+with "the clone stays busy,
+so the removal refuses" as the cell for no force,
+which is the state a working directory in the clone makes;
+its fifth question ranks "the plan and the next command" above "unmount under them and end nothing"
+"because C passes every case by ending what holds the clone and D does not pass the caller standing in it";
+and `the_acts_shapes_and_endings.rs`'s own doc of the act puts the signal stage "after every namespace's structural
+stage and before every unmount".
+So two forces are to end that holder.
+
+What this round did not build,
+and why:
+
+- The read's first mend is "find path holders before the entry's unmount (or retry the unmount after the act)".
+  A holder of the command's own namespace is named by no namespace scan,
+  so ending it needs a read of other processes' working directories and descriptor tables.
+  On this machine almost no other process's descriptor table is this account's to read,
+  and the project's rule for this round is that no control may end a process it did not start,
+  so such a read would have no red available here and would mark nothing signalable.
+  A scan of every process's paths is also the read `how-to-write-this-packages-code-and-tests.md` bars from a host
+  test,
+  and whom the act ends is a round beside this one's.
+- Retrying the unmount after the act is not a smaller change either:
+  the act's own caller takes the plan the order wrote and hands it to the detached child,
+  which rereads it
+  (`the_childs_act.rs`),
+  and the plan's unmount nonce is the answer the handler gave
+  (`removal_entry_facts.rs`),
+  so the act cannot be asked before a plan exists,
+  and no plan can be written before an unmount is proved.
+- So this round makes the sentence say what the code does:
+  `removal_stop_sentences.rs:286` (`UnmountFailed`) now says the removal stops "before the forced act is asked",
+  that the commonest holder is a process of this command's own mount namespace whose working directory or open file
+  is inside the clone,
+  that "no read of this release names one,
+  and no force count ends one",
+  and that the act "runs only after this step has proved the clone unmounted".
+  The same fact is now in the opening line's warning,
+  in the SPEC and the README,
+  in the stop a later scan reaches,
+  and in `the_act_the_removal_asks_for.rs`'s own doc.
+
+The control of the sentence:
+`removal_stop::tests::the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it`,
+red with the old "two forces hand the holders to the forced arm" clause put back,
+green with the new one.
+
+### The checks this round ran
+
+Each in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
+`CPUQuota`,
+`TasksMax` of 2,048 and `IOWeight=1`:
+
+- `mise run //package/git-policy/cli:native:check` over the whole crate and its test targets,
+  after every change of this round and again after each merge of `origin/main`,
+  green every time.
+- `mise run //package/git-policy/cli:native:test:host` over the modules this round touched,
+  threaded:
+  `the_act_the_removal_asks_for::tests`,
+  `the_childs_act::tests`,
+  `removal_stop::tests`,
+  `the_failed_acts_receipt_sentence::tests`,
+  `worktree_removal_said_before_it_runs::tests` and `removal_completion_forced_arm`,
+  each with `--skip guest --skip _arm_tests`,
+  and each run's own `test result` line is in the round's report.
+- The planted reds of every control above,
+  each with the one line it guards taken out and restored.
+- The repository's linter over every file this round changed,
+  with no finding of any rule but `rust/folder-uses-links` left on a line this round wrote.
+  That one is the property of two whole folders,
+  `worktree_clone_forced_removal` and `foundation`,
+  whose tolerated loop exists on `main`:
+  the linter reports it against the folder a file uses,
+  at line 1 of the file's use list or at line 1 of the file,
+  whatever that file says.
+  That claim was measured rather than reasoned:
+  linting the twenty-one `.rs` files this round changed,
+  once in this worktree and once in the `main` checkout,
+  gave the same twelve finding messages in both,
+  so this round adds no finding of that rule and takes none away.
+  The prose lines this round wrote break where the line-break rule asks,
+  and this part was reflowed by that rule's own `--fix` in a copy,
+  whose diff against the file lay wholly inside this part.
+  A script checks the reflowed quotations against the read by their words,
+  and answers eleven blocks and none missing.
+- `pandoc --from=gfm --to=html5` once for `SPEC.md`,
+  once for `README.md` and once for this file,
+  each read back.
+- `cargo fmt --check` in the crate,
+  printing nothing.
+
+The round merged `origin/main` four times,
+the last time at the end,
+and ran every check above again after the last merge:
+`fmt`,
+`check`,
+`clippy` both ways,
+and forty-two tests of the six modules green,
+each log in the round's report folder.
+The second merge brought briefs of other rounds
+whose header lines a commit's forbidden-strings policy reads as codes it reserves,
+so that one commit,
+a merge holding another round's files unchanged,
+was made with `--no-enforce-security/forbidden-strings`;
+no line of this round is what that policy matched.
+
+### What this round did not run, and why
+
+- The whole container gate:
+  a round runs the modules it touched and the controls of every sentence it changed,
+  and one gate runs on `main` for each batch of merges.
+- Any guest arm,
+  any ZFS route and any live removal:
+  nothing here opens `/dev/zfs`,
+  mounts anything or changes a pool,
+  and no worktree on this machine is a ZFS clone,
+  so the act's orders are held by scripted seams and by the lines that decide.
+- The act's own end of a path holder,
+  because no read of this release names one;
+  Finding 16's first mend is named above and left to the round that takes whom the act ends.
+- The read's nine other findings,
+  which are other rounds'.
+
+## The alpha.58 second pass: the commands a printed line tells a person to paste
+
+Round of 2026-11-30T06:39:25-05:00,
+unapproved and non-final.
+Only the owner declares work complete.
+
+This part covers one class of line:
+a line that tells a person to run a command,
+and formats a path,
+a branch name,
+a remote name or a URL into that command.
+It takes the second pass's F4 and the two of its Lows that belong to the same lines,
+and it reports the sites of that class the crate's layout rule kept it from mending.
+
+### What the read said, quoted
+
+The read of `0.6.1-alpha.58` is a scratch file that expires,
+so its sentences this part rests on are copied here.
+It calls itself "a second-pass read,
+unapproved and not final".
+
+Its finding F4 is headed "### F4,
+Medium:
+the new advice lines print the paths they tell a person to paste unquoted,
+and one of them is `rm --recursive`".
+
+Its body:
+
+> File and lines:
+> `worktree_remove_reports.rs:77` (`git worktree remove --force {target}`),
+> `:109` (`rm --recursive {admin}`),
+> `registration_removals.rs:149` (`git worktree remove --force {slot}`),
+> each with `.display()` and no quoting.
+> The sibling line of the copy round quotes (`worktree_copy_unfilled_record.rs:402`,
+> `shell_quote`),
+> and the README says of the incomplete-add line that "Every path in those commands is quoted the way a shell reads a word back".
+
+> What is wrong:
+> the line `a_submodule_repository_left_in_the_registration_report` is the one printed when the wrapper has kept a registration that holds a person's only copy of a submodule commit.
+> Its last instruction is `rm --recursive {admin}`.
+
+> With a repository path that holds a space,
+> pasting it removes a different path than the one named (for `<dir>/old repo/.git/worktrees/x`,
+> the first word `<dir>/old` if it exists),
+> and the same for `git worktree remove --force`.
+
+> Evidence:
+> the format strings and the three `.display()` calls above.
+> I could not print the line (it needs a killed removal on a Btrfs subvolume or a ZFS slot).
+> This workstation's checkout path has no space,
+> so the state is not here today for this repository;
+> I did not look for other checkouts.
+
+> What would mend it:
+> quote each path with the quoter the unfilled line already uses,
+> in all three lines.
+
+Its Low F6 holds the two word defects this part took,
+in the read's own words:
+
+> The code prints `that stand on another file system than` for every count,
+> including one entry (`worktree_copy_notices.rs:360`;
+> the binary carries the same pieces,
+> [...]);
+> the README sample reads `left out 1 ignored entry that stands on another file system than` (README 7859).
+> No test names the notice or its words (`git grep "on another file system"` finds it in no test).
+
+> README 7834 reads "A linked or bare source copies everything it ignores except its nested registered worktrees",
+> which is now false:
+> a linked or bare source also leaves out another file system (the walk is one function for every source).
+> SPEC 1225 says it for every source;
+> the README does not.
+
+> What would mend it:
+> make the code and the README say the same word for every count (and pin it with a control that names the line);
+> reword README 7834 to say a linked or bare source also leaves out another file system;
+> [...]
+
+The elisions are the read's own scratch paths,
+which have expired and are no evidence of anything now.
+
+### F4 held, and what showed it
+
+The claim holds,
+and two things show it.
+The lines that decide are the format strings the read names,
+each of which printed a `.display()` of a path inside backticks:
+
+- `worktree_remove_reports.rs`,
+  the line `a_submodule_repository_report` prints,
+  with `target = target.display()`:
+
+```console
+  git worktree remove --force {target}
+```
+
+- the line `a_submodule_repository_left_in_the_registration_report` prints,
+  with `admin = admin.display()`:
+
+```console
+  rm --recursive {admin}
+```
+
+- `worktree_clone_binding_record/registration_removals.rs`,
+  the sentence `RecipeRefusal::SubmoduleRepositoryStands::message` prints,
+  with a slot that was already a displayed path:
+
+```console
+  git worktree remove --force {slot}
+```
+
+And the controls,
+which are red against those lines and green after the change.
+`src/native/worktree/worktree_remove_reports_tests.rs` reads the command each line printed,
+parses it as a shell parses it,
+and compares its words with the path the line was given,
+for a space,
+a single quote,
+a double quote,
+a dollar sign,
+a line break,
+a leading dash,
+a semicolon,
+a glob and a path that is not UTF-8.
+Against the three lines as the release shipped them the control printed,
+in the round's log:
+
+```console
+the submodule-left line about [97, 32, 112, ...]: the command "rm --recursive a path with a space"
+reads as [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97], [112, 97, 116, 104], ...],
+and the control expected [[114, 109], [45, 45, 114, 101, 99, 117, 114, 115, 105, 118, 101], [97, 32, ...]]
+```
+
+so a pasted `rm --recursive a path with a space` is two words short of the path and reaches `a`.
+
+Two of the three lines are mended:
+`a_submodule_repository_report` and `a_submodule_repository_left_in_the_registration_report` now print the worktree and the registration through `crate::shell_quote::shell_quote`,
+taken from the path's own bytes.
+
+The third is not,
+and the next part says why.
+`worktree_remove_reports_tests.rs` no longer holds a control for it,
+because the line is unchanged and its control would be red.
+
+### The quoting function, and where it already was
+
+One function decides the quoting:
+`crate::shell_quote::shell_quote(&[u8]) -> String` in `src/native/worktree/shell_quote.rs`,
+which the copy round's unfilled line already used,
+and whose module doc says what it prints for each kind of byte.
+A value whose every byte a shell reads as part of a plain word stays bare;
+anything else goes in single quotes with each single quote spelled `'\''`;
+a control character or a byte that is not UTF-8 is spelled in the `$'...'` form.
+It is the function the read itself named as the quoter to use.
+
+The crate held a second implementation of the same rules,
+`lock::stale_ref_lock_message::shell_quote(&Path)`.
+It now takes the path's bytes to `crate::shell_quote::shell_quote` and decides nothing itself,
+so one implementation decides for both names.
+Both names stay because both are published (`source_guard/items_nameable_from_outside_release.txt`),
+and a round does not unpublish a name the release carries.
+
+### The count, and the search that found the sites
+
+The search reads every release source under `src/native` (files not ending `_tests.rs`),
+takes each backtick-delimited segment whose first word is a program (`git`,
+`rm`,
+`chmod`,
+`chown`,
+`umount`,
+`btrfs`,
+`mount`,
+`mv`,
+`ls` and their siblings),
+and keeps the segments that interpolate a value:
+
+- 609 command segments are printed in the crate's release sources;
+- 212 of them interpolate a value;
+- 66 printed commands now take that value through the quoter,
+  in 34 changed source files,
+  through 75 calls to `crate::shell_quote::shell_quote`;
+- 34 printed commands that name a path still take it bare,
+  all of them in eight folders the layout rule closes (named below).
+
+The rest of the 212 are one of three things,
+and each says why it needs no quoting:
+a literal placeholder such as `<slot>` or `<guid>`,
+which is text a person replaces and no value of the crate;
+a command word such as `git {word}`;
+or a value the crate composes itself and that cannot hold a byte a shell reads as syntax,
+a commit id or one of its own reference names.
+A command the crate ran and now quotes back at a person is not a command a person pastes,
+and is left as it was.
+
+The command texts changed reach these sites:
+`worktree_remove_reports.rs` (four functions),
+`worktree_clone_link_repair/repair_report.rs`,
+`worktree/worktree_clone.rs`,
+`worktree/worktree_remove_hand_over_queue_and_wake.rs`,
+`worktree/worktree_removal_leavings_a_command_queues_again.rs`,
+`worktree/worktree_slow_route_unclean.rs`,
+`worktree_copying/a_bound_slots_removal_sentences.rs`,
+`worktree_copying/a_worktrees_cleanliness_sentence.rs`,
+`worktree_copying/worktree_copy_notices.rs`,
+`worktree_copying/worktree_copy_source_still_being_filled.rs`,
+`merge/merge_isolation_apply_findings.rs`,
+`merge/merge_isolation_apply_record.rs`,
+`merge/merge_isolation_carry_writes.rs`,
+`merge/merge_isolation_kept_copies_decisions_outcomes.rs`,
+`merge/merge_isolation_kept_copies_words.rs`,
+`merge/merge_isolation_recovery_refusals.rs`,
+`merge/merge_isolation_report.rs`,
+`push/auto_push_destination_by_push_default.rs`,
+`push/auto_push_destination_by_refspecs.rs`,
+`push/auto_push_reconcile_run.rs`,
+`push/push_failure_notice_words.rs`,
+`landing/service_messages.rs`,
+`landing/service_replay.rs`,
+`landing/service_land_without_its_scratch_reference.rs`,
+`landing/the_clause_a_commit_no_reference_proves.rs`,
+`landing/the_commit_a_side_reference_did_not_keep.rs`,
+`subvolume/subvolume_remove.rs`,
+`subvolume/subvolume_remove_walk_boundary_and_refusal.rs`,
+`invocation/entry.rs`,
+`invocation/entry_run_forwarded_actions.rs`.
+
+`merge/merge_isolation_carry_kept_path.rs` needed no command changed:
+its commands already took the quoted path,
+and its `instead_words` now names its parameter `quoted_path`,
+so a caller cannot pass the path itself without the doc saying so.
+
+### The two Lows
+
+`another_file_system_notice` printed `that stand` and `those entries stay` for every count,
+and the README's sample of the line printed `that stands` for one.
+The code now inflects both:
+`stands` and `that entry stays where it is` for one entry,
+`stand` and `those entries stay where they are` for many.
+The README's sample is the one-entry line and now matches the code word for word,
+and a control holds the two spellings:
+`worktree_copying/worktree_copy_notices_tests.rs` asserts the whole line the notice makes for one entry and for two,
+so a verb that disagrees with its count fails it.
+No control named any of that notice's words before,
+which is what the read said.
+
+The README sentence about a linked or bare source was stale.
+It now says that such a source also leaves out an ignored entry that stands on another file system than its own root,
+and `SPEC.md` says the same in the same words,
+because the read found the sentence in the README and the same false sentence stood in SPEC as well.
+
+### The eight folders the layout rule closes, which is what is left
+
+The repository's layout rule `rust/folder-uses-links` reports,
+for each of eight folders,
+both that the folder has no `uses` link to `src/native/worktree` and that the folder and `src/native/worktree` sit inside a loop the allow list tolerates today,
+of which "a tolerated loop may only lose uses".
+An allow-list line may not be added.
+The eight are `health/doctor_zfs_route`,
+`start_probe`,
+`worktree_clone_binding_record`,
+`worktree_clone_managed_lock`,
+`worktree_clone_mount_handler`,
+`worktree_clone_record_settling`,
+`worktree_clone_removal_proof_and_plan` and `worktree_clone_slot_state`.
+The round tried four routes and each met the same rule:
+a link from each folder (refused for the loop),
+a re-export of the quoter at the crate root (the use then names the root folder,
+which has its own tolerated missing links,
+and still names `worktree`),
+a new leaf folder declared in `lib.rs` (the root folder then uses the new folder and has no link for it),
+and quoting in a folder each of the eight already links to (no such folder of the eight has a lawful `worktree` link of its own).
+
+So 34 printed commands that name a path take it bare today,
+one of them the third line F4 names.
+They are,
+by file and line,
+the commands this round would have changed:
+
+- `health/doctor_zfs_route/blocked_removal_checks.rs:213`:
+  `git monochromatic-git-policy-cli cancel-worktree-removal {}` with `facts.slot`.
+- `health/doctor_zfs_route/mount_checks.rs:230`:
+  `mount --make-rprivate {path}`.
+- `health/doctor_zfs_route/registration_checks.rs:161`:
+  `git worktree repair {}` with `facts.slot`.
+- `health/doctor_zfs_route/staging_folder_checks.rs:328`:
+  `mount --make-private {path}`.
+- `start_probe/probe_configuration_refusal.rs:157`:
+  `chown root:root {}` and `chmod go-w {}` with `path`.
+- `worktree_clone_binding_record/add_state_commands.rs:376` and `:379`:
+  `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_removals.rs:149`:
+  `git worktree remove --force {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:204`:
+  `git worktree unlock {slot}` and `git worktree remove {slot}`.
+- `worktree_clone_binding_record/registration_resume.rs:304`:
+  `git worktree remove {slot}`.
+- `worktree_clone_managed_lock/lock_state_words.rs:99`:
+  `git worktree unlock {slot}`.
+- `worktree_clone_mount_handler/sweep_configuration_refusal_words.rs:237`:
+  `chown root:root {}` and `chmod go-w {}`.
+- `worktree_clone_record_settling/settling_command.rs:281`:
+  `git worktree remove {slot}`.
+- `worktree_clone_record_settling/settling_refusal_sentences.rs:176`:
+  `git worktree remove --force {}` with `plan.slot`.
+- `worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs:62`,
+  `:78`,
+  `:86` and `:100`:
+  `git worktree remove --force {slot}`,
+  `--force --force {slot}`,
+  `git worktree unlock {slot}`,
+  and `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} ...`.
+- `worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs:241` and `:263`:
+  the settling command with `{slot}`.
+- `worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs:143` and `:178`:
+  `git worktree remove {slot}` and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}`.
+- `worktree_clone_slot_state/slot_state_next_actions.rs:151`:
+  `git worktree remove {slot}`.
+- `worktree_clone_slot_state/slot_state_next_actions.rs:234` and `:238`:
+  `git worktree remove --force {}` and `git monochromatic-git-policy-cli cancel-worktree-removal {}`.
+
+What unblocks them is a decision the owner has and this round does not:
+either the eight loops are untangled so each folder may take the link,
+or the quoter moves to a module the layout rule lets every folder reach,
+which is a change to a published path or a new use the allow list must record.
+Both are design work on the crate's folder graph,
+not on these lines,
+and neither is a round's to take on its own.
+
+### What the lines print for a path that is not valid UTF-8
+
+The quoter spells such a byte,
+so at every site that holds the path,
+the command prints `$'work-\xff'`,
+and a shell reads that back as the five bytes of the path,
+which is why a person can paste it.
+The sites whose parameter is a `String`,
+such as `a_worktrees_cleanliness_sentence(slot: &str)`,
+receive a path that has already been through `Path::display()`,
+so they print the replacement character where the byte was and no shell reads that path back.
+The quoting does not cause that loss and does not mend it;
+the mend is for those callers to carry the path rather than its display,
+which is one signature per line and its callers,
+and it is open.
+The control says which case it is in:
+`worktree_remove_reports_tests.rs` compares the word with the path's bytes and so proves the exact case,
+and `a_worktrees_cleanliness_sentence_tests.rs` compares it with the text the function was given,
+so a `String` site's word is proved one word and no more.
+
+### Controls, red first
+
+Every control this round added was run against the code as the release shipped it,
+and passed after the change.
+
+- `testing/a_printed_command_and_its_words_tests.rs` holds the parser itself:
+  it reads the same words a real `bash` reads for every awkward value (`printf '%s\0' <quoted>`,
+  so the value is never run),
+  it refuses an unquoted `$(id)`,
+  a backquote,
+  `;`,
+  `|`,
+  `&` and `$`,
+  and it reads a value with a backquote in it as one word.
+- `worktree/worktree_remove_reports_tests.rs` holds the submodule report,
+  the unfinished-removal report's three commands,
+  the pruning command,
+  and it is the control the read's three lines are red against.
+- `worktree_copying/worktree_copy_notices_tests.rs` holds the notice's words for one entry and for many.
+- `worktree_copying/a_worktrees_cleanliness_sentence_tests.rs` holds every command that sentence prints,
+  over all fourteen kinds.
+
+Red,
+against the shipped lines:
+
+```console
+the unfinished-removal report about [97, 32, ...]: the command "git --git-dir=a path with a space worktree prune"
+reads as [[103, 105, 116], [45, 45, 103, 105, 116, 45, 100, 105, 114, 61, 97], [112, 97, 116, 104], ...]
+```
+
+```console
+left: "monochromatic-git-policy-cli: left out 1 ignored entry that stand on another file system than \"/src\" does: ..."
+right: "monochromatic-git-policy-cli: left out 1 ignored entry that stands on another file system than \"/src\" does: ..."
+```
+
+and the whole module green after it:
+`Summary [   0.215s] 21 tests run: 21 passed, 11721 skipped`.
+
+The controls the round ran after its last change:
+`a_printed_command_and_its_words`,
+`worktree_remove_reports`,
+`worktree_copy_notices`,
+`a_worktrees_cleanliness_sentence`,
+`a_bound_slots_removal_sentences`,
+`repair_report`,
+`push_failure_notice_words`,
+`auto_push_destination`,
+`merge_isolation`,
+`subvolume_remove`,
+`stale_ref_lock`,
+`service_replay`,
+`service_messages` and `doctor_zfs_route` answered `Summary [   7.712s] 705 tests run: 705 passed, 11036 skipped`,
+with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` because this host has no btrfs fixture root,
+and each control that needs one says so and passes.
+
+### The checks, and what this round did not run
+
+`cargo check --all-targets`,
+`native:clippy` and `native:clippy:test-only-switches` were green after the last change,
+and `cargo fmt --check` printed nothing.
+The repository's linter was run on every changed file.
+It reports nothing on a line this round wrote,
+and what it reports is either the eight folders above,
+or findings that stand in files this round did not change:
+`invocation/management.rs`,
+`invocation/management_arguments.rs`,
+`invocation/wrapped_command.rs`,
+`worktree_clone_cancel_and_settle_commands/*` and `README.md` line 2945 and `SPEC.md` line 1234,
+whose `markdown/semantic-line-breaks` findings were there before this round's lines were added.
+Its `rust/avoidable-closure` step did not run at all:
+`cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
+so that one reading is incomplete and the round says so rather than calling the run clean.
+
+Not run,
+and why:
+
+- the whole container gate,
+  which no round runs.
+- The btrfs and ZFS arms:
+  nothing here opens `/dev/zfs` or mounts anything.
+- The third F4 line printed from a real killed removal:
+  the read could not print it either,
+  and the two lines beside it stand for the class.
+
+Nothing in this part was reviewed by anyone but this round,
+so it is unapproved and not final.
