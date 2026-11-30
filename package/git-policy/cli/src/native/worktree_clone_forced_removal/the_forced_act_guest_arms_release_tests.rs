@@ -237,6 +237,24 @@ fn hold_the_file_open(file: &Path) -> AHolder {
     if unsafe { libc::getppid() } == 1 {
         end_now(1);
     }
+    // What: the holder leads a session of its own, as every holder this arm starts does, so the phase's wait for its
+    //  shape has the same two facts to read and the act's protected set does not swallow it.
+    // Why:  a holder inside the phase's own session is the set the act never ends, so the phase would measure the
+    //  protected set instead of a release.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (setsid() !== getpid()) process.exit(1);
+    // ```
+    let session: libc::pid_t = unsafe { libc::setsid() };
+    let mine: libc::pid_t = unsafe { libc::getpid() };
+    if session != mine {
+        eprintln!(
+            "the open-file holder's own session: {}",
+            std::io::Error::last_os_error()
+        );
+        end_now(1);
+    }
     // The descriptor is this child's own and lives until the task ends, which is the whole of what it holds.
     let held: std::io::Result<std::fs::File> = std::fs::File::open(file);
     let Ok(_kept) = held else {
