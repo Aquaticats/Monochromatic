@@ -576,10 +576,14 @@ What it gives up:
   the slot queue did not hold another launch in the hours this round had,
   so that arm is one run and its figure is one figure.
 - A second run of `inside-b3-16-flex`:
-  one launch asked the provider once and an earlier reading of this round's own retry code ended it wrong,
-  and the launch after it asked every two minutes for 12.8 minutes and got no machine,
-  because every region this round named was full of other rounds' machines;
-  the round records that wait as `wait-for-room` rather than as an arm.
+  its first launch made `yd-l2` and then crashed on a logging line of this round's own retry code,
+  leaving the machine standing from its own `ready` line at `2026-11-30T03:01:02-05:00` until the round's destroy at `03:25:25`,
+  which is 24.4 minutes of billing for no step at all;
+  its second launch then asked the provider every two minutes for 12.8 minutes and got no machine,
+  because every region this round named was full of other rounds' machines,
+  and the round records that wait as `wait-for-room` rather than as an arm.
+  That first machine's create and destroy lines are in `readings/inside-b3-16-flex-run2a-create-then-a-crashed-harness/`,
+  and its `create` has no `host-clock` line in `steps.tsv` because the round's own crash stood between the step's return and the line that would have recorded it.
   Each of the eight regions this round kept to holds three `b3-8-flex` machines or one `b3-16-flex`,
   and a request for 16,000 MB is the one that loses when another round's 8,000 MB machine already stands.
 - Which drivers besides this one can be started from pushed binaries:
