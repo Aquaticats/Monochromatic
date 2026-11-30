@@ -5078,7 +5078,7 @@ and every step reads the state a kill at the step before it leaves:
   every path the check found,
   and the route the slot takes instead,
   in one line of this shape:
-  `managed add declined: <the check>: <what it found>; this slot takes the reflink or ordinary Git route.`,
+  `managed add declined: <the check> <what it found>; this slot takes the reflink or ordinary Git route.`,
   and a question the proof could not answer declines the same way,
   in a line naming `the source the fill's own restore must prove could not be read` as its check,
   whose finding is the question's own answer in brackets,
