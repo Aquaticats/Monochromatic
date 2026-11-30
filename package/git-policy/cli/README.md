@@ -2866,7 +2866,8 @@ and the tasks the kernel lists in that unit's control group are the processes th
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
 a command no manager started, such as one inside a container that reads `0::/`, keeps its removal.
-What this caller does not reach is the structural and unmount stages of one holder namespace,
+What this caller does not reach is the structural stage of one holder namespace,
+and its unmount stage,
 and the `T_release` wait the destroy is re-asked under;
 the rounds beside this one build those.
 
