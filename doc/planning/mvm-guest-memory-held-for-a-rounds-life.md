@@ -3907,28 +3907,84 @@ No round has met another region's quota yet either,
 but a create now walks to one,
 which is why the count of rounds that waited for room is owed as evidence.
 
+**And the question this part called the one to put was put,
+and came back as a correction of its own options.**
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four parked questions put to the owner on 2026-11-29 at about 19:20",
+recorded 2026-11-29T19:25:38-05:00,
+put the guest-build question in four ways,
+and the first of the four was this part's first way,
+moving one driver at a time to a container build.
+The owner typed,
+in place of a pick:
+
+> What gives?
+> You didn't even try allocating bigger machines on OVH,
+> and "fewest total minutes ... features" implied penalizing non-concurrency.
+
+So nothing was chosen.
+What the record says follows,
+taken by the session and open to the owner's veto,
+in its words:
+"bigger machines are measured,
+every driver is measured at once and not in turn,
+and the ways are ranked again on those measurements with a wait counted as a cost".
+What it does to this part:
+Question one is no longer a question waiting to be put,
+the way that moved one driver at a time is no longer the recommended one,
+a bigger rented machine joins its options,
+and the order below puts measurement before the question.
+The record also says the standing size for a guest round is not changed by it,
+and it names that size "Cheapest that fits (Recommended)",
+which is the answer for the size `mvm` picks when several fit an ask
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"The size taken among those that fit,
+2026-11-28");
+guest rounds name `b3-8-flex` because that is the owner's separate answer,
+under "The size guest rounds name" in the same record,
+and this part does not repeat the record's naming.
+Corrected 2026-11-29,
+in the record and not here:
+that is the same mix-up the second read's Low 4 found in this page.
+
 #### The order the questions are answered in
 
-One question is put to the owner now.
-Three are held,
-and the reasons are the second read's own.
+No question is put to the owner now.
+Question one was put on 2026-11-29 and came back as a correction of its own options,
+which the section above quotes,
+so what comes before any question is the measurement the owner named.
+The reasons the other three are held are the second read's own.
 
-Asked now:
+Measured first,
+and then Question one asked again:
 
-- Question one,
-  whether a guest round's test binaries are built outside the guest.
-  The record says why it comes first:
-  "so no helper and no driver change is built until the owner accepts the measured design through a question".
-  A yes to it settles the four choices its own text names:
-  how an arm starts,
-  how many builds a commit pays for,
-  where the build code lives,
-  and which image builds.
-  The record of 2026-11-28 says of those four:
-  "They are not decided.
-  They go to the owner with the measured design,
-  each with what the session proposes",
-  and that wording stands over the handover's older "picks with the veto open".
+- bigger rented machines,
+  which the owner's correction names and no round here ever tried:
+  the sizes above `b3-16-flex`,
+  with a round of the lock driver's arm on each,
+  built inside and outside;
+- every driver measured at once,
+  each with its own narrowed build outside,
+  since the owner's correction counts a driver moved in turn against the rule;
+- a wait counted as a cost,
+  so that a round queued behind a region's quota is a minute in the comparison.
+  This part has no figure for a wait:
+  the count of rounds that waited for room is owed.
+
+Then Question one,
+whether a guest round's test binaries are built outside the guest.
+The record says why it comes before any build:
+"so no helper and no driver change is built until the owner accepts the measured design through a question".
+A yes to it settles the four choices its own text names:
+how an arm starts,
+how many builds a commit pays for,
+where the build code lives,
+and which image builds.
+The record of 2026-11-28 says of those four:
+"They are not decided.
+They go to the owner with the measured design,
+each with what the session proposes",
+and that wording stands over the handover's older "picks with the veto open".
 
 Held,
 with what ends the hold:
@@ -3966,7 +4022,11 @@ and so not questions:
   and the owner's rule counts minutes,
   so the spread of the best route is measured rather than assumed;
 - the order in which regions are tried is the session's to measure under the owner's rule,
-  which the record of 2026-11-29 already says.
+  which the record of 2026-11-29 already says;
+- a measurement round may name the sizes it measures above `b3-8-flex`,
+  which the record of 2026-11-29 says beside its answer on guest builds,
+  so the sizes above `b3-16-flex` can be measured without Question two being answered,
+  and no GPU size is ever named.
 
 #### What the first gate read found in this part
 
@@ -5611,9 +5671,12 @@ is CachyOS with `cargo-zigbuild`,
 
 #### The four questions for the owner
 
-Only Question one is put to the owner now;
-the other three are held,
+No question is put now:
+Question one was put on 2026-11-29 and returned a correction of its options,
+so it is asked again after the measurements the owner named,
+and the other three are held,
 for the reasons at the head of this part under "The order the questions are answered in".
+Each question stands here in the form it would be put in.
 Each question stands alone:
 a reader who has read nothing else should be able to answer it,
 so each says what a round is,
@@ -5644,7 +5707,8 @@ A round's minutes,
 here and everywhere in this part,
 are the machine's billed window.
 
-**What is asked.**
+**What is asked,
+and what came back when it was put.**
 Today all eighteen drivers under `package/git-policy/cli/e2e/` compile their Rust test binaries
 inside the rented machine;
 on the size rounds name now that costs a round 29.3 to 32.3 minutes (`gb-i2`,
@@ -5661,10 +5725,38 @@ that costs 13.0 to 16.4 minutes
 `fm-o5`,
 `fm-o6`),
 and 8.2 minutes on the larger size in one round (`fm-o7`).
-Which of the two builds a round's binaries is the question.
-It is the one question that blocks work,
+Which of the two builds a round's binaries is the question,
+and it is the one that blocks work,
 because the record says
 "so no helper and no driver change is built until the owner accepts the measured design through a question".
+
+The question was put on 2026-11-29 and the owner answered with a correction of its options,
+quoted at the head of this part:
+"What gives?
+You didn't even try allocating bigger machines on OVH,
+and \"fewest total minutes ... features\" implied penalizing non-concurrency."
+So nothing was chosen,
+and the options below are the form it is put in next,
+with the correction's two conditions met:
+a bigger rented machine is among them,
+and every driver is measured at once rather than in turn,
+with a wait counted as a cost.
+
+**What a wait costs,
+and why it is a figure this part does not have.**
+A round that finds every region full waits,
+which the owner's quota answer of 2026-11-29 makes the bound,
+and none of the four measured windows was measured with a round waiting.
+A bigger machine takes more of a region's memory and so leaves fewer places:
+`b3-16-flex` is 16000 MiB where `b3-8-flex` is 8000,
+so the project holds 10 places of the large size against 29 of the small one,
+and a size of twice the large one's memory,
+32000 MiB,
+fits one place in Canada's 44000 MiB and none at all in a region of 25 GB.
+Fewer places with the same rounds wanted is more waiting,
+which the rule counts as minutes and this part cannot yet price.
+So a ranking here is a ranking of the minutes measured,
+and the owner's correction is right that it is not yet the full rule.
 
 **A yes also settles four choices,
 which this question names so that the yes covers them.**
@@ -5687,9 +5779,9 @@ with what the session proposes:
   `gb-o7` and `gb-r1`.
 - how many builds a commit pays for:
   one for each driver,
-  and the wider build that serves every driver is among what a round has timed (516.5 s,
-  9.60 GiB),
-  so the sequence this question offers is per driver now and the wider build once it is measured in a guest.
+  since the owner's correction counts a driver moved in turn against the rule,
+  and the wider build that serves every driver stays among what a round has timed (516.5 s,
+  9.60 GiB).
 - where the build code lives:
   one shared helper in `package/git-policy/cli/bin/`,
   called by each driver's build step with its crate path and its cargo words.
@@ -5747,31 +5839,32 @@ neither repeats nor relies on it,
 and names replacing it in its own report as work for the coordinating session.
 
 - Option A,
-  outside for the lock driver first (recommended).
+  outside for every driver at once,
+  each with its own narrowed build (recommended on the minutes measured).
   How:
   a helper issues `podman run --cpus 4` on this machine when the round issues its create,
-  builds the lock driver's narrowed target in the CachyOS image the resolver picks,
+  builds that driver's own narrowed target in the CachyOS image the resolver picks,
   with `cargo-zigbuild` targeting the guest's glibc,
-  packs the two executables cargo reported,
-  and the round pushes the 20,544,814-byte tarball and starts the arm from the pushed binary;
-  the machine's preparation is unchanged,
-  so the guest still installs the toolchain its arm does not use.
+  packs the executables cargo reported,
+  and the round pushes the artifacts and starts the arm from the pushed binary;
+  all eighteen drivers call it,
+  each for its own target,
+  from the same commit.
   Stores for good:
-  one container build a commit on this machine,
+  eighteen call sites,
+  one container build a driver a commit on this machine,
   one image constant,
-  the tarball in the round's log folder,
   one helper,
-  one arm step changed,
+  one arm step changed in each driver,
   and the four choices above.
   Gives up:
-  the guest's own build of the target its arm runs;
-  any claim about a driver not measured,
-  which is seventeen of the eighteen;
-  this machine's four processors and about 5 GiB for 214.3 to 836.5 s a round
+  the guest's own build of the target each arm runs;
+  the evidence for seventeen of the eighteen drivers,
+  whose outside builds no round has run at any job count;
+  this machine's four processors and about 5 GiB for 214.3 to 836.5 s for each build a round issues
   (4.97 GiB at the four-job build of 214.3 to 232.6 s,
   3.12 to 3.50 GiB at the one-job builds of 590.2 to 633.8 s);
-  and the image the windows were measured with,
-  since the option names the CachyOS one.
+  and the image the measured windows used.
   Example:
   `fm-o6`,
   the lock driver's arm on `b3-8-flex`,
@@ -5783,31 +5876,61 @@ and names replacing it in its own report as work for the coordinating session.
   the round pays the overrun and no more.
 
 - Option B,
-  outside for the lock driver now,
-  then for each other driver as its own narrowed build is measured.
+  a bigger rented machine,
+  with the build inside it.
   How:
-  the same helper,
-  called by the lock driver first,
-  and by each other driver when a round has timed that driver's own build.
+  the round names the next size up in its brief,
+  as the measuring round's arms did,
+  and the extra virtual CPUs go into the guest's own build at more jobs.
+  What it buys is measured at one size:
+  `fm-l1`,
+  a `b3-16-flex` round building inside at four jobs,
+  took 14.9 minutes,
+  which is 17.3 to 17.4 fewer than `fm-i1`'s and `fm-i2`'s 32.2 and 32.3 on the small size,
+  and 17.3 of those minutes are the guest's build and the halved preparation
+  (411.3 s against 758.3 and 765.5 s).
+  Sizes above `b3-16-flex` were never tried,
+  which is the owner's correction's first point.
   Stores for good:
-  the lock driver's call site now,
-  and one call site per driver as it moves.
+  one value in each brief or task command,
+  and the job count derived from the size.
   Gives up:
-  what A gives up,
-  and for the other drivers nothing measured until each is timed:
-  neither the forced act's nor any of the fifteen others' outside build has run at any job count.
+  the places a bigger machine takes,
+  which is the wait the correction counts:
+  10 places of the large size against 29 of the small,
+  and four of a size twice as large again;
+  and the measured figures for any size above `b3-16-flex` and any job count above four.
   Example:
-  the forced act's container build at one job,
-  which ran,
-  18m 09s at 7.48 GiB,
-  against the lock driver's 9m 19s at 4.62 GiB.
+  `fm-l1`,
+  14.9 minutes,
+  the one inside round measured at four jobs,
+  and `fm-o7`,
+  8.2 minutes,
+  the outside build on the same size.
 
 - Option C,
-  outside for every driver at once,
-  from one wider target set.
+  outside for one driver at a time,
+  the lock driver first,
+  which is what was offered and not chosen.
+  How:
+  the same helper as option A,
+  called by the lock driver alone.
+  Stores for good:
+  the lock driver's call site and one helper,
+  and each other driver keeps whichever route it has.
+  Gives up:
+  the minutes for the other seventeen drivers for as long as they are untimed,
+  which the owner's correction counts against it,
+  and it changes one driver while sixteen keep the slower route.
+  Example:
+  `fm-o6`'s 16.4 minutes against `gb-i2`'s 29.3,
+  as in option A.
+
+- Option D,
+  outside for every driver at once through one wider build.
   How:
   the same helper,
-  called from all eighteen drivers' build steps,
+  called from all eighteen drivers,
   building `--release --tests --bins --features test-only-switches` and the debug `--tests` build
   in one container at four jobs.
   Stores for good:
@@ -5826,12 +5949,11 @@ and names replacing it in its own report as work for the coordinating session.
   Example:
   the wider build ran once,
   516.5 s,
-  six executables in both profiles,
-  and no guest ever ran it.
+  six executables in both profiles.
 
-- Option D,
+- Option E,
   keep building inside,
-  which is where the drivers are now.
+  on the size rounds name now.
   How:
   nothing changes;
   each guest compiles its own target behind a 6 GiB swap file.
@@ -5845,32 +5967,41 @@ and names replacing it in its own report as work for the coordinating session.
   it keeps the preparation as the only step worth shortening.
   Example:
   `fm-i1` and `fm-i2`,
-  32.2 and 32.3 minutes,
-  on the size rounds name now.
+  32.2 and 32.3 minutes.
 
-**Ranking:
-A > B > C > D.**
+**Ranking on the minutes measured:
+A > B > C > D > E,
+and it is not yet the rule's ranking.**
 A ranks first because it delivers 15.8 to 17.1 fewer minutes a round for the driver measured,
-and for every driver not measured it delivers what D delivers,
-because each of them keeps its own route.
-A ranks above B because B delivers A's minutes and no more until a second driver's build is timed:
-for the lock driver the two are the same option,
-and no round has measured what an outside build buys any of the other seventeen.
-B ranks above C because both reach every driver,
-and B keeps each driver's narrowed target and its 4.97 GiB peak where C takes 9.60 GiB,
-above what a small guest holds,
-and 2.22 times the wall time;
-C is also the one shape no guest has run.
-C ranks above D because C delivers A's measured minutes for the lock driver too,
-with the other drivers' gains as unmeasured work,
-where D delivers none of it.
+and it asks for every driver in one change rather than in turn,
+which the owner's correction requires;
+for the seventeen unmeasured drivers it delivers what E delivers until each is timed.
+B ranks second because it delivers 17.3 to 17.4 fewer minutes a round on the size it was measured at,
+with no container build at all,
+and its unmeasured part is the sizes above `b3-16-flex`;
+it stands below A because its figures are one round on one size
+and because it spends the places that make rounds wait,
+which this part cannot yet price.
+C ranks below B because it is A's mechanism applied to one driver,
+which leaves sixteen on the slow route,
+and the correction names that as the defect.
+D ranks below C because what D delivers beyond the lock driver is unmeasured,
+no guest having run its wider set,
+where C delivers the minutes it measures for the driver it moves,
+and because D takes 9.60 GiB of this machine and 2.22 times the wall time where C takes one narrowed build of 4.97 GiB.
+E ranks last because it delivers none of the minutes any of the other four delivers.
+That the ranking is not the rule's is the correction's own point,
+and what would make it the rule's is named in the order at the head of this part:
+a round on each size above `b3-16-flex`,
+every driver timed,
+and a wait priced.
 
-What a yes to A leaves for the next round to measure,
+What a yes to A leaves for later measurement,
 and none of it is a permission:
-the wider build in a guest,
-the forced act's build outside at four jobs,
-each heavier driver's own build,
-and a four-job build of the CachyOS image.
+the other seventeen drivers' builds,
+the wider target set in a guest,
+a four-job build of the CachyOS image,
+and rounds on the sizes above `b3-16-flex`.
 
 #### Question two: what size may a guest round name
 
