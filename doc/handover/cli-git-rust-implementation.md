@@ -4509,12 +4509,10 @@ the session wrote it.
   the round that removes the 256-token allowance and adds shorten-and-retry after a refusal for size,
   which waits for the round on the reserves to merge,
   since both change the same files.
-- **Two picks the session took,
-  each open to a veto**:
+- **One pick the session took** (open to a veto):
   a flex lane whose `flex_floor` cannot be read at a start takes no new run at that start,
   and a run that names no lane goes to the next pool
-  (the owner's answer left the fallback unnamed);
-  and the page on holders an account cannot see keeps only one question.
+  (the owner's answer left the fallback unnamed).
 - **This workstation's identifiers were on `main`**
   (host name,
   machine id,
@@ -4542,6 +4540,47 @@ the session wrote it.
   the merge owner's refusal of any branch that changes lint configuration also stops a branch that adds a crate,
   whose `Cargo.toml` carries a `[lints.clippy]` table;
   such a branch is read by the session.
+
+#### The briefs that rounds wrote, and how they become rounds, written 2026-11-30T08:13:49-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- Sixty-five brief files stood under `doc/handover/briefs-written-by-rounds-2026-11-30/` at 08:10 on 2026-11-30.
+  `~/temp/agent/briefs-script-of-2026-11-29/screen-the-brief-files-rounds-wrote.py` parses each,
+  checks every `QUOTE` line against the file it names,
+  and screens the body for work that stays the session's own
+  (a rented machine,
+  privilege,
+  a ZFS verb that changes,
+  the system manager,
+  a release,
+  a closing keyword,
+  a forced act).
+  `briefs-written-by-rounds-become-batches-after-their-screen.py` beside it turns the rest into batches.
+- Forty-one were taken:
+  sixteen that build no Rust in one batch,
+  twenty-five that do in groups of five.
+  The session read the one task of each before starting them,
+  and each prompt ends with a sentence that says who wrote the brief and that the code and the records decide where they disagree.
+  A unit starts the groups one after another,
+  each when at least 20 GiB of memory is available and at most ten compiles run
+  (`start-the-briefs-rounds-wrote-group-by-group-2026-11-30`,
+  started 08:12:59,
+  log under `~/temp/agent/` by that name).
+- Twenty-four were left out,
+  each with its reason printed by the script:
+  thirteen with a screen hit (to be read whole by the session,
+  eight of them for a rented machine),
+  five whose quotations were not found (all from the round on issues 6404 to 6436),
+  four in packages outside the seven the owner named (`vmsync`,
+  `monorepo-task`,
+  the Claude Code plugin),
+  the brief for issue 6339,
+  which the triage calls the owner's to decide,
+  and the brief for issue 6738,
+  whose fix lands with the round that fixes a run's stand-ins at arming.
+- A brief file is deleted once its round has merged.
 
 #### The wrapper's gate and its next release
 
