@@ -121,6 +121,19 @@ await describe({
           },
         },),
         it({
+          name: 'keeps every word after a binary test\'s name as a filter',
+          fn: async () => {
+            expect(rentedOptionsOf({ argv: ['test-binary', 'zh-r1', 'worktree_removal', 'a b',], },),).toEqual({
+              step: 'test-binary',
+              name: 'zh-r1',
+              filterWords: [
+                'worktree_removal',
+                'a b',
+              ],
+            },);
+          },
+        },),
+        it({
           name: 'reads a word that only looks like the backend flag as a filter',
           fn: async () => {
             expect(rentedOptionsOf({ argv: ['test', 'zh-r1', '--setminus',], },),).toEqual({
@@ -176,12 +189,30 @@ await describe({
           },
         },),
         it({
+          name: 'refuses a destroy that names its machine and then a word',
+          fn: async () => {
+            /**
+             The refusal this case reads, absent when the line was read.
+             */
+            let caught: unknown;
+            try {
+              rentedOptionsOf({ argv: ['destroy', 'zh-r1', 'stray',], },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(RentedMachineError,);
+            expect((caught as Error).message,).toContain("takes no words after the machine's name",);
+          },
+        },),
+        it({
           name: 'names every step it runs, and nothing else',
           fn: async () => {
             expect(RENTED_STEPS,).toEqual([
               'check',
               'clippy',
               'test',
+              'test-binary',
               'destroy',
             ],);
           },
