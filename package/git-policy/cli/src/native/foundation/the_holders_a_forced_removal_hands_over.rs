@@ -125,7 +125,8 @@ pub struct AHolderItCannotEnd {
 
 /// What:
 ///  The two numbers the removal's order keeps asking the pool's destroy by:
-///  how long it may keep asking, and how long it waits between two asks.
+///  how long it may keep asking,
+///  and how long it waits between two asks.
 /// Why:
 ///  The bound is the forced act's,
 ///  so it is set beside the act's other three

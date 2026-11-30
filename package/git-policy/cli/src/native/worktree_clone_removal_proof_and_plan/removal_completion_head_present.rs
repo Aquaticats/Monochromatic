@@ -22,7 +22,6 @@
 //! const head = destroyTheHead({ plan, folder, probe, device });
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheBoundsOnTheDestroysReAsk;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_names_and_states::{
     the_names_destroyed,
@@ -39,11 +38,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_destruction::{
     refuse_a_marked_or_replaced_origin,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
-use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
-    HeadDestroyRequest,
-    HeadDestroyed,
-    destroy_the_head,
-    wait_out_the_pause,
+use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::HeadDestroyed;
+use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy_the_act_asks_again::{
+    TheHeadDestroyTheRemovalReaches,
+    the_head_destroy_the_act_asks_again,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_origin_of_an_unproved_clone::{
     the_origin_of_a_clone_the_pool_did_not_prove,
@@ -186,31 +184,22 @@ pub(super) fn the_head_present_path(
         )?,
     );
     refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
-    // What: the two numbers the destroy's re-ask keeps are the forced act's own, and the arm the crate root builds
-    //  answers them because this folder may not name the folder that holds them.
-    // Why:  a build that leaves either unset refuses here rather than asking once and reading that answer as final.
+    // What: the destroy is asked under the two numbers the forced act answers, and that step is the destruction step's.
+    // Why:  the removal may not name the folder that sets the bound, so the arm the crate root threads down answers it,
+    //  and a build whose bound is unset stops here rather than reading one refusal as final.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const bounds = input.forcedArm.theBoundsOnTheDestroysReAsk();
+    // const head = theHeadDestroyTheActAsksAgain({ plan, folder, probe: input.probe, device: input.head, forcedArm: input.forcedArm });
     // ```
-    let bounds: TheBoundsOnTheDestroysReAsk = input
-        .forced_arm
-        .the_bounds_on_the_destroys_re_ask()
-        .map_err(|said| {
-            return RemovalStop::TheReAskBoundHasNoValue {
-                said,
-            };
+    let head: HeadDestroyed =
+        the_head_destroy_the_act_asks_again(TheHeadDestroyTheRemovalReaches {
+            plan: &mut plan,
+            folder: &folder,
+            probe: input.probe,
+            device: input.head,
+            forced_arm: input.forced_arm,
         })?;
-    let head: HeadDestroyed = destroy_the_head(&mut HeadDestroyRequest {
-        plan: &mut plan,
-        folder: &folder,
-        probe: input.probe,
-        device: input.head,
-        wait: bounds.wait,
-        pause: bounds.pause,
-        sleep: &wait_out_the_pause,
-    })?;
     // The last stop point the design names: a holder outlasts the head destroy. The kernel answers `EBUSY` with every
     //  one of the clone's own snapshots already gone, which is a holder and not a name this run left.
     if head.head == HeadWord::Refused {

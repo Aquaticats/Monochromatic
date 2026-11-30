@@ -296,8 +296,7 @@ fn two_forces_hand_a_holder_the_table_ends_to_the_forced_arm() {
 /// Why:
 ///  The bound is the forced act's and a build that unsets it must refuse rather
 ///  than default,
-///  so the removal reads the arm's answer before it sends a request and stops with
-///  it,
+///  so the removal reads the arm's answer before it sends a request and stops with it,
 ///  which is a line no other control reaches.
 ///
 /// In TS you'd write (pseudocode):

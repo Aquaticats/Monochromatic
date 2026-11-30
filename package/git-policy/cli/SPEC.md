@@ -6632,8 +6632,7 @@ and each names the measurement it rests on beside it in that module
   (`fs/namespace.c`'s `mntput_no_expire`,
   which schedules `delayed_mntput_work` one tick out),
   so the destroy is asked again rather than read once,
-  and the guest of 2026-11-29 measured how long each of the six holder shapes takes to
-  reach a destroy the pool takes.
+  and the guest of 2026-11-29 measured how long each of the six holder shapes takes to reach a destroy the pool takes.
   It does not cover a release the kernel defers past the bound:
   the removal then stops with the sentence that names `holder-still-holds`,
   and the next run adopts the plan.
@@ -6695,8 +6694,8 @@ the wait a stop is given has a value
 and no caller arms a stop with it,
 so the stop is built and measured ahead of its caller.
 
-The destroy the removal reaches after its holders is asked again, and that is the one part of the act a
-command reaches in this release.
+The destroy the removal reaches after its holders is asked again,
+and that is the one part of the act a command reaches in this release.
 The head destroy is the last request of a removal whose clone still stands
 (`src/native/worktree_clone_removal_proof_and_plan/removal_head_destroy.rs`),
 and every holder the act ends has gone by then,
@@ -6706,20 +6705,21 @@ and again after every refusal that answers `EBUSY`,
 one millisecond apart,
 until the pool takes it or `T_release` passes.
 The plan's word is written once before the first ask and once after the last,
-and the answer carries how many asks the pool saw, how long they took and the pool's own words.
-A clone every ask left standing stops the removal with
-`RemovalStop::TheDestroyStillMetAHolder`,
+and the answer carries how many asks the pool saw,
+how long they took and the pool's own words.
+A clone every ask left standing stops the removal with `RemovalStop::TheDestroyStillMetAHolder`,
 whose sentence says `holder-still-holds`,
-names the pool's answer, the count of requests and the time they took,
+names the pool's answer,
+the count of requests and the time they took,
 and sends the person to the wrapper's own holder scan;
-a build whose `T_release` is unset stops before the first ask with
-`RemovalStop::TheReAskBoundHasNoValue`.
+a build whose `T_release` is unset stops before the first ask with `RemovalStop::TheReAskBoundHasNoValue`.
 The two numbers are the act's own and the removal's folder may not name the folder that holds them,
 so the arm the crate root threads down answers them
 (`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
 and a control answers the same question with an arm of its own.
 A removal with no force reaches the same destroy and the same re-ask:
-what the act adds is the endings, and those no command makes yet.
+what the act adds is the endings,
+and those no command makes yet.
 
 The two kinds only another account's privilege reaches,
 a task of another account and a task of a unit,

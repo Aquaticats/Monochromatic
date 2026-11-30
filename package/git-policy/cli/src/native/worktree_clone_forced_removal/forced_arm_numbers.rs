@@ -166,8 +166,7 @@ pub const STOP_WAIT: Option<Duration> = Some(Duration::from_millis(2_000));
 /// 1000 milliseconds.
 /// What it rests on:
 ///  this round's guest measurement,
-///  which took the destroy at the instant each holder's exit was reported and
-///  asked again until it answered,
+///  which took the destroy at the instant each holder's exit was reported and asked again until it answered,
 ///  over six holder shapes ended by the two signals;
 ///  and the kernel's own rule,
 ///  which can defer a mount's last release to a delayed work item
@@ -175,8 +174,7 @@ pub const STOP_WAIT: Option<Duration> = Some(Duration::from_millis(2_000));
 ///  `fs/namespace.c` at the guest's kernel,
 ///  the branch that parks the mount on `delayed_mntput_list`)
 ///  and so answer the pool `EBUSY` after every holder has gone.
-///  The measurement is `/home/user/temp/agent/.../keep/report.md` of the run that
-///  made it and the run's own record;
+///  The measurement is `/home/user/temp/agent/.../keep/report.md` of the run that made it and the run's own record;
 ///  what it answered is beside `RELEASE_ASK_PAUSE`.
 ///  The value is a pick with the owner's veto open,
 ///  because no answer of the owner's names it
@@ -184,10 +182,8 @@ pub const STOP_WAIT: Option<Duration> = Some(Duration::from_millis(2_000));
 ///  "The three waits,
 ///  which are the session's picks with the veto open").
 /// Why:
-///  Without it the act refuses a removal the kernel has already freed a moment
-///  later,
-///  and a person reads a refusal about a clone that is gone by the time they
-///  read it.
+///  Without it the act refuses a removal the kernel has already freed a moment later,
+///  and a person reads a refusal about a clone that is gone by the time they read it.
 /// What it does not cover:
 ///  a release the kernel defers past this bound,
 ///  which no reading of this round made happen;
@@ -378,8 +374,7 @@ pub fn the_stop_wait() -> Result<Duration, RefusedClock> {
 ///  and that folder may not name this one,
 ///  so the arm the crate root builds answers these two numbers for it
 ///  (`foundation::the_holders_a_forced_removal_hands_over`).
-///  A build that unsets the bound still refuses rather than asking once and
-///  giving up silently.
+///  A build that unsets the bound still refuses rather than asking once and giving up silently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,6 +1,5 @@
 //! What:
-//!  The guest arm's phase for the destroy the act asks again after the last
-//!  holder has left:
+//!  The guest arm's phase for the destroy the act asks again after the last holder has left:
 //!  one holder of each kind the act ends,
 //!  ended by each of the two signals,
 //!  a destroy asked while the holder still held,
@@ -19,8 +18,7 @@
 //!  which is the release's own loop with the release's own numbers,
 //!  and prints how many asks it took and how long they took.
 //!  The positive control is the same call made while the holder still holds:
-//!  a phase whose probe could not see a refusal would show nothing when the
-//!  release comes.
+//!  a phase whose probe could not see a refusal would show nothing when the release comes.
 //!  No settle sleep stands between the exit and the first ask,
 //!  because a sleep would be the guess this bound exists to replace.
 //!  Never part of the release executable.
@@ -196,8 +194,7 @@ fn end_the_holder(
 ///  which is the second kind the design names.
 /// Why:
 ///  An open file's own path holds the mount,
-///  so this holder keeps the clone busy without a working directory there and
-///  without a namespace of its own,
+///  so this holder keeps the clone busy without a working directory there and without a namespace of its own,
 ///  which is what makes it a kind of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -310,14 +307,12 @@ fn hold_the_file_open(file: &Path) -> AHolder {
 ///  One holder of one shape stands,
 ///  the pool is asked while it holds,
 ///  it is ended by its signal,
-///  and the destroy is asked again from the moment the kernel reported the
-///  exit.
+///  and the destroy is asked again from the moment the kernel reported the exit.
 /// Why:
 ///  The refusal under the holder is the positive control:
 ///  a reading whose probe could not see one would read `gone` at the first ask
 ///  whether the release were deferred or not.
-///  The count of asks after the end is what tells a deferred release from a
-///  release that had already happened.
+///  The count of asks after the end is what tells a deferred release from a release that had already happened.
 ///
 /// # Throws
 /// A panic where the holder never reaches its shape,
@@ -461,8 +456,7 @@ pub(crate) fn a_release_measurement(
 /// Why:
 ///  The reading `T_release` is sized from is these six and nothing else,
 ///  and the arm's own test stops at its first failing phase,
-///  so a test of its own is what keeps this reading from standing behind a phase
-///  of another round.
+///  so a test of its own is what keeps this reading from standing behind a phase of another round.
 ///  A run on this machine returns without a line and prints one `SKIPPED` line the
 ///  recipe reads as a failure when it meant the phase to run.
 ///

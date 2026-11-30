@@ -142,8 +142,7 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
     /// Why:
     ///  The removal's order asks the pool's destroy and may not name this folder,
     ///  so the two numbers travel through the arm it is already handed;
-    ///  a build that leaves the bound unset answers the refusal that names the
-    ///  constant rather than a default.
+    ///  a build that leaves the bound unset answers the refusal that names the constant rather than a default.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

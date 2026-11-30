@@ -1658,8 +1658,7 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   and a mount namespace of its own),
   ended by each of the two signals,
   with the pool's destroy asked while the holder still holds as the positive control,
-  and the count of asks and the time from the `waitpid` that reported the exit to the
-  first destroy the pool took,
+  and the count of asks and the time from the `waitpid` that reported the exit to the first destroy the pool took,
   which is the reading `T_release` is sized from.
 
 ### The measurement that step the arms owed

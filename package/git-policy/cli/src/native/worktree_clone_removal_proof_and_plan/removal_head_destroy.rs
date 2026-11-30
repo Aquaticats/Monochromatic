@@ -233,8 +233,7 @@ fn guid_of_reply(
 ///  refused though nothing holds the clone.
 ///  The act therefore asks again until the pool answers,
 ///  and says `holder-still-holds` when the wait passes with the clone still there.
-///  A refusal the pool does not answer with `EBUSY` is not a release still
-///  coming:
+///  A refusal the pool does not answer with `EBUSY` is not a release still coming:
 ///  it ends the asking at once.
 ///
 /// In TS you'd write (pseudocode):
@@ -283,9 +282,9 @@ impl TheDestroyAwaited {
 ///  because the exit that emptied the clone is usually the whole of the wait.
 ///
 /// # Throws
-///  Nothing: a refusal is the answer this returns,
-///  and only a request the pool could not receive at all would be a different
-///  shape of failure,
+///  Nothing:
+///  a refusal is the answer this returns,
+///  and only a request the pool could not receive at all would be a different shape of failure,
 ///  which this crate's `DeviceError` already carries as its `Open` variant.
 ///
 /// In TS you'd write (pseudocode):
@@ -326,7 +325,8 @@ pub fn ask_the_destroy_again(request: &TheDestroyReAsk<'_>) -> TheDestroyAwaited
 }
 
 /// What:
-///  The destroy the re-ask asks, the clone's name and the two bounds it keeps.
+///  The destroy the re-ask asks,
+///  the clone's name and the two bounds it keeps.
 /// Why:
 ///  One value carries the seam the ask goes through,
 ///  so a control answers it with a device of its own and a pause of its own and no

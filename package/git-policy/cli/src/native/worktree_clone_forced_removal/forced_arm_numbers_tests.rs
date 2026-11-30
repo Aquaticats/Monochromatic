@@ -91,10 +91,8 @@ fn every_wait_has_a_value_and_a_window_arms_from_them() {
 ///  the pause between two asks is shorter than it,
 ///  and a build that unsets the bound refuses with the constant's own name.
 /// Why:
-///  A bound that a build answered with nothing would make the removal ask once and
-///  read that answer as final,
-///  and a pause as long as the bound would spend the whole of it before the second
-///  ask.
+///  A bound that a build answered with nothing would make the removal ask once and read that answer as final,
+///  and a pause as long as the bound would spend the whole of it before the second ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
