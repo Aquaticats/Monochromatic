@@ -6601,10 +6601,23 @@ The holders a removal launched with `--force` may end are built ahead of the gra
 option.
 What it never ends is the never-end set:
 
-- The caller and every process of its session,
-  and every ancestor of the command from the wrapper's parent to pid 1.
+- The command itself,
+  the tasks the kernel lists in the unit that command's own control-group line names,
+  and every process above that unit,
+  which is the account's own user manager,
+  an enclosing unit,
+  or a control group the unit's own sits inside.
+  The machine's first process is in the set by its number.
   A holder in that set refuses the removal in both arms,
   and with `--force` the word it answers is `caller-protected-holds`.
+  Only a task of the requester's own unit is handed to the act by the detached child's read:
+  the manager,
+  the first process and anything above the unit are refused by that read too,
+  because no force count ends them.
+  The caller's session and the ancestors of the command are no longer the set:
+  a removal started in a scope spares the scope's own tasks and not the shell that launched it,
+  and the ancestors are still walked for the set the request records of the processes the detached child may end
+  (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
 - `--force` is refused when the command's own control-group line names no unit:
   the removal takes the last component of that line,
   requires it to end `.service` or `.scope`,
@@ -6677,7 +6690,17 @@ takes one of two routes on its kind of holder:
   (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 - Every other locked holder,
   a bubblewrap sandbox or a rootless container started by hand,
-  has no manager to stop it through and refuses `holder-locked`.
+  has no manager to stop it through,
+  so its tasks are what frees the copy:
+  the preflight hands the act every task of that namespace the endability read proved endable,
+  the signal stage below ends them through their pins,
+  and the copy goes when the namespace's last task has ended and no descriptor holds that namespace.
+  A locked namespace whose tasks the endability read proved none of still refuses `holder-locked`,
+  because nothing else frees its copy.
+  That ending rests on a host control over a child this account started in a user namespace and a mount namespace of its own
+  (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
+  `a_request_ends_a_locked_namespaces_tasks`),
+  and the guest phase that shows a real sandbox's copy go with its tasks is round 10's to run.
 
 Measured on 2026-11-27 in a throwaway Ubuntu 24.04 guest of systemd 255 and kernel
 `6.8.0-147-generic`,
@@ -6742,9 +6765,12 @@ one for each kind
 (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
 `a_request_ends_a_task_of_another_account`,
 and `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
-and a third shows the pin's own rule,
+a third shows the pin's own rule,
 where the kernel has given a pinned child's ended number to another task
-(`the_pin_names_the_process_and_not_its_number`).
+(`the_pin_names_the_process_and_not_its_number`),
+and two more show a locked namespace's tasks ending the same way,
+over a child of this account in a user namespace and a mount namespace of its own
+(`a_request_ends_a_locked_namespaces_tasks` and `a_request_kills_a_locked_namespaces_task_that_ignores_the_ask`).
 Those children are stand-ins.
 A real task of another account and a real task of a system unit are what the guest arm's
 `other-account-task-ended` and `system-unit-task-ended` phases end,
@@ -6830,15 +6856,72 @@ The read the detached child makes hands the same holder to the act,
 and passes no other refusal of that list:
 a blind read,
 a namespace the act cannot enter,
-a locked holder that is no unit of this account's own,
+and a locked namespace whose tasks the endability read proved none of,
 a parent that is not the checkout's,
 a structure the design refuses,
 and a holder the endability read proved cannot be ended,
 all still refuse.
+One route is not the detach's:
+a locked namespace that is no service unit of this account's own manager whose tasks the endability read proved
+is handed to the act by the command's own read as well,
+because the copy it holds is freed by ending those tasks and by nothing else.
 What a person's two-force command reaches is therefore the arm's sentence and nothing else:
 nothing of this release starts a child,
 detaches one,
 or ends a holder.
+
+A failure in that child reaches a person at the next command that reads the slot.
+The child files its answer in the receipts folder,
+alone,
+and the plan stands until a removal ends it,
+or the settling command,
+or the finish pass,
+so the plan is the state a reader asks,
+and no marker records that a line was shown.
+Three reads of the slot print one line of that receipt in this release:
+the finish pass,
+which runs before every forwarded `git` command,
+and which appends the line of every plan it leaves standing
+(`src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`,
+`finish_the_removal_plans`,
+which `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
+the add's own read of the plan,
+which says it before the stop a standing plan leaves
+(`src/native/worktree_clone_add_route/add_plan_stop.rs`,
+`refuse_while_a_plan_stands`),
+and the two management words
+(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+`the_failed_acts_line_a_word_says`,
+read by `a_cancel_command_answered.rs`,
+and by `a_settling_command_answered.rs`,
+before either word runs,
+and answered by
+`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`the_failed_acts_line_of_the_live_slot`,
+because the two words' folder of uses may only lose uses).
+The line is printed again on every such command until the plan is gone,
+and it names the slot a person types,
+what the receipt says the act came to and at which step,
+the errno where the act's own call answered one,
+and the two commands that answer it.
+`git worktree remove <slot>` resumes the plan,
+and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back at its slot,
+where the plan records nothing destroyed.
+A receipt the reader cannot read is said to be so,
+with the file and what the read answered,
+and stops no command;
+a receipt of an act that finished says nothing,
+and neither does a receipt of a nonce the plan does not record,
+which is how one run's answer to a reused clone name is told from this plan's.
+Nothing is stored to say the line was shown:
+no file under the receipts folder or the plan folder is written,
+moved or rewritten
+(`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`;
+the sentence is `the_failed_acts_receipt_sentence.rs`'s,
+`the_failed_acts_receipt_sentence`,
+which sits beside `removal_stop_sentences.rs`,
+where the rounds that write the act's words change it).
+`doctor`'s ZFS route reads the same plan and prints no such line in this release.
 
 #### The settling command
 
@@ -11099,7 +11182,24 @@ and is then reported as failed (owner decision,
 "Make the wrapper auto retry on GH006").
 A try the push spent on a stall or an offline failure counts too,
 since the plan names a try and not a cause.
-A hook decline with no such code anywhere in the push's output stays final.
+One refusal of GitHub's is read as a retry instead of as a decline,
+and it takes those pauses with no count at all (owner decision,
+2026-11-29:
+"Keep trying"):
+GitHub answers a push whose Git LFS objects it could not check with
+`GH009: Git LFS object integrity could not be checked`,
+so a push the server answered with that code and those words is tried again until it lands or something moves the branch,
+and every other hook decline keeps the decision of 2026-11-03.
+The cause is GitHub's own integrity check,
+which runs on the server after the push's objects were uploaded,
+so nothing this computer sends can make it pass and there is nothing here to design out;
+the retry record names it and says so.
+The code is matched with its own words,
+as GitHub's protected-branch refusal is,
+because the reason beside it is where any server writes words of its own
+(`src/native/push/push_retry_failure.rs`,
+`LFS_INTEGRITY_REFUSAL`).
+A hook decline carrying neither of those codes stays final.
 Its plan is kept in a file whose name is a hash of the branch and of the bytes of the worktree's Git directory
 (`src/native/push/push_retry_store.rs`),
 so two directories whose paths differ only in a byte that is not text keep a plan each.
@@ -11129,7 +11229,7 @@ A search for the refs that hold the commit that fails is not an empty answer:
 the notice says that it could not be told and names the commit still.
 The person must act for a conflict,
 for a login the service does not have,
-for a hook on the server that declined the push without a protected-branch code,
+for a hook on the server that declined the push with neither of those codes,
 and for a protected-branch refusal whose last try the server refused as well
 (owner decisions,
 2026-11-03 and 2026-11-11:

@@ -18,48 +18,44 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Waiting for a dry run to end: the cleanup service's condition is not met by the read of `cargo-shadow` `0.1.5-alpha.25` (recorded 2026-11-29T20:21:15-05:00)
+## Waiting for a round to merge: the VM builder's two datasets, and mvm's hand-built templates (recorded 2026-11-29T21:17:21-05:00)
 
-Unapproved and non-final.
-It waits for one thing,
-the end of the dry run of `0.1.5-alpha.25` on the real build folder
-(unit `cargo-shadow-alpha-25-lean-dry-run-2026-11-29.service`,
-which a command of the session waits on),
-because the question cannot be put whole before its counts exist.
+Both wait because nothing can act on an answer yet;
+the decision record's section "Where mvm's images and the VM builder's output live" holds the owner's words.
 
-The record's words
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"What ends the wait"):
-the service goes on when the next release is installed,
-its dry run lists neither of the two named trees,
-and "neither that dry run nor that release's second-pass read names another removal that should not happen",
-"and the owner is asked again when the third does not".
+### The two datasets once the builder writes to the cache folder
 
-The third does not hold.
-The second-pass read,
-at `~/temp/agent/cargo-shadow-alpha-25-release-read-2026-11-29/keep/review.md`
-(scratch;
-a same-vendor second pass),
-names removals that should not happen:
-an unregistered copy of this repository whose only pin is the lock file at its root still has its trees removed
-and its nightly retired;
-a member named by an absolute path,
-a pattern match that is a symbolic link,
-a bracket class and an implicit path-dependency member are not read for their pins;
-a source or workspace on a file system that is not mounted reads as gone;
-and a shard folder that cannot be listed hides a ledger's pin.
-The read says the release before does the same in every one of those states,
-and that the first state is not present on this account today.
+When the round `vm-builder-cli-build-output-goes-to-the-accounts-cache-folder-from-any-checkout` has merged,
+`zpcachyos/nosnap/vm-builder-output` has no use left,
+and `zpcachyos/nosnap/libvirt-images` is empty and unused by mvm.
+The owner was told they would be asked before either is destroyed.
+What the question must state:
+the first holds one disk image of 2026-03-31 that the builder can make again;
+destroying either changes the wrapper's list of datasets left out of snapshots
+(`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` lines 133 and 134,
+its tests,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`);
+and the system libvirt still expects its folder to exist.
 
-Three fix rounds are briefed from that read.
-The dry run had listed neither named tree when it was last read at 20:05,
-and had not ended.
+### Veto open: hand-built templates stay in mvm's data folder
 
-What will be asked when it ends:
-whether the service stays off until a release with those fixes passes its own dry run and read,
-or goes on now.
-Until the owner answers,
-it stays off.
+The owner chose the cache folder for mvm's images on a question that called every file there one that can be fetched again.
+Three are hand-built.
+The session narrowed the answer:
+what mvm downloads or bakes moves,
+a hand-built template stays under `~/.local/share/mvm/images`.
+The broader reading,
+every image in the cache folder,
+is a different build and waits for the owner's word.
+
+### Both rounds have merged, and the question is ready, written 2026-11-30T02:02:52-05:00
+
+The VM builder's round is on `main` as `8051f5c5a5` and mvm's as `223142e632`,
+both merged on 2026-11-29.
+The question on the two datasets can be put now;
+it is asked when the owner is next present,
+together with the other questions that wait,
+because a question in the question tool stops the session until it is answered.
 
 ## Waiting off the priority path: two things the IPv6 repair unit's round asks (recorded 2026-11-29T18:57:46-05:00)
 

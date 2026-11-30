@@ -3439,9 +3439,16 @@ The home dataset keeps `sync=standard`.
 
 Open:
 
-- A watcher records where Spectacle waits the next time the owner opens it;
-  its file is `~/temp/agent/spectacle-slow-while-zram-writes-back-to-the-old-nvme-2026-11-29/keep/where-spectacle-waits-after-sync-disabled-on-the-cache-datasets.txt`,
-  and it ends by itself after two hours.
+- Spectacle was removed at 2026-11-29T21:17:33-05:00 by the owner's choice,
+  and LumineCapture took its keys,
+  so the watcher waiting for the next Spectacle start
+  (`~/temp/agent/spectacle-slow-while-zram-writes-back-to-the-old-nvme-2026-11-29/keep/where-spectacle-waits-after-sync-disabled-on-the-cache-datasets.txt`)
+  has nothing left to record and ends by itself.
+  What was done:
+  section "Spectacle removed:
+  LumineCapture for screenshots,
+  OBS for recordings" of
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 - The record's upstream search and filing decision are not made;
   a round follows it.
 - The second-pass read of the wrapper's `0.6.1-alpha.57` found one High,
@@ -3458,6 +3465,214 @@ Open:
   `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner.md`,
   reads and merges rounds as they end;
   the first merged seven.
+
+#### mvm's images and the VM builder's output move to the cache folder, written 2026-11-29T21:17:21-05:00
+
+The owner's two answers and the session's narrowing are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under "Where mvm's images and the VM builder's output live".
+Two rounds build them,
+`mvm-cli-what-mvm-downloads-and-bakes-lives-in-the-accounts-cache-folder` and
+`vm-builder-cli-build-output-goes-to-the-accounts-cache-folder-from-any-checkout`.
+
+Open:
+
+- Neither round may run a local guest,
+  a rootful container build or the virt-manager Flatpak,
+  so the libvirt path with the new folder,
+  a real builder run and the Flatpak grant stay unexercised until someone runs them.
+  Before the mvm round merges,
+  read whether the loaded `libvirtd` and `virtiofsd` AppArmor profiles (complain mode on 2026-11-29) would refuse the new folder.
+- After the builder round merges,
+  the question of destroying `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` goes to the owner;
+  it waits in `doc/handover/questions-for-the-owner.md`.
+- The image of 2026-03-31 stays in the main checkout's `output/` until then.
+
+The first unit that started the queued batches waited for each batch's launcher unit to end,
+and a launcher stays active for as long as its rounds run,
+so four batches sat behind the first from 21:03 to 21:14.
+The script now waits for each named round's unit or run folder:
+`~/temp/agent/briefs-script-of-2026-11-29/start-batches-one-after-another-each-once-the-one-before-has-its-rounds-running.sh.txt`
+(scratch;
+its place is the driver package).
+
+#### Password dialogs from a round's script, and what Spectacle's fix left, written 2026-11-29T21:36:27-05:00
+
+- A measurement round's own script ran `systemd-run systemd-run --user ...` and tried again on each refusal,
+  which put a password dialog on the owner's desktop eleven times on 2026-11-29.
+  It is stopped;
+  the record is
+  `doc/troubleshooting/a-system-manager-request-that-needs-authorization-opens-a-password-dialog-on-the-owners-desktop.md`.
+  A round builds a guard in the driver and the guardrail;
+  whether polkit itself refuses such a request without asking is the owner's and not yet put to them.
+- That round held two rented machines under one prefix.
+  It was told to end its frozen arm and destroy that arm's machine;
+  read the listing again before the turn ends.
+- `sync=disabled` on the cache datasets holds,
+  and the pool's syncs are seconds again under round load
+  (0.22 to 3.41 s at 21:19:27),
+  so a Qt save under the home dataset waits 0.3 to 3.4 s.
+  A first sample of thirty seconds from 21:39:09:
+  the pool took 3251 MiB of writes,
+  89 percent of them to the build folder's dataset and 11 percent to home,
+  and gave 16322 MiB of reads,
+  76 percent of them from home;
+  its syncs took 0.5 to 3.0 s.
+  So the drive is busy with reads of home that the cache does not hold,
+  and the next step is the cache's hit rate against that read rate;
+  the ZFS cache still swings between 1.9 and about 18 GiB.
+- The second merge owner stopped at its cap of ten merges;
+  a third,
+  a fresh agent on Claude Sonnet with the same brief,
+  runs since about 21:32.
+  Refused and kept off the read list:
+  the IVPN record's round (two matches of the privacy count)
+  and the model-selection round (a conflict in `doc/troubleshooting/typescript.md`).
+
+#### What was started and what waits, written 2026-11-29T22:10:31-05:00
+
+- libndp `1.9-1.2` with the address family set is installed since 2026-11-29T22:08:09-05:00,
+  and NetworkManager was not restarted.
+  What waits is the reading at the next boot;
+  the record's section "Installed on this machine" says what to read.
+- The design `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md` is merged.
+  A gate read on Claude Sonnet runs since about 22:08,
+  brief and review under `~/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/`.
+  After it:
+  a round folds its findings into the design,
+  then the design's questions go to the owner.
+- Two record rounds of the first batch were refused at their start at about 21:40,
+  because the wrapper's `--help` took more than ten seconds under load
+  (the defect the round `pi-shared-subagent-driver-a-wrapper-that-answers-slowly-under-host-pressure-is-not-refused-as-no-wrapper-at-all` is on).
+  They were started again at 22:04:57.
+- The round `git-policy-cli-a-failure-in-the-forced-acts-detached-child-is-printed-by-the-next-command-that-reads-the-slot`
+  ended on a model error with two files uncommitted;
+  it was resumed from its session at 22:05:32 with a note of what stands.
+- Three rounds run past the usual length and are working
+  (the linter's test-image round and the wrapper's two gate-container control rounds);
+  a watch waits for them and then looks for overdue rounds again.
+- The third merge owner runs since about 21:32.
+
+#### Rounds that end on a member's size refusal, and typed context windows, written 2026-11-29T22:22:56-05:00
+
+Three rounds ended on `400 "Context limit exceeded"` on 2026-11-29;
+the cause is in
+`doc/troubleshooting/pi-virtual-writer-run-ends-on-a-members-context-limit-exceeded-refusal-that-is-neither-handed-on-nor-retried.md`
+and the owner's words on typed limits in the decision record's last section.
+Started for it:
+a round on the fallback plugin
+(a size refusal goes to the next member and the bound is learned,
+never typed),
+a round on the driver
+(a run goes on after Pi's compaction),
+and a planning round that lists every typed window and how each would be read from its owner.
+The owner chose the wider rule text:
+`OLR` stands in `AGENTS.md` after `LQM` since 2026-11-29T22:33:03-05:00,
+with "at build or run time" from their note.
+The planning round's list was widened to every limit someone else owns,
+the driver's typed pool sizes among them,
+and its name changed to say so.
+
+Also since 22:30:
+three refused rounds were resumed from their sessions to merge `main` into their own branches
+(the model-selection eight-packages round,
+the 6319 real-child control round and forced-act round 5);
+the compaction-control round is resumed the same way once the 6319 branch is on `main`;
+a fourth merge owner on Claude Sonnet runs,
+with its notes at the end of `~/temp/agent/merge-owner-digest-2026-11-29/keep/digest.md`.
+
+#### A resume that did not start, and the starter that said it had, written 2026-11-29T22:35:23-05:00
+
+The round resumed after its model error did not start at 22:12:45:
+the batch's `sessionOf` held a whole path,
+and the launcher wants the finished run's folder name alone.
+The starter script reported it as started,
+because it took the first run's folder for a start.
+Both are mended:
+the two resume batches name runs by folder name,
+and new starts use
+`~/temp/agent/briefs-script-of-2026-11-29/start-batches-in-turn-and-say-which-rounds-did-not-start.sh.txt`,
+which counts a round as started only when its unit is active or it gained a run folder,
+and prints `FAILED TO START` for a start that left a failure log.
+The record queue and the three fix rounds were started by the older script,
+which is right for a round's first run.
+Read each start unit's log before saying a round runs.
+
+#### The night of 2026-11-29 to 30: what an open question cost, and what was started at 02:00, written 2026-11-30T02:06:18-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+From 23:00:03 on 2026-11-29 to 01:55:43 on 2026-11-30 the session waited in the question tool
+for the owner's answer on the cleanup service.
+A question there stops the session until it is answered:
+in that time nothing was merged,
+no ended round was resumed,
+and the overdue watch's lines of 23:37:10 were acted on by nobody.
+So from here the session starts a merge owner and every restart before it opens a question,
+and questions that can wait are kept for when the owner is present.
+Whether that becomes a rule is one of the questions that wait.
+
+What the owner answered,
+and what was found beside it:
+
+- The cleanup service stays off until a fixed release passes
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "The cleanup service stays off until a fixed release passes").
+  Its third fix round still runs;
+  a script of that round's own making looped at full use of one processor thread from 22:06:51 to 01:57:14,
+  and the session ended that one process and left the round a note.
+- The same section holds a correction to the question:
+  the pool's available space fell 287.23 GiB between 18:49:52 and 23:49:53,
+  and had risen by about 22 GiB at 01:59:29,
+  with the pool 61% full.
+  Which dataset grew and what wrote it is not known.
+  The session first wrote that the home dataset's hourly snapshots held it;
+  that was a reading of dataset figures that count a reflink copy at full size,
+  corrected at 2026-11-30T02:11:43-05:00 in the record and by a note to the round.
+  `zfs-space-guard` deletes home's oldest hourly snapshots above 85%.
+  The round
+  `troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space`
+  (its name carries the first reading)
+  measures which dataset grew,
+  and a command waits on the pool reaching 75%.
+
+What was started between 01:57 and 02:05:
+
+- A fifth merge owner on Claude Sonnet,
+  with an ordered list at the end of `~/temp/agent/merge-owner-digest-2026-11-29/keep/digest.md`:
+  34 ended runs were unread at 01:55,
+  the two fixes for a member's refusal for size and their planning page among them.
+- Two rounds that ended on `400 "Context limit exceeded"` were resumed from their sessions at 01:59
+  (the removal's order asks the act;
+  the submodule registration).
+  Five rounds in all have ended that way.
+- The gate read of the design that moves the workstation to iwd alone returned seventeen findings,
+  two of which block a yes;
+  the round `planning-the-move-to-iwd-alone-is-revised-against-its-gate-read-finding-by-finding` answers each in the design.
+
+What is known and not yet routed:
+
+- `watch-overdue-pi-runs` looks for a run folder without the leading `pi-` of the unit's name,
+  so a round whose own name begins `pi-` is printed as "no feed yet;
+  no run folder named ...",
+  and its open call is never timed.
+  It is the driver's defect and goes to a round.
+- The daily update of 2026-11-30 committed the lock at 01:47:28 (`25d45433e1`);
+  its checks were still running at 02:05 and had printed many `lint:types` failures.
+  They are read against the day before when the unit ends.
+
+Rented machines:
+10 stood at 02:04:49,
+each prefix with one running round that owns it.
+
+Questions that wait for the owner's next presence:
+the VM builder's two datasets (ready);
+the polkit rule the guard round drafted (after its merge);
+the planning page's questions on typed limits (after a gate read);
+the iwd design's questions (after its revision);
+where rounds keep bulk data (after its round);
+and the rule on opening a question.
 
 #### The wrapper's gate and its next release
 
