@@ -7533,6 +7533,12 @@ controls that fail on a wall-clock bound,
 the `mvm` destroy that answers done only when the machine is gone,
 and a `cargo-shadow` round on empty scopes.
 
+Resumed at 18:01:19,
+each to bring its branch up to `main`,
+the last two of the eight rounds on the wrapper's alpha.58 reads:
+the forced act ends only a process shown to hold the clone,
+and a copy that ended always leaves its record.
+
 ### What the session itself owes
 
 - **The public reproduction repository.**
@@ -7579,15 +7585,18 @@ and a `cargo-shadow` round on empty scopes.
   The design page on ending what stops the unmount gets one when it merges.
 - **The worktree-place policy** is decided and not built:
   nothing is built until the owner says the ZFS clone route has landed.
-- **Releases owed**:
-  the next `mpm-shadow` alpha,
-  after its two rounds merged (`f8b344947e`,
-  `0ca3635369`),
-  with its Sonnet second pass;
-  the wrapper's `0.6.1-alpha.59` after a gate on `main`,
-  before the daily update of about 01:50 on 2026-12-01.
-  Eight tests of the wrapper's library failed in the rented whole-library run,
-  which two of the rounds listed here mend.
+- **Releases.**
+  `mpm-shadow` `0.2.7-alpha.30` was dispatched at 18:02 after a green dry run,
+  over the nine merges and one commit since alpha.29;
+  the user unit `wait-for-the-mpm-shadow-0-2-7-alpha-30-release-2026-11-30` follows it
+  and writes to `~/temp/agent/mpm-shadow-0.2.7-alpha.30-release-2026-11-30/keep/release-wait.txt`.
+  When it is published,
+  its Sonnet second pass is owed.
+  The wrapper's `0.6.1-alpha.59` waits for three rounds
+  (the two resumed ones and the one on six stale library tests),
+  then one whole container gate on `main`,
+  none of which has run on current `main`;
+  the daily update is at about 01:50 on 2026-12-01.
 - After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
   `mise run prepare:pnpm:install` is run in the main checkout,
   or no start rebuilds a plugin.
