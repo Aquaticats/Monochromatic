@@ -354,8 +354,8 @@ pub(super) fn the_processes_of_one_namespace(
         return format!("{} could not be listed ({refusal})", records_root.display());
     })?;
     let mut processes: std::collections::BTreeSet<PathBuf> = std::collections::BTreeSet::new();
-    for entry in entries {
-        let Ok(entry) = entry else {
+    for listed in entries {
+        let Ok(entry) = listed else {
             continue;
         };
         let process: PathBuf = entry.path();
@@ -377,8 +377,8 @@ pub(super) fn the_processes_of_one_namespace(
             continue;
         };
         let mut holds_the_namespace: bool = false;
-        for thread in threads {
-            let Ok(thread) = thread else {
+        for one_thread in threads {
+            let Ok(thread) = one_thread else {
                 continue;
             };
             let link: PathBuf = thread

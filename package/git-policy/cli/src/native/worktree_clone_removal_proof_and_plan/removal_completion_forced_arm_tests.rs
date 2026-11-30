@@ -410,19 +410,20 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 }
 
 /// What:
-///  Two forces spare a holder that is a task of the removal's own unit,
-///  and the removal stops with the sentence that names it.
+///  Two forces hand a holder that is a task of the removal's own unit to the
+///  child of the act's own session,
+///  and the removal stops with the line that names that child.
 /// Why:
 ///  The act runs once,
 ///  after the entry wrote the plan and before the first destroy,
-///  and the released command reached no spare at all:
+///  and the released command reached neither the set nor that route:
 ///  this control shows the never-end set arriving on the removal's own path.
 ///  A control's child is always in the control's own control group,
-///  so this is the shape every child of a control has;
-///  the ending itself is held where a real child is ended
-///  (`the_acts_shapes_and_endings_tests.rs`).
+///  so this is the shape every child of a control has,
+///  and the ending itself is held where a real child is ended
+///  (`the_holders_a_force_ends_tests.rs`).
 #[test]
-fn two_forces_spare_a_holder_of_the_removal_s_own_unit_and_stop_the_removal() {
+fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
     let scan: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let mut child: Child = held.child;
@@ -432,24 +433,38 @@ fn two_forces_spare_a_holder_of_the_removal_s_own_unit_and_stop_the_removal() {
     );
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
-        .expect_err("a holder of the removal's own unit stops it");
+        .expect_err("a holder of the removal's own unit takes the detach");
     let said: String = stop.message();
     for part in [
         "two forces were given",
-        "(sleep)",
-        "through its working directory",
-        "which runs the removal and whose tasks a removal never ends",
-        "nothing was ended",
+        "child of its own session",
+        "This command ends here with status 0",
     ] {
         assert!(said.contains(part), "the sentence says {part}: {said}");
     }
     assert!(
         whole.device.sent.borrow().is_empty(),
-        "the removal did not reach its snapshot requests"
+        "the removal did not reach its snapshot requests in this command, which is the detach's whole point"
     );
+    // What: the child this control's own removal forked, waited for by the number its line names.
+    // Why:  the child ends the holder and makes the rest of the removal,
+    //  and a control that left it running would end the test with a process of its own still working.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(/#(\d+)/.exec(said)[1]); expect(waitFor(number)).toBe(0);
+    // ```
+    let number: i32 = said
+        .split("child of its own session (process ")
+        .nth(1)
+        .and_then(|rest| return rest.split(',').next())
+        .and_then(|digits| return digits.trim().parse::<i32>().ok())
+        .expect("the line names the child by its number");
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(status, 0, "the child ended as one that finished");
     assert!(
-        child.try_wait().expect("the holder answers").is_none(),
-        "the holder the control started was not signalled"
+        child.try_wait().expect("the holder answers").is_some(),
+        "the child ended the holder the command's own group spared"
     );
 }
 
@@ -793,4 +808,32 @@ fn the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder() {
         holder.try_wait().expect("the holder answers").is_none(),
         "the command itself ended nothing"
     );
+}
+
+/// What:
+///  Wait for one child of this process to end, by its number, bounded by the
+///  control's own deadline,
+///  and answer the status it exited with.
+/// Why:
+///  A control asserts on what its own child did before it ends it,
+///  so the wait comes first,
+///  and nothing else may be signalled: the number is this process's own fork.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitFor = (number) => { const deadline = Date.now() + 30_000; while (Date.now() < deadline) { const status = waitpid(number, WNOHANG); if (status) return status; sleep(5); } throw new Error('outlasted'); };
+/// ```
+fn wait_for_own_child(number: i32) -> i32 {
+    let deadline: std::time::Instant =
+        std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while std::time::Instant::now() < deadline {
+        let mut status: libc::c_int = 0;
+        // SAFETY: `waitpid` is given this process's own child's number and a pointer to one integer.
+        let waited: libc::pid_t = unsafe { libc::waitpid(number, &mut status, libc::WNOHANG) };
+        if waited == number {
+            return libc::WEXITSTATUS(status);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("the control's own child {number} outlasted the control's deadline");
 }
