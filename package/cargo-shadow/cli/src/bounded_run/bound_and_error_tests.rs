@@ -24,7 +24,8 @@ use crate::bounded_run::{
 /// What:
 /// `use crate::cargo_run::CARGO_CALL_SECONDS;` imports the bound of one cargo call.
 /// Why:
-/// A test that shows the value a real call gets must read the number the run reads, not repeat it.
+/// A test that shows the value a real call gets must read the number the run reads,
+/// not repeat it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,7 +35,8 @@ use crate::cargo_run::CARGO_CALL_SECONDS;
 /// What:
 /// `use std::process::Command;` imports a program about to be started.
 /// Why:
-/// The launcher is built around a program, and the tests only read the arguments of what it builds.
+/// The launcher is built around a program,
+/// and the tests only read the arguments of what it builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,9 +46,12 @@ use std::process::Command;
 /// What:
 /// `use std::sync::Arc;` imports a value shared between owners and freed when the last one drops.
 /// Why:
-/// The route's limits are shared that way, so a fixture route must hold the same shape.
-/// Its siblings are `Rc<T>`, which cannot cross a thread,
-/// and `Box<T>`, which has one owner and no counting;
+/// The route's limits are shared that way,
+/// so a fixture route must hold the same shape.
+/// Its siblings are `Rc<T>`,
+/// which cannot cross a thread,
+/// and `Box<T>`,
+/// which has one owner and no counting;
 /// `Arc` is the one the route already uses.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,7 +90,8 @@ use crate::control_group::{
 /// What:
 /// `use crate::inherited_limits::InheritedLimits;` imports the caller's limits.
 /// Why:
-/// A route holds them, and a fixture route with none keeps the launcher's arguments short.
+/// A route holds them,
+/// and a fixture route with none keeps the launcher's arguments short.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,7 +115,8 @@ fn route() -> Route {
     };
 }
 
-/// A bound of one call, with words nothing here reads.
+/// A bound of one call,
+/// with words nothing here reads.
 fn bound(limit: Duration) -> Bound {
     return Bound {
         limit,
@@ -118,7 +125,8 @@ fn bound(limit: Duration) -> Bound {
     };
 }
 
-/// The arguments of a launcher, as text.
+/// The arguments of a launcher,
+/// as text.
 fn arguments_of(command: &Command) -> Vec<String> {
     return command
         .get_args()
@@ -140,7 +148,8 @@ fn runtime_max_of(command: &Command) -> String {
     return found[0].clone();
 }
 
-/// The rule: the deadline is the call's own bound and then the waits the run's own stop spends,
+/// The rule:
+/// the deadline is the call's own bound and then the waits the run's own stop spends,
 /// so no number is typed here and a healthy run always ends inside its own bound first.
 #[test]
 fn a_scope_deadline_is_the_call_bound_plus_the_waits_of_its_own_stop() {
@@ -151,7 +160,8 @@ fn a_scope_deadline_is_the_call_bound_plus_the_waits_of_its_own_stop() {
     assert!(deadline > limit, "the deadline does not lie after the bound");
 }
 
-/// A cargo call's scope: the property is on the command the launcher builds,
+/// A cargo call's scope:
+/// the property is on the command the launcher builds,
 /// and its value follows the rule and no other.
 #[test]
 fn a_cargo_call_s_launcher_carries_its_deadline_as_a_property() {
@@ -238,11 +248,14 @@ use crate::cgroup_test_support::{
     wait_until,
 };
 /// What:
-/// `use std::time::Instant;` imports a point on the monotonic clock, which never jumps back.
+/// `use std::time::Instant;` imports a point on the monotonic clock,
+/// which never jumps back.
 /// Why:
 /// The control measures how long the scope lived,
 /// and a wall clock could step during it.
-/// Its sibling is `SystemTime`, the wall clock, which is what a record of a moment needs and this measurement does not.
+/// Its sibling is `SystemTime`,
+/// the wall clock,
+/// which is what a record of a moment needs and this measurement does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,7 +265,8 @@ use std::time::Instant;
 
 /// The manager ends a scope at the deadline it was given:
 /// a scope whose program outlives the deadline by the longest wait this support gives a state is gone before the
-/// program's own end, so the only end it can have had is the deadline.
+/// program's own end,
+/// so the only end it can have had is the deadline.
 #[test]
 fn a_scope_whose_program_outlives_the_deadline_is_ended_by_the_manager() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();

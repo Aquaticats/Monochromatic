@@ -158,9 +158,11 @@ use std::rc::Rc;
 /// `use std::time::Duration;` imports a span of time.
 /// Why:
 /// The scope's deadline is carried from the caller's bound to the launcher as a span.
-/// Its siblings are `Instant`, a point in time,
+/// Its siblings are `Instant`,
+/// a point in time,
 /// and the raw `u64` counts a system call takes;
-/// a span is wanted here because the deadline is a length the caller chose, not a moment this process reads.
+/// a span is wanted here because the deadline is a length the caller chose,
+/// not a moment this process reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -212,7 +212,8 @@ fn escaped(argument: &std::ffi::OsStr) -> std::ffi::OsString {
 /// Why:
 /// The property is text on a command line,
 /// and the manager refuses a span it cannot hold
-/// (probed here on 2026-11-30, systemd 262.2-1-arch,
+/// (probed here on 2026-11-30,
+/// systemd 262.2-1-arch,
 /// with `systemd-run --user --scope --property=RuntimeMaxSec=<value>` and no other change):
 /// `9223372036854775807us` was accepted and `9223372036854775808us` answered
 /// `Failed to parse RuntimeMaxSec= value '9223372036854775808us': Numerical result out of range`,
@@ -235,10 +236,12 @@ const LARGEST_RUNTIME_MAX: std::time::Duration =
 /// `RuntimeMaxSec=` is the one scope option that ends a scope the manager would otherwise keep for ever,
 /// and it is armed when the scope starts,
 /// so it reaches a unit whose empty notification was lost as well as one that never held a process.
-/// The text is a span with a unit: whole seconds as `<n>s`,
+/// The text is a span with a unit:
+/// whole seconds as `<n>s`,
 /// and microseconds as the fraction (`1810.500000s`),
 /// both of which this manager's parser took in the probes above (`1810s`,
-/// `1810.000000s`, `500000us`).
+/// `1810.000000s`,
+/// `500000us`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -359,8 +362,9 @@ impl ControlGroup {
     /// `systemd-run --scope` asks the manager to move its own process into the scope and then becomes the program,
     /// so the program runs in the scope from its first instruction and no thread of this program touches a `cgroup.procs`.
     /// The working directory and the variables of the original are given to the launcher;
-    /// a command that clears the environment runs through `env --ignore-environment`,
-    /// so the manager is still reachable by the launcher and the program sees only the variables it was given.
+    /// a command that clears the environment runs through `env --ignore-environment`.
+    /// So the manager is still reachable by the launcher,
+    /// and the program sees only the variables it was given.
     /// The scope carries the limits of the caller's control group that the route read (`inherited_limits.rs`):
     /// the manager makes the
     /// scope under its own slice,
