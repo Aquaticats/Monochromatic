@@ -73,6 +73,7 @@ pub use crate::service_messages_the_failures_a_person_can_meet::{
 /// because the rendering of every failure is at its line bound.
 pub use crate::service_messages_what_a_failure_gives_a_person::{
     CHECK_COMMANDS,
+    DEFAULT_OPEN_FILES_COMMAND,
     DENYLIST,
     LINGER_COMMAND,
     LOG_COMMAND,
@@ -84,6 +85,10 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     STOP_COMMAND,
     path_text,
 };
+
+// The words for a session that names a place and a program and still starts nothing live beside this file
+// (`service_messages_of_no_service_and_no_manager.rs`), because the rendering of every failure is at its line bound, and
+//  the arm below names their module rather than re-exporting them.
 
 /// What:
 ///  The text for a failure.
@@ -122,6 +127,15 @@ pub fn render(failure: &ClientFailure) -> String {
         ClientFailure::NoActivation(platform) => format!(
             "This computer cannot start the commit service on demand, so this commit was not made. {} {NOTHING_CHANGED}",
             platform_remedy(*platform)
+        ),
+        // What: A session that names a place and a program, where nothing answered and no manager did either, is not
+        //       shown to be an account without user services, and the sentence says so instead.
+        // Why:  A program that cannot load under the limit on open files it is given leaves exactly this state (measured
+        //       2026-11-30), and the platform's own sentence sent that person after a manager they had.
+        ClientFailure::NoServiceAndNoManager {
+            program,
+        } => crate::service_messages_of_no_service_and_no_manager::no_service_and_no_manager(
+            program.as_str(),
         ),
         ClientFailure::ManagerDidNotAnswer {
             waited,
@@ -324,7 +338,25 @@ pub fn render(failure: &ClientFailure) -> String {
             manager_runtime,
             client_runtime,
         ),
-        ClientFailure::Unavailable => format!(
+        // What: A refusal of a commit whose object exists says what stands of it.
+        // Why:  Git prints the summary of what it built before the request reaches the service,
+        //       so a commit object can exist for a command the service then refuses;
+        //       "Nothing in the repository changed." is false beside that object,
+        //       and the name a person needs is the one the summary line above printed (issue 6290).
+        ClientFailure::Unavailable {
+            built: Some(name),
+        } => format!(
+            "The commit service could not finish this commit, so it did not land. The commit {name} was built and is in this \
+             repository, and no branch names it: `git show {name}` reads it, and `git update-ref \
+             refs/heads/<the name you want> {name}` gives it a branch. Run the commit again; if it fails again, look at the \
+             service's log with `{LOG_COMMAND}`."
+        ),
+        // What: The same refusal of a commit the service was to build itself, which built no object.
+        // Why:  The sentence that nothing changed is true of this ending,
+        //       and the words stay the one text every refusal of this kind had.
+        ClientFailure::Unavailable {
+            built: None,
+        } => format!(
             "The commit service could not finish this commit, so it was not made. Run the commit again; if it fails \
              again, look at the service's log with `{LOG_COMMAND}`. {NOTHING_CHANGED}"
         ),

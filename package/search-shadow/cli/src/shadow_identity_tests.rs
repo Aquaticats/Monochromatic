@@ -25,12 +25,15 @@ use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
     ARRIVAL_VARIABLE,
     Arrival,
+    ArrivalStop,
     IDENTITY_PREFIX,
     IDENTITY_SECTION,
+    MAX_ARRIVAL_HOPS,
     MAX_LAUNCHER_HOPS,
     StartMode,
     VetRefusal,
     arrival_line,
+    arrival_stop,
     arrival_value,
     birth_in,
     identity_of_open_file,
@@ -491,7 +494,7 @@ fn a_missing_program_is_refused_with_the_systems_own_answer_and_its_kind() {
 
 #[test]
 fn the_arrival_marker_survives_a_round_trip_and_names_this_process() {
-    let value: String = arrival_value(StartMode::Spawn);
+    let value: String = arrival_value(StartMode::Spawn, "grep", 3);
 
     let parsed: Arrival = parse_arrival(&value).expect("the marker parses");
 
@@ -499,11 +502,59 @@ fn the_arrival_marker_survives_a_round_trip_and_names_this_process() {
     assert_eq!(parsed.pid, std::process::id());
     assert_eq!(parsed.birth, process_birth(std::process::id()));
     assert_eq!(parsed.starter, own_identity());
+    assert_eq!(parsed.tool.as_deref(), Some("grep"));
+    assert_eq!(parsed.hops, Some(3));
     assert_eq!(
-        parse_arrival(&arrival_value(StartMode::Exec))
+        parse_arrival(&arrival_value(StartMode::Exec, "egrep", 1))
             .expect("parses")
             .mode,
         StartMode::Exec
+    );
+}
+
+#[test]
+fn a_marker_from_a_release_before_the_tool_name_is_read_without_one_and_still_stops() {
+    let parsed: Arrival =
+        parse_arrival("exec 7 500 monochromatic-search-shadow 0.2.2").expect("it parses");
+
+    assert_eq!(parsed.starter, "monochromatic-search-shadow 0.2.2");
+    assert_eq!(parsed.tool, None);
+    assert_eq!(parsed.hops, None);
+    assert_eq!(arrival_stop(&parsed, "grep"), Some(ArrivalStop::NoToolName));
+}
+
+#[test]
+fn an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_below_it() {
+    // `arrival` is a marker from another shadow of the same chain, `tool` and `hops` as `arrival_value` writes them.
+    let arrival = |tool: &str, hops: u32| -> Arrival {
+        return Arrival {
+            mode: StartMode::Exec,
+            pid: 10,
+            birth: "500".to_string(),
+            starter: "s".to_string(),
+            tool: Some(tool.to_string()),
+            hops: Some(hops),
+        };
+    };
+
+    // GNU's egrep ends in `exec grep`, so a `grep` shadow that arrives under a marker naming `egrep` must run.
+    assert_eq!(arrival_stop(&arrival("egrep", 1), "grep"), None);
+    // The same name reached once more looks the real tool up again and reaches this very program.
+    assert_eq!(
+        arrival_stop(&arrival("grep", 1), "grep"),
+        Some(ArrivalStop::SameTool)
+    );
+    // One start below the limit a chain that changes names still runs.
+    assert_eq!(arrival_stop(&arrival("egrep", MAX_ARRIVAL_HOPS - 1), "grep"), None);
+    // At the limit it stops whatever the name is.
+    assert_eq!(
+        arrival_stop(&arrival("egrep", MAX_ARRIVAL_HOPS), "grep"),
+        Some(ArrivalStop::TooManyHops)
+    );
+    // A name that matches is the tighter reason, and it wins at the limit too.
+    assert_eq!(
+        arrival_stop(&arrival("grep", MAX_ARRIVAL_HOPS), "grep"),
+        Some(ArrivalStop::SameTool)
     );
 }
 
@@ -530,12 +581,16 @@ fn a_marker_is_meant_for_the_process_it_names_through_the_way_it_started() {
         pid: 10,
         birth: "500".to_string(),
         starter: "s".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(1),
     };
     let spawn = Arrival {
         mode: StartMode::Spawn,
         pid: 10,
         birth: "500".to_string(),
         starter: "s".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(1),
     };
 
     // After `exec` the program is the process the marker names.
@@ -575,9 +630,11 @@ fn the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
         pid: 4242,
         birth: "1".to_string(),
         starter: "monochromatic-example-shadow 0.2.1".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(2),
     };
 
-    let line: String = arrival_line("grep", &arrival);
+    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
 
     assert_eq!(line.lines().count(), 1, "{line}");
     assert!(
@@ -590,6 +647,16 @@ fn the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
         line.contains("real `grep`") && line.contains(&ARRIVAL_EXIT_CODE.to_string()),
         "{line}"
     );
+    assert!(
+        line.contains("same name"),
+        "the reason the chain stopped is named: {line}"
+    );
+    // Each reason has its own sentence, so a reader can tell a loop of one name from a chain that keeps changing names.
+    let other = arrival_line("grep", &arrival, ArrivalStop::TooManyHops);
+    let older = arrival_line("grep", &arrival, ArrivalStop::NoToolName);
+    assert!(other.contains("changed names"), "{other}");
+    assert!(older.contains("older release"), "{older}");
+    assert_ne!(other, older);
     assert_ne!(ARRIVAL_EXIT_CODE, 0);
     assert!(ARRIVAL_VARIABLE.starts_with("MONOCHROMATIC_SHADOW_"));
 }

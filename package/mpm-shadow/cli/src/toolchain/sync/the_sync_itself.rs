@@ -43,8 +43,6 @@ use super::super::cargo_installs::{
 };
 /// Imports the bundle of seams the installers receive.
 use super::super::context::Context;
-/// Imports `ToolchainError` from `super::super::error`.
-use super::super::error::ToolchainError;
 /// Imports the exposure directory,
 /// the postinstall commands and the bin check that follow the installs.
 use super::super::exposure::{
@@ -53,8 +51,6 @@ use super::super::exposure::{
 };
 /// Imports `install_tool` from `super::super::install`.
 use super::super::install::install_tool;
-/// Imports `reconcile_rust_parts` from `super::super::install_rust_android`.
-use super::super::install_rust_android::reconcile_rust_parts;
 /// Imports the artifact row of this host,
 /// whose SHA-256 is what the repair compares a hidden copy with.
 use super::super::install_support::artifact_for_host;
@@ -106,6 +102,13 @@ use super::a_control_holds_the_instant_between_the_two_steps::reached_the_instan
 use super::the_bins_that_did_not_resolve::the_bins_that_did_not_resolve;
 /// Imports the order the tools are installed in.
 use super::the_install_order::sync_order;
+/// Imports the parts step of one row,
+/// which asks `rustup` and adds only the parts a toolchain lacks,
+/// and the step of a `rustup-components` row.
+use super::the_parts_step::{
+    the_components_rows_step,
+    the_parts_step,
+};
 /// Imports the report a run answers with,
 /// the warning for a replaced version,
 /// the sentence for a version a killed install left unfinished,
@@ -340,6 +343,22 @@ pub fn sync_tools(
         }
     }
     for tool in &entries {
+        // What:
+        // the step of a `rustup-components` row, which is the parts step and nothing else.
+        // Why:
+        // The row installs nothing of its own: it asks that the toolchain its channel names hold some components and
+        // targets, and that toolchain belongs to another row or to a person.
+        // Its step therefore runs only when a declared part is missing, names each part it adds,
+        // and asks `rustup` rather than reading a version directory nothing creates (issue 6789).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (tool.route === 'rustup-components') { thePartsStep(ctx, tool, Recovered.default(), report); continue; }
+        // ```
+        if tool.declaration.route == Route::RustupComponents {
+            the_components_rows_step(ctx, tool, &mut report);
+            continue;
+        }
         let mut recovered: Recovered = Recovered::default();
         let mut recovery_problem: Option<ARecoveryThatFailed> = None;
         if tool.declaration.route == Route::Archive {
@@ -400,22 +419,7 @@ pub fn sync_tools(
             // A toolchain another program installed is already at its version, so the install path (the only place
             // that applied the lock's component and target rows) never runs; the rows are reconciled here instead,
             // which asks `rustup` what it holds and adds nothing on a machine that already has every part.
-            let mut added: Vec<String> = Vec::new();
-            let reconciled: Result<(), ToolchainError> =
-                reconcile_rust_parts(ctx, tool, &mut added);
-            let added_anything: bool = !added.is_empty();
-            // Parts added before a later failure still happened, so their sentences stay in the report.
-            report.reconciled.extend(added);
-            match reconciled {
-                Ok(()) if added_anything => report.installed.push(tool.declaration.id.clone()),
-                Ok(()) if recovered.installed_here_or_meanwhile() => {
-                    report.installed.push(tool.declaration.id.clone());
-                }
-                Ok(()) => report.unchanged.push(tool.declaration.id.clone()),
-                Err(error) => report
-                    .failed
-                    .push((tool.declaration.id.clone(), error.message)),
-            }
+            the_parts_step(ctx, tool, &recovered, &mut report);
             // A recovery that failed is a warning here, not a failure: the version's name holds the finished copy the
             // lock asks for, and what went wrong is a hidden sibling this run left or could not remove.
             if let Some(problem) = recovery_problem {

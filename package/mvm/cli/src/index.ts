@@ -14,14 +14,27 @@
 
 export * from './agent-command.ts';
 /**
- Hetzner API paging and action waits, exposed for built-artifact verification.
+ Hetzner API paging and action reads, exposed for built-artifact verification.
 
  @internal
  */
 export {
   fetchAllPages,
+  POLL_INTERVAL_MS,
+  readAction,
   waitForAction,
 } from './backend/hetzner/api.ts';
+/**
+ The wait that ends an accepted delete, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  deleteActionsTimeoutMessage,
+  waitForDeleteActions,
+  type DeletedServer,
+  type UnfinishedDelete,
+} from './backend/hetzner/delete-wait.ts';
 /**
  Hetzner resource calls, exposed for built-artifact verification.
 
@@ -129,6 +142,7 @@ export { hetznerSizes, } from './backend/hetzner/sizes.ts';
  @internal
  */
 export { getPricing, } from './backend/hetzner/api-resources.ts';
+export type { HetznerAction, } from './backend/hetzner/types.ts';
 export type { HetznerPricing, } from './backend/hetzner/types.ts';
 export type { HetznerServerType, } from './backend/hetzner/types.ts';
 /**
@@ -228,15 +242,23 @@ export {
   flexTwinOf,
   hourlyPriceFor,
   largestFlavor,
-  nearestSizes,
-  NoFlavorInStockError,
   orderFlavors,
-  resolveFlavor,
-  resolveFlavorsThatFit,
-  selectFlavor,
   sizeTaken,
   type PriceChoice,
   type TakenSize,
+} from './backend/ovh/flavors-a-request-may-use.ts';
+/**
+ What a region's list answers a create with, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  nearestSizes,
+  NoFlavorInStockError,
+  resolveFlavor,
+  resolveFlavorsThatFit,
+  selectFlavor,
 } from './backend/ovh/flavors.ts';
 /**
  The words an OVHcloud size is described in, exposed for built-artifact
@@ -254,7 +276,7 @@ export {
   flexibleTwinName,
   NO_FLAVOR,
 } from './backend/ovh/size-words.ts';
-export type { FlexTwin, } from './backend/ovh/flavors.ts';
+export type { FlexTwin, } from './backend/ovh/flavors-a-request-may-use.ts';
 /**
  The shape every size listing shares, exposed for built-artifact verification.
 
@@ -309,13 +331,15 @@ export {
  @internal
  */
 export {
-  assertNameIsNotDeleting,
+  assertNameIsFree,
   assertNotDeleting,
   findMvmInstance,
   instanceImageUser,
   instanceLoginUser,
   listMvmInstances,
   mvmInstances,
+  mvmNamedIn,
+  nameHeldMessage,
   publicIpv4,
   runningTimeoutMessage,
   snapshotTimeoutMessage,

@@ -50,6 +50,8 @@ export {
 export {
   type Ending,
   endReasonOfRun,
+  firstPromptOfARun,
+  scratchFolderLineOf,
 } from './take-the-first-prompt.ts';
 export {
   makeTemporaryFolderOfARun,

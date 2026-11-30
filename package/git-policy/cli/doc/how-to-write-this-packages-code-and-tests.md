@@ -578,6 +578,19 @@ Start a stand-in in a process group of its own,
 and signal only the process or group the test started and proved,
 never a group or session the test binary belongs to,
 never by name.
+The group is what ends a stand-in on this machine,
+and the parent-death signal `spawn_owned` also asks for does not reach every stand-in here:
+an `exec` that enters an enforced AppArmor profile clears that signal,
+so a child that runs `/bin/sleep` or `git` outlives the test process that was killed outright,
+while a child that runs this crate's test binary or `tail` does not
+(measured 2026-11-30,
+`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`,
+the part "Why `/bin/sleep` outlived the parent-death signal here").
+The measurement is the test that part names:
+`testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal`.
+So no control leans on the parent-death signal for a stand-in that may be a profiled program:
+`ThreadFixtures::drop` kills the group,
+and a child a shipped call starts itself is ended by that call's own `Drop`.
 A child must not keep the test's standard output or error open after the test:
 close or redirect the streams it does not need.
 `lfs::lfs_upload`'s `git-lfs` stand-in,
@@ -589,7 +602,13 @@ never one that ends by itself:
 so a control that reads one passes or fails by how fast this host woke its thread.
 Such a helper waits for its own end:
 `sleep` with a hold the control states,
-or `cat` on a pipe the control holds,
+`cat` on a pipe the control holds,
+or a child the control forked that waits on a pipe whose only writing end is the control's own
+(`start_probe/probe_processes_tests.rs`,
+`a_process_group_is_made_and_its_kill_is_a_signal`).
+The control closes that end after the call that must end the child,
+and the group's number goes to the test thread's owner,
+so a failing assertion still leaves the child ended,
 and the control kills it before it asserts on what a gone number means.
 On 2026-11-27 the record sweep control read the identity of `talk`,
 which printed its usage and exited at once,
@@ -768,6 +787,20 @@ twice the notice's own maximum,
 and failed that way in three threaded `commit::` runs;
 it waits thirty times the notice's own bound now,
 sized from a measured answer of 500.1 to 501.6 ms).
+A wait the release code ends on a timer of its own is not the wait a scope's quota stretches:
+the kernel wakes the caller at the deadline,
+and the thread that wakes costs the scope almost no processor time.
+Measured 2026-11-30 on the control of the review's ceiling
+(`the_runner_stops_waiting_for_a_job_at_its_ceiling`,
+`package/git-policy/cli/src/native/standards_review/standards_review_run_tests.rs`):
+twelve runs in scopes under a `CPUQuota` of 3%,
+1% and 0.2% ended their wait between 600.249 ms and 612.430 ms
+for a ceiling of 600 ms,
+while the process around them took 8.5 s to 9.5 s at 0.2% against 0.61 s unstarved.
+So the multiple such an assertion states over the code's own bound is slack the quota cannot spend,
+and the window that fails on a starved host is the one over work the quota pays for
+(`src/native/standards_review/standards_review_client_tests.rs` records eight of the client's controls
+failing that way at 400 ms).
 A fixture's own pipe is waited for at the pipe,
 not at the thread of this process that reads it
 (issue 6538:
@@ -1325,10 +1358,9 @@ never descends a link,
 and gives the files in code unit order.
 A fixture folder a script makes itself is not the source tree,
 so a reader of one may list it directly:
-two readers of this package list a folder recursively and each follows a link it meets,
-`e2e/observation-fixture.ts` (a fixture repository's common directory) and
-`perf/fence-size-read-beside-the-check-2026-11-21-control-identical-fence.ts` (the fixture trees it compares),
-and neither fixture holds a link as of 2026-11-27,
+one reader of this package lists a folder recursively and follows a link it meets,
+`e2e/observation-fixture.ts` (a fixture repository's common directory),
+and its fixture holds no link as of 2026-11-27,
 because no script of the package makes one there.
 
 A Rust test that reads this crate's sources walks them through the shared scan of `source_guard`:

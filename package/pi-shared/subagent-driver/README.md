@@ -414,7 +414,7 @@ the program name in front of them is what reached the system manager,
 and a guard that reads typed commands could not see a program the run wrote.
 
 So the guard is a program.
-`src/arming-the-stand-ins-of-a-run.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
+`src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
 puts a link in it for each of `systemctl`,
 `systemd-run`,
 `reboot`,
@@ -426,8 +426,11 @@ Both routes end at the same links:
 a typed command,
 and a program of the run's that starts the tool by name.
 
-The links point at `src/system-manager-guard-stand-in.ts`,
-which reads its words the way the tool's own parser reads them
+The links point at `src/the-call-a-stand-in-passes-on.ts`,
+a shell written into that folder on every start,
+and that shell asks the copy of the guard described below in "The guard a run executes is its own",
+which is `src/system-manager-guard-of-a-run.ts`.
+Either entry reads its words the way the tool's own parser reads them
 (`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
 from the option table in `src/options-the-system-manager-tools-accept.data.ts`,
 read out of systemd 262's own tables for `systemctl` and `systemd-run`):
@@ -450,11 +453,19 @@ because an option nobody here knows may be one that picks a manager,
 and the table is systemd 262's.
 
 A call that says `--user` runs untouched:
-the stand-in becomes the real tool with `process.execve`,
-so the call keeps its process number,
+the shell becomes the real tool with `exec`,
+so the call keeps its words,
+its process number,
 its exit status,
 its output and its signals,
 which is what most commands of a run are.
+A Node program cannot be the one that becomes the tool:
+it cannot keep a word that is not UTF-8,
+and reaching any of its three streams puts the caller's descriptors into non-blocking mode
+(`doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md`).
+So the entry answers the shell on a descriptor of its own,
+with the real tool's path and then the one word to put in front of the call's own,
+and the shell reads that answer and `exec`s the tool.
 The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
 which is refused even with `--user`
 ("The names that end the machine" says why).
@@ -594,11 +605,114 @@ and what each denial costs,
 is in `doc/planning/a-run-cannot-power-the-machine-off-or-reboot-it.md`
 with the policy and source lines that decided it.
 
+#### The guard a run executes is its own
+
+A link is a path,
+not a copy:
+until 2026-11-30 every run's links pointed at `src/system-manager-guard-stand-in.ts` in the main checkout,
+so the guard of every running round was whatever that file held at the moment of a call.
+A merge changed it under the twenty-four rounds then running,
+which refused 1,918 calls in thirteen minutes,
+and the merge was reverted
+(`doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md`).
+
+So a run is armed with a copy:
+`armingOfTheStandIns` writes the guard's own files into
+`<run folder>/stand-ins-for-the-system-manager/the-guards-source/`,
+the shell the links point at names that copy's entry,
+and nothing a call reads after arming lies outside the run's folder.
+The copy is
+
+- the entry,
+  `src/system-manager-guard-of-a-run.ts`,
+  and every file it imports
+  (`src/the-call-a-stand-in-runs.ts`,
+  `src/refusal-of-a-call-to-the-system-manager.ts`,
+  `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+  `src/options-the-system-manager-tools-accept.data.ts`,
+  `src/names-of-the-stand-ins.ts`,
+  `src/error-code-of.ts`),
+  byte for byte,
+  with the mode that lets the kernel run the entry;
+- a `package.json` saying `{"type": "module"}`,
+  because Node reads a `.ts` file as an ES module only where the nearest manifest says so;
+- the one package those files import,
+  `@monochromatic-dev/caught-value-core`,
+  copied whole under `the-packages-the-guard-imports/` with a `node_modules` link that leads out of `node_modules`,
+  because Node refuses to strip the types of a file under `node_modules`
+  (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`);
+- `armed-from.json`,
+  which names the commit the copy was made from,
+  the folder it was copied from,
+  a digest of every file,
+  and one digest of the whole copy.
+  A folder no commit can be named for says so in that file instead of naming a commit it does not know.
+
+`src/copying-a-runs-own-guard.ts` is the copying,
+`src/names-of-a-runs-own-guard.ts` is the list of files and packages it holds,
+and `src/the-folder-a-runs-guard-is-read-from.ts` finds the folder a driver reads them from:
+the folder its own code is in when it runs from a checkout,
+and `../../../src` beside a build when it runs from the package's build,
+which is where the package ships its sources.
+
+One thing the copy must not pick up is another run's guard.
+A start happens inside the environment of the run that made it,
+so the `PATH` a new run is handed has the arming run's guard first,
+and the search for a real tool leaves out every path that names a guard's folder,
+as it stands or as its link resolves.
+Without that it took the arming run's `systemctl` link for the real tool,
+and the two guards passed each call between them until the caller's deadline ended it,
+each reading the other's link from the real-tool variable:
+the two `cargo-shadow` tests of 2026-11-30 saw `systemctl did not answer within 10s` from a host that answers in 69 ms.
+
+A run that resumes another's session is armed afresh:
+a resumed run gets a run folder of its own (`nextRunNumber` in `src/start-pi-run-in-a-worktree.ts`)
+and arming reads the code as it is at that moment,
+so the resumed run executes what `main` holds then and the earlier run keeps what it was armed with.
+
+#### The files kept for runs armed before this copy, and how a later change may delete them
+
+The runs armed before 2026-11-30 hold links to `src/system-manager-guard-stand-in.ts` in the main checkout,
+so that file and every file it imports stay exactly as they are on `main`:
+`src/the-call-a-stand-in-runs.ts`,
+`src/refusal-of-a-call-to-the-system-manager.ts`,
+`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
+`src/options-the-system-manager-tools-accept.data.ts`,
+`src/names-of-the-stand-ins.ts` and `src/error-code-of.ts`.
+Nothing new calls them:
+they are kept only for those runs.
+
+`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` is the control that keeps them honest.
+It starts the entry the way an old link starts it,
+through a link of the name `systemctl`,
+`systemd-run` or `reboot`,
+and fails when any of eight answers moves:
+five calls a guard lets through,
+the incident's `systemctl --user show app.slice --property=ControlGroup --property=Job` among them,
+each beside the words the real tool is handed,
+and three it refuses with the status `77`.
+
+A later change may delete those seven files when no run folder holds a link to any of them,
+which is a question about the runs folder and not about this repository:
+
+```sh
+# every link a run's guard folder holds, and what each points at
+for f in ~/temp/agent/pi-runs/*/stand-ins-for-the-system-manager/systemctl; do
+  [ -L "$f" ] && readlink "$f"
+done | sort | uniq -c
+```
+
+The answer names `system-manager-guard-stand-in.ts` for every run armed before this change and
+`passes-the-call-on-unchanged.sh` for every run armed after it,
+and once no line names the former,
+`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` and the seven files it pins may go in one commit.
+
 #### What it costs
 
-The stand-in is a Node program,
-so a call that it lets through pays Node's startup before the tool runs.
+A call that the guard lets through pays Node's startup before the tool runs,
+because the guard's decision is a Node program's.
 Measured on this machine on 2026-11-29,
+when the entry became the tool itself and no shell stood between the two,
 three arms interleaved over 15 rounds
 (`~/temp/agent/pi-shared-subagent-driver-a-runs-request-to-the-system-service-manager-is-refused-before-it-opens-a-password-dialog-scratch/keep/the-guards-added-time.jsonl`):
 `systemctl --user is-active` took 4.96 ms bare and 37.34 ms through the guard,
@@ -614,6 +728,39 @@ and is not built:
 it would be a Rust package beside this one,
 built before a run starts,
 where the Git wrapper is Rust for the same reason.
+
+What arming a run with its own copy costs is one write of the guard's files and one question to git.
+Measured on this machine on 2026-11-30,
+two arms interleaved over 15 rounds inside one process,
+against a run folder of the same shape:
+`armingOfTheStandIns` took a median 69.90 ms (60.92 to 81.65),
+where the same arming without the copy took a median 0.72 ms (0.44 to 1.97),
+and one call of `git rev-parse HEAD` through this repository's Git wrapper,
+which is the question the record needs,
+took a median 78.21 ms (60.73 to 249.59) over 15 rounds on the same loaded machine.
+So the copy,
+72,460 bytes in nine files,
+is invisible beside that one question,
+and a start of a round spends seconds on its worktree add and on Pi's own start before this matters.
+A start that runs from a build finds the sources the package ships,
+and one whose checkout holds no commit still arms,
+recording why no commit could be named.
+
+A call pays no more than it did:
+`systemctl --user is-active an-ordinary-unit.service` through this run's own copy took a median 108.70 ms (94.18 to 146.25),
+and through a link to `src/system-manager-guard-stand-in.ts` in a checkout,
+which is what a run armed before this change holds,
+a median 108.04 ms (90.45 to 134.33),
+a ratio of 1.05 (0.82 to 1.30 over the 15 pairs),
+where the control arm,
+the tool alone measured twice,
+gave 0.97 (0.72 to 2.22).
+Both are Node starts,
+and both strip types from TypeScript sources,
+which is what the 108 ms is against the tool's own 5.55 ms.
+A run started from this package's build now pays that stripping too,
+where its links used to point at a built `.mjs` entry,
+and what it buys is a guard no merge can change under it.
 
 The four names this folder gained on 2026-11-30 cost a start four more links and nothing else:
 no real tool is looked for behind them,
@@ -648,6 +795,14 @@ and the order a run that names no model of its own takes the pools that accept o
   The writer's own member list is the reviewer's since 2026-11-27
   ("The writer's members become the reviewer's"),
   which leaves this pool first for a run that names no model of its own.
+  No session lowers its 5.
+  A quota ending is reported instead of lowering it.
+  The owner answered that on 2026-11-30 with "Only your word (Recommended)":
+  "both rows stay at 5 and change only when you say so;
+  a session that sees a quota ending reports it to you,
+  with the runs going counted by hand from the run feeds (no tool counts them)."
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The two rows on the Qwen Token Plan").
   The owner reopened it on 2026-11-18:
   "Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool."
   and
@@ -691,8 +846,14 @@ and the order a run that names no model of its own takes the pools that accept o
   and a run naming the launcher's own default provider and model still reads as a default run.
 - `neuralwatt-flex`:
   DeepSeek flex,
-  20 runs,
   which a run that names no model of its own takes when `qwen-plan-deepseek` and `opencode-go` are full or closed.
+  A start counts this lane at the account's own `flex_floor`,
+  read from Neuralwatt's endpoint before the run starts,
+  less the owner's margin of 2
+  (see "The two flex lanes' limits are read at a start" below).
+  The 20 the row carries in `src/pool-limits.ts` is the reading of 2026-11-09 less that margin,
+  which is the last number on record,
+  and a start never counts the lane at it.
   Flex answers about 100% slower,
   so a run moved there gets twice the wall clock it asked for.
 - `neuralwatt-kimi-flex`:
@@ -708,8 +869,11 @@ and the order a run that names no model of its own takes the pools that accept o
   Anyway,
   I'll probably figure out something better in the next week."
   The runs already on it are still counted there and left to end,
-  and a run that names its model gets no room while it is closed.
-  `PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` reopens it for one command.
+  and a run that names its model gets no room while it is closed,
+  so no start reads this lane's account floor either:
+  a lane that takes no new run has no room a reading could set.
+  `PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` reopens it for one command,
+  and a lane a caller set that way keeps the caller's number rather than a reading.
 - `qwen-token-plan`:
   5 runs of `qwen4-max-preview`,
   taken only by a run that names that model.
@@ -729,6 +893,72 @@ and the order a run that names no model of its own takes the pools that accept o
   and that its largest personal tier is meant for six to eight agents at once,
   so five is a number inside that and a retry is what lets a run live through the answer.
   The measurements and the provider's words are beside the number in `src/pool-limits.ts`.
+  That lowering is past:
+  the same answer of 2026-11-30 says no session lowers either row and a quota ending is reported,
+  so this 5 changes only when the owner says so.
+
+### The two flex lanes' limits are read at a start
+
+The owner decided on 2026-11-30 that the two Neuralwatt flex lanes follow the account and not a number in this table:
+"before it starts a run,
+the driver reads the model's `flex_floor` from Neuralwatt's endpoint and sets that lane's limit to it minus 2;
+the key comes from the Neuralwatt plugin's own credential chain."
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The two Neuralwatt flex limits").
+So every command that counts a pool's room reads it once,
+at the start,
+and the pools it counts are at the account's floor less the owner's 2,
+which stays typed because it is the owner's margin.
+`src/flex-floor-of-a-lane.ts` reads it,
+`src/pools-at-the-accounts-flex-floor.ts` decides which lanes a start reads and what a reading leaves them,
+and `src/pool-counts-before-a-launch.ts` is the one place a start wires them together.
+
+Which lanes one start reads:
+the flex lanes the run could be counted in that take new runs and that no caller set by hand.
+A run naming no model of its own may be moved onto the DeepSeek flex lane,
+so that lane is read;
+a run pinned to a pool only its own model takes is read for that lane alone,
+which is the only case the Kimi lane is ever read in.
+A lane the owner closed is not read at all,
+because no reading could give it room.
+
+The key comes from the same three homes the Neuralwatt plugin resolves its own key through,
+in the plugin's order.
+First comes Pi's own `auth.json` credential for this provider.
+Then the checkout's encrypted store answers with `NEURALWATT_API_KEY`.
+Then the driver's own environment answers.
+`src/neuralwatt-key-of-the-account.ts` reads those three and nothing else.
+It is handed to one `fetch` in the driver's own process and never written anywhere:
+no command line,
+no log line,
+no unit property,
+no run folder.
+A key Pi writes as a `${NAME}` reference or as a `!` command is Pi's own to resolve,
+so that home answers nothing for one.
+
+What a start does when the read fails is the fallback the decision left open,
+which the coordinating session picked and the owner may veto:
+that lane takes no new run at that start,
+one line on standard error names the lane and the failure,
+and a run that names no model of its own goes to the next pool of the owner's order.
+No typed number stands in for a reading.
+The read is bounded at 2,500 ms,
+a bound taken from the measurement the `rate-limit-fallback` plugin's own read of this endpoint is bounded by,
+and a read that reaches the bound is that lane's failure.
+
+`PI_RUNS_POOL_LIMITS` still overrides by hand,
+and it meets the reading this way:
+the variable is applied first,
+a lane it names keeps the caller's number and is not read,
+and every other flex lane the start may take is read.
+So `PI_RUNS_POOL_LIMITS=neuralwatt-flex=0` closes the lane without a request,
+and `PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` reopens a closed lane at 20 rather than at a reading.
+
+A test that starts the gate or the launcher starts no request to Neuralwatt:
+`PI_RUNS_FLEX_FLOOR_URL` names an endpoint of the test's own,
+and `src/the-flex-lanes-follow-the-accounts-floor.unit.test.ts` answers the controls with a stand-in there.
+A refused endpoint is one that is neither Neuralwatt nor this machine:
+the key is sent nowhere else.
 
 A closed pool takes no new run at all,
 and keeps its place in the table,
@@ -914,6 +1144,19 @@ plus these:
 - `--session-of`:
   a finished run's folder,
   whose session this run resumes.
+  The value is the folder's own name
+  as `copy-route-4`,
+  or its path inside the runs folder,
+  as `${HOME}/temp/agent/pi-runs/copy-route-4`,
+  either of them with a trailing separator or without.
+  A relative path is read under the runs folder rather than from the folder the command was started in,
+  so the same words name the same folder wherever they are run.
+  Any other value is refused in one line naming the value and those two forms,
+  before anything is counted or started:
+  a path beside the runs folder,
+  the runs folder itself,
+  a folder below a run folder,
+  or an empty one.
 
 Every other word is the launcher's and is passed on untouched.
 
@@ -937,6 +1180,13 @@ Either one can only make the gate count a run that is not there,
 or start a run it would refuse.
 
 ### `start-pi-run-in-a-worktree`
+
+This command makes the run's worktree and the run's own folder under `${HOME}/temp/agent`,
+lets the run read that folder's path in its first prompt,
+starts the driver as a capped unit,
+and clears the folder beside its `keep/` once the run has ended
+(the section "The scratch folder of a run").
+It takes these options:
 
 - `--name`,
   `--branch`,
@@ -1243,8 +1493,9 @@ a wait that gave up while the unit was still `active` says so,
 because a line that read `unit the-unit-ended with status 1`
 was taken for the run's end while the run it had started was alive and working.
 
-Nothing is made before the pool check above and five more checks pass,
+Nothing is made before the pool check above and six more checks pass,
 the first of those being the `git` the session would run is this repository's policy wrapper,
+the next being that a scratch folder may be named for the run,
 the prompt file exists and can be read,
 the base names a commit,
 no unit of the run's name is there,
@@ -1273,6 +1524,11 @@ A start that fails one of them prints every reason it found and exits non-zero,
 with no worktree,
 no run folder and no unit,
 so no provider slot is spent on a run that could not have worked.
+A scratch folder is one of them:
+a home that is not an absolute path,
+a run name holding a path separator,
+and the empty run name each refuse the start there,
+because a run that cannot be told which folder it writes in is a run whose work lands where its launcher's clearing never looks.
 Before this,
 a launcher took a slot,
 made a worktree and ran an install of its own,
@@ -1315,17 +1571,61 @@ A worktree something of the run still works in is kept too:
 a removal would take the folder of a build or a reproduction the run left working,
 and a wake would have nothing to return to.
 
-### The scratch folder of a finished run
+### The scratch folder of a run
 
-Every brief names its run one scratch folder,
-`${HOME}/temp/agent/<the run's name>-scratch`,
+One run's scratch folder is `${HOME}/temp/agent/<the run's name>-scratch`,
 and everything the run writes outside its worktree goes there
-(`doc/rules-every-pi-brief-carries.md`).
-The owner's word for the end of a run is
-"At run end,
-all but keep/ ."
-(`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`),
-and the launcher does it in `clearScratchFolderOfARun` (`src/scratch-folder-of-a-run.ts`).
+(`doc/rules-every-pi-brief-carries.md`,
+rule `ATH`).
+The owner,
+on 2026-11-13:
+"So the launcher gives each run one scratch folder and deletes it when the run ends,
+except a `keep/` subfolder for its report,
+logs and measurements;"
+(`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`).
+`AGENTS.md` carries it as rule `1SF`,
+and the launcher does both halves:
+`makeScratchFolderOfARun`,
+in `src/making-the-scratch-folder-of-a-run.ts`,
+makes the folder before the unit starts,
+and `clearScratchFolderOfARun`,
+in `src/scratch-folder-of-a-run.ts`,
+names the folder too and clears it once the run has ended.
+
+The folder a run writes in is therefore the folder its launcher clears,
+because the launcher is the process that knows which folder that is.
+The launcher makes it after the start's checks pass and before the unit is started,
+and hands its path to the driver as `--scratch-folder=`,
+which puts one line naming it above the brief's own text in the run's first prompt:
+
+```text
+Your scratch folder for this run is <the folder>: write there everything that is not part of the
+worktree, and put your report, your logs and the measurements a reader of the report needs in its
+keep/ subfolder, which is what stays when the run ends.
+```
+
+Every word of the brief follows that line,
+whole and unchanged,
+and the feed's `scratch-folder` line names the same folder,
+so a reader of a run that left a build folder behind reads where it went.
+A folder that is already there is the run's own and is left as it is,
+which is what a resumed run and a run of a name whose earlier attempt left a `keep/` meet,
+and the launcher's line says which of the two it did:
+
+```text
+refused: scratch folder: /home/a/temp/agent/refused-scratch was made, and the run reads its path in its first prompt
+```
+
+The folder is made the way the run's own folder in the runs folder is,
+with `mkdir` under the umask and no mode of its own,
+so nothing private is kept there by the launcher,
+and a run that wants a folder only its account reads sets that mode itself.
+A home that is not an absolute path,
+a run name holding a path separator,
+or the empty run name refuses the start before a worktree,
+a run folder or a unit is made,
+with the sentence `scratchFolderOfARun` answers,
+so the folder a run writes in is never one no folder may be named for.
 
 The launcher clears it,
 and not `remove-finished-worktrees`:
@@ -1337,6 +1637,10 @@ and the daily expiry of `~/temp` took each folder's `keep/` with the rest.
 The readings that command makes about a run's own work are made here too,
 so a folder some process still works in is left whole by this step,
 exactly as the worktree of such a run is left by that command.
+That command clears no scratch folder itself,
+and this change leaves it that way:
+what is to become of a folder whose launcher was killed before its unit ended is a choice of its own,
+and it waits for the owner.
 
 What is removed,
 and what stays:
@@ -1361,6 +1665,25 @@ and what stays:
   only the entry named exactly `keep` is kept.
 - The folder itself goes when it holds no `keep/`,
   so a run that left nothing worth keeping leaves no folder behind at all.
+- An entry the operating system will not remove is tried once more
+  after the owner bits of the folders inside it are given back:
+  a container build leaves its mount folder as a folder of mode `0o100`,
+  which holds no read of what is inside it,
+  so a removal cannot list it,
+  `rm -r` over the folder answers `Permission denied`,
+  and so does the removal this launcher makes,
+  with `EACCES: permission denied, scandir`.
+  Issue 6331 holds the capture.
+  `doc/troubleshooting/a-container-build-leaves-a-folder-no-removal-can-enter.md` says what was done about it.
+  Every owner bit the folder lacks is added to the mode it already carries,
+  and only where this account owns the folder,
+  on the filesystem the run's folder is on.
+  Nothing is granted to the group or to another account,
+  no symbolic link is ever followed,
+  and the run's scratch folder is given the same bits first,
+  so a scratch folder a run left of mode `0o500` or `0o000` is cleared too.
+  The line says which folders were given their bits back,
+  with the mode before and after when one folder was.
 - A scratch folder that is a symbolic link is kept and never followed,
   and a symbolic link inside the folder is removed as the link it is:
   what it named is not touched.
@@ -1382,25 +1705,54 @@ the run's own work still runs,
 a process still works in the folder,
 a newer run of the same name has started since this one ended,
 the path is a link or is not a folder,
-or the folder could not be read at all,
-naming what the operating system answered.
-An entry the operating system refuses to remove is reported as it is:
-the line says the folder is cleared only in part,
-how many entries went,
-and what was answered for those that stayed.
+the folder could not be read at all,
+or the folder itself would not be removed once its entries went.
+An entry the operating system refuses to remove is reported with all three of these:
+which entry stayed,
+what was tried of it,
+and the exact command that removes it,
+with the path as one shell word so a copied command names the path the line named and no other.
+The count of entries that went comes first,
+so a line never reports a folder as removed when it stayed.
 None of them fails the launch:
 the run ended the way its unit ended.
 A run that is resumed is the one case where the folder is not cleared,
 and only because the launcher of the resumed run clears it when that launch ends.
+
+Two states of a folder are left to a person,
+because their modes are not this launcher's to give back:
+a folder this account does not own,
+and a folder on another filesystem,
+which a mount put inside the run's own folder.
+Such a folder keeps its mode,
+and the line names it with whose folder it is,
+or that nothing of it was touched,
+together with the command that removes it.
+That command needs the account that owns the folder:
+
+```sh
+chmod --recursive u+rwX -- '<the folder>'
+rm --recursive --force -- '<the folder>'
+```
+
+A folder whose mode the operating system refuses to change is left as it is,
+and the line names the mode it kept and what was answered.
+A folder the launcher may not read at all is kept whole,
+with what the operating system answered.
+Its bits are not given back either when it is not the run's own folder:
+the folder that holds every run's scratch belongs to no run,
+so a mode taken away from it stays in the line for a coordinator,
+who gives it back with `chmod u+rwx` on that one folder.
 
 A launcher killed before its unit ends clears nothing,
 so that run's scratch folder stays whole until `~/temp` expires it,
 a day after its last write.
 A run started without this launcher,
 such as one started by hand with `drive-pi-subagent`,
-clears nothing either:
-the removal is the launcher's step,
-and no coordinator sweep reaches a folder the launcher never saw.
+neither makes nor clears one:
+both are the launcher's steps,
+and the driver it is started with is handed no `--scratch-folder`,
+so its first prompt is the brief's text exactly as it stood.
 
 ### `retry-pi-run-start-until-a-pool-has-room`
 
@@ -1457,6 +1809,14 @@ with a message naming the field and the entry,
 so a field is never dropped silently.
 A `prompt` that is not a path is read under the runs folder,
 and an entry with none reads `<name>-prompt.md` there.
+A `sessionOf` names the finished run's folder the way `--session-of` does:
+by the folder's own name,
+or by its path inside the runs folder,
+and the two name the same folder.
+Any other value is refused in one line naming the entry,
+the value and those two forms,
+and that entry's line carries the refusal,
+so an entry whose `sessionOf` names no run folder starts nothing.
 Entries start twenty seconds apart,
 and the command prints one line per entry once every run it started has ended.
 What each entry's start says while it waits,
@@ -1582,8 +1942,20 @@ and `Containerfile`,
 without their tests and test stand-ins,
 without a lockfile or another file a tool writes and nobody reads whole,
 and without a file the reviewed commit does not hold.
-A change that leaves none of those under the source folder,
-which is a change of notes and tests alone,
+
+A change that leaves no such file under the source folder,
+which is a change of tests alone,
+is reviewed as a change of tests:
+its brief names each changed test that the commit still holds,
+and asks the reviewer to copy the checkout under its scratch folder,
+plant one break under each changed test there,
+run that test by name,
+and say whether it fails,
+because a test that still passes with a break under it has stopped proving anything.
+The line counts those tests as the files to read,
+and the command exits `0`.
+A change that touches neither code nor a test,
+which is a change of notes or of the stand-in programs the tests use,
 writes nothing,
 prints `nothing to review under <source> in <ranges>`,
 and exits `1`:
@@ -1761,9 +2133,9 @@ so the wake had nothing to return to.
 Nothing is ever removed by force,
 and every branch is kept.
 
-A run's scratch folder is not this command's to remove:
-the launcher clears it when the run ends,
-as the section "The scratch folder of a finished run" says.
+A run's scratch folder is not this command's to remove or to make:
+the launcher makes it before the run starts and clears it when the run ends,
+as the section "The scratch folder of a run" says.
 
 ## Reading what is going on
 
@@ -1943,6 +2315,17 @@ each written as `--name=value`:
   the folder Pi starts in.
 - `--prompt-file`:
   the first prompt.
+- `--scratch-folder`:
+  the folder this run's launcher made for the work it writes outside the worktree.
+  The driver puts one line naming it above the brief's own text,
+  and says the same folder on the feed as a `scratch-folder` line,
+  so the folder a run writes in is the folder its launcher clears.
+  A launcher always hands it,
+  and a driver started by hand is handed none:
+  then the first prompt is the brief's text as it stands,
+  and a brief names the folder as every brief did before.
+  A path that is not absolute is refused,
+  because the run writes there whatever folder it starts in.
 - `--provider` and `--model`:
   what Pi runs on.
   A pool that takes no new run accepts neither of them,
@@ -2040,6 +2423,9 @@ before it makes anything
 - `feed.jsonl`:
   one line per event worth watching,
   as it happens.
+  A `scratch-folder` line names the folder the run's launcher made,
+  which is where everything the run writes outside its worktree goes,
+  and it is there only for a run a launcher named one.
   A `tool_end` line keeps only a preview of what the tool answered,
   and an answer of the run's own `process` tool that names processes also gets a `processes` line holding it whole,
   because the driver reads those answers to tell whether work of the run's still runs,
@@ -3431,6 +3817,29 @@ The cost is one build per reader,
 about a second each in this worktree
 (`rolldown` finished 966.24 ms and 1.07 s in the two),
 so `lint` builds twice.
+
+## Where this package's lint stands
+
+`mise run //package/pi-shared/subagent-driver:lint:oxlint` reports no finding,
+and it exits 0 with the line `Found 0 warnings and 0 errors.` and no finding of its own:
+measured 2026-11-30 at `387eb26ac2`,
+over 340 files and 492 rules.
+The same task at `cb598640aa` on the same day reported 10 warnings and 105 errors.
+
+Those came over 81 unnamed return types,
+eight discarded bindings,
+six function-root `let`s,
+four nullish unions,
+two `try`/`finally` blocks,
+two low-information Symbol descriptions,
+two sequential awaits,
+and nine single findings of other rules.
+Two documents hold what the rule set still costs here:
+`doc/lint/sequential-awaits.md` names every loop that must wait for one step before the next,
+which is the one rule this package cannot satisfy by shape,
+and `doc/lint/semantic-evidence-the-readonly-rule-could-not-read.md` names the one file the
+readonly-parameter rule is given no evidence for,
+with what that rule would have asked there and the issue that tracks the bridge it comes from (6268).
 
 ## What is bounded, and what is not
 
