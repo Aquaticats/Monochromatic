@@ -61,6 +61,7 @@ pub(crate) fn live_owner(
         pid,
         birth,
         namespace,
+        forced_act_since: _the_act_the_owner_is_making,
     } = record
     else {
         return Ok(None);
@@ -86,8 +87,75 @@ pub(crate) fn live_owner(
     };
 }
 
+/// What:
+///  Whether the claim a record holds is a forced removal's detached child's.
+/// Why:
+///  A second command on the slot must say that a forced act is in flight rather than that a command
+///  of the wrapper is working there,
+///  and the moment it began is what a person waits out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const since = forcedActSinceOf(record);   // string | undefined
+/// ```
+pub(crate) fn forced_act_since_of(record: &ClaimRecord) -> Option<&str> {
+    return match record {
+        ClaimRecord::Owned {
+            forced_act_since,
+            ..
+        } => forced_act_since.as_deref(),
+        ClaimRecord::Released => None,
+    };
+}
+
 /// This process's claim record.
 pub(crate) fn own_record() -> Result<ClaimRecord, MigrateError> {
+    return own_record_for_a_process_that_makes_a_commands_own_removal();
+}
+
+/// What:
+///  This process's claim record, as a command's own removal writes it.
+/// Why:
+///  The record's four facts are the owner's identity and nothing about the work,
+///  so the claim a command takes says nothing a person has to wait out differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = ownRecordWith({ forcedActSince: undefined });
+/// ```
+pub(crate) fn own_record_for_a_process_that_makes_a_commands_own_removal()
+-> Result<ClaimRecord, MigrateError> {
+    return own_record_of(None);
+}
+
+/// What:
+///  This process's claim record as a forced removal's detached child writes it,
+///  carrying the moment the child took the claim over.
+/// Why:
+///  The claim a child holds must say that a forced act is in flight and since when,
+///  so a second command on the slot refuses with a sentence that names the wait rather than with
+///  the sentence about another command of the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = ownRecordWith({ forcedActSince: nowIso() });
+/// ```
+pub(crate) fn own_record_of_a_forced_acts_child(moment: &str) -> Result<ClaimRecord, MigrateError> {
+    return own_record_of(Some(String::from(moment)));
+}
+
+/// What:
+///  This process's claim record with the moment a forced act began, where it is one.
+/// Why:
+///  One pair of calls names the owner for both shapes,
+///  so a claim written by a child and a claim read by a command cannot disagree about which process
+///  and which birth identity they mean.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ownRecordOf(forcedActSince: string | undefined): ClaimRecord;
+/// ```
+fn own_record_of(forced_act_since: Option<String>) -> Result<ClaimRecord, MigrateError> {
     let birth: String = match current_birth_identity() {
         Ok(identity) => identity,
         Err(error) => {
@@ -96,9 +164,18 @@ pub(crate) fn own_record() -> Result<ClaimRecord, MigrateError> {
             )));
         }
     };
+    // What: the record itself, with the act's moment where the owner is a forced act's child.
+    // Why:  the three identity facts are the same for both shapes and the moment is the only
+    //  difference, so one place builds the record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { kind: 'owned', pid: process.pid, birth, namespace: currentPidNamespace(), forcedActSince };
+    // ```
     return Ok(ClaimRecord::Owned {
         pid: i64::from(std::process::id()),
         birth,
         namespace: current_pid_namespace(),
+        forced_act_since,
     });
 }

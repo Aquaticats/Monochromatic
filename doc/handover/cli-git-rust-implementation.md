@@ -4499,11 +4499,16 @@ the session wrote it.
   and the one on this workstation's identifiers).
   With them every question of the typed-limits planning page is answered,
   and `pnpm-shadow` and `search-shadow` join the packages rounds work.
-- **Rounds started for them**:
-  seven at 07:34
-  (batch `seven-rounds-the-three-answers-of-0725-the-removals-cache-place-and-the-landings-cost`)
-  and nine at 08:07
-  (batch `nine-rounds-the-typed-limits-answers-the-link-notice-and-the-two-shadow-crates-findings`).
+- **Rounds for them**:
+  seven started at 07:34
+  (batch `seven-rounds-the-three-answers-of-0725-the-removals-cache-place-and-the-landings-cost`).
+  Nine more were handed out at 08:07
+  (batch `nine-rounds-the-typed-limits-answers-the-link-notice-and-the-two-shadow-crates-findings`)
+  and none of them ran:
+  this entry first said they had started,
+  which was wrong
+  (the section "No round started from 07:45:44 to 08:38 on 2026-11-30").
+  They were handed out again at 08:39.
   One of the seven rents a machine (prefix `zd`).
   Not started:
   the round that removes the 256-token allowance and adds shorten-and-retry after a refusal for size,
@@ -4527,8 +4532,11 @@ the session wrote it.
   (`~/temp/agent/briefs-script-of-2026-11-29/` holds no script for it;
   it was one command).
 - **A fourth round ended on the provider's server error** at 08:04
-  (the round that removes answered headings from the questions file)
-  and was resumed at 08:08 by
+  (the round that removes answered headings from the questions file).
+  Its resume of 08:08 did not start,
+  though this entry first said it had;
+  it was resumed at 08:39 with four more rounds the same error had ended by then,
+  each by
   `~/temp/agent/briefs-script-of-2026-11-29/resume-every-round-whose-newest-run-ended-on-a-members-server-error.py`,
   which finds every such round,
   writes its note and its batch,
@@ -4558,20 +4566,32 @@ the session wrote it.
   a closing keyword,
   a forced act).
   `briefs-written-by-rounds-become-batches-after-their-screen.py` beside it turns the rest into batches.
-- Forty-one were taken:
-  sixteen that build no Rust in one batch,
-  twenty-five that do in groups of five.
-  The session read the one task of each before starting them,
+- Forty-seven were taken:
+  forty-one the screen passed
+  (sixteen that build no Rust,
+  twenty-five that do,
+  in groups of five),
+  and six whose screen hit the session read and found to be a word and not the thing.
+  The session read the one task of each,
   and each prompt ends with a sentence that says who wrote the brief and that the code and the records decide where they disagree.
-  A unit starts the groups one after another,
-  each when at least 20 GiB of memory is available and at most ten compiles run
-  (`start-the-briefs-rounds-wrote-group-by-group-2026-11-30`,
-  started 08:12:59,
-  log under `~/temp/agent/` by that name).
-- Twenty-four were left out,
+  None of them ran when first handed out between 08:15 and 08:23,
+  though this entry first said a unit was starting them
+  (the section "No round started from 07:45:44 to 08:38 on 2026-11-30").
+  The session's own gate on memory and compiles,
+  which held the Rust groups back,
+  named no recorded failure and is dropped;
+  the starter's bound of rounds at once stays.
+  All forty-seven were handed out again from 08:39.
+- Eighteen were left out,
   each with its reason printed by the script:
-  thirteen with a screen hit (to be read whole by the session,
-  eight of them for a rented machine),
+  seven with a screen hit that stands (to be read whole by the session:
+  issues 4635,
+  6408,
+  6414,
+  6661,
+  6662,
+  6663 and 6680,
+  two of which would make a guest on this machine),
   five whose quotations were not found (all from the round on issues 6404 to 6436),
   four in packages outside the seven the owner named (`vmsync`,
   `monorepo-task`,
@@ -4581,6 +4601,62 @@ the session wrote it.
   and the brief for issue 6738,
   whose fix lands with the round that fixes a run's stand-ins at arming.
 - A brief file is deleted once its round has merged.
+
+#### No round started from 07:45:44 to 08:38 on 2026-11-30, written 2026-11-30T08:40:32-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **What failed.**
+  The merge `8a5b19f582` made the launcher write the plugin refresh's lines into the run folder,
+  as `pi-plugins-refresh.txt`,
+  before it starts the driver,
+  and the driver's check for an earlier attempt's records refused that folder.
+  The refresh had a line on every start because the main checkout's install stood ahead of its lock
+  (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`,
+  section "An install ahead of the lock after a failed daily update,
+  2026-11-30").
+  Thirty-two starts between 08:07 and 08:23 each left a run folder holding the note alone,
+  and twenty-five more rounds were never handed out.
+- **Why it went unseen for half an hour.**
+  The session's starter script took a new run folder as a start,
+  and the launcher now makes that folder itself,
+  so it printed "0 failed to start" for all thirty-two.
+  The session told the owner at 08:15 that these rounds were queued or running.
+  They were not.
+- **What is mended.**
+  `ff81032163`:
+  the check leaves the launcher's note out,
+  with two test cases seen red and green
+  (`package/pi-shared/subagent-driver/README.md`,
+  the entry for `pi-plugins-refresh.txt`).
+  The main checkout was installed from its lock at 08:37,
+  and the refresh then rebuilt `package/pi-plugin/rate-limit-fallback` for `ff81032163`,
+  so a new start loads the change that moves a request on from a member's server error.
+  The starter now looks at the failure log first and counts a start only by a feed or a summary
+  (`~/temp/agent/briefs-script-of-2026-11-29/start-batches-in-turn-and-say-which-rounds-did-not-start.sh.txt`;
+  the version that misread is kept beside it),
+  and the resume script reads a folder holding only the note as no run.
+- **What runs now.**
+  One round was started again at 08:38 and ran.
+  Sixty rounds in ten batches were handed out from 08:39 by the unit
+  `start-every-round-that-never-ran-after-the-driver-fix-2026-11-30`:
+  the nine on the owner's answers,
+  five resumes,
+  and forty-six from the rounds' briefs.
+  A wait reports a start that fails or stays open.
+- **What is open.**
+  Issue 6746:
+  no test runs the launcher and the driver on one run folder.
+  Issue 6747:
+  every start runs the driver from the main checkout's working tree,
+  so a merge changes what later starts run;
+  until that is settled the session that merges rounds parks any branch that changes a non-test file under
+  `package/pi-shared/subagent-driver/src/`,
+  and the coordinating session merges it and starts one round right after.
+  The thirty-two folders that hold only a note are still under `~/temp/agent/pi-runs/` and expire with it.
+  Issue 6748:
+  the daily update leaves the install ahead of the lock whenever its pnpm step fails after installing.
 
 #### The wrapper's gate and its next release
 
