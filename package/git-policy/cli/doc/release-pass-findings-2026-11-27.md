@@ -6,16 +6,23 @@ over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
 The part before that is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
-The part before the last is the round of 2026-11-29 over `0.6.1-alpha.56`,
-which answered a second pass over that release.
-The two last parts are the round of 2026-11-30 that took the six points the two alpha.55 reads left open,
-and the round of 2026-11-29 over `0.6.1-alpha.57`,
-which answered the second pass over that release.
-The last two parts are the rounds of 2026-11-30 over `0.6.1-alpha.58`:
-one took four Mediums of that release's second pass,
-which are what the removal prints and records around the forced act,
-and the holder that blocks the unmount;
-the other took the printed lines that tell a person to paste a command.
+The round of 2026-11-29 over `0.6.1-alpha.56` answered a second pass over that release.
+The round of 2026-11-30 took the six points the two alpha.55 reads left open.
+The round of 2026-11-29 over `0.6.1-alpha.57` answered the second pass over that release.
+Six parts answer the second pass over `0.6.1-alpha.58`,
+and each names in its own heading the findings it took:
+the holder scan's refused links;
+one of its Mediums,
+whose subject is "another file system";
+four of its Mediums,
+which are what the removal prints and records around the forced act and the holder that blocks the unmount;
+the printed lines that tell a person to paste a command;
+its Mediums 4 and 5 and its Lows 11 and 15,
+which are the detached child's claim,
+the answer a later command reads,
+the destroy's name and the stop's socket;
+and its ninth and fourteenth findings,
+the system unit's phase and a typed two-force removal against a held clone.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -6440,3 +6447,232 @@ because an answer filed here is read by the pass before every forwarded command 
   never against a removal whose act destroys a real clone.
 - Whether `pidfd_open` and the act's own waits behave here as the kernel's pages say is not measured by this round;
   it is not what these four findings are about.
+
+
+## The alpha.58 read's ninth and fourteenth findings: a phase that asks its unmount where the copy stands, and a typed two-force removal against a held clone
+
+Round of 2026-11-30,
+over `0.6.1-alpha.58`
+(release commit `3d083152cc`).
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release found two High findings,
+nine Mediums and five Lows.
+This round took the Medium it numbered 9 and the Low it numbered 14.
+Each was shown before anything was changed,
+and each is answered below with the claim this round put in its own words,
+whether it held and what showed it,
+what changed and where,
+and the run that holds it.
+A read told to find issues returns issues whether or not each is worth acting on,
+so a finding that had not held would be answered here with the lines that decide it and nothing would be changed for it.
+Both held.
+One of the two is delivered in part,
+and the part it does not reach is named below rather than left to a reader.
+
+The quotations are the read's own sentences,
+copied from its file,
+and a script checked each against that file before this part was committed.
+
+### F9, held: the phase mounted in one namespace and asked its unmount in another, and its control could not fail for the reason it was written for
+
+The claim,
+in this round's words:
+the arm's line `unmount=errno 2 destroy=refused` was produced by the phase's own arrangement
+rather than by the wrapper,
+and the phase's positive control printed the same word for every errno,
+so it could not fail for the reason it was written for.
+
+The read says it in these words:
+
+> What the line is:
+> it is printed by the guest arm's phase 11,
+> which mounts the checkout and the clone in the guest's root namespace
+> (so the system manager's unit can see them),
+> starts a transient system unit there,
+> calls
+> `end_the_holders_the_request_names` itself,
+> and then calls `unmount_the_slot` and `destroy_the_clone` from the phase's
+> own private namespace.
+> It is the arm's stand-in for the removal,
+> not a run of the wrapper.
+> The unit's task ended (`end=exited-after-the-ask unit-after=gone`).
+> `umount2` of the slot answered errno 2,
+> `ENOENT`,
+> from that private namespace,
+> and the destroy was refused,
+> which is what a copy still standing in the root namespace gives.
+> I read the arrangement,
+> not a trace of why the path is absent from the private namespace.
+> The positive control cannot show what it was written to show:
+> `control` prints `refused` for any error (`the_forced_act_guest_arms_tests.rs:1301` to `:1315`),
+> so the line does not say which errno the pre-end unmount answered,
+> and a `ENOENT` there reads the same as the holder's `EBUSY`.
+
+What showed it.
+The lines that decide are `in_a_private_namespace` wrapping the phase at
+`the_forced_act_guest_arms_tests.rs:866` of the release,
+the phase's `nsenter --target 1 --mount` mounts at `:1252` to `:1288`,
+and its `unmount_the_slot` calls at `:1301` to `:1315`,
+each read in the tree this round began from.
+The same read was then shown by a run of the released arm,
+built from `main` at `012c437ae4`,
+which printed
+`FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120`
+and stopped,
+which is the line the read predicted from the code.
+`ENOENT` is what a private namespace's `umount2` of a path it does not hold answers,
+and the destroy was refused because the root namespace still held the copy the phase had mounted there.
+
+What changed,
+and where.
+`the_forced_act_guest_arms_tests.rs` no longer runs that phase in a private namespace:
+it runs in the namespace the guest's own system manager and its units stand in,
+mounts the checkout and the clone there with the same helpers every other phase uses,
+and asks its control unmount,
+its unmount after the end and its head destroy there,
+so the copy and the unmount are in one namespace.
+`the_forced_act_guest_fixture_tests.rs` gained `in_the_namespace_the_units_see`,
+which enters the first process's mount namespace with `setns` in the forked child,
+and the two entry points now share one frame,
+so the fork,
+the report pipe and the wait stay in one place;
+the `nsenter` helper the phase used went with its last caller.
+The phase's line carries two new fields,
+`copy-in=the-namespace-the-units-see` and `unmount-asked-in=the-namespace-the-units-see`,
+and its control now reads `refused-errno-<n>` or `accepted`.
+The arm requires `control=refused-errno-16`,
+which is `EBUSY` and no other error,
+so `accepted` and every unrelated errno are the phase's failure.
+
+What holds it.
+Three runs of the same guest,
+and the first is the red the round began from:
+
+- `main` at `012c437ae4`:
+  `unmount=errno 2 destroy=refused`,
+  the panic at the assertion that the unmount and the destroy follow,
+  no `arm-finished` line,
+  and `test result: FAILED. 0 passed; 1 failed; ... finished in 79.23s`;
+- this branch with the holder taken out of the control,
+  the unit's task working in `/root` instead of the slot:
+  `control=accepted`,
+  and the panic at the control's own assertion,
+  which quotes the phase's line,
+  so the control fails for exactly the reason it names and for no other;
+- this branch as committed:
+  `control=refused-errno-16 ... unmount=accepted destroy=gone`,
+  `FORCEDACT phase=arm-finished phases=12 result=every-phase-held`,
+  and `test result: ok. 1 passed; 0 failed; ... finished in 79.29s`.
+
+The runs,
+their machines and the lines whole are in `package/git-policy/cli/e2e/README.md`,
+section "The system unit's phase,
+its control's red,
+and a typed two-force removal against a held clone,
+2026-11-30T08:04:56-05:00".
+
+What this does not mend.
+The read's own closing sentence for this finding asks for the arm to be run "as a state with a holder whose task is signalable by an unprivileged caller";
+this phase still runs as root in the guest,
+as every phase of this arm does,
+so a holder whose task the account may not signal stays unshown.
+That is the read's seventh finding and not this one,
+and this round named it in its report instead of changing it.
+
+### F14, held: no committed run of the typed command against a held clone
+
+The claim,
+in this round's words:
+every run of the forced removal on record drives the act through an arm that calls the stage itself,
+and no committed run types `git worktree remove --force --force` at a clone that something holds,
+so what a person's own command prints,
+what it ends and what the pool answers were recorded by nothing.
+
+The read says it in these words:
+
+> The guest arms list (`e2e/README.md`,
+> "The forced removal's guest arms") has no arm with a holder;
+> the act's phases call the stage directly.
+> No test forks the detached child from a process with other threads and runs the real rest of the removal in it
+> (`the_detached_child.rs` says the child makes calls `fork(2)` allows only async-signal-safe ones before `execve`).
+> The act's order,
+> its claim,
+> its receipt and its output after a detach have only been run with scripted arms.
+> What would mend it:
+> a guest arm that runs the typed command with one holder of each shape the scan can name,
+> as an unprivileged account,
+> and one detach.
+
+What showed it.
+The arms catalog `e2e/removal-force-guest-arms.ts` held twelve arms before this round,
+and every one of them runs the wrapper's removal at a slot nothing else holds;
+`src/native/worktree_clone_forced_removal/`'s phases call `end_the_holders_the_request_names`,
+`end_the_blockers` or `plan_the_forced_removal` themselves,
+and the wrapper's `removal_command_path.rs` is reached by no arm of that folder.
+A search for a holder in the arms' own scripts found the one bystander job
+(`a_job_of_the_callers_session`) and no holder of a clone.
+
+What changed,
+and where.
+`src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs` is new,
+on the fixture the forced removal's arms already build
+(a file-backed pool,
+a real registration,
+a real clone and the records an add writes),
+and `e2e/removal-force-guest-arms.ts` gained its three arms as `7a`,
+`7b` and `7c`,
+with pools of their own in `e2e/removal-force-guest-arm-scripts.ts`.
+Each arm starts one child of the run and one bystander,
+prints its whole reading before it judges any of it,
+and ends and reaps both children on every path.
+
+What the run showed,
+arm by arm,
+is in the `e2e/README.md` part this finding's runs and the ninth finding's runs share.
+In one sentence each:
+a working directory in the clone and a file of the clone held open are not holders any production code lists,
+so the command's unmount is refused,
+nothing is handed to the act,
+the command exits `1` and nothing is destroyed;
+and a child in a mount namespace of its own,
+whose copy of the slot's mount is the only one left,
+is a holder the scan names,
+the act ends that one `sleep` by its number through its own pin,
+and the removal finishes with `0` and the pool's clone gone.
+
+What holds it.
+The three arms as committed printed the three lines the `e2e/README.md` part quotes,
+each before its own assertion,
+and the driver's own marker check requires each line,
+so an arm that returned without performing its scene fails the run.
+
+What this does not reach of the read's own sentence,
+stated rather than left to a reader:
+
+- an unprivileged account:
+  every arm here ran as `root` in the guest,
+  as the rest of this driver's arms do,
+  so the scan's blindness to another account's namespace and the receipt folder an unprivileged child cannot write
+  (the read's fifth and seventh findings) are outside this run and stay open;
+- one detach:
+  the three shapes' holders are none of the command's own session leader or ancestors,
+  so the act ended them in the command's own process and forked nothing,
+  and the detached child's own path is still held by nothing but controls.
+
+### What this round did not run, and why
+
+- The container gate and the whole library:
+  a round runs the modules it touched and the controls of every sentence it changed,
+  and one gate runs on `main` for each batch of merges.
+  What ran here is named in the round's report.
+- Any ZFS call,
+  mount,
+  unmount or pinned signal on this workstation:
+  every one of them is a guest's,
+  and this machine's pool is untouched.
+- One arm as an unprivileged guest account:
+  the reason each finding's own paragraph gives.
+- One detach:
+  the same.

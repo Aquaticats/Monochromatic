@@ -540,6 +540,14 @@ so the figures below already have that one taken off.
 
 ### The default now, and what it stands to
 
+Since 2026-11-30 this is no longer one figure:
+the call is ended by 60,000 ms of showing no sign of work,
+and by a 120,000 ms ceiling whatever it prints,
+as the section "A fixture call that was slow but working, and the window that
+replaced its deadline" records.
+What follows is the reasoning of 2026-11-27 for the 15,000 ms it replaced,
+kept as it was written.
+
 `FIXTURE_COMMAND_TIMEOUT_MS` is 15,000 ms.
 It is 3.3 times the slowest call measured under the 400 percent cap
 and 29 times the slowest under 1000 percent,
@@ -1730,6 +1738,441 @@ Those draws are no steadier:
   and every draw of that minute was stretched,
   so the plant could not be separated from the load it was measured under,
   and this record draws no conclusion from those four runs.
+
+## The pool gate's provider case read a record that two programs cut in two, caught in the suite on 2026-11-30
+
+This section answers issue 6393 and covers one case of one file,
+`starts the run through the launcher, whose unit names the pool the gate chose, and whose folder is a new number` in `package/pi-shared/subagent-driver/src/start-pi-run-when-a-pool-has-room.unit.test.ts`,
+whose `--provider=` assertion at line 645 the issue quotes.
+It states the failing output the round of 2026-11-30 kept (from 2026-11-30T09:05:45-05:00),
+the cause measured from it,
+the fixture fix,
+and two controls.
+It is unapproved and non-final:
+the owner declares completion.
+
+### What the failing run printed
+
+One whole run of the package's suite,
+`mise run //package/pi-shared/subagent-driver:test:unit`,
+started 2026-11-30T09:05:45-05:00 and ended 09:12:47-05:00 at a load average of 270.76,
+in its own `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota=250%`,
+`MemoryMax=10G`,
+`TasksMax=3072`,
+`IOWeight=1` and `RuntimeMaxSec=3600`,
+exited 1 after 397.23 s with 268 `[PASS]` lines and 7 `[FAIL]` lines.
+The case failed like this:
+
+```text
+[error] [2026-11-30T14:08:37.381Z] [start-pi-run-when-a-pool-has-room] [starts the run through the launcher, whose unit names the pool the gate chose, and whose folder is a new number] [FAIL] (39.5s) AssertionError: expected 'systemd-run --user --wait --unit=pi-c…' to include '--provider=qwen-token-plan-individual'  @start-pi-run-when-a-pool-has-room.unit.test.ts:645 expect(unit,).toContain(`--provider=${chosen.provider}`,); at fn (file://package/pi-shared/subagent-driver/src/start-pi-run-when-a-pool-has-room.unit.test.ts:645:23)
+```
+
+The harness prints a long `actual` cut for the line,
+and the failing run's own value is what names the cause.
+It reads,
+from the launcher's `--run-folder=` on:
+
+```text
+--run-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/runs/copy-route-2
+--working-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/.claude/worktrees/pi-copy-route
+--prompt-file=/home/user/.cache/monochromsystemctl --user show pi-copy-route.service --property=ActiveState --value
+```
+
+The line the case read as the unit command is 1,098 bytes long and holds two programs' records:
+the launcher's unit command stops inside the `--prompt-file=` value at byte 1,024,
+and `systemctl --user show pi-copy-route.service --property=ActiveState --value`,
+which the launcher's wait for that unit asks a moment after starting it,
+begins at that byte with no newline between them.
+The words the case then looked for,
+`--provider=`,
+`--model=` and `--turn-cap=50`,
+are the rest of the record,
+and they stand on the lines after it.
+The pool the gate chose was never in question:
+the gate's own line,
+`slot free: … copy-route goes on qwen-plan-deepseek`,
+passed the assertion above it in the same case.
+
+### The cause, measured
+
+Every stand-in program of that folder appends the record of its own call to one log,
+`printf '%s %s\n' '<name>' "$*" >> "$FAKE_LOG"`,
+and a record reaches a file in as many appends as the file system takes for it.
+That the unit command is two appends on this machine's fixture folder,
+and one append elsewhere,
+was read from the kernel's own calls:
+
+- `strace -f -y -e trace=write` on one run of the file alone (started 2026-11-30T09:20:13-05:00,
+  `CPUQuota=300%`) recorded the launcher's stand-in writing its record as `write(1</home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-vqhghS/commands.log>, …, 1024) = 1024` and then `write(1<…>, …, 173) = 173`,
+  from process 3146565;
+- the same stand-in writing a 26,262-byte record into a log under `${HOME}/temp/agent` recorded 8,192 bytes three times and 1,686 once,
+  and `stat` answered a block size of 26,624 bytes for that log against 512 for the fixture folder's own.
+  So the fixture's answer is its folder's and not the code's:
+  the same stand-in is one append on one dataset and two on the other;
+- `flock` excludes and a record is in the log before the lock is given up,
+  which is what a fix has to rest on:
+  in one scope one writer held the lock and a second waited 0.85 s for it,
+  and a writer that closed its descriptor before its own pause had its 3,106 bytes in the log while it still ran.
+
+The failing run's cause is therefore the fixture and not the gate:
+two stand-ins wrote into one log,
+the kernel wrote the unit command as more than one append,
+and the launcher's wait for the unit put its own record between two of them.
+The cut is where the words after it are missing,
+which is why the case reported a missing `--provider=` rather than a wrong one.
+
+The natural rate of that meeting was not measured:
+this round's own scratch folder is on the dataset whose appends are 8,192 bytes,
+so the same pair of stand-ins writing at once never cut a record there (96 of 96 whole,
+16 pairs at a time,
+six rounds of one scope at `CPUQuota=50%`,
+each pair's two stand-ins started together),
+and a probe cannot be pointed at the suite's own folder without writing outside the round's scratch.
+What is measured is the cut itself,
+its byte counts,
+and the shape that reproduces it on purpose.
+
+### What changed
+
+- `writeProgram` writes every stand-in so that its record reaches the log under an exclusive `flock` on that log,
+  held for that one line and given up before the body runs:
+  `exec 9>>"$FAKE_LOG"; flock 9; printf … >&9; exec 9>&-`.
+  A record is then whole or absent,
+  whatever append size the host gives.
+- `programsAsked` reads the log through `recordsAskedOf`,
+  which refuses a line that carries another program's record after its own,
+  and a line that begins with no program of the folder at all,
+  and stops the case with the state:
+  `the record of what the stand-ins were asked holds no whole line at line 1 of 2`,
+  the line's byte count,
+  the program whose record cut it,
+  `which is a fixture that let two writers into one log and not a word the pool gate left out`,
+  and the head and tail of the line.
+  A case that fails this way now names the fixture instead of a word the gate never wrote.
+
+### The controls, red and then green
+
+Two controls are committed in the file,
+each in a suite of its own.
+
+The first,
+`reads one call per line, and names the state rather than the missing word when another program's write cut a record in two`,
+holds the diagnosis:
+it writes a whole log and a cut one,
+and asserts that the cut one is refused with the state above.
+Its red is a run of the file at `CPUQuota=300%` with `recordsAskedOf` made to return the log unread,
+started 2026-11-30T10:30:44-05:00 and kept as `keep/red-check-the-reader-removed-2026-11-30T1036.log`:
+the file exited 1 after 118.07 s and this control failed with `AssertionError: expected undefined to be an instance of Error`,
+which is a case reading a cut record as a call.
+Its green is the same file with the reader's check in place.
+An earlier form of it caught the cut line but not the rest of the record standing on the line after,
+and a run of 2026-11-30T09:48:06-05:00 failed it for that reason:
+the reader now refuses both shapes.
+
+The second,
+`keeps two programs' records apart when the second one writes while the first is still appending its own`,
+holds the lock:
+the unit command's stand-in writes its record in the two appends this machine's fixture log leaves it,
+with a pause where the second append goes,
+and the test starts the wait's stand-in once the log has shown the first append.
+Its two arms are one run each at `CPUQuota=300%`,
+kept as `keep/red-check-the-lock-removed-run-2-2026-11-30T1145.log` and `keep/green-check-the-lock-back-2026-11-30T1157.log`:
+
+- the fixture's record with the lock taken out of `writeProgram`,
+  exit 1,
+  `Finished in 141.13s`,
+  the control failing with `Error: the record of what the stand-ins were asked holds no whole line at line 1 of 2:` `it is 1098 bytes long,` `begins with systemd-run, and carries systemctl after its own words, so two programs wrote into this log at once and the words after the cut are missing from it,` and the line it quotes ends `…mmmmmmmmmmmmsystemctl --user show pi-copy-route.service --property=ActiveState --value`,
+  which is the failing suite run's own shape;
+- the same with the lock in place,
+  exit 0,
+  `Finished in 79.16s`,
+  all ten cases green,
+  the control among them at `(2.6s)`.
+
+That control's own first red was lost to a race of the control and not of the fixture:
+it read the log before any stand-in had made it,
+and it now writes the empty log before it starts one.
+This host's clock disagreed with its own elapsed times while these arms ran (the wall clock between two `date` calls was 231 s where the task printed `Finished in 154.83s`),
+so a reader comparing two runs should take each run's time from its own kept log.
+
+### The suite, before and after
+
+- Before the change,
+  the file alone passed at `CPUQuota=300%` (started 2026-11-30T09:20:13-05:00,
+  exit 0,
+  `Finished in 154.83s`,
+  all eight cases),
+  which is what the issue says of the case:
+  it passes alone.
+- After the change,
+  the file alone passed three times at `CPUQuota=300%` (started 09:52:10-05:00,
+  exit 0,
+  `Finished in 73.42s`,
+  ten cases;
+  started 09:55:34-05:00,
+  exit 0,
+  `Finished in 31.16s`;
+  started 10:14:28-05:00,
+  exit 0,
+  `Finished in 79.16s`),
+  and the whole suite at `CPUQuota=250%` (started 2026-11-30T10:20:53-05:00,
+  exited 1 after 399.37 s with 267 `[PASS]` lines and 21 `[FAIL]` lines) passed this case and both controls at `(10.4s)`.
+  Its 21 failures were none of this case:
+  4 were `sops --encrypt` calls meeting the 15,000 ms fixture deadline in `every name a store declares is armed from every place it holds a value` and three cases of `the values of this machine`,
+  which is the deadline the section above on the fixture's own bound sizes,
+  and 14 were `mise run <task> -- --help` calls that did not answer within 120 s in `a task of this package`,
+  which is this host at a load average of 160.
+
+### What this section does not prove, and what stays open
+
+- It does not give the rate at which two stand-ins meet inside one record,
+  on a host whose appends cut it.
+  One suite run produced it once,
+  and no loop was run to count it.
+- It does not name why the kernel answers 1,024 bytes for one dataset's log and 8,192 for another's.
+  What the record rests on is the appends themselves and the block sizes `stat` answered,
+  not a rule about block sizes.
+- It does not change anything the gate or the launcher ships:
+  the defect was in the fixture,
+  and no pool,
+  count or word of the commands changed.
+- `src/batch-run-as-a-unit.unit.test.ts` writes its stand-ins' records inside each body and shares one log between them,
+  so it can be cut the same way.
+  Nothing in it asserts a word a cut would remove,
+  so no failure of it has been seen or is explained here;
+  it is left as it is and named as open.
+
+## A fixture call that was slow but working, and the window that replaced its deadline, 2026-11-30
+
+Issue 6742 reported four cases of this suite failing with the fixture's own message
+while the same files passed alone:
+
+> Four tests of `package/pi-shared/subagent-driver` fail with `sops --encrypt did not complete within 15,000 ms`
+> when the whole suite runs under host load,
+> and pass when the same files run alone.
+
+The four are the one case of
+`every name a store declares is armed from every place it holds a value`
+and the three cases of `the values of this machine` that build a store with
+`createSopsFixture`,
+and the figure in the message was that case's whole wall clock,
+printed from one timer in `package/env-local-json/core/src/fixture.ts`.
+This section records what that figure was measured against,
+what replaced it,
+and what the replacement does not claim.
+It is unapproved and non-final until the owner says otherwise.
+
+### What was measured, and what the host was doing
+
+Five whole-suite runs of `package/pi-shared/subagent-driver:test:unit` were made on
+2026-11-30,
+each inside its own `systemd-run --user --scope` with `--slice=agent-work.slice`,
+one `CPUQuota` per arm,
+and every fixture call of each run wrote its own duration to a file
+(the fixture carried a temporary recorder for the round,
+removed before the change was committed;
+the logs and the timing records are in the round's scratch folder under `keep/`).
+Thirty-six tool calls per run, as in the earlier measurements:
+eighteen `createSopsFixture` calls of two tools each.
+
+- `CPUQuota=300%`, the cap the failing round ran under,
+  three runs:
+  - 2026-11-30T08:57:39-05:00 to 2026-11-30T09:01:43-05:00,
+    load average 18.77 rising to 96.40, 53 other Pi runs at the start:
+    median 200.5 ms, slowest 1618 ms, slowest whole `createSopsFixture` 2905 ms;
+  - 2026-11-30T09:01:56-05:00 to 2026-11-30T09:06:14-05:00,
+    load average 78.90 rising to 227.00, 59 other Pi runs:
+    median 183.5 ms, slowest 3405 ms, slowest whole `createSopsFixture` 5500 ms;
+  - 2026-11-30T09:09:40-05:00 to 2026-11-30T09:13:52-05:00,
+    load average 213.82, 85 other Pi runs:
+    median 188.5 ms, slowest 2998 ms, slowest whole `createSopsFixture` 4418 ms;
+- `CPUQuota=1000%`, the cap a Pi round runs under,
+  2026-11-30T09:06:14-05:00 to 2026-11-30T09:09:40-05:00,
+  load average 227.00 falling to 213.82, 61 other Pi runs:
+  median 67.0 ms, slowest 6509 ms, slowest whole `createSopsFixture` 6847 ms;
+- `CPUQuota=3200%`, the control arm, sized to this host's 32 processors,
+  run at the same time in the same round,
+  2026-11-30T09:13:53-05:00 to 2026-11-30T09:15:40-05:00,
+  load average 59.40, 84 other Pi runs:
+  median 43.5 ms, slowest 264 ms, slowest whole `createSopsFixture` 526 ms.
+
+Against the control arm the capped arms are 1.5 to 4.6 times slower at the median
+and 6.1 to 24.7 times slower at the slowest call.
+The spread between two runs at one cap, 1618 ms to 3405 ms at 300 percent,
+is as wide as the difference between the caps,
+so one run's slowest call does not tell the caps apart:
+the wall clock of a fixture call here is set by whatever else the host and the
+scope are doing,
+not by the quota alone.
+The other-run counts are distinct `--run-folder` values from
+`ps -eo args | grep '[d]rive-pi-subagent.ts --run-folder='`,
+which does not match its own `grep`.
+
+The same recorder watched each tool's own process record while a call waited:
+its state letter, its processor ticks and its counters in `/proc`.
+Over the calls whose watch ran longer than a tenth of a second
+(7, 9, 18 and 19 of the 36 in the four arms),
+the longest stretch in which a working tool's record changed in no way at all was
+2,008 ms,
+in the 300 percent arm at load average 213.82,
+where the slowest call of the arm took 2998 ms.
+The `sops` call that took 6,509 ms at 1000 percent showed a change at least every
+406 ms.
+So a working tool under this load is visible to a watch,
+which is what the wait below was built on,
+and the calls that were merely slow were never silent for long.
+
+### What the four cases printed
+
+Every arm was green for the four cases before the change as well as after it:
+this round did not reproduce the failure the issue names,
+and the reason is in the figures above,
+where no call came near the 15,000 ms the failing round reached.
+The nearest a call came was 6,509 ms,
+in the 1000 percent arm started at load average 227.00.
+After the change the same cases printed, in the 300 percent arm of
+2026-11-30T10:21:28-05:00 to 2026-11-30T10:31:18-05:00
+(load average 135.32 rising to 192.52, 62 to 76 other Pi runs):
+
+- `[every name a store declares is armed from every place it holds a value] [PASS]`
+  for `arms each declared name from the store, from the environment, or from both, in every combination`,
+  in 48.7 s;
+- `[the values of this machine] [PASS]` for the three cases that build a store with the fixture,
+  `reads the store, Pi own files, the shell start-up file and the environment, naming each source`,
+  `stops the run, naming the cause, when the store cannot be decrypted`, and
+  `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a slash`,
+  in 2.9 s.
+
+That arm lost ten cases of `a task of this package` and
+the next one lost two cases of `the connection to Pi`,
+each to a wait of its own that the same load passed:
+ten `mise run <task> -- --help` calls reached
+`execFile`'s 120,000 ms timeout
+(`TASK_SECONDS` in `tasks-hand-every-word-to-their-command.unit.test.ts:54`),
+and two cases of ending Pi reported `expected false to equal true`
+at `connection-to-pi.unit.test.ts:676` and `:689`,
+which are the two that wait for a stage of ending Pi
+(`SHUTDOWN_GRACE_MILLISECONDS` is 5,000 ms, `driver-constants.ts:155`).
+One such `mise` task measured 23 s at load average 144.50 when run alone.
+Neither failure is a fixture call,
+and the control arm at 3200 percent passed every case of the suite
+(268 `[PASS]` lines, no `[FAIL]`).
+
+### The wait that replaced the deadline
+
+One wall clock is gone from the fixture.
+`FIXTURE_COMMAND_QUIET_MS` is 60,000 ms:
+the runner ends a call whose tool has shown no sign of work for that long,
+and stops the tool's process group as the deadline did.
+A sign of work is a byte on either output stream,
+or a look that finds the tool's own process in state `R`,
+waiting for a processor.
+The second sign is what keeps a starved but working call alive:
+both fixture tools print nothing while they work,
+so the measured 2,008 ms of a working call's record being still
+is the figure this sign replaces as the only evidence of work.
+A look reads `/proc/<pid>/stat` every 250 ms while a call waits,
+and every answer other than `R` (a process that ended, one this account may not
+read, a platform without `/proc`) leaves the window as the whole bound,
+so nothing here depends on that reading being possible.
+
+`FIXTURE_COMMAND_CEILING_MS` is 120,000 ms,
+twice the window:
+a tool that keeps printing past its window is ended there,
+which is what keeps a test from waiting forever behind a tool that never stops.
+A hang therefore costs a minute,
+or two behind a tool that prints without end,
+where the old deadline cost fifteen seconds.
+Each suite run makes thirty-six calls,
+so a hung tool costs that once and then fails its own case.
+
+The window is sized from the arm at the cap the failing round ran under:
+60,000 ms is 17.6 times the slowest call measured at 300 percent in this round
+(3405 ms),
+9.2 times the slowest measured anywhere in it (6509 ms),
+and four times the 15,000 ms that a working call of this suite has already passed.
+That last figure is the only direct evidence that a working call can outlast a
+deadline this suite gave it,
+and this round's host,
+loaded as it was,
+did not reach it.
+What the window cannot prove is that no host makes a working,
+silent call slower than a minute:
+a call that is working and shows none of those signs for that long is still
+failed.
+
+### The controls
+
+Four stand-ins in `src/fixture.unit.test.ts` carry the controls,
+each with the arm that was red before the change beside the one that is green
+after it,
+so the file shows both in one run:
+
+- `waits out a working call longer than the figure that failed, where that figure cut it`:
+  a stand-in that works for 16 s and prints once at its end,
+  as `sops --encrypt` does.
+  The arm given 15,000 ms as its window is cut,
+  and the arm taking the shipped bounds returns the marker after outlasting that
+  figure;
+- `waits out a call whose output comes in pieces, where one wall clock of the window cuts it`:
+  a stand-in that prints a head and then a piece every 50 ms until the test stops it,
+  the test writing that stop once it has measured 20 s pass.
+  The arm taking the shipped bounds keeps every piece and outlives its window,
+  and the arm given one wall clock of the same 20,000 ms cuts the call;
+- `ends a tool that keeps printing at the ceiling, so no test waits behind it forever`:
+  a stand-in that prints a piece every 50 ms without end,
+  given the wide 20,000 ms window so no chunk gap can end it,
+  and a 2,000 ms ceiling, which is what ends it;
+- `waits out a tool that works without printing, where one wall clock of the window cuts it`:
+  a stand-in that counts a million steps in its shell and prints once at the end,
+  so it works with no byte on either stream.
+  The arm taking the shipped bounds waits it out, past the 500 ms window it was
+  given, and the arm given one wall clock of that 500 ms cuts the call.
+
+`reads the state R as a working tool`, and its siblings over `D`, `S`, `T`, `Z`
+and no record at all, pin what a look counts as work,
+and each of those letters is the whole input to `showsWorkOfState`.
+
+Two things those figures are sized from, both measured on 2026-11-30.
+A chunk of a shell loop arrives later than its own pause on a loaded host:
+with a 1,000 ms window the stand-in printing every 100 ms was ended by that window
+instead of its ceiling at load average near 100,
+with a 4,000 ms window the pieces control lost its green arm at load average 329,
+and with an 8,000 ms window it lost it again at 289,
+That is why the pieces control measures its own window passing,
+and stops its stand-in once it has.
+It is also why the control of a tool that never stops printing takes
+a ceiling below its window.
+And a look itself can be late.
+Armed for 250 ms,
+one ran more than fourteen seconds late at load average 289,
+so the bound a look reports can arrive well after the figure it names.
+Each timing control's harness net is therefore two windows (120 s),
+not the bound it asserts.
+
+Run against the fixture before the change,
+the whole file stops at its first import,
+`SyntaxError: The requested module './fixture.ts' does not provide an export named 'FIXTURE_COMMAND_CEILING_MS'`,
+so every control is red there and green after it.
+
+### What this does not prove
+
+- The four cases were green before the change in every arm,
+  so this round shows the room the old figure lacked,
+  not the failure itself.
+  The one figure that proves a working call outlasted the old deadline is
+  the failing round's own.
+- The sign of work that reads a process state is `proc(5)` on Linux.
+  On a host without `/proc` the reading answers nothing,
+  and the window is then the whole bound,
+  which is the behaviour this change improves on for the platform CI runs on
+  (`ubuntu-latest`),
+  and leaves unchanged elsewhere;
+  no run of this round tried a non-Linux host.
+- A tool that waits on the disk answers `D`, not `R`,
+  so a disk-bound call is kept alive only while it prints.
+  The fixture's stores are a few KiB in a temporary folder,
+  and no call in these arms showed that.
 
 ## Limits of this record
 

@@ -123,6 +123,7 @@ use crate::shadow_identity::{
     Vetted,
     arrival_at_this_process,
     arrival_line,
+    arrival_stop,
     mark_start,
     vet,
 };
@@ -192,7 +193,7 @@ pub fn run_program(
     if let Some(value) = guard_value {
         command.env(GUARD_VARIABLE, value);
     }
-    mark_start(&mut command, StartMode::Spawn);
+    mark_start(&mut command, StartMode::Spawn, SHADOWED_NAME);
     let status: ExitStatus = command.status()?;
     return Ok(exit_code_of(status));
 }
@@ -271,9 +272,11 @@ fn joined_display(paths: &[PathBuf]) -> String {
 /// ```
 pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     // The arrival stop comes before anything else: a shadow that a shadow started as its real pnpm does nothing and says so in one line
-    // (`shadow_identity.rs`), whatever the loop guard below would have said.
-    if let Some(arrival) = arrival_at_this_process() {
-        eprintln!("{}", arrival_line(SHADOWED_NAME, &arrival));
+    // (`shadow_identity.rs`), unless a script of the family handed it another tool's name. The loop guard below keeps its say.
+    if let Some(arrival) = arrival_at_this_process()
+        && let Some(stop) = arrival_stop(&arrival, SHADOWED_NAME)
+    {
+        eprintln!("{}", arrival_line(SHADOWED_NAME, &arrival, stop));
         return ARRIVAL_EXIT_CODE;
     }
     // The loop guard (`guard.rs`): a value an earlier shadow instance left for the process its candidate started. It counts
@@ -368,7 +371,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         };
         let mut command: Command = vetted.command();
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
-        mark_start(&mut command, StartMode::Exec);
+        mark_start(&mut command, StartMode::Exec, SHADOWED_NAME);
         let error: std::io::Error = command.exec();
         eprintln!("{}", describe_refused_start(&program, &error.to_string()));
         return EXEC_FAILED_EXIT_CODE;

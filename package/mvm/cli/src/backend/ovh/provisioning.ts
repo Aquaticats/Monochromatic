@@ -39,14 +39,17 @@ import {
   safeDeleteUploadedKey,
 } from './discarding.ts';
 import {
-  assertNameIsNotDeleting,
+  assertNameIsFree,
   instanceImageUser,
   instanceLoginUser,
   publicIpv4,
   waitUntilRunning,
 } from './instances.ts';
 import { quotaRefusal, } from './quota-refusal.ts';
-import { ensureSshKeyId, } from './ssh-key.ts';
+import {
+  ensureSshKeyId,
+  type EnsuredSshKey,
+} from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
 import type {
   OvhInstance,
@@ -117,7 +120,7 @@ export async function provisionInstance({
   readonly image?: string;
   readonly location?: string;
   readonly name: string;
-  readonly overrideFlag: string | undefined;
+  readonly overrideFlag?: string;
   readonly rl: Logger;
   readonly request: SizeRequest;
   readonly serverType?: string;
@@ -130,7 +133,7 @@ export async function provisionInstance({
    Full instance name including the mvm- prefix.
    */
   const fullName = `${VM_PREFIX}${name}`;
-  await assertNameIsNotDeleting({ name, },);
+  await assertNameIsFree({ name, },);
   /**
    Regions the walk found no room in, and regions whose create OVHcloud refused
    for the quota, in the order the walk met them, for the refusal when no region
@@ -138,23 +141,19 @@ export async function provisionInstance({
    */
   const refusals: Extract<OvhRegionStep, { readonly kind: 'refused'; }>[] = [];
   /**
-   What every step of this walk shares, read from the first step it yielded.
+   The keys this walk ensured, which is one once a region can hold a machine: one
+   key serves every region, and a walk that creates no machine deletes the key it
+   uploaded so the project is as it was found.
    */
-  let resolution: OvhCreateResolution | undefined;
-  /**
-   The key this walk ensured, and whether it uploaded it: a walk that creates no
-   machine deletes the key it uploaded so the project is as it was found.
-   */
-  let key: { readonly id: string; readonly uploaded: boolean; } | undefined;
+  const keys: EnsuredSshKey[] = [];
   for await (const step of walkCreateRegions({
-    overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
+    ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
     ...((serverType === undefined) ? {} : { serverType, }),
   },)) {
-    resolution ??= step.resolution;
     if (step.kind === 'refused') {
       refusals.push(step,);
       continue;
@@ -187,15 +186,22 @@ export async function provisionInstance({
           .name}) in ${plan.region}`,
     );
     /**
+     The key an earlier region of this walk ensured, which is none until a region
+     can hold the machine.
+     */
+    const [ensured,] = keys;
+    /**
      The project's key, ensured only once a size with room and its image are
      known; one key serves every region, so it is uploaded once per walk.
      */
-    key ??= await ensureSshKeyId();
+    const key = ensured ?? await ensureSshKeyId();
+    if (ensured === undefined) {
+      keys.push(key,);
+    }
     try {
       /**
        Instance OVHcloud created; from here on a failure has to delete it.
        */
-      // oxlint-disable-next-line no-await-in-loop -- one create per region, taken only when no earlier region could hold it
       const instance = await makePlannedMachine({
         candidate: taken,
         name: fullName,
@@ -224,17 +230,26 @@ export async function provisionInstance({
       },);
     }
   }
-  if (resolution === undefined) {
+  /**
+   The first region the walk refused, which carries what every step of the walk
+   shared; a walk over no region at all is one this build does not expect.
+   */
+  const [firstRefusal,] = refusals;
+  if (firstRefusal === undefined) {
     throw new Error('the region walk yielded no region at all, which this build does not expect',);
   }
-  if ((key !== undefined) && key.uploaded) {
+  /**
+   The key this walk ensured, which is none when no region could hold a machine.
+   */
+  const [ensured,] = keys;
+  if ((ensured !== undefined) && ensured.uploaded) {
     await safeDeleteUploadedKey({
-      keyId: key.id,
+      keyId: ensured.id,
       rl,
     },);
   }
   throw new Error(noRegionCanGiveMessage({
-    resolution,
+    resolution: firstRefusal.resolution,
     steps: refusals,
   },),);
 }

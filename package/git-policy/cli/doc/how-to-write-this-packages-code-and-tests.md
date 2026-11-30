@@ -578,6 +578,19 @@ Start a stand-in in a process group of its own,
 and signal only the process or group the test started and proved,
 never a group or session the test binary belongs to,
 never by name.
+The group is what ends a stand-in on this machine,
+and the parent-death signal `spawn_owned` also asks for does not reach every stand-in here:
+an `exec` that enters an enforced AppArmor profile clears that signal,
+so a child that runs `/bin/sleep` or `git` outlives the test process that was killed outright,
+while a child that runs this crate's test binary or `tail` does not
+(measured 2026-11-30,
+`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`,
+the part "Why `/bin/sleep` outlived the parent-death signal here").
+The measurement is the test that part names:
+`testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal`.
+So no control leans on the parent-death signal for a stand-in that may be a profiled program:
+`ThreadFixtures::drop` kills the group,
+and a child a shipped call starts itself is ended by that call's own `Drop`.
 A child must not keep the test's standard output or error open after the test:
 close or redirect the streams it does not need.
 `lfs::lfs_upload`'s `git-lfs` stand-in,

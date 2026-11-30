@@ -1,8 +1,7 @@
 //! What:
 //!  The forced act's guest arm:
 //!  every kernel call the act makes,
-//!  run by the route's own code in one
-//!  throwaway guest,
+//!  run by the route's own code in one throwaway guest,
 //!  phase by phase,
 //!  for every kind of holder the earlier arm measured,
 //!  and the mount namespace no task holds,
@@ -46,6 +45,7 @@ use super::the_forced_act_guest_fixture::{
     end_now,
     holds_the_copy_at,
     in_a_private_namespace,
+    in_the_namespace_the_units_see,
     make_the_checkout_a_slave,
     make_the_checkout_shared,
     phase_line,
@@ -138,8 +138,7 @@ const THE_RESERVED_NAME: &str = ".git-worktree-clone-removal-0";
 ///  One holder the phase started,
 ///  which the phase ends on every path.
 /// Why:
-///  A holder that outlived its phase would hold a copy in a namespace the next
-///  phase cannot see,
+///  A holder that outlived its phase would hold a copy in a namespace the next phase cannot see,
 ///  and the release's own rule is that a child is ended by what started it.
 ///
 /// In TS you'd write (pseudocode):
@@ -188,12 +187,10 @@ pub(crate) enum AShape {
     /// A mount namespace of its own,
     /// copied after the clone was mounted.
     NamespaceOfItsOwn,
-    /// A mount namespace of its own whose checkout is shared with a group of
-    /// its own,
+    /// A mount namespace of its own whose checkout is shared with a group of its own,
     /// which is the shape systemd leaves a unit's parent.
     NamespaceOfItsOwnAndShared,
-    /// A mount namespace of its own whose checkout is a slave of the host's
-    /// group,
+    /// A mount namespace of its own whose checkout is a slave of the host's group,
     /// which is the shape a unit started while the checkout was shared keeps.
     NamespaceOfItsOwnAsSlave,
     /// A user namespace and a mount namespace of its own,
@@ -205,8 +202,7 @@ pub(crate) enum AShape {
 ///  Start one holder in a session of its own,
 ///  with its working directory inside the clone where the shape says so.
 /// Why:
-///  A holder in the caller's own session is the protected set the act never
-///  ends,
+///  A holder in the caller's own session is the protected set the act never ends,
 ///  so every holder here is outside it by its own session,
 ///  which is the shape the earlier arm measured.
 pub(crate) fn hold(
@@ -354,12 +350,10 @@ fn a_harness_window() -> TimeoutWindow {
 }
 
 /// What:
-///  Start one job in the caller's own session and keep it alive to the phase's
-///  end,
+///  Start one job in the caller's own session and keep it alive to the phase's end,
 ///  which every phase checks.
 /// Why:
-///  The design's one promise to the person is that the caller's session's other
-///  jobs live through the act,
+///  The design's one promise to the person is that the caller's session's other jobs live through the act,
 ///  and a phase that did not have one could not show it.
 pub(crate) fn a_job_of_the_callers_session() -> AHolder {
     // SAFETY: `fork` takes no argument, and the child below returns through `_exit` only.
@@ -861,9 +855,10 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the act: {other_account}"
     );
 
-    // Phase 11: a task of a system unit. The copy is mounted in the root namespace, because the system manager's tree
-    // descends from process 1 and can never see a mount this phase made for itself.
-    let units_task: String = in_a_private_namespace("system-unit-task-ended", &|| {
+    // Phase 11: a task of a system unit. The phase runs in the namespace the manager's own tree stands in, because a
+    // unit's task descends from process 1 and can never see a mount another namespace made, and the phase's unmount is
+    // asked there too, where the copy stands.
+    let units_task: String = in_the_namespace_the_units_see("system-unit-task-ended", &|| {
         return phase_a_system_units_task(&fixture);
     });
     println!("{units_task}");
@@ -876,8 +871,13 @@ fn the_forced_act_guest_arm_tests() {
         "the unit belongs to the system manager and not the account's: {units_task}"
     );
     assert!(
-        units_task.contains("control=refused"),
-        "the host's unmount is refused while that unit's task holds the copy: {units_task}"
+        units_task.contains("copy-in=the-namespace-the-units-see")
+            && units_task.contains("unmount-asked-in=the-namespace-the-units-see"),
+        "the copy and the unmount the phase asks are in one namespace, which is the one the unit's task stands in: {units_task}"
+    );
+    assert!(
+        units_task.contains("control=refused-errno-16"),
+        "the unmount is refused with `EBUSY` while that unit's task holds the copy, which is the refusal the phase is about and not another error: {units_task}"
     );
     assert!(
         units_task.contains("end=exited-after-the-ask"),
@@ -913,8 +913,7 @@ fn the_forced_act_guest_arm_tests() {
 /// Why:
 ///  `fork` returns in the parent before the child has run a line,
 ///  so a phase that read the holder's session at once would read the caller's:
-///  the arm's own log shows the parent printing the caller's session before the
-///  child had moved,
+///  the arm's own log shows the parent printing the caller's session before the child had moved,
 ///  and the child then killed by its own recheck because the parent had gone.
 ///  A holder that never gets there is a failure with what it waited for.
 pub(crate) fn wait_for_the_holder(
@@ -1165,23 +1164,6 @@ fn phase_another_accounts_task(fixture: &Fixture) -> String {
 }
 
 /// What:
-///  One command run in the guest's root mount namespace,
-///  which is the one the system manager and its units stand on.
-/// Why:
-///  A unit the system manager starts descends from process 1,
-///  so a copy this phase mounted for itself would be invisible to it and the
-///  phase would measure a holder that holds nothing.
-fn in_the_root_namespace(
-    fixture: &Fixture,
-    program: &str,
-    arguments: &[&str],
-) -> (bool, String) {
-    let mut words: Vec<&str> = vec!["--target", "1", "--mount", "--", program];
-    words.extend_from_slice(arguments);
-    return fixture.ask("nsenter", words.as_slice());
-}
-
-/// What:
 ///  The number of the task a unit of the guest's system manager runs,
 ///  read with a bound.
 /// Why:
@@ -1229,14 +1211,23 @@ fn the_unit_is_active(unit: &str) -> bool {
 
 /// What:
 ///  The arm's phase for a task of a system unit:
-///  the copy is mounted where the manager's own tree sees it,
+///  the copy is mounted in the namespace the manager's own tree stands in,
 ///  a transient unit of that manager holds it,
 ///  the request ends the unit's task,
-///  and the host's unmount and the head destroy follow.
+///  and the unmount the phase asks in that same namespace,
+///  and the head destroy after it,
+///  follow.
 /// Why:
 ///  The owner's answer of 2026-11-28 ends a system unit's task by the same mechanism,
 ///  which is the one another account's task takes,
 ///  and no arm had ended a task of either kind.
+///  A unit's task descends from process 1,
+///  so the copy has to be in that namespace for the task to hold it at all,
+///  and the phase asks its unmount and its destroy there too:
+///  an unmount asked in a namespace that holds no copy of the mount answers ///  `ENOENT` whatever the holder does,
+///  which is a control that cannot fail for the reason it was written for
+///  (the alpha.58 read's ninth finding,
+///  and the line `unmount=errno 2` the arm printed from 2026-11-30).
 ///  No manager is asked to stop anything:
 ///  the request's own pinned signals are the whole act,
 ///  and the phase reads afterwards whether the manager restored the unit.
@@ -1244,50 +1235,26 @@ fn phase_a_system_units_task(fixture: &Fixture) -> String {
     let mut fields: Vec<(&str, &str)> = Vec::new();
     let caller_job: AHolder = a_job_of_the_callers_session();
     fixture.a_fresh_clone();
-    let checkout: PathBuf = fixture.checkout_path();
+    let checkout: PathBuf = mount_the_checkout(fixture);
     let slot: PathBuf = checkout.join(SLOT);
-    let checkout_text: String = checkout.to_string_lossy().into_owned();
-    let slot_text: String = slot.to_string_lossy().into_owned();
-    let (made, made_said) =
-        in_the_root_namespace(fixture, "mkdir", &["--parents", checkout_text.as_str()]);
-    assert!(
-        made,
-        "the root namespace makes the checkout's path: {made_said}"
-    );
-    let (mounted, mounted_said) = in_the_root_namespace(
-        fixture,
-        "mount",
-        &[
-            "-t",
-            "zfs",
-            fixture.checkout().as_str(),
-            checkout_text.as_str(),
-        ],
-    );
-    assert!(
-        mounted,
-        "the root namespace mounts the checkout: {mounted_said}"
-    );
-    let (underlay, underlay_said) =
-        in_the_root_namespace(fixture, "mkdir", &["--parents", slot_text.as_str()]);
-    assert!(
-        underlay,
-        "the root namespace makes the slot: {underlay_said}"
-    );
-    let (clone_mounted, clone_said) = in_the_root_namespace(
-        fixture,
-        "mount",
-        &["-t", "zfs", fixture.clone().as_str(), slot_text.as_str()],
-    );
-    assert!(
-        clone_mounted,
-        "the root namespace mounts the clone at the slot: {clone_said}"
-    );
+    mount_the_clone(fixture, slot.as_path());
+    // What: every call below is asked in the namespace this phase runs in, which is the namespace the guest's own
+    //       system manager and its units stand in, and the line says so.
+    // Why:  an unmount asked anywhere else names a mount this phase never made, and its answer then says nothing about
+    //       the unit's task.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fields.push(['copy-in', 'the-namespace-the-units-see']);
+    // fields.push(['unmount-asked-in', 'the-namespace-the-units-see']);
+    // ```
+    fields.push(("copy-in", "the-namespace-the-units-see"));
+    fields.push(("unmount-asked-in", "the-namespace-the-units-see"));
     fields.push(("manager", "system"));
     fields.push(("unit", THE_SYSTEM_UNITS_NAME));
-    let working: String = format!("--property=WorkingDirectory={slot_text}");
-    let (started, started_said) = in_the_root_namespace(
-        fixture,
+    fields.push(("hold", "working-directory"));
+    let working: String = format!("--property=WorkingDirectory={}", slot.display());
+    let (started, started_said) = fixture.ask(
         "systemd-run",
         &[
             "--unit",
@@ -1302,18 +1269,20 @@ fn phase_a_system_units_task(fixture: &Fixture) -> String {
         "the system manager starts the unit: {started_said}"
     );
     let number: i32 = the_system_units_task(THE_SYSTEM_UNITS_NAME);
+    // What: the refusal the holder makes, named by the errno the kernel answers, which is `EBUSY` while a task of the
+    //       unit works in the mount and `ENOENT` for a path this namespace does not hold.
+    // Why:  a control that printed `refused` for every error could not fail for the reason it was written for, and the
+    //       arm's assertion reads this number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const control = unmountTheSlot(slot); // => 'accepted' | 'refused-errno-16'
+    // ```
     let control: String = match unmount_the_slot(slot.as_path()) {
         Ok(()) => String::from("accepted"),
-        Err(error) => format!("errno {}", error.raw_os_error().unwrap_or(0)),
+        Err(error) => format!("refused-errno-{}", error.raw_os_error().unwrap_or(0)),
     };
-    fields.push((
-        "control",
-        if control == "accepted" {
-            "unexpectedly-accepted"
-        } else {
-            "refused"
-        },
-    ));
+    fields.push(("control", control.as_str()));
     let held: Blocker = Blocker::read(number).expect("the unit's task record is read");
     let holders: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
         kind: HolderKind::UnitTask,
@@ -1352,8 +1321,21 @@ fn phase_a_system_units_task(fixture: &Fixture) -> String {
     fields.push(("caller-job", if alive { "alive" } else { "gone" }));
     // The unit is the phase's own, and a manager that left it failed would hold the next phase's clone, so it is
     // stopped here whether the request ended its task or not.
-    let _stopped: (bool, String) =
-        in_the_root_namespace(fixture, "systemctl", &["stop", THE_SYSTEM_UNITS_NAME]);
+    let _stopped: (bool, String) = fixture.ask("systemctl", &["stop", THE_SYSTEM_UNITS_NAME]);
+    // What: the checkout's own mount goes last, in this same namespace, so the next phase meets the machine it expects.
+    // Why:  a mount this phase left standing would be a mount the next phase's own checkout mount hides under, and the
+    //       fixture's pool cannot go while a mount of it stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unmountTheSlot(checkout);
+    // ```
+    let checkout_unmounted: Result<(), std::io::Error> = unmount_the_slot(checkout.as_path());
+    assert!(
+        checkout_unmounted.is_ok(),
+        "the phase takes its own checkout mount down: {:?}",
+        checkout_unmounted
+    );
     caller_job.end();
     assert!(
         alive,
@@ -1455,10 +1437,8 @@ fn phase_path_holder(
 /// Why:
 ///  The act takes the namespace's descriptor and the identity the report names,
 ///  and the descriptor must be dropped when the phase's act is over:
-///  it is a
-///  reference to that namespace,
-///  and a namespace kept alive keeps its mounts and
-///  the dataset their superblock holds.
+///  it is a reference to that namespace,
+///  and a namespace kept alive keeps its mounts and the dataset their superblock holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1497,8 +1477,7 @@ impl AHeldCopy {
 ///  Read one holder namespace's copy through its own table,
 ///  with the host's table beside it for the closure.
 /// Why:
-///  The closure needs both namespaces' rows and each namespace's topmost mount at
-///  the slot,
+///  The closure needs both namespaces' rows and each namespace's topmost mount at the slot,
 ///  and the identity is the one the journal and the report name.
 fn a_copy_in_the_holder(
     fixture: &Fixture,
@@ -2111,8 +2090,7 @@ fn a_namespace_no_task_holds(checkout: &Path) -> std::fs::File {
 ///  as the act's own shapes name it.
 /// Why:
 ///  The act reads the checkout's mount,
-///  the slot's own dentry and the add's
-///  handle inside that namespace,
+///  the slot's own dentry and the add's handle inside that namespace,
 ///  and a taskless namespace has no `/proc/<pid>` path to read them beside,
 ///  so the walk's own descriptor is the one the stages use.
 fn the_copy_a_walk_found<'a>(
@@ -2141,8 +2119,7 @@ fn the_copy_a_walk_found<'a>(
 /// Why:
 ///  This is the measurement the owner's answer of 2026-11-26 waited for:
 ///  the kind is ended where the kernel lists namespaces,
-///  and on a kernel without `listns` the same phase reports the refusal
-///  `holder-unendable` instead.
+///  and on a kernel without `listns` the same phase reports the refusal `holder-unendable` instead.
 fn phase_taskless(fixture: &Fixture) -> String {
     let mut fields: Vec<(&str, &str)> = Vec::new();
     // What: the clone's dataset name as text, made once.

@@ -44,8 +44,12 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Under kyber it is accepted and ignored.
   If the kernel refuses the call,
   the tool runs at normal priority.
-  This is the crate's only `unsafe` code,
-  in `src/priority.rs`.
+  This is one of the crate's two `unsafe` calls;
+  the other asks the system whether this user may execute a candidate program,
+  in `src/real_binary.rs`.
+- Runs the first program on `PATH` that this user may execute,
+  as a shell's own search does,
+  so a file whose execute bits belong to another user is passed over (see "Which program runs").
 - Refuses the short flag `-r` for `rg` anywhere with exit code 2.
   In ripgrep `-r` is `--replace`,
   not grep's "recursive":
@@ -60,22 +64,41 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   so the piped lines would be dropped and the search would run over the path.
   The message names the command,
   says the piped input would be ignored,
-  and gives both ways forward:
+  and gives the ways forward:
   drop the search path to filter the pipe,
-  or drop the pipe to search the path.
-  Naming `-` as a path,
+  drop the pipe to search the path,
+  or keep both by naming the pipe as one of ripgrep's own inputs:
+  `-f -` and `--file=-` read the patterns from it,
+  `--in -` and `--in0 -` read the list of search paths from it,
+  and `-` beside a path searches the pipe and that path.
+  Naming `-` as a path or as the value of those four flags,
   `--files`,
   a redirected file,
   a socket and an unpiped run are all left alone.
+  A path list read from a file with `--in PATHLIST` is a named search path as well,
+  because ripgrep searches those paths and none of the pipe,
+  while `--in -` reads that list from the pipe.
   There is no escape hatch.
 - Refuses `rg` with `--hidden` / `--no-ignore*` / `-u` / `-.`,
   no search path and no piped input,
   when run from a git repository root.
+  A search path is a word of ripgrep's command line that is neither a flag nor a flag's value,
+  or a path list named with `--in` / `--in0`,
+  so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is,
+  and `rg --hidden --in PATHLIST PATTERN` is not.
   The exit code is 2,
   and the message names the command and the directory,
   then gives two ways forward:
   name a narrower path,
   or set `SEARCH_SHADOW_ALLOW_WIDE=1` for one deliberate full walk.
+- Refuses neither of those when the argument list holds a flag it does not know:
+  a long flag outside ripgrep's own manual,
+  or a one-letter flag ripgrep does not have.
+  Such a flag may take the next word as its value,
+  so the count of search paths would be a guess,
+  and a wrong guess refuses a search that runs.
+  The flag vocabulary is in `src/rg_flags.rs`,
+  and `src/rg_flags_tests.rs` holds it against the installed ripgrep's own `rg --generate man`.
 - Refuses a recursive `grep` / `egrep` / `fgrep`
   (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
   that names no path or names a wide one.
@@ -100,6 +123,51 @@ In Claude Code shells,
 `grep` and `find` are shell functions that run Claude's embedded `ugrep` and `bfs`.
 Functions win over PATH,
 so the links reach `rg` there but not those two.
+
+## Which program runs
+
+The lookup walks `PATH` in order and answers the first regular file this user may execute.
+It asks the system for that right with `euidaccess`,
+the form of `access(2)` that asks about the user the process runs as rather than the one that started it,
+and never reads the mode bits itself.
+A reading of the mode bits gives a different answer:
+a file with mode `011` carries execute bits for the file's group and for other users,
+the owner's slot is empty,
+so its owner may not run it,
+and a shell passes it over and runs the next program of that name.
+The shadow does the same,
+for `011`,
+for `411` and for every mode whose execute bits are not this caller's.
+
+The system's answer also carries what no mode bit says:
+a file of mode `0755` on a file system mounted without execution is one the kernel refuses,
+and the access check says so.
+A file system that records no permission bits is the other way round:
+its modes come from the mount,
+which usually gives every file execute rights,
+and the check answers about the caller's right on that file system.
+
+The identity check still wins over that answer:
+a candidate that carries the shadow identity,
+or leads to one through a launcher record,
+is passed over without being started (see "Never starts a shadow").
+A candidate whose bytes cannot be read is another matter:
+an execute-only program cannot be read to look for the identity,
+which is no verdict,
+so it is chosen,
+and the start checks it again while open.
+
+When every candidate is passed over,
+the search ends with exit code 127 and the line naming the missing tool.
+When a candidate is chosen and the system will not start it,
+which happens when its interpreter or its loader is gone,
+the search ends with exit code 126 and one line on standard error.
+That case is not retried at the next program of that name:
+asking whether a program starts costs starting it,
+`bash` ends at such a candidate too,
+and `execvp`,
+which `env` uses,
+goes on only when the interpreter is missing and stops when the file cannot be loaded.
 
 ## Never starts a shadow
 
@@ -144,16 +212,24 @@ so the rule has three parts that do not depend on either:
 - Arrival.
   Every start of the real tool that the shim makes sets `MONOCHROMATIC_SHADOW_STARTED_BY` to the starter's mode (`exec` or `spawn`),
   process number,
-  birth identity (the start time in `/proc/<pid>/stat`) and crate name and version.
+  birth identity (the start time in `/proc/<pid>/stat`),
+  crate name and version,
+  the name of the tool that start looked up,
+  and how many shadow starts this chain of starts has made.
   A shadow that finds the marker left for its own process (after `exec`) or for its direct parent (after a child start)
-  was started by a shadow:
-  it does nothing,
+  was started by a shadow,
+  and it stops when the name it runs as is the name the marker holds:
+  looking the real tool up again would reach this very program once more.
+  It does nothing,
   prints one line naming both shadows and the tool,
   and exits with status 2.
+  A chain that keeps changing names stops the same way once it has made eight shadow starts,
+  which is what ends a ring of programs that hand the search to one another.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
   A script the real tool runs is further down and passes,
-  so `grep` called from inside `rg`'s own children still works.
+  so `grep` called from inside `rg`'s own children still works,
+  and a script that reaches another tool of the family passes too.
 - Cost.
   Measured 2026-11-07 with `hyperfine` (500 runs per arm,
   `rg x` through a link to `true`,
@@ -168,13 +244,39 @@ the same check and the same marker are in the other three shadows
 (`package/cargo-shadow/cli`,
 `package/mpm-shadow/cli`,
 `package/pnpm-shadow/cli`),
-as byte-identical copies of `src/shadow_identity.rs` and its parts under `src/shadow_identity/`:
+as byte-identical copies of `src/shadow_identity.rs`,
+`src/shadow_identity_tests.rs`,
+`tests/shadow_identity_copies.rs` and every part under `src/shadow_identity/`:
 the four crates share no dependency,
-and `tests/shadow_identity_copies.rs`, itself one of the copies,
-fails when they differ:
-a change to the copy in `cargo-shadow`,
-`mpm-shadow` or `pnpm-shadow` fails all four suites,
-and a change to `search-shadow`'s own copy alone fails only its own.
+and `tests/shadow_identity_copies.rs`,
+itself one of the copies,
+fails when they differ.
+The test reads its own crate's `src/shadow_identity/` rather than a list of that folder's names,
+and compares the folder with the same folder in each other crate,
+so a part added to one crate alone,
+a part renamed there,
+and a part whose bytes differ each fail,
+and a change to any of the four crates' copies fails all four suites.
+
+### `egrep` and `fgrep` are scripts that run `grep`
+
+GNU installs `egrep` and `fgrep` as four-line shell scripts
+whose last line is `exec grep -E "$@"` and `exec grep -F "$@"`.
+`exec` keeps the process number and birth identity,
+so the `grep` the script reaches is the very process the marker names,
+and the `grep` on `PATH` is this shadow's own link.
+That arrival runs under another name of the family,
+so the shadow runs it.
+The search then goes through the shadow's `grep`,
+which finds the real `grep` and applies its own refusals.
+The warning the script prints on standard error,
+the match on standard output and the exit status are what a direct run of the same script gives.
+A lone `--version` or `--help` of `egrep` or `fgrep` still adds one line or one section.
+The shadow of the name you typed adds it,
+not the `grep` the script reaches.
+A marker that names no tool still stops the shadow,
+because its shape cannot be told apart from a loop.
+An older release writes such a marker.
 
 ## Version and help
 
@@ -184,6 +286,9 @@ When the whole argument list is exactly one version flag or one help flag of the
 the shadow runs the real tool as a child (not by replacing itself),
 waits,
 and then adds text after the real tool's own output.
+A shadow that a script of the family reached adds nothing there:
+the text comes from the shadow of the name you typed,
+so one run adds one line or one section.
 The real tool's standard output,
 standard error and exit status are otherwise untouched:
 `ugrep --help` still exits 2,
@@ -211,8 +316,12 @@ and what the shadow adds for that tool:
 - `rg`:
   the `rg -r` refusal,
   the piped-input refusal and the wide-walk refusal.
-- `grep` / `egrep` / `fgrep`:
+- `grep`:
   the wide recursive refusal.
+- `egrep` / `fgrep`:
+  the wide recursive refusal,
+  and that the real script's last line runs `grep`,
+  so the search goes through this shadow's `grep`.
 - `find` / `bfs`:
   the `-maxdepth` refusal.
 - Every other tool:
@@ -258,8 +367,10 @@ search-shadow link .cache/search-shadow-bin
 ```
 
 `link` links a name only when a real tool of that name is found on PATH (not counting a shadow of any version),
+repairs a link whose program an upgrade removed,
 removes a shadow link whose real tool has gone,
 and reports what it linked,
+repaired,
 removed,
 skipped,
 and left alone.
@@ -274,10 +385,45 @@ and the run names it on standard error,
 so pointing `link` at a directory you also use for other things (`~/.local/bin`) cannot destroy a file there.
 Run it again after installing or removing a tool.
 
+### What a link names
+
+A link names the toolchain's `current/search-shadow` path when that path leads to this very program,
+and the program's own path otherwise
+(a copy of the binary outside an install is one).
+The toolchain keeps `current` beside the version folders and points it at the newest one,
+and each version folder holds a `search-shadow` link of its own,
+so `current/search-shadow` names this program whichever version `current` names.
+A version folder's name carries the version,
+and every install deletes the folders that came before it,
+so a link naming one of those paths dangles at the next upgrade,
+in every checkout but the one whose install ran.
+A search through a dangling link starts no program at all:
+the shell falls through to the next entry on PATH
+and runs that tool unshadowed,
+at the caller's disk priority,
+with none of the refusals (issue 6772).
+
+### After an install or an upgrade
+
+`mise run toolchain:install` installs the release archive of the locked version,
+and its postinstall runs `search-shadow link .cache/search-shadow-bin` in the checkout that ran it,
+so that checkout's links are made or repaired by the install itself.
+Every other checkout keeps its own link folder,
+and nothing in it runs on its own.
+Run `search-shadow link .cache/search-shadow-bin` in each of them after an upgrade.
+
+A link an older release wrote names the version folder that release sat in.
+The next `link` in that folder rewrites it and reports it as repaired,
+naming the path the link used to name and the path it names now;
+a link whose target is another program is left where it is.
+
 In this repository it is installed by `mpm-shadow` from the toolchain plan
 (entry `cargo:monochromatic-search-shadow` in `toolchain.plan.jsonc`):
-`mise run toolchain:install` runs `cargo binstall` for the locked version,
-and `.config/mise/conf.d/20-env.toml` puts `.cache/search-shadow-bin` first on PATH,
+`mise run toolchain:install` downloads the release archive of the locked version,
+checks its `sha256` against the lock,
+and unpacks it into a folder named for the version,
+with a `current` link beside it;
+`.config/mise/conf.d/20-env.toml` puts `.cache/search-shadow-bin` first on PATH,
 ahead of `.cache/toolchain-bin`,
 which holds the locked ripgrep.
 
@@ -286,7 +432,9 @@ which holds the locked ripgrep.
 - `2`:
   the policy refused the walk (or a bad `search-shadow` command line).
 - `2` also:
-  a shadow started this one as the real tool (the arrival stop above).
+  a shadow started this one as the real tool under the same name,
+  or a chain of starts changed names as many times as one chain may
+  (the arrival stop in "Never starts a shadow").
 - `126`:
   the real tool was found but could not be started
   (or,
@@ -304,9 +452,10 @@ mise run //package/search-shadow/cli:lint
 mise run //package/search-shadow/cli:lint:clippy
 mise run //package/search-shadow/cli:test
 # Installs the tools this host lacks inside a podman container (no network at run time, 2 GiB, 2 CPUs, the lowest
-# disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks
-# every shadow against its real tool
-# (a lone --version must equal the real tool's output plus the one announcement line).
+# disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks what the links and the shim do there:
+# every shadowed name but fdfind is linked, a lone --version prints the real tool's output plus exactly one last line
+# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, and at a
+# repository root each refusal exits 2 while the tools that are only throttled are not refused.
 mise run //package/search-shadow/cli:test:container
 ```
 
