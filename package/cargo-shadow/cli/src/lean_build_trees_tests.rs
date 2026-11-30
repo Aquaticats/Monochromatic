@@ -295,6 +295,7 @@ fn collected(base: &Path) -> (Vec<TreeOutcome>, Vec<String>) {
         &[],
         &fixture_scopes(base),
         &retired,
+        &HashSet::new(),
         &POLICY,
         &real_environment(),
         NOW,

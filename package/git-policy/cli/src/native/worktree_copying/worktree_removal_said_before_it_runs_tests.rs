@@ -142,8 +142,8 @@ fn each_arm_says_what_it_promises() {
     for said in [
         "runs here: a whole managed clone is bound to this slot",
         "Git does not run",
-        "Two forces hand what holds the clone to the forced arm",
-        "this build's arm makes no ending",
+        "Two forces ask the forced removal to end the holders",
+        "through each holder's own pin",
         "`2` force(s) were counted in the words",
         "which refusals this release's count passes and which issues still stand open against the rest",
     ] {

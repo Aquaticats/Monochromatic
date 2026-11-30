@@ -1481,13 +1481,15 @@ Six mechanisms
   A tree goes only when its workspace is confirmed gone (ledger,
   or a lead from dependency information),
   or its toolchain is retired
-  (and that line says which of three states its workspace is in:
+  (and that line says which of three states the workspace it knows is in:
   that it exists,
   that it is gone,
-  or that nothing names it,
-  so a dry run tells a live workspace's tree from a gone one's and from one nothing identifies,
+  or that the tree's own files name one and it is not confirmed gone,
+  and the last of the three also covers a tree nothing names at all,
+  so a dry run tells a live workspace's tree from a gone one's and from one whose workspace the pass cannot place,
   Low 4 of the second-pass read of `0.1.5-alpha.23`,
-  completed in the second-pass read of `0.1.5-alpha.24`),
+  completed in the second-pass read of `0.1.5-alpha.24`,
+  and made true of the line in the read of `0.1.5-alpha.25`),
   or nothing identifies it and it has been idle longer;
   no other tree's workspace lies inside it;
   every profile directory yields its build locks;
@@ -1573,9 +1575,17 @@ Six mechanisms
   and its dependency information decides it as it always did
   (Medium 4 of the second-pass read of `0.1.5-alpha.23`).
   That arm is asked of a tree of either layout and before the retired-toolchain arm,
-  so a tree the pass could not judge is not removed on a retirement;
+  so a tree whose ledger could not be read is not removed on a retirement;
   it has no age limit and its line names the ledger,
   which is what it keeps and for how long (Low 3 of the second-pass read of `0.1.5-alpha.24`).
+  A tree whose dependency information could not be read whole,
+  or whose folder could not be listed,
+  is asked after the retired-toolchain arm,
+  so under a toolchain nothing pins it is removed on `its toolchain is retired and its workspace is unknown`:
+  its toolchain cannot be built again whatever its leads name,
+  and the keep it would have had is worth nothing then
+  (Low 4 of the second-pass read of `0.1.5-alpha.25`,
+  which is the state the sentence above was read as denying).
   A symbolic link at the ledger's name that names nothing is that state and not an absent record,
   because the record is there and nothing read it
   (Medium 3 of the same read),
@@ -1609,10 +1619,18 @@ Six mechanisms
   and a tab or a no-break space is part of the name it is inside,
   because rustc escapes neither and a cut at it answers a fragment of a path;
   `$$`,
-  `\#` and a backslash before a tab are answered as the readings a C compiler's own escaping gives the same bytes
-  (GCC's `munge`,
-  clang's `PrintFilename`),
-  and a rule a compiler broke after a backslash is read as one rule.
+  `\#` and a backslash before a tab are answered as the readings a C compiler's own escaping gives the same bytes,
+  and so is every backslash that stands directly before a space,
+  which both compilers write twice and then escape the space after:
+  GCC's `munge` (`libcpp/mkdeps.cc:131-186` at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`) and clang's `quoteMakeTarget`
+  (`clang/lib/Basic/MakeSupport.cpp:14-38` at `2768887e5a7482cc8e372ffcbda7a64137076539`,
+  whose comment at `:66-82` spells out that the folder `a\ b` is written `a\\\ b`).
+  The joined reading of those bytes holds two backslashes where the path holds one,
+  so a run of an even number of backslashes that a space follows is read as half as many and the space,
+  and the bytes as written stay the first reading,
+  so a path that really holds them is still named
+  (Low 1 of the second-pass read of `0.1.5-alpha.25`).
+  A rule a compiler broke after a backslash is read as one rule.
   A reading of those bytes that does not start at the file system's root is a fragment of the path and names no lead:
   the space written as a backslash and a space is one path,
   and the token after the backslash,
@@ -1620,7 +1638,14 @@ Six mechanisms
   is what the same bytes spell and not what any rule listed as a prerequisite,
   so a tree nothing identifies is not removed at seven days on a name no build listed
   (High 1 of the second-pass read of `0.1.5-alpha.23`).
-  A token a rule broke into at an escaped space is a lead only where a file is there at it,
+  A token a rule broke into at an escaped space is a lead only where something is there at it:
+  a file,
+  a folder,
+  a symbolic link that names nothing,
+  or a path whose absence cannot be read,
+  because the test is that the entry is not confirmed gone and not that it is a file,
+  and every one of those is what the token would name if it is the other reading of the same bytes
+  (Low 4 of the second-pass read of `0.1.5-alpha.25`),
   whichever end of the path the token is:
   the leading token of an escaped-space path is an absolute path ending in a backslash,
   and with a space in `HOME`,
@@ -1670,6 +1695,51 @@ Six mechanisms
   may be a live workspace,
   so the tree stays,
   and the ledger that names such a workspace keeps the tree holding it.
+  A workspace on a file system that is not mounted is the other such state,
+  and it is the one a person meets:
+  an unmounted file system leaves its mount point as an ordinary directory,
+  and every path below it answers `NotFound`,
+  so the workspace,
+  the source a dependency file lists and the registered checkout all read as confirmed gone
+  and the tree went at the seven-day bar while the nightly their lock pins was retired
+  (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+  What the pass can tell apart,
+  without mounting anything:
+  an absent path whose nearest existing folder holds anything is gone,
+  because that folder's own file system is mounted;
+  an absent path whose nearest existing folder is a mount point of `/proc/self/mountinfo` is gone too,
+  because a file system that is mounted and empty answers exactly as one that is not mounted;
+  and an absent path whose nearest existing folder is empty and no mount table names it is **not** confirmed gone,
+  so nothing is removed on it.
+  What it cannot tell apart is that last state from a folder that was emptied on a mounted file system,
+  and from a mount point that is not there at all,
+  which reads as gone;
+  the register at `/etc/fstab` is read to say whether a file system was meant to be at that folder,
+  and it names no ZFS dataset on this machine (measured 2026-11-29),
+  so on this account the empty folder is what decides.
+  The line names the workspace,
+  the folder that held it,
+  which of the two readings it cannot choose between,
+  and what a person does about it:
+  mount the file system and run again,
+  or delete what the line keeps if nothing will be mounted there again.
+  The same state reaches the toolchains pass through the pin files:
+  the pin files of a checkout or a workspace whose folder is not confirmed gone are files the pass could not read,
+  so every dated nightly is kept and one line says so,
+  and the trees of that base are then judged by their own evidence alone.
+  A build base that the configuration names and that holds nothing is that same state when a register names it,
+  and a build base that no register names is read as a base nothing was built in yet,
+  so a fresh install does not freeze retirement.
+  A mount point that is not there at all cannot be told from a folder that was deleted,
+  and the pass reads it as gone:
+  a unit that requires the mount,
+  or a person who mounts it before the pass runs,
+  is what covers that state
+  (`RequiresMountsFor=` in `systemd.unit(5)`,
+  section `[Unit] Section Options`,
+  which adds `Requires=` and `After=` for the mount units a path needs;
+  the unit this tool writes names no mount).
+
   "Other tree" means every tree of the base,
   including the ones a pass that continues after a recorded position
   does not judge again.
@@ -1799,7 +1869,7 @@ with the same four pin files a registered checkout has
 (its `toolchain.lock.json`,
 its `.cache/toolchain.env.json`,
 and the two `rust-toolchain` names),
-the member directories that workspace's `Cargo.toml` names,
+the member directories of that workspace and of every registered checkout,
 and every folder above it,
 rustup's `settings.toml` read as the TOML rustup reads
 (so an override whose key holds `=` keeps its nightly),
@@ -1820,7 +1890,21 @@ a build of a workspace member runs in the member's directory,
 which is where rustup reads that member's pin
 (Medium 1 of the same read),
 and each workspace root is read once for the whole base rather than once per tree.
-What the member reading cannot see is said where the pin document says it.
+A member pattern is read with the pattern language cargo reads it with:
+`*`,
+`?`,
+`**`,
+`[...]` and `[!...]` with ranges,
+an absolute pattern read from the root of the file system,
+and a `?` that is one character and not one byte.
+The directories a pattern names,
+and the path dependencies cargo makes members without the manifest naming them,
+are each read for the same four pin files a checkout root is,
+so a member's own lock or environment record pins the nightly it names.
+What the member reading cannot see is listed where the pin document says it,
+with the cost of each entry:
+`doc/how-rustup-reads-a-pin-file.md`,
+section "What the member reading cannot see".
 Where a pass cannot know of a pin it says so rather than pretending the nightly is unpinned:
 a `+toolchain` argument and a `RUSTUP_TOOLCHAIN` a future build names by hand are not records;
 a folder no record names holds a workspace the pass never learns of;
@@ -1900,6 +1984,11 @@ Every kept tree is counted by the kind of reason it was kept for,
 and a tree nothing identifies has a count of its own rather than the phrase a tree whose workspace is gone has
 (`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
 Low 6 of the alpha.21 read).
+A tree kept only because a pin file or a ledger could not be read switched retirement off has a count of its own,
+`its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
+rather than the count a tree whose workspace is there has:
+a person reading the counts of a frozen base saw nothing to remove
+(Low 5 of the second-pass read of `0.1.5-alpha.25`).
 One line of the summary counts the trees judged on a gone absolute lead whose files also listed relative prerequisites,
 whether they went,
 were kept inside their period,

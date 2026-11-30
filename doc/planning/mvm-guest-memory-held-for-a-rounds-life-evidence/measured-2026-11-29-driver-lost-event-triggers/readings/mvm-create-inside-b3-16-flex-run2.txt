@@ -1,0 +1,7 @@
+[info] [2026-11-30T07:22:59.737Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T07:23:00.395Z] [mvm] [ovhCreate] region <region> has no room for another instance: instances: 3 of 3 used; trying the next region
+[info] [2026-11-30T07:23:01.989Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is GRA11
+[info] [2026-11-30T07:23:01.989Z] [mvm] [ovhCreate] creating mvm-ye-inside-b3-16-flex-2 (flavor b3-16-flex, image Ubuntu 24.04) in <region>
+[info] [2026-11-30T07:23:25.603Z] [mvm] [waitUntilRunning] instance ye-inside-b3-16-flex-2 is BUILD
+[info] [2026-11-30T07:24:37.688Z] [mvm] [ovhCreate] instance ye-inside-b3-16-flex-2 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T07:24:48.262Z] [mvm] [ovhCreate] VM ye-inside-b3-16-flex-2 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell ye-inside-b3-16-flex-2

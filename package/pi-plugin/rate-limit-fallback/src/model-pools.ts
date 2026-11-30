@@ -119,11 +119,24 @@ export function poolMembers(id: string,): readonly Member[] {
 /**
  Pool-wide limits advertised to Pi before any session registry binds.
 
- Pi compacts on a threshold taken from the selected model's window, so a zero window makes it compact
- on any non-empty context. These values are Pi's own fallback for a model that declares no window
- (`@earendil-works/pi-coding-agent` dist/core/provider-composer.js, `modelFromJson`), which keeps the
- pool no larger than a member built the same way; `poolModels` then advertises the head member's
- limits instead.
+ Pi compacts on a threshold taken from the selected model's window, so a zero window would make it
+ compact on any non-empty context, and Pi sizes each request's output limit from the same model. The
+ pair below is Pi's own fallback for a model that declares no window: `@earendil-works/pi-coding-agent`
+ dist/core/provider-composer.js `modelFromJson` reads `definition.contextWindow ?? 128000` and
+ `definition.maxTokens ?? 16384`. It is nobody's window: no member's limit is typed here, and
+ `poolModels` advertises the head registered member's pair instead as soon as a session binds.
+
+ What reads this value, and when: Pi composes each provider's catalog from `getModels()` and
+ `virtualModelDefinitions()` while extensions load, before any `session_start`, which is what
+ `--list-models` prints and what a `--models` or `enabledModels` scope snapshots. That moment has no
+ member to read, because the only handle an extension has then is `ExtensionAPI`, which exposes no
+ model registry: the registry arrives with `session_start`, and this package registers the provider
+ and the virtual models again there (`src/index.ts`). A reader must therefore know three things: the
+ pair is Pi's placeholder rather than a member's, the pool refuses to dispatch before a session binds
+ (`dispatchRequest` raises when no registry is bound), and the first `session_start` replaces it.
+
+ The pair is held to Pi's own fallback by a control, not by this comment: `src/verify-pi-session.ts`
+ composes a window-less model through the installed release's own `models.json` reader and compares.
  */
 const PROVISIONAL_LIMITS: PoolLimits = {
   contextWindow: 128_000,

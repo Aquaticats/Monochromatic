@@ -336,6 +336,10 @@ What was read first,
 what the ignore list does and does not do,
 and what was left installed are in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+What `IgnorePkg` does and does not stop,
+with a harness that measures every operation a listed package can arrive through,
+is in
+[pacman-ignorepkg-ignores-upgrades-only-and-is-no-blocklist.md](pacman-ignorepkg-ignores-upgrades-only-and-is-no-blocklist.md).
 The hold itself was not measured again after the change.
 
 ## What does not work

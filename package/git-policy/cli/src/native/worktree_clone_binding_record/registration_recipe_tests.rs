@@ -11,7 +11,9 @@ use crate::worktree_clone_binding_record::registration_recipe::{
     RecipeSeams,
     ToClear,
     clear_registration,
+    clear_registration_with,
 };
+use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::ffi::OsStr;
 use std::path::{
@@ -180,4 +182,94 @@ fn a_pointer_naming_another_registration_refuses() {
     assert!(registration.join("locked").exists());
     assert!(slot.join(".git").exists());
     crate::test_support::remove(root.as_path());
+}
+
+/// What:
+///  A registration holding a submodule's own repository refuses a run that carried no
+///  force and changes nothing at all,
+///  and the same run told the force went removes it.
+/// Why:
+///  The folder is a submodule's own repository,
+///  where a commit can be the only one that exists,
+///  and Git refuses a worktree holding one unless the command carried a force
+///  (`validate_no_submodules` in `check_clean_worktree`,
+///  Git's `builtin/worktree.c`).
+///  A recipe that deleted it on a run with no force threw that repository away with
+///  the registration,
+///  and one that refused only after its first steps would leave a half-cleared
+///  registration behind,
+///  so the question is asked before the first name goes.
+#[test]
+fn a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one() {
+    for (label, the_submodules_folder, goes) in [
+        ("kept", TheSubmodulesFolder::Kept, false),
+        ("goes", TheSubmodulesFolder::Goes, true),
+    ] {
+        let name: String = format!("recipe-submodule-repository-{label}");
+        let (root, registration, slot) = planted(name.as_str());
+        let submodule: PathBuf = registration.join("modules/lib");
+        std::fs::create_dir_all(submodule.as_path()).expect("the modules folder");
+        // A repository of real Git, with a commit its remote never saw, which is what the folder holds in a worktree.
+        crate::test_support::git(
+            submodule.as_path(),
+            &["init", "--quiet", "--initial-branch=main"],
+        );
+        std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
+        crate::test_support::git(submodule.as_path(), &["add", "unpushed.txt"]);
+        crate::test_support::git(
+            submodule.as_path(),
+            &["commit", "--quiet", "--message=unpushed work"],
+        );
+        let worktrees: PathBuf = registration
+            .parent()
+            .expect("the registration has a parent")
+            .to_path_buf();
+        let slot_parent: std::fs::File =
+            std::fs::File::open(root.join(".claude/worktrees")).expect("the slot parent opens");
+        let worktrees_parent: std::fs::File =
+            std::fs::File::open(worktrees.as_path()).expect("the worktrees parent opens");
+        let to: ToClear = ToClear {
+            slot_parent: &slot_parent,
+            slot_pointer_name: OsStr::new(".git"),
+            slot: slot.as_path(),
+            worktrees_parent: &worktrees_parent,
+            registration_name: OsStr::new("add-cache-layer"),
+            registration: registration.as_path(),
+        };
+        let outcome = clear_registration_with(&to, &mut NoSeams, the_submodules_folder);
+        if goes {
+            assert!(
+                outcome.is_ok(),
+                "{label}: {}",
+                outcome.expect_err("the recipe refused").message()
+            );
+            assert!(!registration.exists(), "{label}: the registration went");
+            assert!(!slot.join(".git").exists(), "{label}: the pointer went");
+        } else {
+            let refusal: RecipeRefusal =
+                outcome.expect_err("a run with no force refuses the folder");
+            let message: String = refusal.message();
+            assert!(
+                matches!(refusal, RecipeRefusal::SubmoduleRepositoryStands { .. }),
+                "{label}: {message}"
+            );
+            assert!(
+                message.contains("modules") && message.contains("--force"),
+                "{label}: the message names the folder and the force: {message}"
+            );
+            assert!(
+                submodule.join("unpushed.txt").is_file(),
+                "{label}: the submodule's own repository stands"
+            );
+            assert!(
+                registration.join("HEAD").is_file() && registration.join("locked").exists(),
+                "{label}: nothing of the registration went, not even its HEAD or its lock"
+            );
+            assert!(
+                slot.join(".git").is_file(),
+                "{label}: the slot's pointer stands"
+            );
+        }
+        crate::test_support::remove(root.as_path());
+    }
 }

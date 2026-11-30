@@ -120,6 +120,12 @@ function armNamed({ word, }: { readonly word: string; },): RemovalLineageArm {
 const THE_LINEAGE_ARM: RemovalLineageArm = armNamed({ word: 'the_removal_lineage_guest_arms', },);
 
 /**
+ The resume arm, whose three force counts at a plan that stands beside a bookmark nothing explains are what issue 6722's
+ own scenes left out.
+ */
+const THE_RESUME_ARM: RemovalLineageArm = armNamed({ word: 'the_removal_resume_guest_arms', },);
+
+/**
  The destruction arm, which is the one that fails on `main` for the cause issue 6679 owns.
  */
 const THE_DESTRUCTION_ARM: RemovalLineageArm = armNamed({ word: 'the_removal_destruction_guest_arms', },);
@@ -219,9 +225,9 @@ await describe({
       name: 'REMOVAL_LINEAGE_ARMS',
       children: [
         it({
-          name: 'names six arms, each by the module path and function nextest prints',
+          name: 'names seven arms, each by the module path and function nextest prints',
           fn: async () => {
-            expect(REMOVAL_LINEAGE_ARMS,).toHaveLength(6,);
+            expect(REMOVAL_LINEAGE_ARMS,).toHaveLength(7,);
             for (const arm of REMOVAL_LINEAGE_ARMS) {
               expect(arm.test,).toContain('::',);
               // The filterset matches the function alone, so an arm's word is its printed name's last segment.
@@ -246,6 +252,14 @@ await describe({
           fn: async () => {
             expect(THE_LINEAGE_ARM.lines,).toContain('REMOVAL bookmark-count=one-refused',);
             expect(THE_LINEAGE_ARM.lines,).toContain('REMOVAL bookmark-count=two-passed',);
+          },
+        },),
+        it({
+          name: 'ties one line to each force count the resume arm reads at a plan that stands',
+          fn: async () => {
+            expect(THE_RESUME_ARM.lines,).toContain('RESUME no-force=refused',);
+            expect(THE_RESUME_ARM.lines,).toContain('RESUME one-force=refused',);
+            expect(THE_RESUME_ARM.lines,).toContain('RESUME two-forces=adopted',);
           },
         },),
         it({

@@ -28,7 +28,7 @@ use super::auto_push_destination_by_push_default::{
     destination_of,
     mirror_skip,
     named_by_mode,
-    skip,
+    note,
 };
 /// Import the push the configured refspecs name,
 /// from either face of a read.
@@ -44,8 +44,11 @@ pub use super::auto_push_destination_settings::{
     NamedPush,
 };
 /// Import the reading of the settings,
-/// from either face of a read.
+/// from either face of a read,
+/// and the push or skip they name.
 use super::auto_push_destination_settings::{
+    PushSettings,
+    names_a_remote,
     read_push_settings,
     read_push_settings_awaiting,
 };
@@ -115,6 +118,25 @@ pub async fn read_destination_awaiting(
     return Ok(destination_of(branch_ref, &settings));
 }
 
+///  The note one branch is skipped with when its settings name no remote to push to.
+/// Why:
+///   The plan and both faces of the named push answer this state,
+///  and one sentence keeps them from wording it three ways;
+///  a remote of `.` is a branch tracked on a local branch,
+///  and a branch whose repository names no remote and holds no `origin` has none either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// skip(branch, 'it has no remote to push to (its remote is `.`, a local branch, or none is set). Push it yourself with `git push`.')
+/// ```
+pub(super) fn no_remote_note(branch_ref: &str) -> String {
+    let branch: &str = branch_ref.strip_prefix("refs/heads/").unwrap_or(branch_ref);
+    return note(
+        branch,
+        "it has no remote to push to (its remote is `.`, a local branch, or none is set). Push it yourself with `git push`.",
+    );
+}
+
 ///  What the service does for a named branch whose upstream resolves:
 /// the remote and refs it pushes to,
 /// the one remote
@@ -136,21 +158,10 @@ pub fn named_push(
     branch_ref: &str,
 ) -> Result<NamedPush, SingleFlightError> {
     let Some(settings) = read_push_settings(git, branch_ref)? else {
-        let branch = branch_ref.strip_prefix("refs/heads/").unwrap_or(branch_ref);
-        return Ok(skip(
-            branch,
-            "it has no remote to push to (its remote is `.`, a local branch, or none is set). Push it yourself with `git push`.",
-        ));
+        return Ok(NamedPush::Skip(no_remote_note(branch_ref)));
     };
-    if settings.mirror {
-        return Ok(mirror_skip(&settings));
-    }
-    if !settings.refspecs.is_empty() {
-        return named_by_refspecs(git, branch_ref, &settings);
-    }
-    return Ok(named_by_mode(branch_ref, &settings));
+    return named_by_settings(git, branch_ref, &settings);
 }
-
 ///  The same push,
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
@@ -168,19 +179,63 @@ pub async fn named_push_awaiting(
     branch_ref: &str,
 ) -> Result<NamedPush, SingleFlightError> {
     let Some(settings) = read_push_settings_awaiting(git, branch_ref).await? else {
-        let branch = branch_ref.strip_prefix("refs/heads/").unwrap_or(branch_ref);
-        return Ok(skip(
-            branch,
-            "it has no remote to push to (its remote is `.`, a local branch, or none is set). Push it yourself with `git push`.",
-        ));
+        return Ok(NamedPush::Skip(no_remote_note(branch_ref)));
     };
+    return named_by_settings_awaiting(git, branch_ref, &settings).await;
+}
+
+///  The push or skip one reading of the settings names.
+/// Why:
+///   The plan asks the settings once and needs both the upstream they name and the push they make,
+/// and a second reading would let the two disagree;
+///  every rule below reads the one set of settings it is handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namedBySettings(git, branchRef, settings): NamedPush;
+/// ```
+pub(super) fn named_by_settings(
+    git: &PushGit,
+    branch_ref: &str,
+    settings: &PushSettings,
+) -> Result<NamedPush, SingleFlightError> {
+    if !names_a_remote(settings.push_remote.as_str()) {
+        return Ok(NamedPush::Skip(no_remote_note(branch_ref)));
+    }
     if settings.mirror {
-        return Ok(mirror_skip(&settings));
+        return Ok(mirror_skip(settings));
     }
     if !settings.refspecs.is_empty() {
-        return named_by_refspecs_awaiting(git, branch_ref, &settings).await;
+        return named_by_refspecs(git, branch_ref, settings);
     }
-    return Ok(named_by_mode(branch_ref, &settings));
+    return Ok(named_by_mode(branch_ref, settings));
+}
+
+///  The same push or skip,
+/// awaited by a caller that is itself a task of the runtime.
+/// Why:
+///   Both faces decide from the settings they are handed here,
+/// so a push cannot go to one place in a command and another in the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function namedBySettingsOnTheRuntime(git, branchRef, settings): NamedPush;
+/// ```
+pub(super) async fn named_by_settings_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+    settings: &PushSettings,
+) -> Result<NamedPush, SingleFlightError> {
+    if !names_a_remote(settings.push_remote.as_str()) {
+        return Ok(NamedPush::Skip(no_remote_note(branch_ref)));
+    }
+    if settings.mirror {
+        return Ok(mirror_skip(settings));
+    }
+    if !settings.refspecs.is_empty() {
+        return named_by_refspecs_awaiting(git, branch_ref, settings).await;
+    }
+    return Ok(named_by_mode(branch_ref, settings));
 }
 
 /// The destination logic is controlled in the test module.

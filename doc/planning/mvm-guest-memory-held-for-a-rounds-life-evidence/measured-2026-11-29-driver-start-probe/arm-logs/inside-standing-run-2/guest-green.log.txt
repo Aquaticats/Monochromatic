@@ -1,0 +1,120 @@
+PROBE start fence 24
+ROUND 1 154432 us
+CONTROL 1 138075 us
+ROUND 2 143157 us
+CONTROL 2 122948 us
+ROUND 3 159873 us
+CONTROL 3 138204 us
+ROUND 4 150178 us
+CONTROL 4 128586 us
+ROUND 5 147755 us
+CONTROL 5 113777 us
+PROBE record after the passing run:
+v1
+kind probe-result
+state finished
+boot <instance id>
+kernel 6.8.0-136-generic
+module 2.4.4-1
+srcversion B2C6D65530FF8F5A7105ACC
+build-id 040000001400000003000000474e550010e470fff375438ba65ffb0b346053ad9c24d0da
+handler /opt/git-policy-cli-start-probe/package/git-policy/cli/target/release/monochromatic-git-policy-cli	32583896	1796018779.986371991	1796018780.16371701	2049	806644
+time 2026-11-30T06<ipv6>.936Z
+verdict passed
+verdict-step none
+last-finished teardown
+in-flight none
+worker-namespace mnt:[4026532359]
+holder-namespace mnt:[4026532360]
+source zpcachyos/nosnap/git-worktree-probe@ready
+source-refusal none
+source-existed yes
+skip-reason none
+arm namespace passed errno none
+arm walk passed errno none
+arm source passed errno none
+arm attach passed errno none
+arm verify passed errno none
+arm holder passed errno none
+arm scan passed errno none
+arm move-unmount passed errno none
+arm teardown passed errno none
+step unshare passed errno none
+step propagate-private passed errno none
+step scratch-tmpfs passed errno none
+step scratch-tree passed errno none
+step walk-slot passed errno none
+step walk-refusal-controls passed errno none
+step checkout-root passed errno none
+step read-source-name passed errno none
+step attach-context passed errno none
+step attach-source passed errno none
+step attach-options passed errno none
+step attach-exclusive-create passed errno none
+step attach-mount-descriptor passed errno none
+step attach-place passed errno none
+step verify-mount passed errno none
+step holder-attach passed errno none
+step scan-while-held passed errno none
+step holder-wait passed errno none
+step scan-after-holder passed errno none
+step move passed errno none
+step unmount passed errno none
+step closing-scan passed errno none
+step teardown passed errno none
+PROBE verdict passed
+PROBE attach passed
+PROBE refusal controls refused
+PROBE scan saw the worker and the holder
+PROBE scan saw the worker alone
+PROBE move passed
+PROBE unmount passed
+PROBE closing scan clear
+PROBE disabled control wrote a skipped record
+PROBE disabled control record:
+v1
+kind probe-result
+state finished
+boot <instance id>
+kernel 6.8.0-136-generic
+module 2.4.4-1
+srcversion B2C6D65530FF8F5A7105ACC
+build-id 040000001400000003000000474e550010e470fff375438ba65ffb0b346053ad9c24d0da
+handler /opt/git-policy-cli-start-probe/package/git-policy/cli/target/release/monochromatic-git-policy-cli	32583896	1796018779.986371991	1796018780.16371701	2049	806644
+time 2026-11-30T06<ipv6>.080Z
+verdict skipped
+verdict-step none
+last-finished none
+in-flight none
+worker-namespace none
+holder-namespace none
+source none
+source-refusal none
+source-existed unknown
+skip-reason test-switch
+arm namespace not-exercised errno none
+arm walk not-exercised errno none
+arm source not-exercised errno none
+arm attach not-exercised errno none
+arm verify not-exercised errno none
+arm holder not-exercised errno none
+arm scan not-exercised errno none
+arm move-unmount not-exercised errno none
+arm teardown not-exercised errno none
+PROBE txg window clean
+PROBE host table unchanged
+PROBE source absent afterwards
+PROBE held source not exercised
+PROBE held source names its cause
+PROBE held source answers EBUSY
+PROBE absent source recorded
+PROBE absent source names its cause
+PROBE absent source answers ENOENT
+PROBE absent source blocks the route
+PROBE refused step attach-place errno EPERM
+PROBE refused step errno EPERM
+PROBE timed-out
+PROBE timed-out in flight unmount
+PROBE timed-out last finished move
+PROBE killed mode left a started record
+GREEN done

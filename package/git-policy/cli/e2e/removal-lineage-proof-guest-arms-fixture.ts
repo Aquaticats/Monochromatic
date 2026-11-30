@@ -2,7 +2,7 @@
  Which arm of the removal-lineage driver prints which line, the command line that runs the arms of one binary, and the
  refusal a pulled log earns when an arm's lines are missing.
 
- One nextest invocation runs five library arms and a second runs the refusal arm beside them, and each arm is one test
+ One nextest invocation runs six library arms and a second runs the refusal arm beside them, and each arm is one test
  whose own lines are its account of itself. A log can lack those lines for four different reasons, and nextest's status
  line for the arm says which one: the arm ran and failed, the arm ran and passed without its output reaching the log, the
  arm was skipped, or nextest reported nothing about the arm at all because the run stopped before it. A refusal that
@@ -100,7 +100,7 @@ const STATUS_TAGS: readonly StatusTag[] = [
 ];
 
 /**
- The six arms, in the order the run performs them, each with the lines its own code prints.
+ The seven arms, in the order the run performs them, each with the lines its own code prints.
 
  The names are the module paths and functions the crate's own test sources declare; the filterset below is built from them
  rather than written beside them, so a renamed arm moves in one place.
@@ -120,6 +120,18 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
       'REMOVAL grants=lineage-changing-absent',
       'REMOVAL replacement=refused',
       'REMOVAL done',
+    ],
+  },
+  {
+    binary: 'lib',
+    test: 'worktree_clone_removal_proof_and_plan::removal_resume_guest_arm_tests::the_removal_resume_guest_arms',
+    lines: [
+      'RESUME fresh=entered',
+      'RESUME bookmark-nothing-explains=',
+      'RESUME no-force=refused',
+      'RESUME one-force=refused',
+      'RESUME two-forces=adopted',
+      'RESUME done',
     ],
   },
   {

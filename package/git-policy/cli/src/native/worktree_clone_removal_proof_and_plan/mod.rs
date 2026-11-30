@@ -150,6 +150,14 @@
 //!   what a removal that a holder stops asks of the answer that puts the clone
 //!   back,
 //!   and which stop points this build reaches.
+//! - `the_failed_acts_receipt_sentence.rs`:
+//!   the sentence a person reads about a forced act that stopped short,
+//!   and the one about a file that is no receipt.
+//! - `the_failed_acts_receipt_line.rs`:
+//!   the one line a command prints about that act:
+//!   the receipt the act's child filed,
+//!   read under the plan's own two identities,
+//!   and nothing stored.
 //! - `removal_completion_inputs.rs`:
 //!   everything one whole removal drives,
 //!   as named seams a control answers without a pool.
@@ -192,6 +200,9 @@
 //!   the steps one removal takes while its clone still stands.
 //! - `removal_completion_head_gone.rs`:
 //!   the steps a removal takes when its plan's head word is already `gone`.
+//! - `removal_act_the_order_asks_for.rs`:
+//!   the act's own caller,
+//!   asked once by the order after the entry and before its first act.
 //! - `removal_completion.rs`:
 //!   the whole order from the plan to the report.
 //! - `removal_command_path.rs`:
@@ -224,6 +235,7 @@ pub mod plan_record;
 pub mod plan_record_bytes;
 pub mod plan_refusal;
 pub mod plan_words;
+pub mod removal_act_the_order_asks_for;
 pub mod removal_clock;
 pub mod removal_command_path;
 pub mod removal_completion;
@@ -261,6 +273,8 @@ pub mod removal_stop;
 pub mod removal_stop_sentences;
 pub mod started_moment;
 pub mod the_clones_own_objects;
+pub mod the_failed_acts_receipt_line;
+pub mod the_failed_acts_receipt_sentence;
 pub mod the_lock_a_removal_refuses;
 pub mod the_self_cancelling_seam;
 pub mod unmount_request;
@@ -472,6 +486,15 @@ mod removal_guest_arm_tests;
 #[cfg(test)]
 #[path = "removal_live_fixtures_tests.rs"]
 pub(crate) mod removal_live_fixtures;
+
+/// The guest arm of the resume:
+/// a plan that stands beside a bookmark nothing explains,
+/// once with no force,
+/// once with one and once with two.
+/// compiled for tests only and run in the throwaway guest.
+#[cfg(test)]
+#[path = "removal_resume_guest_arm_tests.rs"]
+mod removal_resume_guest_arm_tests;
 
 /// The guest arm of the destruction step,
 /// compiled for tests only and run in the throwaway guest.

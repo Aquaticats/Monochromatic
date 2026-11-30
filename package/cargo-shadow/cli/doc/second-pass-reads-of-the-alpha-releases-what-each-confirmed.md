@@ -2846,3 +2846,568 @@ every one of them a name that is not there in this fixture.
 No tree and no ledger is listed twice,
 and the once-per-base `seen` set is unchanged,
 so a checkout with many keyed folders still pays for its lock once.
+
+## The alpha.25 read: a member's pin is read where cargo builds the member, and its pattern neither recurses nor hangs
+
+Recorded 2026-11-29T21:45:54-05:00.
+This section is **unapproved and non-final**:
+the owner declares completion,
+and what stands open is listed at its end.
+
+It answers four of the findings of the second-pass read of `0.1.5-alpha.25`
+(`84bfee8b13`),
+Medium 1,
+Low 2,
+Low 3,
+and the part of Low 4 about the member cap's line.
+Two other rounds answer the rest,
+and nothing here speaks for them.
+
+Every shape was held against the released `0.1.5-alpha.25` binary,
+whose `x86_64-unknown-linux-gnu` archive matches its release's checksums file,
+and against this round's build,
+each run byte for byte over a fixture of its own,
+under a throwaway `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`XDG_*` and build folder,
+with stand-ins for `rustup`,
+`podman`,
+`systemctl` and `systemd-run`.
+The trees pass was run on the host;
+the toolchains pass,
+which reads another process's environment,
+only inside a `podman run --rm` of the read's own image,
+in a process namespace of its own.
+
+### Medium 1: eight shapes of one reading, and what each does now
+
+The read's heading,
+quoted:
+"member patterns are not \"expanded as cargo expands them\",
+so a pin in a member that cargo builds in can still go".
+What cargo does was read from its own source at `rust-lang/cargo` `dbaabd2d3c045323c87087dcb31f05bdef67aaad`:
+`src/workspace/workspace.rs` `members_paths` and `expand_member_path` join each pattern to the
+workspace root with `Path::join`
+(a pattern that starts at the root stays there),
+expand it with the `glob` crate,
+and keep a match when `is_dir()` says it is a directory,
+which follows a symbolic link
+(`src/workspace/workspace.rs:2036-2083`);
+`find_members` then adds the path dependencies of the root and of every member
+that stay inside the workspace
+(`find_path_deps`,
+`src/workspace/workspace.rs:927-980`).
+The `glob` crate at `rust-lang/glob` `057cef2824f5a96f738e52d7d8ca3e024381bcc6` reads `?` as one
+character (`src/lib.rs:528`,
+`matches_with` at `src/lib.rs:783`),
+`[...]` and `[!...]` as character classes with ranges (`src/lib.rs:541-547`),
+and refuses a third `*` in a row,
+a `**` that is not a whole component,
+and an unclosed class (`src/lib.rs:612-720`).
+
+The fixtures are one per shape,
+made twice by one function so the two binaries read the same bytes,
+`s-<shape>-rel` for the release and `s-<shape>-new` for this round.
+Each holds a registered checkout,
+one workspace whose keyed tree sits under the shape's own nightly,
+idle for eleven days,
+and an installed toolchain for that nightly,
+aged past the grace period.
+A shape the release does not read ends in one line:
+
+```text
+cargo-shadow lean: would remove tree <base>/toolchain/nightly-2026-11-15/52/4a7630dd111d61 (5120 disk bytes): its toolchain is retired and its workspace <FX>/live/ws exists; idle for 950400 s, longer than 604800 s
+```
+
+What each shape did on the release,
+on a dry run and then a real pass:
+
+- **an absolute member** (case 06 of the read),
+  `members = ["<FX>/outside/abs-nightly-2026-11-15"]`:
+  the release removed the tree on the line above.
+  `expand` dropped the leading empty component and joined the pattern under the workspace root,
+  so it opened `<workspace>/<FX>/outside/abs-.../rust-toolchain`,
+  which is no file.
+  Now the pattern is read from the root of the file system,
+  as `Path::join` keeps it,
+  and the tree is kept.
+- **a glob match that is a symbolic link to a folder** (case 09),
+  `members = ["crates/*"]` over `crates/linked`:
+  the release removed the tree,
+  because its listing asked whether the entry was a folder itself.
+  Now a wildcard component counts an entry `is_dir()` calls a directory,
+  which is the ask the `glob` crate makes
+  (`src/lib.rs:341-357`),
+  and the tree is kept.
+  The control in the same file,
+  a link to a regular file,
+  is still no member.
+- **a character class** (case 16),
+  `members = ["crates/[ab]"]` over `crates/a`:
+  the release removed the tree,
+  because a `[` was not counted as a wildcard and `[ab]` was read as a folder's name.
+  Now the class is read as one character of its list and the tree is kept,
+  while `crates/c` beside it is still no member.
+- **a `?` over a two-byte name** (case 17),
+  `members = ["crates/?"]` over `crates/é`:
+  the release removed the tree,
+  because it compared one byte of the name with `?`.
+  Now `?` is one character and the tree is kept.
+- **a path dependency the manifest leaves implicit** (case 15),
+  `members = ["app"]` where `app` depends on `../vendored/inner` by path:
+  the release removed the tree.
+  Now the path dependencies of the root and of every member are followed inside the workspace root,
+  transitively,
+  and the tree is kept,
+  while `../../../far` outside the root is still no member of it.
+- **a member's own `toolchain.lock.json`** (case 25) and **its `.cache/toolchain.env.json`**
+  (case 26):
+  the release removed the tree,
+  because it read the two `rust-toolchain` names in a member directory and not the two records.
+  Now every member directory is read with the same four files a checkout root is,
+  and both trees are kept,
+  with the line naming the member's own lock and the member's own record.
+- **a registered checkout's member with no keyed folder** (the read's `t32`,
+  case c81):
+  `pinned_by` read the member directories only for a workspace a ledger named.
+  Now every registered checkout's member directories are read too,
+  and the tree is kept;
+  the control,
+  the same checkout with the pin in a folder its manifest does not name,
+  is still removed,
+  which is the reading following the manifest rather than the tree.
+- **`exclude`**:
+  the release reads the excluded directory anyway,
+  and so does this round.
+  That reads more than cargo builds,
+  so it keeps a nightly rather than retiring one,
+  and the pin document now says so and says why.
+- **a manifest cargo's own glob refuses**,
+  `members = ["crates/**a"]`:
+  the release removed the tree,
+  because its matcher read `**a` as two runs of any characters.
+  Now a pattern the `glob` crate refuses is refused here too,
+  and the manifest is named as a file this pass could not read.
+  The release aborted on this shape at 250,000 stars and did not end on it at 1,600
+  (Low 2,
+  below).
+
+Each fix has its red on the code as this round found it,
+and the tests are the controls that hold each one:
+
+- the released binary over the fixtures above is the red of seven of the eight shapes,
+  because it is the code as the read found it,
+  and the four controls the read named keep their trees on the same fixtures in the same run;
+- the two tests of a member's own record and of a registered checkout's member were run against
+  this branch with those two changes taken back
+  (`git checkout 7a415ac7d7 -- pins.rs pin_sources.rs workspace_members.rs`):
+  `a_members_own_lock_and_environment_record_pin_the_nightly_they_name` failed with
+  `a member's own lock names its nightly: {}` and
+  `a_registered_checkouts_member_directory_is_read_without_a_keyed_folder` with
+  `a registered checkout's member directory is read: {}`,
+  and each passes with the change;
+- the two guards of the expansion were removed one at a time and their controls failed:
+  `an_absolute_member_is_read_where_it_names_rather_than_under_the_workspace_root` with the
+  pattern joined under the root again,
+  and `a_match_that_is_a_symbolic_link_to_a_folder_is_a_member` with the listing back to `file_type().is_dir()`.
+
+The controls the read named are unchanged in both binaries:
+a literal member,
+`crates/*`,
+`crates/**` over a member three levels down,
+and a literal member that is a symbolic link each keep their tree,
+and a healthy workspace keeps its tree.
+`summary-t40-shapes.txt` lists every shape's two answer lines,
+`t40-shapes.txt` holds the whole stdout and stderr of every pass.
+
+Over these fixtures this round removes nothing the release keeps and retires nothing it keeps:
+the trees are in `summary-t40-shapes.txt`,
+the nights in `summary-t41-retire.txt`.
+The release would retire eight dated nightlies there:
+`nightly-2026-11-15` (an absolute member),
+`-11-16` (a glob match that is a link),
+`-11-17` (a character class),
+`-11-19` (a `?`),
+`-11-21` (an implicit path dependency),
+`-11-22` (a member's lock),
+`-11-23` (a member's environment record),
+and `-11-26` (a folder the manifest does not name).
+This round would retire one:
+`-11-26`,
+the folder no manifest names,
+which is no member by either reading.
+One probe tells the two apart in one line:
+`members = ["crates/**a"]` prints the removal line on the release and the manifest's name on this round.
+
+### Low 2: the matcher is one loop, and a manifest cargo refuses is named rather than matched
+
+The read's heading,
+quoted:
+"the member pattern matcher is recursive and backtracking,
+and a manifest's pattern is bounded only by 1 MiB".
+`component_matches` called itself once per byte of the pattern,
+`descend` called itself once per folder,
+and neither was bounded but by the manifest and the cap.
+
+`member_pattern.rs` now reads one pattern component into tokens
+(`?`,
+`*`,
+a class,
+a character) in one pass,
+refuses the three shapes the `glob` crate refuses,
+and matches with one loop over the name's characters,
+with a single place to start over from:
+a run of `*` that has consumed one more character.
+The loop runs at most (name characters + 1) times (tokens + 1) steps,
+because each step either advances a character or a token,
+or moves the run's mark one character further and never back.
+The name is one entry of a folder,
+so the file system bounds it at `NAME_MAX`,
+255 bytes here (`getconf NAME_MAX`),
+and the cost is therefore linear in the pattern for any real name,
+with no call of itself and so no growth of the stack.
+That argument is written in the function's own documentation.
+`descend` keeps the folders still to read on a list of its own,
+so a chain of folders as deep as the cap does not grow the stack either.
+
+Red,
+on the release,
+one run per arm in its own scope with `RuntimeMaxSec=90`
+(`summary-t43-pathological-pattern.txt`):
+
+- a manifest of 250,000 `*` then `b`,
+  250,001 bytes and inside the 1 MiB bound:
+  the release exited `-6` (SIGABRT,
+  the stack overflow the read saw),
+  this round exits `0` and names the manifest.
+- a manifest of 1,600 `*` then `b`,
+  the read's pattern that did not end:
+  the release exited `-15` (the scope's own bound),
+  this round exits `0` and names the manifest.
+
+What a pass does with a manifest cargo would refuse:
+it names it as a file this pass could not read,
+keeps every dated nightly,
+and says nothing about the trees of the base being removable,
+which is the same answer a pin file past its bound gets.
+
+### Low 3 and the cap's line: what the reading cannot see, in the pin document
+
+The read's heading,
+quoted:
+"the record and the README point to a pin document that does not say what they say it says".
+The pin document's whole sentence was "A member directory the manifest does not name is not read",
+and neither `exclude` nor the three cases the alpha.24 record named were there.
+
+`doc/how-rustup-reads-a-pin-file.md` now has a section,
+"What the member reading cannot see",
+which lists each shape with its cost:
+a member reachable only through a symbolic link below a `**` component,
+a build whose start directory is inside a member's own directory,
+a workspace nested inside a member's directory,
+a path dependency outside the workspace root,
+a workspace whose patterns pass the cap,
+and a folder under a pattern that cannot be listed.
+It also lists the two directions that read more than cargo builds
+(an excluded directory,
+and a `[workspace.dependencies]` path no member uses),
+which keep a nightly rather than retiring one.
+The README's sentence now names that section,
+and so does this record.
+
+The cap's line said every dated nightly is kept "until that file is read" and named the workspace root,
+a folder.
+It now names the manifest and says what a person does:
+
+```text
+no tree is judged on a retired toolchain: a pin file or a ledger this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: <FX>/live/ws/Cargo.toml: its `members` and `default-members` patterns visited or matched more than 4096 folders, so the pin files in the folders they name were not all read; a person ends this by narrowing those patterns in this manifest so they visit and match at most 4096 folders, and the next pass then reads them
+```
+
+The same shape prints,
+on the release,
+`... kept until that file is read: <FX>/live/ws: its member patterns name more than 4096 directories ...`
+(`summary-t40-shapes.txt`,
+the `cap` row).
+The cap counts the folders the patterns visit or match rather than the entries of a folder,
+and the line says so.
+The number is the release's own 4,096,
+kept rather than raised while this round reads more shapes,
+so no reading of this round visits more folders than the release did.
+
+### What the member reading costs
+
+Four shapes,
+each with five arms of the same fixture bytes:
+no member reading at all,
+two arms of it,
+the member reading with this round's build,
+two arms of that,
+and the release's own member reading.
+Every arm is `lean run --only records --dry-run`,
+so the time is the process,
+its scope,
+and the pin read that runs before every mechanism.
+Eight rounds,
+interleaved,
+order rotated by the round number,
+and the ratio of two arms of the same round,
+then its median and range
+(`summary-t44-member-timing.txt`):
+
+- 60 workspace roots of 60 member folders each,
+  `crates/*`:
+  0.027 s without the reading and 0.073 s with it,
+  ratio 3.07 (2.37 to 4.10),
+  where two arms of identical input differ by 1.00 (0.54 to 1.22).
+  The release reads 0.043 s,
+  ratio of this round to it 1.66 (0.52 to 3.25),
+  which is the two more files a member directory is read for.
+- one root over 4,095 folders,
+  `crates/**`:
+  0.029 s and 0.079 s,
+  ratio 3.53 (1.24 to 22.28),
+  spread 1.02 (0.38 to 1.97);
+  against the release 0.85 (0.66 to 1.10).
+- one root with a chain of 1,500 nested folders,
+  `crates/**`:
+  0.026 s and 0.309 s,
+  ratio 12.52 (8.53 to 18.48),
+  spread 0.98 (0.90 to 1.15);
+  against the release 1.90 (1.34 to 2.08),
+  which is the manifest each of the 1,500 folders is asked for while the path dependencies are followed.
+- one root whose `crates` folder holds 100,000 files and one member folder,
+  `crates/*`:
+  0.023 s and 0.042 s,
+  ratio 2.04 (0.55 to 2.66),
+  spread 0.99 (0.80 to 1.66);
+  against the release 0.85 (0.53 to 1.09).
+  The first measurement of this shape was 9.53 (3.25 to 53.53) and 6.70 (5.53 to 19.12) against the release,
+  because this round asked the kernel whether every entry was a folder:
+  it now reads the kind the listing carries and asks about a symbolic link alone,
+  the pair of asks the `glob` crate makes.
+
+In absolute terms the reading costs at most about a third of a second per workspace root in the deepest shape here,
+and a base of many such roots would add seconds.
+A cold cache was not measured.
+
+### What this round did not run
+
+- cargo itself:
+  its member expansion is read from its source,
+  not run,
+  so the shapes above rest on its text and on the release's own answer to each fixture.
+- A real `cargo metadata` over an absolute or a symlinked member.
+- A mount,
+  a clock change,
+  or anything under the real `~/.cargo`,
+  the real build folder or this repository's checkouts.
+- The toolchains pass on the host:
+  it reads another process's environment,
+  so it ran only inside a container with a process namespace of its own.
+- A base of hundreds of workspace roots,
+  and a cold cache.
+
+### What is open
+
+- The cap of 4,096 folders is the release's number:
+  it was not measured against this round's wider reading,
+  and raising it,
+  or sizing it from a measurement,
+  is a decision nobody has made.
+- The ledger could record the folder each build started in,
+  which would remove most of the shapes above at once
+  (Medium 1's own suggestion,
+  weighed in this round's report and not built,
+  because the ledger's format is read by other rounds at the same time).
+- A member reached only through a symbolic link below a `**` component is not read,
+  and the pin document now says so rather than the code reading it.
+
+## The alpha.25 read: a file system that is not mounted, GCC's doubled backslash, and the trees pass's words and counts
+
+Recorded 2026-11-29T22:10:44-05:00.
+This is the section of the round that took Medium 2,
+Low 1,
+Low 5 and the parts of Low 4 about the trees pass of the second-pass read of `0.1.5-alpha.25`
+(`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
+and the read itself at `/home/user/temp/agent/cargo-shadow-alpha-25-release-read-2026-11-29/keep/review.md`,
+which is scratch and expires).
+It is unapproved and non-final:
+only the owner declares work complete.
+The read's other findings are other rounds' work.
+
+What each finding became,
+and what holds it here.
+
+- **Medium 2,
+  a path on a file system that is not mounted read as confirmed gone:
+  held and fixed.**
+  `src/lean_mounts.rs` reads `/proc/self/mountinfo` and `/etc/fstab` once per process and answers one of three states for a path:
+  `Present`,
+  `Gone`,
+  or `MaybeNotMounted`,
+  which carries the empty folder that held the path and whether a register names a file system there.
+  A path is `Gone` when no entry answers and the nearest existing folder either holds anything or is a mount point of the mount table;
+  it is `MaybeNotMounted` when that folder holds nothing and no mount table names it.
+  The trees pass reads the workspace of a ledger,
+  the source of a lead and the workspace a record guards through it,
+  and a tree in that state is kept with a line that names the folder,
+  says which two readings it cannot choose between,
+  and says what a person does.
+  `list_checkouts` keeps a registered worktree whose folder is not confirmed gone,
+  and the pin files of a checkout whose folder is in that state are files the pass could not read,
+  so every dated nightly is kept and the freeze line names the folder.
+  Red,
+  on the release binary and on this round's build before the fix:
+  a workspace a ledger names under an empty folder that is not a mount point read as `its workspace <path> is gone` and its tree was
+  removed at ten days (`keep/evidence/summary-r1-*.txt`,
+  case a),
+  and an escaped-space lead under such a folder did the same (case d);
+  a registered worktree whose mount point was there and empty left the list without a word and its nightly was retired
+  (`keep/evidence/summary-r2-*.txt`).
+  Green,
+  with the controls:
+  the tree now reads `its workspace <path> exists or cannot be shown to be gone: no entry answers at it, and the folder <path> that held it
+  is empty and is no mount point of a mounted file system, so a file system that is not mounted there answers as this does: mount it and
+  run again, or delete what this line keeps if nothing will be mounted there again`;
+  the nightly is kept with `no dated nightly is retired until that file is read`,
+  naming `<volume>/wt-empty/toolchain.lock.json`;
+  and a workspace or registration that is simply gone still reads as gone and its nightly is still retired
+  (`summary-r1-*` case b,
+  `summary-r2b-*`),
+  so the state does not keep every dated nightly for good.
+  A mount point that is not there at all reads as gone in both (case c):
+  that state cannot be told from a folder that was deleted.
+  `ConditionPathIsMountPoint=` and `RequiresMountsFor=` (`systemd.unit(5)`,
+  `[Unit] Section Options`) are what a unit can require for the state the pass cannot tell;
+  the unit this tool writes (`src/lean_service_units.rs`) names no mount,
+  and this round did not change it.
+  The build folder itself not being mounted was built too (`summary-r7-*`):
+  see the paragraph below.
+- **Low 1,
+  a C compiler's doubled backslash before a space:
+  held and fixed.**
+  GCC's `munge` writes every backslash that stands directly before a space or a tab twice and then escapes the space
+  (`libcpp/mkdeps.cc:131-186` at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`,
+  the run counted in `slashes` and flushed at `:159-179`),
+  and clang's `quoteMakeTarget` does the same
+  (`clang/lib/Basic/MakeSupport.cpp:14-38` at `2768887e5a7482cc8e372ffcbda7a64137076539`,
+  whose comment at `:66-82` gives the same folder `a\ b` written `a\\\ b`).
+  `c_readings` (`src/lean_build_trees/token_readings.rs`) now halves a run of an even number of backslashes that a space follows,
+  and the bytes as written stay the first reading.
+  Red:
+  the folder named `a\ b` written `a\\\ b` was removed at ten days while the rustc form of the same folder was kept
+  (`keep/evidence/summary-r3-rel.txt`);
+  green:
+  both are kept,
+  and the rustc form is the same answer as before.
+- **Low 4,
+  three sentences of the README:
+  each is now true of the code.**
+  The token a rule broke into is a lead where something is there at it,
+  which the test `!confirmed_gone` makes a file,
+  a folder,
+  a link that names nothing or a path whose absence cannot be read;
+  the retired arm's line names the state of the workspace the tree knows,
+  which for a tree whose files list only a gone or a live lead is a sentence of its own rather than `and its workspace is unknown`
+  (`keep/evidence/summary-r5-*.txt`,
+  where the line now reads `its toolchain is retired and the prerequisite <path> its dependency information lists is gone`);
+  and the sentence that a tree the pass could not judge is not removed on a retirement now says what it is true of,
+  a ledger that could not be read,
+  beside the state it was read as denying,
+  a dependency file or a folder that could not be read under a toolchain nothing pins,
+  which still goes
+  (`keep/evidence/summary-r6-*.txt`,
+  both binaries).
+- **Low 5,
+  the count under a freeze:
+  held and fixed.**
+  A tree kept only because a pin file or a ledger could not be read switched retirement off is counted under
+  `retirement-frozen`,
+  `its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
+  instead of `its workspace is there, or cannot be shown to be gone`.
+  The nightlies that state holds back are `Retirement::would_be_names` in `src/lean_run/retired_toolchains.rs`,
+  which is what the retired set would be if nothing had gone unread.
+  Red:
+  `kept by reason: 2 its workspace is there, or cannot be shown to be gone` on a base whose one unreadable lock kept two trees
+  (`keep/evidence/summary-r4-rel.txt`);
+  green:
+  `kept by reason: 2 its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
+  and the `--why-tree` line of each says the same.
+
+### The build folder itself not mounted
+
+The read never built this state.
+Built here with the release binary as an empty folder where the configuration names the base,
+and the same trees and ledgers under
+the path the base has when its file system is there (`keep/evidence/summary-r7-rel.txt`):
+
+- `lean run` reads no ledger at all,
+  judges no tree,
+  and removes nothing:
+  `idle trees: 0 of 0 trees judged`.
+- The toolchains pass retires every dated nightly whose pin only a ledger led to:
+  `nightly-2026-10-99` is retired with `no pin file this pass reads names it, no process names or uses it`,
+  while `nightly-2026-10-98`,
+  whose pin is the registered checkout's own lock on the mounted file system,
+  is kept.
+- Nothing says the base holds nothing.
+
+This round's build does the same,
+and says so:
+a folder that the configuration names and that holds nothing is `MaybeNotMounted`,
+and the base check in `pins_in_workspaces_of` keeps every dated nightly only when a register names a file system at the base.
+On this machine no register does:
+`/etc/fstab` holds `/boot` and `none`
+(`awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab`,
+2026-11-29),
+while `findmnt --target ~/.cargo/build` shows that folder is a `zfs` mount point of its own.
+So this state is **held and left open**:
+closing it needs a register of the mounts this machine declares,
+which this round did not build because no file it may read says what ZFS mounts at that path.
+
+### Which states the pass tells apart, and which it does not
+
+Measured with `lean_mounts::absence_of` and with the release and this build over one fixture each
+(`keep/evidence/summary-r1-*.txt`,
+`summary-r2-*.txt`,
+`summary-r2b-*.txt`):
+
+- Told apart:
+  an absent path whose nearest existing folder holds anything is gone.
+- Told apart:
+  an absent path whose nearest existing folder is a mount point of the mount table now is gone.
+- Told apart:
+  a registered worktree whose folder is missing and whose parent holds other worktrees is gone.
+- Not told apart:
+  an empty folder that is an unmounted mount point from an empty folder on a mounted file system,
+  so both keep.
+- Not told apart:
+  a mount point that is not there at all from a folder that was deleted and never pruned,
+  so both read as gone.
+- Not told apart:
+  a build base that holds nothing and that no register names from a base nothing was built in yet,
+  so both read as a base with nothing in it.
+
+### What this round chose, and what it did not
+
+- The register is `/etc/fstab` alone.
+  The mount units the user manager knows and ZFS's own list are the other two sources the read named;
+  neither is read:
+  the first needs the user bus on every pass,
+  and the second is `/dev/zfs`,
+  which no round on this host opens.
+  Cost:
+  a ZFS dataset mounted by a generated unit and not by `fstab` is not named in the line,
+  though the empty folder still keeps what it holds.
+- The rule is about the folder,
+  not the file:
+  a pin file that is absent inside a folder that holds anything is absent.
+  Taking the rule to files froze retirement on any empty workspace folder,
+  which two of this crate's own controls met (an empty folder stands for a workspace with no pin).
+- `systemd-run` and `findmnt` are not read by the pass:
+  the two files are,
+  so a pass costs two reads and no process.
+- The unit is unchanged:
+  `RequiresMountsFor=` would need the build base at install time,
+  which `render_service` is not given.

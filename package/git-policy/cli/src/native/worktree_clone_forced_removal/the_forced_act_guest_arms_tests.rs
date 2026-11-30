@@ -56,6 +56,7 @@ use super::the_forced_act_guest_fixture::{
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     EndResult,
+    SignalStage,
     TheRequestThatEndsHolders,
     end_the_blockers,
     end_the_holders_the_request_names,
@@ -657,6 +658,10 @@ fn the_forced_act_guest_arm_tests() {
         "nothing was unmounted: {locked}"
     );
     assert!(
+        locked.contains("end=exited-after-the-ask"),
+        "the act's own stage ends the locked namespace's task after the ask: {locked}"
+    );
+    assert!(
         locked.contains("hosts-copy=stays"),
         "the host's own copy is untouched: {locked}"
     );
@@ -764,6 +769,71 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the stop: {stopped_unit}"
     );
 
+    // Phase 9b: the stop's fallback, where the manager's stop did not end the unit. A unit whose own stop ends it is
+    // never signalled, and a unit the manager refused to stop, a unit whose task stayed past the stop and a unit the
+    // manager brought back each have their tasks ended through the signal stage, with the pool read afterwards.
+    let fallback: String = in_a_private_namespace("locked-unit-fallback", &|| {
+        return super::the_forced_act_guest_arms_locked_unit_fallback::the_stops_fallback_phase(
+            &fixture,
+        );
+    });
+    println!("{fallback}");
+    assert!(
+        fallback.contains("stop-wait=a-value"),
+        "the release's own stop wait has a value: {fallback}"
+    );
+    assert!(
+        fallback.contains("stops-why=no-fallback") && fallback.contains("stops-ended=none"),
+        "a unit whose stop ends it takes no fallback, which is the red this phase shows first: {fallback}"
+    );
+    assert!(
+        fallback.contains("stops-task=gone"),
+        "the manager's own stop ended that unit's task: {fallback}"
+    );
+    assert!(
+        fallback.contains("refused-stop=refused:holder-locked"),
+        "a unit the manager refused to stop is the stop's own refusal: {fallback}"
+    );
+    assert!(
+        fallback.contains("refused-why=the-stop-was-refused"),
+        "and the fallback names that state: {fallback}"
+    );
+    assert!(
+        fallback.contains("refused-ended=") && !fallback.contains("refused-ended=none"),
+        "its task is ended through the signal stage: {fallback}"
+    );
+    assert!(
+        fallback.contains("kept-why=the-unit-stayed"),
+        "a unit whose task stayed past its stop is that state: {fallback}"
+    );
+    assert!(
+        fallback.contains("kept-ended=") && !fallback.contains("kept-ended=none"),
+        "and its task is ended too: {fallback}"
+    );
+    assert!(
+        fallback.contains("returning-why=the-unit-came-back"),
+        "a unit the manager brought back is that state: {fallback}"
+    );
+    assert!(
+        fallback.contains("returning-ended=") && !fallback.contains("returning-ended=none"),
+        "and the task it came back with is ended: {fallback}"
+    );
+    assert!(
+        fallback.contains("returning-state=inactive")
+            || fallback.contains("returning-state=failed"),
+        "the timer was cleared, so the unit the manager brought back stays down: {fallback}"
+    );
+    assert!(
+        fallback.contains("hosts-copy=stays")
+            && fallback.contains("unmount-after=accepted")
+            && fallback.contains("destroy-after=gone"),
+        "the pool is read after the fallbacks: the host's copy stayed, its unmount was accepted and the head destroy answered gone: {fallback}"
+    );
+    assert!(
+        fallback.contains("caller-job=alive"),
+        "the caller's session's other job lived through the fallbacks: {fallback}"
+    );
+
     // Phase 10: a task of another account. The pin and the signals are the handler's, because that account's task
     // answers an unprivileged caller `EPERM`; the phase stands in the handler and ends only the task it started.
     let other_account: String = in_a_private_namespace("other-account-task-ended", &|| {
@@ -830,7 +900,7 @@ fn the_forced_act_guest_arm_tests() {
         "{}",
         phase_line(
             "arm-finished",
-            &[("phases", "11"), ("result", "every-phase-held")]
+            &[("phases", "12"), ("result", "every-phase-held")]
         )
     );
     fixture.teardown();
@@ -1813,7 +1883,18 @@ fn phase_way_7(
 /// What:
 ///  The locked holder's phase:
 ///  the owner read names a user namespace of its own,
-///  and both ways are refused before any signal.
+///  and both ways are refused before any signal,
+///  and the act's own stage ends the holder's task,
+///  which is what frees the copy.
+/// Why:
+///  The two-forces design's third decision gives a locked namespace that is no
+///  service unit of the account's own manager to the signal stage,
+///  and the phase is the one place that can watch the copy go with the namespace,
+///  and the act's own unmount and destroy follow.
+///  Round 10 is what runs it.
+///  The act's own unmount needs a real pool,
+///  and issue 6673 capped that.
+///  The issue is closed and merged since.
 fn phase_locked(fixture: &Fixture) -> String {
     let mut fields: Vec<(&str, &str)> = Vec::new();
     let caller_job: AHolder = a_job_of_the_callers_session();
@@ -1872,9 +1953,39 @@ fn phase_locked(fixture: &Fixture) -> String {
             "gone"
         },
     ));
+    // What: the holder's task as the endability read proves it, with the kind that names a locked namespace nothing of
+    //  this account's manager owns.
+    // Why: the stage's request names a task by its number, its start time and its kind, and the kind is what decides
+    //  whether the table gives that task an ending at this stage.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const task = Blocker.read(holder.pid);
+    // const holders = [{ kind: 'locked-holder', pid: task.pid, started: task.started }];
+    // ```
+    let task: Blocker = Blocker::read(holder.pid).expect("the holder's own record is read");
+    let holders: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
+        kind: HolderKind::LockedHolder,
+        pid: task.pid,
+        started: task.started,
+    }];
+    let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
+        requester: the_phases_own_process(),
+        holders: &holders,
+    };
+    // What: the act's own stage, spending the harness's short wait rather than the shipped one.
+    // Why: the phase is not measuring the wait, and a control or a phase must not spend the shipped window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stage = endTheHoldersTheRequestNames({ requester, holders }, aHarnessWindow(), pause);
+    // ```
+    let stage: SignalStage = end_the_holders_the_request_names(&request, a_harness_window(), pause)
+        .expect("the request names one holder of a kind the stage ends");
+    fields.push(("end", the_request_end(&stage)));
     // No destroy is tried while the copy stands: `zfs destroy` unmounts the dataset from the caller's own namespace on
     // its way, so it is no non-destructive control. The act's own descriptor is a reference to the holder's namespace,
-    // so it is dropped before the holder ends, or the namespace and its copy would outlive the process.
+    // so it is dropped before the holder's task is waited for, or the namespace and its copy would outlive the process.
     drop(held);
     holder.end();
     pause(Duration::from_millis(200));

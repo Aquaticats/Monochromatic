@@ -1,0 +1,2 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yz-s3 -- 'test "$(hostname)" = mvm-yz-s3 && sudo --non-interactive -- timeout 120 sh -ec '\''sh /mnt/shared/smoke-detached.log.launch.sh; printf '\''\'\'''\''LAUNCHED\n'\''\'\'''\'''\'''
+LAUNCHED

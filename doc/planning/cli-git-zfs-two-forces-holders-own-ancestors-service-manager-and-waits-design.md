@@ -3655,35 +3655,410 @@ so that arm is round 10's and nothing here waits for them.
 
 ### Round 5: a locked namespace that is not the person's own unit is ended
 
-Touches:
-`holder_preflight.rs`,
-whose `ForcedRefusal::Locked` stops refusing for a held namespace the person's own manager does
-not own,
+Built on the host,
+with controls over a child this account started in place of a sandbox's task,
+and with nothing shown against a real pool or a real sandbox.
+Unapproved and non-final.
+
+What stood when the round began,
+and what changed.
+The preflight refused every locked holder that was no service unit of this account's own user
+manager (`ForcedRefusal::Locked`),
+the table had one `LockedHolder` row and it carried
+`StopTheAccountsOwnUnitThenGoOn` with the row's own words saying a holder that is no such unit "stays refused",
+and `ends_blockers` answered false for it,
+so the signal stage refused any request that named one.
+This round lifts the refusal for a locked namespace whose tasks the endability read proved,
+splits the row in two,
+and gives the locked namespace that is no unit of ours the ending the stage already had.
+
+What "locked" is,
+from the kernel's own pages.
+Each mount namespace has an owner user namespace,
+and a new namespace whose mount list was copied from another user namespace's is less privileged.
+`mount_namespaces(7)` says so under "Restrictions on mount namespaces",
+point [1],
+calling it "considered less privileged".
+"Mounts that come as a single unit from a more privileged mount namespace are locked together and may not be
+separated in a less privileged mount namespace",
+and the page's own worked example runs `unshare --user --map-root-user --mount` and has `umount2` answer `EINVAL`
+(`mount_namespaces(7)`,
+point [3]).
+That is the rule the design's third question measured as `EINVAL` for a plain unmount,
+`MNT_FORCE` and `MNT_DETACH` (`keep/arm-userns.log`).
+So no unmount reaches the copy,
+and the tasks of that namespace are the one thing that frees it.
+The read that tells a locked namespace that is this account's own unit from every other is
+`the_unit_of_the_accounts_manager` in `src/native/process/a_locked_holders_own_unit.rs`:
+the last segment of the task's unified control-group line must end `.service`,
+no segment may be `session-<n>.scope` or a slice,
+and some segment must be this account's own `user@<its number>.service`.
+An `Err` from that read,
+or a locked namespace with no task the endability read proved,
+is the state that refuses.
+
+The lift,
+and the split.
+`PreflightReads::locked` is `&[ALockedNamespaceTheActEnds]`:
+one locked namespace,
+the holder a report names it by,
+and the tasks of it the endability read proved.
+`ForcedPlan::locked_namespaces_the_act_ends` names the namespaces,
+and `holders_the_act_ends` carries the proved holders' pairs and then those tasks,
+which is the list `end_the_holders_the_request_names` serves.
+A locked namespace whose list is empty still answers `ForcedRefusal::Locked`,
+because nothing else frees its copy.
+`HolderKind::LockedHolder` is now the namespace that is no unit of ours and carries `EndBlockersThenUnmount`;
+`HolderKind::LockedUnitHolder` keeps `StopTheAccountsOwnUnitThenGoOn` and is round 6's to give its fallback.
+`ends_blockers` is the stage's whole gate,
+so one row is what lets the stage end a locked namespace's tasks and still refuse the own unit's.
+The own unit's row and the two files under `src/native/process/` are untouched.
+
+The controls,
+and the reds.
+`a_locked_holder_of_our_own_unit_is_stopped_and_another_is_routed_to_the_act` holds the route and
+the two fields the plan carries,
+and failed with the refusal put back,
+with the tasks not carried,
+and with the namespace not named.
+`a_locked_holder_refuses_before_any_signal` holds the one locked state that still refuses,
+and failed with the empty-tasks guard taken out,
+as did `detaching_passes_no_other_refusal`.
+`the_two_locked_rows_take_the_two_endings_the_answers_give` holds the two rows and their two endings,
+and `the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed` holds their
+evidence and their owed arms.
+`a_request_ends_a_locked_namespaces_tasks` starts a child of this account in a user namespace and a
+mount namespace of its own,
+proves the owner read says locked and the control-group read says no unit of ours,
+and ends it through the request after the ask;
+`a_request_kills_a_locked_namespaces_task_that_ignores_the_ask` holds the wait's other end.
+Both failed with the row put back to the manager's stop.
+`a_request_of_a_kind_the_stage_does_not_end_is_refused_whole` holds the own unit's kind still refused,
+and failed with the kind gate taken out.
+The other refusals were each planted out once and each fails the control that holds it:
+`the_protected_set_refuses_first`,
+`a_blind_read_refuses`,
+`an_unendable_holder_or_unenterable_namespace_refuses` and
+`a_structural_refusal_names_its_namespace_and_reason` for two runs each,
+and `detaching_passes_no_other_refusal` for every one of them.
+The sentence's own control failed with the clause the lift retired put back.
+Each log is named for its planting under `keep/planting-red-*` of this round's scratch folder of the run that made it.
+
+What a command reaches after this round,
+and what still stops it.
+No command sends a signal to any process in this build.
+`git worktree remove --force --force` on a ZFS clone still reaches the arm at
+`worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders`,
+and that arm makes no ending,
+so the removal stops at its sentence and no holder of any kind is ended.
+What the round that routes the act from the removal's order gets is one list,
+`ForcedPlan::holders_the_act_ends`,
+that names every task the decision may end of every kind,
+the locked namespace's own included,
+with the pair each was proved by;
+and one refusal,
+`ForcedRefusal::Locked`,
+for the locked namespace whose copy nothing may free.
+What stops a command is unchanged:
+no round in this list gives the ordered act a caller,
+and the sentence the arm answers now names a locked namespace's tasks as the stage's ending.
+
+The picks this round made with the owner's veto open,
+and what each cost.
+`ForcedRefusal::Locked` stays for the locked namespace that holds no task the act may end.
+The other way deletes the word,
+and it costs the one refusal a locked copy whose tasks nothing may end has,
+so the act would go on to an unmount the kernel answers `EINVAL`.
+`LockedHolder` keeps its name for the namespace that is no unit of ours,
+and the manager's stop takes a new kind,
+`LockedUnitHolder`.
+The other way renames the row round 6 is building its fallback in,
+and it costs a rename in another round's file.
+The locked namespace's tasks travel in `holders_the_act_ends` and the namespace's identity in a field of its own.
+The other way carries the tasks alone,
+which costs the report the sandbox or container whose copy went,
+or the namespace alone,
+which costs the act the list of tasks it ends.
+`WhyNotStopped::NotAUnitOfThisAccountsManager` becomes `NoTaskTheActMayEnd`,
+with the act a person can take instead of a stop command.
+The other way leaves a sentence about a refusal this code no longer makes,
+which costs the truth of the sentence the one state still reads.
+The guest arm's phase `locked-holder-refused` ends its holder through the stage rather than through its own signal,
+so no phase is added to `e2e/forced-act-guest.ts`.
+The other way adds a phase and its expected line there,
+which costs a change to the driver round 10 owns.
+
+What the rounds after this one can stand on.
+Round 6 has its own row,
+`HolderKind::LockedUnitHolder`,
+with `StopTheAccountsOwnUnitThenGoOn` on it,
+and `ends_blockers` as the gate its fallback must pass to end the unit's tasks.
+Round 9 has the plan's two lists to word the act's lines from:
+the tasks it ends and the locked namespaces whose copies go with them.
+Round 10 has a phase that ends a real sandbox's task through the act's own stage,
+and the guest evidence issue 6673 blocked is no longer blocked:
+the act's own unmount follows the tasks,
+and the phase is what says whether the copy goes.
+
+Touches of this round as built:
+`src/native/worktree_clone_forced_removal/holder_preflight.rs`,
+`holder_preflight_tests.rs`,
 `holder_endings.rs`,
-whose `LockedHolder` rows split into the account's own unit's and every other,
+`holder_endings_tests.rs`,
 `blocker_end.rs`,
-and their tests.
+`blocker_end_tests.rs`,
+`forced_removal_words.rs`'s reading of the word,
+`the_refusal_sentences.rs`,
+`the_refusal_sentences_tests.rs`,
+`the_forced_act_guest_arms_tests.rs`'s phase `locked-holder-refused`,
+`src/native/worktree_clone_forced_removal/mod.rs`,
+the source guard's published-name list,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
 
 Waits for:
 round 4,
 because it ends tasks through the same signal path.
 Meets the fix rounds:
-**6673 blocks its guest evidence**,
-which needs the act's own unmount to finish after the tasks go.
+**6673 blocked its guest evidence**,
+which needs the act's own unmount to finish after the tasks go;
+it is closed and merged,
+and round 10 runs that phase.
 
 ### Round 6: the stop's fallback for a locked unit of the person's own manager
 
-Touches:
-`src/native/process/a_locked_holders_own_unit.rs`,
-`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
-the `LockedHolder` row in `holder_endings.rs`,
-and their tests.
-The fallback ends the unit's tasks where the stop was refused,
-a task is still there at `T_stop`,
-or the unit is active again.
+Built on the host,
+with controls over children this account started and over a socket no manager listens on,
+and with its own guest phase against a real manager and a real pool on one OVHcloud machine.
+Unapproved and non-final.
+
+What stood when the round began,
+and what changed.
+The table's row for a locked holder whose unit is this account's own already gave it
+`Ending::StopTheAccountsOwnUnitThenGoOn`,
+and the stop wrote down three answers that still refused:
+the manager refused the stop,
+a task stayed past `T_stop`,
+and the unit came back.
+Nothing ended a task for any of the three,
+so a person's locked holder was refused `holder-locked` with the command that stops the unit,
+and no caller reached either half of the stop.
+This round builds the second half,
+the one the owner's answer gives that unit:
+where the stop was refused,
+a task is still in the unit's control group at `T_stop`,
+or the unit is active again,
+the unit's tasks are ended through the forced act's own signal stage,
+and the act says which of the three it met.
+
+What was built,
+and what its controls hold.
+`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`
+is the fallback:
+`WhyTheStopDidNotEndIt` names the design's three states,
+`of_the_stops_answer` maps the stop's four answers onto them,
+so a bus that could not be reached is a stop that was refused,
+because the manager was never asked,
+`the_tasks_file_of` and `the_tasks_the_unit_holds` read the unit's tasks from the
+kernel's own `cgroup.procs` after the stop,
+`end_the_units_tasks` hands them to `blocker_end::end_the_blockers` with the window and the
+caller's liveness,
+and `TheStopsFallback` carries the state it met,
+what the manager or the wait said,
+the stage's endings,
+and one read of the unit after the last signal.
+The read is
+`process::a_service_unit_stopped_through_the_accounts_manager::the_units_state_after_the_last_signal`,
+which connects to the account's own bus under the same bound the stop uses and takes one
+`ActiveState`,
+and the fallback hands it the stage,
+so the read cannot be taken before the signals.
+The act's journal has one line for it,
+`AUnitsTasksEnded`,
+naming the unit,
+its control group,
+the namespace,
+which of the three,
+each task's end,
+the state the read gave and what it said.
+Two things are refused whole rather than served in part:
+an ending the table gives another kind,
+because the stage below the request ends tasks no stop was tried for,
+and a list of tasks past one act's own bound,
+because the stage answers an empty result for such a list and an act that reported
+"the tasks went" over it would be a lie.
+The signal stage's request entry point keeps refusing a locked holder's task:
+a request names no stop and so cannot prove one was tried,
+and the fallback is the only way to that stage for this row.
+
+The controls,
+red first.
+Eleven in `the_units_tasks_ended_where_the_stop_did_not_tests.rs`,
+eight of them over children this account starts and ends itself:
+the three states' words and the stop's four answers mapped onto them,
+a stop that was refused ending its unit's task after the ask,
+a task that stayed past the stop ended by the kill,
+a unit that came back ending the task it came back with,
+the one read taken once and handed the stage after the signals,
+an ending of another kind refused with the child still alive,
+a list past the bound refused whole with nothing read,
+the tasks read from a file of the control's own,
+the tasks file's own path,
+the fallback serving the locked row's ending and no other,
+and the request still refusing a locked holder's task.
+Seven lines were planted and each took one control down:
+`ends_blockers` answered true for the locked row,
+which served a request naming such a task and failed
+`a_request_still_refuses_a_locked_holders_task`;
+the map from the stop's answers lost its bus arm;
+the stage call was replaced by an empty stage;
+the ending gate was removed;
+the bound check was removed;
+the read was taken before the stage;
+and the tasks read answered nothing for a listing.
+The eighth line a control needed,
+the row's own words,
+was planted in `holder_endings.rs` and failed the row's control.
+Two controls elsewhere hold the other halves:
+`holder_endings_tests.rs`'s
+`the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed`
+holds that the row names the fallback and its own phase,
+and `a_refusal_ends_no_blocker` holds that the row's ending still answers false at the
+request's gate;
+`the_acts_journal_lines_tests.rs` holds the line's fields.
+
+The guest phase.
+`e2e/forced-act-guest.ts`'s arm gained one phase,
+`locked-unit-fallback`,
+which the driver's marker list holds,
+and the phase makes each of the three real with a unit it starts itself:
+a unit with `RefuseManualStop=yes`,
+which the manager answers
+`org.freedesktop.systemd1.OnlyByDependency`
+(`src/core/unit.c`,
+`unit_queue_job_check_and_mangle_type`),
+a unit with `KillMode=none`,
+which leaves its processes "in their control group" after the stop
+(`systemd.kill(5)`),
+and a unit a `.timer` with `OnUnitInactiveSec=` activates one second after it was
+deactivated
+(`systemd.timer(5)`),
+which is the manager's own way to bring a unit back,
+because `Restart=` is not applied to "the service ... stopped with `systemctl stop`"
+(`systemd.service(5)`).
+The phase shows the red first:
+a unit whose own stop ends it takes no fallback,
+it is never signalled,
+and its task is gone.
+Its own line and the pool's answers are in `e2e/README.md`,
+under "The forced act's guest arms".
+
+What the guest runs taught,
+and what changed for it.
+A timer's `OnUnitInactiveSec=` elapses inside a window `AccuracySec=` sets,
+which defaults to a minute
+(`systemd.timer(5)`,
+"AccuracySec="),
+so a one-second arm lands anywhere in that minute:
+the phase now sets `AccuracySec=1us`,
+and the manager brings the unit back 1.09 s after a stop,
+which two probes on the guest and the phase's own run all answer.
+The phase's cleanup named `--kill-whom=cgroup`,
+which the call refuses,
+so a left-over task stayed in its unit's control group and a second run of the phase was
+refused over the name;
+`--kill-whom=all` ends the task, the manager collects the unit,
+and the name starts again.
+The stop's wait lost the verdict it held:
+its last look started after the deadline,
+so the read could only answer a timeout,
+and the phase reported `the-unit-stayed` for a unit its own journal shows running again
+one second after the stop.
+The wait now checks its end before a look starts,
+cuts the pause to what the window has left,
+and ends at once on a unit the manager reports running again,
+because the design's third state is that answer and the rest of the window cannot change
+it.
+The phase's line gained `{what}-said`,
+the sentence the manager or the wait answered,
+which is what named that:
+`the manager reports the unit active again` for the third state,
+`a task is still in the unit's control group when the wait ends` for the second,
+and `OnlyByDependency` for the first.
+
+What a command reaches after this round,
+and what still stops it.
+No command sends a signal to any process in this build.
+`git worktree remove --force --force` on a ZFS clone reaches the arm at
+`worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders`,
+and that arm makes no ending,
+so the removal stops at its sentence and no holder of any kind is ended.
+The controls that hold that answer are round 2's eight,
+in `removal_completion_forced_arm_tests.rs`;
+this round's own controls hold what an act that ran the stop and its fallback would get.
+What still stops a command from ending this kind is that no round in this list gives the
+ordered act a caller:
+the act's caller is the round named by none of them,
+round 9 writes the act's words and its receipts,
+and round 10 shows the act in a guest.
+The stop's own wait has a value and no caller spends it,
+so the fallback a person's command could reach is reached by no line of it.
+
+The picks this round made with the owner's veto open,
+and what each cost.
+The fallback waits no second `T_stop` for a `Restart=` unit to come back before it ends
+its tasks:
+the way not taken delays every fallback by a whole wait for a unit that may not restart,
+and what this one costs is that a unit which restarts afterwards holds the next clone,
+which the one read reports and the destroy then refuses `dataset is busy`.
+A unit still active at `T_stop` is not asked again:
+the way not taken spends a second `T_stop` on a unit whose own cleanup is already late,
+and what this one costs is that such a service is ended the hard way,
+which `T_stop`'s own record says it bounds.
+The three states' tasks are read from the kernel's `cgroup.procs` rather than from the
+preflight's proved pairs:
+a unit that was stopped and came back holds a task the preflight never saw,
+and the cost is one file read after the stop.
+The fallback lives in the forced removal's folder rather than beside the stop in
+`process/`:
+the stage it enters belongs to that folder,
+and `process/` may not use it,
+so the cost is that the stop's own half and its fallback sit in two folders.
+
+What rounds 9 and 10 can stand on.
+One ending for a locked unit that is this account's own,
+with its fallback built and gated by the ending the table gives it,
+so a locked holder's tasks are ended only where a stop was tried and did not end them.
+The tasks read and the one read after the last signal,
+each a value a receipt can print.
+One journal line for a unit whose tasks the act ended.
+And a guest phase that made each of the three real against a real manager and a real pool,
+which round 10 can run again in a full act.
+
+Touches of this round as built:
+`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`
+and its tests,
+`the_acts_journal_lines.rs` and its tests,
+`holder_endings.rs` and its tests,
+`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs` and its tests,
+`src/native/worktree_clone_forced_removal/mod.rs`,
+`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
+`the_forced_act_guest_arms_locked_unit_fallback_tests.rs`,
+`e2e/forced-act-guest.ts`,
+the source guard's published-name list,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
 
 Waits for:
-round 1's `T_stop` and round 5's split rows.
+round 1's `T_stop`, which is on `main`,
+and round 5's split rows,
+which runs beside this round:
+the one `LockedHolder` row that stands is the account's own unit's already,
+because the preflight refuses every other locked holder,
+so the fallback is built on the row as it stands and joins round 5's split when
+`origin/main` is merged.
 Meets the fix rounds:
 none;
 its own guest phase stops a unit and reads the pool,
@@ -3772,6 +4147,16 @@ round 9's.
 A progress file that cannot be written leaves the receipt as the act's only trace and the act goes
 on,
 because both live in the same folder and a child that stopped there would answer nothing.
+A child whose parent never read the session line makes the act too,
+rather than stopping there or waiting for a handshake,
+because the answer this round builds on ends the session the command was started in,
+so a child held to its parent's read would not make the act the command asked for;
+the cost is that an act can run with nobody left to print which session it started,
+which the receipt and the progress file are for,
+and that two answers `detach` gives are "the act may be running" and never refusals
+(`the_detached_child_tests.rs`,
+`a_child_whose_parent_never_reads_its_line_still_makes_the_act`,
+and the `# Errors` of `detach` itself).
 The new names stay published to the crate and not to another crate,
 under a `dead_code` reason the round that wires the act deletes with its first caller,
 rather than about forty lines of the published-name list for a surface nothing outside reads.
@@ -4099,13 +4484,216 @@ none;
 its evidence is this machine's own control-group lines and the controls over
 them.
 
+### The round the list does not number: the act gets its caller
+
+Built.
+Unapproved and non-final.
+
+What stood,
+in the three built rounds' own words.
+Round 4: "the round that would ask the request from the removal's order is named by none of them."
+Round 3: "the act's own caller comes with the round that wires the removal's order."
+Round 7: "no round of this list calls the act from there",
+and "`removal_command_path.rs` records where the fork belongs".
+A search of `src/native` for each of the four pieces found each one called by its own tests and by nothing else:
+`plan_the_forced_removal` is called by `holder_preflight_tests.rs` alone,
+`read_the_requesters_unit` by `the_requesters_unit_tests.rs` and the two tests of `the_unit_a_two_force_removal_reads.rs` this round adds,
+`end_the_holders_the_request_names` by `blocker_end_tests.rs` and the guest arms,
+and `detach` by `the_detached_child_tests.rs`.
+
+What this round built,
+and what its controls hold.
+`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs` is the act's own caller.
+The removal's order asks it once, through
+`TheHoldersAForceEnds::before_the_removal_acts`,
+after the entry wrote the plan and before its first unmount request, holder scan or destroy
+(`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`).
+It reads the requester's own unit,
+refuses by round 3's sentence where the account's service manager started the command and its line names no unit,
+records the requester's own identity and walks its chain,
+weighs every holder the scan named,
+and refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end.
+Otherwise it sends `SIGTERM` through each holder's own pin,
+waits `T_wait`,
+and sends `SIGKILL` to a survivor,
+with the requester's pin read before every signal.
+A holder that is the command's own session leader or one of its ancestors is ended by a child of the
+command's own session instead
+(`the_childs_act.rs`):
+the command forks,
+the child starts a session and a group of its own,
+changes to `/`,
+ignores `SIGHUP`,
+rereads the plan the order wrote through the order's own reader,
+ends those holders,
+makes the rest of the removal through `TheRestOfTheRemoval`,
+and files its receipt,
+and the command stops with the line that names the child and the receipt's file and ends `0`.
+The fresh scan before each destroy still refuses a holder it sees after that act,
+with its own sentence,
+so no destroy is sent under a holder that took the clone afterwards.
+
+The order of the act,
+step by step,
+and who does each.
+The plan is the entry's (`removal_entry.rs`, `enter_the_removal_with_force`);
+the request is the act's own,
+made from the requester's record and the scan's holders;
+the fork happens where the protected set holds,
+in `the_childs_act.rs`, and nowhere else;
+the child's session, its directory and its ignored hang-up are `the_detached_child.rs`'s;
+the caller property is `caller_property.rs`'s, written by the child with its own identity;
+the plan reread is the order's reader,
+handed through the seam as `ThePlanToReread` and `TheRestOfTheRemoval`;
+the preflight's decision (`plan_the_forced_removal`) is still reached by no release call,
+because the reads it decides over (every holder's mount table, its lock, its route) have no
+production reader either,
+and this round's read is the endability, kind and protected-set read the request needs;
+the structural stage (`make_the_way_ready`) and the unmount stage (`take_the_copy_out`) are
+rounds beside this one's to reach;
+and the destroy is the removal's own, reached only after the act and the fresh scan.
+
+Where the call lives,
+and why.
+The seam's shapes live in `foundation`
+(`foundation/the_holders_a_forced_removal_hands_over.rs`),
+as round 2 threaded the arm down from the crate root for the same reason:
+the removal's folder may not name the forced folder,
+because the two folders sit in one loop the folder-uses rule tolerates and lets a round remove a use and
+never add one.
+The seven `dead_code` reasons round 7 left for the child and the two files it uses are deleted with the
+pin that listed them (`source_guard/lint_attribute_tests.rs`),
+because the act reaches them.
+A file loop this round would have closed,
+between the act and the child that makes it,
+is untangled by moving the shapes and the endings both use into
+`the_acts_shapes_and_endings.rs`,
+which sits before both.
+
+The requester's unit.
+Decision 6 names the requester by its own unit and refuses a line that names none,
+and the answers record keeps that guard for "a command whose control group names no unit when the
+service manager started it".
+The record's condition is what decides a command inside the gate's container:
+read for this round,
+`podman run ... cat /proc/self/cgroup` in the gate's own image printed `0::/` alone,
+and `0::/` names no component at all,
+so an unconditional guard would refuse every forced removal the gate's controls run.
+What such a command is answered is therefore the record's: it keeps its removal,
+spares no unit,
+and its ancestor set stands,
+which is the pick "Keeping the ancestor half beside the unit's tasks" that nobody has made,
+and what the never-end-set round beside this one replaces.
+No release rule is weakened for a test:
+the two switches a control uses are compiled out of a release build,
+and every control states its own reason for what it reads.
+
+Two answers no round wrote,
+and what this round chose.
+What a person sees: the command ends `0` with one line naming the child and the receipt's file,
+and the removal's own lines are in the receipt and the plan,
+which is the owner's answer read whole.
+What the detach gives up:
+the terminal's output and the exit status,
+which that answer names,
+and a plan that stands while the child works,
+which the next command resumes.
+
+What stays refused.
+A request carrying a kind the table refuses is refused whole,
+which the locked holder is today and stays in this round;
+the three guards the owner kept still refuse,
+the eight states the act cannot read or finish still refuse,
+and each is held by a control that fails when its guard is taken out
+(`blocker_end_tests.rs`, `holder_preflight_tests.rs` and this round's own tests).
+
+What a command reaches after this round,
+as `SPEC.md` says it.
+A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the act once,
+ends the holders it names through their pins,
+sends a command whose protected set holds to a child of its own session,
+and goes on to its own destroy.
+What stops it is a blind read,
+a kind the table refuses,
+a holder that outlived `SIGKILL`,
+a requester that went,
+a holder that takes the clone after the act,
+and every refusal the record keeps.
+
+What rounds 8, 9 and 10 can stand on.
+Round 8 stands on an act that has already ended the holders before the destroy,
+so its bounded re-ask has a holder-still-holds state to answer.
+Round 9 stands on the act's whole set of sentences,
+including the one this round adds for the detach and the `holder-unendable` word a failed child files,
+which it sharpens.
+Round 10 stands on an act that a typed command reaches,
+so its guest arms run the act rather than a value a control drives.
+
+Touches of this round as built:
+`foundation/the_holders_a_forced_removal_hands_over.rs`,
+`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`,
+`the_act_the_removal_asks_for_tests.rs`,
+`the_acts_shapes_and_endings.rs`,
+`the_childs_act.rs`,
+`the_unit_a_two_force_removal_reads.rs`,
+`the_unit_a_two_force_removal_reads_tests.rs`,
+`the_holders_a_force_ends.rs`,
+`the_holders_a_force_ends_tests.rs`,
+`mod.rs`,
+`caller_property.rs`,
+`removal_progress_file.rs`,
+`the_recorded_set_a_forced_act_may_end.rs`,
+`the_refusal_sentences.rs`,
+`blocker_end.rs`,
+`holder_endings.rs`,
+`forced_arm_numbers.rs`,
+`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`,
+`removal_completion.rs`,
+`removal_completion_holder_scan.rs`,
+`removal_completion_head_present.rs`,
+`removal_forced_acts.rs`,
+`removal_stop.rs`,
+`removal_stop_sentences.rs`,
+`removal_command_path.rs`,
+`plan_publication.rs`,
+`mod.rs`,
+`removal_completion_forced_arm_tests.rs`,
+`removal_completion_fixtures_tests.rs`,
+`src/native/testing/an_arm_that_ends_nothing.rs`,
+`src/native/worktree_copying/worktree_removal_said_before_it_runs.rs`,
+`worktree_removal_said_before_it_runs_tests.rs`,
+`src/native/lib.rs`,
+the source guard's name list and its pin of the seven `dead_code` reasons,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
+
+Waits for:
+rounds 2, 3, 4 and 7,
+all on `main`.
+It meets no fix round.
+
 ## Revisions
 
+- The round that gave the forced act its caller
+  (`d87262453c`, `60d615bf84`, `7b5179e175` and `168507d865`):
+  the paragraph above,
+  written from its touches to what was built,
+  the searches that showed each of the four pieces had no caller,
+  the record's narrowing of the unit guard and the gate's own `0::/` line read for it,
+  the act's order step by step with the item that does each,
+  the file loop it untangled and the seven excuses it deleted,
+  and the picks it made with their costs.
 - The round that wrote the first text:
   the structure,
   the four questions and the guest arms of 2026-11-28.
 - The same round's second text:
   the measurements quoted with the logs that answered them.
+- The sixth round's revision after its guest runs:
+  the timer's accuracy,
+  the cleanup's kill spelling,
+  and the stop's wait keeping the verdict it holds,
+  with what each run answered.
 - The revision against the gate read of 2026-11-28 (`06cf14219a` and the commits after it):
   one first screen,
   one table of holder classes,
@@ -4158,6 +4746,19 @@ them.
   the sentence moved to `the_refusal_sentences.rs`,
   the picks this round made with their costs,
   and this entry.
+- The round that built round 6
+  (`feat/git-policy-cli-zfs-forced-act-round-6-the-stops-fallback-for-a-locked-unit-of-the-persons-own-manager`,
+  and the commits after its first):
+  round 6's paragraph rewritten from its touches to what was built,
+  the manager's own answers each of the three states rests on,
+  the fallback's own gate and the request's gate kept where they were,
+  the journal line,
+  the controls and the eight planted lines,
+  the guest phase and the three units it starts,
+  what the guest's four runs taught and what each changed,
+  the picks this round made with their costs,
+  what rounds 9 and 10 can stand on,
+  and this entry.
 - The round that built the never-end set
   (`4bd046541a`,
   2026-11-29T19:54:31-05:00):
@@ -4168,7 +4769,7 @@ them.
   the first process and anything above the requester's own unit from being
   ended,
   the two printed sentences rebuilt around each half's own reason,
-  the picks this round made with their costs,
+  the picks this round made with its costs,
   what the act's caller can stand on and what it must not assume,
   and this entry.
 - The round that built round 4,
@@ -4185,3 +4786,19 @@ them.
   the picks this round made with their costs,
   what rounds 5 and 8 can stand on,
   and this entry.
+- The round that built round 5,
+  `365c92ca20`,
+  whose build time is `2026-11-29T20:04:56-05:00`,
+  and the commits after it:
+  round 5's paragraph rewritten from its touches to what was built,
+  the kernel's rule for a mount namespace another user namespace owns quoted from `mount_namespaces(7)`,
+  the read that tells the person's own unit from every other named,
+  the lift and the split in the order the paragraph gives them,
+  the controls and every red,
+  what a command reaches and what the act's caller gets,
+  the picks this round made with their costs,
+  what the rounds after it can stand on,
+  and this entry.
+  Its way of landing the split is a pick the round made with the owner's veto open:
+  the word `holder-locked` stays as the refusal for a locked namespace whose copy nothing may free.
+  The other way deletes it.
