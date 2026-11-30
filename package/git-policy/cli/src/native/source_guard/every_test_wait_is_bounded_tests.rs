@@ -27,20 +27,29 @@
 //!  that is the shape a reader has to check.
 //!
 //! What it forbids:
-//!  a line of a test source that waits on a child (`.output()`, `.status()`, `.wait()`,
-//!  `.wait_with_output()`) and names no bound in its own line or in the window the scan reads.
+//!  a line of a test source that waits on a child and names no bound in its own line or in the window the scan reads.
+//!  The four waits it reads are `.output()`,
+//!  `.status()`,
+//!  `.wait()`,
+//!  and `.wait_with_output()`.
 //!  A `.spawn()` is not a site here:
 //!  the wait it leads to is reported where it is written,
 //!  and a child that no helper owns is `test_children_owned_tests.rs`'s subject.
-//!  A bound the scan can see is either a helper call or a word (`Duration`, `BOUND`, `CEILING`, `DEADLINE`,
-//!  `PATIENCE`, `TIMEOUT`);
-//!  a helper's bound is the helper's,
+//!  A bound the scan can see is either a helper call or a word:
+//!  `Duration`,
+//!  `BOUND`,
+//!  `CEILING`,
+//!  `DEADLINE`,
+//!  `PATIENCE`,
+//!  and `TIMEOUT`.
+//!  A helper's bound is the helper's,
 //!  and a word's is stated on the line.
 //!  The scan reads one line with a window of two lines below it and one above,
 //!  which reaches the `Duration` a wait's argument list is continued onto and the `let` of a ceiling written before
 //!  it.
 //!
-//! The repair, said once so every message sends the reader the same way:
+//! The repair is said once,
+//! so every message sends the reader the same way:
 //!  `real_git_within` for a query of real Git,
 //!  `output_of_within_bound` for a command,
 //!  `wait_within` for a child,
@@ -371,7 +380,9 @@ fn unexplained_by_the_ledger(
         if reported_absent.contains(path) {
             continue;
         }
-        let held: usize = sites.get(path).map_or(0, |found_sites| return found_sites.len());
+        let held: usize = sites
+            .get(path)
+            .map_or(0, |found_sites| return found_sites.len());
         if held < *named {
             found.push(format!(
                 "{path}: the ledger still names {named} site(s) and the file holds {held}, so remove {} ledger line(s)",
@@ -502,8 +513,8 @@ fn every_test_wait_is_bounded() {
 /// so a guard that reached nothing fails here instead of passing every tree.
 #[test]
 fn the_scope_still_reaches_the_bounded_helpers() {
-    let missing: Vec<String> =
-        missing_helpers(source_root().as_path(), real_roots().as_slice()).expect("the crate's own sources");
+    let missing: Vec<String> = missing_helpers(source_root().as_path(), real_roots().as_slice())
+        .expect("the crate's own sources");
     assert!(
         missing.is_empty(),
         "these files are no test source any more, so this guard reads none of the code its repair names:\n{}",
@@ -515,8 +526,9 @@ fn the_scope_still_reaches_the_bounded_helpers() {
 /// so an excuse that outlived its line fails here.
 #[test]
 fn every_excused_site_is_still_a_wait() {
-    let sites: BTreeMap<String, Vec<Site>> = sites_in(source_root().as_path(), real_roots().as_slice())
-        .expect("the crate's own sources");
+    let sites: BTreeMap<String, Vec<Site>> =
+        sites_in(source_root().as_path(), real_roots().as_slice())
+            .expect("the crate's own sources");
     let stale: Vec<String> = harness_findings(&sites, excused_by_the_harness().as_slice());
     assert!(stale.is_empty(), "{}", stale.join("\n"));
 }
@@ -604,7 +616,8 @@ fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
 /// so the list can only shrink.
 #[test]
 fn a_ledger_line_whose_site_is_gone_is_reported() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-test-wait-ledger-stale");
+    let root: std::path::PathBuf =
+        crate::test_support::fixture("source-guard-test-wait-ledger-stale");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -615,25 +628,35 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let stale: &str = "planted_tests.rs | one site, not moved yet\nplanted_tests.rs | a second site the file no longer \
                        holds\nmoved_away_tests.rs | a site of a file that is gone\n";
-    let found: Vec<String> = findings_in(root.as_path(), roots.as_slice(), stale, &[])
-        .expect("the fixture sources");
+    let found: Vec<String> =
+        findings_in(root.as_path(), roots.as_slice(), stale, &[]).expect("the fixture sources");
     crate::test_support::remove(root.as_path());
     assert!(
-        found.iter().any(|each| return each.contains("still names 2 site(s)")),
+        found
+            .iter()
+            .any(|each| return each.contains("still names 2 site(s)")),
         "{found:?}"
     );
     assert!(
-        found.iter().any(|each| return each.contains("moved_away_tests.rs")),
+        found
+            .iter()
+            .any(|each| return each.contains("moved_away_tests.rs")),
         "{found:?}"
     );
-    assert_eq!(found.len(), 2, "one stale count and one absent file: {found:?}");
+    assert_eq!(
+        found.len(),
+        2,
+        "one stale count and one absent file: {found:?}"
+    );
 }
 
 /// A new site the ledger does not name fails,
-/// and the message names the line, the call and the bounded helper.
+/// and the message names the line,
+/// the call and the bounded helper.
 #[test]
 fn a_new_site_the_ledger_does_not_name_is_reported() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-test-wait-ledger-new");
+    let root: std::path::PathBuf =
+        crate::test_support::fixture("source-guard-test-wait-ledger-new");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -642,9 +665,14 @@ fn a_new_site_the_ledger_does_not_name_is_reported() {
     let text: String = planted.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", text.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
-    let found: Vec<String> = findings_in(root.as_path(), roots.as_slice(), "", &[]).expect("the fixture sources");
+    let found: Vec<String> =
+        findings_in(root.as_path(), roots.as_slice(), "", &[]).expect("the fixture sources");
     crate::test_support::remove(root.as_path());
-    assert_eq!(found.len(), 1, "an empty ledger reports the one site: {found:?}");
+    assert_eq!(
+        found.len(),
+        1,
+        "an empty ledger reports the one site: {found:?}"
+    );
     assert!(found[0].contains("planted_tests.rs:2"), "{found:?}");
     assert!(REPAIR.contains("real_git_within"), "{REPAIR}");
     assert!(found[0].contains("real_git_within"), "{found:?}");

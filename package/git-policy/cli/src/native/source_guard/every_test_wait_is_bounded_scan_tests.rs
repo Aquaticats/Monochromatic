@@ -39,19 +39,14 @@ use super::blocking_code_off_the_runtime_tests::read_the_code_of;
 ///  a start is not a wait;
 /// the wait a start leads to is reported on the line that makes it,
 ///  and a child that no helper owns is refused by `test_children_owned_tests.rs`.
-const WAIT_CALLS: &[&str] = &[
-    ".output(",
-    ".status(",
-    ".wait(",
-    ".wait_with_output(",
-];
+const WAIT_CALLS: &[&str] = &[".output(", ".status(", ".wait(", ".wait_with_output("];
 
 /// The helpers of this crate that end their own wait with a bound,
 /// named as the call that reaches one.
 /// A line that hands its work to one of them holds no unbounded wait,
 /// because the bound is the helper's and this scan cannot see inside it.
-/// Why the ownership helpers (`spawn_owned`, `own_group`) are absent:
-///  they hand the child's *ending* to the test thread's fixtures and bound no wait,
+/// Why the ownership helpers are absent:
+///  `spawn_owned` and `own_group` hand the child's *ending* to the test thread's fixtures and bound no wait,
 ///  so the wait a control makes on such a child is a site like any other.
 const BOUNDED_HELPERS: &[&str] = &[
     // A query of real Git, given a `Duration` by its caller.
@@ -82,12 +77,7 @@ const BOUNDED_HELPERS: &[&str] = &[
 ///  the word alone is what is read,
 /// so a `Duration` written beside a wait that never applies it excuses that wait.
 const BOUND_WORDS: &[&str] = &[
-    "Duration",
-    "BOUND",
-    "CEILING",
-    "DEADLINE",
-    "PATIENCE",
-    "TIMEOUT",
+    "Duration", "BOUND", "CEILING", "DEADLINE", "PATIENCE", "TIMEOUT",
 ];
 
 /// How many lines below a wait its bound may stand,
