@@ -4,15 +4,15 @@ Unapproved and not final.
 Written 2026-11-29T23:36:05-05:00,
 revised 2026-11-30T03:11:36-05:00 against the first gate read of 2026-11-30,
 revised again 2026-11-30T05:02:54-05:00 against the second gate read of 2026-11-30,
-and revised again 2026-11-30T06:11:15-05:00 against the third gate read of 2026-11-30,
-each time by a Pi run reading the branch's own worktree,
-and each revision time being the commit time of that revision
+and revised again 2026-11-30T06:25:36-05:00 against the third gate read of 2026-11-30,
+each time by a Pi run reading the branch's own worktree.
+Each revision time is the commit time of a commit that carries that revision's text
 (`git log --format=%cI` over this page's own commits:
 04:49:46,
 04:52:11,
 05:00:20,
 05:02:02 and 05:02:54 for the revision that answered the second read,
-and this one's own commit after it).
+and `58ab0afea3` at 06:25:36 for this one).
 The three gate reads are kept whole beside this page,
 as `every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/gate-read-of-2026-11-30-a-second-pass-read.md`,
 `every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/second-gate-read-of-2026-11-30-a-second-pass-read.md`
@@ -670,9 +670,13 @@ which the provider's documentation says matches.
 `src/snapshot.ts` names the source and the date:
 "fetched from GET `https://api.neuralwatt.com/v1/models` on 2026-10-22",
 with pricing merged on 2026-11-07T22:41:21-05:00.
-A `refresh-snapshot` task regenerates it (`mise.toml`,
-line 37) and its last line asks a person to update the fetch date by hand,
-so the recording is produced by a read but its date is maintained by hand.
+A `refresh-snapshot` task would regenerate it (`mise.toml`,
+line 37) and its last line asks a person to update the fetch date by hand.
+The task first appears in `6d998b589a` (2026-11-07T22:52:44-05:00),
+the commit that moved this listing into the shared core,
+and nothing shows it has rewritten these chunks:
+the entry file keeps the entries the endpoint has since dropped,
+as its own header says it does.
 
 `package/pi-plugin/neuralwatt/src/provider.ts` serves this snapshot as the baseline catalog
 and replaces it from the live listing in `refreshModels`,
@@ -1844,14 +1848,18 @@ the provider accounts,
 as the owner described them,
 plus the owner's own words.
 Published by their owners:
-only Neuralwatt publishes per-account numbers at all,
+only Neuralwatt publishes a concurrency number for an account,
 and what it guarantees is its floor rather than its ceiling.
 Qwen publishes a recommendation by tier;
-OpenCode publishes none.
+OpenCode publishes none for concurrency,
+though both it and Synthetic publish other per-account numbers
+(`/inference/go/v1/usage` and `/v2/quotas`),
+which are not this quantity.
 Synthetic has no row here.
-So four of the six rows rest on the owner's words alone,
-one rests on a refusal and the owner's words,
-and one rests on a measured set of refusals,
+So three of the six rows carry the owner's number,
+one carries a number whose origin no record shows,
+one carries a session's reading of refusals,
+and one carries a copy of that reading,
 and the table counts runs rather than requests in flight.
 
 ## What a published window counts, where the provider says
