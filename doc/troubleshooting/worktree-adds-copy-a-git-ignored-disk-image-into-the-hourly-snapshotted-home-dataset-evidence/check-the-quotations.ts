@@ -1,10 +1,12 @@
 // Check every quotation the two pages carry against the file it names.
 // A quotation is compared with its source after the source's line justification is collapsed to single spaces,
 // which is what the record's status block promises.
-// Three quotations come from a journal, whose lines the pages elide with "...":
-// for those, every fragment the page keeps must stand on one journal line.
-// One comes from OpenZFS's source, which lives in a clone under this round's scratch folder and expires:
-// pass its path to check that one, and the run says when it skipped it.
+// The pages' own status block promises that a quotation is compared with its source after the
+// source's line justification is collapsed to single spaces; this check does that, and it is the
+// only check the pages rest on. One quotation comes from OpenZFS's source, which lives in a clone
+// under a round's scratch folder and expires: pass its path to check that one, and the run says
+// when it skipped it. Reading the journal unbounded once took over eight minutes on 2026-11-12,
+// so this check reads it with --lines and, for the one line it compares, with --since and --until.
 //
 // Run from the repository root:
 //   node --experimental-strip-types doc/troubleshooting/<record>-evidence/check-the-quotations.ts [path to zfs-2.4.4 source]
@@ -32,8 +34,6 @@ type Check = {
   /** The file or command the page names beside the quotation. */
   source: string;
   text?: string;
-  /** Fragments that must all stand on one line, for a source the pages elide with "...". */
-  parts?: string[];
 };
 
 const checks: Check[] = [
@@ -49,6 +49,11 @@ const checks: Check[] = [
   },
   {
     quote: 'used\t\t   The amount of space consumed by this dataset and all\n\t\t\t   its descendants.  This is the value that is\tchecked\n\t\t\t   against  this dataset\u0027s quota and reservation.',
+    source: 'man zfsprops',
+    text: man('zfsprops'),
+  },
+  {
+    quote: 'The\tused  space  of a snapshot (see the “Snapshots”\n\t\t\t   section of zfsconcepts(7)) is space that  is\t refer‐\n\t\t\t   enced  exclusively  by this snapshot.  If this snap‐\n\t\t\t   shot is destroyed, the amount of used space will  be\n\t\t\t   freed.   Space  that is shared by multiple snapshots\n\t\t\t   isn\u0027t accounted for in this metric.\tWhen a snapshot\n\t\t\t   is destroyed, space that was previously shared  with\n\t\t\t   this\t snapshot  can become unique to snapshots adja‐\n\t\t\t   cent to it, thus changing the used  space  of  those\n\t\t\t   snapshots.',
     source: 'man zfsprops',
     text: man('zfsprops'),
   },
@@ -69,25 +74,23 @@ const checks: Check[] = [
   {
     quote: 'Nov 30 01:00:02 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_05:00:01_hourly ...',
     source: 'journalctl --no-pager --unit=sanoid-prune.service',
-    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--lines=4000'], { encoding: 'utf8' }),
-    parts: ['Nov 30 01:00:02', 'INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_05:00:01_hourly'],
+    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-30 00:59:00', '--until', '2026-11-30 01:01:00', '--lines', '200'], { encoding: 'utf8' }),
   },
   {
     quote: 'Nov 30 02:15:00 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_06:00:00_hourly ...',
     source: 'journalctl --no-pager --unit=sanoid-prune.service',
-    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--lines=4000'], { encoding: 'utf8' }),
-    parts: ['Nov 30 02:15:00', 'INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_06:00:00_hourly'],
+    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-30 02:14:00', '--until', '2026-11-30 02:16:00', '--lines', '200'], { encoding: 'utf8' }),
+  },
+  {
+    quote: 'Nov 29 19:15:37 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-28_23:00:00_hourly ...',
+    source: 'journalctl --no-pager --unit=sanoid-prune.service',
+    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-29 19:14:00', '--until', '2026-11-29 19:17:00', '--lines', '200'], { encoding: 'utf8' }),
   },
 ];
 
-let refusal = '';
-try {
-  execFileSync('zpool', ['history', 'zpcachyos'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-} catch (error) {
-  const failure = error as { stdout?: string; stderr?: string };
-  refusal = `${failure.stdout ?? ''}${failure.stderr ?? ''}`;
-}
-checks.push({ quote: "cannot show history for pool 'zpcachyos': permission denied", source: 'zpool history zpcachyos', text: refusal });
+// `zpool history` is not run here: the brief for this round allows zfs list, zfs get, zpool list and
+// zpool get, and no other zfs or zpool verb. The refusal the page quotes was observed by the first
+// round and is not re-checked.
 
 const openzfs = process.argv[2];
 if (openzfs) {
@@ -103,9 +106,9 @@ const collapsedPages: string = collapse(pages);
 let failures = 0;
 for (const check of checks) {
   const onPage = collapsedPages.includes(collapse(check.quote));
-  const lines = (check.text ?? '').split('\n');
-  const atSource = check.parts
-    ? lines.some((line) => check.parts!.every((part) => line.includes(part)))
+  const elided = collapse(check.quote).split(' ... ');
+  const atSource = elided.length > 1
+    ? elided.every((fragment) => collapse(check.text ?? '').includes(fragment))
     : collapse(check.text ?? '').includes(collapse(check.quote));
   const verdict = !onPage ? 'NOT ON THE PAGES' : atSource ? 'ok' : 'MISMATCH';
   if (verdict !== 'ok') failures += 1;

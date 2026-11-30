@@ -1,20 +1,43 @@
-# OpenZFS 2.4.4 with sanoid 2.3.0 keeps 25 hourlies of `/home`, and every `git worktree add` copied a git-ignored 3.97 GB disk image into them: one evening left 95 full copies, and sanoid frees their space a day later
+# OpenZFS 2.4.4 with sanoid 2.3.0 keeps 25 hourlies of `/home`, and a worktree's ignored-state copy put a git-ignored 3.97 GB disk image into them: one evening's snapshots caught 101 image files, 95 of them at full size, and a copy cannot be a clone between these datasets because their master keys differ
 
 Status:
 unapproved and non-final.
 The owner declares completion.
 
+The title states what was measured.
+Two superseded forms of it are given in
+`Why this page exists, and the earlier reasons it withdrew` below,
+with why each does not hold:
+"every `git worktree add` copied" is false for 20 of the peak hour's 51 round-named entries
+and for 3 of the 25 worktrees older than the move,
+and "sanoid frees their space a day later" was a time nobody observed,
+false for the copies that still stand under live worktrees.
+
 Written 2026-11-30 by a Pi run,
 from measurements taken on this machine between 02:10 and 02:49
 (`date --iso-8601=seconds`;
 the last commit that wrote the first version is `94dbfc4ca4`,
-whose `git log --format=%cI` is 2026-11-30T02:49:19-05:00),
-and revised later the same day by a second Pi run,
-which answered this page's gate read of 2026-11-30 finding by finding,
-in the section of that name below,
-and re-read what the machine says now,
-in the section on what changed below.
-Every reading in that revision is dated where it is used.
+whose `git log --format=%cI` is 2026-11-30T02:49:19-05:00).
+Revised twice the same day.
+The first revision answered this page's first gate read,
+sixteen findings,
+in the section `The gate read of 2026-11-30, finding by finding` below.
+The second revision,
+by a third Pi run,
+answers the second gate read of 2026-11-30,
+twenty-seven findings,
+in `The second gate read of 2026-11-30, finding by finding` below,
+corrects every figure that revision showed did not reproduce,
+and re-reads what the machine says now,
+recorded in `What changed since this page was written` below
+and in `zfs-readings-of-2026-11-30.txt` in the evidence folder,
+which is where the new readings of the second revision come from.
+Every reading in this page is dated where it is used.
+The second revision is unapproved and non-final as well,
+and the reader should not take it as a second pass over its own work:
+its figures are recomputed by `recompute-every-figure-the-pages-state.py`
+in the evidence folder,
+which prints the rows of the files each one comes from.
 
 Conventions this page keeps:
 
@@ -85,24 +108,38 @@ and it holds every block the dataset referenced at that moment.
 There is no way to leave a folder out of a snapshot of its dataset:
 a folder is in the snapshot because it is in the dataset.
 Leaving a folder out means giving it a dataset of its own and leaving that dataset out of the snapshot configuration.
-The datasets without snapshots are exactly that (`zfs list -o name,mountpoint,used -r zpcachyos`,
-read 2026-11-30T04:02:43-05:00):
-`zpcachyos/nosnap/cargo-build` at `~/.cargo/build`,
+The datasets without snapshots are exactly that,
+and there are seven of them
+(`zfs list -r -o name,used,mounted zpcachyos` beside
+`zfs list -t snapshot -H -o name -r <dataset> | wc --lines` for each,
+read 2026-11-30T06:47:11-05:00,
+both in `zfs-readings-of-2026-11-30.txt` in the evidence folder):
+`zpcachyos/ROOT/cos/varcache`,
+the unmounted container `zpcachyos/nosnap`,
+and its children `zpcachyos/nosnap/cargo-build`,
 `zpcachyos/nosnap/cargo-registry`,
 `zpcachyos/nosnap/npm`,
-`zpcachyos/nosnap/user-cache` at `~/.cache`,
-`zpcachyos/nosnap/vm-builder-output` at `~/Monochromatic/package/vm-builder/cli/output`,
-and `zpcachyos/nosnap/libvirt-images` at `/var/lib/libvirt/images`.
-Six datasets,
-five of them mounted under `/home`;
-the sixth,
-`libvirt-images`,
-is not under home.
-The owner destroyed `vm-builder-output` at 2026-11-30T05:24:32-05:00,
-so a read of that command today lists five of them,
-and the pool holds no dataset mounted under the checkout
+`zpcachyos/nosnap/user-cache`
+and `zpcachyos/nosnap/libvirt-images`.
+Four of the seven are mounted under `/home`
+(`cargo-build`,
+`cargo-registry`,
+`npm` and `user-cache`),
+one is a cache at `/var/cache`,
+one is at `/var/lib/libvirt/images`,
+and one is a container with no mount point at all.
+An earlier version of this page said "six datasets,
+five of them mounted under `/home`";
+it was right about the six it named,
+and it left out two of the seven:
+`zpcachyos/ROOT/cos/varcache`, which has no snapshots either,
+and the unmounted container `zpcachyos/nosnap`.
+The owner destroyed `zpcachyos/nosnap/vm-builder-output`
+at 2026-11-30T05:24:32-05:00,
+which was one of those six,
+so the pool holds no dataset mounted under the checkout
 (`What changed since this page was written` below).
-Since 2026-11-30T02:54:48-05:00 the builder's dataset holds no image
+The builder's dataset held no image from 2026-11-30T02:54:48-05:00 until it was destroyed
 (`What changed since this page was written` below).
 Everything else under `/home` is in the home dataset and therefore in each hourly snapshot:
 `~/temp/agent` (the rule `ATH` scratch place),
@@ -120,6 +157,18 @@ and the other folders of the home folder.
 [zpcachyos/ROOT/cos/home]
   use_template = home
 ```
+
+That comment is dated with the file it stands in:
+`stat --format=%y /etc/sanoid/sanoid.conf` answers
+`2026-11-17 13:43:33.198175795 -0500`,
+the day the owner answered which folders get a dataset without snapshots.
+The size it gives is not today's:
+the scratch place held 30.01 GiB when this revision measured it
+(`What `~/temp/agent` holds on 2026-11-30` below),
+not the terabyte range the comment was written against,
+and that change of scale is what makes the proposal's first question worth asking again
+(`doc/planning/where-round-worktrees-and-round-scratch-should-keep-their-bulk-data-so-home-s-hourly-snapshots-do-not-hold-it.md`,
+its first question).
 
 ```ini
 # /etc/sanoid/sanoid.conf:27-35
@@ -140,12 +189,21 @@ A snapshot is taken on the hour and the oldest is pruned once a quarter hour has
 so a snapshot lives 25 hours to 25 hours and 15 minutes.
 Measured in the journal of the unit that prunes,
 `sanoid-prune.service`,
-with `journalctl --no-pager --unit=sanoid-prune.service`:
+with the thirteen pruning lines of 2026-11-29T18:00:01 to 2026-11-30T06:00:07
+in `prunings-of-home-2026-11-30.txt` in the evidence folder,
+read with
+`journalctl --no-pager --no-hostname --unit=sanoid-prune.service --since '2026-11-29 18:00' --until '2026-11-30 06:30' --lines 400`:
 
 - `Nov 30 01:00:02 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_05:00:01_hourly ...`,
   25 hours and one second after that snapshot was created at 00:00:01 on 2026-11-29;
 - `Nov 30 02:15:00 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_06:00:00_hourly ...`,
-  25 hours and 15 minutes after it was created at 01:00:00.
+  25 hours and 15 minutes after it was created at 01:00:00;
+- `Nov 29 19:15:37 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-28_23:00:00_hourly ...`,
+  25 hours, 15 minutes and 37 seconds after it was created at 18:00:00 on 2026-11-28,
+  which is the longest lag among the thirteen.
+
+So the lag is 25 hours and one second at the shortest and 25 hours, 15 minutes and 37 seconds at the longest,
+over those thirteen readings.
 
 The snapshot names carry UTC while the journal and `zfs list` print local time,
 which is why the name `autosnap_2026-11-29_06:00:00_hourly` is the snapshot created at 01:00:00 local.
@@ -191,7 +249,7 @@ whose deletions do free space at once.
 Everything below was measured on 2026-11-30 after 02:10,
 on the live pool and inside the snapshots
 that already exist.
-No snapshot was created or destroyed by either run,
+No snapshot was created or destroyed by any of the three runs,
 and nothing on the pool was changed.
 Each `du` ran once per tree,
 in its own capped scope
@@ -200,6 +258,11 @@ in its own capped scope
 The files those commands wrote are in the folder `worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset-evidence/`
 beside this page,
 and each figure below names the file it comes from.
+The second revision re-read the files and recomputed every figure on this page
+with `recompute-every-figure-the-pages-state.py`,
+which prints the row or the list each one comes from;
+its output is `recompute-every-figure-the-pages-state-output.txt`,
+and where a figure had been stated wrongly the old form and the rows both come from are given here.
 
 ### The home dataset's own content, hour by hour
 
@@ -228,14 +291,26 @@ and each figure below names the file it comes from.
   27.92 GiB at 21:00,
   32.66 GiB at 22:00,
   29.90 GiB at 23:00,
-  33.90 GiB at 00:00,
-  39.30 GiB at 01:00
-  (`scratch-<snapshot>.tsv` files).
+  and 33.90 GiB at 00:00
+  (the `scratch-<snapshot>.tsv` files,
+  which are the per-folder listings of the five hours of the window;
+  the 00:00 figure is the `temp/agent` row of
+  `du-whole-home-depth3-at-autosnap_2026-11-30_05:00:07_hourly.tsv`).
+  An earlier version of this list gave 39.30 GiB at 01:00 as well;
+  no file in the evidence folder holds that reading,
+  so it is withdrawn rather than repeated,
+  and the second revision did not take a `du` of its own inside a snapshot
+  (a read under `/home/.zfs/snapshot` makes the kernel mount that snapshot,
+  which this round was told not to do).
+  The claim the list supports is about the window,
+  and the five hours of the window are the five it now gives.
 
 So the worktrees place is what moved,
 and the scratch place is not:
-the worktrees grew by 271.0 GiB in the hour from 19:00 to 20:00,
-and round scratch stayed between 25 and 39 GiB all evening.
+the worktrees grew by 270.99 GiB in the hour from 19:00 to 20:00
+(388,001,075,200 bytes less 97,025,334,784),
+and round scratch stayed between 25.53 and 32.66 GiB across the window,
+and stood at 33.90 GiB at the snapshot taken at 00:00.
 
 The count of entries in that place,
 from `ls -A /home/.zfs/snapshot/<snapshot>/user/Monochromatic/.claude/worktrees | wc --lines`,
@@ -424,18 +499,23 @@ and `:1642-1649` is the rule that decides this machine:
 the comparison at `:296`),
 and `module/os/linux/zfs/zpl_file_range.c:103-112` turns that `EXDEV` into a byte copy.
 Every dataset here has its own master key,
-read 2026-11-30T04:02:43-05:00
-(`zfs get -Hpo value keyguid`):
+read 2026-11-30T06:47:11-05:00
+(`zfs get -Hpo value keyguid`,
+the rows in `zfs-readings-of-2026-11-30.txt` in the evidence folder):
 10,106,188,370,578,227,706 for `zpcachyos/ROOT/cos/home`,
-14,827,386,641,139,437,075 for `zpcachyos/nosnap/vm-builder-output`,
 16,824,159,053,655,465,352 for `zpcachyos/nosnap/user-cache`,
 and 6,214,031,945,240,693,122 for `zpcachyos/nosnap/cargo-build`,
-all three encrypted `aes-256-gcm` with `zpcachyos` as their `encryptionroot`.
-That read covers four datasets;
-`vm-builder-output` is gone since 2026-11-30T05:24:32-05:00,
-so a `zfs get keyguid` of it today answers for three of them.
+all three encrypted `aes-256-gcm`.
+That read covers three datasets;
+it answered for `zpcachyos/nosnap/vm-builder-output` until the owner destroyed that dataset
+at 2026-11-30T05:24:32-05:00,
+and its guid then was 14,827,386,641,139,437,075.
 So a copy from any of them into home takes real blocks because their master keys differ,
 not because `FICLONE` refuses across datasets.
+The word "only", which an earlier version of this page used, is a reading of the source and not a measurement:
+no clone between two datasets that share a master key was attempted here,
+and the second gate read's own reading of the path past the key check is
+`The path past the key check, as the second read read it` below.
 
 The installed `zpool-features(7)` says the same,
 and the sentence after the one an earlier version of this page quoted is the one that matters here:
@@ -469,9 +549,14 @@ and stated only as what was measured:
 - **95 full copies of the image were caught by the evening's four snapshots**
   and the 19:00 snapshot held none of them;
   six more image files appeared only as partial files in a stage folder.
-- **each copy costs the pool about 3.74 gigabytes** of `allocated`,
-  measured twice (`Why a copy is real, measured twice` above).
-  If all 95 were full copies that is about 330.9 GiB,
+- **the two copies measured each cost the pool about 3.74 gigabytes** of `allocated`,
+  one 3,740,114,944 bytes and the other 3,744,153,600
+  (`Why a copy is real, measured twice` above).
+  That is a measurement of two copies;
+  what it says about the other 93 full-size files is an extension of it and not a measurement of each.
+  At 3,740,114,944 bytes apiece,
+  95 of them are 330.91 GiB
+  (`recompute-every-figure-the-pages-state.py`),
   which is more than the 287.23 GiB the pool lost in the window,
   and that is possible only because the window also freed space.
 - **the pool's net fall was 287.23 GiB** between 18:49:52 and 23:49:53 on 2026-11-29,
@@ -481,7 +566,7 @@ and stated only as what was measured:
   20:00:32,
   21:00:02,
   22:00:01 and 23:00:04
-  (`journalctl --no-pager --unit=sanoid-prune.service --since '2026-11-29 12:00'`),
+  (`prunings-of-home-2026-11-30.txt` in the evidence folder),
   and what each gave back is in no record
   (`When the space held that night comes free` below).
 
@@ -491,9 +576,16 @@ that also contains prunings is not a division of the fall into parts.
 An earlier version of this page said "48 copies,
 177.3 GiB,
 61.7 percent of what the pool lost";
-neither the 48 nor the 61.7 percent survives these figures,
+a later one said "48 times 3,966,238,720 bytes is 177.30 GiB,
+27.4 percent of the 646.10 GiB".
+Neither form survives these figures.
+48 is the difference of two directory counts
+(the paragraph of `Each worktree carried a copy of a git-ignored disk image` above),
+not a count of files and not the 95 this page counts;
+the later form multiplied that difference by the image's apparent size,
+which is not what the pool paid;
 and 48 times the smaller measured cost (3,740,114,944 bytes) is 167.20 GiB,
-58.2 percent,
+58.2 percent of 287.23,
 which is what the same bad division gives with a better multiplier.
 The figures that do stand are the 101 files,
 the 95 at full size,
@@ -501,18 +593,25 @@ the two measured costs of one copy,
 the 287.23 GiB net fall,
 and the five prunings.
 
-What the window's accounting does support is a comparison of magnitudes inside the dataset:
+What the window's accounting does support is a comparison of magnitudes inside the dataset,
+and each is given as a gross figure with its denominator named beside it, never as a ratio of unlike quantities:
 
 - the hour from 19:00 to 20:00 wrote 281.96 GiB by the snapshot's own accounting,
-  of which the worktrees place grew 271.0 GiB,
+  of which the worktrees place grew 270.99 GiB,
   96.1 percent;
 - in that same hour 31 worktree image copies appeared,
-  122.9 GB,
-  114.5 GiB by apparent size,
-  so the other 156.5 GiB of that hour is the worktrees' own checkout content:
-  tracked files written by the checkout,
-  and the ignored state besides the image.
-  How much of that 156.5 GiB was really written cannot be separated here,
+  122.95 GB
+  (122,953,400,320 bytes),
+  114.51 GiB by apparent size,
+  so the rest of that hour's growth is 156.5 GiB,
+  and it is not all checkout content.
+  Of it,
+  86.48 GiB is worktree content besides the image
+  (the 51 round-named entries' 200.99 GiB less the 31 images' 114.51 GiB),
+  and 70.24 GiB is the wrapper's 17 staging folders that appeared in the same hour.
+  An earlier version of this page called all 156.5 GiB "the worktrees' own checkout content",
+  which misnamed the staging folders' 70.24 GiB.
+  How much of either part was really written cannot be separated here,
   because a clone of a block inside one dataset is counted at full size too.
 
 ## What `written` and `used` count, and why the two numbers disagree
@@ -634,17 +733,22 @@ and that one is measured as a real copy (`The control` below).
 
 The four snapshots created at 20:00:30,
 21:00:01,
-22:00:00 and 23:00:03 record what was written in the hour before each of them,
+22:00:01 and 23:00:03 record what was written in the hour before each of them,
 281.96 GiB,
 151.19 GiB,
 76.61 GiB and 136.34 GiB,
-646.10 GiB together.
+646.10 GiB together
+(the four `creation` values are read, in the rows of
+`zfs-readings-of-2026-11-30.txt` in the evidence folder,
+as 1796000430, 1796004001, 1796007601 and 1796011203,
+which `date --date=@<value> --iso-8601=seconds` prints as the times above;
+an earlier version of this page gave the third one as 22:00:00).
 Against that:
 
 - `~/Monochromatic/.claude/worktrees`:
   90.36 GiB at 19:00 to 429.08 GiB at 23:00,
   a growth of 338.71 GiB,
-  and 271.0 GiB of the peak hour's 281.96 GiB of `written`;
+  and 270.99 GiB of the peak hour's 281.96 GiB of `written`;
 - `~/temp/agent`:
   25.53 GiB to 29.90 GiB,
   a growth of 4.37 GiB;
@@ -717,18 +821,35 @@ from the `du` of the place inside the 19:00 and 20:00 snapshots and the names of
   that the 6.1 GiB below is a mean of.
 
 Which rounds wrote into scratch,
-and how much:
+and how much,
+from the five `scratch-<snapshot>.tsv` files and the consecutive differences between them
+(`recompute-every-figure-the-pages-state.py` prints each hour's three largest):
 
-- one round's scratch grew 2.07 GiB in an hour,
-  and no other round passed 0.23 GiB:
-  `guest-build-measurement-the-sanoid-coverage-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`
-  grew 2.07 GiB from 21:00 to 22:00,
-  and that is the hour its four `container-out-*` folders appear in;
-  next are `pi-runs` and
-  `guest-build-measurement-the-doctor-zfs-route-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`
-  at 0.23 GiB each;
-- the whole scratch place grew 4.37 GiB over the four hours,
-  spread over 3,237 to 3,335 folders;
+- the largest growth of one folder in one hour of the window is 2.69 GiB,
+  in the hour to 20:00:
+  `monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly`,
+  and the second largest of that hour is `pi-runs` at 0.23 GiB;
+- the hour to 21:00 has 1.16 GiB
+  (`troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old`)
+  and 0.59 GiB;
+- the hour to 22:00 has 2.07 GiB
+  (`guest-build-measurement-the-sanoid-coverage-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`,
+  which is the hour its four `container-out-*` folders appear in),
+  and then 0.87 and 0.77 GiB;
+- the hour to 23:00 has 0.66 GiB,
+  then `guest-build-measurement-the-doctor-zfs-route-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`
+  at 0.23 GiB;
+- the whole scratch place grew 4.37 GiB over the four hours
+  (27,411,723,776 bytes at 19:00 to 32,103,989,248 at 23:00),
+  spread over 3,237 to 3,335 folders.
+  That is a net change of a place and not a measure of what the change would give back;
+  the measure of that is in the proposal's first question,
+  where the per-folder reading gives a floor of 9.16 GiB
+  and the gross folder-hour growth is 13.53 GiB.
+  An earlier version of this page, and the first gate read which repeated it,
+  said "one round's scratch grew 2.07 GiB in an hour,
+  and no other round passed 0.23 GiB",
+  which the hour to 20:00 contradicts at 2.69 GiB;
 - the largest standing scratch folders are rounds of earlier days
   (`monochromatic-lint-alpha-16-release-review-2026-11-26` at 4.26 GiB,
   `fence-size-read-beside-source-check-2026-11-21` at 1.64 GiB),
@@ -770,8 +891,14 @@ into one file:
 `zpool get allocated,free,bcloneused,bclonesaved,capacity`,
 `zfs get used,usedbysnapshots,referenced,written` for every dataset,
 and every dataset's `nwritten` and `unlinks` from `/proc/spl/kstat/zfs/zpcachyos/objset-*`.
-That sampler was started at 02:12:19 on 2026-11-30 and this page quotes the two six-minute windows
-it holds that fall outside this run's own probes.
+That sampler was started at 02:12:19 on 2026-11-30 and this page quotes one six-minute window
+that holds none of this run's own writes,
+and a second one only for its arithmetic,
+with that said where it is quoted.
+An earlier version of this page said both windows "fall outside this run's own probes",
+which the second one does not:
+it contains the control's deletion at 02:25:45 (the second gate read's finding 16,
+and `The second gate read of 2026-11-30, finding by finding` below).
 
 - 02:34:42 to 02:40:43:
   the pool's `allocated` grew 3,463,454,720 bytes,
@@ -876,34 +1003,52 @@ so the night's own split between home and the datasets without snapshots is not 
   so the amount is not recoverable
   (`When the space held that night comes free` below).
 
-### The share of the window's accounting this page can state
+### The two gross figures this page can set beside the window's accounting
 
 Of the 646.10 GiB the four snapshots recorded,
-this page can state these parts,
-each by the `du` of both ends of the window:
+this page can set two parts beside it,
+each by the `du` of both ends of the window,
+and each is a gross figure with the denominator named,
+not a share of the pool's growth:
 
 - the worktrees place's growth,
-  338.71 GiB,
-  52.4 percent;
+  338.71 GiB
+  (460,716,622,848 bytes at 23:00 less 97,025,334,784 at 19:00),
+  which is 52.4 percent of the 646.10 GiB;
 - `~/temp/agent`'s growth,
-  4.37 GiB,
-  0.68 percent;
-- of the worktrees place's growth,
-  the disk image's apparent size:
-  48 times 3,966,238,720 bytes is 177.30 GiB,
-  27.4 percent of the 646.10 GiB,
-  and 48 is a count of files,
-  not of copies,
-  and apparent size is not what the pool paid
-  (`What the copies cost, and what cannot be computed as a share` above).
+  4.37 GiB
+  (32,103,989,248 less 27,411,723,776),
+  which is 0.68 percent of the 646.10 GiB.
+
+Those two ratios are ratios of two gross sums of the same accounting over the same window,
+and even so they overstate or understate what a reader may want from them:
+a file rewritten in three hours counts in three snapshots' `written` and once in `du`,
+so `du` growth over a window is not the `written` sum of the same window.
+They are given because they compare like with like,
+and no reader should take either as a part of the pool's growth.
+
+This page states no part of the 646.10 GiB as image copies.
+An earlier version did,
+by multiplying 48, the difference of two directory counts,
+by the image's apparent size:
+"177.30 GiB, 27.4 percent of the 646.10 GiB".
+That is withdrawn here for three reasons,
+any one of which is enough:
+48 is a difference of counts per `du` of one place at two instants and not a count of files made;
+apparent size is not what the pool paid, since the two measured copies cost 3.74 gigabytes each;
+and the paragraph it stood in contradicted the count of files in
+`Each worktree carried a copy of a git-ignored disk image` above.
+The counts that stand are 101 files, 95 of them at full size,
+and the gross they imply at the smaller measured cost is 330.91 GiB,
+which is larger than the whole net fall and therefore cannot be part of it
+(`What the copies cost, and what cannot be computed as a share` above).
 
 The rest of the 646.10 GiB is home's remaining folders,
 which this page measures only as one total per hour,
 and two things no record separates:
 the clone-shared fraction of everything above,
-and rewrites of bytes already counted once (a file rewritten in three hours counts in three snapshots'
-`written` and once in `du`).
-So each share above is a share of the dataset's own accounting,
+and rewrites of bytes already counted once.
+So each figure above is of the dataset's own accounting,
 not of the pool's real growth.
 
 Of the 287.23 GiB the pool lost,
@@ -912,8 +1057,8 @@ that would divide a gross count of files over four hours by a net change over fi
 that contains five prunings of unrecorded size.
 What it states is the measured gross:
 95 full image files caught by the evening's snapshots,
-about 3.74 gigabytes of `allocated` per copy as two copies measured,
-which is about 330.9 GiB if all 95 were full copies,
+the two copies measured at 3,740,114,944 and 3,744,153,600 bytes of `allocated` each,
+which at the smaller of the two is 330.91 GiB for 95,
 against a net fall of 287.23 GiB,
 which is possible only because the window also freed space.
 
@@ -1024,67 +1169,109 @@ which is what the deletion of a real copy looks like;
 home's `used` fell 3,962,818,560 bytes at the same moment,
 the file's own size,
 and its `referenced` fell by the same amount.
+Those two readings are the first round's report's text and not a capture:
+the raw output was never written into an evidence folder
+(finding 15 of `The gate read of 2026-11-30, finding by finding` below),
+which is why the sampler's own reading below is quoted beside them.
 
-The sampler two minutes apart shows the same thing without this run's `rm`:
+The sampler's own reading of the same two minutes shows the same deletion
+(`dataset-and-pool-samples.tsv` in the evidence folder):
 `allocated` fell 2.76 GiB between 02:24:42 and 02:26:42
-while `bclonesaved` rose 0.03 GiB
-(`dataset-and-pool-samples.tsv` in the evidence folder).
+while `bclonesaved` rose 0.03 GiB.
+It is a second instrument watching the same `rm`,
+and an earlier version of this page called that window free of this run's `rm`,
+which it is not:
+the window holds 02:25:45.
 The two probe files that were written and deleted in the same minutes are what that fall is made of;
 which of the two was deleted first was not written down.
 
 ## When the space held that night comes free
 
 From the snapshots' own times (`zfs list -t snapshot -o name,creation`)
-and the measured lag of 25 hours to 25 hours and 15 minutes between a snapshot's creation and its pruning
+and the measured lag of 25 hours and one second to 25 hours, 15 minutes and 37 seconds
+between a snapshot's creation and its pruning
 (`Sanoid's configuration` above):
 
 - data written 19:00 to 20:00 on 2026-11-29,
   held by the snapshot created 20:00:30,
-  is freed between 21:00:30 and 21:15:30 on 2026-11-30;
+  is freed between 21:00:31 and 21:16:07 on 2026-11-30;
 - data written 20:00 to 21:00,
   held by the snapshot created 21:00:01,
-  between 22:00:01 and 22:15:01 on 2026-11-30;
+  between 22:00:02 and 22:15:38 on 2026-11-30;
 - data written 21:00 to 22:00,
-  held by the snapshot created 22:00:00,
-  between 23:00:00 and 23:15:00 on 2026-11-30;
+  held by the snapshot created 22:00:01,
+  between 23:00:02 and 23:15:38 on 2026-11-30;
 - data written 22:00 to 23:00,
   held by the snapshot created 23:00:03,
-  between 00:00:03 and 00:15:03 on 2026-12-01;
+  between 00:00:04 and 00:15:40 on 2026-12-01;
 - data written 23:00 to 00:00,
   held by the snapshot created 00:00:07 on 2026-11-30,
-  between 01:00:07 and 01:15:07 on 2026-12-01.
+  between 01:00:08 and 01:15:44 on 2026-12-01.
 
 An earlier version of this page gave each of those an hour too early;
 the lag is added to the creation time and not to the hour's end,
 which is what made it a mistake.
-None of those times was observed:
-this page was last revised at 2026-11-30T04:31:00-05:00,
+None of those times had been observed when this revision was written:
+the last reading of this page's own is at 2026-11-30T06:49:43-05:00
+(`prunings-of-home-2026-11-30.txt` in the evidence folder),
 before the first of them.
 The next one,
-21:00:30 to 21:15:30 on 2026-11-30,
+21:00:31 to 21:16:07 on 2026-11-30,
 can be read then,
 from `journalctl --no-pager --unit=sanoid-prune.service` and from `zpool get allocated` either side of it.
 
-The four snapshots' `used` values are 76.07 GiB,
+What a snapshot's `used` is, and is not,
+is decided by `zfsprops(7)` at the installed version:
+
+```text
+			   The	used  space  of a snapshot (see the “Snapshots”
+			   section of zfsconcepts(7)) is space that  is	 refer‐
+			   enced  exclusively  by this snapshot.  If this snap‐
+			   shot is destroyed, the amount of used space will  be
+			   freed.   Space  that is shared by multiple snapshots
+			   isn't accounted for in this metric.	When a snapshot
+			   is destroyed, space that was previously shared  with
+			   this	 snapshot  can become unique to snapshots adja‐
+			   cent to it, thus changing the used  space  of  those
+			   snapshots.
+```
+
+So the four snapshots' `used` values,
+76.07 GiB,
 29.00 GiB,
 30.72 GiB and 107.95 GiB,
-243.74 GiB together,
-read 2026-11-30T04:02:43-05:00
-(`zfs list -t snapshot -Hp -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home`).
-That is not an amount a pruning frees,
-in either direction:
-
-- a snapshot's `used` counts a block shared with another snapshot or with a live file at full size,
-  so destroying the snapshot frees less than the column says where another reference remains;
-- and `used` read now,
-  while older snapshots still exist,
-  leaves out the blocks this snapshot shares with them,
-  so the oldest snapshot frees more than the figure read today.
+243.73 GiB together,
+read 2026-11-30T06:47:11-05:00
+(`zfs list -t snapshot -Hp -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home`,
+in `zfs-readings-of-2026-11-30.txt` in the evidence folder),
+are each the space that snapshot alone references,
+and destroying it frees that much.
+Their sum is therefore a floor on what the four hold
+and not the amount the window's prunings freed:
+space two neighbouring snapshots share is in neither one's `used`,
+and joins the surviving one when the other is destroyed.
+An earlier version of this page said the opposite of the manual's first sentence,
+that a snapshot's `used` "counts a block shared with another snapshot or with a live file at full size,
+so destroying the snapshot frees less than the column says";
+that is withdrawn.
+A block-clone reference could still make `used` overstate what a pruning frees,
+and whether it does here needs a reading either side of a pruning,
+which is the measurement this page names as the next one.
 
 What a pruning freed is therefore not stated here,
 and cannot be:
 a destroyed snapshot keeps no record of its `used` at the moment of destruction,
 and `zpool history` is refused to this account.
+Home's `usedbysnapshots` is the one figure for what all of its snapshots hold together,
+and it was 843,965,632,512 bytes at 02:12:19 on 2026-11-30
+(`dataset-and-pool-samples.tsv` in the evidence folder)
+and 1,074,087,153,664 bytes at 06:47:11
+(`zfs-readings-of-2026-11-30.txt`).
+Neither is a part of the 287.23 GiB the pool lost:
+they hold twenty-five snapshots and the fall is five hours.
+An earlier version of this page said no figure for the hold existed anywhere,
+which was too strong;
+what is true is that no figure divides the fall.
 
 At 02:15:00 on 2026-11-30 sanoid pruned `autosnap_2026-11-29_06:00:00_hourly`,
 the snapshot created at 01:00:00 on 2026-11-29,
