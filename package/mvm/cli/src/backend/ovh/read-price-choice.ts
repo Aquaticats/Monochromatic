@@ -20,7 +20,7 @@ import {
   subsidiaryOf,
 } from './catalog-prices.ts';
 import { requireCredentials, } from './config.ts';
-import type { PriceChoice, } from './flavors.ts';
+import type { PriceChoice, } from './flavors-a-request-may-use.ts';
 
 //region Reading
 
