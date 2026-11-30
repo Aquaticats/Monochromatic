@@ -369,8 +369,8 @@ async function runTheArm(chosen: GuestDriverOptions,): Promise<void> {
       //  own spelling of the guest's name: an OVHcloud instance answers `mvm-<name>` where a libvirt domain answers
       //  `<name>`, so the driver hands it the backend's answer and never the name the person typed.
       // Why:  the arm was written against a libvirt guest and, on the first OVHcloud run of 2026-11-29, refused with
-      //  "CLI_GIT_ZFS_FORCED_ACT_GUEST names the guest `qt-release-wait` and this machine calls itself
-      //  `mvm-qt-release-wait`", so no phase ran.
+      //  "CLI_GIT_ZFS_FORCED_ACT_GUEST names the guest `<the name given>` and this machine calls itself
+      //  `mvm-<the name given>`", so no phase ran.
       //
       // In TS you'd write (pseudocode):
       // ```ts
