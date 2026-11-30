@@ -191,11 +191,23 @@ Its own line read:
 The package's `build` task runs the step first,
 and it wrote the file and finished.
 
-The last four are the refusals above,
+The last six are the refusals above,
 each driven through a stand-in package the suite writes.
-Each asserts one line on standard error,
+They are the package that cannot be loaded,
+the root entry with no `ModelRuntime`,
+one whose class states no static `create()`,
+the runtime with no `getModel()`,
+the runtime that composes no usable pair,
+and the one that answers a single pair for every declaration.
+Each case asserts one line on standard error,
 the task's name in it,
 and no file at the output path.
+
+One refusal in the step is untested:
+the one that names a manifest stating no version.
+Reaching it needs a stand-in that composes models the way Pi does,
+because that read happens only after a pair was read,
+and the branch words a diagnostic rather than deciding what is written.
 
 ## What this round did not measure
 
