@@ -39,9 +39,8 @@ import {
   FILES_THE_GUARDS_COPY_HOLDS,
   GUARD_ENTRY_FILE_NAME,
   PACKAGES_THE_GUARDS_COPY_HOLDS,
-  THE_GUARDS_SOURCE_FOLDER_NAME,
+  THE_GUARDS_SOURCE_FOLDER_NAME,THE_PACKAGES_THE_GUARD_IMPORTS_FOLDER_NAME
 } from '../dist/final/node/index.mjs';
-import { THE_PACKAGES_THE_GUARD_IMPORTS_FOLDER_NAME, } from '../dist/final/node/index.mjs';
 
 /**
  The folder of one test's own: the guard's source as a fixture, and a folder to copy it into.
@@ -51,6 +50,11 @@ type TestFolders = {
    The folder this test owns.
    */
   readonly folder: string;
+
+  /**
+   The checkout the fixture is in, which is the folder its commit is read from.
+   */
+  readonly checkoutFolder: string;
 
   /**
    The fixture standing where this package's own source stands when a run is armed.
@@ -82,15 +86,35 @@ type TestFolders = {
  await using folders = await makeTestFolders('copies-the-bytes', true);
  ```
  */
+function insideTheCheckout(file: string,): string {
+  return join(
+    'package',
+    'pi-shared',
+    'subagent-driver',
+    'src',
+    file,
+  );
+}
+
 async function makeTestFolders(name: string, isARepository: boolean,): Promise<TestFolders> {
   /**
    The folder this test owns.
    */
   const folder = await mkdtemp(join(scratchRoot(), `guards-copy-${name}-`,),);
   /**
-   The fixture standing where this package's source stands.
+   The checkout the fixture stands in, which is the folder git has to be asked from.
    */
-  const sourceFolder = join(folder, 'a-checkouts-source',);
+  const checkoutFolder = join(folder, 'a-checkout',);
+  /**
+   The fixture standing where this package's source stands, which is a package folder inside that checkout.
+   */
+  const sourceFolder = join(
+    checkoutFolder,
+    'package',
+    'pi-shared',
+    'subagent-driver',
+    'src',
+  );
   /**
    The guard's folder inside a run folder.
    */
@@ -111,7 +135,7 @@ async function makeTestFolders(name: string, isARepository: boolean,): Promise<T
   if (isARepository) {
     for (const words of [
       ['init', '--quiet',],
-      ['add', '--', ...FILES_THE_GUARDS_COPY_HOLDS,],
+      ['add', '--', ...FILES_THE_GUARDS_COPY_HOLDS.map(insideTheCheckout,)],
       [
         '-c',
         'user.name=a fixture',
@@ -123,13 +147,13 @@ async function makeTestFolders(name: string, isARepository: boolean,): Promise<T
         '--no-verify',
         '--message=the guard a fixture holds',
         '--',
-        ...FILES_THE_GUARDS_COPY_HOLDS,
+        ...FILES_THE_GUARDS_COPY_HOLDS.map(insideTheCheckout,),
       ],
     ]) {
       const git = spawnSync(
         'git',
         words,
-        { cwd: sourceFolder, encoding: 'utf8', },
+        { cwd: checkoutFolder, encoding: 'utf8', },
       );
       if (git.status !== 0) {
         throw new Error(`the fixture's own repository could not be made: git ${words.join(' ',)} answered ${String(git.status,)}: ${git.stderr}`,);
@@ -138,12 +162,54 @@ async function makeTestFolders(name: string, isARepository: boolean,): Promise<T
   }
   return {
     folder,
+    checkoutFolder,
     sourceFolder,
     guardFolder,
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(folder, { recursive: true, force: true, },);
     },
   };
+}
+
+/**
+ What `indexOf` answers for a text a line does not hold, named because a bare `-1` nests a unary minus inside a comparison.
+ */
+const NOT_ON_THE_LINE = -1;
+
+/**
+ Reads the quoted text that follows one marker of a line, which is how an `import` writes its specifier.
+
+ @param line - the line to read
+
+ @param marker - the text the specifier stands after, such as ` from `
+
+ @returns the specifier, or nothing when the marker or its quote is not on the line
+
+ @example
+ ```ts
+ const specifier = quotedAfter({ line: `import { a } from './a.ts';`, marker: ' from ' });
+ ```
+ */
+function quotedAfter({ line, marker, }: {
+  readonly line: string;
+  readonly marker: string;
+},): readonly string[] {
+  /**
+   Where the marker stands, and where the quote after it stands.
+   */
+  const markerAt = line.indexOf(marker,);
+  const opened = line.indexOf(`'`, markerAt + marker.length,);
+  if ((markerAt === NOT_ON_THE_LINE) || (opened === NOT_ON_THE_LINE)) {
+    return [];
+  }
+  /**
+   Where that quote closes.
+   */
+  const closed = line.indexOf(`'`, opened + 1,);
+  return ((closed === NOT_ON_THE_LINE)) ? [] : [line.slice(
+    opened + 1,
+    closed,
+  ),];
 }
 
 /**
@@ -162,18 +228,14 @@ async function makeTestFolders(name: string, isARepository: boolean,): Promise<T
  */
 function specifiersIn(text: string,): readonly string[] {
   return text.split('\n',).flatMap(function specifiersOfOneLine(line,) {
-    /**
-     Whether this line begins an import or a re-export, and where its specifier stands.
-     */
-    const begins = /^(?:import|export)\b/u.test(line,);
-    if (!begins) {
+    if (!(line.startsWith('import ') || line.startsWith('export '))) {
       return [];
     }
     /**
-     The quoted specifier of that line.
+     The specifier a `from` clause names, and otherwise the one a bare `import` names.
      */
-    const quoted = /from\s*'([^']+)'/u.exec(line,) ?? /^import\s*'([^']+)'/u.exec(line,);
-    return (quoted === null) ? [] : [quoted[1] ?? '',];
+    const from = quotedAfter({ line, marker: ' from ', },);
+    return ((from.length > 0)) ? from : quotedAfter({ line, marker: 'import ', },);
   },);
 }
 
@@ -215,7 +277,9 @@ await describe({
               expect(pair.mode,).toBe((pair.name === GUARD_ENTRY_FILE_NAME) ? 0o700 : 0o600,);
             }
             // A `.ts` file outside a package is an ES module only where the nearest manifest says so.
-            expect(JSON.parse(await readFile(join(copy.folder, 'package.json',), 'utf8',),),).toStrictEqual({ type: 'module', },);
+            expect(
+              JSON.parse(await readFile(join(copy.folder, 'package.json',), 'utf8',),),
+            ).toStrictEqual({ type: 'module', },);
             expect(copy.files.map(function nameOf(one,) {
               return one.name;
             },),).toStrictEqual(FILES_THE_GUARDS_COPY_HOLDS,);
@@ -245,7 +309,9 @@ await describe({
               }
               if (specifier.startsWith('./',)) {
                 // A relative import of the guard is a file the copy holds, so no call reads a checkout's file.
-                expect(held.has(specifier.slice(2,)),).toBe(true,);
+                expect(
+                  held.has(specifier.slice(2,)),
+                ).toBe(true,);
                 continue;
               }
               // Anything else is a package the copy carries, and this is where a new one would be named.
@@ -269,7 +335,7 @@ await describe({
             /**
              The package the copy carries, as the names of the guard describe it.
              */
-            const carried = PACKAGES_THE_GUARDS_COPY_HOLDS[0];
+            const [carried,] = PACKAGES_THE_GUARDS_COPY_HOLDS;
             /**
              The folder the copy keeps it in.
              */
@@ -362,7 +428,7 @@ await describe({
             const asked = spawnSync(
               'git',
               ['rev-parse', 'HEAD',],
-              { cwd: folders.sourceFolder, encoding: 'utf8', },
+              { cwd: folders.checkoutFolder, encoding: 'utf8', },
             );
             /**
              What the record says.
@@ -383,7 +449,7 @@ await describe({
         it({
           name: 'says which folder it could not read a commit from, rather than naming a commit it does not know',
           fn: async () => {
-            await using folders = await makeTestFolders('a-folder-with-no-commit', false,);
+            await using folders = await makeTestFolders('a-folder-no-checkout-holds', false,);
             /**
              What the copy answered.
              */
@@ -392,8 +458,33 @@ await describe({
               sourceFolder: folders.sourceFolder,
             },);
             expect('unknown' in copy.madeFrom,).toBe(true,);
+            expect('unknown' in copy.madeFrom ? copy.madeFrom.unknown : '',).toContain('no checkout marks any folder above',);
             expect('unknown' in copy.madeFrom ? copy.madeFrom.unknown : '',).toContain(folders.sourceFolder,);
+          },
+        },),
+        it({
+          name: 'says what git answered when the checkout it copied from has no commit yet',
+          fn: async () => {
+            await using folders = await makeTestFolders('a-checkout-with-no-commit', false,);
+            /**
+             A checkout with no commit at all, which is what a folder that was only initialised is.
+             */
+            const git = spawnSync(
+              'git',
+              ['init', '--quiet',],
+              { cwd: folders.checkoutFolder, encoding: 'utf8', },
+            );
+            expect(git.status,).toBe(0,);
+            /**
+             What the copy answered.
+             */
+            const copy = await copyOfTheGuardMadeIn({
+              folder: folders.guardFolder,
+              sourceFolder: folders.sourceFolder,
+            },);
+            expect('unknown' in copy.madeFrom,).toBe(true,);
             expect('unknown' in copy.madeFrom ? copy.madeFrom.unknown : '',).toContain('git rev-parse HEAD',);
+            expect('unknown' in copy.madeFrom ? copy.madeFrom.unknown : '',).toContain(folders.checkoutFolder,);
           },
         },),
         it({
@@ -431,11 +522,9 @@ await describe({
               sourceFolder: folders.sourceFolder,
             },);
             /**
-             A file a second copy has to leave behind, because nothing reads it.
+             A byte a second copy has to write back over, because the copy is what every call is answered by.
              */
-            await writeFile(join(first.folder, 'the-guards-source',), 'a file where a folder stands\n',).catch(function ignore() {
-              // The folder is there, so a file of that name cannot be written: what this test asks is that the copy still lands.
-            },);
+            await writeFile(join(first.folder, GUARD_ENTRY_FILE_NAME,), 'changed after the first copy\n',);
             /**
              The second copy of the same run folder.
              */
@@ -444,7 +533,9 @@ await describe({
               sourceFolder: folders.sourceFolder,
             },);
             expect(second.digest,).toBe(first.digest,);
-            expect((await readFile(join(second.folder, GUARD_ENTRY_FILE_NAME,), 'utf8',)).length,).toBeGreaterThan(0,);
+            expect(await readFile(join(second.folder, GUARD_ENTRY_FILE_NAME,), 'utf8',),).toBe(
+              await readFile(join(folders.sourceFolder, GUARD_ENTRY_FILE_NAME,), 'utf8',),
+            );
             expect(dirname(second.folder,),).toBe(folders.guardFolder,);
           },
         },),

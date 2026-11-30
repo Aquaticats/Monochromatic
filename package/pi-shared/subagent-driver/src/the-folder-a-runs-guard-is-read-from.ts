@@ -59,6 +59,21 @@ async function isThere(path: string,): Promise<boolean> {
 }
 
 /**
+ One folder a guard's source could be in, and whether it holds the guard's entry.
+ */
+type AWhereTheEntryIs = {
+  /**
+   The folder.
+   */
+  readonly candidate: string;
+
+  /**
+   Whether that folder holds the entry the guard's links ask.
+   */
+  readonly holds: boolean;
+};
+
+/**
  Finds the folder the guard's own source files are in.
 
  @param folder - the folder the running module is in, which is `import.meta.dirname` of the driver's own code
@@ -87,10 +102,13 @@ export async function guardsSourceFolderOf({ folder, }: { readonly folder: strin
   /**
    Each candidate, and whether it holds the guard's entry.
    */
-  const tried = await Promise.all(candidates.map(async function holdsTheEntry(candidate,) {
+  const tried = await Promise.all(candidates.map(async function holdsTheEntry(candidate,): Promise<AWhereTheEntryIs> {
     return {
       candidate,
-      holds: await isThere(join(candidate, GUARD_ENTRY_FILE_NAME,)),
+      holds: await isThere(join(
+        candidate,
+        GUARD_ENTRY_FILE_NAME,
+      )),
     };
   },),);
   /**

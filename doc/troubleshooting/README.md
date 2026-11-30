@@ -302,6 +302,18 @@ dsh 0.2.1-alpha.4 inspect marshaling defect:
 - Input-less discovery still works,
    so unfiltered `Tool.listTools` remains usable
 
+### The guard a run's stand-ins execute
+
+A run's stand-ins are links first on its `PATH`,
+and what those links point at decides which code answers a call:
+
+- [A merge changed the guard of the twenty-four rounds already running](a-merge-changed-the-guard-of-the-rounds-it-was-starting.md),
+   which refused 1,918 calls in thirteen minutes,
+   so each run is now armed with a copy of the guard in its own folder and records the commit it was copied from
+- [Node cannot pass on a call's bytes or its standard descriptors](node-cannot-pass-on-a-calls-bytes-or-descriptors.md),
+   so a Node program that stands in front of a tool truncates pipes at one buffer and turns bytes that are not UTF-8 into `U+FFFD`,
+   and a shell is the program that becomes the tool
+
 ### [Bash and CLI](bash.md)
 
 Bash shell and CLI tool quirks that cause confusing behavior:

@@ -41,9 +41,12 @@ import {
   THE_GUARDS_SOURCE_PACKAGE_JSON_NAME,
 } from './names-of-a-runs-own-guard.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  CheckoutNotFoundError,
+  checkoutAndWorktreeOf,
+} from './checkout-of-a-command.ts';
 import { errorCodeOf, } from './error-code-of.ts';
-import { gitRunnerOf, } from './git-command.ts';
-import { runCommandWithChildProcess, } from './run-command.ts';
+import { commitOfTheFolder, } from './the-commit-a-runs-guard-was-armed-from.ts';
 
 //region Constants
 
@@ -68,9 +71,9 @@ const NODE_MODULES_FOLDER_NAME = 'node_modules';
 export const THE_PACKAGES_THE_GUARD_IMPORTS_FOLDER_NAME = 'the-packages-the-guard-imports';
 
 /**
- How many folders above a package's file its manifest may sit.
+ What `indexOf` answers for a value a list does not hold, named because a bare `-1` nests a unary minus inside a comparison.
  */
-const PACKAGE_ROOT_STEPS = 4;
+const NOT_FOUND = -1;
 
 /**
  The folder a manifest sits in, read from the file's own folder outward.
@@ -190,29 +193,34 @@ type APackageResolved = {
  const root = await packageRootAbove({ folder: '/repo/package/caught-value/core/src', packageName: '@monochromatic-dev/caught-value-core' });
  ```
  */
-async function packageRootAbove({ folder, packageName, }: {
+async function packageRootAbove({
+  folder,
+  packageName,
+}: {
   readonly folder: string;
   readonly packageName: string;
 },): Promise<string> {
   /**
-   The folder being read, and how many folders above the file have been read.
+   Every folder a package's manifest could sit in, nearest the file first.
    */
-  const reading = folder;
-  for (let steps = 0; steps <= PACKAGE_ROOT_STEPS; steps += 1) {
-    /**
-     The manifest candidate at this folder.
-     */
-    const candidate = join(
-      reading,
-      STEPS_ABOVE_A_FILE[steps] ?? '.',
+  const candidates = STEPS_ABOVE_A_FILE.map(function aFolderAbove(step,) {
+    return join(
+      folder,
+      step,
     );
-    /**
-     What that folder's manifest says, when it holds one this code can read.
-     */
-    const manifest = await manifestOf({ folder: candidate, },);
-    if (manifest === packageName) {
-      return candidate;
-    }
+  },);
+  /**
+   The name each of those folders' own manifest carries, in the same order.
+   */
+  const names = await Promise.all(candidates.map(async function nameIn(candidate,) {
+    return await manifestOf({ folder: candidate, },);
+  },),);
+  /**
+   Where the manifest naming this package stands, or `NOT_FOUND` when no candidate holds one.
+   */
+  const at = names.indexOf(packageName,);
+  if ((at !== NOT_FOUND)) {
+    return candidates[at] ?? folder;
   }
   throw new Error(
     `this run's guard cannot be armed: the package ${packageName} has no manifest naming itself in the folders above ${folder}, so the copy of the guard would import a package Node could not place. Nothing was started.`,
@@ -220,11 +228,37 @@ async function packageRootAbove({ folder, packageName, }: {
 }
 
 /**
+ Says whether a value parsed from a manifest is a manifest naming something, and what it names.
+
+ @param manifest - what `JSON.parse` answered
+
+ @returns the name, or empty text when the value names nothing
+
+ @example
+ ```ts
+ const name = nameInAManifest({ name: '@monochromatic-dev/caught-value-core' });
+ ```
+ */
+function nameInAManifest(manifest: unknown,): string {
+  if (((typeof manifest) !== 'object')) {
+    return '';
+  }
+  if ((manifest === null) || (!('name' in manifest))) {
+    return '';
+  }
+  /**
+   What that manifest says its own name is.
+   */
+  const { name, } = manifest;
+  return ((typeof name) === 'string') ? name : '';
+}
+
+/**
  Reads the name a folder's `package.json` carries.
 
  @param folder - the folder to read
 
- @returns the name, or nothing when the folder holds no manifest this code can read
+ @returns the name, or empty text when the folder holds no manifest this code can read
 
  @example
  ```ts
@@ -234,16 +268,30 @@ async function packageRootAbove({ folder, packageName, }: {
 async function manifestOf({ folder, }: { readonly folder: string },): Promise<string> {
   try {
     /**
-     What the manifest says.
+     What the manifest says, read as text.
      */
-    const manifest: unknown = JSON.parse(await readFile(join(folder, THE_GUARDS_SOURCE_PACKAGE_JSON_NAME,), 'utf8',),);
-    return ((typeof manifest === 'object') && (manifest !== null) && ('name' in manifest) && ((typeof manifest.name) === 'string'))
-      ? manifest.name
-      : '';
+    /**
+     The manifest's own path, so a failure names the file it read.
+     */
+    const path = join(
+      folder,
+      THE_GUARDS_SOURCE_PACKAGE_JSON_NAME,
+    );
+    /**
+     The manifest's own bytes, as text.
+     */
+    const text = await readFile(
+      path,
+      'utf8',
+    );
+    return nameInAManifest(JSON.parse(text,),);
   }
   catch (error) {
     // A folder with no manifest, or one this code cannot read, is not the package's root: the walk goes on.
-    if (['ENOENT', 'ENOTDIR',].includes(errorCodeOf(error,),)) {
+    if ([
+      'ENOENT',
+      'ENOTDIR',
+    ].includes(errorCodeOf(error,),)) {
       return '';
     }
     throw error;
@@ -257,7 +305,11 @@ async function manifestOf({ folder, }: { readonly folder: string },): Promise<st
  those files' own `import` names. A run's copy cannot resolve it itself: a run folder sits inside no package, so a bare specifier would
  travel up from it into nothing.
 
- @param one - the package as the names of the guard describe it
+ @param specifier - the specifier the copied files write
+
+ @param packageName - the package's name, which is the folder the copy keeps it in
+
+ @param subpath - the subpath the specifier names, without the leading `./`
 
  @returns where the copy reads it and where inside the package it keeps it
 
@@ -268,7 +320,11 @@ async function manifestOf({ folder, }: { readonly folder: string },): Promise<st
  const resolved = await packageOf({ specifier: '@monochromatic-dev/caught-value-core/ts', packageName: '@monochromatic-dev/caught-value-core', subpath: 'ts' });
  ```
  */
-async function packageOf({ specifier, packageName, subpath, }: APackageTheGuardsCopyHolds,): Promise<APackageResolved> {
+async function packageOf({
+  specifier,
+  packageName,
+  subpath,
+}: APackageTheGuardsCopyHolds,): Promise<APackageResolved> {
   /**
    What the specifier resolves to for a file of this package.
    */
@@ -338,17 +394,12 @@ export async function copyOfTheGuardMadeIn({
    */
   const files = await Promise.all(FILES_THE_GUARDS_COPY_HOLDS.map(async function copyOne(name,): Promise<AFileOfTheGuardsCopy> {
     /**
-     The file's bytes, as the folder they were read from holds them, or a sentence naming the file this run's guard is missing.
+     The file's bytes, as the folder they were read from holds them.
      */
-    let bytes: Buffer;
-    try {
-      bytes = await readFile(join(sourceFolder, name,),);
-    }
-    catch (error) {
-      throw new Error(
-        `this run's guard cannot be armed: ${name} is not readable in ${sourceFolder} (${errorCodeOf(error,) || caughtValueText(error,)}), so this run has no entry a call could be answered by. Nothing was started.`,
-      );
-    }
+    const bytes = await bytesOfAGuardFile({
+      folder: sourceFolder,
+      name,
+    },);
     /**
      Where the copy keeps it.
      */
@@ -368,7 +419,9 @@ export async function copyOfTheGuardMadeIn({
     );
     return {
       name,
-      sha256: createHash('sha256',).update(bytes,).digest('hex',),
+      sha256: createHash('sha256',)
+        .update(bytes,)
+        .digest('hex',),
     };
   },),);
   await writeFile(
@@ -401,7 +454,10 @@ export async function copyOfTheGuardMadeIn({
       carried,
       dirname(one.pathInThePackage,),
     );
-    await mkdir(sourcesInside, { recursive: true, },);
+    await mkdir(
+      sourcesInside,
+      { recursive: true, },
+    );
     /**
      Every file of the folder the specifier resolved to, so that a file beside it is carried rather than looked for later.
      */
@@ -412,7 +468,10 @@ export async function copyOfTheGuardMadeIn({
           sourcesInside,
           name,
         ),
-        await readFile(join(one.sourceFolder, name,),),
+        await readFile(join(
+          one.sourceFolder,
+          name,
+        ),),
         { mode: COPIED_FILE_MODE, },
       );
     },),);
@@ -441,7 +500,10 @@ export async function copyOfTheGuardMadeIn({
       NODE_MODULES_FOLDER_NAME,
       one.packageName,
     );
-    await mkdir(dirname(link,), { recursive: true, },);
+    await mkdir(
+      dirname(link,),
+      { recursive: true, },
+    );
     await rm(
       link,
       { force: true, },
@@ -464,7 +526,8 @@ export async function copyOfTheGuardMadeIn({
   const digest = createHash('sha256',)
     .update(files.map(function oneLine(one,) {
       return `${one.name}\0${one.sha256}\n`;
-    },).join('',),)
+    },)
+      .join('',),)
     .digest('hex',);
   await writeFile(
     join(
@@ -496,32 +559,48 @@ export async function copyOfTheGuardMadeIn({
 }
 
 /**
- Reads the commit of the repository a folder is in.
+ Reads one file of the guard, or says which one this run's guard is missing.
 
- A checkout that has uncommitted changes is not the commit it names, and this says so rather than letting a reader believe the copy is
- that commit's code: what a run executes is the files as they were, which the digests beside this record name exactly.
+ @param folder - the folder the guard's files are read from
 
- @param folder - the folder to ask git about
+ @param name - the file's name
 
- @returns the commit, or why git could not answer
+ @returns the bytes, exactly as the folder holds them
+
+ @throws Error when the file cannot be read, because a copy that lacks one is a guard that fails at the call that needs it
 
  @example
  ```ts
- const madeFrom = await commitOfTheFolder({ folder: '/repo/package/pi-shared/subagent-driver/src' });
+ const bytes = await bytesOfAGuardFile({ folder: '/repo/package/pi-shared/subagent-driver/src', name: 'error-code-of.ts' });
  ```
  */
-async function commitOfTheFolder({ folder, }: { readonly folder: string },): Promise<TheCommitAGuardsCopyWasMadeFrom> {
-  /**
-   How git answers a commit's id.
-   */
-  const answered = await gitRunnerOf({ run: runCommandWithChildProcess, },)({
-    words: ['rev-parse', 'HEAD',],
-    folder,
-  },);
-  if (answered.status !== 0) {
-    return {
-      unknown: `git rev-parse HEAD answered ${String(answered.status,)} in ${folder}: ${answered.stderr.trim() || answered.stdout.trim() || answered.problem || 'no words at all'}`,
-    };
+async function bytesOfAGuardFile({
+  folder,
+  name,
+}: {
+  readonly folder: string;
+  readonly name: string;
+},): Promise<Buffer> {
+  try {
+    /**
+     The file's own path, so a reader of a failure knows which file it was.
+     */
+    const path = join(
+      folder,
+      name,
+    );
+    return await readFile(path,);
   }
-  return { commit: answered.stdout.trim(), };
+  catch (error) {
+    /**
+     The operating system's own word for what failed, when it gave one.
+     */
+    const said = errorCodeOf(error,);
+    throw new Error(
+      `this run's guard cannot be armed: ${name} is not readable in ${folder} (${(said === '') ? caughtValueText(error,) : said}), so this run would have no entry a call could be answered by. Nothing was started.`,
+      {
+        cause: error,
+      },
+    );
+  }
 }

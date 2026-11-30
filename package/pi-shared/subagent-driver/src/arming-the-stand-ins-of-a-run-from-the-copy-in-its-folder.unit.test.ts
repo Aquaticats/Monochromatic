@@ -55,13 +55,47 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
+ How many hexadecimal characters a SHA-256 digest and a Git commit id are written with.
+ */
+const SHA256_HEX_LENGTH = 64;
+const GIT_COMMIT_HEX_LENGTH = 40;
+
+/**
+ Says whether a text is exactly that many lowercase hexadecimal characters, which is the shape both of those ids have.
+
+ @param text - the text to read
+
+ @param length - how many characters it has to be
+
+ @returns whether it is an id of that length
+
+ @example
+ ```ts
+ const shaped = isHexOfLength({ text: '0123456789abcdef', length: 16 });
+ ```
+ */
+function isHexOfLength({ text, length, }: {
+  readonly text: string;
+  readonly length: number;
+},): boolean {
+  if ((text.length !== length)) {
+    return false;
+  }
+  return text.split('',).every(function aHexDigit(character,) {
+    return '0123456789abcdef'.includes(character,);
+  },);
+}
+
+/**
  The package the guard's files import, which a fixture's own `node_modules` has to answer: a copy of a run's guard carries it, and a
  fixture that is not a copy finds it through a link.
 
  The path is taken from the resolver rather than written, so a fixture follows the workspace wherever it stands.
  */
 const THE_PACKAGE_THE_GUARD_IMPORTS = join(
-  dirname(fileURLToPath(import.meta.resolve('@monochromatic-dev/caught-value-core/ts',),),),
+  dirname(
+    fileURLToPath(import.meta.resolve('@monochromatic-dev/caught-value-core/ts',),),
+  ),
   '..',
 );
 
@@ -138,9 +172,19 @@ async function makeTestFolders(name: string,): Promise<TestFolders> {
    */
   const runFolder = join(folder, 'run',);
   /**
-   The fixture the guard's own files are read from.
+   The checkout the fixture stands in, which is the folder its commit is read from.
    */
-  const guardSourceFolder = join(folder, 'the-guards-source-fixture',);
+  const checkoutFolder = join(folder, 'a-checkout',);
+  /**
+   The fixture the guard's own files are read from, which is a package folder inside that checkout.
+   */
+  const guardSourceFolder = join(
+    checkoutFolder,
+    'package',
+    'pi-shared',
+    'subagent-driver',
+    'src',
+  );
   /**
    The folder the "real tools" are written into.
    */
@@ -170,9 +214,21 @@ async function makeTestFolders(name: string,): Promise<TestFolders> {
     join(packageFolder, 'caught-value-core',),
   );
   // A commit can only be read from a repository, so the fixture is one: two commands and no history.
+  /**
+   The path of one of the guard's files relative to the fixture's checkout, which is the folder git is asked from.
+   */
+  function insideTheCheckout(file: string,): string {
+    return join(
+      'package',
+      'pi-shared',
+      'subagent-driver',
+      'src',
+      file,
+    );
+  }
   for (const words of [
     ['init', '--quiet',],
-    ['add', '--', ...FILES_THE_GUARDS_COPY_HOLDS,],
+    ['add', '--', ...FILES_THE_GUARDS_COPY_HOLDS.map(insideTheCheckout,)],
     [
       '-c',
       'user.name=a fixture',
@@ -184,13 +240,13 @@ async function makeTestFolders(name: string,): Promise<TestFolders> {
       '--no-verify',
       '--message=the guard a fixture holds',
       '--',
-      ...FILES_THE_GUARDS_COPY_HOLDS,
+      ...FILES_THE_GUARDS_COPY_HOLDS.map(insideTheCheckout,),
     ],
   ]) {
     const git = spawnSync(
       'git',
       words,
-      { cwd: guardSourceFolder, encoding: 'utf8', },
+      { cwd: checkoutFolder, encoding: 'utf8', },
     );
     if (git.status !== 0) {
       throw new Error(`the fixture's own repository could not be made: git ${words.join(' ',)} answered ${String(git.status,)}: ${git.stderr}`,);
@@ -281,21 +337,37 @@ async function answerOf({ folders, program, words, }: {
     },
   );
   /**
-   What the tool recorded, or that it never ran.
+   What the tool recorded, or why nothing of it was there.
    */
-  let recorded = 'the tool was not reached';
-  try {
-    recorded = await readFile(folders.record, 'utf8',);
-  }
-  catch {
-    // A record that is not there is what a refused call leaves behind, which is this test's answer.
-  }
+  const recorded = await whatTheToolRecorded({ folder: folders.record, },);
   await rm(folders.record, { force: true, },);
   return {
     printed: `${run.stdout}${run.stderr}`,
     status: run.status ?? Number.NaN,
     recorded,
   };
+}
+
+/**
+ Reads what a real tool recorded, or says why nothing of it was there.
+
+ @param folder - the file the real tool writes its own words into
+
+ @returns the words, or a sentence saying the tool was not reached
+
+ @example
+ ```ts
+ const recorded = await whatTheToolRecorded({ folder: '/runs/copy-route-4/the-words' });
+ ```
+ */
+async function whatTheToolRecorded({ folder, }: { readonly folder: string },): Promise<string> {
+  try {
+    return await readFile(folder, 'utf8',);
+  }
+  catch (error) {
+    // A record that is not there is what a refused call leaves behind, which is this test's answer.
+    return `the tool was not reached: ${caughtValueText(error,)}`;
+  }
 }
 
 /**
@@ -402,7 +474,9 @@ await describe({
              */
             const second = await armOver({ folders, },);
             expect(second.folder,).toBe(first.folder,);
-            expect(await readlink(join(second.folder, 'systemctl',),),).toBe(
+            expect(
+              await readlink(join(second.folder, 'systemctl',),),
+            ).toBe(
               await readlink(join(first.folder, 'systemctl',),),
             );
             expect(second.copy.entry,).toBe(first.copy.entry,);
@@ -447,7 +521,10 @@ await describe({
             },),);
             // Byte for byte, so what a run executes is what the checkout held when it started.
             expect(copied,).toStrictEqual(sources,);
-            expect(armed.copy.digest,).toMatch(/^[0-9a-f]{64}$/,);
+            expect(isHexOfLength({
+              text: armed.copy.digest,
+              length: SHA256_HEX_LENGTH,
+            },),).toBe(true,);
           },
         },),
         it({
@@ -466,7 +543,10 @@ await describe({
               readonly digest: string;
               readonly files: readonly { readonly name: string; readonly sha256: string }[];
             };
-            expect(record.madeFrom.commit,).toMatch(/^[0-9a-f]{40}$/,);
+            expect(isHexOfLength({
+              text: record.madeFrom.commit ?? '',
+              length: GIT_COMMIT_HEX_LENGTH,
+            },),).toBe(true,);
             expect(record.madeFrom.unknown,).toBeUndefined();
             expect(record.digest,).toBe(armed.copy.digest,);
             expect(record.files.map(function nameOf(one,) {
@@ -665,9 +745,9 @@ await describe({
             let refusal = 'armed';
             try {
               await armingOfTheStandIns({
+                // A folder that is neither this package's source nor a build's place for it, so the guard is looked for and not found.
                 runFolder: folders.runFolder,
                 folder: join(folders.folder, 'a-build-with-no-sources-beside-it',),
-                guardSourceFolder: undefined,
                 pathOfTheRun: folders.tools,
                 foldersAShellLooksIn: [],
                 note: function note() {

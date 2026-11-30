@@ -9,7 +9,7 @@
  like `--user` pass as one.
 
  The test skips a machine whose tools are not there: the guard itself refuses to arm a run there
- (`arming-the-stand-ins-of-a-run.ts`).
+ (`arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts`).
 
  @module
  */

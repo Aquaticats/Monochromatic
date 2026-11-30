@@ -86,7 +86,7 @@ type OneCallOfTheList = {
    */
   readonly answered:
     | { readonly ran: readonly string[] }
-    | { readonly refused: true };
+      | { readonly refused: true };
 };
 
 /**
@@ -314,7 +314,9 @@ await describe({
             );
             // `cat` through this entry reads a pipe Node left non-blocking, so it stops after the one buffer already there
             // (`doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md`).
-            expect(Number(run.stdout.trim(),),).toBeLessThan(1000000,);
+            expect(
+              Number(run.stdout.trim(),),
+            ).toBeLessThan(1_000_000,);
           },
         },),
       ],

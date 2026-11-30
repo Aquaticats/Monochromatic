@@ -59,6 +59,31 @@ const WORDS_THE_SHELL_PUTS_IN_FRONT = 1;
 const WORDS_BEFORE_A_CALLS_OWN = 3;
 
 /**
+ What the decision named for the program that becomes the real tool: the tool, and the whole of its words.
+ */
+type ARequestToBecomeTheTool = {
+  /**
+   The real tool's path.
+   */
+  readonly file: string;
+
+  /**
+   The words it is to be run with, its own name first.
+   */
+  readonly words: readonly string[];
+};
+
+/**
+ The box a decision fills: what it asked for, once it has decided that the call may run.
+ */
+type APlanNoted = {
+  /**
+   The request the decision made, which is absent for a call it refused.
+   */
+  asked?: ARequestToBecomeTheTool;
+};
+
+/**
  What the shell is to run: the real tool, and the words to put in front of the call's own.
  */
 type APlanForTheShell = {
@@ -108,21 +133,30 @@ function answerTheShell({
  Builds what the shell reads for a call it is to run: the real tool's path, and then the words to put in front of the call's own, each
  on its own line.
 
- @param plan - the real tool and the words to put in front of the call's own
+ @param passesOnTo - the real tool's path
+
+ @param inFrontOfTheWords - the words to put in front of the call's own words
 
  @returns the plan's text
 
  @throws Error when the guard asks for more words than the shell reads, because a shell handed a wider plan would run half of it
  */
-function planForTheShell(plan: APlanForTheShell,): string {
-  if (plan.inFrontOfTheWords.length > WORDS_THE_SHELL_PUTS_IN_FRONT) {
+function planForTheShell({
+  passesOnTo,
+  inFrontOfTheWords,
+}: APlanForTheShell,): string {
+  if ((inFrontOfTheWords.length > WORDS_THE_SHELL_PUTS_IN_FRONT)) {
+    /**
+     Those words, written once, so the sentence about a plan that is too wide can name them.
+     */
+    const written = inFrontOfTheWords.join(', ',);
     throw new Error(
-      `the guard of this run answered a call with ${String(plan.inFrontOfTheWords.length,)} words to put in front of it (${plan.inFrontOfTheWords.join(', ')}), and the shell that passes the call on reads ${String(WORDS_THE_SHELL_PUTS_IN_FRONT,)}: nothing was run. Widen the shell in the-call-a-stand-in-passes-on.ts before the guard asks for more.`,
+      `the guard of this run answered a call with ${String(inFrontOfTheWords.length,)} words to put in front of it (${written}), and the shell that passes the call on reads ${String(WORDS_THE_SHELL_PUTS_IN_FRONT,)}: nothing was run. Widen the shell in the-call-a-stand-in-passes-on.ts before the guard asks for more.`,
     );
   }
   return [
-    plan.passesOnTo,
-    ...plan.inFrontOfTheWords,
+    passesOnTo,
+    ...inFrontOfTheWords,
   ].join('\n',);
 }
 
@@ -136,7 +170,9 @@ function planForTheShell(plan: APlanForTheShell,): string {
  `the-call-a-stand-in-runs.ts` hands the program that becomes the real tool the whole of its own words, the program's own name first,
  so what stands between that name and the call's own words is exactly what the shell has to put in front of them.
 
- @param request - the words the decision named, the program's own name first, and the call's own words
+ @param handed - the words the decision named, the program's own name first
+
+ @param callWords - the call's own words, as the shell was given them
 
  @returns the words to put in front of the call's own
 
@@ -164,11 +200,17 @@ function inFrontOfTheCallsOwnWords({
   /**
    Whether the decision named the call's own words, in order, after its own program name and one word at most.
    */
-  const holdsTheCall =
-    (beginning >= 1)
+  const holdsTheCall = (beginning >= 1)
     && (beginning <= (WORDS_THE_SHELL_PUTS_IN_FRONT + 1))
-    && callWords.every(function sameWord(word, index,) {
-      return handed[beginning + index] === word;
+    && callWords.every(function sameWord(
+      word,
+      index,
+    ) {
+      /**
+       The word the decision named where this one of the call's own stands.
+       */
+      const named = handed[beginning + index];
+      return (named === word);
     },);
   if (!holdsTheCall) {
     throw new Error(
@@ -206,13 +248,10 @@ async function answerTheCallItWasGiven(): Promise<void> {
     invokedAs,
   ], },);
   /**
-   What the decision named the real tool and its words as, which is filled in only for a call the guard lets through.
+   What the decision named the real tool and its words as, which is filled in only for a call the guard lets through: the seam it is
+   noted through is a callback, so the box it fills is a `const` and its one field is absent until the call is decided.
    */
-  let handed: {
-    readonly file: string;
-    readonly words: readonly string[];
-  }
-    | undefined;
+  const noted: APlanNoted = {};
   /**
    What the call came to: a sentence for the run, or the words the process that becomes the tool is handed.
    */
@@ -224,7 +263,7 @@ async function answerTheCallItWasGiven(): Promise<void> {
     // The seam this module offers a test, used here because what the process does next is the shell's to do: this program answers,
     // and the program that becomes the tool keeps the call's words and its descriptors.
     becomes: function noteThePlan(request,) {
-      handed = request;
+      noted.asked = request;
     },
   },);
   if ('refused' in outcome) {
@@ -234,6 +273,10 @@ async function answerTheCallItWasGiven(): Promise<void> {
     },);
     return;
   }
+  /**
+   What the guard asked for, which a decision that let the call through always leaves.
+   */
+  const handed = noted.asked;
   if (handed === undefined) {
     throw new Error(
       `the guard of this run decided to run \`${outcome.ran}\` and named no words to run it with, so the shell that passes the call on was told nothing. Nothing was run.`,
