@@ -560,7 +560,16 @@ impl ControlGroup {
                 self.signal_members()?;
             }
             let now: Instant = reading.now();
-            if now >= next_look {
+            // What:     `if now >= next_look || now >= ceiling` looks at the members at the next look, and once more at the moment
+            //           the ceiling is reached even when the look was not yet due.
+            // Why:      The ceiling can fall between two looks, and a pass that reached it must refuse on a reading taken at that
+            //           moment rather than wait for a look that would come after it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (now >= nextLook || now >= ceiling) { ... }
+            // ```
+            if now >= next_look || now >= ceiling {
                 // What:     `let waited: Duration = started.elapsed()` is the time the stop has waited so far, and the listing is
                 //           the same walk a refusal has always made, read for two things at once.
                 // Why:      The question past the bound is asked of the members the kernel still lists, and their records are

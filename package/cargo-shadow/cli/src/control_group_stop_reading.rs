@@ -250,9 +250,17 @@ impl StopReading for KernelReading {
             tv_nsec: i64::from(span.subsec_nanos()),
         };
         let mut watched = [PollFd::new(events, PollFlags::PRI)];
-        match poll(&mut watched, Some(&timeout)) {
+        // What:     `return match ...` hands the wait's answer back: nothing for a change or an interrupted wait, and the
+        //           error itself for any other refusal.
+        // Why:      An interrupted wait is not a failure, and every other error is one the stop's loop must answer to its caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { poll([events], timeout) } catch (error) { if (error.code !== 'EINTR') throw error }
+        // ```
+        return match poll(&mut watched, Some(&timeout)) {
             Ok(_) | Err(Errno::INTR) => Ok(()),
             Err(error) => Err(io::Error::from(error)),
-        }
+        };
     }
 }

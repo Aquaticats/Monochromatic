@@ -534,10 +534,26 @@ pub(crate) fn stop_is_pending(status: &str) -> Result<bool, String> {
             .map_err(|error| format!("its `{name}` mask holds {value:?} ({error})"))?;
         *slot = Some(read);
     }
-    let (Some(shared), Some(own)) = (shared, own) else {
+    // What:     `let (Some(shared_mask), Some(own_mask)) = (shared, own)` binds the two masks under names of their own and
+    //           answers the record as unreadable when either line was missing.
+    // Why:      Both lines must be there before anything is said about a stop, and a mask that did not parse is not a mask that
+    //           is empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (sharedMask === undefined || ownMask === undefined) throw new Error('no mask line')
+    // ```
+    let (Some(shared_mask), Some(own_mask)) = (shared, own) else {
+        // What: `Err(...)` is the failure variant of `Result`, which the caller reads as an unreadable record.
+        // Why:  "No mask line" and "no stop pending" are different facts, and only the second may let a member be read as alive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('the record holds no `SigPnd` and `ShdPnd` line of its own')
+        // ```
         return Err("the record holds no `SigPnd` and `ShdPnd` line of its own".to_string());
     };
-    return Ok(shared & SIGKILL_BIT != 0 || own & SIGKILL_BIT != 0);
+    return Ok(shared_mask & SIGKILL_BIT != 0 || own_mask & SIGKILL_BIT != 0);
 }
 
 /// What:

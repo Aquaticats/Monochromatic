@@ -464,7 +464,7 @@ What `cargo-shadow` does with that:
   `/proc/sys/kernel/hung_task_timeout_secs` read 120 at 2026-11-30T06:51:59-05:00,
   so 123 s is the least such a wait can be and not the most);
   a single `linkat` on this machine's pool waited 31.1 s on 2026-11-29;
-  and `git-policy`'s own two holds of that day were 37.153 s and 47.978 s.
+  and `git-policy`'s own two holds on 2026-11-11 were 37.153 s and 47.978 s.
   Five minutes is 2.4 times the kernel's own figure and 6.25 times the longer hold,
   and it is the figure this repository already ships for the same wait
   (`package/git-policy/cli/src/native/service/wait_ceilings.rs`,
