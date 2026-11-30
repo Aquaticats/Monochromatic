@@ -432,6 +432,27 @@ error: cannot create the lock file .../Cargo.lock because --locked was passed to
 help: to generate the lock file without accessing the network, remove the `--locked` flag and use `--offline` instead.
 ```
 
+### How the source links were checked
+
+Every link to a file this repository does not own was opened in `agent-browser`,
+and each landed with the quoted lines marked as the page's highlighted range:
+both files in jiff and both in cargo,
+each pinned to the commit named beside it.
+Two things about that are worth passing on.
+
+A blob page for a Markdown file does not carry line anchors at all,
+so a `#L38-L41` on `CHANGELOG.md` or `AI_POLICY.md` selects nothing;
+the same URL with `?plain=1` before the fragment renders the file's lines and marks them.
+A page needs several seconds after it opens before the lines are there and marked,
+and a check that reads at once finds none.
+
+GitHub answered two of these reads with its own error page,
+titled `Unicorn!`,
+whose body says the site is having a bad day;
+reloading the same URL a moment later served the file.
+An empty answer is therefore not evidence that an anchor is wrong,
+and the check was repeated until the page was the file's.
+
 ### What works
 
 The same call shapes with `1.0.3`'s names,
