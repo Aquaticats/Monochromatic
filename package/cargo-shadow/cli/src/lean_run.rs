@@ -126,7 +126,10 @@ pub(crate) use self::report_and_context::RunContext;
 /// Imports the printing of each mechanism's result as that mechanism ends.
 use self::report_and_context::say;
 /// Re-exports the dated nightlies no checkout pins.
-pub(crate) use self::retired_toolchains::retired_toolchain_names;
+pub(crate) use self::retired_toolchains::{
+    Retirement,
+    retirement as retirement_of,
+};
 
 /// What:
 /// `pub(crate) fn deadline_note(options: &RunOptions, state: Option<&Path>) -> String` is the last line of a run whose deadline

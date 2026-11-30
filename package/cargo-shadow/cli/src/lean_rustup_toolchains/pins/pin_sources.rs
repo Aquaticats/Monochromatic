@@ -75,6 +75,21 @@ use crate::lean_keyed_folder::{
     read_ledger_answer,
 };
 /// What:
+/// `use crate::lean_mounts::{Absence, absence_of};` imports the question whether the folder the ledgers live in may be a mount point
+/// whose file system is not mounted.
+/// Why:
+/// An empty folder where the ledgers were read answers `NotFound` for every one of them,
+/// and the nightlies only a ledger names would be retired on no evidence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { absenceOf } from '../lean_mounts.ts'
+/// ```
+use crate::lean_mounts::{
+    Absence,
+    absence_of,
+};
+/// What:
 /// `use std::collections::HashSet;` imports the set of workspace roots already read.
 /// Why:
 /// Every keyed folder of one workspace names the same root;
@@ -142,6 +157,30 @@ pub(super) fn pins_in(
     checkout: &Path,
     pins: &mut Pins,
 ) {
+    // What: a checkout whose whole folder is not confirmed gone is read before any of its pin files,
+    // and the answer keeps every dated nightly.
+    // Why: a checkout on a file system that is not mounted answers `NotFound` for its folder and for every pin file in it, so its lock
+    // read as absent and the nightly it pins was retired
+    // (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+    // A file that is absent inside a folder that is there is read as absent, which is what a workspace with no pin of that kind is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absence = absenceOf(checkout); if (absence.kind === 'maybe-not-mounted') { pins.notRead(checkout, `the checkout is not confirmed gone, so its pin files were not read: ${whyNotConfirmed(absence)}`); return; }
+    // ```
+    if let not_confirmed @ Absence::MaybeNotMounted {
+        ..
+    } = absence_of(checkout)
+    {
+        pins.not_read(
+            checkout,
+            &format!(
+                "the folder of this checkout is not confirmed gone, so the pin files in it were not read: {}",
+                not_confirmed.why_not_confirmed().unwrap_or_default()
+            ),
+        );
+        return;
+    }
     let lock: PathBuf = checkout.join("toolchain.lock.json");
     match pin_file_text(&lock) {
         PinText::Absent => {}
@@ -263,6 +302,33 @@ pub(super) fn pins_in_workspaces_of(
     // const seen: Set<string> = new Set();
     // ```
     let mut seen: HashSet<PathBuf> = HashSet::new();
+    // What: `absence_of(&base.join(KEYED_DIRECTORY))` asks whether the folder the ledgers live in is a mount point a register names
+    // and no file system is mounted at.
+    // Why: every ledger under such a folder answers `NotFound`, so every pin file a ledger leads to was read as absent and the
+    // nightlies they name were retired
+    // (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+    // The register is what decides it:
+    // a build base that no file names is a base nothing was built in yet, and freezing retirement there would keep every dated nightly
+    // on a machine that has not built anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keyed = join(base, KEYED_DIRECTORY); const absence = absenceOf(keyed); if (absence.kind === 'maybe-not-mounted' && absence.declared) pins.notRead(keyed, `no ledger was read, so no pin file a ledger leads to was read: ${whyNotConfirmed(absence)}`);
+    // ```
+    let keyed: PathBuf = base.join(KEYED_DIRECTORY);
+    if let absence @ Absence::MaybeNotMounted {
+        declared: true,
+        ..
+    } = absence_of(&keyed)
+    {
+        pins.not_read(
+            &keyed,
+            &format!(
+                "no ledger was read, so no pin file a ledger leads to was read: {}",
+                absence.why_not_confirmed().unwrap_or_default()
+            ),
+        );
+    }
     // What: `directories_of(base.join(KEYED_DIRECTORY))` lists one folder per toolchain, and the loop below stops at the shard and
     // the key, which is where a keyed folder is.
     // Why: walking the base any deeper would read every tree's files, and a keyed folder's ledger is at its root.

@@ -532,6 +532,10 @@ pub mod failpoints;
 /// the clock and the deadline of the lean-folder tools.
 pub mod lean_identity;
 
+/// Which absences may be a file system that is not mounted,
+/// and the two files that say what is mounted and what a register declares.
+pub mod lean_mounts;
+
 /// The non-blocking take of a Cargo profile directory's build locks.
 pub mod lean_lock_probe;
 

@@ -37,7 +37,7 @@ use crate::lean_build_trees::{
     TreeKind,
 };
 use crate::lean_keyed_folder::workspace_key;
-use crate::lean_run::retired_toolchain_names;
+use crate::lean_run::retirement_of;
 use crate::lean_test_support::{
     DAY,
     NOW,
@@ -934,7 +934,7 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
             pins.names
         );
         assert!(
-            retired_toolchain_names(std::slice::from_ref(&tree), &pins).is_empty(),
+            retirement_of(std::slice::from_ref(&tree), &pins).names.is_empty(),
             "{shape}: a nightly rustup reads a pin for is not retired"
         );
         // What: the controls live in a tree of their own, because a folder above the case's checkout is above every workspace of
@@ -947,13 +947,25 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         // ```
         let control_scratch: tempfile::TempDir = scratch();
         let control_root: PathBuf = control_scratch.path().join(format!("case-{index}-control"));
+        // What: the control's checkout holds a file, because a folder that holds nothing is a mount point of a file system that is not
+        // mounted as much as it is a checkout.
+        // Why: the rule keeps what it cannot tell apart, and this test is about where a pin is read.
         let control_checkout: PathBuf = control_root.join("repo");
-        fs::create_dir_all(&control_checkout).expect("the control's checkout");
+        fs::create_dir_all(control_checkout.join("src")).expect("the control's checkout");
+        fs::write(control_checkout.join("src").join("lib.rs"), "").expect("a source in the control's checkout");
+        // What: the workspace is a folder with a source in it, which is what a workspace with no pin of its own looks like.
+        // Why: a folder that holds nothing is a mount point of a file system that is not mounted as much as it is a workspace, and
+        // the pass keeps what it cannot tell apart (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const quiet = join(controlRoot, 'workspace-with-no-pin'); mkdirSync(join(quiet, 'src'), { recursive: true }); writeFileSync(join(quiet, 'src', 'lib.rs'), '');
+        // ```
         let quiet: PathBuf = control_root.join("workspace-with-no-pin");
-        fs::create_dir_all(&quiet).expect("a workspace with no pin");
+        fs::create_dir_all(quiet.join("src")).expect("a workspace with no pin");
         let (quiet_base, quiet_tree) = keyed_folder_of(&control_root.join("records"), pinned, &quiet);
         assert_eq!(
-            retired_toolchain_names(
+            retirement_of(
                 std::slice::from_ref(&quiet_tree),
                 &pinned_by(
                     std::slice::from_ref(&control_checkout),
@@ -961,7 +973,7 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
                     Some(&quiet_base),
                     &no_fallback(&root),
                 )
-            ),
+            ).names,
             HashSet::from([String::from(pinned)]),
             "{shape}: with no pin naming it, the nightly is retired"
         );
@@ -974,7 +986,7 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         .expect("a pin naming another nightly");
         let (other_base, other_tree) = keyed_folder_of(&control_root.join("records-2"), pinned, &other);
         assert_eq!(
-            retired_toolchain_names(
+            retirement_of(
                 std::slice::from_ref(&other_tree),
                 &pinned_by(
                     std::slice::from_ref(&control_checkout),
@@ -982,7 +994,7 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
                     Some(&other_base),
                     &no_fallback(&root),
                 )
-            ),
+            ).names,
             HashSet::from([String::from(pinned)]),
             "{shape}: a pin naming another nightly leaves this one retired"
         );
@@ -999,8 +1011,11 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
 fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
     let root = scratch();
     let pinned: &str = "nightly-2026-11-16";
+    // What: the workspace holds a source, so it is a folder on a mounted file system and not an empty folder a mount point of one that
+    // is not mounted could be.
+    // Why: the pass keeps what it cannot tell apart, and this test is about the key of an override.
     let workspace: PathBuf = root.path().join("repo").join("p26=x");
-    fs::create_dir_all(&workspace).expect("the workspace");
+    fs::create_dir_all(workspace.join("src")).expect("the workspace");
     let (base, tree) = keyed_folder_of(&root.path().join("records"), pinned, &workspace);
     let settings: PathBuf = root.path().join("settings.toml");
     fs::write(
@@ -1018,7 +1033,7 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
         pins.names
     );
     assert!(
-        retired_toolchain_names(std::slice::from_ref(&tree), &pins).is_empty(),
+        retirement_of(std::slice::from_ref(&tree), &pins).names.is_empty(),
         "an override rustup reads keeps its nightly"
     );
     // The control: the same file with no `=` in the key pins the same nightly, and a file naming another nightly leaves this one
@@ -1040,10 +1055,10 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
     )
     .expect("an override naming another nightly");
     assert_eq!(
-        retired_toolchain_names(
+        retirement_of(
             std::slice::from_ref(&tree),
             &pinned_by(&[], &other, Some(&base), &no_fallback(root.path()))
-        ),
+        ).names,
         HashSet::from([String::from(pinned)]),
         "a file naming another nightly leaves this one retired"
     );
@@ -1313,7 +1328,7 @@ fn a_ledger_that_cannot_be_read_keeps_every_dated_nightly_and_the_line_names_it(
         kind: TreeKind::Keyed(String::from("nightly-2026-11-64")),
     }];
     assert!(
-        retired_toolchain_names(&trees, &pins).is_empty(),
+        retirement_of(&trees, &pins).names.is_empty(),
         "no nightly is retired while a ledger may hide the pin file of its workspace"
     );
 }

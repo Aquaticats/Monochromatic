@@ -50,7 +50,7 @@ use crate::lean_policy::{
 };
 /// The retirement of the dated nightlies a tree's folder names,
 /// which this pass counts under.
-use crate::lean_run::retired_toolchain_names;
+use crate::lean_run::Retirement;
 /// The names the checkouts pin,
 /// and the pin files that could not be read.
 use crate::lean_rustup_toolchains::Pins;
@@ -319,7 +319,17 @@ pub(crate) fn tree_report(
     scopes: &SourceScopes,
     pinned: &Pins,
 ) -> MechanismReport {
-    let retired: HashSet<String> = retired_toolchain_names(trees, pinned);
+    // What: `retirement` is the nightlies this pass retires and the ones it would retire if no pin file had gone unread.
+    // Why: a tree kept because a read the pass could not make switched retirement off is counted under a cause of its own, so a
+    // person reading the counts does not take it for a tree whose workspace is there
+    // (Low 5 of the second-pass read of `0.1.5-alpha.25`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const retirement = retirement(trees, pinned);
+    // ```
+    let retirement: Retirement = crate::lean_run::retirement_of(trees, pinned);
+    let retired: HashSet<String> = retirement.names.clone();
     let policy: IdlePolicy = IdlePolicy {
         idle_seconds: TREE_IDLE_SECONDS,
         unidentified_idle_seconds: UNIDENTIFIED_TREE_IDLE_SECONDS,
@@ -332,6 +342,7 @@ pub(crate) fn tree_report(
         earlier,
         scopes,
         &retired,
+        &retirement.would_be_names,
         &policy,
         environment,
         now_seconds(),
