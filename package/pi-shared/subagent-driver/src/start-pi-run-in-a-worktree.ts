@@ -28,6 +28,7 @@ import {
 import { setTimeout as wait, } from 'node:timers/promises';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { bringTheBuiltFilesOfThePiPluginsUpToDate, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
+import { refreshLinesOfAStart, } from './saying-what-the-refresh-owed-a-start.ts';
 import {
   StartRefusedError,
   startRefusalsIn,
@@ -296,9 +297,15 @@ const plugins = await bringTheBuiltFilesOfThePiPluginsUpToDate({
   mainCheckout: options.checkoutFolder,
   run: runCommandWithChildProcess,
 },);
-for (const line of plugins.lines) {
-  console.error(`${options.name}: ${line}`,);
-}
+/**
+ The lines both refreshes of this start owe a reader, printed as each says them and written beside the run once its folder is there.
+ */
+const refreshLines = refreshLinesOfAStart({
+  report: function sayOnStandardError(line: string,) {
+    console.error(`${options.name}: ${line}`,);
+  },
+},);
+refreshLines.keep(plugins.lines);
 
 /**
  Every other reason this start is refused, which is read before anything is made: a start that was refused leaves no worktree, no
@@ -357,6 +364,10 @@ await mkdir(
   { recursive: true, },
 );
 
+// The refresh's lines are kept beside the run as well as printed, so a start whose output is only tailed still leaves them where a
+// reader of the run finds them, even when the run it started never writes a summary.
+await refreshLines.writeTo(runFolder,);
+
 /**
  How many model turns the run may start.
  */
@@ -404,6 +415,20 @@ const unit = unitCommandOf({
   turnCap,
   ...(options.session === undefined ? {} : { session: options.session, }),
 },);
+
+// A merge can land between the check above and this line: the check runs before the worktree is made, and making one has taken half an
+// hour on this machine (issue 6563), while the files it brought up to date are the ones Pi loads when the unit starts. So the check is
+// asked again as late as this command can ask it, which costs one commit read, one record read and one hash of each built file when
+// nothing moved, and prints and keeps the same lines when something did.
+/**
+ The same question asked again as late as this command can ask it, whose lines join the ones the first check owed.
+ */
+const pluginsBeforeTheUnit = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+  mainCheckout: options.checkoutFolder,
+  run: runCommandWithChildProcess,
+},);
+refreshLines.keep(pluginsBeforeTheUnit.lines);
+await refreshLines.writeTo(runFolder,);
 
 /**
  The process that follows the unit, which this launcher ends once the unit has ended rather than waiting on the manager's own
