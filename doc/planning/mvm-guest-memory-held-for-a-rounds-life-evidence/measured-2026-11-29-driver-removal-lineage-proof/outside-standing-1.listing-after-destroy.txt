@@ -1,0 +1,3 @@
+machines listed (lines holding vCPUs): 9
+lines beginning with this round's prefix: 0
+this run's arms printed every line they print: yes

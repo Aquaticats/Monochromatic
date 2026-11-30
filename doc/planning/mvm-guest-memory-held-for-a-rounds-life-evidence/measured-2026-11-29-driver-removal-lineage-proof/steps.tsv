@@ -1,0 +1,39 @@
+arm	run	size	jobs	step	start	end	seconds	read-from
+inside-standing	1	b3-8-flex		create	2026-11-29T20:43:51-05:00	2026-11-29T20:45:03-05:00	71.489	host-clock
+inside-standing	1	b3-8-flex		guest-facts	2026-11-29T20:45:03-05:00	2026-11-29T20:45:12-05:00	9.875	host-clock
+inside-standing	1	b3-8-flex		prepare	2026-11-29T20:45:12-05:00	2026-11-29T20:56:09-05:00	656.412	host-clock
+inside-standing	1	b3-8-flex		source-push	2026-11-29T20:56:16-05:00	2026-11-29T20:56:31-05:00	15.235	host-clock
+inside-standing	1	b3-8-flex	1	build	2026-11-29T20:56:31-05:00	2026-11-29T21:22:12-05:00	1541.016	host-clock
+inside-standing	1	b3-8-flex		arms	2026-11-29T21:22:12-05:00	2026-11-29T21:23:30-05:00	78.697	host-clock
+inside-standing	1	b3-8-flex		pull	2026-11-29T21:23:30-05:00	2026-11-29T21:24:02-05:00	31.400	host-clock
+inside-standing	1	b3-8-flex		build	2026-11-29T20:57:00-05:00	2026-11-29T21:22:01-05:00	1501.000	guest-log
+inside-standing	1	b3-8-flex		arms	2026-11-29T21:22:35-05:00	2026-11-29T21:22:42-05:00	7.000	guest-log
+inside-standing	1	b3-8-flex		destroy	2026-11-29T21:24:02-05:00	2026-11-29T21:24:32-05:00	29.863	host-clock
+inside-standing	1	b3-8-flex		list-count	2026-11-29T21:24:32-05:00	2026-11-29T21:24:44-05:00	12.558	host-clock
+outside-standing	1	b3-8-flex		snapshot	2026-11-30T01:29:45-05:00	2026-11-30T01:29:47-05:00	2.334	host-clock
+outside-standing	1	b3-8-flex		wait-for-slot	2026-11-30T01:29:45-05:00	2026-11-30T01:50:48-05:00	1262.918	host-clock
+outside-standing	1	b3-8-flex		create	2026-11-30T01:50:52-05:00	2026-11-30T01:52:05-05:00	72.796	host-clock
+outside-standing	1	b3-8-flex		guest-facts	2026-11-30T01:52:05-05:00	2026-11-30T01:52:12-05:00	6.876	host-clock
+outside-standing	1	b3-8-flex		prepare	2026-11-30T01:52:12-05:00	2026-11-30T02:03:17-05:00	665.477	host-clock
+outside-standing	1	b3-8-flex	4	container-build	2026-11-30T01:50:48-05:00	2026-11-30T01:57:11-05:00	383.163	host-clock
+outside-standing	1	b3-8-flex		source-push	2026-11-30T02:03:24-05:00	2026-11-30T02:03:35-05:00	10.315	host-clock
+outside-standing	1	b3-8-flex		artifacts-push	2026-11-30T02:03:35-05:00	2026-11-30T02:03:49-05:00	14.216	host-clock
+outside-standing	1	b3-8-flex		place	2026-11-30T02:03:49-05:00	2026-11-30T02:03:57-05:00	7.650	host-clock
+outside-standing	1	b3-8-flex		arms	2026-11-30T02:03:49-05:00	2026-11-30T02:04:13-05:00	23.978	host-clock
+outside-standing	1	b3-8-flex		pull	2026-11-30T02:04:13-05:00	2026-11-30T02:04:42-05:00	29.164	host-clock
+outside-standing	1	b3-8-flex		arms	2026-11-30T02:04:07-05:00	2026-11-30T02:04:13-05:00	6.000	guest-log
+outside-standing	1	b3-8-flex		destroy	2026-11-30T02:04:42-05:00	2026-11-30T02:05:16-05:00	33.424	host-clock
+outside-standing	1	b3-8-flex		list-count	2026-11-30T02:05:16-05:00	2026-11-30T02:05:24-05:00	8.799	host-clock
+inside-b3-16-flex	1	b3-16-flex		create	2026-11-30T02:31:01-05:00	2026-11-30T02:32:05-05:00	64.120	host-clock
+inside-b3-16-flex	1	b3-16-flex		guest-facts	2026-11-30T02:32:05-05:00	2026-11-30T02:32:11-05:00	5.864	host-clock
+inside-b3-16-flex	1	b3-16-flex		prepare	2026-11-30T02:32:11-05:00	2026-11-30T02:38:29-05:00	377.688	host-clock
+inside-b3-16-flex	1	b3-16-flex		source-push	2026-11-30T02:38:34-05:00	2026-11-30T02:38:44-05:00	10.889	host-clock
+inside-b3-16-flex	1	b3-16-flex	1	build	2026-11-30T02:38:44-05:00	2026-11-30T03:03:54-05:00	1509.098	host-clock
+inside-b3-16-flex	1	b3-16-flex		arms	2026-11-30T03:03:54-05:00	2026-11-30T03:04:52-05:00	58.321	host-clock
+inside-b3-16-flex	1	b3-16-flex		pull	2026-11-30T03:04:52-05:00	2026-11-30T03:05:30-05:00	38.270	host-clock
+inside-b3-16-flex	1	b3-16-flex		build	2026-11-30T02:39:09-05:00	2026-11-30T03:03:34-05:00	1465.000	guest-log
+inside-b3-16-flex	1	b3-16-flex		arms	2026-11-30T03:04:20-05:00	2026-11-30T03:04:27-05:00	7.000	guest-log
+inside-b3-16-flex	1	b3-16-flex		destroy	2026-11-30T03:05:30-05:00	2026-11-30T03:05:54-05:00	23.676	host-clock
+inside-b3-16-flex	1	b3-16-flex		list-count	2026-11-30T03:05:54-05:00	2026-11-30T03:06:02-05:00	7.746	host-clock
+inside-standing	2	b3-8-flex		create	2026-11-30T03:12:12-05:00	2026-11-30T03:14:31-05:00	138.474	host-clock
+inside-standing	2	b3-8-flex		guest-facts	2026-11-30T03:14:31-05:00	2026-11-30T03:14:37-05:00	5.748	host-clock

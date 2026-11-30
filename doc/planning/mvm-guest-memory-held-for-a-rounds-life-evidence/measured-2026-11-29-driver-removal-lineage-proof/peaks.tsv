@@ -1,0 +1,4 @@
+arm	run	size	jobs	samples	peak-AnonPages_kib	lowest-MemAvailable_kib	most-swap-used_kib
+inside-standing	1	b3-8-flex		749	7258924	177884	260340
+outside-standing	1	b3-8-flex		0	0	0	0
+inside-b3-16-flex	1	b3-16-flex		731	7457868	7951800	0
