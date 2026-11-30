@@ -369,19 +369,17 @@ async function makeRepository({
     ),
     'the arm passed\n',
   );
-  await Promise.all([
-    EVIDENCE_FILE,
-    `${A_LIVE_LABEL_FILE_PREFIX}${liveLabel}-guest-build.log.txt`,
-  ].map(async function stage(path,) {
-    await gitIn({
-      args: [
-        'add',
-        '--',
-        path,
-      ],
-      cwd: root,
-    },);
-  },),);
+  // One `add` names both paths, as the base commit's does: two of them at once
+  // collide on the repository's own `index.lock`, which git answers with exit 128.
+  await gitIn({
+    args: [
+      'add',
+      '--',
+      EVIDENCE_FILE,
+      `${A_LIVE_LABEL_FILE_PREFIX}${liveLabel}-guest-build.log.txt`,
+    ],
+    cwd: root,
+  },);
   await gitIn({
     args: [
       'commit',

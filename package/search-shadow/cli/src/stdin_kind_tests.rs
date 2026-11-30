@@ -32,7 +32,7 @@ fn file_type_of(path: &Path) -> fs::FileType {
 /// `fn make_pipe(path: &Path)` declares a helper that creates a named pipe (FIFO) at `path`.
 /// Why:
 /// A pipe is the one kind that cannot be made from the standard library without `unsafe`,
-/// and this crate keeps its single `unsafe` call in `priority.rs`.
+/// and this crate keeps its `unsafe` calls in `priority.rs` and `real_binary.rs`.
 /// `mkfifo` is coreutils,
 /// present on every host this crate supports.
 fn make_pipe(path: &Path) {

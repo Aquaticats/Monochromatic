@@ -127,6 +127,15 @@ export async function supervisePiRun(
       },
     },
   },);
+  // The folder a launcher made for this run is said on the feed before anything of the run is started, because it is where every
+  // file the run writes outside its worktree goes: a reader of a run that left a build or a checkout behind reads from the feed which
+  // folder the launcher will clear, rather than from a brief the run's own text may name wrongly.
+  if (options.scratchFolder !== undefined) {
+    record.note({
+      kind: 'scratch-folder',
+      folder: options.scratchFolder,
+    },);
+  }
   /**
    What Pi is handed: the environment it inherits with the words that load the guard's extension, the values every file of the run is
    written through, the words that mask them, and the session it resumes. The feed says what was taken away, what the store held, and
