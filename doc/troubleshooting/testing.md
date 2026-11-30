@@ -1252,7 +1252,17 @@ So the null is not one this harness could refuse:
 the file's own added cost is inside what a companion of any size costs on a host at this load,
 and the old shape is still 0.9 to 1.8 times the changed file's in the same rounds.
 
-What the file costs a person:
+What the file costs a person.
+Two more rounds of the same two shapes,
+run at 11:30 against a host at load average 160 to 222:
+
+```text
+the changed file   ratio 1.07, 1.09   wall 84.5, 84.3 s   peak processes 7, 8   peak runnable 4
+the old shape      ratio 1.83, 0.92   wall 32.6, 48.9 s   peak processes 39, 38 peak runnable 20, 21
+quiet              ratio 0.99, 0.83
+```
+
+and the same comparison in the earlier windows:
 
 ```text
 wall clock, load average 166 to 177   changed 40.0 to 62.7 s (median 49.9)   old shape 17.4 to 76.7 s (median 48.4)
@@ -1262,11 +1272,18 @@ peak runnable                         changed 4 to 5                        old 
 cases                                 23                                    23
 ```
 
-On a host another rounds' load has already saturated,
-the two shapes cost the same wall clock,
-because both are latency bound;
-on a host that is not saturated the changed file takes about 1.25 times as long,
-and it does so with four processes wanting a processor instead of 21.
+So the file takes 1.0 to 2.1 times its old wall clock,
+by how loaded the host was,
+and holds four processes wanting a processor instead of 21.
+The required run of the changed file reports a worse number than any of those:
+`mise run //package/mvm/cli:test:unit -- src/cli-file-transfer.unit.test.ts` finished its suite in 486.72 s at 11:24,
+while the host's load average rose from 124 to 179.
+A direct run of the same file twenty minutes later,
+at load average 160 to 222,
+took 84.3 to 84.5 s,
+and this round did not isolate what made the `mise` run five times that.
+The run was not repeated,
+because a loop of this file is the load this record forbids.
 
 ### What is left, and is not this repository's
 
