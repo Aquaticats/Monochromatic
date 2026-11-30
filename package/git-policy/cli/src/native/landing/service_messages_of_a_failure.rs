@@ -103,7 +103,9 @@ pub fn failure_code(failure: &ClientFailure) -> &'static str {
         ClientFailure::ReferenceLocked {
             ..
         } => "reference-locked",
-        ClientFailure::Unavailable => "unavailable",
+        ClientFailure::Unavailable {
+            ..
+        } => "unavailable",
         ClientFailure::ProgramMissing(_) => "program-missing",
         ClientFailure::CouldNotStart(_) => "could-not-start",
         ClientFailure::SocketPathTooLong {

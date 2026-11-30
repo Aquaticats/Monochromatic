@@ -6,9 +6,11 @@ over the shipped `@deepseek-ai/dsh-llm-pi-ai` adapter,
 with the model list
 fetched live from the NeuralWatt API at activation.
 Each fetched model carries
-its accurate context window and its selectable thinking levels,
-and a
-checked-in snapshot of the same listing serves while the API is unreachable.
+its accurate context window,
+and its selectable thinking levels,
+and a recording of the same listing serves while the API is unreachable.
+That recording is generated at build from that listing,
+and never committed.
 
 ## Pi dependency trust
 
@@ -21,8 +23,9 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 Activation is one settings write plus one bounded async fetch:
 
-1.  The plugin maps the checked-in snapshot and merges it into the `llm-pi-ai`
-    entry's volatile `providers` field through the settings service,
+1.  The plugin maps the recording the build wrote,
+    and merges it into the `llm-pi-ai` entry's volatile `providers` field,
+    through the settings service,
     keyed as
     `neuralwatt`.
     The shipped pi-ai adapter reads that field and registers the
@@ -36,8 +39,8 @@ Activation is one settings write plus one bounded async fetch:
     and merges the fresh route the same way.
 3.  A fetch failure,
     a non-listing body,
-    or a listing mapping to no serviceable
-    model logs the reason and keeps the served snapshot,
+    or a listing mapping to no serviceable model logs the reason,
+    and keeps the served recording,
     so an unreachable
     endpoint never takes the route down.
 4.  A write whose stored route already matches the mapped one is skipped,

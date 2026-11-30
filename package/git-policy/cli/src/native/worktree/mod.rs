@@ -267,6 +267,9 @@
 //! - `worktree_convert_command.rs`:
 //!   `git monochromatic-git-policy-cli convert-worktree-to-subvolume`:
 //!   the worktrees to cover and the report.
+//! - `worktree_process_mount_namespace.rs`:
+//!   whether a process this account may not look into stands in a mount namespace of its own,
+//!   which the module after it reads.
 //! - `worktree_process_inside.rs`:
 //!   whether any process is working inside a folder,
 //!   which keeps a landed worktree.
@@ -1754,6 +1757,10 @@ pub mod worktree_landed_removal;
 
 /// The words one landed sweep prints.
 pub mod worktree_landed_sweep_notice;
+
+/// Whether a process this account may not look into stands in a mount namespace of its own,
+/// read from the mount table the kernel still answers for one.
+pub mod worktree_process_mount_namespace;
 
 /// Whether any process is working inside a folder,
 /// which keeps a landed worktree.

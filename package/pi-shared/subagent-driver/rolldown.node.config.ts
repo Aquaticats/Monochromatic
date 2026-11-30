@@ -19,6 +19,9 @@ const config: NodeFlavorConfig = nodeConfig({
     // The program a run reaches as `systemctl` and as `systemd-run`: the guard that refuses a call which would ask the system
     // service manager. The driver links it first on the run's PATH, so it is a bin and the build gives it a shebang.
     'system-manager-guard-stand-in': './src/system-manager-guard-stand-in.ts',
+    // The entry the shell of a run's guard runs to ask what a call comes to, and the program this package's own tests start in the
+    // shell's place: a link never points at it, so a caller reaches it only through that shell.
+    'system-manager-guard-of-a-run': './src/system-manager-guard-of-a-run.ts',
     'watch-overdue-pi-runs': './src/watch-overdue-pi-runs.ts',
     'check-in-on-pi-runs': './src/check-in-on-pi-runs.ts',
     'start-pi-run-when-a-pool-has-room': './src/start-pi-run-when-a-pool-has-room.ts',

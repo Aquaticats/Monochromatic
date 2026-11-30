@@ -21,6 +21,17 @@ This revision changes no code,
 builds nothing,
 and settles nothing.
 
+A note added 2026-11-30T14:20:25-05:00:
+the owner has answered both questions this page still asked.
+Question 1,
+"Keep trying (Recommended)" on 2026-11-29,
+is on `main` since `7499bb14d9`.
+Question 4,
+"No extra upload (Recommended)" on 2026-11-30:
+the service runs no `git lfs push --all` on a refusal.
+Questions 2 and 3 fell away with the first answer.
+Both answers are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+
 The LFS note this page points at is `doc/troubleshooting/github-lfs-integrity-rejection.md`,
 linked as [the LFS note][].
 

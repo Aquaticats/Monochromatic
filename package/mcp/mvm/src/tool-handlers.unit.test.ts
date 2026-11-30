@@ -79,7 +79,7 @@ const SIZE_LINE = 'size at least 2 vCPUs fits a stand-in machine';
  builds from the same resolution a create runs.
  */
 const SIZE_ROWS = [
-  `* a stand-in type${'  <- the one a create would take'}`,
+  '* a stand-in type  <- the one a create would take',
   '  another stand-in type',
 ] as const;
 
@@ -395,11 +395,20 @@ await describe({
         // The handlers run from a bundle carrying its own copy of the CLI registry, so the
         // replacement only holds when it is installed on that same object. This case is the
         // positive control: without it, a case could reach a real backend unnoticed.
-        expect(Object.keys(BACKENDS,).length,).toBeGreaterThan(0,);
-        for (const kind of Object.keys(BACKENDS,)) {
-          const installed = BACKENDS[kind as keyof typeof BACKENDS];
-          expect(installed,).toBeDefined();
-          expect(await installed.load(),).toBe(fakeBackend,);
+        /**
+         Every kind of the replacement registry.
+         */
+        const kinds = Object.keys(BACKENDS,);
+        expect(kinds.length,).toBeGreaterThan(0,);
+        /**
+         What each replacement entry loads, taken together so no case waits on a loop of awaits.
+         */
+        const loaded = await Promise.all(kinds.map(function loadEntry(kind,) {
+          return BACKENDS[kind as keyof typeof BACKENDS].load();
+        },));
+        for (const [index, kind,] of kinds.entries()) {
+          expect(BACKENDS[kind as keyof typeof BACKENDS],).toBeDefined();
+          expect(loaded.at(index,),).toBe(fakeBackend,);
         }
       },
     },),
@@ -409,9 +418,20 @@ await describe({
       fn: async () => {
         // The case this rests on: a handler call naming a kind this file never installed would
         // load that kind's real backend, which is a call into this host.
-        for (const kind of Object.keys(REAL_ENTRIES,)) {
+        /**
+         Every kind this host really has.
+         */
+        const kinds = Object.keys(REAL_ENTRIES,);
+        /**
+         What the replacement entry of each real kind loads, taken together so no
+         case waits on a loop of awaits.
+         */
+        const loaded = await Promise.all(kinds.map(function loadEntry(kind,) {
+          return BACKENDS[kind as keyof typeof BACKENDS].load();
+        },));
+        for (const [index, kind,] of kinds.entries()) {
           expect(kind in BACKENDS,).toBe(true,);
-          expect(await BACKENDS[kind as keyof typeof BACKENDS].load(),).toBe(fakeBackend,);
+          expect(loaded.at(index,),).toBe(fakeBackend,);
         }
       },
     },),

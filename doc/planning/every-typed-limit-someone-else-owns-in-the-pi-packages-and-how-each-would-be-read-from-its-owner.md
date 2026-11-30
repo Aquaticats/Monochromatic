@@ -1184,24 +1184,41 @@ a change to one is a change to the other.
 
 ### Budgets subtracted from someone else's window
 
-`package/pi-plugin/goal/src/constants.ts` holds only `REVIEW_FRAMING_TOKENS = 256`,
-of the three numbers this entry first counted.
+`package/pi-plugin/goal/src/constants.ts` holds none of the three numbers this entry first counted,
+after the answer of 2026-11-30T08:03:14-05:00 on the framing allowance.
 The owner answered Question 4 on 2026-11-30,
 with "Yes,
-derive from the model".
-`src/review-contract.ts` now reads the output reserve from the candidate's own model record,
+derive from the model",
+and the same answer's later section named the framing allowance's owner.
+`src/review-contract.ts` reads the output reserve from the candidate's own model record,
 which is the cap pi holds for it as `maxTokens`.
-It fits the evidence with `maximumTextCharactersForTokens`,
-over pi's `estimateTextTokens`
+It counts the framing this plugin puts around the evidence with pi's own `estimateTextTokens`
 (`@earendil-works/pi-ai` `dist/utils/estimate.js`,
-3.5 characters per token).
-So `REVIEW_OUTPUT_TOKENS` and `ESTIMATED_CHARACTERS_PER_TOKEN` no longer exist.
-The framing allowance stays typed,
-because the answer named no owner for it.
+3.5 characters per token):
+the rubric,
+the objective claim line,
+and the forced verdict tool that travels with every request.
+The evidence room is the candidate's window less that cap less that count,
+and nothing is reserved for a provider's share.
+So `REVIEW_OUTPUT_TOKENS`,
+`ESTIMATED_CHARACTERS_PER_TOKEN` and `REVIEW_FRAMING_TOKENS` no longer exist.
 The same cap is the output limit the reviewer request sends.
 A candidate whose record publishes no usable cap is passed over,
-and so is one whose cap leaves no room beside the framing allowance.
+and so is one whose cap leaves no room beside its own counted framing.
 Each pass-over writes one diagnostic line naming the candidate.
+
+A request still outgrows what a provider takes when the provider counts more tokens than pi's estimator does,
+or holds a window narrower than the record pi keeps.
+`src/review-refusal-shortening.ts` answers that refusal for size by shortening the
+evidence and asking the same candidate again,
+by the refusal's own figures where it names a ceiling and the size it counted,
+and by the evidence's own oldest entry where it names no usable figure.
+Only evidence shrinks,
+every shorter request fits fewer tokens than the one refused,
+and the last refusal,
+when no evidence is left,
+is the plugin's own "no room" error naming the model and what the provider answered.
+`README.md` of the package states both halves.
 
 One literal of the goal package is a documentation example rather than a default:
 `buildBudgetedGoalReviewPrompt({ evidence, model: { contextWindow: 128000, maxTokens: 8192 }, humanInputAvailable: true })`
@@ -1236,6 +1253,10 @@ because no owner was named for it.
 A candidate record that publishes no usable cap is passed over with a line in the selection reason,
 and so is one whose cap leaves no room beside the framing allowance.
 An explicit request for it is refused.
+That plugin's own half of the answer of 2026-11-30T08:03:14-05:00,
+which replaces the framing allowance with a count of its own framing and a path that
+shortens the evidence after a refusal for size,
+is a round of its own and not in this tree.
 
 #### Where each of these numbers came from
 
@@ -1282,8 +1303,12 @@ What shipped:
   which lives in `package/agent-harness-shared/model-selection/src/token-estimate.ts`.
   The pi plugins use pi's own estimator,
   and DSH keeps the shared four-character one;
-- both 256-token framing allowances stay typed,
-  because the answer named no owner for them.
+- the goal reviewer's 256-token framing allowance went with the answer of 2026-11-30T08:03:14-05:00,
+  because this plugin now counts its own framing with pi's estimator instead of reserving a typed figure,
+  and answers a provider's refusal for size by shortening the evidence;
+- the advisor's 256-token framing allowance stays typed until its own round lands,
+  which is named in "What becomes of each entry now,
+  and which round does it".
 
 The answer accepted a loss of evidence room "by an amount nobody has measured".
 It is measured now,
@@ -1312,6 +1337,8 @@ The two 256-token framing allowances were typed then,
 with no owner named for either,
 and the owner's answer of about 08:00 removed both:
 "neither plugin keeps a typed margin".
+The goal package's round landed on 2026-11-30,
+and the advisor's allowance stands until its own round lands.
 The project's working reading of the owner's sentence is wider than the sentence,
 and it names reserves:
 "no fix types a window,
@@ -6128,8 +6155,9 @@ and each plugin gains a path that shortens the evidence on a refusal for size an
 Rounds:
 `fix/pi-plugin-goal-the-reviewer-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`
 and
-`fix/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`,
-whose branches exist and hold no commit of their own.
+`fix/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again`.
+The goal round's branch holds its own commits from 2026-11-30,
+and the advisor round's branch holds none.
 The evidence room the landed round costs is measured in
 `every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md`.
 
@@ -6226,3 +6254,31 @@ the four reads' findings,
 the answers with their record,
 and each entry's disposition.
 It asks nothing more.
+
+## What the two Neuralwatt answers changed, and what is left (2026-11-30T09:41:15-05:00)
+
+Recorded by the implementation round on branch `fix/neuralwatt-listing-no-recording-of-the-model-list-is-checked-in-and-the-live-list-is-read-before-pi-resolves-a-model`.
+Unapproved and non-final as a record.
+
+The owner's answer to Question 6,
+generation and reading at build,
+and to Question 1,
+generate at build,
+are recorded in [`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md).
+What landed on this branch:
+
+- The Neuralwatt recording's 69 literals are gone from the tree:
+  `package/agent-harness-shared/neuralwatt-listing/src/listing-recording-writer.ts` reads the live listing at build and writes the recording modules under `src/generated/`,
+  which Git ignores.
+- The pi plugin's typed default pair is gone:
+  `package/pi-plugin/neuralwatt/src/mise.generate-pi-default-limits.ts` reads it from the installed Pi through `ModelRuntime` at build.
+- The claim this page's Question 6 marked unmeasured was measured;
+  the sections of [`doc/planning/neuralwatt-pi-plugin.md`](neuralwatt-pi-plugin.md) dated 2026-11-30T09:41:15-05:00 record the fixture and its outputs.
+- Both packages' build and type-check tasks now name the generating task in their `depends`,
+  so a build or a type check on a checkout without the generated files fails with one line naming the task,
+  never with a missing-import trace.
+
+Still open on this page:
+the Qwen table of Question 3,
+the router's provisional pair in `package/pi-plugin/rate-limit-fallback/src/model-pools.ts`,
+and the flex concurrency read of Question 4.

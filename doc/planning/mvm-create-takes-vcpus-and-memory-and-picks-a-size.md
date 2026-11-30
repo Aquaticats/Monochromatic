@@ -359,7 +359,9 @@ machines named `mvm-*` in the one project,
 in Canada,
 hourly billing and never monthly,
 each deleted by the run that made it,
-at most six alive at once,
+at most six alive at once
+(replaced on 2026-11-29 by the provider's quota in each region,
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
 and a listing and cleanup at the end of a round.
 
 This file takes those as settled and does not ask them again.
@@ -415,13 +417,16 @@ Issue 6664 recorded the older wording and is closed.
   before the region loop,
   and a create that cannot read it falls back to the numbers alone and says so (`package/mvm/cli/src/backend/ovh/read-price-choice.ts`).
   A size the catalogue publishes no hourly price for is never a candidate.
-  The size, its numbers, whether it is a flexible twin and its whole hourly price
+  The size,
+  its numbers,
+  whether it is a flexible twin and its whole hourly price
   are logged on both walks (`backend/ovh/create-plan.ts`,
   `describePlannedMachine`),
   and the same line is what the create answers with.
   The resolution a create runs before it makes anything is `planOvhCreate` in
   `backend/ovh/create-plan.ts`,
-  and `backend/ovh/provisioning.ts` now only ensures the key, makes the plan's
+  and `backend/ovh/provisioning.ts` now only ensures the key,
+  makes the plan's
   first candidate and waits until it answers,
   The typed number is compared with `ram` as it stands (`flavor.ram >= request.memoryGiB`),
   with no conversion,
@@ -516,7 +521,10 @@ A libvirt guest made before mvm recorded sizes shows no size at all.
 Exists on all three backends (`src/sizes.ts` for libvirt,
 `backend/hetzner/sizes.ts`,
 `backend/ovh/lifecycle.ts`'s `ovhSizes`),
-takes `--vcpus`, `--memory`, `--server-type`, `--location` and `--image`,
+takes `--vcpus`,
+`--memory`,
+`--server-type`,
+`--location` and `--image`,
 prints what a create with those arguments would take and makes nothing.
 It is the create's own resolution called up to the point before anything is made:
 `planOvhCreate` on OVHcloud,
@@ -790,7 +798,9 @@ and today a round that names no size gets `d2-2`.
 
 There is no spend ceiling in the code,
 and no option that sets one.
-The only bound is the standing yes's six machines alive at once,
+The only bound was the standing yes's six machines alive at once
+(replaced on 2026-11-29 by the provider's quota in each region,
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
 which is per hour:
 six `d2-2` is CA$0.12612,
 six `d2-8` CA$0.38352,
@@ -1659,7 +1669,8 @@ on both walks (`package/mvm/cli/src/backend/ovh/create-plan.ts`,
 and answers with that same line;
 the Hetzner create logs the type and its numbers with no price;
 the MCP `create_vm` and `run_in_vm` answer with the create's own size line;
-there is no `--preview`, and `mvm sizes` exists on all three backends.
+there is no `--preview`,
+and `mvm sizes` exists on all three backends.
 Both printed lines call the catalogue's number "GiB",
 which the measured unit says it is not.
 
@@ -1767,10 +1778,14 @@ and the build it stands on is commits `6b33e33fe8` (the CLI) and
 `8cf891fb01` (the MCP server).
 What is built is the create's own line on both walks,
 `mvm sizes` on all three backends reading the create's own resolution
-(`planOvhCreate`, `typesThatFit`, `guestAllocation`),
+(`planOvhCreate`,
+`typesThatFit`,
+`guestAllocation`),
 the marked size held to the create's own by two control cases,
 and the same line carried in the answer an MCP caller gets.
-Not taken, and still available: a `--preview` flag on `create` and `run`.
+Not taken,
+and still available:
+a `--preview` flag on `create` and `run`.
 The owner's veto is open.
 
 ### 4. Which size among those that fit?
