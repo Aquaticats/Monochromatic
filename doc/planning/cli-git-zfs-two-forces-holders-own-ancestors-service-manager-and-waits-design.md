@@ -3879,6 +3879,9 @@ one holder of each kind the act ends,
 ended by each of the two signals,
 with the destroy asked while it still held as the positive control,
 and the time from the `waitpid` that reported the exit to the first destroy the pool took.
+Three runs of the six shapes are eighteen readings,
+and the first ask took 6.7 ms to 16.1 ms in every one of them,
+so the value is sixty times the longest of the times this round measured.
 The six phases' lines are in `e2e/README.md`,
 under "The forced act's guest arms",
 with the commit the guest built and the guest's four facts.

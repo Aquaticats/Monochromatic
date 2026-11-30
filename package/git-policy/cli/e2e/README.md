@@ -1659,6 +1659,62 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   and the count of asks and the time from the `waitpid` that reported the exit to the first destroy the pool took,
   which is the reading `T_release` is sized from.
 
+### The release the destroy's re-ask waits for, measured
+
+The six `release-*` phases are a step of their own,
+`release`,
+because the arm's own test stops at its first failing phase,
+and the reading the fourth wait is sized from must not stand behind another round's.
+It pulls `forced-act-release.log` back,
+and it ran three times in one guest:
+
+- the guest read `FORCEDACT guest=<its own name> kernel=6.8.0-136-generic zfs=zfs-2.4.4-1`,
+  it was an OVHcloud `b3-8-flex` instance of two vCPUs and 8000 MiB and 50 GB on Ubuntu 24.04,
+  and the crate inside it was built from `9996755876`
+  (2026-11-29T21:54:23-05:00);
+- each phase asks the destroy while its holder still holds,
+  which is the positive control:
+  the pool answered `refused-errno-16` every time,
+  so the probe can see a refusal;
+- and every ask the pool took was its first,
+  `tries=1` in all eighteen readings,
+  so the deferred release the kernel's own one-tick work and RCU grace period can delay
+  never outlasted this driver's first ask.
+
+One run's six lines,
+whole:
+
+```text
+FORCEDACT phase=release-cwd-term while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=15.705 wait-ms=1000 pool-answers-the-clone=no ms=96
+FORCEDACT phase=release-cwd-kill while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=14.768 wait-ms=1000 pool-answers-the-clone=no ms=94
+FORCEDACT phase=release-open-file-term while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=13.805 wait-ms=1000 pool-answers-the-clone=no ms=76
+FORCEDACT phase=release-open-file-kill while-held=refused-errno-16 our-unmount-while-held=errno-16 slot-mount-while-held=present our-unmount-after=accepted slot-mount-after=absent answer=gone tries=1 to-accepted-ms=13.266 wait-ms=1000 pool-answers-the-clone=no ms=72
+FORCEDACT phase=release-own-namespace-term while-held=refused-errno-16 our-unmount-while-held=accepted slot-mount-while-held=absent our-unmount-after=errno-22 slot-mount-after=absent answer=gone tries=1 to-accepted-ms=7.051 wait-ms=1000 pool-answers-the-clone=no ms=95
+FORCEDACT phase=release-own-namespace-kill while-held=refused-errno-16 our-unmount-while-held=accepted slot-mount-while-held=absent our-unmount-after=errno-22 slot-mount-after=absent answer=gone tries=1 to-accepted-ms=6.721 wait-ms=1000 pool-answers-the-clone=no ms=97
+```
+
+The same six phases in the two runs after it,
+`to-accepted-ms` each:
+
+- `release-cwd-term`:
+  15.293 and 14.617;
+- `release-cwd-kill`:
+  13.097 and 16.054;
+- `release-open-file-term`:
+  12.912 and 14.593;
+- `release-open-file-kill`:
+  13.019 and 13.242;
+- `release-own-namespace-term`:
+  7.797 and 6.693;
+- `release-own-namespace-kill`:
+  7.484 and 7.515.
+
+The shape that ends a task in a namespace of its own answers `our-unmount-after=errno-22`,
+because the namespace's mount goes with the task
+and the slot holds nothing to unmount by then;
+the other two shapes leave a mount of ours at the slot that the host unmounts,
+`our-unmount-after=accepted slot-mount-after=absent`.
+
 ### The measurement that step the arms owed
 
 `user-manager` is the measurement the decision record asked for
