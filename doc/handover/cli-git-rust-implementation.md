@@ -4735,6 +4735,34 @@ the session wrote it.
   at most three times each;
   its script names the day in its note,
   so it is stopped before midnight.
+- **What three members cost,
+  measured 2026-11-30T09:23:12-05:00.**
+  In the 73 run feeds written since 08:40,
+  read by kind and by each retry entry's own fields and never by a message's text:
+  8,123 assistant entries,
+  and 1,266 times that Pi scheduled a retry because no member took a request,
+  in 66 rounds.
+  For the 808 of those whose entry could be parsed the waits Pi scheduled add up to 3,047 seconds,
+  about fifty-one minutes over all rounds together:
+  712 on Synthetic's `429 "Too many concurrent requests"`,
+  75 on its `500`,
+  17 on a `429` reading "Rate limit exceeded.
+  Please try again later.",
+  and 4 on a connection timeout.
+  The other 458 entries were cut short by the feed's preview length and open like the flex pool's limit of requests at once;
+  their waits are not in the sum.
+  No retry was the last one Pi allows.
+  Of the nine runs that ended since 08:38,
+  six ended normally,
+  two on every member being held (one round,
+  twice),
+  and one on the flex pool's `429` handed up after Pi's tries ran out;
+  the resume loop takes all three kinds.
+  The session's pick,
+  open to a veto:
+  the writer stays on its three members while the Qwen member is held,
+  and standard Neuralwatt stays closed as the owner left it on 2026-11-23,
+  since the measured cost is waits of this size and three ended runs that were resumed.
 - **Rounds at once.**
   Fifty-nine rounds were running at 09:02,
   with 11.9 GiB of memory available,
