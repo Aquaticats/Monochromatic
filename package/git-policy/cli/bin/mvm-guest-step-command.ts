@@ -313,7 +313,7 @@ export async function runStepCommand({
    The watch a signal that ends the driver is answered by, kept from before the command is started: the kernel lists the
    command before `spawn` answers, so a watch installed afterwards would miss a signal that arrived in that stretch.
    */
-  await using _watching = keepTheWatchWhileAStepStarts();
+  using _watching = keepTheWatchWhileAStepStarts();
   /**
    The started command, leading a process group of its own so its bound reaches everything it starts.
    */
@@ -435,7 +435,7 @@ export async function runQuietStepCommand({
    The watch a signal that ends the driver is answered by, kept from before the command is started, which the kernel lists
    before `spawn` answers.
    */
-  await using _watching = keepTheWatchWhileAStepStarts();
+  using _watching = keepTheWatchWhileAStepStarts();
   /**
    The started command, leading a process group of its own so its bound reaches everything it starts.
    */
@@ -495,7 +495,7 @@ export async function runVisibleStepCommand({
    The watch a signal that ends the driver is answered by, kept from before the command is started, which the kernel lists
    before `spawn` answers.
    */
-  await using _watching = keepTheWatchWhileAStepStarts();
+  using _watching = keepTheWatchWhileAStepStarts();
   /**
    The started command, leading a process group of its own so its bound reaches everything it starts.
    */

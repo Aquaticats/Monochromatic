@@ -48,13 +48,14 @@ const INTERRUPT_SIGNALS: readonly NodeJS.Signals[] = [
 const liveSteps = new Map<ChildProcess, string>();
 
 /**
- How many step commands this process is starting or waiting for, which is what keeps the signal watch installed.
+ Every step command this process is starting or waiting for, by a token of its own, which is what keeps the watch
+ installed.
 
- One count covers both halves of one step's life: the kernel's own start of the command, and the wait for it. The count is
- what makes the watch outlast the first half, and a driver that starts or waits for no command keeps the default action of
+ One token covers each half of a step's life: the kernel's own start of the command, and the wait for it. The set is what
+ makes the watch outlast the first half, and a driver that starts or waits for no command keeps the default action of
  every signal.
  */
-let stepsKept = 0;
+const stepsKept = new Set<symbol>();
 
 /**
  Stop every step this process still has running, say what was stopped, and end the process as the signal ends it.
@@ -107,19 +108,28 @@ function watchForSignals(): void {
 
 /**
  Keep the watch for one more step command, installing it for the first.
+
+ @param kept - the token one step command is kept by, which its release names
  */
-function keepTheWatch(): void {
-  stepsKept += 1;
-  if (stepsKept === 1)
+function keepTheWatch({ kept, }: { readonly kept: symbol; },): void {
+  /**
+   Whether this is the first step command of this process, which is what installs the watch.
+   */
+  const first = stepsKept.size === 0;
+  stepsKept.add(kept,);
+  if (first)
     watchForSignals();
 }
 
 /**
  Release one step command, removing the watch once nothing of this process's is left to stop.
+
+ @param kept - the token that step command was kept by
  */
-function releaseTheWatch(): void {
-  stepsKept -= 1;
-  if (stepsKept === 0)
+function releaseTheWatch({ kept, }: { readonly kept: symbol; },): void {
+  if (!stepsKept.delete(kept,))
+    return;
+  if (stepsKept.size === 0)
     stopWatching();
 }
 
@@ -164,10 +174,14 @@ export type LiveStepHeld = {
  ```
  */
 export function keepTheWatchWhileAStepStarts(): LiveStepHeld {
-  keepTheWatch();
+  /**
+   The token this start is kept by, which its release names.
+   */
+  const kept = Symbol('a step command being started');
+  keepTheWatch({ kept, },);
   return {
     [Symbol.dispose](): void {
-      releaseTheWatch();
+      releaseTheWatch({ kept, },);
     },
   };
 }
@@ -193,16 +207,20 @@ export function holdTheLiveStep({
   readonly child: ChildProcess;
   readonly step: string;
 },): LiveStepHeld {
+  /**
+   The token this wait is kept by, which its release names.
+   */
+  const kept = Symbol('a step command being waited for');
   liveSteps.set(
     child,
     step,
   );
-  keepTheWatch();
+  keepTheWatch({ kept, },);
   return {
     [Symbol.dispose](): void {
       if (!liveSteps.delete(child,))
         return;
-      releaseTheWatch();
+      releaseTheWatch({ kept, },);
     },
   };
 }
