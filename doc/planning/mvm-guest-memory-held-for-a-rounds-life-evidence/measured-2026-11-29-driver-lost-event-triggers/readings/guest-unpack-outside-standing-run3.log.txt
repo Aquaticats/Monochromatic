@@ -1,0 +1,1 @@
+<hex>  /opt/lost-events/crate/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/fb8140667c1e58b2/out/native_binary-fb8140667c1e58b2
