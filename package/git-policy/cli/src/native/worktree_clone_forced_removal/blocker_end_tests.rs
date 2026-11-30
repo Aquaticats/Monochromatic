@@ -344,8 +344,7 @@ fn a_request_kills_a_task_of_a_unit_that_ignores_the_ask() {
 ///  A request naming a kind the table ends some other way is refused whole,
 ///  and nothing is sent to any holder it names.
 /// Why:
-///  A locked namespace whose tasks are a service unit of this account's own
-///  manager takes that manager's stop,
+///  A locked namespace whose tasks are a service unit of this account's own manager takes that manager's stop,
 ///  and a taskless namespace has no task to signal,
 ///  so a stage that signalled one would end a holder the table does not give it.
 #[test]
@@ -414,8 +413,7 @@ const PAUSE_BEFORE_READING_THE_OWNER_AGAIN: Duration = Duration::from_millis(5);
 ///  (`mount_namespaces(7)`,
 ///  "Restrictions on mount namespaces",
 ///  point [1] and point [3],
-///  whose worked example shows `unshare --user --map-root-user --mount`
-///  answering `EINVAL` to `umount2`),
+///  whose worked example shows `unshare --user --map-root-user --mount` answering `EINVAL` to `umount2`),
 ///  so this is the shape a sandbox or a rootless container has,
 ///  and it is what the two controls below are about.
 ///  The child is this account's own and is started through `spawn_owned_quiet`,
@@ -445,7 +443,7 @@ fn start_a_child_in_a_user_namespace_of_its_own() -> (Blocker, Child) {
         crate::test_support::spawn_owned_quiet(&mut command).expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     // What: the number and the start time of the task that holds the numbers, read from the one record that has both.
-    // Why:  the stage names a task by the pair, and a number alone is one another process can take.
+    // Why: the stage names a task by the pair, and a number alone is one another process can take.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -470,10 +468,10 @@ fn start_a_child_in_a_user_namespace_of_its_own() -> (Blocker, Child) {
 fn wait_for_the_holders_own_user_namespace(pid: i32) -> NamespaceOwner {
     let path: String = format!("/proc/{pid}/ns/mnt");
     for _attempt in 0..TRIES_FOR_THE_HOLDERS_OWN_NAMESPACE {
-        if let Ok(owner) = read_the_owner(std::path::Path::new(path.as_str())) {
-            if owner.locked() {
-                return owner;
-            }
+        if let Ok(owner) = read_the_owner(std::path::Path::new(path.as_str()))
+            && owner.locked()
+        {
+            return owner;
         }
         std::thread::sleep(PAUSE_BEFORE_READING_THE_OWNER_AGAIN);
     }
@@ -495,15 +493,14 @@ fn wait_for_the_holders_own_user_namespace(pid: i32) -> NamespaceOwner {
 ///  namespace that is no service unit of the account's own user manager:
 ///  no unmount reaches the copy the kernel locked,
 ///  so its tasks are what frees it.
-///  The holder is a child of this account in a user namespace and a mount
-///  namespace of its own,
-///  which the kernel locked,
-///  which is the shape a sandbox has,
-///  and it is a stand-in for one, because no control may signal a process it
-///  did not start.
+///  The holder is a child of this account in a user namespace and a mount namespace of its own,
+///  which the kernel locked.
+///  That is the shape a sandbox has.
+///  It is a stand-in for one,
+///  because no control may signal a process it did not start.
 ///  What this control does not show is the copy going with the namespace.
-///  That needs a real pool, and it is the guest arm's `locked-holder-refused`
-///  phase's to show.
+///  That needs a real pool,
+///  and it is the guest arm's `locked-holder-refused` phase's to show.
 #[test]
 fn a_request_ends_a_locked_namespaces_tasks() {
     let (holder, mut child) = start_a_child_in_a_user_namespace_of_its_own();
@@ -513,7 +510,7 @@ fn a_request_ends_a_locked_namespaces_tasks() {
         "the holder's mount namespace is owned by a user namespace of its own"
     );
     // What: the read the kind is named by: the holder's unified control-group line and this account's own number.
-    // Why:  a locked holder is this kind only when no service unit of this account's own user manager holds it, which is
+    // Why: a locked holder is this kind only when no service unit of this account's own user manager holds it, which is
     //  what the answer's `Err` says, and the other kind's row is the manager's stop.
     //
     // In TS you'd write (pseudocode):
@@ -547,8 +544,7 @@ fn a_request_ends_a_locked_namespaces_tasks() {
 }
 
 /// What:
-///  The same request over a locked namespace's task that ignores the ask ends it
-///  with the `SIGKILL` the wait ends at.
+///  The same request over a locked namespace's task that ignores the ask ends it with the `SIGKILL` the wait ends at.
 /// Why:
 ///  A sandbox's task gets no more of a disposition than a unit's does,
 ///  and the stage's own two ends are what a person reads afterwards,

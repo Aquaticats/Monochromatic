@@ -46,7 +46,7 @@
 //!  and every other locked holder has its tasks ended by the signal stage,
 //!  which frees the copy with the namespace
 //!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-//!  "Question 3: a locked mount namespace holds the copy").
+//!  the question headed "a locked mount namespace holds the copy").
 //!  The two are two rows rather than one,
 //!  because a person's next step differs:
 //!  one is a stop the manager makes,
@@ -95,8 +95,7 @@ pub enum HolderKind {
     /// and which is no service unit of this account's own user manager,
     /// so no manager can stop it and its tasks are what frees the copy.
     LockedHolder,
-    /// A locked holder whose tasks are a service unit of this account's own user
-    /// manager,
+    /// A locked holder whose tasks are a service unit of this account's own user manager,
     /// which that manager's stop ends.
     LockedUnitHolder,
 }
@@ -250,8 +249,7 @@ pub const MOVE_SHOWN_BY: &str = "this round's guest arm, phases namespace-way7-r
 /// and the host's unmount and the head destroy followed.
 pub const LOCKED_UNIT_SHOWN_BY: &str = "this round's guest arm, phase locked-holder-stopped-through-its-unit: the holder's task was a service unit of the guest account's own user manager and its mount namespace was owned by a user namespace of its own, so way 8's and way 7's unmount both answered holder-locked; the manager's stop ended the unit, its control group and its namespace, the host's copy stayed, and the host's unmount and the head destroy answered gone; the arm's locked-holder-refused phase still shows a holder made by hand refused with holder-locked";
 
-/// Why a locked holder that is no service unit of this account's own user manager
-/// has its tasks ended:
+/// Why a locked holder that is no service unit of this account's own user manager has its tasks ended:
 /// no unmount reaches a copy the kernel locked,
 /// so the namespace's tasks are what frees it,
 /// and a host control ended a child of this account in a user namespace and a
@@ -266,8 +264,7 @@ pub const LOCKED_UNIT_SHOWN_BY: &str = "this round's guest arm, phase locked-hol
 pub const LOCKED_NO_UNITS_TASKS_SHOWN_BY: &str = "this round's host control `a_request_ends_a_locked_namespaces_tasks`: the holder was a child of this account started in a user namespace and a mount namespace of its own, so the read of its namespace's owner answered a user namespace other than this one and the control-group read answered that no service unit of this account's own user manager holds it; the request named it with this kind, its pinned `SIGTERM` ended it after the ask, and the task was a stand-in for a sandbox's, because no control may signal a task it did not start";
 
 /// Why the rest of a locked namespace's end is still owed:
-/// a host control ends a child of this account and can read no copy on this
-/// machine's pool,
+/// a host control ends a child of this account and can read no copy on this machine's pool,
 /// so what frees the copy is what a guest shows.
 pub const LOCKED_NO_UNITS_TASKS_OWED: &str = "the guest arm's phase `locked-holder-refused`, which round 10 runs: the act's own stage ends a real sandbox's tasks inside a mount namespace the kernel locked, the holder's copy goes with the namespace, and the act's own unmount and the head destroy then answer accepted and gone";
 
@@ -431,7 +428,9 @@ impl std::fmt::Display for MissingKind {
 ///  A locked holder that is a service unit of the account's own manager takes
 ///  that manager's stop,
 ///  and a taskless namespace has no task to ask.
-///  Every other kind, a locked namespace's tasks included, is ended by the block.
+///  Every other kind,
+///  a locked namespace's tasks included,
+///  is ended by the block.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -418,8 +418,7 @@ pub struct TheRequestThisCannotServe {
 ///  and it reaches the process it was made for and no other.
 ///  A kind the table does not end by ending its blockers refuses the whole request here,
 ///  because a request naming one is a request this stage may not serve:
-///  a locked namespace whose tasks are a service unit of this account's own
-///  manager takes that manager's stop,
+///  a locked namespace whose tasks are a service unit of this account's own manager takes that manager's stop,
 ///  a taskless namespace sends no signal and is entered instead,
 ///  and a refusal ends nothing.
 ///  The authority is the requester's,
@@ -466,7 +465,7 @@ where
         };
         if !ends_blockers(row.ending) {
             // What: a kind the table ends some other way refuses the whole request.
-            // Why:  a locked namespace's own unit takes that manager's stop, a taskless namespace has no task to signal,
+            // Why: a locked namespace's own unit takes that manager's stop, a taskless namespace has no task to signal,
             //  and a request that named one would send a signal the table gives that kind no ending for.
             //
             // In TS you'd write (pseudocode):

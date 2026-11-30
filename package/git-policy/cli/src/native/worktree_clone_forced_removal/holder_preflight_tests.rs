@@ -176,10 +176,8 @@ fn the_protected_set_refuses_first() {
 /// Why:
 ///  The owner's answers give the two kinds two endings:
 ///  the person's own manager stops its unit,
-///  and every other locked namespace's tasks are ended because no unmount reaches
-///  its copy.
-///  The control that would fail if the preflight refused the second kind again is
-///  this one:
+///  and every other locked namespace's tasks are ended because no unmount reaches its copy.
+///  The control that would fail if the preflight refused the second kind again is this one:
 ///  it holds that the plan is made,
 ///  that it names the namespace whose copy those tasks free,
 ///  and that it carries the tasks themselves to the signal stage.
@@ -227,20 +225,20 @@ fn a_locked_holder_of_our_own_unit_is_stopped_and_another_is_routed_to_the_act()
     }];
     reads.locked = &not_ours;
     reads.proved_endable = &others;
-    let plan: ForcedPlan = plan_the_forced_removal(&reads)
+    let routed: ForcedPlan = plan_the_forced_removal(&reads)
         .expect("a locked holder that is no such unit is a route and not a refusal");
     assert_eq!(
-        plan.locked_namespaces_the_act_ends,
+        routed.locked_namespaces_the_act_ends,
         vec![String::from("mnt:other")],
         "the plan names the namespace whose copy the tasks free"
     );
     assert_eq!(
-        plan.holders_the_act_ends,
+        routed.holders_the_act_ends,
         vec![others[0], tasks[0], tasks[1]],
         "the tasks the read proved and the locked namespace's own travel to the signal stage in one list"
     );
     assert_eq!(
-        plan.route,
+        routed.route,
         Route::InPlaceByTheHandle,
         "the route is the mounts' answer and not the locked read's"
     );
@@ -269,8 +267,7 @@ fn a_blind_read_refuses() {
 }
 
 /// What:
-///  A locked namespace whose tasks the endability read proved none of refuses with
-///  its own word before any signal,
+///  A locked namespace whose tasks the endability read proved none of refuses with its own word before any signal,
 ///  and the report names the holder and the namespace.
 /// Why:
 ///  No unmount reaches a copy the kernel locked,

@@ -1819,15 +1819,17 @@ fn phase_way_7(
 ///  The locked holder's phase:
 ///  the owner read names a user namespace of its own,
 ///  and both ways are refused before any signal,
-///  and the act's own stage is what ends the holder's task, which frees the copy.
+///  and the act's own stage ends the holder's task,
+///  which is what frees the copy.
 /// Why:
 ///  The two-forces design's third decision gives a locked namespace that is no
 ///  service unit of the account's own manager to the signal stage,
-///  and the phase is the one place that can watch the copy go with the namespace
+///  and the phase is the one place that can watch the copy go with the namespace,
 ///  and the act's own unmount and destroy follow.
-///  Round 10 runs it:
-///  the act's own unmount needs a real pool, and issue 6673 capped it, which is
-///  closed and merged since.
+///  Round 10 is what runs it.
+///  The act's own unmount needs a real pool,
+///  and issue 6673 capped that.
+///  The issue is closed and merged since.
 fn phase_locked(fixture: &Fixture) -> String {
     let mut fields: Vec<(&str, &str)> = Vec::new();
     let caller_job: AHolder = a_job_of_the_callers_session();
@@ -1888,7 +1890,7 @@ fn phase_locked(fixture: &Fixture) -> String {
     ));
     // What: the holder's task as the endability read proves it, with the kind that names a locked namespace nothing of
     //  this account's manager owns.
-    // Why:  the stage's request names a task by its number, its start time and its kind, and the kind is what decides
+    // Why: the stage's request names a task by its number, its start time and its kind, and the kind is what decides
     //  whether the table gives that task an ending at this stage.
     //
     // In TS you'd write (pseudocode):
@@ -1907,7 +1909,7 @@ fn phase_locked(fixture: &Fixture) -> String {
         holders: &holders,
     };
     // What: the act's own stage, spending the harness's short wait rather than the shipped one.
-    // Why:  the phase is not measuring the wait, and a control or a phase must not spend the shipped window.
+    // Why: the phase is not measuring the wait, and a control or a phase must not spend the shipped window.
     //
     // In TS you'd write (pseudocode):
     // ```ts

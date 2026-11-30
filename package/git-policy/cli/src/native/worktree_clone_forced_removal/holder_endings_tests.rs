@@ -117,8 +117,7 @@ fn every_rows_evidence_says_what_is_shown_and_what_is_owed() {
 ///  the one mechanism both kinds take makes it false,
 ///  and a row that still said it would be a sentence about code that is no longer there.
 ///  The locked rows are two rows now,
-///  so the clause that said a locked holder is refused for want of an arm belongs to
-///  neither of them.
+///  so the clause that said a locked holder is refused for want of an arm belongs to neither of them.
 #[test]
 fn the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed() {
     for kind in [HolderKind::OtherAccountTask, HolderKind::UnitTask] {
@@ -180,17 +179,14 @@ fn the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed() {
 
 /// What:
 ///  The two locked kinds take the two endings the owner's answers give them:
-///  a locked namespace that is no service unit of this account's own manager has
-///  its tasks ended,
+///  a locked namespace that is no service unit of this account's own manager has its tasks ended,
 ///  and one that is such a unit takes that manager's stop.
 /// Why:
 ///  No unmount reaches a copy the kernel locked,
 ///  so the tasks of the namespace are what frees it;
-///  and a service unit of the person's own manager is stopped through that manager
-///  first,
+///  and a service unit of the person's own manager is stopped through that manager first,
 ///  which this table's row keeps.
-///  The control that would fail if either row moved to the other ending is this
-///  one,
+///  The control that would fail if either row moved to the other ending is this one,
 ///  and it is the gate the signal stage asks `ends_blockers` for.
 #[test]
 fn the_two_locked_rows_take_the_two_endings_the_answers_give() {

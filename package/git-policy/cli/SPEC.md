@@ -6734,8 +6734,7 @@ where the kernel has given a pinned child's ended number to another task
 (`the_pin_names_the_process_and_not_its_number`),
 and two more show a locked namespace's tasks ending the same way,
 over a child of this account in a user namespace and a mount namespace of its own
-(`a_request_ends_a_locked_namespaces_tasks` and
-`a_request_kills_a_locked_namespaces_task_that_ignores_the_ask`).
+(`a_request_ends_a_locked_namespaces_tasks` and `a_request_kills_a_locked_namespaces_task_that_ignores_the_ask`).
 Those children are stand-ins.
 A real task of another account and a real task of a system unit are what the guest arm's
 `other-account-task-ended` and `system-unit-task-ended` phases end,

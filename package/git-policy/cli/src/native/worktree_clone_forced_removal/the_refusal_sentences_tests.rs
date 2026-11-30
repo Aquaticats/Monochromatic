@@ -317,10 +317,8 @@ fn an_unendable_sentence_carries_the_reason_and_what_was_left() {
 ///  with the reason and the act a person can take instead.
 /// Why:
 ///  This is the one locked state the removal still refuses,
-///  and the reason changed with the round that gave every other locked
-///  namespace's tasks to the signal stage:
-///  the sentence may not say the removal refuses a locked holder for being no unit
-///  of the manager,
+///  and the reason changed with the round that gave every other locked namespace's tasks to the signal stage:
+///  the sentence may not say the removal refuses a locked holder for being no unit of the manager,
 ///  because such a holder is now ended rather than refused.
 #[test]
 fn a_locked_holder_that_is_not_the_account_s_unit_is_named_without_a_stop_command() {

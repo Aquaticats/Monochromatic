@@ -69,8 +69,7 @@ pub struct TheHolder<'a> {
 ///  and one whose own unit the manager would not stop,
 ///  are two different next acts for a person,
 ///  so each takes its own clause.
-///  A locked namespace that is no such unit and does hold a proved task is no
-///  refusal at all:
+///  A locked namespace that is no such unit and does hold a proved task is no refusal at all:
 ///  the act ends those tasks and the copy goes with the namespace
 ///  (`holder_endings.rs`,
 ///  `HolderKind::LockedHolder`).

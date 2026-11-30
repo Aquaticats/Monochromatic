@@ -3665,8 +3665,7 @@ and what changed.
 The preflight refused every locked holder that was no service unit of this account's own user
 manager (`ForcedRefusal::Locked`),
 the table had one `LockedHolder` row and it carried
-`StopTheAccountsOwnUnitThenGoOn` with the row's own words saying a holder that is no such unit
-"stays refused",
+`StopTheAccountsOwnUnitThenGoOn` with the row's own words saying a holder that is no such unit "stays refused",
 and `ends_blockers` answered false for it,
 so the signal stage refused any request that named one.
 This round lifts the refusal for a locked namespace whose tasks the endability read proved,
@@ -3676,15 +3675,13 @@ and gives the locked namespace that is no unit of ours the ending the stage alre
 What "locked" is,
 from the kernel's own pages.
 Each mount namespace has an owner user namespace,
-and a new namespace whose mount list was copied from one another user namespace owns is
-"considered less privileged"
-(`mount_namespaces(7)`,
-"Restrictions on mount namespaces",
-point [1]).
+and a new namespace whose mount list was copied from another user namespace's is less privileged.
+`mount_namespaces(7)` says so under "Restrictions on mount namespaces",
+point [1],
+calling it "considered less privileged".
 "Mounts that come as a single unit from a more privileged mount namespace are locked together and may not be
 separated in a less privileged mount namespace",
-and the page's own worked example runs
-`unshare --user --map-root-user --mount` and has `umount2` answer `EINVAL`
+and the page's own worked example runs `unshare --user --map-root-user --mount` and has `umount2` answer `EINVAL`
 (`mount_namespaces(7)`,
 point [3]).
 That is the rule the design's third question measured as `EINVAL` for a plain unmount,
@@ -3711,10 +3708,8 @@ and `holders_the_act_ends` carries the proved holders' pairs and then those task
 which is the list `end_the_holders_the_request_names` serves.
 A locked namespace whose list is empty still answers `ForcedRefusal::Locked`,
 because nothing else frees its copy.
-`HolderKind::LockedHolder` is now the namespace that is no unit of ours and carries
-`EndBlockersThenUnmount`;
-`HolderKind::LockedUnitHolder` keeps `StopTheAccountsOwnUnitThenGoOn` and is round 6's to give its
-fallback.
+`HolderKind::LockedHolder` is now the namespace that is no unit of ours and carries `EndBlockersThenUnmount`;
+`HolderKind::LockedUnitHolder` keeps `StopTheAccountsOwnUnitThenGoOn` and is round 6's to give its fallback.
 `ends_blockers` is the stage's whole gate,
 so one row is what lets the stage end a locked namespace's tasks and still refuse the own unit's.
 The own unit's row and the two files under `src/native/process/` are untouched.
@@ -3729,8 +3724,7 @@ and with the namespace not named.
 `a_locked_holder_refuses_before_any_signal` holds the one locked state that still refuses,
 and failed with the empty-tasks guard taken out,
 as did `detaching_passes_no_other_refusal`.
-`the_two_locked_rows_take_the_two_endings_the_answers_give` holds the two rows and their two
-endings,
+`the_two_locked_rows_take_the_two_endings_the_answers_give` holds the two rows and their two endings,
 and `the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed` holds their
 evidence and their owed arms.
 `a_request_ends_a_locked_namespaces_tasks` starts a child of this account in a user namespace and a
@@ -3739,8 +3733,7 @@ proves the owner read says locked and the control-group read says no unit of our
 and ends it through the request after the ask;
 `a_request_kills_a_locked_namespaces_task_that_ignores_the_ask` holds the wait's other end.
 Both failed with the row put back to the manager's stop.
-`a_request_of_a_kind_the_stage_does_not_end_is_refused_whole` holds the own unit's kind still
-refused,
+`a_request_of_a_kind_the_stage_does_not_end_is_refused_whole` holds the own unit's kind still refused,
 and failed with the kind gate taken out.
 The other refusals were each planted out once and each fails the control that holds it:
 `the_protected_set_refuses_first`,
@@ -3749,8 +3742,7 @@ The other refusals were each planted out once and each fails the control that ho
 `a_structural_refusal_names_its_namespace_and_reason` for two runs each,
 and `detaching_passes_no_other_refusal` for every one of them.
 The sentence's own control failed with the clause the lift retired put back.
-Each log is named for its planting under `keep/planting-red-*` of this round's scratch folder of
-the run that made it.
+Each log is named for its planting under `keep/planting-red-*` of this round's scratch folder of the run that made it.
 
 What a command reaches after this round,
 and what still stops it.
@@ -3782,8 +3774,7 @@ and the manager's stop takes a new kind,
 `LockedUnitHolder`.
 The other way renames the row round 6 is building its fallback in,
 and it costs a rename in another round's file.
-The locked namespace's tasks travel in `holders_the_act_ends` and the namespace's identity in a
-field of its own.
+The locked namespace's tasks travel in `holders_the_act_ends` and the namespace's identity in a field of its own.
 The other way carries the tasks alone,
 which costs the report the sandbox or container whose copy went,
 or the namespace alone,
@@ -3792,8 +3783,7 @@ which costs the act the list of tasks it ends.
 with the act a person can take instead of a stop command.
 The other way leaves a sentence about a refusal this code no longer makes,
 which costs the truth of the sentence the one state still reads.
-The guest arm's phase `locked-holder-refused` ends its holder through the stage rather than through
-its own signal,
+The guest arm's phase `locked-holder-refused` ends its holder through the stage rather than through its own signal,
 so no phase is added to `e2e/forced-act-guest.ts`.
 The other way adds a phase and its expected line there,
 which costs a change to the driver round 10 owns.
@@ -4146,8 +4136,7 @@ and no round here touches it.
 - The round that built round 5,
   `365c92ca20` (`2026-11-29T20:04:56-05:00`) and the commit after it:
   round 5's paragraph rewritten from its touches to what was built,
-  the kernel's rule for a mount namespace another user namespace owns quoted from
-  `mount_namespaces(7)`,
+  the kernel's rule for a mount namespace another user namespace owns quoted from `mount_namespaces(7)`,
   the read that tells the person's own unit from every other named,
   the lift and the split in the order the paragraph gives them,
   the controls and every red,

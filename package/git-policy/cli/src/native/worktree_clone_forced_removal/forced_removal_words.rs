@@ -75,8 +75,7 @@ pub const FAILED_STEP_MAXIMUM_BYTES: usize = 64;
 ///  `holder-unseen` for an `EBUSY` after an empty search,
 ///  `holder-blind` for a read it could not make,
 ///  `holder-locked` for a copy the kernel locked and this arm may not take out,
-///  whether because no task of its namespace may be ended or because a way
-///  out of it refused,
+///  whether because no task of its namespace may be ended or because a way out of it refused,
 ///  `holder-structural` for a change the kernel refused in the middle of the
 ///  structural stage,
 ///  and `caller-gone` for a wrapper that ended before the act did.
@@ -100,7 +99,8 @@ pub enum RefusalWord {
     HolderBlind,
     /// A copy whose mount namespace is owned by a user namespace of its own,
     /// and which this arm may not take out:
-    /// its tasks are not the arm's to end, or the unmount inside it refused.
+    /// its tasks are not the arm's to end,
+    /// or the unmount inside it refused.
     HolderLocked,
     /// A mount change the kernel refused in the middle of the structural stage.
     HolderStructural,
