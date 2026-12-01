@@ -11,9 +11,15 @@ in a worktree made from `main` at `3247ad8457`
 It builds nothing and changes no source file,
 no README,
 no SPEC and no other page.
-A reader of another model reads this page before any question in it is put to the owner;
-that read has not happened yet,
-and the section "The questions for the owner" says so where it counts what is open.
+A reader of another model read it before any question in it is put to the owner:
+a model of another vendor than the writer,
+asked at some moment between this page's first commit `c808af86e6` and its second `3a186ea7ef`
+(`git log --format=%cI` for both).
+Its six findings each held against the source and are folded in;
+"What this page did not verify" lists what the read could not reach,
+and "Revisions" names what each finding changed.
+A reader of the owner's choosing may still read it,
+and the two questions wait for that if the owner wants one.
 
 What this page is about,
 in one sentence:
@@ -1703,9 +1709,10 @@ None is filled from memory.
 Two questions.
 The second is asked only if the first answers the service,
 which is what makes it separate and not a bundle.
-Neither has been put to the owner:
-the reader of another model this page's Status names has not read it yet,
-and the two questions go to the owner after that read.
+Neither has been put to the owner.
+The reader of another model this page's Status names has read the page and its findings are folded in,
+so the two questions go to the owner next,
+each written whole so it can be asked without this page.
 
 ### Question one: which process carries the rest
 
@@ -1788,6 +1795,9 @@ best first.
   one more message and its answers,
   and the file the answer is kept in.
   Gives up:
+  the rule that spares the unit that asked would have to be answered from the service's own identity,
+  which puts that unit outside the spared half and needs an ancestry the command holds,
+  and no record decides that;
   an account with no service manager has no carrier at all,
   which your "no hard dependency" answer makes the base that must work;
   and a destructive act runs in a process whose stop the manager decides.
@@ -1909,5 +1919,33 @@ so the choice changes where the answer is kept and what the carrier's own unit i
 - First revision,
   written at 2026-12-01 from `main` at `3247ad8457`,
   with the commit service laid out as the first way and five ways beside it:
-  unapproved and non-final,
-  and not yet read by a reader of another model.
+  unapproved and non-final.
+- Second revision,
+  commit `3a186ea7ef`,
+  after a read by a model of another vendor:
+  six findings folded in,
+  each checked against the source before it was taken.
+  A service of a newer release whose protocol this build reads is retired and re-reached,
+  while only a protocol this build cannot read answers `NoCommonVersion`,
+  and the two are now said apart.
+  A manager stop is stated with the unit's own stop bounds,
+  and that no measurement shows a removal fits them.
+  The spared-unit rule is stated the right way round:
+  a service as requester spares its own unit,
+  so the unit that asked sits outside the spared half,
+  which is the mechanism the way rests on and does not have.
+  The provisioning a removal would have to do is stated once,
+  and the main checkout's instance is said to share that state.
+  The post-plan child's claim takeover is one change every carrier but the person's next command meets,
+  and is stated once.
+  And the owner is said to have left the three ways unchosen,
+  in the record's own words,
+  rather than to have declined the exception.
+- Third revision,
+  after `origin/main`'s `c0809408c7` merged into this branch as `47e727e62d`:
+  the Status says which read happened and when,
+  the two questions say they go to the owner next,
+  and the service's option in question one now names the spared-unit cost it has to answer.
+  The quotation checker compares all three quoted blocks with their sources,
+  the citation checker holds on every one of its rows,
+  and the linter answers no finding at this tree.
