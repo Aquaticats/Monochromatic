@@ -163,7 +163,7 @@ pub struct ASocketTheTableLists {
 /// function theSocketsTheTableLists(root: string): ASocketTheTableLists[]; // throws when the table cannot be read
 /// ```
 pub(crate) fn the_sockets_the_table_lists(
-    records_root: &Path,
+    records_root: &Path
 ) -> Result<Vec<ASocketTheTableLists>, String> {
     let mut table: PathBuf = records_root.to_path_buf();
     for one in SOCKET_TABLE {
@@ -267,9 +267,7 @@ pub(crate) fn one_link_of_a_task(
     let a_missing_link_is_an_ending: bool = link != EXECUTABLE_LINK;
     return match std::fs::read_link(at.as_path()) {
         Ok(target) => OneLink::Names(without_the_removal_suffix(target)),
-        Err(refusal) if the_task_ended(&refusal) && a_missing_link_is_an_ending => {
-            OneLink::Ended
-        }
+        Err(refusal) if the_task_ended(&refusal) && a_missing_link_is_an_ending => OneLink::Ended,
         Err(refusal) if the_task_ended(&refusal) => OneLink::NamesNothing,
         Err(refusal) => OneLink::Refused(refusal.to_string()),
     };
@@ -593,7 +591,10 @@ pub(crate) fn this_accounts_user() -> u32 {
 /// const ended = errno === 2 || errno === 3;
 /// ```
 fn the_task_ended(refusal: &std::io::Error) -> bool {
-    return matches!(refusal.raw_os_error(), Some(libc::ENOENT) | Some(libc::ESRCH));
+    return matches!(
+        refusal.raw_os_error(),
+        Some(libc::ENOENT) | Some(libc::ESRCH)
+    );
 }
 
 /// What:

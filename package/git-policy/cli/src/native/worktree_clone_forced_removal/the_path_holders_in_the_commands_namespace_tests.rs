@@ -75,7 +75,10 @@ fn a_fixture(name: &str) -> PathBuf {
 /// One link at `at` that names `target`,
 /// which need not exist:
 /// the kernel answers a link by its target's text and never by resolving it.
-fn a_link(target: &Path, at: &Path) {
+fn a_link(
+    target: &Path,
+    at: &Path,
+) {
     std::os::unix::fs::symlink(target, at).expect("a link of the control's own");
 }
 
@@ -193,7 +196,10 @@ fn a_process_of_the_control(
         a_record_of(pid, "sleep", THE_HOLDERS_SESSION, THE_HOLDERS_STARTED),
     )
     .expect("the control's record");
-    a_link(Path::new(namespace), thread.join("ns").join("mnt").as_path());
+    a_link(
+        Path::new(namespace),
+        thread.join("ns").join("mnt").as_path(),
+    );
     a_link(Path::new("/"), process.join("cwd").as_path());
     a_link(Path::new("/"), process.join("root").as_path());
     a_link(Path::new("/usr/bin/sleep"), process.join("exe").as_path());
@@ -253,7 +259,10 @@ fn a_working_directory_under_the_clone_is_a_row() {
     std::fs::remove_file(process.join("cwd").as_path()).expect("the control's own link goes");
     a_link(Path::new("/srv/slot/sub"), process.join("cwd").as_path());
     let points: Vec<PathBuf> = the_mount_points();
-    let seen = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
     assert_eq!(seen.blind, Vec::<String>::new(), "every read was made");
     assert_eq!(seen.holders.len(), 1, "one holder, one row");
     let row = &seen.holders[0];
@@ -281,10 +290,19 @@ fn a_bound_socket_under_the_clone_is_a_row() {
         this_accounts_user(),
         THE_COMMANDS_NAMESPACE,
     );
-    a_link(Path::new("/etc/hostname"), process.join("fd").join("3").as_path());
-    a_link(Path::new("socket:[4029193]"), process.join("fd").join("4").as_path());
+    a_link(
+        Path::new("/etc/hostname"),
+        process.join("fd").join("3").as_path(),
+    );
+    a_link(
+        Path::new("socket:[4029193]"),
+        process.join("fd").join("4").as_path(),
+    );
     let points: Vec<PathBuf> = the_mount_points();
-    let seen = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
     assert_eq!(
         seen.holders.first().map(|row| return row.how),
         Some(AReadThatShowsAPathHolder::Socket),
@@ -307,16 +325,28 @@ fn an_open_file_under_the_clone_is_a_row() {
         this_accounts_user(),
         THE_COMMANDS_NAMESPACE,
     );
-    a_link(Path::new("/etc/hostname"), process.join("fd").join("3").as_path());
+    a_link(
+        Path::new("/etc/hostname"),
+        process.join("fd").join("3").as_path(),
+    );
     let points: Vec<PathBuf> = the_mount_points();
-    let outside = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    let outside = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
     assert_eq!(
         outside.holders,
         Vec::new(),
         "a descriptor of a file outside the clone is no row"
     );
-    a_link(Path::new("/srv/slot/file"), process.join("fd").join("4").as_path());
-    let inside = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    a_link(
+        Path::new("/srv/slot/file"),
+        process.join("fd").join("4").as_path(),
+    );
+    let inside = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
     assert_eq!(
         inside.holders.first().map(|row| return row.how),
         Some(AReadThatShowsAPathHolder::OpenFile),
@@ -341,8 +371,15 @@ fn another_accounts_process_is_no_row() {
     std::fs::remove_file(process.join("cwd").as_path()).expect("the control's own link goes");
     a_link(Path::new("/srv/slot/sub"), process.join("cwd").as_path());
     let points: Vec<PathBuf> = the_mount_points();
-    let seen = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
-    assert_eq!(seen.holders, Vec::new(), "another account's holding is no row");
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
+    assert_eq!(
+        seen.holders,
+        Vec::new(),
+        "another account's holding is no row"
+    );
     assert_eq!(seen.blind, Vec::<String>::new(), "and it is no blind spot");
 }
 
@@ -363,8 +400,15 @@ fn a_process_in_another_namespace_is_no_row() {
     std::fs::remove_file(process.join("cwd").as_path()).expect("the control's own link goes");
     a_link(Path::new("/srv/slot/sub"), process.join("cwd").as_path());
     let points: Vec<PathBuf> = the_mount_points();
-    let seen = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
-    assert_eq!(seen.holders, Vec::new(), "another namespace's holder is no row");
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
+    assert_eq!(
+        seen.holders,
+        Vec::new(),
+        "another namespace's holder is no row"
+    );
     assert_eq!(seen.blind, Vec::<String>::new(), "and it is no blind spot");
 }
 
@@ -384,7 +428,10 @@ fn a_process_that_holds_nothing_is_no_row() {
         THE_COMMANDS_NAMESPACE,
     );
     let points: Vec<PathBuf> = the_mount_points();
-    let seen = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
     assert_eq!(seen.holders, Vec::new(), "nothing holds the clone");
     assert_eq!(seen.blind, Vec::<String>::new(), "and every read was made");
 }
@@ -413,9 +460,17 @@ fn a_read_this_account_may_not_make_is_a_blind_spot() {
     );
     std::fs::remove_dir_all(no_threads.join(THREADS_FOLDER).as_path()).expect("the folder goes");
     let points: Vec<PathBuf> = the_mount_points();
-    let seen = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
     assert_eq!(seen.holders, Vec::new(), "neither process is a row");
-    assert_eq!(seen.blind.len(), 2, "one sentence for each read: {:?}", seen.blind);
+    assert_eq!(
+        seen.blind.len(),
+        2,
+        "one sentence for each read: {:?}",
+        seen.blind
+    );
 }
 
 /// What:
@@ -459,10 +514,13 @@ fn no_release_read_of_a_holder_namespace_names_these_four_shapes() {
         "the release's read names no holder through the program a process runs"
     );
     assert_eq!(
-        the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()))
-            .holders
-            .first()
-            .map(|row| return row.how),
+        the_path_holders_the_commands_namespace_has(&the_request(
+            root.as_path(),
+            points.as_slice()
+        ))
+        .holders
+        .first()
+        .map(|row| return row.how),
         Some(AReadThatShowsAPathHolder::RunningProgram),
         "and this round's read does"
     );
@@ -487,10 +545,13 @@ fn no_release_read_of_a_holder_namespace_names_these_four_shapes() {
         "the release's read of the mappings text names no holder through the folder of links"
     );
     assert_eq!(
-        the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()))
-            .holders
-            .first()
-            .map(|row| return row.how),
+        the_path_holders_the_commands_namespace_has(&the_request(
+            root.as_path(),
+            points.as_slice()
+        ))
+        .holders
+        .first()
+        .map(|row| return row.how),
         Some(AReadThatShowsAPathHolder::Mapping),
         "and this round's read does"
     );
@@ -511,10 +572,13 @@ fn no_release_read_of_a_holder_namespace_names_these_four_shapes() {
         "the release's read names no holder through a thread's own working directory"
     );
     assert_eq!(
-        the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()))
-            .holders
-            .first()
-            .map(|row| return row.how),
+        the_path_holders_the_commands_namespace_has(&the_request(
+            root.as_path(),
+            points.as_slice()
+        ))
+        .holders
+        .first()
+        .map(|row| return row.how),
         Some(AReadThatShowsAPathHolder::WorkingDirectory),
         "and this round's read does"
     );
@@ -526,17 +590,23 @@ fn no_release_read_of_a_holder_namespace_names_these_four_shapes() {
     // rmSync(`${process}/task/4243`, { recursive: true }); symlinkSync('socket:[4029193]', `${process}/fd/4`);
     // ```
     std::fs::remove_dir_all(thread.as_path()).expect("another thread's folder goes");
-    a_link(Path::new("socket:[4029193]"), process.join("fd").join("4").as_path());
+    a_link(
+        Path::new("socket:[4029193]"),
+        process.join("fd").join("4").as_path(),
+    );
     assert_eq!(
         table.why_this_task_holds(process.as_path(), points.as_slice()),
         TaskHolds::DoesNotHold,
         "the release's read names no holder through a bound socket"
     );
     assert_eq!(
-        the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()))
-            .holders
-            .first()
-            .map(|row| return row.how),
+        the_path_holders_the_commands_namespace_has(&the_request(
+            root.as_path(),
+            points.as_slice()
+        ))
+        .holders
+        .first()
+        .map(|row| return row.how),
         Some(AReadThatShowsAPathHolder::Socket),
         "and this round's read does"
     );

@@ -405,9 +405,7 @@ pub fn what_one_task_shows(
     ] {
         match one_link_of_a_task(task, link) {
             OneLink::Names(path) => {
-                if let Some(mount_point) =
-                    the_mount_point_above(path.as_path(), mount_points)
-                {
+                if let Some(mount_point) = the_mount_point_above(path.as_path(), mount_points) {
                     return WhatOneTaskShows::Holds {
                         how,
                         mount_point,
@@ -424,9 +422,7 @@ pub fn what_one_task_shows(
     match the_paths_the_descriptors_name(task) {
         OneListing::Named(paths, inodes) => {
             for path in &paths {
-                if let Some(mount_point) =
-                    the_mount_point_above(path.as_path(), mount_points)
-                {
+                if let Some(mount_point) = the_mount_point_above(path.as_path(), mount_points) {
                     return WhatOneTaskShows::Holds {
                         how: AReadThatShowsAPathHolder::OpenFile,
                         mount_point,
@@ -445,8 +441,7 @@ pub fn what_one_task_shows(
                 let Some(socket) = sockets.iter().find(|one| return one.inode == *inode) else {
                     continue;
                 };
-                if let Some(mount_point) =
-                    the_mount_point_above(socket.at.as_path(), mount_points)
+                if let Some(mount_point) = the_mount_point_above(socket.at.as_path(), mount_points)
                 {
                     return WhatOneTaskShows::Holds {
                         how: AReadThatShowsAPathHolder::Socket,
@@ -467,9 +462,7 @@ pub fn what_one_task_shows(
     match the_paths_the_mappings_name(task) {
         OneListing::Named(paths, _inodes) => {
             for path in &paths {
-                if let Some(mount_point) =
-                    the_mount_point_above(path.as_path(), mount_points)
-                {
+                if let Some(mount_point) = the_mount_point_above(path.as_path(), mount_points) {
                     return WhatOneTaskShows::Holds {
                         how: AReadThatShowsAPathHolder::Mapping,
                         mount_point,
@@ -489,9 +482,7 @@ pub fn what_one_task_shows(
     match the_paths_the_threads_have_as_their_working_directory(task) {
         OneListing::Named(paths, _inodes) => {
             for path in &paths {
-                if let Some(mount_point) =
-                    the_mount_point_above(path.as_path(), mount_points)
-                {
+                if let Some(mount_point) = the_mount_point_above(path.as_path(), mount_points) {
                     return WhatOneTaskShows::Holds {
                         how: AReadThatShowsAPathHolder::WorkingDirectory,
                         mount_point,

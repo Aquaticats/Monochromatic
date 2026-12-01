@@ -82,7 +82,7 @@ use std::path::PathBuf;
 /// const seen = thePathHoldersTheCommandsNamespaceHas({ recordsRoot: '/proc', namespace: 'mnt:[…]', mountPoints: ['/srv/slot'] });
 /// ```
 pub fn the_path_holders_the_commands_namespace_has(
-    request: &TheCommandsOwnNamespace<'_>,
+    request: &TheCommandsOwnNamespace<'_>
 ) -> ThePathHoldersTheCommandSees {
     let mut holders: Vec<APathHolderTheCommandsNamespaceHas> = Vec::new();
     let mut blind: Vec<String> = Vec::new();
@@ -94,9 +94,8 @@ pub fn the_path_holders_the_commands_namespace_has(
     // ```ts
     // const sockets = theSocketsTheTableLists(root);
     // ```
-    let sockets: Vec<ASocketTheTableLists> = match the_sockets_the_table_lists(
-        request.records_root,
-    ) {
+    let sockets: Vec<ASocketTheTableLists> = match the_sockets_the_table_lists(request.records_root)
+    {
         Ok(listed) => listed,
         Err(refusal) => {
             blind.push(refusal);

@@ -52,7 +52,10 @@ fn a_fixture(name: &str) -> PathBuf {
 /// One link at `at` that names `target`,
 /// which need not exist:
 /// the kernel answers a link by its target's text and never by resolving it.
-fn a_link(target: &Path, at: &Path) {
+fn a_link(
+    target: &Path,
+    at: &Path,
+) {
     std::os::unix::fs::symlink(target, at).expect("a link of the control's own");
 }
 
@@ -86,7 +89,8 @@ fn a_process_of_the_control(
 /// The table one socket line is read from,
 /// as this kernel prints it (`/proc/net/unix`).
 fn a_socket_table(rows: &[&str]) -> String {
-    let mut text: String = String::from("Num       RefCount Protocol Flags    Type St Inode Path\n");
+    let mut text: String =
+        String::from("Num       RefCount Protocol Flags    Type St Inode Path\n");
     for row in rows {
         text.push_str(row);
         text.push('\n');
@@ -155,7 +159,10 @@ fn a_status_file_written_by(account: u32) -> String {
 }
 
 /// The table of unix sockets one control wrote stands where the read looks for it.
-fn the_table_of(process: &Path, rows: &[&str]) -> PathBuf {
+fn the_table_of(
+    process: &Path,
+    rows: &[&str],
+) -> PathBuf {
     // What: the record root the control made, which is the folder the process folder stands in.
     // Why:  the read looks for the socket table beside the process folders, as `/proc/net/unix` is.
     //
@@ -182,7 +189,8 @@ fn the_table_of(process: &Path, rows: &[&str]) -> PathBuf {
 ///  and a row without an address names a socket no path of the clone can hold.
 #[test]
 fn a_socket_row_is_read_with_its_inode_and_a_socket_with_no_address_is_no_socket() {
-    let process: PathBuf = a_process_of_the_control("reads-a-socket-row", "4242", THE_COMMANDS_NAMESPACE);
+    let process: PathBuf =
+        a_process_of_the_control("reads-a-socket-row", "4242", THE_COMMANDS_NAMESPACE);
     let held: PathBuf = PathBuf::from("/srv/slot/held.sock");
     let by_an_abstract_name: PathBuf = PathBuf::from("@/srv/slot/abstract");
     the_table_of(
@@ -236,7 +244,8 @@ fn a_table_this_account_cannot_read_is_one_sentence_and_no_socket() {
 ///  and a read that took one of them would name a process of another account for this one's.
 #[test]
 fn the_account_of_a_process_is_the_first_number_of_its_uid_row() {
-    let process: PathBuf = a_process_of_the_control("reads-a-status", "4242", THE_COMMANDS_NAMESPACE);
+    let process: PathBuf =
+        a_process_of_the_control("reads-a-status", "4242", THE_COMMANDS_NAMESPACE);
     std::fs::write(
         process.join(STATUS_FILE).as_path(),
         a_status_file_written_by(1000).as_str(),
@@ -258,11 +267,7 @@ fn the_account_of_a_process_is_the_first_number_of_its_uid_row() {
 #[test]
 fn a_folder_named_by_no_number_is_no_record() {
     let root: PathBuf = a_fixture("reads-no-record-name");
-    for name in [
-        "self",
-        "4242x",
-        "x4242",
-    ] {
+    for name in ["self", "4242x", "x4242"] {
         let process: PathBuf = root.join(name);
         std::fs::create_dir_all(process.as_path()).expect("a folder of the control's");
         assert_eq!(
@@ -288,7 +293,8 @@ fn a_folder_named_by_no_number_is_no_record() {
 ///  and a process in another copy of the folder at the same path holds no clone of ours.
 #[test]
 fn a_process_is_one_of_a_namespaces_tasks_through_any_of_its_threads() {
-    let process: PathBuf = a_process_of_the_control("reads-a-namespace", "4242", THE_COMMANDS_NAMESPACE);
+    let process: PathBuf =
+        a_process_of_the_control("reads-a-namespace", "4242", THE_COMMANDS_NAMESPACE);
     let other: PathBuf = process.join(THREADS_FOLDER).join("4243");
     std::fs::create_dir_all(other.join("ns").as_path()).expect("another thread's folder");
     a_link(
@@ -347,7 +353,8 @@ fn a_working_directory_that_is_gone_is_an_ending_and_a_removed_file_keeps_its_pa
 ///  descriptors and mappings unread while saying the thread had gone.
 #[test]
 fn a_kernel_thread_has_no_program_and_is_no_ending() {
-    let process: PathBuf = a_process_of_the_control("reads-a-program", "4242", THE_COMMANDS_NAMESPACE);
+    let process: PathBuf =
+        a_process_of_the_control("reads-a-program", "4242", THE_COMMANDS_NAMESPACE);
     assert!(
         matches!(
             one_link_of_a_task(process.as_path(), "exe"),
@@ -366,7 +373,8 @@ fn a_kernel_thread_has_no_program_and_is_no_ending() {
 ///  and both are blind spots a removal must not read as "nothing here".
 #[test]
 fn a_link_the_kernel_refuses_is_a_read_that_could_not_be_made() {
-    let process: PathBuf = a_process_of_the_control("reads-a-refusal", "4242", THE_COMMANDS_NAMESPACE);
+    let process: PathBuf =
+        a_process_of_the_control("reads-a-refusal", "4242", THE_COMMANDS_NAMESPACE);
     // What: a folder at the link's own name, which `readlink` refuses with a reason no ending gives.
     // Why:  the control states a refusal without making a folder this account may not read, so the
     //       fixture is still removable however the control ends.
@@ -393,7 +401,8 @@ fn a_link_the_kernel_refuses_is_a_read_that_could_not_be_made() {
 ///  ending gives.
 #[test]
 fn a_folder_of_descriptors_that_is_gone_is_an_ending() {
-    let process: PathBuf = a_process_of_the_control("reads-no-descriptors", "4242", THE_COMMANDS_NAMESPACE);
+    let process: PathBuf =
+        a_process_of_the_control("reads-no-descriptors", "4242", THE_COMMANDS_NAMESPACE);
     assert!(
         matches!(
             the_paths_the_descriptors_name(process.as_path()),

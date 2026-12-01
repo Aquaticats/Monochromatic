@@ -47,7 +47,10 @@ fn a_fixture(name: &str) -> PathBuf {
 /// One link at `at` that names `target`,
 /// which need not exist:
 /// the kernel answers a link by its target's text and never by resolving it.
-fn a_link(target: &Path, at: &Path) {
+fn a_link(
+    target: &Path,
+    at: &Path,
+) {
     std::os::unix::fs::symlink(target, at).expect("a link of the control's own");
 }
 
@@ -87,8 +90,11 @@ fn a_task_of_the_control(name: &str) -> PathBuf {
     a_link(Path::new("/"), task.join("cwd").as_path());
     a_link(Path::new("/"), task.join("root").as_path());
     a_link(Path::new("/usr/bin/sleep"), task.join("exe").as_path());
-    std::fs::write(task.join("maps").as_path(), "00400000-00401000 r-xp 00000000 00:20 1234 /usr/bin/sleep\n")
-        .expect("the task's mappings");
+    std::fs::write(
+        task.join("maps").as_path(),
+        "00400000-00401000 r-xp 00000000 00:20 1234 /usr/bin/sleep\n",
+    )
+    .expect("the task's mappings");
     return task;
 }
 
@@ -238,10 +244,7 @@ fn a_path_under_the_clone_answers_its_mount_point_and_a_look_alike_answers_none(
 fn a_working_directory_under_the_clone_holds_it() {
     let task: PathBuf = a_task_of_the_control("shows-a-working-directory");
     std::fs::remove_file(task.join("cwd").as_path()).expect("the control's own link goes");
-    a_link(
-        Path::new("/srv/slot/sub"),
-        task.join("cwd").as_path(),
-    );
+    a_link(Path::new("/srv/slot/sub"), task.join("cwd").as_path());
     assert_eq!(
         what_one_task_shows(task.as_path(), the_clones_mount_points().as_slice(), &[]),
         WhatOneTaskShows::Holds {
@@ -280,10 +283,7 @@ fn a_root_under_the_clone_holds_it() {
 fn the_program_the_task_runs_under_the_clone_holds_it() {
     let task: PathBuf = a_task_of_the_control("shows-a-program");
     std::fs::remove_file(task.join("exe").as_path()).expect("the control's own link goes");
-    a_link(
-        Path::new("/srv/slot/tool"),
-        task.join("exe").as_path(),
-    );
+    a_link(Path::new("/srv/slot/tool"), task.join("exe").as_path());
     assert_eq!(
         what_one_task_shows(task.as_path(), the_clones_mount_points().as_slice(), &[]),
         WhatOneTaskShows::Holds {
@@ -302,7 +302,10 @@ fn the_program_the_task_runs_under_the_clone_holds_it() {
 #[test]
 fn an_open_file_under_the_clone_holds_it() {
     let task: PathBuf = a_task_of_the_control("shows-an-open-file");
-    a_link(Path::new("/etc/hostname"), task.join("fd").join("3").as_path());
+    a_link(
+        Path::new("/etc/hostname"),
+        task.join("fd").join("3").as_path(),
+    );
     assert_eq!(
         what_one_task_shows(task.as_path(), the_clones_mount_points().as_slice(), &[]),
         WhatOneTaskShows::HoldsNothing {
@@ -334,18 +337,20 @@ fn an_open_file_under_the_clone_holds_it() {
 #[test]
 fn a_socket_bound_under_the_clone_holds_it() {
     let task: PathBuf = a_task_of_the_control("shows-a-socket");
-    let elsewhere: Vec<ASocketTheTableLists> = vec![
-        ASocketTheTableLists {
-            inode: 4029193,
-            at: PathBuf::from("/run/somebody.sock"),
-        },
-    ];
+    let elsewhere: Vec<ASocketTheTableLists> = vec![ASocketTheTableLists {
+        inode: 4029193,
+        at: PathBuf::from("/run/somebody.sock"),
+    }];
     a_link(
         Path::new("socket:[4029193]"),
         task.join("fd").join("5").as_path(),
     );
     assert_eq!(
-        what_one_task_shows(task.as_path(), the_clones_mount_points().as_slice(), elsewhere.as_slice()),
+        what_one_task_shows(
+            task.as_path(),
+            the_clones_mount_points().as_slice(),
+            elsewhere.as_slice()
+        ),
         WhatOneTaskShows::HoldsNothing {
             blind: Vec::new(),
         },
@@ -356,7 +361,11 @@ fn a_socket_bound_under_the_clone_holds_it() {
         at: PathBuf::from("/srv/slot/held.sock"),
     }];
     assert_eq!(
-        what_one_task_shows(task.as_path(), the_clones_mount_points().as_slice(), held.as_slice()),
+        what_one_task_shows(
+            task.as_path(),
+            the_clones_mount_points().as_slice(),
+            held.as_slice()
+        ),
         WhatOneTaskShows::Holds {
             how: AReadThatShowsAPathHolder::Socket,
             mount_point: PathBuf::from(THE_CLONES_MOUNT_POINT),
@@ -386,8 +395,11 @@ fn a_mapping_from_the_clone_holds_it() {
             mount_point: PathBuf::from(THE_CLONES_MOUNT_POINT),
         }
     );
-    std::fs::write(task.join("maps").as_path(), "00400000-00401000 r-xp 00000000 00:20 1234 /usr/bin/sleep\n")
-        .expect("the control's mappings");
+    std::fs::write(
+        task.join("maps").as_path(),
+        "00400000-00401000 r-xp 00000000 00:20 1234 /usr/bin/sleep\n",
+    )
+    .expect("the control's mappings");
     std::fs::create_dir_all(task.join("map_files").as_path()).expect("the control's mapping links");
     a_link(
         Path::new("/srv/slot/a-library.so"),
@@ -455,7 +467,9 @@ fn a_mapping_folder_that_cannot_be_read_is_a_blind_spot() {
     std::fs::remove_file(task.join("maps").as_path()).expect("the control's own text goes");
     std::fs::create_dir_all(task.join("maps").as_path()).expect("a folder where the text belongs");
     match what_one_task_shows(task.as_path(), the_clones_mount_points().as_slice(), &[]) {
-        WhatOneTaskShows::HoldsNothing { blind } => assert_eq!(
+        WhatOneTaskShows::HoldsNothing {
+            blind,
+        } => assert_eq!(
             blind.len(),
             1,
             "one read was refused, and one sentence names it: {blind:?}"
