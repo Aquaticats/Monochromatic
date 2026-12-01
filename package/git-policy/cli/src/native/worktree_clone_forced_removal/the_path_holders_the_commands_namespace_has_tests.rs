@@ -147,40 +147,60 @@ fn each_read_answers_its_word_and_its_words() {
 }
 
 /// What:
-///  The four reads the act's own enum has a word for translate to it,
-///  and the two it has none for answer nothing.
+///  The four reads the act's own enum has a word for are spelled here as that
+///  enum spells them,
+///  in both the word a report names and the words a sentence says.
 /// Why:
-///  A later round weighs these rows against the act's table,
-///  and a translation that guessed a word for a running program would name an ending
-///  the table knows nothing about.
+///  A later round weighs these rows beside the rows the act's own read answers,
+///  and two spellings of one holding would be two vocabulary entries a person
+///  searches for separately.
+///  The act's enum has no word for the program a process runs and none for a
+///  bound socket,
+///  which is why this enum is the one that carries all seven.
 #[test]
-fn the_four_reads_the_act_has_a_word_for_translate_and_the_two_it_has_not_answer_nothing() {
-    assert_eq!(
-        AReadThatShowsAPathHolder::WorkingDirectory.as_the_act_spells_it(),
-        Some(HowItHolds::WorkingDirectory)
-    );
-    assert_eq!(
-        AReadThatShowsAPathHolder::Root.as_the_act_spells_it(),
-        Some(HowItHolds::Root)
-    );
-    assert_eq!(
-        AReadThatShowsAPathHolder::OpenFile.as_the_act_spells_it(),
-        Some(HowItHolds::OpenFile)
-    );
-    assert_eq!(
-        AReadThatShowsAPathHolder::Mapping.as_the_act_spells_it(),
-        Some(HowItHolds::Mapping)
-    );
-    assert_eq!(
-        AReadThatShowsAPathHolder::RunningProgram.as_the_act_spells_it(),
-        None,
-        "the act's enum has no word for the program a process runs"
-    );
-    assert_eq!(
-        AReadThatShowsAPathHolder::Socket.as_the_act_spells_it(),
-        None,
-        "the act's enum has no word for a bound socket"
-    );
+fn the_four_reads_the_act_spells_are_spelled_the_same_here() {
+    let pairs: [(&'static str, &'static str); 4] = [
+        (
+            AReadThatShowsAPathHolder::WorkingDirectory.word(),
+            HowItHolds::WorkingDirectory.word(),
+        ),
+        (
+            AReadThatShowsAPathHolder::Root.word(),
+            HowItHolds::Root.word(),
+        ),
+        (
+            AReadThatShowsAPathHolder::OpenFile.word(),
+            HowItHolds::OpenFile.word(),
+        ),
+        (
+            AReadThatShowsAPathHolder::Mapping.word(),
+            HowItHolds::Mapping.word(),
+        ),
+    ];
+    for (ours, the_acts) in pairs {
+        assert_eq!(ours, the_acts, "one word for one holding");
+    }
+    let sentences: [(&'static str, &'static str); 4] = [
+        (
+            AReadThatShowsAPathHolder::WorkingDirectory.said(),
+            HowItHolds::WorkingDirectory.said(),
+        ),
+        (
+            AReadThatShowsAPathHolder::Root.said(),
+            HowItHolds::Root.said(),
+        ),
+        (
+            AReadThatShowsAPathHolder::OpenFile.said(),
+            HowItHolds::OpenFile.said(),
+        ),
+        (
+            AReadThatShowsAPathHolder::Mapping.said(),
+            HowItHolds::Mapping.said(),
+        ),
+    ];
+    for (ours, the_acts) in sentences {
+        assert_eq!(ours, the_acts, "one sentence for one holding");
+    }
 }
 
 /// What:

@@ -32,7 +32,11 @@
 //!  and this round may not write that file.
 //!  So the words the read answers in are this file's,
 //!  each of the act's four spelled the same,
-//!  with the bridge back to the act's enum in `as_the_act_spells_it`.
+//!  and the control beside it holds those four spellings to the act's own.
+//!  No bridge from this enum to that one is built here:
+//!  nothing this round ships reads such a bridge,
+//!  and the round that prints a line for a running program or a socket is the
+//!  one that decides how the act's table grows a word for it.
 //!  A read that could not be made is a blind spot and travels beside the rows,
 //!  because a process this account may not look into is not a process that holds
 //!  nothing.
@@ -55,7 +59,6 @@ use crate::worktree_clone_forced_removal::the_reads_of_one_process_of_the_comman
     the_paths_the_threads_have_as_their_working_directory,
 };
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
-    HowItHolds,
     ROOT_LINK,
     WORKING_DIRECTORY_LINK,
     is_under,
@@ -144,36 +147,6 @@ impl AReadThatShowsAPathHolder {
             AReadThatShowsAPathHolder::RunningProgram => "the program it runs",
             AReadThatShowsAPathHolder::Mapping => "a mapping",
             AReadThatShowsAPathHolder::Socket => "a bound socket",
-        };
-    }
-
-    /// What:
-    ///  The act's own word for this read,
-    ///  where the act has one.
-    /// Why:
-    ///  The act's table is asked what may be done to a holder of a kind
-    ///  (`holder_endings.rs`),
-    ///  and a row carries the read that showed the holder,
-    ///  so the four reads both vocabularies hold are translated here once and a
-    ///  caller never guesses which of the two it has.
-    ///  The program a process runs and the socket it bound answer nothing,
-    ///  because the act's enum has no word for either yet:
-    ///  the first is a word `HowItHolds` would have to grow,
-    ///  and the round that prints a line for such a holder writes it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const owners = { 'working-directory': 'working-directory', 'root': 'root', 'open-file': 'open-file', 'mapping': 'mapping' };
-    /// return owners[how] ?? undefined;
-    /// ```
-    pub(crate) fn as_the_act_spells_it(self) -> Option<HowItHolds> {
-        return match self {
-            AReadThatShowsAPathHolder::WorkingDirectory => Some(HowItHolds::WorkingDirectory),
-            AReadThatShowsAPathHolder::Root => Some(HowItHolds::Root),
-            AReadThatShowsAPathHolder::OpenFile => Some(HowItHolds::OpenFile),
-            AReadThatShowsAPathHolder::Mapping => Some(HowItHolds::Mapping),
-            AReadThatShowsAPathHolder::RunningProgram => None,
-            AReadThatShowsAPathHolder::Socket => None,
         };
     }
 }
