@@ -131,29 +131,45 @@ fn an_end_that_failed() -> ExitStatus {
 const THE_LAUNCHER_S_CAPTURE: &str = "Unknown assignment: BogusProp=1\n";
 
 /// What:
-/// `fn a_launcher_that_knows_no_assignment() -> String` is what a `systemd-run` without this setting prints,
-/// built the way v243 builds it:
-/// `"Unknown assignment: %s"` around the assignment this run passes,
-/// which is `RuntimeMaxSec=` and the deadline it derived.
+/// `fn an_assignment() -> String` is the argument this control's own call gives its launcher:
+/// the deadline's property and one span that stands for no measurement.
 /// Why:
-/// A string that stands for a program's output is built the way the producer builds it,
-/// so the control reads the phrase the producer writes and not a copy of it.
-/// The deadline below is this control's own number and stands for no measurement:
-/// it is the shape of the argument.
+/// The launcher's sentence carries this whole assignment,
+/// so a control of the reading must hand in the same argument the run handed its launcher.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aLauncherThatKnowsNoAssignment = (): string => `Unknown assignment: RuntimeMaxSec=1810s\n`
+/// const anAssignment = (): string => runtimeMaxProperty(1810 seconds)
 /// ```
-fn a_launcher_that_knows_no_assignment() -> String {
-    // What:     `format!` puts this control's own deadline after the words, and the whole is the tail expression.
-    // Why:      The words are built from the property the launcher carries, so a renamed setting moves this control with it.
+fn an_assignment() -> String {
+    return crate::control_group::runtime_max_property(std::time::Duration::from_secs(1810));
+}
+
+/// What:
+/// `fn a_launcher_that_knows_no_assignment(assignment: &str) -> String` is what a `systemd-run` without this setting
+/// prints,
+/// built the way v243 builds it:
+/// `"Unknown assignment: %s"` around the assignment this run passes,
+/// and one line feed.
+/// Why:
+/// A string that stands for a program's output is built the way the producer builds it,
+/// so the control reads the sentence the producer writes and not a copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aLauncherThatKnowsNoAssignment = (assignment: string): string =>
+///   `${theWordsOfALauncherThatKnowsNoAssignment(assignment)}\n`
+/// ```
+fn a_launcher_that_knows_no_assignment(assignment: &str) -> String {
+    // What:     `format!` adds the line feed a program writes at the end of its line,
+    //           and the whole is the tail expression.
+    // Why:      The reading trims each line, so the control exercises that trim rather than avoiding it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `${theWordsOfALauncherThatKnowsNoAssignment()}1810s\n`
+    // return `${theWordsOfALauncherThatKnowsNoAssignment(assignment)}\n`
     // ```
-    return format!("{}1810s\n", the_words_of_a_launcher_that_knows_no_assignment());
+    return format!("{}\n", the_words_of_a_launcher_that_knows_no_assignment(assignment));
 }
 
 /// What:
@@ -189,10 +205,11 @@ fn a_manager_that_knows_no_property() -> String {
 /// ```
 #[test]
 fn both_refusals_are_read_and_the_deadline_is_named() {
+    let assignment: String = an_assignment();
     let cases: [(&str, String, &str); 2] = [
         (
             "a launcher that knows no assignment",
-            a_launcher_that_knows_no_assignment(),
+            a_launcher_that_knows_no_assignment(&assignment),
             "Unknown assignment: RuntimeMaxSec=1810s",
         ),
         (
@@ -202,10 +219,11 @@ fn both_refusals_are_read_and_the_deadline_is_named() {
         ),
     ];
     for (class, standard_error, the_whole_line) in cases {
-        let reason: String = the_deadlines_refusal(&an_end_that_failed(), standard_error.as_bytes())
-            .unwrap_or_else(|| {
-                panic!("{class}: the refusal was not read: {standard_error:?}");
-            });
+        let reason: String =
+            the_deadlines_refusal(&an_end_that_failed(), standard_error.as_bytes(), &assignment)
+                .unwrap_or_else(|| {
+                    panic!("{class}: the refusal was not read: {standard_error:?}");
+                });
         assert!(
             reason.contains("RuntimeMaxSec=") && reason.contains("systemd 244"),
             "{class}: the reason does not name the setting and the release that takes it: {reason}"
@@ -239,7 +257,8 @@ fn both_refusals_are_read_and_the_deadline_is_named() {
 /// ```
 #[test]
 fn a_start_that_ended_well_or_answered_something_else_is_no_deadline_refusal() {
-    let refused: String = a_launcher_that_knows_no_assignment();
+    let assignment: String = an_assignment();
+    let refused: String = a_launcher_that_knows_no_assignment(&assignment);
     // What:     `ExitStatus::from_raw(0)` is a child that exited with code 0.
     // Why:      A start that ended well was not refused, whatever it printed.
     //
@@ -249,33 +268,70 @@ fn a_start_that_ended_well_or_answered_something_else_is_no_deadline_refusal() {
     // ```
     let succeeded: ExitStatus = ExitStatus::from_raw(0);
     assert_eq!(
-        the_deadlines_refusal(&succeeded, refused.as_bytes()),
+        the_deadlines_refusal(&succeeded, refused.as_bytes(), &assignment),
         None,
         "a start that ended with status 0 was read as a manager's refusal"
     );
     // The words below are made up: they are the boundaries of the reading, not any program's output.
+    let other: &str = "Failed to start transient scope unit: delegation refused\n";
     assert_eq!(
-        the_deadlines_refusal(
-            &an_end_that_failed(),
-            b"Failed to start transient scope unit: delegation refused\n"
-        ),
+        the_deadlines_refusal(&an_end_that_failed(), other.as_bytes(), &assignment),
         None,
         "a refusal of something else was read as the deadline's"
     );
     assert_eq!(
-        the_deadlines_refusal(&an_end_that_failed(), b"Unknown assignment: BogusProp=1\n"),
+        the_deadlines_refusal(
+            &an_end_that_failed(),
+            b"Unknown assignment: BogusProp=1\n",
+            &assignment
+        ),
         None,
         "another property's refusal was read as the deadline's"
     );
     assert_eq!(
-        the_deadlines_refusal(&an_end_that_failed(), b"error: the build failed\n"),
+        the_deadlines_refusal(&an_end_that_failed(), b"error: the build failed\n", &assignment),
         None,
         "a program's own failure was read as a manager's refusal"
     );
     assert_eq!(
-        the_deadlines_refusal(&an_end_that_failed(), b""),
+        the_deadlines_refusal(&an_end_that_failed(), b"", &assignment),
         None,
         "a silent failure was read as a manager's refusal"
+    );
+    // What:     the three cases below are a program's words, not a launcher's: one line that holds the sentence inside a
+    //           longer one, the launcher's sentence over another deadline, and the manager's sentence without the
+    //           launcher's opening.
+    // Why:      A whole-line comparison is what keeps a program of the run's own from being taken for the manager, and each
+    //           of these three is what such a program could print.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const longerLine = `the test printed: ${theWordsOfALauncherThatKnowsNoAssignment(assignment)}`
+    // ```
+    let longer_line: String = format!(
+        "the test printed: {}",
+        the_words_of_a_launcher_that_knows_no_assignment(&assignment)
+    );
+    assert_eq!(
+        the_deadlines_refusal(&an_end_that_failed(), longer_line.as_bytes(), &assignment),
+        None,
+        "a sentence inside a longer line was read as the launcher's refusal"
+    );
+    let another_deadline: String =
+        a_launcher_that_knows_no_assignment("RuntimeMaxSec=600s");
+    assert_eq!(
+        the_deadlines_refusal(&an_end_that_failed(), another_deadline.as_bytes(), &assignment),
+        None,
+        "a launcher's sentence over another deadline was read as this call's refusal"
+    );
+    assert_eq!(
+        the_deadlines_refusal(
+            &an_end_that_failed(),
+            format!("{REFUSED_BY_THE_MANAGER}\n").as_bytes(),
+            &assignment
+        ),
+        None,
+        "the manager's sentence without the launcher's opening was read as a refusal"
     );
 }
 

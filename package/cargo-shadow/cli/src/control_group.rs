@@ -261,7 +261,7 @@ const LARGEST_RUNTIME_MAX: std::time::Duration =
 pub(crate) const THE_DEADLINE_PROPERTY: &str = "RuntimeMaxSec";
 
 /// What:
-/// `fn runtime_max_property(runtime_max: std::time::Duration) -> String` is the launcher's
+/// `pub(crate) fn runtime_max_property(runtime_max: std::time::Duration) -> String` is the launcher's
 /// `--property=` argument that gives the manager this scope's deadline.
 /// Why:
 /// `RuntimeMaxSec=` is the one scope option that ends a scope the manager would otherwise keep for ever,
@@ -278,7 +278,7 @@ pub(crate) const THE_DEADLINE_PROPERTY: &str = "RuntimeMaxSec";
 /// ```ts
 /// function runtimeMaxProperty(milliseconds: number): string
 /// ```
-fn runtime_max_property(runtime_max: std::time::Duration) -> String {
+pub(crate) fn runtime_max_property(runtime_max: std::time::Duration) -> String {
     // What:     `.min(LARGEST_RUNTIME_MAX)` takes the smaller of the wanted deadline and the manager's ceiling.
     // Why:      A span past the ceiling is refused by the manager, and every start would fail.
     //

@@ -169,6 +169,9 @@ pub(crate) mod bounded_run_end;
 /// and the memory of it for the rest of the process (split out of the bounded run module).
 pub(crate) mod bounded_run_deadline_refusal;
 
+/// The run of one call and the fallback a refused scope deadline ends it in (split out of the bounded run module).
+pub(crate) mod bounded_run_fallback;
+
 /// Error text that is built only when a failure happens,
 /// passed as a `format_args!` value instead of a closure.
 pub mod lazy_error_text;

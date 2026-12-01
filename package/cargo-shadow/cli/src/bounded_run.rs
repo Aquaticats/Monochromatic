@@ -178,35 +178,24 @@ pub(crate) use crate::bounded_run_containment::weaker_notice;
 pub(crate) use crate::bounded_run_containment::{
     CancelOnDrop,
     Containment,
-    contain,
     finished,
     lose,
     open_pidfd,
     settle,
     start_contained,
     wait_for_exit,
-    weaker,
 };
+/// The choice of a containment,
+/// re-exported for the controls that plan one by hand,
+/// and used by the fallback module's `run_bounded`.
+#[cfg(test)]
+pub(crate) use crate::bounded_run_containment::contain;
 /// The end of a run:
 /// its containment stopped and its scope unit retired (split out of the containment module).
 pub(crate) use crate::bounded_run_end::{
     fail_started,
     stop_everything,
 };
-
-/// The refusal that ends a run in a process group:
-/// the missing capability,
-/// in words that name it,
-/// and whether it stops the call instead.
-/// Why:
-/// A manager that refuses this run's scope deadline is one more capability a host may lack,
-/// and it is handed to the weaker path with the same two flags as every other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // interface GroupUnavailable { reason: string; stopsTheCall: boolean }
-/// ```
-use crate::control_group::GroupUnavailable;
 
 /// The write of one containment record (split out of the bounded run module).
 pub(crate) use crate::bounded_run_record_writes::{
@@ -287,6 +276,9 @@ pub(crate) use crate::bounded_run_trace_and_hooks::{
     WEAKER_NOTICE_GIVEN,
     trace,
 };
+/// The run of one call,
+/// with the fallback a refused scope deadline ends it in (split out of this module).
+pub(crate) use crate::bounded_run_fallback::run_bounded;
 /// How often the child is asked whether it has ended.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),
@@ -469,114 +461,7 @@ pub(crate) fn configure_stdio(
 }
 
 /// What:
-/// `fn run_bounded(command, input, bound, clean_environment) -> Result<Output, RunError>` is the run itself:
-/// it chooses the containment,
-/// runs the command once inside it,
-/// and runs it once more in a process group of its own when the manager refused the scope's deadline.
-/// Why:
-/// See `output_within`.
-/// The retry is what makes the deadline safe to send to any manager:
-/// a host whose scopes take no `RuntimeMaxSec=` refuses the scope instead of ignoring the property,
-/// and its refusal is read here rather than asked for beforehand,
-/// so no run pays a question and every run of such a host still runs its command.
-/// The program never ran in that case:
-/// both refusals come from the launcher before it becomes the program (`bounded_run_deadline_refusal`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runBounded(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean): Output  // throws RunError
-/// ```
-fn run_bounded(
-    command: &mut Command,
-    input: Option<&[u8]>,
-    bound: &Bound,
-    clean_environment: bool,
-) -> Result<Output, RunError> {
-    // What:     `contain` answers the containment the run is given, and `?` gives the caller the refusal instead, which is the
-    //           route no wait of this tool ends.
-    // Why:      A refused route stops the run before anything is started, so no program writes a file behind another unit's stop.
-    //           A process that already met a manager refusing the deadline is given the weaker path here without a second start.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const containment: Containment = contain()  // throws RunError
-    // ```
-    let containment: Containment = contain()?;
-    // What:     `began` is the moment this call started, and the retry below is given what is left of the bound because of it.
-    // Why:      A call's bound is the whole call's, so a second attempt inside it may not spend a second bound as well.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const began = Date.now()
-    // ```
-    let began: Instant = Instant::now();
-    // What:     `first` is the run inside that containment, and `?` is not used on it: a refusal of the deadline has to be read
-    //           before it is reported as the run's result.
-    // Why:      A launcher that refused the deadline left no program behind, so its output is not the run's output.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const first = runOnce(command, input, bound, cleanEnvironment, containment)
-    // ```
-    let first: Result<Output, RunError> = run_once(command, input, bound, clean_environment, &containment);
-    // What:     `refused` is the manager's refusal of the deadline read out of that run, and only a scope has a deadline to refuse.
-    // Why:      A run that already went on in a process group started no launcher, so there is nothing to read: a program that
-    //           printed those words is not a manager.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const refused = first.ok && containment.kind === 'scope'
-    //   ? theDeadlinesRefusal(first.value.status, first.value.stderr)
-    //   : undefined
-    // ```
-    let refused: Option<String> = match (&containment, &first) {
-        (Containment::Scope { .. }, Ok(output)) => {
-            crate::bounded_run_deadline_refusal::the_deadlines_refusal(&output.status, &output.stderr)
-        }
-        _ => None,
-    };
-    // What:     `Some(reason)` keeps that reason for the rest of the process, prints the one line of the weaker path, and runs the
-    //           command again inside the process group that line promises.
-    // Why:      Every run after this one in the same process takes the weaker path without meeting the refusal again, and the
-    //           command that never ran is the one the caller asked for.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (refused !== undefined) {
-    //   rememberTheRefusal(refused)
-    //   const fallback = weaker({ reason: refused, stopsTheCall: false })
-    //   return runOnce(command, input, bound, cleanEnvironment, fallback)
-    // }
-    // return first
-    // ```
-    let Some(reason) = refused else {
-        return first;
-    };
-    crate::bounded_run_deadline_refusal::remember_the_deadline_refusal(&reason);
-    let fallback: Containment = weaker(GroupUnavailable {
-        reason,
-        stops_the_call: false,
-    });
-    // What:     `left` is the span the first attempt did not use, and `retry` is that span with the same words as the call's bound.
-    // Why:      The second attempt is inside the same call, so the caller's bound covers both:
-    //           a span already spent is not given again, and a call whose bound is gone ends at once as timed out.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const left = Math.max(0, bound.limit - (Date.now() - began))
-    // const retry = { ...bound, limit: left }
-    // ```
-    let left: Duration = bound.limit.saturating_sub(began.elapsed());
-    let retry: Bound = Bound {
-        limit: left,
-        what: bound.what.clone(),
-        rerun: bound.rerun.clone(),
-    };
-    return run_once(command, input, &retry, clean_environment, &fallback);
-}
-
-/// What:
-/// `fn run_once(command, input, bound, clean_environment, containment) -> Result<Output, RunError>` is one run of the command
+/// `pub(crate) fn run_once(command, input, bound, clean_environment, containment) -> Result<Output, RunError>` is one run of the command
 /// inside the containment it is handed.
 /// Why:
 /// See `run_bounded`,
@@ -587,7 +472,7 @@ fn run_bounded(
 /// ```ts
 /// function runOnce(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean, containment: Containment): Output  // throws RunError
 /// ```
-fn run_once(
+pub(crate) fn run_once(
     command: &mut Command,
     input: Option<&[u8]>,
     bound: &Bound,

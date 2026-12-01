@@ -66,9 +66,8 @@ pub(crate) const REFUSED_BY_THE_MANAGER: &str =
     "Cannot set property RuntimeMaxUSec, or unknown property.";
 
 /// What:
-/// `pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment() -> String` is the opening of the launcher's own
-/// refusal of the assignment,
-/// up to the value it was given.
+/// `pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment(the_property_the_launcher_carried: &str) -> String`
+/// is the launcher's own refusal of the assignment it was given.
 /// Why:
 /// `systemctl` and `systemd-run` are shipped with the manager they talk to,
 /// so a host whose manager is older than this setting has a launcher of that same vintage,
@@ -76,50 +75,78 @@ pub(crate) const REFUSED_BY_THE_MANAGER: &str =
 /// as line 1853 of `src/shared/bus-unit-util.c` at v243 has it;
 /// that refusal is reached from line 1392 of `src/run/run.c` at v243,
 /// before the call at line 1407.
-/// The property in those words is the one the launcher carries,
-/// taken from `crate::control_group::THE_DEADLINE_PROPERTY`,
-/// so a renamed setting cannot leave this phrase naming a property no run sets.
-/// The value after the `=` is the deadline the run derived from its own bound,
-/// so it is not part of the phrase.
+/// The words carry the whole assignment,
+/// the property taken from `crate::control_group::THE_DEADLINE_PROPERTY`
+/// and the deadline the run derived from its own bound,
+/// so a renamed setting and a different span each give different words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theWordsOfALauncherThatKnowsNoAssignment(): string {
-///   return `Unknown assignment: ${THE_DEADLINE_PROPERTY}=`
+/// function theWordsOfALauncherThatKnowsNoAssignment(thePropertyTheLauncherCarried: string): string {
+///   return `Unknown assignment: ${thePropertyTheLauncherCarried.replace(/^--property=/, '')}`
 /// }
 /// ```
-pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment() -> String {
-    // What:     `format!` builds the sentence around the property name, and the whole is the tail expression.
+pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment(the_property_the_launcher_carried: &str) -> String {
+    // What:     `assignment` is the launcher's argument without its `--property=` flag, which is what the refusal names.
+    // Why:      The sentence is built around the assignment and not around the property alone,
+    //           so the value this run derived is part of the words a refusal must carry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const assignment = thePropertyTheLauncherCarried.replace(/^--property=/, '')
+    // ```
+    let assignment: &str = the_property_the_launcher_carried
+        .strip_prefix("--property=")
+        .unwrap_or(the_property_the_launcher_carried);
+    // What:     `format!` builds the sentence around that assignment, and the whole is the tail expression.
     // Why:      The name is read from the one place the launcher's own argument is built, so the two cannot disagree.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `Unknown assignment: ${theDeadlineProperty}=`
+    // return `Unknown assignment: ${assignment}`
     // ```
-    return format!("Unknown assignment: {}=", crate::control_group::THE_DEADLINE_PROPERTY);
+    return format!("Unknown assignment: {assignment}");
 }
 
 /// What:
-/// `pub(crate) fn the_deadlines_refusal(status, stderr) -> Option<String>` reads a launcher's end and its standard error,
+/// `pub(crate) fn the_deadlines_refusal(status, stderr, the_property_the_launcher_carried) -> Option<String>` reads a
+/// launcher's end and its standard error,
 /// and answers the reason the weaker path is taken when the deadline itself was refused,
 /// or `None` for any other end.
 /// Why:
 /// A refusal of the deadline is the one failure of a start that means this host can give no scope at all,
 /// so it is turned into the missing capability every other such host is given,
 /// and its words are carried into the one line the run prints.
+/// How exact the reading is:
+/// one line of the launcher's standard error must be the sentence itself,
+/// whole,
+/// either the manager's as a launcher of today prints it,
+/// which is the launcher's opening and then the manager's sentence,
+/// or the launcher's own over this run's assignment,
+/// which carries the property and the deadline this call derived.
+/// A sentence inside a longer line,
+/// and the launcher's sentence over another assignment,
+/// are not read:
+/// the deadline in the words is this run's own,
+/// so a program's output has to reproduce a number that only this call computed to be taken for it.
 /// What it does not decide:
-/// whether the program ran,
-/// because a launcher that answered either phrase never became the program,
+/// whether the program ran.
+/// A launcher that answered either sentence never became the program,
 /// and both refusals come before the child that would run it (`src/run/run.c` at v243,
-/// lines 1392 and 1407 to 1409).
+/// lines 1392 and 1407 to 1409),
+/// but the text is a statement about the launcher's output and not about the process:
+/// a program of the run's own that printed exactly these words as its whole standard error and exited non-zero would be
+/// read the same way,
+/// and the reading is not claimed to be stronger than that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theDeadlinesRefusal(status: ExitStatus, stderr: Uint8Array): string | undefined
+/// function theDeadlinesRefusal(status: ExitStatus, stderr: Uint8Array, thePropertyTheLauncherCarried: string): string | undefined
 /// ```
 pub(crate) fn the_deadlines_refusal(
     status: &ExitStatus,
     stderr: &[u8],
+    the_property_the_launcher_carried: &str,
 ) -> Option<String> {
     // What:     `if status.success()` drops every start that ended well: a run whose launcher worked has nothing to read
     //           here.
@@ -143,47 +170,40 @@ pub(crate) fn the_deadlines_refusal(
     // const answered = new TextDecoder().decode(stderr)
     // ```
     let answered: std::borrow::Cow<'_, str> = String::from_utf8_lossy(stderr);
-    // What:     `phrases` holds the two sentences, the launcher's built from the property this tool sets and the manager's
-    //           spelled out, and `phrase` is whichever of them is in that text.
-    // Why:      One phrase is the manager's and one the launcher's, and both are the same missing setting.
+    // What:     `sentences` holds the two lines a refusal is, whole: the manager's as the launcher prints it, and the
+    //           launcher's own over the assignment this call gave it.
+    // Why:      A line that is one of these is a refusal; a line that only holds one is a program's output, which this
+    //           reading must leave alone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const phrases = [refusedByTheManager, theWordsOfALauncherThatKnowsNoAssignment()]
-    // const phrase = phrases.find((one) => answered.includes(one))
+    // const sentences = [
+    //   `Failed to start transient scope unit: ${refusedByTheManager}`,
+    //   theWordsOfALauncherThatKnowsNoAssignment(thePropertyTheLauncherCarried),
+    // ]
     // ```
-    let phrases: [String; 2] = [
-        REFUSED_BY_THE_MANAGER.to_string(),
-        the_words_of_a_launcher_that_knows_no_assignment(),
+    let sentences: [String; 2] = [
+        format!("Failed to start transient scope unit: {REFUSED_BY_THE_MANAGER}"),
+        the_words_of_a_launcher_that_knows_no_assignment(the_property_the_launcher_carried),
     ];
-    let phrase: Option<&str> = phrases.iter().find_map(|one| {
-        return answered.contains(one.as_str()).then_some(one.as_str());
-    });
-    // What:     `phrase?` unwraps the found phrase and returns `None` from this function where there is none: Rust's `?`
-    //           on an `Option` is the early return a TS reader writes as two statements.
-    // Why:      Every other refusal keeps the meaning it had, so nothing but these two phrases is read here.
+    // What:     `said?` is the first line of the launcher's output that is exactly one of those sentences, trimmed, and
+    //           `None` from this function where no line is.
+    // Why:      Trimming takes the line feed a launcher writes, and the whole-line comparison is what keeps a program's
+    //           longer line out.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const one = phrase
-    // if (one === undefined) return undefined
-    // ```
-    let one: &str = phrase?;
-    // What:     `said` is the whole line of the launcher's answer that holds the phrase, trimmed.
-    // Why:      The line carries what the sentence alone does not: the launcher's own opening for a manager's answer,
-    //           or the deadline value it refused. A person reading the notice sees the words as they were written.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const said = answered.split('\n').map((line) => line.trim()).find((line) => line.includes(one)) ?? one
+    // const said = answered.split('\n').map((line) => line.trim()).find((line) => sentences.includes(line))
+    // if (said === undefined) return undefined
     // ```
     let said: &str = answered
         .lines()
         .map(str::trim)
         .find(|line| {
-            return line.contains(one);
-        })
-        .unwrap_or(one);
+            return sentences.iter().any(|one| {
+                return one == line;
+            });
+        })?;
     // What:     `Some(format!(...))` is the reason, built as one sentence naming the setting, the manager's own words and
     //           the release the setting comes from; `.to_string()` on `said` and `.to_owned()` on the literal are dropped
     //           because `format!` already builds an owned `String`.
