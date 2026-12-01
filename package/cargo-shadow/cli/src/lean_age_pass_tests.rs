@@ -287,3 +287,101 @@ fn the_line_about_recording_names_the_unit_rule_and_not_a_pass_count() {
     // ```
     assert!(line.contains("units"), "{line}");
 }
+
+/// What:
+/// `fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock()` is the control of the clock the units pass
+/// reads:
+/// a shared build folder whose reads were first seen recorded five days ago,
+/// and one unit whose use file was last read three days ago by the wall clock.
+/// Why:
+/// The wall clock was stepped forward two days, so the file is one day idle to the pass and three days idle to a pass that reads
+/// the wall clock itself, and the two-day bar decides between them.
+/// This is the wire `lean_run_steps.rs:123` carries: nothing else in the suite sets a step for the units pass, so putting
+/// `now_seconds()` there left every control green (M-2 of the second-pass read of `0.1.5-alpha.29`).
+#[test]
+fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() {
+    let root = scratch();
+    let state: PathBuf = root.path().join("state");
+    let build: PathBuf = root.path().join("build");
+    std::fs::create_dir_all(&build).expect("a shared build folder");
+    // What: `wall` is the clock this machine reports and `step` the two days the wall clock was set forward by.
+    // Why: the pass weighs an age against the wall clock less this step, and the fixture states both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wall: number = nowSeconds(); const step: number = 2 * DAY;
+    // ```
+    let wall: i64 = now_seconds();
+    let step: i64 = 2 * DAY;
+    let (mount, recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
+    assert_eq!(
+        recording,
+        crate::lean_age_record::ReadRecording::Recorded,
+        "this fixture's mount records no read, so the age rule judges nothing here and this control would prove nothing"
+    );
+    crate::lean_age_record::save_record(
+        &state,
+        &crate::lean_age_record::AccessRecord {
+            mount,
+            since: Some(wall - 5 * DAY),
+        },
+    )
+    .expect("save the record of when reads were first seen recorded");
+    let profile: PathBuf = make_profile(&build, "debug");
+    let profiles: Vec<(PathBuf, u64, ProfilePlace)> = vec![(profile.clone(), u64::MAX, ProfilePlace::Shared)];
+    // What: one unit whose use file was last read three days of the wall clock ago, written fresh for each arm.
+    // Why: to the corrected clock it is one day idle, which is inside the two-day bar, and to the wall clock it is past it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // addOldUnit(profile, 'alpha', '0000000000000131', 111, wall - 3 * DAY);
+    // ```
+    add_old_unit(&profile, "alpha", "0000000000000131", 111, wall - 3 * DAY);
+    // What: the first arm is the clock this machine reports, which is the pass's clock on a run no clock was set forward for.
+    // Why: a control that only ever saw the unit kept would not show that its fixture can remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ now: wall, skew: 0, lines: [] });
+    // ```
+    crate::lean_clock::install(Some(crate::lean_clock::Judgement {
+        now: wall,
+        skew: 0,
+        lines: Vec::new(),
+    }));
+    let ordinary = sweep_and_cap(
+        &profiles,
+        Some(&build),
+        Some(&state),
+        true,
+        &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
+        &real_environment(),
+    );
+    let judged: String = ordinary.lines.join("\n");
+    assert!(
+        judged.contains("age by access time: would remove 1 units"),
+        "the fixture's unit is not past the bar on the clock this machine reports, so this control shows nothing: {judged}"
+    );
+    // What: the second arm is the same pass with the clock it weighs the wall clock less the two-day step against.
+    // Why: this is the wire, and the unit it keeps is the one the wall clock alone would have removed.
+    add_old_unit(&profile, "alpha", "0000000000000131", 111, wall - 3 * DAY);
+    crate::lean_clock::install(Some(crate::lean_clock::Judgement {
+        now: wall - step,
+        skew: step,
+        lines: Vec::new(),
+    }));
+    let stepped = sweep_and_cap(
+        &profiles,
+        Some(&build),
+        Some(&state),
+        true,
+        &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
+        &real_environment(),
+    );
+
+    let joined: String = stepped.lines.join("\n");
+    assert!(
+        joined.contains("age by access time: would remove 0 units"),
+        "a unit one day idle to the corrected clock was judged against the wall clock: {joined}"
+    );
+}

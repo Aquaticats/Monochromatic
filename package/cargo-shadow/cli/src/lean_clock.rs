@@ -424,18 +424,36 @@ pub fn save_record(
 static JUDGEMENT: OnceLock<Judgement> = OnceLock::new();
 
 /// What:
-/// `fn judged() -> &'static Judgement` reads the record,
-/// judges the two clocks once,
-/// and keeps what the pass leaves behind.
+/// `fn judged() -> &'static Judgement` is the answer this thread judges ages by:
+/// the one a control on this thread stated, or else the one this process read from the two clocks.
 /// Why:
 /// The judgement is needed at the first mechanism and the line is printed before it,
-/// so one place makes it and every reader gets the same answer.
+/// so one place makes it and every reader of a process gets the same answer;
+/// a control cannot step this machine's clock, so it states the answer instead,
+/// and the statement is the thread's so that one test's clock never reaches another test's files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const judged = (): Judgement => (judgement ??= judgeThisPass(stateDirectory(), nowSeconds(), uptimeSeconds()));
+/// const judged = (): Judgement => stated ?? (judgement ??= judgeThisPass(stateDirectory(), nowSeconds(), uptimeSeconds()));
 /// ```
 fn judged() -> &'static Judgement {
+    // What: `INSTALLED` is the answer a control on this thread stated, and nothing when this thread stated none.
+    // Why: a control's answer has to win over the one the process read, and the process's answer must not be the one a control
+    //      meant to replace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = installed; if (stated !== undefined) return stated;
+    // ```
+    #[cfg(test)]
+    {
+        let stated: Option<&'static Judgement> = INSTALLED.with(|slot| {
+            return *slot.borrow();
+        });
+        if let Some(answer) = stated {
+            return answer;
+        }
+    }
     return JUDGEMENT.get_or_init(|| {
         return judge_this_pass(
             crate::lean_progress::state_directory().as_deref(),
@@ -526,24 +544,48 @@ pub fn lines() -> Vec<String> {
     return judged().lines.clone();
 }
 
+// What: `INSTALLED` is the answer a control on this thread stated, and nothing when it stated none.
+// Why: the two clocks are read from this machine and no test may set them, so a control states what the two readings were and
+// reads the same rule every pass reads; the statement is the thread's, so two controls of one process cannot hand each other a
+// clock.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // node has no per-thread storage; a test process holds one answer.
+// ```
+#[cfg(test)]
+thread_local! {
+    static INSTALLED: std::cell::RefCell<Option<&'static Judgement>> = const { std::cell::RefCell::new(None) };
+}
+
 /// What:
-/// `pub fn install(answer: Judgement)` makes this process judge ages by `answer`,
-/// for a test that cannot step a clock.
+/// `pub fn install(answer: Option<Judgement>)` makes this thread judge ages by `answer`,
+/// and `None` gives the thread back the answer the process read from the two clocks.
 /// Why:
 /// The two clocks are read from this machine,
 /// and no test may set them,
-/// so a control states what the two readings were and reads the same rule every pass reads.
+/// so a control states what the two readings were and reads the same rule every pass reads;
+/// a control that shows both arms of its subject states the clock the machine reports and then the same clock with a step in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const install = (answer: Judgement): void => { if (!JUDGEMENT.set(answer)) throw new Error('the clock of this process is already judged'); };
+/// const install = (answer?: Judgement): void => { stated = answer === undefined ? undefined : { ...answer }; };
 /// ```
 #[cfg(test)]
-pub fn install(answer: Judgement) {
-    assert!(
-        JUDGEMENT.set(answer).is_ok(),
-        "the clock of this process is already judged, and a test cannot judge it again"
-    );
+pub fn install(answer: Option<Judgement>) {
+    // What: `Box::leak` gives the answer the lifetime `judged()` promises its callers, and `Box` is its one owner.
+    // Why: `judged()` answers a shared reference that outlives this call, so the answer cannot live on this stack.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stated = answer === undefined ? undefined : answer; // kept for the rest of the process
+    // ```
+    let kept: Option<&'static Judgement> = answer.map(|found| {
+        return &*Box::leak(Box::new(found));
+    });
+    INSTALLED.with(|slot| {
+        *slot.borrow_mut() = kept;
+    });
 }
 
 /// The tests of the rule.
