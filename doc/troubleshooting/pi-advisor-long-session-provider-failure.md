@@ -633,6 +633,33 @@ Other follow-up findings were tracked in issues `#408` to `#411`:
  input budgeting,
  and progress updates.
 
+Issue `#412` closed the two provider-variability outcomes this page records,
+ and both are decided per request rather than per model:
+
+- A transient failure of one request is retried once by the provider adapter,
+   per `package/agent-harness-shared/advisor/src/provider-transient-retry.ts`,
+   with the delay a server states capped at the time the operation has left.
+   Pi's own classifier bounds what that retry covers:
+   a transport failure,
+   HTTP 408,
+   HTTP 409,
+   HTTP 429,
+   and every HTTP 5xx.
+   An answer of 400,
+   401,
+   402,
+   403,
+   404 or 413 is returned at once.
+- A successful answer with no visible text is asked again,
+   one supported reasoning level lower,
+   per `package/agent-harness-shared/advisor/src/advisor-reasoning-level.ts`,
+   and a model advertising no lower level is not asked twice.
+
+Every attempt and every request now records why it was sent as `recovery`,
+ beside the reasoning level name,
+ so a repeated request is read from the ledger,
+ instead of inferred from an absent field.
+
 ## Upstream filing decision
 
 No `.out-of-scope/` entry matches this incident.

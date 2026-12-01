@@ -4,6 +4,28 @@
 import type { Usage, } from '@earendil-works/pi-ai';
 import type { ReadonlyDeep, } from 'type-fest';
 
+//region Recovery reasons
+
+/**
+ Why one provider request was sent, in the words an operator reads.
+
+ `initial` is the first request of an attempt. The other two name the two
+ recoveries Advisor performs on an endpoint it already asked:
+
+ - `no-text-lower-reasoning`: a successful answer carried no visible text, so the
+   same endpoint is asked the same question one reasoning level down;
+ - `size-refusal`: the provider refused a request for its size, so the same
+   endpoint is asked again with evidence short enough for the answer it gave.
+
+ Every record carries one, so a reader never has to infer a recovery from an
+ absent field.
+ */
+export type AdvisorRequestRecovery = 'initial'
+  | 'no-text-lower-reasoning'
+  | 'size-refusal';
+
+//endregion Recovery reasons
+
 //region Dispatch metadata
 
 /**
@@ -14,6 +36,10 @@ import type { ReadonlyDeep, } from 'type-fest';
  for every request it sent.
  */
 export type AdvisorDispatchMetadata = {
+  /**
+   Why this request was sent, absent when it is an attempt's first request.
+   */
+  readonly recovery?: AdvisorRequestRecovery;
   /**
    Requested reasoning level, absent for non-reasoning models.
    */
@@ -76,12 +102,18 @@ export type AdvisorOperationEnd = 'complete' | 'exhausted' | 'deadline' | 'colle
 export type AdvisorRequestState = 'running' | 'answered' | 'failed' | 'cancelled';
 
 /**
- Why the scheduler started one attempt.
+ Why the scheduler started one attempt, beside the recovery its request is.
 
- The ledger cannot derive this from the attempts themselves: a second model
- started while the first one still runs is an overlap, while one started after
- the first settled unusable is a fallback, and both read the same from two
- attempt records.
+ This is the decision a recovery reason cannot carry. The ledger cannot derive
+ it from the attempts themselves: a second model started while the first one
+ still runs is an overlap, while one started after the first settled unusable is
+ a fallback, and both read the same from two attempt records, and a recovery
+ note calls both `initial` because each one sends its own endpoint's first
+ request.
+
+ `no-text-retry` is here because the decision is the scheduler's, though a
+ reader of a row already learns it from the attempt's recovery note and the row
+ does not print the two twice.
  */
 export type AdvisorAttemptStartReason = 'initial' | 'no-text-retry' | 'fallback' | 'hedge';
 
@@ -109,6 +141,10 @@ export type AdvisorRequestRecord = {
    Exact endpoint this request addressed.
    */
   readonly model: string;
+  /**
+   Why this request was sent.
+   */
+  readonly recovery: AdvisorRequestRecovery;
   /**
    Local time the request was dispatched, before the provider was invoked.
    */
@@ -176,6 +212,10 @@ export type AdvisorAttemptRecord = {
    */
   readonly attempt: number;
   /**
+   Why this attempt's own request was sent, `initial` for an endpoint's first one.
+   */
+  readonly recovery: AdvisorRequestRecovery;
+  /**
    Every provider request this attempt sent, finalized one by one.
    */
   readonly requests: readonly AdvisorRequestRecord[];
@@ -184,8 +224,9 @@ export type AdvisorAttemptRecord = {
    */
   readonly state: AdvisorAttemptState;
   /**
-   Scheduling decision that started this attempt; absent only on records
-   written before the operation recorded it.
+   Scheduling decision that started this attempt, which its own recovery reason
+   cannot state; absent only on records written before the operation recorded
+   one.
    */
   readonly startReason?: AdvisorAttemptStartReason;
   /**

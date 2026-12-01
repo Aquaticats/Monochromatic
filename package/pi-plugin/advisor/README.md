@@ -234,14 +234,32 @@ After the first usable review arrives:
 A successful `stop` or `length` response with non-whitespace visible text is operationally usable.
 Length-limited output is labelled.
 This does not assess semantic review quality.
-A successful empty response can retry once on the same model,
- but only before any usable review exists.
 Provider errors,
  independent provider aborts,
  deferred responses,
  and unavailable tool-use outcomes are not usable reviews.
-Provider-internal retries are explicitly disabled through the supported `maxRetries` option;
- recovery dispatches remain visible to the operation ledger.
+A successful empty response is asked again once on the same model,
+ but only before any usable review exists,
+ and only when a lower level exists,
+ because that level is the only difference between the two requests.
+An endpoint advertising no lower level is not asked twice.
+One provider-native retry covers a transient transport failure,
+ HTTP 408,
+ HTTP 409,
+ HTTP 429,
+ and every HTTP 5xx,
+ of a single request.
+A server's stated retry delay is bounded by the time the operation has left.
+Authentication,
+ quota,
+ billing,
+ provider abort,
+ caller cancellation,
+ and unavailable tool-use outcomes are never recovered by a second request.
+Recovery dispatches remain visible to the operation ledger,
+ which names the reason,
+ the attempt,
+ and the reasoning level of each request.
 
 Explicit model requests remain exact:
  no cross-model fallback and no overlap,
@@ -268,17 +286,22 @@ Tool progress contains model identities,
  attempt states,
  context sizes,
  reasoning level names,
+ recovery reasons,
  elapsed time,
  remaining timing bounds,
- and the reason the scheduler started an attempt.
-The reason names the operation's first dispatch,
- a same-model retry after a response with no visible text,
- a fallback after an unusable attempt,
- or an overlapping reviewer the launch delay started.
+ and the scheduling decision that started an attempt.
+A recovery reason names why a request was sent:
+ an endpoint's first request,
+ the same endpoint asked one reasoning level down after an answer with nothing visible,
+ or the same endpoint asked again with evidence short enough for its refusal.
+The scheduling decision is the fact no recovery reason can carry.
+A fallback to another model and an overlapping reviewer both send their own endpoint's first request,
+ which is why a recovery reason names neither.
 The scheduler records it on the attempt it starts,
- because the ledger cannot tell a fallback from an overlap by itself:
- both read as a second model with a second attempt.
- The final collapsed result names the same reasons,
+ and the row prints it only where the recovery reason does not already say it:
+ a fallback after an attempt left nothing usable,
+ or an overlapping reviewer the launch delay started.
+ The final collapsed result names the same decisions,
  so the transient row is not the only place they appear.
 Partial updates exclude provider diagnostics,
  serialized evidence,
@@ -288,7 +311,7 @@ Final results retain the operation ledger and display every attempted model.
 Probe of the rule above,
  measured on this branch with `mise run //package/pi-plugin/advisor:verify:host`:
  a fallback reads `fallback to this model`,
- a no-text retry reads `retry after no visible text`,
+ an empty answer's retry reads `recovery=no-text-lower-reasoning`,
  and a provider that never answers leaves a row naming `fixture-credit/a attempt 1: running`
  with its remaining deadline.
 
@@ -363,6 +386,13 @@ Advisor never requests `max` or a later level because `max` calls frequently tim
 Non-reasoning models receive no reasoning option.
 Advisor passes the selected level through pi-ai's unified simple API,
 which maps it to each provider's request format.
+
+After a successful answer with nothing visible,
+ Advisor asks the same model again one supported level lower,
+ keeping the evidence and the deadline unchanged.
+A refusal for size re-asks at the same level,
+ because only the evidence changed.
+An endpoint advertising no level below the first one is not asked twice.
 
 ## Privacy and cost
 
@@ -473,10 +503,13 @@ It verifies actual tool results,
  top-level usage,
  metadata-only progress,
  straggler cancellation,
- and successful and failed slash-command records.
-A slow provider keeps its row readable while it waits
- and a response with no visible text asks its model again,
- which the run reads back from the host's own partial updates.
+ successful and failed slash-command records,
+ an exhausted-credit provider blocked before its sibling model dispatches,
+ a refusal for size answered with shorter evidence,
+ and an empty answer asked again one reasoning level lower.
+A slow provider keeps its row readable while it waits,
+ and the recovery a row names is read back out of the host's own partial updates
+ rather than out of the extension's own word for it.
 It supplies no ambient credentials or live conversation,
  bounds captured output,
  and rejects child stderr.

@@ -49,7 +49,7 @@ const SCENARIOS = [
   'collect',
   'straggler',
   'size-retry',
-  'no-text-retry',
+  'no-text-recovery',
   'slow-provider',
   'slash',
   'slash-error',

@@ -5,14 +5,34 @@ import type {
   AdvisorAttemptRecord,
   AdvisorOperationSnapshot,
 } from './operation-types.ts';
+import { ADVISOR_INITIAL_RECOVERY, } from './constants.ts';
+
+/**
+ Recovery note one attempt line carries, empty for a newly tried endpoint.
+
+ @param attempt - attempt record to describe
+
+ @returns the reason this attempt was sent, when it is a recovery
+ */
+function recoveryNote(attempt: AdvisorAttemptRecord,): string {
+  return attempt.recovery === ADVISOR_INITIAL_RECOVERY
+    ? ''
+    : `; recovery=${attempt.recovery}`;
+}
 
 /**
  What the scheduler's decision to start an attempt reads as in a rendered row.
 
- The first dispatch of an operation is its selection and says nothing a reader
- cannot see in the model name, so it carries no label. A decision this version
- does not know reads as no label rather than as a guess, which is what a row
- persisted before the ledger recorded start decisions holds.
+ Two decisions a reader needs and no recovery note can carry are the ones this
+ table names: an attempt started on another model because the last one left
+ nothing usable, and one started beside a running attempt after the launch
+ delay. The first dispatch of an operation is its selection and says nothing a
+ reader cannot see in the model name, so it carries no label, and a same-model
+ retry after an answer with no visible text is already named by the attempt's
+ recovery note, so its label stays empty and the row never says it twice. A
+ decision this version does not know reads as no label rather than as a guess,
+ which is what a row persisted before the ledger recorded start decisions
+ holds.
  */
 const START_REASON_LABELS: ReadonlyMap<string, string> = new Map([
   [
@@ -21,7 +41,7 @@ const START_REASON_LABELS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'no-text-retry',
-    'retry after no visible text',
+    '',
   ],
   [
     'fallback',
@@ -53,8 +73,9 @@ export function advisorStartReasonText(startReason?: string,): string {
  Describe current attempt states without exposing serialized evidence or provider payloads.
  
  Each attempt line carries the model, its ordinal on that endpoint, its state,
- the evidence size and reasoning level it was given, and, once the scheduler
- started it for a reason a reader needs, that reason.
+ the evidence size and reasoning level it was given, the recovery the request
+ that attempt sent is, and, once the scheduler started it for a reason no
+ recovery note can carry, that reason.
  
  @param operation - ledger snapshot
  
@@ -83,7 +104,7 @@ export function formatAdvisorProgress({
      Why the scheduler started this attempt, blank when its start explains itself.
      */
       const reason = advisorStartReasonText(attempt.startReason,);
-      return `${attempt.model} attempt ${String(attempt.attempt,)}: ${attempt.state}; ${String(attempt.contextChars,)} chars; reasoning=${attempt.reasoning ?? 'off'}${reason === '' ? '' : `; ${reason}`}`;
+      return `${attempt.model} attempt ${String(attempt.attempt,)}: ${attempt.state}; ${String(attempt.contextChars,)} chars; reasoning=${attempt.reasoning ?? 'off'}${recoveryNote(attempt,)}${reason === '' ? '' : `; ${reason}`}`;
     },)
     .join('\n',);
   /**

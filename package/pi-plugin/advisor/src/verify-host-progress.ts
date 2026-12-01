@@ -3,7 +3,10 @@
  */
 import assert from 'node:assert/strict';
 import * as v from 'valibot';
-import { advisorStartReasonText, } from '@monochromatic-dev/agent-harness-shared-advisor/ts';
+import {
+  ADVISOR_NO_TEXT_RECOVERY,
+  advisorStartReasonText,
+} from '@monochromatic-dev/agent-harness-shared-advisor/ts';
 
 //region Bounds
 
@@ -50,33 +53,33 @@ function progressPayloads(events: readonly Readonly<Record<string, unknown>>[],)
 }
 
 /**
- Assert the reason a recovery names, in the product's own wording rather than a copy of it.
+ Assert that one row named a reason, in the product's own wording rather than a copy of it.
 
  @param payloads - complete partial results the host reported
 
- @param startReason - decision the scheduler recorded for the attempt a row should name
+ @param expected - wording the product renders for that reason
+
+ @param what - the reason a reader needs, for the failure message
  */
-function verifyNamedReason({
+function verifyRowNames({
   payloads,
-  startReason,
+  expected,
+  what,
 }: {
   readonly payloads: readonly string[];
-  readonly startReason: string;
+  readonly expected: string;
+  readonly what: string;
 },): void {
-  /**
-   Reader-facing reason the product renders for this decision.
-   */
-  const expected = advisorStartReasonText(startReason,);
   assert.notEqual(
     expected,
     '',
-    'a recovery the scheduler records must read as a reason',
+    `the ${what} reason the scheduler records must read as a reason`,
   );
   assert.ok(
     payloads.some(function names(payload: string,): boolean {
       return payload.includes(expected,);
     },),
-    `no progress row named the ${startReason} reason a reader needs`,
+    `no progress row named the ${what} reason a reader needs`,
   );
 }
 
@@ -173,12 +176,21 @@ export function verifyAdvisorHostProgress({
       { kind: 'advisor-progress', },
     );
   }
-  if ((mode === 'serial-credit') || (mode === 'no-text-retry'))
-    verifyNamedReason({
+  if (mode === 'serial-credit')
+    verifyRowNames({
       payloads,
-      startReason: mode === 'serial-credit' ? 'fallback' : 'no-text-retry',
+      expected: advisorStartReasonText('fallback',),
+      what: 'fallback',
     },);
-  if (mode === 'no-text-retry') {
+  if (mode === 'no-text-recovery') {
+    // The recovery note is main's, and the scheduling decision beside it is this
+    // round's: the row names the recovery, and the ledger names why the attempt
+    // was started without either saying the same thing twice.
+    verifyRowNames({
+      payloads,
+      expected: `recovery=${ADVISOR_NO_TEXT_RECOVERY}`,
+      what: 'no-text',
+    },);
     /**
      Attempts the ledger recorded for the model that first answered with no visible text.
      */

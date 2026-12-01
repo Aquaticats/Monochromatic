@@ -24,6 +24,13 @@ use std::fs;
 /// Imports `PathBuf` from `std::path`.
 use std::path::PathBuf;
 
+/// Imports the marker file a finished copy carries last,
+/// and the write of it for a copy whose archive is only part of what it holds,
+/// from `super::archive_staging`.
+use super::archive_staging::{
+    COMPLETE_MARKER,
+    write_completion_marker_without_a_digest,
+};
 /// Imports `Context` from `super::context`.
 use super::context::Context;
 /// Imports `ToolchainError` from `super::error`.
@@ -149,12 +156,22 @@ pub fn install_rust_components(
 }
 
 /// What:
-/// Installs the Android command-line tools from the locked zip into `<install dir>/cmdline-tools/<version>`
-///           and runs `android sdk install <packages>` with `ANDROID_HOME` and `ANDROID_SDK_ROOT` set.
+/// Installs the Android command-line tools from the locked zip into `<install dir>/cmdline-tools/<version>`,
+///           runs `android sdk install <packages>` with `ANDROID_HOME` and `ANDROID_SDK_ROOT` set,
+///           and writes the completion marker into the version directory last.
 /// Why:
 /// The zip unpacks a top-level `cmdline-tools` directory;
 /// `sdkmanager` insists on finding itself at
 ///           `cmdline-tools/<version>/bin`.
+/// The package step is the last thing this route writes,
+/// and nothing it leaves afterwards shows that step ended,
+/// which is why `prune --toolchain` used to keep every copy of this route.
+/// The marker says the step ended,
+/// and it is written after the step rather than beside it,
+/// so a process killed at any instruction of this install leaves no marked half copy.
+/// A version directory that already carries a marker loses it before this install writes anything inside it:
+/// the step is about to run again,
+/// and a marked half-rewritten copy would read as finished to that prune.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,6 +195,26 @@ pub fn install_android_sdk(
     )?;
     let staging: PathBuf = sdk_root.join(".cmdline-tools-staging");
     let destination: PathBuf = sdk_root.join("cmdline-tools").join(&tool.version);
+    // What: the marker an earlier install of this version wrote, taken away before this install changes anything
+    //  inside the version directory (TS: `fs.rmSync(marker, { force: true })`).
+    // Why: the package step is about to run again, so the copy stops being finished here; a kill at any later
+    //  instruction then leaves a copy no marker calls finished, which the prune keeps rather than takes for another
+    //  install's job. A marker that cannot be removed fails the install, because a marked copy being rewritten is the
+    //  one state this step exists to keep off the disk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.rmSync(join(sdkRoot, COMPLETE_MARKER), { force: true });
+    // ```
+    let marker: PathBuf = sdk_root.join(COMPLETE_MARKER);
+    if let Err(error) = fs::remove_file(&marker)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        return Err(ToolchainError::failure(format!(
+            "cannot remove {} before reinstalling this version: {error}",
+            marker.display()
+        )));
+    }
     // Best effort: a staging directory left by a killed run is cleared; absence is the normal case.
     let _ = fs::remove_dir_all(&staging);
     extract_archive(ctx, &download_path, &staging)?;
@@ -223,5 +260,17 @@ pub fn install_android_sdk(
         deadline: None,
     };
     run_checked(ctx, &request, "android sdk install", &tool.declaration.id)?;
+    // What: the completion marker, written into the version directory now that the package step has succeeded
+    //  (TS: `writeFileSync(join(sdkRoot, COMPLETE_MARKER), `${id} ${version}\n`)`).
+    // Why: it is the only record this route leaves that the package step ended, and `prune --toolchain` reads it to
+    //  tell a finished copy from one an install may still be writing. It records no digest: the copy holds packages
+    //  fetched after the archive was verified, so the archive's SHA-256 would not describe what is on disk, and no
+    //  later install publishes a copy of this route anyway.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeCompletionMarkerWithoutADigest(sdkRoot, tool.id, tool.version);
+    // ```
+    write_completion_marker_without_a_digest(&sdk_root, &tool.declaration.id, &tool.version)?;
     return Ok(());
 }

@@ -13,9 +13,9 @@ await describe({ name: '', children: [
   ),
   it({ name: 'progress exposes no provider payload or premature review text', fn: async (): Promise<void> => {
     const ledger = createAdvisorOperationLedger({ startedAtMs: 0, deadlineAtMs: 100, },);
-    ledger.record({ id: 1, model: 'p/a', provider: 'p', attempt: 1, state: 'failed', startedAtMs: 0,
-      contextChars: 20, estimatedInputTokens: 5, truncated: false, usageIncomplete: true, requests: [],
-      diagnostic: 'PRIVATE_PROVIDER_PAYLOAD', },);
+    ledger.record({ id: 1, model: 'p/a', provider: 'p', attempt: 1, recovery: 'initial', state: 'failed',
+      startedAtMs: 0, contextChars: 20, estimatedInputTokens: 5, truncated: false, usageIncomplete: true,
+      requests: [], diagnostic: 'PRIVATE_PROVIDER_PAYLOAD', },);
     ledger.blockProvider('p',);
     ledger.collect({ review: { attemptId: 2, model: 'q/b', text: 'PRIVATE_REVIEW_TEXT', lengthLimited: false, }, collectionEndsAtMs: 50, },);
     const progress = formatAdvisorProgress({ operation: ledger.snapshot(), now: 25, },);
@@ -67,7 +67,10 @@ await describe({ name: '', children: [
     const result = renderAdvisorOperationSummary({ details, text: 'Review text', expanded: false, theme, },);
     expect(result,).toContain('prov/alpha #1 failed;',);
     expect(result,).toContain('other/beta #1 succeeded (fallback to this model)',);
-    expect(result,).toContain('other/beta #2 succeeded (retry after no visible text)',);
+    // The no-text retry is named by the attempt's own recovery note, so the
+    // summary does not say it a second time.
+    expect(result,).toContain('other/beta #2 succeeded',);
+    expect(result,).not.toContain('retry after no visible text',);
   }, },),
   it({ name: 'summary of a record written before start decisions names no reason', fn: async (): Promise<void> => {
     const details = { operation: {

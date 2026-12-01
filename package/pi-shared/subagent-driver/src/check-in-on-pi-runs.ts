@@ -15,6 +15,7 @@ import { stat, } from 'node:fs/promises';
 import { errorCodeOf, } from './error-code-of.ts';
 import { SECONDS_PER_MINUTE, } from './overdue-constants.ts';
 import { minutesOf, } from './overdue-line-text.ts';
+import { overdueCallLinesIn, } from './overdue-calls-of-running-runs.ts';
 import { parseCheckInOptions, } from './parse-check-in-options.ts';
 import {
   type ProcessUnderARun,
@@ -255,6 +256,7 @@ async function reportOf(unitName: string,): Promise<readonly string[]> {
     `=== ${unitName}`,
     `up ${minutesOf(unit.elapsedMilliseconds,)} min; main pid ${String(unit.mainPid,)}; ${feedFile}`,
     ...await feedLinesOf(feedFile,),
+    ...await overdueCallLinesIn(folder,),
     ...processLinesOf(unit,),
   ];
 }

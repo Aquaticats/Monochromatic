@@ -1,10 +1,12 @@
 /** Bounded progress text derived only from the operation ledger. @module */
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  ADVISOR_NO_TEXT_RECOVERY,
   createAdvisorOperationLedger,
   type AdvisorAttemptRecord,
   type AdvisorAttemptStartReason,
   type AdvisorAttemptState,
+  type AdvisorRequestRecovery,
   formatAdvisorProgress,
   runAdvisorOperation,
 } from '../dist/final/node/index.mjs';
@@ -63,6 +65,7 @@ type AttemptOverrides = {
   readonly stopReason?: string;
   readonly diagnostic?: string;
   readonly startReason?: AdvisorAttemptStartReason;
+  readonly recovery?: AdvisorRequestRecovery;
 };
 
 /**
@@ -81,6 +84,7 @@ function attemptRecord(overrides: AttemptOverrides,): AdvisorAttemptRecord {
   return {
     provider: overrides.model.split('/',)[0] ?? 'fixture',
     attempt: 1,
+    recovery: overrides.recovery ?? 'initial',
     requests: [],
     startedAtMs: 0,
     contextChars: FIXTURE_CONTEXT_CHARS,
@@ -105,7 +109,7 @@ await describe({ name: '', children: [
       expect(progress,).toContain(`elapsed ${String(FIXTURE_ELAPSED_MS,)}ms`,);
       expect(progress,).toContain(`deadline remaining ${String(FIXTURE_DEADLINE_MS - FIXTURE_ELAPSED_MS,)}ms`,);
     }, },),
-    it({ name: 'names the retry a response with no visible text asked for', fn: async (): Promise<void> => {
+    it({ name: 'names the no-text recovery once, in the record\'s own reason', fn: async (): Promise<void> => {
       const ledger = createAdvisorOperationLedger({ startedAtMs: 0, deadlineAtMs: FIXTURE_DEADLINE_MS, },);
       ledger.record(attemptRecord({
         id: 1,
@@ -116,11 +120,25 @@ await describe({ name: '', children: [
         stopReason: 'stop',
         diagnostic: 'successful response contained no visible text',
       },),);
-      ledger.record(attemptRecord({ id: 2, model: 'other/beta', attempt: 2, state: 'running', dispatchedAtMs: 2_100, startReason: 'no-text-retry', },),);
+      ledger.record(attemptRecord({
+        id: 2,
+        model: 'other/beta',
+        attempt: 2,
+        state: 'running',
+        dispatchedAtMs: 2_100,
+        recovery: ADVISOR_NO_TEXT_RECOVERY,
+        startReason: 'no-text-retry',
+      },),);
       const progress = formatAdvisorProgress({ operation: ledger.snapshot(), now: FIXTURE_ELAPSED_MS, },);
       expect(progress,).toContain('other/beta attempt 1: empty',);
       expect(progress,).toContain('other/beta attempt 2: running',);
-      expect(progress,).toContain('retry after no visible text',);
+      expect(progress,).toContain(`recovery=${ADVISOR_NO_TEXT_RECOVERY}`,);
+      /**
+       Occurrences of the recovery note in the row, which must be the one the
+       attempt's own record carries.
+       */
+      const notes = progress.split('recovery=',).length - 1;
+      expect(notes,).toBe(1,);
     }, },),
     it({ name: 'names the fallback and the model it left behind', fn: async (): Promise<void> => {
       const ledger = createAdvisorOperationLedger({ startedAtMs: 0, deadlineAtMs: FIXTURE_DEADLINE_MS, },);

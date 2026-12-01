@@ -30,6 +30,7 @@
 //! the decision the cap turns on (`what_the_cap_applies_to.rs`),
 //! the copy that stops at a byte count (`passing_the_output_on.rs`),
 //! the stop of a tool the cap caught (`stopping_the_tool.rs`),
+//! what each tool itself offers to print less (`ways_to_read_less.rs`),
 //! the lines a stopped or failed run prints (`what_a_stopped_or_failed_run_prints.rs`),
 //! and this file,
 //! which starts the tool and decides the exit code.
@@ -120,6 +121,8 @@ mod passing_the_output_on;
 mod stopping_the_tool;
 /// The lines a stopped or failed run prints.
 mod what_a_stopped_or_failed_run_prints;
+/// What each shadowed tool itself offers to print less of a search.
+mod ways_to_read_less;
 /// The one decision the cap turns on.
 mod what_the_cap_applies_to;
 

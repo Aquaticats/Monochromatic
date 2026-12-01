@@ -16,6 +16,7 @@ import {
 } from './processes-a-tool-answer-names.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import { textOf, } from './read-pi-fields.ts';
+import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 import { wholePathOfACall, } from './whole-path-of-a-call.ts';
 
 /**
@@ -35,6 +36,11 @@ export type RunTallies = {
   readonly toolHistogram: () => Readonly<Record<string, number>>;
   readonly toolErrors: () => readonly PiRecord[];
   readonly dialogs: () => readonly PiRecord[];
+
+  /**
+   The calls the run started and has not ended, oldest first, as the feed records them.
+   */
+  readonly openCalls: () => readonly OpenToolCall[];
 
   /**
    Counts and notes a tool starting.
@@ -88,6 +94,11 @@ export function startRunTallies({
    The dialogs declined.
    */
   const dialogs: PiRecord[] = [];
+  /**
+   The calls each tool started and has not ended, in the order they started. One list per tool, because two calls of one tool can
+   overlap and their events still pair in order; `tool-call-times-of-a-feed.ts` pairs the lines of a finished feed the same way.
+   */
+  const openByTool = new Map<string, OpenToolCall[]>();
   return {
     toolHistogram: function toolHistogramOfRun(): Readonly<Record<string, number>> {
       return Object.fromEntries(toolHistogram,);
@@ -97,6 +108,15 @@ export function startRunTallies({
     },
     dialogs: function dialogsOfRun(): readonly PiRecord[] {
       return dialogs;
+    },
+    openCalls: function openCallsOfRun(): readonly OpenToolCall[] {
+      return [...openByTool.values(),].flat()
+        .toSorted(function byStart(
+          left,
+          right,
+        ) {
+          return left.startedMilliseconds - right.startedMilliseconds;
+        },);
     },
     countToolStart: function countToolStart(event,): void {
       /**
@@ -115,13 +135,30 @@ export function startRunTallies({
         toolName: tool,
         input: event.args,
       },);
+      /**
+       The call's arguments as the feed keeps them, kept once so the open call and the line hold the same text.
+       */
+      const args = preview({
+        value: event.args,
+        length: FEED_PREVIEW_CHARACTERS.toolArguments,
+      },);
+      /**
+       The calls of this tool that are still open, which this one joins until an end of that tool takes it.
+       */
+      const open = openByTool.get(tool,) ?? [];
+      open.push({
+        tool,
+        startedMilliseconds: millisecondsSoFar(),
+        argumentsPreview: args,
+      },);
+      openByTool.set(
+        tool,
+        open,
+      );
       note({
         kind: 'tool_start',
         tool,
-        args: preview({
-          value: event.args,
-          length: FEED_PREVIEW_CHARACTERS.toolArguments,
-        },),
+        args,
         ...('path' in namedPath ? { path: namedPath.path, } : {}),
       },);
     },
@@ -134,6 +171,9 @@ export function startRunTallies({
        The tool's name.
        */
       const tool = textOf(event.toolName,);
+      // The call of this tool that this end belongs to, which is the oldest one open, as a reader of the feed pairs the two lines.
+      openByTool.get(tool,)
+        ?.shift();
       note({
         kind: 'tool_end',
         tool: event.toolName,

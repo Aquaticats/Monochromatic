@@ -1,0 +1,12 @@
+Running as unit: run-p2383530-i27586855.scope; invocation ID: b9886c8fdc2f40eba88f8ed9e656f677
+measured_at=2026-11-30T21:19:08-05:00
+--- the 2026-11-01 command shape through the built shadow (find piped into rg with a path named)
+search-shadow: refused `rg --no-config --invert-match Permission denied .`. Its standard input is a pipe, and with these arguments ripgrep reads the named search paths and never the pipe, so the piped lines would be dropped. To filter those lines, drop the search path: with no path ripgrep reads its standard input. To search the path, run the same command without a pipe. To read both, name `-` beside the path: ripgrep treats `-` as its standard input. To keep the pipe and still name paths, hand ripgrep a file that is the pipe: `-f -` or `--file=-` reads the patterns from it, and `--in -` or `--in0 -` reads the list of search paths from it.
+exit_status=2
+--- and the same pipe into the real rg
+rg: ./closed01: IO error for operation on ./closed01: Permission denied (os error 13)
+rg: ./closed02: IO error for operation on ./closed02: Permission denied (os error 13)
+./dir05/notes.log.jsonl:the log of the run
+./dir11/notes.log.jsonl:the log of the run
+./dir08/notes.log.jsonl:the log of the run
+real_exit_status=0
