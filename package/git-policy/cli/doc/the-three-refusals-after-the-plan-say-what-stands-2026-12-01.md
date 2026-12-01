@@ -382,15 +382,15 @@ The listing after the destroy answered `no VM begins this round's prefix`,
 with no line naming `vf-`,
 from `mise exec -- mvm --backend ovh list --prefix vf-`,
 and only that count is kept (`machines-of-this-rounds-prefix-after-the-destroy.txt`).
-The branch was scanned before its last push with
+Each push of this branch followed a scan with
 `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`,
-which read 811 added lines,
-1 new file name and 116 commit message lines,
-saw 7 machines alive in the listing,
-named none of them,
-answering `nothing of a refusing class` (`branch-scan-after-the-final-commit-2026-12-01T18-26-00.txt`).
-The scan before it read 677 added lines and 97 commit message lines of 8 machines alive,
-and answered the same (`branch-scan-2026-12-01T18-52-00.txt`).
+and every one of them answered `nothing of a refusing class`:
+677 added lines and 97 commit message lines of 8 machines alive (`branch-scan-2026-12-01T18-52-00.txt`),
+811 and 116 of 7 (`branch-scan-after-the-final-commit-2026-12-01T18-26-00.txt`),
+816 and 124 of 7 (`branch-scan-after-the-last-commit-2026-12-01T18-35-00.txt`),
+and 823 and 132 of 7 (`branch-scan-after-the-record-closed-2026-12-01T18-40-00.txt`).
+No scan named a machine,
+and only counts are kept.
 
 The times written into the kept logs' names are labels this round typed as it went,
 not the clock's:
@@ -442,5 +442,8 @@ Nothing of this round is left running:
 no process,
 no `systemd-run` unit,
 no container and no guest.
+The only processes that still carry this branch's name are the driver's own,
+the launcher that started this run,
+and they are not the round's.
 The workstation's own pool was opened by nothing of this round,
 no mount was made and no service manager was asked.
