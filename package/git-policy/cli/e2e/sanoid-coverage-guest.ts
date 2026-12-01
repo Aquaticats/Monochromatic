@@ -14,7 +14,7 @@
  file-backed pool, the decided layout, the markers and the configurations, and asserts every claim.
 
  Every line a run must find is printed by the arm as `SANOID-GUEST <claim>`. `create` refuses a name
- `mvm list` already reports, and `destroy` removes only a guest this driver created.
+ `mvm list` already reports and a listing that could not be read, and `destroy` removes only a guest this driver created.
 
  Usage: node e2e/sanoid-coverage-guest.ts <create|prepare|build|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
           [--keep-guest]
@@ -31,14 +31,12 @@ import {
 import {
   guestBackend,
 } from '../bin/mvm-guest-backend.ts';
-import { runGateCommand, } from '../bin/native-gate-run.ts';
 import {
   holdsLineStartingWith,
   requireMarkers,
 } from '../bin/mvm-guest-arm-log.ts';
 import {
   FOLDER_MODE,
-  HOST_COMMAND_TIMEOUT_MS,
 } from '../bin/mvm-guest-bounds.ts';
 import {
   GuestDriverError,
@@ -49,12 +47,13 @@ import {
   recipe,
 } from '../bin/mvm-guest-host-command.ts';
 import {
-  holdsGuestName,
-} from '../bin/mvm-guest-listing.ts';
-import {
   guestDriverOptions,
   type GuestDriverOptions,
 } from '../bin/mvm-guest-options.ts';
+import {
+  machineListing,
+  refusalOfAListingThatCouldNotBeRead,
+} from '../bin/native-rented-machine-listing.ts';
 import {
   guest,
 } from '../bin/mvm-guest-script.ts';
@@ -214,7 +213,12 @@ function options(): GuestDriverOptions {
 //region Steps
 
 /**
- Refuse a name another guest already holds.
+ Refuse a name another guest already holds, and refuse a listing that could not be read.
+
+ A listing is a command, and a command has three answers: it names this guest, it was read and names another, or it
+ could not be read at all. Only the middle one lets this step create anything: a listing the provider refused says
+ nothing about which guests stand, so a run that read it as "no guest of that name" would ask the recipe for a guest
+ that may already stand.
 
  @param chosen - the run's options
 
@@ -227,20 +231,19 @@ function options(): GuestDriverOptions {
  */
 async function create({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
   /**
-   What `mvm list` answered, which names every guest this account holds.
+   What the backend's listing says about this run's guest, which this driver asks the one way every driver asks it.
    */
-  const listed = await runGateCommand({
-    program: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'list',
-    ],
-    deadlineMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+  const listing = await machineListing({
+    chosen,
+    backend,
   },);
-  if (holdsGuestName({
-    listing: listed.stdout,
-    name: chosen.name,
-  },)) {
+  if (listing.kind === 'unreadable') {
+    throw new GuestDriverError(refusalOfAListingThatCouldNotBeRead({
+      name: chosen.name,
+      listing,
+    },),);
+  }
+  if (listing.kind === 'listed') {
     throw new GuestDriverError(`a guest named ${chosen.name} is already listed; name another with --name`,);
   }
   await recipe({
