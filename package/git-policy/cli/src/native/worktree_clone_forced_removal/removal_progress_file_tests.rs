@@ -3,6 +3,8 @@
 //!  its first stage and counter are published before the act reads anything,
 //!  each stage advances the counter,
 //!  the heartbeat moves it on its own and stops when the act ends,
+//!  a write the act's end overtakes never lands after the last word,
+//!  the count a reader sees never goes back (issue 6850),
 //!  a file that answers another request,
 //!  another mode or another owner is refused,
 //!  and the give-up window is whole heartbeat periods.
@@ -12,6 +14,10 @@
 //!  ("The act's liveness"),
 //!  so each is shown here with a heartbeat of milliseconds,
 //!  which is a control's own value and never a shipped one.
+//!  A control that only hoped to meet the crossing of issue 6850,
+//!  would pass whenever it missed it,
+//!  so the file's own hold stops one publish between its staging write and its rename,
+//!  and lets it go after the act's end ran.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,6 +25,7 @@
 //! ```
 
 use super::{
+    APublishAControlHolds,
     ProgressFile,
     ProgressReading,
     ProgressRefusal,
@@ -30,6 +37,23 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::GIVE_UP_HEARTBEATS
 use crate::worktree_clone_forced_removal::forced_removal_words::Stage;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+// What: the four descriptors a control's own pipes are held in, which close themselves, beside the plain
+//       descriptor numbers the held publish reads.
+// Why:  the control makes the pipes and must keep both ends of each alive while a publish reads them, and the
+//       publish names only the numbers, so nothing closes what the other side still holds.
+// Gotcha:
+//  `OwnedFd` is the standard library's owned file descriptor, the sibling of `RawFd` (a bare number nobody owns)
+//  and of `std::fs::File` (a descriptor bound to a path), and its `Drop` closes what it holds.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { type OwnedFd, type RawFd, type AsRawFd, type FromRawFd } from './descriptors.js';
+// ```
+use std::os::fd::{
+    AsRawFd,
+    FromRawFd,
+    OwnedFd,
+};
 use std::time::{
     Duration,
     Instant,
@@ -66,7 +90,8 @@ fn pause(period: Duration) {
     let _timed_out: Result<(), std::sync::mpsc::RecvTimeoutError> = receiver.recv_timeout(period);
 }
 
-/// One file in a fixture folder this account owns,
+/// What:
+///  One file in a fixture folder this account owns,
 /// which is the shape the live handler has with root.
 fn a_file(folder: std::path::PathBuf) -> ProgressFile {
     use std::os::unix::fs::MetadataExt;
@@ -74,6 +99,325 @@ fn a_file(folder: std::path::PathBuf) -> ProgressFile {
         .expect("the fixture folder's own facts")
         .uid();
     return ProgressFile::at(folder, owner, a_dataset(), a_nonce(), A_CONTROLS_HEARTBEAT);
+}
+
+/// The longest a control watches the file for the act's last word,
+/// before it lets the held write go.
+/// Why:
+///  In the crossing the watch ends as soon as the last word lands,
+///  which is a few calls of one publish.
+///  In a build where no write can be overtaken,
+///  the last word cannot land while the hold is held,
+///  so the watch spends this whole bound.
+///  It decides nothing,
+///  because the verdict is read after the hold is let go,
+///  and that verdict is the stage and the counter the file then holds,
+///  while this bound only stops a control that never sees that word.
+const HOW_LONG_THE_END_IS_WATCHED: Duration = Duration::from_secs(3);
+
+/// The longest one held publish waits for a control to let it go.
+/// Why:
+///  Nothing waits forever,
+///  and a control that panicked before it let the write go,
+///  must still leave the heartbeat a way out of the hold.
+const HOW_LONG_THE_HOLD_MAY_LAST: Duration = Duration::from_secs(30);
+
+/// What:
+///  One pipe,
+///  as the two ends a held publish and its control talk through:
+///  the end that reads and the end that writes.
+/// Why:
+///  The hold is two facts,
+///  which are "a publish is under way" and "go on",
+///  so the control needs two pipes of its own,
+///  rather than one it shares with anything else.
+/// Gotcha:
+///  `pipe2` makes both ends close-on-exec,
+///  so no child a control starts keeps a copy of either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [readEnd, writeEnd] = makePipe();
+/// ```
+fn a_pipe() -> (OwnedFd, OwnedFd) {
+    let mut ends: [libc::c_int; 2] = [0, 0];
+    // SAFETY: `ends` holds the two numbers `pipe2` writes, and nothing else owns the descriptors it answers.
+    let made: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
+    assert_eq!(made, 0, "a control makes the pipe its hold talks through");
+    // SAFETY: `pipe2` answered two descriptors here, and each is owned exactly once by the value returned.
+    let read_end: OwnedFd = unsafe { OwnedFd::from_raw_fd(ends[0]) };
+    // SAFETY: the second descriptor `pipe2` answered, owned exactly once by the value returned.
+    let write_end: OwnedFd = unsafe { OwnedFd::from_raw_fd(ends[1]) };
+    // What: the two ends, the reading one first.
+    // Why:  a caller that names them once each cannot swap them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [readEnd, writeEnd];
+    // ```
+    return (read_end, write_end);
+}
+
+/// What:
+///  Whether one byte reaches `end` within `within`.
+/// Why:
+///  A control waits on the file's own news,
+///  never on a clock that guesses how long a publish takes,
+///  because the held publish writes this byte as soon as it is under way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aByteArrivesWithin(end: OwnedFd, within: Duration): boolean
+/// ```
+fn a_byte_arrives_within(
+    end: &OwnedFd,
+    within: Duration,
+) -> bool {
+    let mut watched: libc::pollfd = libc::pollfd {
+        fd: end.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    let milliseconds: libc::c_int =
+        libc::c_int::try_from(within.as_millis()).unwrap_or(libc::c_int::MAX);
+    // SAFETY: `watched` is one live entry naming a descriptor this control holds open for the call.
+    let ready: libc::c_int = unsafe { libc::poll(&raw mut watched, 1, milliseconds) };
+    return ready > 0;
+}
+
+/// What:
+///  The control's end that lets one held publish go,
+///  and that lets it go when this value is dropped.
+/// Why:
+///  A control that failed an assertion before it let the write go,
+///  would leave the heartbeat's publish held,
+///  and a thread of the run would then wait out the hold's whole span,
+///  so dropping this value releases the publish however the control ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheHeldPublishesGo { release: OwnedFd | undefined; drop() { this.letGo() } }
+/// ```
+struct TheHeldPublishesGo {
+    /// The end one byte is written into,
+    /// or nothing once this value has let the publish go.
+    release: Option<OwnedFd>,
+}
+
+impl TheHeldPublishesGo {
+    /// What:
+    ///  Write the one byte a held publish waits for,
+    ///  once.
+    /// Why:
+    ///  The held publish goes on with its rename,
+    ///  and the file lands at the moment the control's verdict is read after.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// letGo(): void { const end = this.release; this.release = undefined; if (end !== undefined) write(end, [1]); }
+    /// ```
+    fn let_go(&mut self) {
+        // What: the end this value still holds, taken out so a second call writes nothing.
+        // Why:  the drop below calls this same method, and one publish meets one byte.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const end = this.release; this.release = undefined;
+        // ```
+        let Some(release) = self.release.take() else {
+            return;
+        };
+        // What: the one byte, which is all the held publish reads.
+        // Why:  the publish waits for a byte rather than for the pipe's end, so a control that wrote nothing could not
+        //       be told from one that did.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // write(release, new Uint8Array([1]));
+        // ```
+        let one: [u8; 1] = [1];
+        // SAFETY: `one` is one byte this call reads, and `release` is a descriptor this value owned until here.
+        let _wrote: isize =
+            unsafe { libc::write(release.as_raw_fd(), one.as_ptr().cast(), one.len()) };
+    }
+}
+
+impl Drop for TheHeldPublishesGo {
+    /// Let the held publish go when the control ends,
+    /// however it ends.
+    fn drop(&mut self) {
+        self.let_go();
+    }
+}
+
+/// What:
+///  One crossing's whole record, made once for the two controls below.
+/// Why:
+///  Issue 6850's two sentences are two claims about the same crossing,
+///  so one helper makes the crossing once,
+///  and hands a control each fact it reads,
+///  while the watch's own time is printed to a reader and decides nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheCrossingLeft = { after: ProgressReading; aReadWentBack: boolean; aLaterWriteLanded: boolean; saidDoneWhileHeld: boolean; watched: Duration };
+/// ```
+struct WhatTheCrossingLeft {
+    /// The file's reading once the act's end returned,
+    /// and the hold was let go.
+    after: ProgressReading,
+    /// Whether any read of the crossing read a counter below one read before it.
+    a_read_went_back: bool,
+    /// Whether the file said something else again after a reading.
+    a_later_write_landed: bool,
+    /// Whether the file said the act was done while the hold was still held.
+    said_done_while_held: bool,
+    /// How long the watch for that word took,
+    /// printed for a reader.
+    watched: Duration,
+}
+
+/// What:
+///  Make one crossing on purpose:
+///  hold a publish of this file between its staging write and its rename,
+///  run the act's end beside it,
+///  and let the held write go after.
+/// Why:
+///  The crossing issue 6850 names is one publish landing after the last word,
+///  which the heartbeat had already begun,
+///  and a control that only hoped to meet it,
+///  would be one that passes when it misses,
+///  so the hold makes it happen every run.
+/// Gotcha:
+///  The hold is planted while the act publishes nothing,
+///  so the publish that meets it is the heartbeat's,
+///  and the act's own last word is never held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatOneCrossingLeaves(folderName: string): WhatTheCrossingLeft
+/// ```
+fn what_one_crossing_leaves(folder_name: &str) -> WhatTheCrossingLeft {
+    let folder: std::path::PathBuf = fixture(folder_name);
+    let file: ProgressFile = a_file(folder);
+    let writing = file
+        .begin()
+        .expect("the fixture folder is the designed one");
+    writing.stage(Stage::Unmount).expect("a stage is published");
+    // What: the two pipes the hold talks through: the first tells the control a publish is under way, and the second
+    //       lets that publish go on.
+    // Why:  the control needs both facts to make the crossing its own, and neither pipe is shared with anything else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [saidRead, saidWrite] = makePipe(); const [letGoRead, letGoWrite] = makePipe();
+    // ```
+    let (said_read, said_write) = a_pipe();
+    let (let_go_read, let_go_write) = a_pipe();
+    // What: the end this control lets the held publish go through, which the guard writes one byte into.
+    // Why:  it is made before the hold is planted, so a control that fails any line below still lets the held publish go
+    //       when this value is dropped rather than leaving a thread of the run waiting out the hold's whole span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = { release: letGoWrite };
+    // ```
+    let mut held: TheHeldPublishesGo = TheHeldPublishesGo {
+        // What: the end one byte is written into, which is the pipe end the held publish reads.
+        // Why:  the publish waits for that byte, and nothing else of this control writes into it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // release: Some(letGoWrite),
+        // ```
+        release: Some(let_go_write),
+    };
+    // What: the hold planted over this file's next publish, which is the heartbeat's because the act publishes nothing
+    //       until its end.
+    // Why:  the heartbeat's write is the one that must not land after the last word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // file.holdTheNextPublish({ said: saidWrite, release: letGoRead, span: HOW_LONG_THE_HOLD_MAY_LAST });
+    // ```
+    file.hold_the_next_publish(APublishAControlHolds {
+        said: said_write.as_raw_fd(),
+        release: let_go_read.as_raw_fd(),
+        span: HOW_LONG_THE_HOLD_MAY_LAST,
+    });
+    assert!(
+        a_byte_arrives_within(&said_read, A_CONTROLS_DEADLINE),
+        "a publish met the hold within {A_CONTROLS_DEADLINE:?}"
+    );
+    // What: the act's end on a thread of its own, because it ends by joining the write this control holds.
+    // Why:  the control has to watch the file while the act's end runs, and a call made in place would hold the
+    //       control's own thread until the hold was let go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = spawnNamed('the-acts-end', () => writing.finish());
+    // ```
+    let ended = crate::foundation::scoped_start::spawn_named("the-acts-end", move || {
+        return writing.finish();
+    })
+    .expect("the act's end runs on a thread of its own");
+    let watched_from: Instant = Instant::now();
+    let deadline: Instant = watched_from + HOW_LONG_THE_END_IS_WATCHED;
+    // What: the counter the last read before the hold returned, which is what "never goes back" is measured against.
+    // Why:  a fold from any made-up start would call the first real reading of the crossing a climb.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let highest = file.read().counter;
+    // ```
+    let mut highest: u64 = file
+        .read()
+        .expect("the file is read before the act's end runs")
+        .counter;
+    let mut a_read_went_back: bool = false;
+    let mut said_done_while_held: bool = false;
+    loop {
+        let reading: ProgressReading = file.read().expect("the file is read while the act ends");
+        if reading.counter < highest {
+            a_read_went_back = true;
+        }
+        highest = highest.max(reading.counter);
+        if reading.stage == Stage::Done {
+            said_done_while_held = true;
+            break;
+        }
+        if Instant::now() >= deadline {
+            break;
+        }
+        pause(A_CONTROLS_HEARTBEAT);
+    }
+    let watched: Duration = watched_from.elapsed();
+    held.let_go();
+    let the_end: Result<(), ProgressRefusal> = ended
+        .join()
+        .expect("the act's end's thread answered rather than panicked");
+    the_end.expect("the act's end published its last word");
+    let after: ProgressReading = file.read().expect("the file is read once the act ended");
+    if after.counter < highest {
+        a_read_went_back = true;
+    }
+    pause(A_CONTROLS_HEARTBEAT * 3);
+    let later: ProgressReading = file.read().expect("the file is read once more");
+    let a_later_write_landed: bool = later.stage != after.stage || later.counter != after.counter;
+    // What: the four facts this crossing left, as one value.
+    // Why:  two controls read different sentences of issue 6850 out of the same crossing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { after, aReadWentBack, aLaterWriteLanded, saidDoneWhileHeld, watched };
+    // ```
+    return WhatTheCrossingLeft {
+        after,
+        a_read_went_back,
+        a_later_write_landed,
+        said_done_while_held,
+        watched,
+    };
 }
 
 #[test]
@@ -127,6 +471,35 @@ fn each_stage_advances_the_counter_and_is_read_back() {
         ended.stage,
         Stage::Done,
         "the act's end is its own stage word"
+    );
+}
+
+#[test]
+fn no_write_of_the_act_lands_after_the_one_that_says_the_removal_is_done() {
+    let left: WhatTheCrossingLeft = what_one_crossing_leaves("removal_progress_crossing_word");
+    assert_eq!(
+        left.after.stage,
+        Stage::Done,
+        "the file's last word is the act's end and it read {:?}; the watch took {watch:?}; the file said the act was \
+         done while the hold was held: {said}",
+        left.after.stage,
+        watch = left.watched,
+        said = left.said_done_while_held
+    );
+    assert!(
+        !left.a_later_write_landed,
+        "a write of the act landed after the one that says the removal is done"
+    );
+}
+
+#[test]
+fn the_count_a_reader_of_the_progress_file_sees_never_goes_back() {
+    let left: WhatTheCrossingLeft = what_one_crossing_leaves("removal_progress_crossing_count");
+    assert!(
+        !left.a_read_went_back,
+        "a read of the file read a counter below one read before it; the file said the act was done while the hold \
+         was held: {said}",
+        said = left.said_done_while_held
     );
 }
 
