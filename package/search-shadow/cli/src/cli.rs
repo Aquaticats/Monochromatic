@@ -135,7 +135,7 @@ pub fn build_command() -> Command {
     // ```
     return Command::new("search-shadow")
         .about(format!(
-            "search-shadow is a shadow: it stands in for other tools, it is not a tool of its own. It shadows {shadowed}. Started under one of those names it runs the real tool at the lowest best-effort disk priority, refuses wide rg, grep and find walks, caps the tool's output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal, and prints one extra line after the tool's --version and one extra section after its --help. Started as search-shadow it offers the link command."
+            "search-shadow is a shadow: it stands in for other tools, it is not a tool of its own. It shadows {shadowed}. Started under one of those names it runs the real tool at the lowest best-effort disk priority, refuses wide rg, grep and find walks, caps the tool's standard output and standard error at {MAX_OUTPUT_BYTES} bytes each when that stream is not a terminal (one line says which stream passed), and prints one extra line after the tool's --version and one extra section after its --help. Started as search-shadow it offers the link command."
         ))
         .version(version_text)
         .subcommand_required(true)
