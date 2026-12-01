@@ -116,6 +116,48 @@ pub fn synchronize_created_worktree(
 }
 
 /// What:
+///  Names the worktree of a copy that stopped at its ceiling,
+/// with the copy's journal,
+/// before that journal and its stage are removed.
+/// Why:
+///   A copy that ends leaves nothing but this record that names its worktree,
+/// so it must be durable before the first removal begins;
+/// and its name is the journal's,
+/// which is the name the command that finishes that journal removes,
+/// as this function's own doc on the write below says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await rememberACopyThatStoppedAtItsCeiling({ commonDir, pending, destination, source, ceiling });
+/// ```
+pub(crate) fn remember_a_copy_that_stopped_at_its_ceiling(
+    common_dir: &Path,
+    pending: &PendingJournal,
+    destination_root: &Path,
+    source_root: &Path,
+    ceiling: &CopyCeiling,
+) -> Result<(), WorktreeCopyError> {
+    // What: the record that names this worktree, written before the journal and the stage are removed.
+    // Why: removing a stage costs as long as the tree it holds, and a kill or a failed removal inside it would
+    // otherwise leave nothing that names the worktree, so the next command would call an unfilled worktree recovered;
+    // the record must be durable before the first removal begins.
+    // What: the record is named after this copy's journal rather than after the claim the add wrote.
+    // Why: the journal outlives the claim (it is released before the ceiling is asked), and a kill after this record is
+    // durable but before the journal's first removal leaves the journal whole in the staged phase. The next command
+    // then installs that journal's stage, and the installation removes the record named after the journal it read
+    // (`worktree_copy_transaction.rs`, the installation's own `forget_unfilled`). Under the claim's own name the
+    // record would outlive a copy that installed, and every later command would say files are missing that are there.
+    return crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
+        common_dir,
+        pending.path.as_path(),
+        destination_root,
+        source_root,
+        ceiling.stopped_sentence().as_str(),
+        crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+    );
+}
+
+/// What:
 ///  Stages one source's ignored state,
 /// installs it into one created worktree,
 /// and writes a notice naming the entries the user could not read.
@@ -148,8 +190,10 @@ pub fn synchronize_created_worktree_noting(
 ) -> Result<usize, WorktreeCopyError> {
     let started: std::time::Instant = std::time::Instant::now();
     let claim: StageClaim = claim_for_the_copy(recorded, common_dir, destination_root)?;
-    // The claim's own name is what the record of a copy that ends is published under, and the claim is released once the
-    // journal names the stage, so its name is kept here.
+    // The claim's own name is what a record of a copy that ended before its journal exists is published under, and the
+    // claim is released once the journal names the stage, so its name is kept here. A record of a copy that ends after
+    // the journal exists is published under the journal's own name instead, which is the name the command that finishes
+    // that journal reads and removes.
     let claim_name: PathBuf = claim.path.clone();
     // The registration is checked before the stage costs anything, so a worktree that was removed or replaced meanwhile
     // stops the copy before a byte is staged for it.
@@ -232,17 +276,12 @@ pub fn synchronize_created_worktree_noting(
         || crate::worktree_copy_ceiling_control_switch::the_bound_has_passed_before_the_installation(
         )
     {
-        // What: the record that names this worktree, written before the journal and the stage are removed.
-        // Why: removing a stage costs as long as the tree it holds, and a kill or a failed removal inside it would
-        // otherwise leave nothing that names the worktree, so the next command would call an unfilled worktree recovered;
-        // the record must be durable before the first removal begins.
-        crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
+        remember_a_copy_that_stopped_at_its_ceiling(
             common_dir,
-            claim_name.as_path(),
+            &pending,
             destination_root,
             source_root,
-            ceiling.stopped_sentence().as_str(),
-            crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+            ceiling,
         )?;
         crate::worktree_copy_journal_removal::remove_pending_journal(&pending)?;
         return Err(ceiling.stopped_error());

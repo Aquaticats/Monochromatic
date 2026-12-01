@@ -30,6 +30,15 @@ use std::process::{
     Command,
     Output,
 };
+/// Imports the operating-system text types,
+/// whose text-only cousins are `&str` and `String`,
+/// so a fixture can give the binary a `PATH` whose bytes are not text.
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+/// Imports the trait that reads a byte list as operating-system text.
+use std::os::unix::ffi::OsStrExt;
 
 /// The plan the tests write:
 /// two tools,
@@ -166,6 +175,31 @@ impl Fixture {
         fs::write(self.work().join(PLAN_FILE_NAME), plan).expect("write the plan");
         fs::remove_file(self.work().join(LOCK_FILE_NAME))
             .expect("remove the lock the fixture wrote");
+    }
+
+    /// What:
+    /// Runs the binary with `path_variable` as the whole `PATH`, byte for byte.
+    /// Why:
+    /// A `PATH` whose bytes are not valid UTF-8 cannot travel through `&str`,
+    /// and the case is exactly such a value (issue 6803).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runWithPath(pathVariable: Buffer, arguments: string[]): Output;
+    /// ```
+    fn run_with_path(
+        &self,
+        path_variable: &OsStr,
+        arguments: &[&str],
+    ) -> Output {
+        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+            .args(arguments)
+            .current_dir(self.work().join("sub"))
+            .env_clear()
+            .env("HOME", self.directory.path().join("home"))
+            .env("PATH", path_variable)
+            .output()
+            .expect("run mpm-shadow");
     }
 }
 
@@ -531,6 +565,54 @@ fn install_and_list_refuse_when_the_plan_and_lock_disagree_and_name_the_remedy()
             .join(".local")
             .exists(),
         "nothing was installed under the home"
+    );
+}
+
+#[test]
+fn a_path_entry_that_is_not_text_does_not_end_a_toolchain_command() {
+    let fixture = Fixture::new();
+    fixture.sign_lock(&fixture.work());
+    let plain: Output = fixture.run(&["list"]);
+
+    // What: the entry is one folder name under the fixture that ends in a byte no text encoding here produces,
+    // and it stands first, where a text read of the whole variable would lose everything after it.
+    // Why: the file systems of this workstation refuse such a name, so the folder need not exist and only the
+    // bytes of the variable are the case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = Buffer.concat([Buffer.from(fixtureRoot + '/not-a-folder-'), Buffer.from([0xff])])
+    // const pathVariable = Buffer.concat([entry, Buffer.from(':/usr/bin:/bin')])
+    // ```
+    let mut path_variable: OsString = fixture.directory.path().as_os_str().to_os_string();
+    path_variable.push("/not-a-folder-");
+    path_variable.push(OsStr::from_bytes(&[0xff]));
+    path_variable.push(":/usr/bin:/bin");
+    let with_the_entry: Output = fixture.run_with_path(&path_variable, &["list"]);
+
+    // What: the two runs are compared as a person sees them: the words on standard error and the status.
+    // Why:  a command that ended on a panic says so in its own words and ends 134, and neither is what a list of
+    //       text alone gives (issue 6803).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(statusOf(withTheEntry)).toEqual(statusOf(plain))
+    // expect(stderrOf(withTheEntry)).toEqual(stderrOf(plain))
+    // ```
+    assert_eq!(
+        text(&with_the_entry.stderr),
+        text(&plain.stderr),
+        "a PATH whose first entry is not text said something a PATH of text alone did not"
+    );
+    assert_eq!(
+        with_the_entry.status.code(),
+        plain.status.code(),
+        "a PATH whose first entry is not text ended the command another way"
+    );
+    assert!(
+        !text(&with_the_entry.stderr).contains("panicked"),
+        "a value that is not text is an entry like any other, not an ending: {}",
+        text(&with_the_entry.stderr)
     );
 }
 

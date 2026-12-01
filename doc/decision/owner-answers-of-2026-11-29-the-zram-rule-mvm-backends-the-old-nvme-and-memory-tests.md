@@ -5337,3 +5337,67 @@ the pass after it compares with a reading taken on the same clock.
 Not yet a question:
 whether the kernel's flag for a synchronized clock can close those states,
 which a measurement on a rented machine answers first.
+
+### One answer of 2026-12-01T09:11:48-05:00: the clock states no pass can tell are stated limits of the cleanup's bar
+
+Unapproved and non-final.
+Written at 2026-12-01T09:12:32-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T09:09:13-05:00 and answered at 09:11:48.
+Before it the session read that no run had ended in a way only the session restarts.
+
+Whether three clock states count against the bar for turning `cargo-shadow`'s cleanup service on.
+In each of them a pass has no earlier reading of the clock to compare with:
+the first pass on an account,
+or after the file `lean-clock` was removed by hand;
+the first pass after a reboot;
+and a machine with no state folder.
+There the tool trusts the clock the machine reports,
+so a clock set forward by days makes things look older than they are.
+The read of `0.1.5-alpha.29` lists them as removals that still happen,
+and the bar asks for a read that "names no wrong removal in any state,
+fault states included",
+so as written no release could pass it.
+The options were "Accept as stated limits (Recommended)" and "Keep counting them".
+The owner chose:
+
+> Accept as stated limits (Recommended)
+
+whose text read:
+"How it works:
+the tool does not change.
+The decision record names the three states,
+and the README and the clock page say you accepted them,
+as they do for the mount-point state;
+the bar then reads "no wrong removal in any state,
+except the mount-point state and these three".
+Stores for good:
+that section and those sentences.
+Gives up:
+a clock set forward by days before the tool's first pass,
+before a reboot,
+or on a machine with no state folder can make a pass delete things that look old only because of the step,
+and no line says so.
+Example:
+a machine whose clock restarted five days ahead runs `cargo-shadow lean run` as its first pass after the boot;
+a build tree last used three days ago is weighed as eight days idle,
+is removed if that passes its idle limit,
+and its next build compiles from scratch.
+Ranks first:
+the bar becomes a test a release can pass again."
+
+What it covers:
+those three states,
+for every mechanism of a pass that weighs an age.
+A read that names one of them names no removal that counts against the bar.
+What it does not cover:
+a record that is there and cannot be read,
+which withholds a pass since merge `4d2dc18664`;
+a step the tool can tell,
+which it still has to keep everything for;
+and any other state a read names.
+The question said that a round measures one more thing:
+whether the kernel's flag for a synchronized clock can tell such a pass that the clock is wrong.
+Closing the states later,
+if that measurement shows a way,
+stays open,
+and it would narrow this answer and not undo it.

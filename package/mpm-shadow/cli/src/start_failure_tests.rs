@@ -665,7 +665,7 @@ fn a_file_with_no_execute_bit_is_named_with_its_mode_and_the_chmod_that_repairs_
         }],
         chosen: None,
     };
-    let text: String = describe_missing_real_mpm(&lookup);
+    let text: String = describe_missing_real_mpm(&lookup, true);
     for expected in [
         "no real mpm found on PATH",
         "the `mpm` commands this run found on PATH, in the order the lookup read them:",
@@ -702,7 +702,7 @@ fn a_directory_and_a_link_that_leads_nowhere_are_named_with_their_own_repairs() 
         ],
         chosen: None,
     };
-    let text: String = describe_missing_real_mpm(&lookup);
+    let text: String = describe_missing_real_mpm(&lookup, true);
     for expected in [
         "/first/mpm: skipped: a directory, not a program",
         "replace the directory `/first/mpm` with the real `mpm`",
@@ -724,7 +724,7 @@ fn a_path_that_holds_no_mpm_says_so_and_names_the_install() {
         candidates: Vec::new(),
         chosen: None,
     };
-    let text: String = describe_missing_real_mpm(&lookup);
+    let text: String = describe_missing_real_mpm(&lookup, true);
     for expected in [
         "no real mpm found on PATH",
         "nothing named `mpm` is in any directory on PATH",
@@ -737,6 +737,37 @@ fn a_path_that_holds_no_mpm_says_so_and_names_the_install() {
         !text.contains("chmod"),
         "no file was seen, so no file can be made runnable: {text}"
     );
+}
+
+/// What:
+/// A `PATH` that is not set is told apart from one that was read and holds no `mpm`:
+/// the message names the variable,
+/// says no directory was read,
+/// and asks for the variable before any directory is sorted out.
+/// Why:
+/// The message used to say nothing named `mpm` was in any directory on `PATH` when there was no `PATH` to read,
+/// which sent a reader to fix a list that was not there (issue 6803).
+#[test]
+fn a_path_that_is_not_set_says_so_and_names_no_directory() {
+    let lookup: Lookup = Lookup::default();
+    let text: String = describe_missing_real_mpm(&lookup, false);
+    for expected in [
+        "PATH is not set",
+        "no list of directories to look on",
+        "none: PATH is not set, so no directory was read",
+        "set PATH to the directories that hold your programs",
+    ] {
+        assert!(text.contains(expected), "{expected}: {text}");
+    }
+    for absent in [
+        "nothing named `mpm` is in any directory on PATH",
+        "no real mpm found on PATH",
+    ] {
+        assert!(
+            !text.contains(absent),
+            "a PATH that was never read is no list of directories: {absent}: {text}"
+        );
+    }
 }
 
 /// What:
