@@ -9,9 +9,9 @@ export RUSTUP_HOME=/home/ubuntu/.rustup
 export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 ulimit -n "$(ulimit -Hn)"
 
-# The pushed tree: the branch's own files, with this round's evidence folder inside it.
-PUSHED=/home/ubuntu/git-policy-cli-rented/repository
-EVIDENCE="$PUSHED/doc/planning/cli-git-landing-selects-its-entries-in-one-pass-and-the-control-that-counts-it-evidence"
+# The folder this round's evidence is pushed into on the machine: `mvm push` writes one file at a time there, beside
+# the archive the rented-machine action pushed, because the action's snapshot holds the crate's own files and no doc.
+EVIDENCE="${EVIDENCE:-/mnt/shared}"
 # The archive the rented-machine action pushed, which both measurement trees are extracted from.
 ARCHIVE=/mnt/shared/subject.tar.gz
 

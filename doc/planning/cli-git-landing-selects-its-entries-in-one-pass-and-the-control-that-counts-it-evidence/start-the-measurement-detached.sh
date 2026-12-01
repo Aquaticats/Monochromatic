@@ -1,16 +1,17 @@
 set -eu
 # package/git-policy/cli: start the measurement inside the rented machine and return at once, so the `mvm exec`
-# call that starts it does not have to stay for the whole run. Its log is /home/ubuntu/measurement.log.
+# call that starts it does not have to stay for the whole run. Its log is /mnt/shared/measurement.log.
 # Every deletion takes a path written out, never a variable.
 
-EVIDENCE=/home/ubuntu/git-policy-cli-rented/repository/doc/planning/cli-git-landing-selects-its-entries-in-one-pass-and-the-control-that-counts-it-evidence
+# The folder this round's evidence is pushed into on the machine, which holds the run script beside the patches.
+EVIDENCE="${EVIDENCE:-/mnt/shared}"
 
-if test -e /home/ubuntu/measurement.log; then
-  echo "MEASURE: /home/ubuntu/measurement.log stands already, so this starts nothing"
+if test -e /mnt/shared/measurement.log; then
+  echo "MEASURE: /mnt/shared/measurement.log stands already, so this starts nothing"
   exit 1
 fi
 setsid nohup bash "$EVIDENCE/run-the-measurement-on-the-rented-machine.sh" \
-  > /home/ubuntu/measurement.log 2>&1 < /dev/null &
+  > /mnt/shared/measurement.log 2>&1 < /dev/null &
 sleep 5
 echo "MEASURE: started, and its log begins with:"
-head -5 /home/ubuntu/measurement.log
+head -5 /mnt/shared/measurement.log
