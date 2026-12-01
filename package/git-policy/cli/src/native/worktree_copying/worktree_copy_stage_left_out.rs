@@ -240,6 +240,23 @@ pub(crate) fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCop
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(StagedLeftOut::default());
         }
+        // What: the reader's own refusal of a record past the bound, told apart by the kind only it answers with.
+        // Why: this is the one read failure the person can clear without a permission of the directory's, so the words
+        // name the bound and the record rather than leaving them to a reader's sentence about a limit of its own; the
+        // crate's reader of a plain file answers `InvalidData` for this bound alone, and a refusal the kernel gives a
+        // read arrives as another kind.
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+            let message: String = format!(
+                "monochromatic-git-policy-cli: the record {} of what one staged copy left out is longer than the \
+                 {bound} bytes this command reads of it. That record holds the lines a copy prints about the \
+                 ignored entries it could not read, hold or settle, so this copy was not finished and those \
+                 lines are not printed. Removing that record file leaves the next command to finish the copy \
+                 without them.",
+                quote(path.to_string_lossy().as_ref()),
+                bound = LEFT_OUT_RECORD_LIMIT
+            );
+            return Err(failure_with_cause(message.as_str(), None));
+        }
         Err(error) => {
             let message: String = format!(
                 "monochromatic-git-policy-cli: could not read the record {} of what one staged copy left out.",
