@@ -31,10 +31,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  type AProgramTheGuardStandsInFor,
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
+  errorCodeOf,
+  isAProgramThatEndsTheMachine,
+  LINK_NAMES_OF_THE_GUARD,
+  PROGRAMS_THAT_END_THE_MACHINE,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  STAND_IN_PROGRAMS,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
   writeThePassesTheCallOnScript,
 } from '../dist/final/node/index.mjs';
@@ -115,6 +121,12 @@ type TestArms = {
   readonly links: string;
 
   /**
+   The folder of links of the same names that point straight at the entry, with no shell in front of them: the shape a guard folder
+   armed before 2026-11-30 holds, and the shape any of these names would have if the shell were left out of the folder.
+   */
+  readonly linksStraightAtTheEntry: string;
+
+  /**
    The folder the real tools are written into.
    */
   readonly realTools: string;
@@ -159,7 +171,11 @@ async function makeTestArms(name: string,): Promise<TestArms> {
    The folder a refused call is noted in.
    */
   const runFolder = join(folder, 'run',);
-  await Promise.all([links, realTools, runFolder,].map(async function makeOne(directory,) {
+  /**
+   The folder of links that point straight at the entry, with no shell in front of them.
+   */
+  const linksStraightAtTheEntry = join(folder, 'links-straight-at-the-entry',);
+  await Promise.all([links, realTools, runFolder, linksStraightAtTheEntry,].map(async function makeOne(directory,) {
     await mkdir(directory, { recursive: true, },);
   },));
   /**
@@ -169,20 +185,25 @@ async function makeTestArms(name: string,): Promise<TestArms> {
     folder: links,
     entry: GUARD_ENTRY,
   },);
-  await Promise.all([
-    'systemctl',
-    'systemd-run',
-  ].map(async function makeOneLink(program,) {
-    /**
-     One real tool, which records what it was handed and ends with the status this test named.
-     */
-    const real = join(realTools, program,);
-    await writeFile(real, RECORDS_ITS_WORDS,);
-    await chmod(real, 0o700,);
-    await symlink(passOn, join(links, program,),);
+  await Promise.all(
+    LINK_NAMES_OF_THE_GUARD.map(async function makeOneLink(program,) {
+      /**
+       One real tool, which records what it was handed and ends with the status this test named. Only a manager client's name is
+       ever handed to a tool, and a name that only ends the machine is written one too so that a wrong decision would show here.
+       */
+      const real = join(realTools, program,);
+      await writeFile(real, RECORDS_ITS_WORDS,);
+      await chmod(real, 0o700,);
+      await symlink(passOn, join(links, program,),);
+    },),
+  );
+  // One link of each name the arming makes, pointing straight at the entry: no shell stands between a caller and the entry here.
+  await Promise.all(LINK_NAMES_OF_THE_GUARD.map(async function makeOneStraightLink(name,) {
+    await symlink(GUARD_ENTRY, join(linksStraightAtTheEntry, name,),);
   },));
   return {
     links,
+    linksStraightAtTheEntry,
     realTools,
     runFolder,
     async [Symbol.asyncDispose](): Promise<void> {
@@ -253,6 +274,262 @@ function runThroughTheLink({ arms, program, words, extra, }: {
     status: run.status ?? Number.NaN,
   };
 }
+
+//region Every name a stand-in is reached by, in every way a guard folder reaches the entry
+
+/**
+ The call every stand-in is given, which a manager client must pass on untouched and a name that only ends the machine must refuse.
+ */
+const THE_CALL_EVERY_STAND_IN_IS_GIVEN: readonly string[] = ['--user', '--scope', '--', 'true',];
+
+/**
+ The same call without its `--user`, which every manager client must refuse.
+ */
+const THE_SAME_CALL_WITHOUT_ITS_USER: readonly string[] = THE_CALL_EVERY_STAND_IN_IS_GIVEN.slice(1,);
+
+/**
+ One call this test makes of a stand-in, and what the guard must answer it with.
+ */
+type ACallOfOneStandIn = {
+  /**
+   What the call is, in the words a reader of a failing test needs.
+   */
+  readonly what: string;
+
+  /**
+   The words after the program's own name.
+   */
+  readonly words: readonly string[];
+
+  /**
+   Whether the guard lets this call through, which only a call of a manager client can be.
+   */
+  readonly passes: boolean;
+
+  /**
+   Whether this call names a program whose whole purpose is to end the machine, whose refusal says so in its own words.
+   */
+  readonly endsTheMachine: boolean;
+};
+
+/**
+ The calls one stand-in is given, which are the ones the guard's own lists say it answers.
+
+ @param name - one name the arming makes a link for
+
+ @returns the calls this test makes through that link
+
+ @throws Error when the name is neither a manager client nor a name that ends the machine, because this test then cannot say what
+ a call of it is
+
+ @example
+ ```ts
+ const calls = theCallsOf({ name: 'systemd-run' });
+ ```
+ */
+function theCallsOf({ name, }: { readonly name: AProgramTheGuardStandsInFor },): readonly ACallOfOneStandIn[] {
+  if (isAProgramThatEndsTheMachine(name,)) {
+    return [
+      {
+        what: 'the call every stand-in is given',
+        words: THE_CALL_EVERY_STAND_IN_IS_GIVEN,
+        passes: false,
+        endsTheMachine: true,
+      },
+    ];
+  }
+  if (STAND_IN_PROGRAMS.some(function sameAsThisName(one,) {
+    return one === name;
+  },)) {
+    return [
+      {
+        what: 'the call every stand-in is given',
+        words: THE_CALL_EVERY_STAND_IN_IS_GIVEN,
+        passes: true,
+        endsTheMachine: false,
+      },
+      {
+        what: 'the same call without its `--user`',
+        words: THE_SAME_CALL_WITHOUT_ITS_USER,
+        passes: false,
+        endsTheMachine: false,
+      },
+    ];
+  }
+  throw new Error(
+    `this test cannot say what a call of \`${name}\` is: it is neither a manager client nor a name that ends the machine.`,
+  );
+}
+
+/**
+ One way a run's guard folder reaches the entry that answers a call.
+ */
+type AWayToTheEntry = {
+  /**
+   What a reader of a failing test calls this way.
+   */
+  readonly way: string;
+
+  /**
+   A word for this way that fits a folder's name, so a test's own scratch folder says which way it measured.
+   */
+  readonly id: string;
+
+  /**
+   The folder holding the links a call of this way is made through.
+   */
+  readonly linksIn: (arms: TestArms,) => string;
+};
+
+/**
+ The two ways a run's guard folder reaches its entry: the shell this run's own folder holds, and a link straight at the entry.
+
+ A run armed today reaches its entry the first way. A run armed before the entry was copied into its own folder holds a link of the
+ second kind, pointing at an entry file whose words are read where they stand, so both ways must answer a call the same way.
+ */
+const THE_TWO_WAYS_A_STAND_IN_IS_REACHED: readonly AWayToTheEntry[] = [
+  {
+    way: 'the link whose shell passes the call on',
+    id: 'its-shell',
+    linksIn: function theShellsFolder(arms,) {
+      return arms.links;
+    },
+  },
+  {
+    way: 'a link straight at the entry, with no shell in front of it',
+    id: 'straight-at-the-entry',
+    linksIn: function theStraightLinksFolder(arms,) {
+      return arms.linksStraightAtTheEntry;
+    },
+  },
+];
+
+/**
+ What one call came to: the status it ended with, what it printed, the words a recording tool was handed, and the refusal the run
+ folder noted.
+ */
+type AnAnswerOfOneCall = {
+  /**
+   What the call printed on both streams.
+   */
+  readonly printed: string;
+
+  /**
+   The status the call ended with.
+   */
+  readonly status: number;
+
+  /**
+   The words a recording tool was handed, as it wrote them, or nothing when no tool was reached.
+   */
+  readonly handedToTheTool?: string;
+
+  /**
+   The refusal the run folder noted, or nothing when the call was let through.
+   */
+  readonly noted?: {
+    readonly program: string;
+    readonly words: readonly string[];
+  };
+};
+
+/**
+ Makes one call through one of the two ways, and reads what it came to.
+
+ @param request - the folders, the way, the link's name, and the words
+
+ @returns what the call printed, the status it ended with, the words a tool was handed, and the refusal noted
+
+ @example
+ ```ts
+ const answer = await theAnswerOfOneCall({ arms, way, name: 'systemd-run', words: ['--user', '--scope', '--', 'true'] });
+ ```
+ */
+async function theAnswerOfOneCall({ arms, way, name, words, }: {
+  readonly arms: TestArms;
+  readonly way: AWayToTheEntry;
+  readonly name: AProgramTheGuardStandsInFor;
+  readonly words: readonly string[];
+},): Promise<AnAnswerOfOneCall> {
+  /**
+   The file a recording tool writes its own words to, and the file a refusal is noted in, neither of which outlives one call here.
+   */
+  const record = join(arms.runFolder, 'the-words-the-tool-was-handed',);
+  const refusalsFile = join(arms.runFolder, CALLS_REFUSED_FILE_NAME,);
+  await rm(record, { force: true, },);
+  await rm(refusalsFile, { force: true, },);
+  /**
+   What the call printed and ended with.
+   */
+  const run = spawnSync(
+    join(way.linksIn(arms,), name,),
+    words,
+    {
+      encoding: 'utf8',
+      env: environmentOfTheCall({ arms, extra: { MONOCHROMATIC_TEST_RECORD: record, }, }),
+    },
+  );
+  return {
+    printed: `${run.stdout}${run.stderr}`,
+    status: run.status ?? Number.NaN,
+    ...await theWordsAToolWasHanded({ record, },),
+    ...await theRefusalNoted({ refusalsFile, },),
+  };
+}
+
+/**
+ Reads the words a recording tool wrote, or says that no tool was reached.
+
+ @param record - the file that tool writes to
+
+ @returns the words as a field of the answer, present only when a tool was reached
+ */
+async function theWordsAToolWasHanded({ record, }: { readonly record: string },): Promise<{
+  readonly handedToTheTool?: string;
+}> {
+  try {
+    return { handedToTheTool: await readFile(record, 'utf8',), };
+  }
+  catch (error) {
+    // A record that is not there is a call no tool was reached by, which is an answer here; anything else stops the call.
+    if (errorCodeOf(error,) === 'ENOENT') {
+      return {};
+    }
+    throw error;
+  }
+}
+
+/**
+ Reads the refusal the run folder noted, which is the guard's own account of the words it was given.
+
+ @param refusalsFile - the file the guard notes refusals in
+
+ @returns the last refusal noted, or nothing when the file is not there
+ */
+async function theRefusalNoted({ refusalsFile, }: { readonly refusalsFile: string },): Promise<Pick<AnAnswerOfOneCall, 'noted'>> {
+  try {
+    /**
+     The lines of the file, whose last one is the refusal this call left.
+     */
+    const lines = (await readFile(refusalsFile, 'utf8',)).trimEnd().split('\n',);
+    /**
+     The refusal itself, as the guard wrote it.
+     */
+    const noted = lines.at(-1);
+    return {
+      noted: (noted === undefined) ? undefined : JSON.parse(noted,) as { readonly program: string; readonly words: readonly string[] },
+    };
+  }
+  catch (error) {
+    // A file that is not there is a call that was let through, which is an answer here; anything else stops the call.
+    if (errorCodeOf(error,) === 'ENOENT') {
+      return {};
+    }
+    throw error;
+  }
+}
+
+//endregion Every name a stand-in is reached by, in every way a guard folder reaches the entry
 
 await describe({
   name: '',
@@ -382,10 +659,9 @@ await describe({
           fn: async () => {
             await using arms = await makeTestArms('a-name-that-ends-the-machine',);
             /**
-             A link this test adds, because a run's guard folder holds one for each of the four names.
+             One of the links the arming makes for a name whose whole purpose is to end the machine.
              */
-            const link = join(arms.links, 'reboot',);
-            await symlink(join(arms.links, 'systemctl',), link,);
+            const link = join(arms.links, PROGRAMS_THAT_END_THE_MACHINE[0] ?? '',);
             /**
              What the call printed and ended with.
              */
@@ -506,6 +782,40 @@ await describe({
 
         //endregion What a call keeps when it is passed on
       ],
+    },),
+    describe({
+      name: 'every name a stand-in is reached by',
+      children: THE_TWO_WAYS_A_STAND_IN_IS_REACHED.flatMap(function bothWays(way,) {
+        return LINK_NAMES_OF_THE_GUARD.flatMap(function everyCallOfOneName(name,) {
+          return theCallsOf({ name, },).map(function oneCall(call,) {
+            return it({
+              name: `${name} through ${way.way}: ${call.what} ${call.passes ? 'reaches the tool with every word it was given' : 'is refused with every word it was given named'}`,
+              fn: async () => {
+                await using arms = await makeTestArms(`the-words-of-${name}-through-${way.id}`,);
+                /**
+                 What this call came to through this way.
+                 */
+                const answer = await theAnswerOfOneCall({ arms, way, name, words: call.words, },);
+                if (call.passes) {
+                  expect(answer.status,).toBe(0,);
+                  // The tool was handed the call's own words, in their order, and nothing was refused.
+                  expect(answer.handedToTheTool,).toBe(`${call.words.join('\n',)}\n`,);
+                  expect(answer.noted,).toBeUndefined();
+                  return;
+                }
+                expect(answer.status,).toBe(SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,);
+                // A refused call reaches no tool, and its refusal names the link's own program and the words it was given.
+                expect(answer.handedToTheTool,).toBeUndefined();
+                expect(answer.noted?.program,).toBe(name,);
+                expect(answer.noted?.words,).toStrictEqual(call.words,);
+                if (call.endsTheMachine) {
+                  expect(answer.printed,).toContain('no run may power this machine off',);
+                }
+              },
+            },);
+          },);
+        },);
+      },),
     },),
   ],
 },);
