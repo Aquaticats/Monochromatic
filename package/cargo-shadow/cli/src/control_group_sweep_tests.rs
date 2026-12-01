@@ -1374,6 +1374,7 @@ fn the_settings_the_binary_sweeps_with_are_the_route_s_and_the_shipped_constants
     );
     assert_eq!(from_the_route.grace, SWEEP_GRACE, "the shipped grace is not what a run sweeps with");
     assert_eq!(from_the_route.bound, SWEEP_BOUND, "the shipped bound is not what a run sweeps with");
+    assert_eq!(from_the_route.total, SWEEP_TOTAL_BOUND, "the shipped budget is not what a run sweeps with");
     let a_directory_that_is_not_there: PathBuf = PathBuf::from("/a-directory-that-is-not-there");
     let from_the_binary: std::io::Result<bool> = (from_the_route.last_look)(&a_directory_that_is_not_there);
     let from_the_kernel: std::io::Result<bool> =
@@ -1381,6 +1382,88 @@ fn the_settings_the_binary_sweeps_with_are_the_route_s_and_the_shipped_constants
     assert!(
         from_the_binary.is_err() && from_the_kernel.is_err(),
         "the binary's last look is not the kernel's own read: {from_the_binary:?} and {from_the_kernel:?}"
+    );
+}
+
+/// What:
+/// `fn the_sweep_the_binary_arms_stops_asking_when_the_shipped_budget_is_gone()` is the control of the budget the binary sweeps with:
+/// the settings `settings_of` builds for a route,
+/// three leftovers a manager never answers a stop about,
+/// and the whole step run on them.
+/// Why:
+/// The production settings control above reads `total` and every other control builds its own settings, so a shipped budget of
+/// zero or of `Duration::MAX` left the suite green (M-2 of the second-pass read of `0.1.5-alpha.29`).
+/// The step here is driven by the settings the binary itself would sweep with, so the number the route is given is the number
+/// that ends the step.
+#[test]
+fn the_sweep_the_binary_arms_stops_asking_when_the_shipped_budget_is_gone() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let leftovers: [&str; 3] = [
+        "cargo-shadow-left-by-a-run.scope",
+        "cargo-shadow-left-by-another-run.scope",
+        "cargo-shadow-left-by-a-third-run.scope",
+    ];
+    for unit in leftovers {
+        a_unit(&manager, unit, "inactive", 0);
+        a_group(&slice, unit, 0, 1);
+    }
+    fs::write(&manager.stalled, "").expect("make the manager's stops never answer");
+    // What: the route names the stand-in manager and the fixture's slice, so the settings are the binary's own and the manager is
+    // this test's.
+    // Why: a sweep over this account's manager would stop other runs' scopes while the suite runs beside them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const route = aRouteThatSweepsWith(manager, slice); const armed = settingsOf(route);
+    // ```
+    let route: crate::control_group::Route = crate::control_group::Route {
+        systemd_run: "a-stand-in-for-systemd-run".to_string(),
+        systemctl: manager.program.clone(),
+        slice: "app.slice".to_string(),
+        slice_dir: slice.clone(),
+        namespace: 1,
+        slice_view: crate::control_group::View {
+            mount: 1,
+            inode: 2,
+        },
+        limits: std::sync::Arc::new(crate::inherited_limits::InheritedLimits::default()),
+    };
+    let armed: SweepSettings = settings_of(&route);
+    let began: std::time::Instant = std::time::Instant::now();
+
+    let report: SweepReport = sweep(&armed);
+    let took: std::time::Duration = began.elapsed();
+
+    // What: the sweep spent the whole budget it was armed with before it stopped asking.
+    // Why: a sweep that answered sooner judged fewer units than the budget pays for, so the assertions below would say nothing
+    // about the budget.
+    //
+    // In TS you'd write (pseudocode):
+    // assert(took >= armed.total, report.lines)
+    assert!(
+        took >= armed.total,
+        "the sweep answered in {took:?}, before the budget of {:?} the settings it was armed with carry: {:?}",
+        armed.total,
+        report.lines
+    );
+    assert_eq!(
+        stopped(&manager).lines().count(),
+        2,
+        "the sweep asked for {} stops, and a budget of {:?} pays for two: {:?}",
+        stopped(&manager).lines().count(),
+        armed.total,
+        report.lines
+    );
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains("stopped looking")
+                && line.contains(&format!("{} s budget", SWEEP_TOTAL_BOUND.as_secs()))
+                && line.contains("1 of 3");
+        }),
+        "no line says the shipped budget was gone and names the scope it did not judge: {:?}",
+        report.lines
     );
 }
 
