@@ -8447,11 +8447,10 @@ and a copy that ended always leaves its record.
     6808,
     6810,
     6819,
-    6836,
-    6839 and 6841.
+    6836 and 6839.
     The wrapper's merge owner keeps each round's questions whole;
     a records round moves them into `doc/handover/questions-for-the-owner.md`,
-    and it is not briefed yet.
+    and it is running.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8483,9 +8482,8 @@ and a copy that ended always leaves its record.
     a second gate read of the clock-flag proposal once its correction round has merged
     (the first read said not ready with 21 corrections,
     and its review is kept beside the page by that round);
-    closing issue 6818 once the resumed round on issue 6832 has mended the control it left red on `main`
-    (`the_childs_act_tests.rs`,
-    the expectation of the printed command);
+    reading the exit statuses of the check and the clippy that the round on issue 6859 runs on a tree that holds `main`,
+    and routing at once whatever one of them names;
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),
