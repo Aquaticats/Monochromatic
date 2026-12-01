@@ -198,6 +198,18 @@ const fixtureModel: Model<Api> = createFixtureModel({
   reasoning: false,
 },);
 
+/**
+ Fixture model that advertises reasoning levels.
+
+ The empty-answer recovery asks one level below the first request, so a case
+ that exercises it needs an endpoint advertising such a level. Advisor asks
+ `high` of this record and its recovery asks `medium`.
+ */
+const emptyAnswerFixtureModel: Model<Api> = createFixtureModel({
+  id: 'reasoning-reviewer',
+  reasoning: true,
+},);
+
 /** Fixture assistant message returned by fake provider. */
 const assistantMessage: AssistantMessage = {
   role: 'assistant',
@@ -551,7 +563,7 @@ await describe({
 
         const result = await completeAdvisor({
           ctx: modelResolution,
-          model: fixtureModel,
+          model: emptyAnswerFixtureModel,
           config: advisorConfig,
           advisorContext,
           completeModel,

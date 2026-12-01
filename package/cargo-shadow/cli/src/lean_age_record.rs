@@ -30,11 +30,11 @@ use std::{
 
 /// The age rule's bar and the days it is written in.
 use crate::lean_age_plan::days;
-/// The clock this record counts from,
-/// the bar that has to pass before an access time proves anything,
+/// The bar that has to pass before an access time proves anything,
 /// and the named read of a small text file.
+/// The second this record counts from is handed in,
+/// because it is the pass's own clock and not this file's to read.
 use crate::{
-    lean_identity::now_seconds,
     lean_policy::UNIT_AGE_BAR_SECONDS,
     lean_text::read_unlinked_small_text,
 };
@@ -338,8 +338,8 @@ pub fn save_record(
 }
 
 /// What:
-/// `pub fn record_for(base: &Path, directory: Option<&Path>) -> (Option<AccessRecord>, Vec<String>)` reads the mounts and this tool's
-/// record,
+/// `pub fn record_for(base: &Path, directory: Option<&Path>, now: i64) -> (Option<AccessRecord>, Vec<String>)` reads the mounts and
+/// this tool's record,
 /// writes the record when it changed,
 /// and answers the record now in force with the lines a person needs when it is not in force yet.
 /// Why:
@@ -353,11 +353,12 @@ pub fn save_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const recordFor = (base: string, directory?: string): [AccessRecord | undefined, string[]] => ...
+/// const recordFor = (base: string, directory: string | undefined, now: number): [AccessRecord | undefined, string[]] => ...
 /// ```
 pub fn record_for(
     base: &Path,
     directory: Option<&Path>,
+    now: i64,
 ) -> (Option<AccessRecord>, Vec<String>) {
     let Some((mount, recording)) = recording_of(base) else {
         return (
@@ -368,7 +369,6 @@ pub fn record_for(
             )],
         );
     };
-    let now: i64 = now_seconds();
     let previous: Option<AccessRecord> = match directory {
         Some(found) => read_record(found),
         None => None,

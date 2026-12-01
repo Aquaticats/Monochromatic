@@ -13,10 +13,12 @@
 //! expect(theCommand('repo', 'update', 'cargo:x')).toBe('mpm-shadow update cargo:x');
 //! ```
 
-/// Imports the two scopes and the command builder.
+/// Imports the two scopes and the command builders.
 use super::{
     PROGRAM_NAME,
+    TREE_PROGRAM_NAME,
     the_command,
+    the_command_in_a_checkout,
 };
 /// Imports `ScopeKind` from `super::super::scope`.
 use super::super::scope::ScopeKind;
@@ -83,6 +85,31 @@ fn a_verb_with_no_arguments_ends_at_its_scope_word() {
     assert_eq!(
         the_command(ScopeKind::Global, "list", ""),
         "mpm-shadow list -g"
+    );
+}
+
+#[test]
+fn a_checkouts_own_command_names_the_program_only_a_checkout_has() {
+    // What: `the_command_in_a_checkout` for a verb with no arguments and for one with arguments.
+    // Why: a worktree's install links this tool's shadow of `mpm` in that worktree's own directory,
+    //  and a machine-wide install never puts that name on `PATH`,
+    //  so the two scopes cannot share one spelling (M-2 of the second-pass read of `0.2.7-alpha.31`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theCommandInACheckout('install', '')).toBe('mpm install');
+    // ```
+    assert_eq!(
+        the_command_in_a_checkout("install", ""),
+        format!("{TREE_PROGRAM_NAME} install")
+    );
+    assert_eq!(
+        the_command_in_a_checkout("update", "cargo:x"),
+        format!("{TREE_PROGRAM_NAME} update cargo:x")
+    );
+    assert!(
+        !the_command_in_a_checkout("install", "").ends_with(' '),
+        "a command with no arguments ends at its verb"
     );
 }
 

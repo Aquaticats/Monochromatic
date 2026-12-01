@@ -51,6 +51,7 @@ use crate::control_group::{
     Record,
     namespace_id,
     pid_namespace_id,
+    process_start,
     view_of,
 };
 /// Imports the wait and the planting helpers the controls of the delegated scope share.
@@ -909,4 +910,195 @@ fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone() {
         "the line about the budget does not say how many scope units were left: {:?}",
         messages[1]
     );
+}
+/// A control of a launcher recorded alive:
+/// the journal notes the launcher of this scope,
+/// and that process is still there,
+/// so it can still enter the scope and its unit is not stopped.
+/// Why this is not the same control as a missing line:
+/// a missing line is a run killed before it wrote one,
+/// and a line whose process runs is a run that may still hand the program over;
+/// only the second one is what a launcher recorded alive looks like.
+#[test]
+fn a_scope_whose_launcher_is_recorded_alive_is_not_stopped() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exit 0");
+    use_program_for_test(Some(program));
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-launcher-alive.scope",
+        "populated 0\n",
+    );
+    let record: Record = the_record_of(&scope);
+    // A program of this control's own that stays alive until the control ends it.
+    let mut live: std::process::Child = Command::new("sleep")
+        .arg("60")
+        .spawn()
+        .expect("start a program that stays alive");
+    let pid: i32 = i32::try_from(live.id()).expect("a process id");
+    let launcher: Record = Record::Launcher {
+        pid,
+        start: process_start(pid).expect("the program's own start time"),
+        pid_namespace: pid_namespace_id().expect("this process id namespace"),
+        path: scope.clone(),
+    };
+    let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
+    use_program_for_test(None);
+    live.kill().expect("end the program");
+    live.wait().expect("reap the program");
+
+    assert_eq!(
+        calls(&log),
+        Vec::<String>::new(),
+        "a unit whose launcher is still alive was stopped: {messages:?}"
+    );
+    assert_eq!(
+        messages,
+        Vec::<String>::new(),
+        "a launcher recorded alive is not this step's to report"
+    );
+}
+
+/// A control of a launcher that cannot be told:
+/// the journal notes a process that is there with a start time other than the one it recorded,
+/// which is neither gone nor the launcher,
+/// so the unit is not stopped.
+/// Why:
+/// a start time that differs does not show a reused id,
+/// because the time is relative to the reader's time namespace and nothing proves the two namespaces are one,
+/// and an inspection that cannot answer is never read as "gone".
+#[test]
+fn a_scope_whose_launcher_cannot_be_told_is_not_stopped() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exit 0");
+    use_program_for_test(Some(program));
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-launcher-unknown.scope",
+        "populated 0\n",
+    );
+    let record: Record = the_record_of(&scope);
+    let mut live: std::process::Child = Command::new("sleep")
+        .arg("60")
+        .spawn()
+        .expect("start a program");
+    let pid: i32 = i32::try_from(live.id()).expect("a process id");
+    // A start time no process has: the recorded one and the read one cannot be the same process, and neither can it be
+    // shown to be another.
+    let recorded_start: u64 = process_start(pid).expect("the program's own start time") + 1;
+    let launcher: Record = Record::Launcher {
+        pid,
+        start: recorded_start,
+        pid_namespace: pid_namespace_id().expect("this process id namespace"),
+        path: scope.clone(),
+    };
+    let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
+    use_program_for_test(None);
+    live.kill().expect("end the program");
+    live.wait().expect("reap the program");
+
+    assert_eq!(
+        calls(&log),
+        Vec::<String>::new(),
+        "a unit whose launcher cannot be told was stopped: {messages:?}"
+    );
+    assert_eq!(messages, Vec::<String>::new(), "nothing was said");
+}
+
+/// A control of the journal's own file:
+/// the `groups` file cannot be read at all,
+/// so no record is understood and nothing is stopped and nothing is said.
+/// Why:
+/// a stop must not rest on a guess about a line,
+/// and the recovery has already judged this file,
+/// so this step leaves it rather than reporting it twice.
+#[test]
+fn a_journal_whose_groups_file_cannot_be_read_stops_nothing() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exit 0");
+    use_program_for_test(Some(program));
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-groups-unreadable.scope",
+        "populated 0\n",
+    );
+    let record: Record = the_record_of(&scope);
+    let launcher: Record = a_launcher_that_is_gone(&scope);
+    let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
+    // A directory where the journal's own file was: a read of it fails with `EISDIR`.
+    fs::remove_file(journal.join("groups")).expect("take the file away");
+    fs::create_dir(journal.join("groups")).expect("put a directory where the file was");
+    let mut messages: Vec<String> = Vec::new();
+
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
+    use_program_for_test(None);
+
+    assert_eq!(
+        calls(&log),
+        Vec::<String>::new(),
+        "a unit was stopped for a journal whose own file could not be read: {messages:?}"
+    );
+    assert_eq!(messages, Vec::<String>::new(), "nothing was said");
+}
+
+/// A control of the order the recovery keeps:
+/// two journals of one workspace are open and one of them holds a writer that cannot be cleared,
+/// so no journal of the workspace is settled and no scope is stopped,
+/// not even the one the other journal shows abandoned.
+/// Why:
+/// the stop of a unit is the one act of a recovery that another run's process could still be using,
+/// so it waits until every open journal of the workspace has cleared,
+/// and a workspace whose other journal cannot be cleared keeps every one of them.
+#[test]
+fn no_scope_is_stopped_while_any_open_journal_of_the_workspace_holds_a_writer() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exit 0");
+    use_program_for_test(Some(program));
+    // Both journals are made before either records anything: a new transaction refuses to start while an open journal
+    // holds a writer, so the state below is written into two journals that were already begun.
+    let blocked: PathBuf = plant(root.path(), &[snapshot()], &[]);
+    let stoppable: PathBuf = plant(root.path(), &[snapshot()], &[]);
+    // One journal that cannot be cleared: a record of a run on the weaker path whose process group it never learned
+    // is the state a person has to acknowledge, and nothing else of the workspace may be settled while it stands.
+    fs::write(blocked.join("groups"), "pgroup starting\n").expect("write the uncleared record");
+    // The other journal shows a scope whose launcher is gone and which is empty: the state this step stops.
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-behind-an-uncleared-journal.scope",
+        "populated 0\n",
+    );
+    let record: Record = the_record_of(&scope);
+    let launcher: Record = a_launcher_that_is_gone(&scope);
+    fs::write(stoppable.join("groups"), format!("{record}\n{launcher}\n"))
+        .expect("write the stoppable record");
+    assert!(blocked.exists() && stoppable.exists(), "both journals are there");
+
+    let recovered: Vec<String> = recover(
+        root.path(),
+        &|_before: &[LockSnapshot], _live: &[LockSnapshot]| {
+            return vec!["refused".to_string()];
+        },
+    );
+    use_program_for_test(None);
+
+    assert_eq!(
+        calls(&log),
+        Vec::<String>::new(),
+        "a scope was stopped while another journal of the workspace was uncleared: {recovered:?}"
+    );
+    assert!(
+        recovered.iter().any(|line| {
+            return line.contains("may still be writing");
+        }),
+        "the recovery did not say why nothing of the workspace was settled: {recovered:?}"    );
 }

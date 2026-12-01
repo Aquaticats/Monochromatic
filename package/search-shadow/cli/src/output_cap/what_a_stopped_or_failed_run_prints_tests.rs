@@ -75,13 +75,104 @@ fn the_stopped_line_names_the_command_the_cap_the_status_and_the_real_tool() {
     );
     assert!(line.starts_with("search-shadow: stopped `rg -n needle src`"), "{line}");
     assert!(line.contains("after 8388608 bytes"), "the line must name the cap: {line}");
-    assert!(line.contains("limit=output-cap"), "{line}");
     assert!(line.contains("exit status 124"), "the line must name the status: {line}");
     assert!(line.contains("was dropped"), "the line must say what was cut: {line}");
     assert!(line.contains("/real/path/rg"), "the line must name the real tool: {line}");
     assert!(line.contains("narrower path"), "the line must name a narrower search: {line}");
     assert!(line.contains("run the real tool itself"), "the line must name the real tool as a way to read all of it: {line}");
     assert!(line.contains("terminal"), "the line must say that a terminal is never capped: {line}");
+}
+
+/// The stopped line puts the ways to read less before the way to read all of it,
+/// because the first remedy used to be the shape of the incident the cap answers.
+#[test]
+fn the_stopped_line_narrows_the_request_before_it_offers_the_real_tool() {
+    // What:     `line.find("To read less")` and `line.find("To read all of it")` answer where each remedy begins in
+    // the line, as byte positions into the text.
+    // Why:      A reader who follows the first remedy on a runaway search fills a disk, which is what issue 3474 did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line.indexOf('To read less')).toBeLessThan(line.indexOf('To read all of it'));
+    // ```
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    let read_less: usize = line.find("To read less").expect("the line must offer reading less");
+    let read_all: usize = line.find("To read all of it").expect("the line must offer reading all of it");
+    assert!(read_less < read_all, "reading less must come first: {line}");
+}
+
+/// The stopped line says what a limit of a tool's own limits,
+/// because `--max-count` and `-m` count matching lines per file and not the output as a whole.
+#[test]
+fn the_stopped_line_says_a_limit_is_per_file() {
+    // What:     `line.contains("per file")` asks whether the sentence for `rg` says that its limit is per file, which
+    // is what `/usr/bin/rg --help` says: "Limit the number of matching lines per file searched to NUM".
+    // Why:      `grep -m 1` over two matching files prints one line from each, so a reader told it bounds the output
+    // would still fill the disk they were escaping.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('per file');
+    // ```
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    assert!(line.contains("per file"), "the line must say the limit is per file: {line}");
+}
+
+/// The stopped line asks the reader to count the output before sending it to a file.
+#[test]
+fn the_stopped_line_counts_the_output_before_a_file() {
+    // What:     `line.find("wc --bytes")` answers where the count is offered and `line.find("send it to a file")`
+    // where the file is; a line with the file first and no count is the incident's own shape.
+    // Why:      The run the cap answers printed 13,328,044,032 bytes into a 16 GiB tmpfs and filled it, so a reader
+    // must learn the size before choosing a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line.indexOf('wc --bytes')).toBeLessThan(line.indexOf('send it to a file'));
+    // ```
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    let count: usize = line.find("wc --bytes").expect("the line must say to count the output");
+    let to_file: usize = line.find("send it to a file").expect("the line must offer a file after the count");
+    assert!(count < to_file, "the count must come before the file: {line}");
+}
+
+/// The stopped line says what the token `limit=output-cap` names,
+/// because a term a reader cannot act on is a defect of the line.
+#[test]
+fn the_stopped_line_says_what_the_output_cap_token_names() {
+    // What:     `line.contains("named `limit=output-cap`")` asks whether the token is presented as the cap's name
+    // rather than left as a bare term.
+    // Why:      One sentence of the line is the whole of what a person learns about the cut, so every word of it has
+    // to say something the reader can use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('named `limit=output-cap`');
+    // ```
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    assert!(line.contains("named `limit=output-cap`"), "the token must be named as the cap: {line}");
+}
+
+/// The stopped line offers the way to read less that the tool which ran itself has,
+/// and not one list of flags for every tool.
+#[test]
+fn the_stopped_line_names_the_way_of_the_tool_that_ran() {
+    // What:     Two lines are built: one for `rg` and one for `find`. `rg`'s line must hold its own `-m/--max-count`
+    // and `find`'s must hold `-quit` and must not hold `--max-count`.
+    // Why:      The line used to name `--max-count`, `-m` and `-maxdepth` to every tool, which told a `find` reader
+    // that a depth limit is a limit on output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(rgLine).toContain('-m/--max-count');
+    // expect(findLine).toContain('-quit');
+    // expect(findLine).not.toContain('--max-count');
+    // ```
+    let rg_line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    let find_line: String = stopped_line("find", &words(&[".", "-name", "x"]), Path::new("/real/path/find"));
+    assert!(rg_line.contains("-m/--max-count"), "rg's own limit must be named: {rg_line}");
+    assert!(find_line.contains("-quit"), "find's own way must be named: {find_line}");
+    assert!(!find_line.contains("--max-count"), "find has no --max-count: {find_line}");
 }
 
 /// The stopped line states the figures the code enforces,

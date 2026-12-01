@@ -10,6 +10,7 @@ import type {
   DriverOptions,
   RecordOfPiRun,
 } from './driver-types.ts';
+import type { OverdueCallNaming, } from './naming-a-call-open-past-what-finished-calls-take.ts';
 
 /**
  What watching a run needs.
@@ -44,4 +45,10 @@ export type WatchRequest = {
    shipped bound, which is what every run started by a launcher has.
    */
   readonly startUpAnswerMilliseconds?: number;
+
+  /**
+   What names a tool call this run holds open past the limit the finished runs give, which every look of the watch asks. A caller
+   that names none, as the tests of the watch do, names no call.
+   */
+  readonly overdueCalls?: OverdueCallNaming;
 };

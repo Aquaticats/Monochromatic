@@ -35,7 +35,6 @@ use crate::lean_guard::GuardEnvironment;
 /// The run's deadline and the clock the idle periods are measured against.
 use crate::lean_identity::{
     Deadline,
-    now_seconds,
 };
 /// The tree collection and its verdicts.
 use crate::lean_idle_trees::{
@@ -322,7 +321,7 @@ pub(crate) fn tree_report_with_the_folders_not_listed(
         &retirement.would_be_names,
         &policy,
         environment,
-        now_seconds(),
+        crate::lean_clock::pass_now(),
         options.dry_run,
         deadline,
         &mut log,

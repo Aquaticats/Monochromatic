@@ -203,14 +203,22 @@ function imageReads({ calls }: {
  The sentence a wait's message writes for `count` failed reads of one resource, in
  that message's own words, so a case can hold the count without assuming how many
  reads a short bound allowed.
+
+ A count of zero has no sentence: every wait of this backend writes this clause
+ only when at least one read failed, and a case whose every read answered asserts
+ that absence instead. Asking this for zero throws rather than hand back words no
+ message carries, which is the shape a case takes when it reads `reads - 1` off a
+ run whose first read outlasted the bound.
  
- @param count - how many reads gave no answer
+ @param count - how many reads gave no answer, at least one
  
  @param detail - the words each failed read gave
  
  @param subject - what was read, as the message names it: `the project's listing`, `the instance`, `the image`
  
  @returns the sentence the message carries for that count
+ 
+ @throws Error when the count is zero, which no message writes a sentence for
  
  @example
  ```ts
@@ -222,12 +230,77 @@ function failedReadsSentence({ count, detail, subject }: {
   readonly detail: string;
   readonly subject: string;
 },): string {
+  if (count < 1) {
+    throw new Error(
+      `a wait's message writes no sentence for ${String(count,)} reads of ${subject} that failed: a case whose every read answered asserts the clause's absence instead`,
+    );
+  }
   return (count === 1)
     ? `one read of ${subject} failed, with ${detail}`
     : `${String(count,)} reads of ${subject} failed, each with ${detail}`;
 }
 
 //endregion Read outcomes
+
+//region The clock and the pause a case hands a wait
+
+/**
+ The bound the cases of a wait give it, in milliseconds, which the messages they
+ assert on name. It is small because the clock below is what ends the wait, never
+ a real pause of this length.
+ */
+const BOUND_MS = 25;
+
+/**
+ A clock a case hands a wait, reading one value per read of it and then the last
+ of them, so how many reads a bound holds follows from this list and never from how
+ fast the machine was.
+ 
+ @param values - milliseconds the clock reports, in order, the last one repeating
+ 
+ @returns a clock the wait's own `now` takes
+ 
+ @throws Error when the case listed no value
+ 
+ @example
+ ```ts
+ // The bound opens at 0, two reads of the resource fit, and then 25 says it passed.
+ waitUntilRunning({ instanceId: 'instance-1', name: 'dev', now: scriptedClock([0, 0, 0, BOUND_MS]) });
+ ```
+ */
+function scriptedClock(values: readonly number[],): () => number {
+  /**
+   Values this clock has not reported yet, of which the last one repeats.
+   */
+  const pending = [...values,];
+  return function nextRead(): number {
+    const [next,] = pending;
+    if (next === undefined) {
+      throw new Error('a scripted clock was given no value to report',);
+    }
+    if (pending.length > 1) {
+      pending.shift();
+    }
+    return next;
+  };
+}
+
+/**
+ The pause a case hands a wait, so a wait that runs on a clock of its own does not
+ spend real milliseconds between two reads either.
+ 
+ @returns a pause that resolves at once
+ 
+ @example
+ ```ts
+ waitUntilRunning({ instanceId: 'instance-1', name: 'dev', waitFor: noPause });
+ ```
+ */
+function noPause(): Promise<void> {
+  return Promise.resolve();
+}
+
+//endregion The clock and the pause a case hands a wait
 
 await describe({
   name: 'ovh instances',
@@ -839,16 +912,25 @@ await describe({
           run: () => waitUntilRunning({
             instanceId: 'instance-1',
             name: 'dev',
+            // The bound opens at 0, the reading that answers BUILD and the reading
+            // that fails both come before it, and the last value reports it passed.
+            now: scriptedClock([
+              0,
+              0,
+              0,
+              BOUND_MS,
+            ],),
             pollIntervalMs: 1,
             rl: recordingLogger(said,),
-            timeoutMs: 25,
+            timeoutMs: BOUND_MS,
+            waitFor: noPause,
           },),
         },);
         /**
          The message the bound's passing throws.
          */
         const message = caughtValueText(error,);
-        expect(message,).toContain('instance dev did not reach ACTIVE within 25ms',);
+        expect(message,).toContain(`instance dev did not reach ACTIVE within ${String(BOUND_MS,)}ms`,);
         expect(message,).toContain('its last status was BUILD',);
         expect(message,).toContain(
           failedReadsSentence({
@@ -864,6 +946,50 @@ await describe({
             return line.includes('gave no read');
           },),
         ).toHaveLength(instanceReads({ calls: standIn.calls, },) - 1,);
+      },
+    },),
+    it({
+      name: 'waitUntilRunning ends at its bound saying nothing about a read that failed when every read answered',
+      fn: async () => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(() => jsonAnswer(instanceAnswer({ status: 'BUILD', },),),);
+        /**
+         What the wait said: one line for the status it read, then the bound's own.
+         */
+        const said: string[] = [];
+        const error = await errorFrom({
+          run: () => waitUntilRunning({
+            instanceId: 'instance-1',
+            name: 'dev',
+            // The bound opens at 0, the one reading that answers comes before it, and
+            // the last value reports it passed, so no read of this wait failed.
+            now: scriptedClock([
+              0,
+              0,
+              BOUND_MS,
+            ],),
+            pollIntervalMs: 1,
+            rl: recordingLogger(said,),
+            timeoutMs: BOUND_MS,
+            waitFor: noPause,
+          },),
+        },);
+        /**
+         The message the bound's passing throws.
+         */
+        const message = caughtValueText(error,);
+        // The wait said the bound and the one status it read, and then went straight to
+        // what still bills: no sentence counts reads that failed, because none did. The
+        // words are written here so this holds the wait even if it starts writing a
+        // sentence for a count of zero.
+        expect(message,).toBe(
+          `instance dev did not reach ACTIVE within ${String(BOUND_MS,)}ms; its last status was BUILD. OVHcloud bills an instance until it is deleted, so this machine is still being paid for. Check the project's machines with mvm --backend ovh list.`,
+        );
+        expect(
+          said.filter(function gaveNoRead(line,) {
+            return line.includes('gave no read');
+          },),
+        ).toHaveLength(0,);
       },
     },),
     it({
@@ -1033,14 +1159,23 @@ await describe({
         const said: string[] = [];
         await waitForSnapshotReady({
           imageId: 'snapshot-1',
+          // The bound opens at 0, the reading that answers `queued` and the reading
+          // that fails both come before it, and the last value reports it passed.
+          now: scriptedClock([
+            0,
+            0,
+            0,
+            BOUND_MS,
+          ],),
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
-          timeoutMs: 25,
+          timeoutMs: BOUND_MS,
+          waitFor: noPause,
         },);
         // The last line is the bound's own, after one line per read that failed.
         const last = said.at(-1,) ?? '';
         expect(last,).toContain(
-          'snapshot snapshot-1 did not report the status "active" within 25ms',
+          `snapshot snapshot-1 did not report the status "active" within ${String(BOUND_MS,)}ms`,
         );
         expect(last,).toContain('its last status was queued',);
         expect(last,).toContain(
@@ -1604,8 +1739,17 @@ await describe({
         const error = await errorFrom({
           run: () => waitUntilDeleted({
             instances: [{ id: 'instance-1', name: 'dev', },],
+            // This wait checks its bound after each read, so its clock needs one value
+            // fewer: the bound opens at 0, the reading that answers and the reading
+            // that fails both come before it, and the last value reports it passed.
+            now: scriptedClock([
+              0,
+              0,
+              BOUND_MS,
+            ],),
             pollIntervalMs: 1,
-            timeoutMs: 25,
+            timeoutMs: BOUND_MS,
+            waitFor: noPause,
           },),
         },);
         /**

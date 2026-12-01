@@ -59,6 +59,7 @@ use mpm_shadow::toolchain::http::{
 };
 use mpm_shadow::toolchain::install_argument::AddRefusal;
 use mpm_shadow::toolchain::install_support::artifact_for_host;
+use mpm_shadow::toolchain::launcher_current_link::repair_command;
 use mpm_shadow::toolchain::load::{
     load_agreeing,
     the_missing_lock_refusal,
@@ -83,6 +84,7 @@ use mpm_shadow::toolchain::runner::{
     RunOutcome,
     RunRequest,
     Runner,
+    TheEndOfAProgram,
 };
 use mpm_shadow::toolchain::scope::{
     EnvMap,
@@ -199,7 +201,7 @@ impl Runner for AFailingRunner {
             stdout: String::new(),
             stderr: "the program could not be started".to_string(),
             code: 1,
-            ended_at_the_deadline_after: None,
+            end: TheEndOfAProgram::EndedOnItsOwn,
         };
     }
 }
@@ -562,7 +564,7 @@ fn a_repository_crate_with_no_archive_names_the_runs_own_update() {
         stdout: format!("WARN resolve: no archive for this platform\n{COMPILE_DISABLED_TEXT}\n"),
         stderr: String::new(),
         code: 1,
-        ended_at_the_deadline_after: None,
+        end: TheEndOfAProgram::EndedOnItsOwn,
     };
     let global = no_archive_failure(
         ScopeKind::Global,
@@ -626,6 +628,34 @@ fn a_cargo_uninstall_that_failed_names_the_runs_own_install() {
     assert!(
         error.contains("`mpm-shadow install -g` again"),
         "the machine-wide sentence names its scope: {error}"
+    );
+}
+
+/// What:
+/// The control that a launcher's repair sentence names the install of the launcher's own scope,
+/// which is the command a launcher's chain refusal now prints.
+/// Why:
+/// A machine-global launcher's record is written by the machine-global install,
+/// and a refusal that named `mpm install` in the tree sent a person to the real `mpm`,
+/// which refuses `-g`,
+/// or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
+#[test]
+fn a_launchers_repair_names_the_install_of_its_own_scope() {
+    let repo_lock: PathBuf = PathBuf::from("/a/tree/toolchain.lock.json");
+    let tree: String = repair_command(ScopeKind::Repo, &repo_lock);
+    let machine: String = repair_command(ScopeKind::Global, &repo_lock);
+
+    assert!(
+        tree.contains("run `mpm install` in /a/tree to make this tree's links again"),
+        "the checkout's launcher is repaired by that tree's install: {tree}"
+    );
+    assert!(
+        machine.contains("run `mpm-shadow install -g` to make the machine-global links again"),
+        "the machine-global launcher is repaired by the machine-wide install: {machine}"
+    );
+    assert!(
+        !machine.contains("`mpm install`"),
+        "the machine-global sentence names no checkout's install: {machine}"
     );
 }
 

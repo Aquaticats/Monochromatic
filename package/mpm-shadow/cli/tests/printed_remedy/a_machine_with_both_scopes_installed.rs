@@ -37,6 +37,7 @@ use std::process::{
 };
 
 use mpm_shadow::toolchain::archive_staging::COMPLETE_MARKER;
+use mpm_shadow::toolchain::launcher::record_path;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -166,6 +167,153 @@ impl Machine {
     /// the directory this machine's `mise` configuration puts on `PATH`.
     pub(super) fn farm(&self) -> PathBuf {
         return self.global_root().join("exposure");
+    }
+
+    /// The machine-global launcher directory,
+    /// where `install --global` writes the records of the launchers it makes.
+    pub(super) fn global_launcher_dir(&self) -> PathBuf {
+        return self.global_root().join("launchers");
+    }
+
+    /// What:
+    /// Writes the machine-global lock so that its only row is `row`,
+    /// with the digest a hand-written file never has.
+    /// Why:
+    /// A control that builds a state `list` reads needs a lock this tool wrote,
+    /// because `install` and `list` refuse a lock whose digest does not match.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// machine.writeAGlobalLockWith('"rust":{...}');
+    /// ```
+    pub(super) fn write_a_global_lock_with(
+        &self,
+        row: &str,
+    ) {
+        fs::write(self.global_lock_file(), lock_with(row)).expect("write the machine-global lock");
+    }
+
+    /// What:
+    /// Writes the machine-global record of what this tool installed through a manager,
+    /// as the text given.
+    /// Why:
+    /// A control needs one recorded `rustup` install to be judged,
+    /// and the record is the only thing that puts one there;
+    /// writing it by hand is what a machine that installed it has on disk.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// machine.writeGlobalRecord('{"installs":{...},"superseded":[]}');
+    /// ```
+    pub(super) fn write_global_record(
+        &self,
+        text: &str,
+    ) {
+        fs::create_dir_all(self.global_launcher_dir()).expect("make the launcher directory");
+        fs::write(
+            self.global_launcher_dir().join(".manager-installs.json"),
+            text,
+        )
+        .expect("write the machine-global record");
+    }
+
+    /// What:
+    /// Copies this crate's built `mpm-shadow` into the machine-global launcher directory under `name`,
+    /// writes the record beside it that names `real` as the program to run,
+    /// and answers the path of the launcher.
+    /// Why:
+    /// A launcher is a program with a `.launch` record beside it,
+    /// and a record that names its own launcher is the state a machine-global launcher is refused in:
+    /// the control has to reach that refusal through the real binary,
+    /// and not through a unit call.
+    /// The copy is made by a child process,
+    /// because a file this process made would be open for writing here
+    /// and a child of another thread could inherit that descriptor (issue 6527).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const launcher = machine.placeALauncher('mpm', [scope: 'global', real: itself, lockFile]);
+    /// ```
+    pub(super) fn place_a_launcher(
+        &self,
+        name: &str,
+        real: &Path,
+        tool_id: &str,
+        scope: &str,
+        lock_file: &Path,
+    ) -> PathBuf {
+        fs::create_dir_all(self.global_launcher_dir()).expect("make the launcher directory");
+        let launcher: PathBuf = self.global_launcher_dir().join(name);
+        crate::through_a_child_process::copy_program(
+            Path::new(env!("CARGO_BIN_EXE_mpm-shadow")),
+            &launcher,
+        );
+        let record: String = format!(
+            "{{\"toolId\":\"{tool_id}\",\"lockFile\":\"{}\",\"real\":\"{}\",\"scope\":\"{scope}\"}}",
+            lock_file.display(),
+            real.display()
+        );
+        fs::write(record_path(&launcher), record).expect("write the launcher record");
+        return launcher;
+    }
+
+    /// What:
+    /// Runs one command line through a shell whose `PATH` holds a program named `program` that refuses every call,
+    /// ahead of the machine's own,
+    /// so a question to that program fails the way it fails on a machine without it.
+    /// Why:
+    /// A run that needs `rustup`'s host tuple and cannot read it prints the sentence this control is about,
+    /// and no control may ask the real `rustup` to answer it:
+    /// a real one would write into the fixture's home and could download.
+    /// The stand-in is a stand-in and says so where it is written:
+    /// it answers nothing and refuses every call,
+    /// so no claim about real `rustup` output rests on it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const refused = machine.shellWithout('prune --managers --global --dry-run', Place.Global, 'rustup');
+    /// ```
+    pub(super) fn shell_without(
+        &self,
+        line: &str,
+        place: Place,
+        program: &str,
+    ) -> Output {
+        let refusing: PathBuf = self.home().join("a-program-that-refuses");
+        fs::create_dir_all(&refusing).expect("make the refusing program's directory");
+        let path: PathBuf = refusing.join(program);
+        fs::write(&path, "#!/bin/sh\nexit 1\n").expect("write the refusing program");
+        let mut permissions = fs::metadata(&path).expect("read the program's mode").permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
+        fs::set_permissions(&path, permissions).expect("let the program run");
+        return Command::new("/bin/sh")
+            .arg("-c")
+            .arg(line)
+            .current_dir(self.elsewhere())
+            .env_clear()
+            .env("HOME", self.home())
+            .env("PATH", format!("{}:{}", refusing.display(), self.path(place)))
+            .output()
+            .expect("run the command");
+    }
+
+    /// What:
+    /// Runs `program` with no arguments,
+    /// in the folder outside any checkout and with the `PATH` of `place`.
+    /// Why:
+    /// A launcher is started the way a person's shell starts it,
+    /// and this fixture starts nothing through the real account's environment.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const refused = machine.runProgram(launcher, Place.Global);
+    /// ```
+    pub(super) fn run_program(
+        &self,
+        program: &Path,
+        place: Place,
+    ) -> Output {
+        return self.run(program, &[], place);
     }
 
     /// The program of the fixture's `mpm-shadow` install,

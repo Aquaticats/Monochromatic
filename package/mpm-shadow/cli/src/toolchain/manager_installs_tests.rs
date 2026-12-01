@@ -1641,7 +1641,7 @@ fn a_machine_wide_lock_whose_folder_is_gone_keeps_what_the_record_says_it_read()
     let line: &String = retirement
         .left
         .iter()
-        .find(|line| return line.contains("has read a lock below"))
+        .find(|line| return line.contains("has recorded a lock below"))
         .unwrap_or_else(|| panic!("the line says the record is why: {retirement:?}"));
     assert!(
         line.contains(&lock.display().to_string()),

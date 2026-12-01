@@ -67,6 +67,15 @@ impl Bound {
     /// `QUIESCE_BOUND` for the group to become empty).
     /// Both are the waits already spent at the end of every call,
     /// so no number is typed here and a change to either wait moves the deadline with it.
+    /// What it is not:
+    /// a bound on the stop.
+    /// A stop whose members are all in an uninterruptible disk wait goes on past `QUIESCE_BOUND` to
+    /// `STALL_CEILING` from its own start,
+    /// which is 300 s and greater than the two waits this deadline adds (5 s each),
+    /// so the manager's deadline can pass in the middle of that wait.
+    /// Nothing is lost when it does:
+    /// the deadline signals members this run has already killed,
+    /// and the run's own refusal at the ceiling is what a person reads.
     /// `Duration::MAX` saturates instead of panicking,
     /// and the launcher clamps the property to what the manager's parser holds
     /// (`control_group.rs`):
