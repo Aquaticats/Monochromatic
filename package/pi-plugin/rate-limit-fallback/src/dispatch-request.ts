@@ -52,8 +52,13 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 
 /**
  Start each request at the head of its pool, and hand off a 429, a transient provider failure (500, 502,
- 503, 504, or Cloudflare 520 to 526), a refusal for the size of the request, or a policy stop that
- arrived before output.
+ 503, 504, or Cloudflare 520 to 526), a member's answer that its quota or balance is spent (402), a
+ refusal for the size of the request, or a policy stop that arrived before output.
+
+ A member that answered that its quota or balance is spent is not asked again until the time that
+ answer named, or the pool's own hold when it named none, so a run whose member ran out of balance goes
+ on with the members that can still serve it. A request that finds every member stopped or spent ends
+ with one failure naming each member and what it answered (`noEligibleMemberMessage`).
 
  A member whose own reported window cannot hold this request is passed over before anything is sent to
  it, for this request alone: the next member that can hold it is asked instead. A member that refused
