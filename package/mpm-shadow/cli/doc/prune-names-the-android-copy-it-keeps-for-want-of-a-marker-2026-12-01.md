@@ -264,11 +264,12 @@ What it records:
   because the copy an earlier release installed carries every one of those records.
 - `dc1a48106a` (2026-12-01T06:30:58-05:00) has `prune --toolchain` name each tool folder no known lock names,
   keyed to the folder.
-- The draft of 2026-11-30T21:21:21-05:00 put those words inline in the Trace passage and on L-2;
-  this page's rule puts them here instead,
+- The draft of 2026-11-30T21:21:21-05:00 put an amendment note inline in the Trace passage and on L-2;
+  this page's rule puts what is no longer true here instead,
   and this subsection is where the rule itself is stated.
   What the draft said that still holds is kept;
-  its line numbers into the files a round has since split do not.
+  what could not be kept are its line numbers,
+  which rounds since have moved.
 - This round leaves its own record at `doc/prune-names-the-android-copy-it-keeps-for-want-of-a-marker-2026-12-01.md`,
   with the copy line,
   the README's two ways out of the state,
@@ -276,7 +277,9 @@ What it records:
 
 ## 6. The controls, red first
 
-Red and green are logs in the scratch folder's `keep/`.
+Red and green are logs in the scratch folder's `keep/`,
+and the two suites are `cargo nextest` runs of the package's own tasks,
+with the test names read from their output.
 
 Behaviour,
 from the built binary,
@@ -305,7 +308,214 @@ in a throwaway account each:
   `android-sdk/23.0` and printed no kept line.
   The plant that makes the new control red is one that names a marked copy instead of leaving it to the deletion.
 
+  The two end-to-end controls are in `tests/toolchain.rs`:
+  `the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_nothing` and
+  `the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept`,
+  with the silence of a named copy in `the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names`.
+
+The plants,
+each made against the committed tree in
+`the_version_directories_under_the_toolchain_root.rs` and restored with `git restore`:
+
+- Plant one,
+  the keeper names nothing (`kept.push(copy.path.clone())` taken out),
+  which is the state before this round:
+  five of the thirteen controls failed
+  (`an_unmarked_copy_no_known_lock_names_is_named`,
+  `an_unmarked_copy_in_a_folder_a_known_lock_names_at_another_version_is_named`,
+  `the_named_copies_are_in_name_order`,
+  `the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_nothing`,
+  and `the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept`),
+  and the two that assert a silence stayed green.
+  The log is `keep/plant-one-nothing-is-named.log`.
+- Plant two,
+  the walk stops skipping a version a known lock names
+  (its `versions.contains` guard taken out):
+  the two controls that a named copy is not named failed,
+  `an_unmarked_copy_a_known_lock_names_is_not_named` and
+  `the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names`,
+  and the other eleven stayed green.
+  The log is `keep/plant-two-a-named-version-is-judged.log`.
+- Plant three,
+  the keeper's marker branch taken out
+  (`copy.finish.has_completion_marker`):
+  all thirteen stayed green,
+  which said the controls that hold that branch proved nothing.
+  The reason is that with no known lock naming the folder,
+  the walk's second read of a copy's finish reads the marker alone,
+  so it caught the marked copies the keeper would otherwise have named.
+  `a_marked_copy_missing_a_program_its_lock_declares_is_not_named` was written for the state only that branch guards,
+  a marked copy in a folder a lock names at another version,
+  that lost the program the lock declares.
+  It failed against plant three while the seven beside it stayed green.
+  The log is `keep/plant-three-a-marked-copy-is-named.log`.
+  That control is its own commit,
+  whose message says what the plant showed.
+
+The plant that was not made:
+the keeper's second read of a copy's finish cannot be taken out of a static case,
+because the state it answers about is one a concurrent install reaches between two reads.
+No control exercises that branch,
+and the paragraph above says so.
+
 ## 7. The tasks run
 
 Package:
 `package/mpm-shadow/cli`.
+Every task ran through `mise run`,
+in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
+`CPUQuota`,
+`TasksMax`,
+`IOWeight=1` and `RuntimeMaxSec`,
+and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
+
+- `mise run //package/mpm-shadow/cli:build`,
+  twice:
+  once for the build this branch started from and once for the one it leaves.
+  The first answered `Finished \`release\` profile [optimized] target(s) in 1m 33s`,
+  and its binary's `--version` is `mpm-shadow 0.2.7-alpha.32`,
+  which is the version this round started from:
+  it changes no version.
+- `mise run //package/mpm-shadow/cli:lint:types`,
+  which is `cargo check` then `cargo clippy --release --all-targets -- --deny warnings`,
+  after the change and again after the merge.
+  No finding either time.
+  `keep/clippy.log` and `keep/clippy-after-merge.log`.
+- `mise run //package/mpm-shadow/cli:test`,
+  the whole suite,
+  and again after the merge:
+  `Summary [  47.157s] 1366 tests run: 1366 passed, 6 skipped` before it,
+  and `Summary [  46.944s] 1371 tests run: 1371 passed, 6 skipped` after,
+  the five more being the tests `main` gained in between.
+  The suite and test names below are read from that output,
+  and `keep/tests-full-suite.log` and `keep/tests-full-suite-after-merge.log` hold it whole.
+  The tests this round adds are in two places:
+  - `monochromatic-mpm-shadow::toolchain`,
+    with `the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept`,
+    `the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_nothing` and
+    `the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names`;
+  - `toolchain::prune_cargo::kept_copies_no_known_lock_names_tests`,
+    as a module of eight:
+    `a_copy_that_carries_the_completion_marker_is_not_named`,
+    `a_go_shaped_copy_is_not_named_because_its_route_writes_no_marker`,
+    `a_marked_copy_missing_a_program_its_lock_declares_is_not_named`,
+    `an_unmarked_copy_a_known_lock_names_is_not_named`,
+    `an_unmarked_copy_in_a_folder_a_known_lock_names_at_another_version_is_named`,
+    `an_unmarked_copy_no_known_lock_names_is_named`,
+    `the_line_says_the_copy_is_kept_carries_no_completion_marker_and_is_removed_by_hand` and
+    `the_named_copies_are_in_name_order`.
+  The deletion side of the same rule is held where it was,
+  in `toolchain::the_version_directories_under_the_toolchain_root_tests`,
+  whose `an_unmarked_android_copy_no_known_lock_names_is_left_alone`,
+  `an_unmarked_android_copy_is_left_alone_whatever_its_packages_hold` and
+  `an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone` pass unchanged.
+- `mise exec -- monochromatic-lint` and the repository's own linter,
+  run from the worktree's root,
+  on each of the three Markdown files this round touched:
+  no finding in the new record and none in the read's page.
+  `README.md` carries the 54 findings it carried before this round and not one more,
+  which a lint of that file at `origin/main` measured the same way answers with the same 54 by message:
+  53 warnings of `markdown/semantic-line-breaks-at-no-boundary` and one error of `markdown/semantic-line-breaks`,
+  the error on a line this round did not write.
+  The lines this round wrote carried none after the mend:
+  the first pass found 40 errors in the new record and five findings in the README passages,
+  every one of them a break at a place this repository's rule about line breaks does not accept,
+  and each was mended by moving the break or by making the quoted line a fenced `text` block.
+  `keep/markdown-lint-readme.log` and `keep/markdown-lint-readme-on-main.log`.
+- `pandoc --from=gfm --to=html5` on each of the three,
+  then read:
+  the new record's headings,
+  lists and its one fenced block render as such,
+  the README's new fenced block renders as a `pre` element and each bullet as one paragraph,
+  and the note on the read's page renders between the sentence that ends the Android subsection and the heading
+  that follows it.
+
+## 8. What was not verified, and why
+
+- The re-install that would mark such a copy was not run.
+  It downloads the command-line tools archive and whatever packages the plan names,
+  so it is a network run this round did not make,
+  and the two ways out the README now names rest on `install_android_sdk`'s own steps,
+  read at `src/toolchain/install_rust_android.rs:190` for the download,
+  `:227` for the removal of `cmdline-tools/<version>` and `:274` for the marker,
+  and on `observe_android_sdk` at `src/toolchain/observe/what_the_file_system_holds.rs:113-115`.
+  No run shows them end to end.
+- That no install runs over an unmarked copy unasked rests on the same two reads and on the `continue` in
+  `sync/the_sync_itself.rs`,
+  not on a run of `install` over the fixture:
+  an install of that plan would reach for the network for its other steps.
+  The gate read that found the sentence false reasoned it the same way and said so.
+- The keeper's second read of a copy's finish is exercised by no control,
+  because the state it answers about is one a concurrent install reaches between two reads.
+  §6 says so.
+- The order in which `android sdk` writes `package.xml` was not measured by this round.
+  The copy the line names is the one that holds every one of those records,
+  which is what `cc957b238e`'s observer asks before it reads a copy as installed.
+
+## 9. What this round chose that the task did not decide
+
+- The line is keyed to the copy,
+  and it names every copy this walk keeps for want of a marker,
+  not only those under `android-sdk`.
+  The way not taken is to gate it on the folder's name,
+  which costs a second list of the routes that write a marker and reads as though an `archive` copy an earlier
+  release unpacked in place were someone else's silence.
+  What this way costs is a line about a copy of another route,
+  which is in the same state and is equally the person's to remove.
+- The three things the task asks the line to say are one sentence with three clauses,
+  so standard error stays one line per copy,
+  as the folder line is.
+- Its second clause says the copy's own finish does not show,
+  rather than repeating the folder line's `--lock` remedy,
+  because no lock's being read can make an unmarked copy dwindle:
+  what ends it is a person's deletion.
+- The walk's version loop became `the_copies_the_walk_judges`,
+  and the deletion now reads that answer rather than the listing.
+  The way not taken is a second function that repeats the walk's five reasons for skipping a folder,
+  which is what the folder line's file does,
+  and which costs two places that can drift apart about which copies exist.
+  This way costs a change to the deletion's own shape in a round that deletes nothing new,
+  paid for by leaving the two-read finish check and the removal word for word where they were.
+- The keeper asks `holds_only_the_go_bin`,
+  the walk's own question,
+  rather than comparing a copy's folder name against the routes that write a marker:
+  a copy whose whole content is a `bin` directory is the shape that question answers,
+  and a missing marker says nothing about it.
+
+## 10. What was not run, and why
+
+- No release,
+  no publish and no workflow dispatch:
+  they are not this round's to run.
+- No `mise run toolchain:install` and no `pnpm install` in the worktree.
+- No container and no rented machine.
+  This crate's own check,
+  clippy and tests ran on the workstation,
+  as the project's decision allows for it,
+  and no scan of a rented machine was needed because this round rented none.
+- No `mpm`,
+  `mpm-shadow` or `mise` verb that installs,
+  upgrades,
+  prunes or removes anything on this workstation.
+  Every `mpm-shadow` this round ran was the worktree's own build,
+  in a throwaway account of the round's scratch folder.
+- No `sudo`,
+  no `systemctl`,
+  no system bus,
+  no guest and no `virsh`.
+  No command of this round started,
+  stopped or changed a service,
+  a mount or a ZFS pool.
+
+## 11. Processes, units, containers and guests left
+
+None.
+`ps` shows no process of this round,
+and `systemctl --user list-units` shows no unit of it;
+both answers are quoted in the round's report.
+The scratch folder holds the throwaway accounts,
+the fixture programs and the logs,
+and expires a day after its last change;
+its `keep/` holds the report's copy,
+the logs of every run,
+and the plants' red output.
