@@ -836,6 +836,153 @@ fn the_line_of_a_cap_reached_through_another_process_names_the_count_and_the_way
 }
 
 /// What:
+/// `fn line_of_a_cap_stop(marker_tool: &str, stop: ArrivalStop) -> String` is the one line this rule prints for a
+/// marker at its cap that another tool's shadow wrote,
+/// as the shadow that runs as `pnpm` builds it.
+/// Why:
+/// The two stops at the cap are the ones where the tool the marker was written for can differ from the name this
+/// shadow runs as,
+/// so one marker shape serves both and only the reason changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lineOfACapStop = (markerTool: string, stop: ArrivalStop): string =>
+///   arrivalLine('pnpm', { mode: 'spawn', pid: 4242, birth: '1', starter: 'monochromatic-cargo-shadow 0.1.5-alpha.29', tool: markerTool, hops: MAX_ARRIVAL_HOPS }, stop);
+/// ```
+fn line_of_a_cap_stop(
+    marker_tool: &str,
+    stop: ArrivalStop,
+) -> String {
+    let arrival: Arrival = Arrival {
+        mode: StartMode::Spawn,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-cargo-shadow 0.1.5-alpha.29".to_string(),
+        tool: Some(marker_tool.to_string()),
+        hops: Some(MAX_ARRIVAL_HOPS),
+    };
+    return arrival_line("pnpm", &arrival, stop);
+}
+
+/// What:
+/// A stop at the cap names the tool the marker was written for,
+/// and the programs of that name the `PATH` holds,
+/// whatever name this shadow runs as.
+/// Why:
+/// Finding M3 of the second pass read of `0.1.3-alpha.4`:
+/// the line took the name this shadow runs as and used it for the start the marker describes,
+/// so a chain begun with `cargo` read as one begun with `pnpm`,
+/// and the programs listed were of a name that took no part in the stop.
+/// The entry a person has to act on is one of this shadow's own name,
+/// so both ends of the chain are named.
+#[test]
+fn a_stop_at_the_cap_names_the_tool_the_marker_was_written_for_and_the_programs_of_that_name() {
+    for stop in [
+        ArrivalStop::TooManyHops,
+        ArrivalStop::TooManyHopsThroughAnotherProcess,
+    ] {
+        let line: String = line_of_a_cap_stop("cargo", stop);
+
+        assert_eq!(line.lines().count(), 1, "{line}");
+        assert!(
+            line.contains("the real `cargo`"),
+            "the tool the marker was written for is not named as the one the start before this looked up: {line}"
+        );
+        assert!(
+            line.contains("called `cargo`"),
+            "the programs of the name the marker holds are not listed: {line}"
+        );
+        assert!(
+            !line.contains("the real `pnpm`"),
+            "the line names this shadow's own name where the marker's tool belongs: {line}"
+        );
+        // The repair is on PATH for this shadow's own name, which the line names as well, so a reader has both ends.
+        assert!(
+            line.contains("Put the real `pnpm` before the shadows on PATH"),
+            "the repair does not name the tool whose shadow is in the way: {line}"
+        );
+        assert!(
+            line.contains("called `pnpm`"),
+            "the programs of this shadow's own name are not listed: {line}"
+        );
+    }
+}
+
+/// What:
+/// A stop at the cap says that a count of starts reached the cap,
+/// names the variable the count rides in,
+/// and gives the way out for a chain a person meant to run.
+/// Why:
+/// Finding M2 of the second pass read of `0.1.3-alpha.4`:
+/// the line named neither the count nor the variable,
+/// and its only repairs were a `PATH` order and removing a program,
+/// neither of which applies to a deep honest chain.
+#[test]
+fn a_stop_at_the_cap_says_the_count_reached_the_cap_names_the_variable_and_gives_the_way_out() {
+    for stop in [
+        ArrivalStop::TooManyHops,
+        ArrivalStop::TooManyHopsThroughAnotherProcess,
+    ] {
+        let line: String = line_of_a_cap_stop("cargo", stop);
+
+        assert!(
+            line.contains(&format!("already made {MAX_ARRIVAL_HOPS} shadow starts")),
+            "the line does not say that a count of starts reached the cap: {line}"
+        );
+        assert!(
+            line.contains(&format!("may make {MAX_ARRIVAL_HOPS}")),
+            "the line does not say what the cap is: {line}"
+        );
+        assert!(
+            line.contains(ARRIVAL_VARIABLE),
+            "the variable that carries the count is not named: {line}"
+        );
+        assert!(
+            line.contains(&format!("env --unset={ARRIVAL_VARIABLE}")),
+            "the way out for a chain a person meant to run is not given: {line}"
+        );
+        assert!(
+            line.contains("by its own path"),
+            "the second way out, running the real program by its own path, is not given: {line}"
+        );
+    }
+}
+
+/// What:
+/// A stop that is not the cap says nothing about a count,
+/// a variable or a way past one.
+/// Why:
+/// The same-name stop and the older-release stop are answered by the repairs they already name,
+/// and a count that is not what stopped the start would read as one more thing to try.
+#[test]
+fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
+    let same_arrival: Arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-pnpm-shadow 0.1.3-alpha.3".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(1),
+    };
+    let older_arrival: Arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-pnpm-shadow 0.1.3-alpha.2".to_string(),
+        tool: None,
+        hops: None,
+    };
+
+    for line in [
+        arrival_line("grep", &same_arrival, ArrivalStop::SameTool),
+        arrival_line("grep", &older_arrival, ArrivalStop::NoToolName),
+    ] {
+        assert!(!line.contains(ARRIVAL_VARIABLE), "a stop that is not the cap names the count's variable: {line}");
+        assert!(!line.contains("env --unset="), "a stop that is not the cap offers a way past the count: {line}");
+    }
+}
+
+/// What:
 /// The check that the shipped limit on a chain of starts stays far above the longest honest chain measured,
 /// made while this file is compiled so a bound that shrank toward a chain that really happens does not build.
 /// Why:
