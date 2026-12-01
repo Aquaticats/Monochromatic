@@ -170,7 +170,7 @@ fn a_path_with_a_character_that_moves_the_line_lands_escaped() {
 #[test]
 fn a_path_with_a_backslash_lands_escaped() {
     let root: PathBuf = fixture("not-the-install-line-backslash-lib");
-    let program: PathBuf = root.join("builds/a\\134b/monochromatic-git-policy-cli");
+    let program: PathBuf = root.join("builds/a\\b/monochromatic-git-policy-cli");
     let line: String = the_line(
         the_link(root.as_path()).as_path(),
         None,
