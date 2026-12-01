@@ -2745,6 +2745,10 @@ from one list in the code.
   a run of a verb that read the lock,
   and a run that leaves the machine-wide lock in place,
   whether it wrote the lock or found it current.
+  The verbs that read it are the ones whose removal step runs:
+  `install` and `prune --managers` and `prune --toolchain` in a checkout,
+  and the same two prunes with `--global`,
+  and each of them records the machine-wide lock it read when that step runs.
   `install --global` and `install --global --lockfile-only` and `update --global` each add the line,
   as the step that leaves their lock in place ends,
   so an account that ran `install --global` once keeps what that lock names once the folder holding it goes away.

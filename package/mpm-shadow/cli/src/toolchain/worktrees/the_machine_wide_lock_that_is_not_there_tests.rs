@@ -36,9 +36,13 @@ use super::super::the_mounts_this_process_sees::{
     TheMountsThisProcessSees,
     read as read_the_mounts,
 };
-/// Imports the recorder a writing machine-wide run calls,
-/// which is the fact the keep in the test below rests on.
-use super::record_that_this_run_wrote_the_machine_wide_lock;
+/// Imports the two recorders,
+/// which are the fact the keeps below rest on,
+/// and the read one the removal steps of both scopes call.
+use super::super::{
+    record_that_this_run_read_the_machine_wide_lock,
+    record_that_this_run_wrote_the_machine_wide_lock,
+};
 /// Imports the lock behind a link,
 /// which answers for itself before the rule is asked.
 use super::super::{
@@ -736,5 +740,100 @@ fn a_checkouts_own_lock_is_not_the_machine_wide_lock_a_run_records() {
     assert!(
         fs::symlink_metadata(the_file_in(&scope.state_dir)).is_err(),
         "no record was written for a checkout's own lock"
+    );
+}
+
+/// What:
+/// The machine-wide lock either scope records when a removal step of it reads the lock:
+/// a checkout's `other_scope_lock`,
+/// and the machine-wide scope's own lock file.
+/// Why:
+/// The decision covers an account after "a removal step that read the lock" has run,
+/// and `prune --global --managers` and `prune --global --toolchain` are such steps of the machine-wide scope;
+/// a run that recorded nothing there would leave an account that only ever pruned uncovered.
+#[test]
+fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.clone().expect("a repository scope names it");
+    let global = global_scope(&env).expect("a machine-wide scope");
+    the_folders_made(&lock);
+    fs::write(&lock, a_lock_text()).expect("write the lock");
+    // What: the machine-wide scope's own non-dry removal step, which reads its own lock.
+    // Why: the machine-wide scope names no other scope's lock, so a recorder that asked only for that field recorded
+    //  nothing at all for this run.
+    assert_eq!(
+        record_that_this_run_read_the_machine_wide_lock(&global, true),
+        None,
+        "the machine-wide run records the lock it read"
+    );
+    let record_file: PathBuf = the_file_in(&global.state_dir);
+    let recorded: String = fs::read_to_string(&record_file).expect("the record is written");
+    assert!(
+        recorded.contains(&format!("lock {}\n", lock.display())),
+        "the record names the lock both scopes read: {recorded}"
+    );
+    // What: the same call a dry run makes, after the record is removed.
+    // Why: "both `--dry-run` verbs write neither the lock nor the record" is a promise of the README, and a recorder
+    //  that ignored the caller's answer would break it here.
+    fs::remove_file(&record_file).expect("the record is removed for the dry-run arm");
+    assert_eq!(
+        record_that_this_run_read_the_machine_wide_lock(&global, false),
+        None,
+        "a dry run records nothing"
+    );
+    assert!(
+        fs::symlink_metadata(&record_file).is_err(),
+        "a dry run wrote no record: {}",
+        record_file.display()
+    );
+    // What: the checkout's own non-dry removal step, which reads the machine-wide lock as the other scope's.
+    // Why: that is the run the record existed for before this change, and it must keep writing it.
+    assert_eq!(
+        record_that_this_run_read_the_machine_wide_lock(&scope, true),
+        None,
+        "a checkout's removal step records the machine-wide lock it read"
+    );
+    assert!(
+        fs::read_to_string(&record_file)
+            .expect("the record is written")
+            .contains(&format!("lock {}\n", lock.display())),
+        "the record names the lock the checkout read"
+    );
+}
+
+/// A machine-wide lock this account may not read is a failure the run says,
+/// not a success without a record.
+#[test]
+fn a_lock_that_cannot_be_read_after_the_write_is_a_sentence_and_not_silence() {
+    let (_directory, _root, env, _home) = an_account();
+    let global = global_scope(&env).expect("a machine-wide scope");
+    the_folders_made(&global.lock_file);
+    fs::write(&global.lock_file, a_lock_text()).expect("write the lock");
+    // What: the lock's own permissions taken away, which is the one state a person can put a lock in without a mount.
+    // Why: the recorder answers a failure for it, and the sentence has to name the lock and what to do, because the
+    //  alternative is a run that reports success with the record of its own lock missing.
+    let mode_before: u32 = std::os::unix::fs::PermissionsExt::mode(
+        &fs::metadata(&global.lock_file).expect("the lock's metadata").permissions(),
+    );
+    let mut locked = fs::metadata(&global.lock_file).expect("the lock's metadata").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut locked, 0o000);
+    fs::set_permissions(&global.lock_file, locked).expect("take the lock's permissions away");
+    let said: Option<String> = record_that_this_run_wrote_the_machine_wide_lock(&global);
+    let mut restored = fs::metadata(&global.lock_file).expect("the lock's metadata").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut restored, mode_before);
+    fs::set_permissions(&global.lock_file, restored).expect("give the lock its permissions back");
+    let sentence: String = said.expect("a lock this run cannot read is a failure it says");
+    assert!(
+        sentence.contains(&global.lock_file.display().to_string()) && sentence.contains("cannot be read"),
+        "the sentence names the lock and the state: {sentence}"
+    );
+    assert!(
+        sentence.contains("then run the command again"),
+        "the sentence says what a person does: {sentence}"
+    );
+    assert!(
+        fs::symlink_metadata(the_file_in(&global.state_dir)).is_err(),
+        "no record line claims a lock this run could not read"
     );
 }
