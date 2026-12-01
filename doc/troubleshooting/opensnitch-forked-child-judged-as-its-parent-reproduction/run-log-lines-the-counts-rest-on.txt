@@ -1,0 +1,361 @@
+# The log lines the counts in this folder's README rest on
+#
+# Incomplete, unapproved and non-final; the owner of the repository this folder came
+# from declares completion.
+#
+# What this is.  The lines of a GitHub Actions job log that every count this folder's
+# README states about the 17 runs of .github/workflows/reproduce-the-fault.yml rests on,
+# and no other line of any log.  The runs are those of the public repository
+# Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction.  GitHub keeps a
+# run's log for 90 days, so the logs behind these runs are deleted from about
+# 2027-03-01, and this file is then what is left of them.
+#
+# How it was made.  Read on 2026-12-01 from 07:43:12 -05:00 (the clock's), with these
+# three commands, once per run:
+#   gh run list --repo Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction
+#   gh api repos/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/<run id>/jobs
+#   gh run view <run id> --repo Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction --log
+# The logs were fetched into a scratch folder of the reading round's own, which was
+# deleted when the round ended.  From each run's log, the lines kept are these five
+# families and nothing else, because each is a line a count in the README is taken from:
+#   1. === the table after N sleeping programs were started: N entries (TYPE max_entries=1024) ...
+#      how many of the places the table has were taken when the tries began;
+#   2. the table holds N entries (TYPE max_entries=1024)
+#      the same count for one try of a full table, printed once per try;
+#   3. === with the table full, N of M tries judged the child as something else
+#      the step's own count of the tries it judged as something else;
+#   4. the table is not full, so this run cannot show the fault either way, and counts nothing.
+#      why run 3's stock job counts nothing;
+#   5. the two lines of a job's result, the fault is here: ... and
+#      no fault: the child was judged as itself ..., and the runner's error line naming a
+#      job's exit code, ##[error]Process completed with exit code N.
+# Nothing else is kept: not one line of a setup step, of the daemon's own debug output,
+# of the child's own output, or of the harness's own bookkeeping is here.
+#
+# How the lines read.  Each kept line is one line, and it carries the number of its run,
+# the short name of its job, the job's step where the line belongs to one, and then the
+# log's own line as the log prints it: its own timestamp and its own text.  Two things
+# were taken out of a line and nothing else: the colour escape codes the runner leaves in
+# a step's output, and the byte-order mark the runner puts at the start of a step's group.
+# Neither is part of a line's text.  A job's result is two lines in the log because the
+# step prints it as two, and both are kept, so a line ending in as the is finished by the
+# line under it.
+#
+# Addresses and host names.  The hosted runner's log holds the runner's own internal
+# addresses and its host name.  Every line kept here was read for one: the reader took
+# each host name the logs print, and every dotted address and dotted name in the logs'
+# text, and searched the kept lines for each.  No kept line holds one, so no kept line
+# needed masking, and no line of this file is a line a mask was applied to.
+#
+# The runs.  The number, the run id, the head commit it ran, its conclusion, when it
+# started and what started it, from gh run list on the same day:
+#
+#   run 1  46547603013  55ecf261bb  failure 2026-12-01T00:44:00Z  push
+#   run 2  46548278051  b6569300bb  success 2026-12-01T00:48:57Z  push
+#   run 3  46548969395  3ade0adbbd  failure 2026-12-01T00:54:02Z  push
+#   run 4  46549537232  5b69e8cbe7  success 2026-12-01T00:58:16Z  push
+#   run 5  46550331418  32e3d70b05  failure 2026-12-01T01:04:04Z  push
+#   run 6  46551447089  3052d6d53a  failure 2026-12-01T01:12:19Z  push
+#   run 7  46551647335  3052d6d53a  failure 2026-12-01T01:13:47Z  workflow_dispatch
+#   run 8  46551655403  3052d6d53a  success 2026-12-01T01:13:50Z  workflow_dispatch
+#   run 9  46551662808  3052d6d53a  success 2026-12-01T01:13:54Z  workflow_dispatch
+#   run 10 46551671025  3052d6d53a  success 2026-12-01T01:13:58Z  workflow_dispatch
+#   run 11 46552786754  f1d515820b  failure 2026-12-01T01:22:14Z  push
+#   run 12 46553510759  15ad9c7527  success 2026-12-01T01:27:46Z  push
+#   run 13 46555460852  45ecaa9e87  success 2026-12-01T01:42:24Z  push
+#   run 14 46555485841  45ecaa9e87  failure 2026-12-01T01:42:35Z  workflow_dispatch
+#   run 15 46555493385  45ecaa9e87  failure 2026-12-01T01:42:39Z  workflow_dispatch
+#   run 16 46555500640  45ecaa9e87  failure 2026-12-01T01:42:42Z  workflow_dispatch
+#   run 17 46556623316  cc8ee49a23  failure 2026-12-01T01:51:28Z  push
+#
+# A run has two jobs.  The first, stock, is the release's own kernel program and is meant
+# to fail.  The second, patched, is the same source with patches/on-v1.8.0.patch and is
+# meant to pass every step.  Their names in the workflow's own words:
+#   stock    the release's own kernel program, where the fault appears
+#   patched  the patched kernel program, where the fault should not appear
+
+run 1   46547603013   failure   2026-12-01T00:44:00Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 1 stock   Build the daemon and the kernel programs, and start one of each   ##[error]Process completed with exit code 2.
+    job patched: the patched kernel program, where the fault should not appear
+        run 1 patched   Build the daemon and the kernel programs, and start one of each   ##[error]Process completed with exit code 2.
+
+run 2   46548278051   success   2026-12-01T00:48:57Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 2 stock   Assert that the child is judged as itself   === the table after 1100 programs were started: 275 entries (hash max_entries=1024)
+        run 2 stock   Assert that the child is judged as itself   the table holds 275 entries (hash max_entries=1024)
+        run 2 stock   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+    job patched: the patched kernel program, where the fault should not appear
+        run 2 patched   Assert that the child is judged as itself   === the table after 1100 programs were started: 371 entries (lru_hash max_entries=1024)
+        run 2 patched   Assert that the child is judged as itself   the table holds 371 entries (lru_hash max_entries=1024)
+        run 2 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 3   46548969395   failure   2026-12-01T00:54:02Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 3 stock   Assert that the child is judged as itself   === the table after 1100 programs were started: 235 entries (hash max_entries=1024); 1100 of the 1100 programs are running
+        run 3 stock   Assert that the child is judged as itself   the table is not full, so this run cannot show the fault either way, and counts nothing.
+        run 3 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 2.
+    job patched: the patched kernel program, where the fault should not appear
+        run 3 patched   Assert that the child is judged as itself   === the table after 1100 programs were started: 207 entries (lru_hash max_entries=1024); 1100 of the 1100 programs are running
+        run 3 patched   Assert that the child is judged as itself   the table holds 208 entries (lru_hash max_entries=1024)
+        run 3 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 4   46549537232   success   2026-12-01T00:58:16Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 4 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 4 stock   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+    job patched: the patched kernel program, where the fault should not appear
+        run 4 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 4 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 5   46550331418   failure   2026-12-01T01:04:04Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 5 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 5 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 5 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 5 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 5 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 6   46551447089   failure   2026-12-01T01:12:19Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 6 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 6 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 6 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 6 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 6 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 7   46551647335   failure   2026-12-01T01:13:47Z   workflow_dispatch
+    job stock: the release's own kernel program, where the fault appears
+        run 7 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 7 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 7 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 7 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 7 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 8   46551655403   success   2026-12-01T01:13:50Z   workflow_dispatch
+    job stock: the release's own kernel program, where the fault appears
+        run 8 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 8 stock   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+    job patched: the patched kernel program, where the fault should not appear
+        run 8 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 8 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 9   46551662808   success   2026-12-01T01:13:54Z   workflow_dispatch
+    job stock: the release's own kernel program, where the fault appears
+        run 9 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 9 stock   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+    job patched: the patched kernel program, where the fault should not appear
+        run 9 patched   Assert that the child is judged as itself   the table holds 904 entries (lru_hash max_entries=1024)
+        run 9 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 10   46551671025   success   2026-12-01T01:13:58Z   workflow_dispatch
+    job stock: the release's own kernel program, where the fault appears
+        run 10 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 10 stock   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+    job patched: the patched kernel program, where the fault should not appear
+        run 10 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 10 patched   Assert that the child is judged as itself   no fault: the child was judged as itself with the table full and with it empty
+
+run 11   46552786754   failure   2026-12-01T01:22:14Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 11 stock   Assert that the child is judged as itself   === with the table full, 3 of 10 tries judged the child as something else
+        run 11 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 11 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 11 patched   Assert that the child is judged as itself   the table holds 904 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 904 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 904 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 904 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 11 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 11 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 12   46553510759   success   2026-12-01T01:27:46Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 12 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1022 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1022 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1022 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   the table holds 1022 entries (hash max_entries=1024)
+        run 12 stock   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 12 stock   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+    job patched: the patched kernel program, where the fault should not appear
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 12 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 12 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 13   46555460852   success   2026-12-01T01:42:24Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 13 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 13 stock   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 13 stock   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+    job patched: the patched kernel program, where the fault should not appear
+        run 13 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 13 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 13 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 14   46555485841   failure   2026-12-01T01:42:35Z   workflow_dispatch
+    job stock: the release's own kernel program, where the fault appears
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 14 stock   Assert that the child is judged as itself   === with the table full, 6 of 10 tries judged the child as something else
+        run 14 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 14 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 14 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 903 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   the table holds 902 entries (lru_hash max_entries=1024)
+        run 14 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 14 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 15   46555493385   failure   2026-12-01T01:42:39Z   workflow_dispatch
+    job stock: the release's own kernel program, where the fault appears
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 15 stock   Assert that the child is judged as itself   === with the table full, 4 of 10 tries judged the child as something else
+        run 15 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 15 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 15 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 15 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 15 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 16   46555500640   failure   2026-12-01T01:42:42Z   workflow_dispatch
+    job stock: the release's own kernel program, where the fault appears
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 16 stock   Assert that the child is judged as itself   === with the table full, 1 of 10 tries judged the child as something else
+        run 16 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 16 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 16 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 16 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 16 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 17   46556623316   failure   2026-12-01T01:51:28Z   push
+    job stock: the release's own kernel program, where the fault appears
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 17 stock   Assert that the child is judged as itself   === with the table full, 1 of 10 tries judged the child as something else
+        run 17 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 17 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: the patched kernel program, where the fault should not appear
+        run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 17 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 17 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
