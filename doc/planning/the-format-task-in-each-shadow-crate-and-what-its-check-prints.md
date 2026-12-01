@@ -86,11 +86,14 @@ and the checks below show what that cost.
 
 ## What each check printed on 2026-12-01
 
-Each check ran once,
-through `mise run //package/<crate>/cli:format:rust -- --check`,
-in its own capped scope.
-Every one of the four exited 1,
+Each check ran through `mise run //package/<crate>/cli:format:rust -- --check`,
+in its own capped scope,
+once on the branch as it was cut and once again after `origin/main` was merged into it.
+Every one of the eight runs exited 1,
 which is the layout differing and not a failure of the task.
+The numbers below are the second run's,
+because they are what the branch holds,
+and the first run's are given beside them where the merge moved them.
 The counts are of the `Diff in <path>:<line>:` headers `cargo fmt --check` prints,
 one per hunk,
 read with these two commands over each run's whole output:
@@ -104,18 +107,19 @@ rg --only-matching '^Diff in .*' "<the run's log>" | sed 's|^.*/cli/||; s|:[0-9]
 The first counts hunks,
 the second counts the files those hunks belong to,
 and both were checked against the header count:
-every header the four outputs hold is of the form `<absolute path>:<line>:`,
+every header the eight outputs hold is of the form `<absolute path>:<line>:`,
 every absolute path is inside the crate whose check printed it,
-and no line of the four outputs says a config file was not found.
+and no line of the outputs says a configuration file was not found.
 
 ### `package/cargo-shadow/cli`
 
 Exit status 1,
-100 files and 538 hunks,
-in the run whose output was written at 2026-12-01T09:37:36-05:00.
+101 files and 543 hunks,
+in the run whose output was written at 2026-12-01T09:51:14-05:00.
+Before the merge this crate gave 100 files and 538 hunks at 2026-12-01T09:37:36-05:00.
 
-47 of the 100 files are named for tests (`*_tests.rs` or under `tests/`),
-and 97 are under `src/`.
+48 of the 101 files are named for tests (`*_tests.rs` or under `tests/`),
+and 98 are under `src/`.
 
 The files it would rewrite:
 
@@ -207,6 +211,7 @@ The files it would rewrite:
 - `src/lean_sweep_tests.rs`
 - `src/lean_test_support.rs`
 - `src/lean_unit_reader.rs`
+- `src/quiescence_failure_tests.rs`
 - `src/real_binary_tests.rs`
 - `src/round_nine_tests.rs`
 - `src/round_sixteen_tests.rs`
@@ -223,14 +228,19 @@ The files it would rewrite:
 ### `package/pnpm-shadow/cli`
 
 Exit status 1,
-7 files and 49 hunks,
-in the run whose output was written at 2026-12-01T09:38:40-05:00.
+12 files and 65 hunks,
+in the run whose output was written at 2026-12-01T09:51:14-05:00.
+Before the merge this crate gave 7 files and 49 hunks at 2026-12-01T09:38:40-05:00.
+The merge added five files to it.
 
-5 of the 7 files are named for tests,
-and 4 are under `src/`.
+7 of the 12 files are named for tests,
+and 7 are under `src/`.
 
 The files it would rewrite:
 
+- `src/lookup_skip_tests.rs`
+- `src/passed_over_line.rs`
+- `src/passed_over_line_tests.rs`
 - `src/refused_start_tests.rs`
 - `src/shadow_identity_tests.rs`
 - `src/shadow_identity/vetted_program.rs`
@@ -238,12 +248,15 @@ The files it would rewrite:
 - `tests/never_start_another_shadow/the_arrival_marker.rs`
 - `tests/never_start_another_shadow/the_arrival_stop_line.rs`
 - `tests/shadow_identity_copies.rs`
+- `tests/the_line_when_no_real_pnpm_is_found.rs`
+- `tests/the_line_when_no_real_pnpm_is_found/world.rs`
 
 ### `package/mpm-shadow/cli`
 
 Exit status 1,
 149 files and 850 hunks,
-in the run whose output was written at 2026-12-01T09:38:46-05:00.
+in the run whose output was written at 2026-12-01T09:51:17-05:00.
+Before the merge this crate gave the same 149 files and 850 hunks at 2026-12-01T09:38:46-05:00.
 
 72 of the 149 files are named for tests,
 and 127 are under `src/`.
@@ -404,7 +417,8 @@ The files it would rewrite:
 
 Exit status 1,
 34 files and 180 hunks,
-in the run whose output was written at 2026-12-01T09:38:49-05:00.
+in the run whose output was written at 2026-12-01T09:51:23-05:00.
+Before the merge this crate gave the same 34 files and 180 hunks at 2026-12-01T09:38:49-05:00.
 
 22 of the 34 files are named for tests,
 and 27 are under `src/`.
@@ -448,9 +462,10 @@ The files it would rewrite:
 
 ### The four counts together
 
-290 files and 1617 hunks,
-in the four crates together.
-
+296 files and 1638 hunks,
+in the four crates together,
+on the branch as it stands after the merge.
+Before the merge the same four checks gave 290 files and 1617 hunks.
 ## A control that the check can print nothing
 
 The wrapper's own crate passes the same task today:
@@ -505,15 +520,18 @@ neither of them measured here:
 ## What this record rests on
 
 - The four exit statuses and the four counts:
-  the four checks of 2026-12-01T09:37:36-05:00 to 09:38:49-05:00,
+  the eight checks of 2026-12-01T09:37:36-05:00 to 09:51:27-05:00,
   read with the two commands above.
+- The branch each run measured:
+  the first run on the branch cut at `2596e7fd4b`,
+  the second after `origin/main` at `a6a8b97f7f` was merged into it.
 - The wrapper's crate passing:
   the same task through the same command on this branch,
   exit status 0.
 - The layout being read from the root file:
   the three arms described in "A control that the check can print nothing",
   the first two of which are the same bytes.
-- That no line of the four outputs says a configuration file was not found:
+- That no line of the outputs says a configuration file was not found:
   `rg --ignore-case 'config|ignor|not found|unstable'` over each output,
   whose only matches are lines of the diffs themselves.
 - The need for a nightly `rustfmt`:
@@ -537,5 +555,11 @@ Not measured:
 - The reformat of the four crates is not made.
   The owner decides when it runs,
   and the counts above are what that decision weighs.
+- One commit message on this branch is inaccurate in a way its own body can be read past,
+  and it was not amended because the commit was pushed before the mistake was seen:
+  `379ffae0a5` prints its check as `mise run //package/<crate>/cli:format:rust --- --check`,
+  where the task takes `-- --check`;
+  the record's own commands above carry the right text,
+  and this branch's later commits and this record hold the corrected command.
 - No issue is closed by this record,
   and no commit of this branch carries a closing keyword.
