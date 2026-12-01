@@ -633,8 +633,12 @@ Every command ran in a transient `systemd-run --user --scope --slice=agent-work.
 `TasksMax`,
 `IOWeight=1` and `RuntimeMaxSec` set,
 and `--expand-environment=no`,
-so each ended with its command and left no unit behind;
-`systemctl --user list-units` and `ps` were read at the end and hold nothing of this round.
+so each ended with its command and left no unit behind.
+`systemctl --user list-units` and `ps` were read at the end,
+and nothing either prints was started by this round:
+the one unit and the five processes that name this worktree are the driver that runs this round,
+which the coordinating session started and which ends with it,
+and the other units and processes on the machine belong to other rounds and other sessions.
 The two machines this round rented are destroyed,
 each by the task that owns its kind:
 `native:rented:destroy -- xs-r1` answered exit 0,
