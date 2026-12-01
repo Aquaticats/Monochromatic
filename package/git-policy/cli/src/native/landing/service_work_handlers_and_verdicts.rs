@@ -54,7 +54,7 @@ pub enum Verdict {
     Failed(String),
     /// What:
     ///  The push went to an address that holds no repository,
-    ///  so no try of it can ever land.
+    ///  so this release plans no later try for it.
     /// Why:
     ///   That failure stops the retry like a conflict does,
     /// and the notice that says so is worded from the address,

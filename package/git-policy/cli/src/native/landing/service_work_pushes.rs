@@ -170,11 +170,12 @@ pub(super) fn push_awaiting<'a>(
                 }),
                 // What: A failure the three causes above do not explain is asked about the address it went to, before any
                 //       try of it is planned.
-                // Why:  No later try can reach an address that holds no repository, so a plan written for it spends one try
-                //       after another for as long as the clone lives: the address `DISABLED` that rule `APQ` of `AGENTS.md`
-                //       sets on a throwaway clone did exactly that, doubling to 600 s with no end (issue 6320), and the
-                //       owner's decision of 2026-11-13 is that such a plan ends on the first refusal with one line, while an
-                //       address that might come back keeps its retries (`push_address_that_cannot_be_a_remote`).
+                // Why:  This release plans no later try for an address that holds no repository, so a plan written for it
+                //       would spend one try after another for as long as the clone lives: the address `DISABLED` that rule
+                //       `APQ` of `AGENTS.md` sets on a throwaway clone did exactly that, doubling to 600 s with no end
+                //       (issue 6320), and the owner's decision of 2026-11-13 is that such a plan ends on the first refusal
+                //       with one line, while an address that might come back keeps its retries
+                //       (`push_address_that_cannot_be_a_remote`).
                 None => {
                     match proved_awaiting(&git, newest.branch_ref.as_str(), result.shown.as_str())
                         .await
