@@ -415,10 +415,15 @@ The withhold does not end at a service's write in that state;
 it ends at the boot clock passing a number,
 and what replaces it is not the rule the tool is documented to have.
 
-The two other no-earlier-reading arms do not have the fault,
-because nothing is written in them:
-the first-pass arm (`src/lean_clock.rs:216-223`) returns before any record is composed,
-and the no-state-directory arm (`:636`) returns before the save.
+The two other no-earlier-reading arms have the fault only if the withhold writes a record,
+which is why every repair below suppresses that write:
+today the pass saves a record on every pass with a state directory,
+the first pass included (`src/lean_clock.rs:653-659`).
+With the write suppressed,
+the first-pass arm (`src/lean_clock.rs:216-223`) has no record to leave,
+so the next pass is a first pass again,
+and the no-state-directory arm (`:636`) returns before the save,
+so there is never a record there.
 So the fault is exactly one:
 a record left across a boot,
 which is the one case a withhold without a write leaves behind.
@@ -2355,67 +2360,68 @@ and effort to build is a cost stated with each way and never a reason for a plac
     It prevents the wrong removal in exactly the states the owner accepted,
     it rests on the kernel's own bit,
     which every time service maintains and which the measurement read in every state,
-    and its withhold ends by itself where the workload has a service.
+    and its withhold ends by itself here,
+    because this machine's service writes the clock at boot and after a hand step.
 2.  Way G,
     the time service's stamp file.
-    It delivers the same protection on this workstation with a plain file read instead of a syscall,
-    and it can name a stopped service where the bit cannot;
+    It delivers B's protection on this machine from a file instead of a syscall,
+    and it can name a stopped service where the bit cannot for eight hours and fifty-three minutes;
     but only `systemd-timesyncd` writes that file,
-    so it delivers nothing on a machine running another service,
+    so on a machine running another service it delivers no protection at all,
     and naming a stopped service needs a staleness bound,
-    which is a threshold this page has no measurement for.
-    That is why it ranks below B and not above.
+    a threshold this page has no measurement for.
+    That is why it ranks below B.
 3.  Way C,
     read the flag on every pass.
     It protects the same states with no memory at all,
-    which is the cheapest correct mechanism there is,
-    and one narrow case more (the back-then-forward deferral);
-    it also withholds on passages where the two-clock rule already knows what to do,
-    which on this workload is the boot window and any hand step,
-    and that is a lockout B does not impose.
+    and it covers one case the three states do not,
+    a step back and then forward between two passes;
+    it also withholds in the boot window and after a hand step,
+    where the two-clock rule already knows what to do,
+    which is a lockout G does not impose.
+    That is why it ranks below G.
 4.  Way D,
     a person's command.
-    It delivers exactly what B delivers on this workload and nothing more,
-    because the service lifts the withhold by itself here,
-    and it adds a file and a command that any program run as the same user can write,
+    It delivers the same protection as C and adds an override,
+    but the override is one this machine does not need,
+    because its service lifts the withhold by itself,
+    and the vouch can be written by any program run as the same user,
     which is a way to remove on a clock nobody checked.
-5.  Way K,
+    That is why it ranks below C.
+5.  Way F,
+    the kernel's error bound.
+    Its shippable form is a threshold at the ceiling,
+    which is the bit again with an extra field,
+    so it prevents what D prevents and no more,
+    and it brings a false lockout a suspend can cause,
+    which D does not.
+    That is why it ranks below D.
+6.  Way K,
     the time service's own report.
-    It delivers B's protection and says how wrong the clock is,
+    It says how wrong the clock is,
     which no reading of the bit can,
-    and on this workload it needs a spawned process per pass it asks on and one parser;
-    its blind spot is the same as the bit's (a service told a wrong time is invisible),
-    so what it adds is the size of the error,
-    not a state.
-6.  Way J,
+    but it needs a service that answers,
+    and a step that was cancelled between two passes is invisible to the report as well.
+    That is why it ranks below F,
+    whose read is one call that always answers in the same shape.
+7.  Way E,
+    the withhold that expires.
+    It prevents removals only inside a span with no measured anchor,
+    and after the span it removes on a clock the flag does not vouch for;
+    K's protection lasts as long as the withhold does.
+    That is why it ranks below K.
+8.  Way J,
     a line in each of the three states and no flag read.
     It prevents nothing,
-    and on this workload it says more often than B does,
-    because B withholds nothing once the service has synced,
-    while J's line is printed at every first pass and every boot;
-    it costs no dependency,
-    no record change and no memory,
-    and it narrows the "and no line says so" half completely.
-7.  Way F,
-    the kernel's error bound.
-    Its shippable form today is a threshold at the ceiling,
-    which is the bit again with an extra field,
-    and its one gain (naming a stopped service after minutes) needs the every-pass read as well,
-    so on its own it delivers B's protection and less;
-    the suspend false lockout the earlier page named is arithmetic on this workload's laptops.
-8.  Way I,
+    where E prevents during its span.
+    That is why it ranks below E.
+9.  Way I,
     read and print in the three states.
-    It prevents nothing,
-    and it narrows the "no line" half only where the flag is set,
-    which on this workload is the boot window;
-    J narrows the same half in all three states for less.
-9.  Way E,
-    the withhold that expires.
-    It prevents removals inside the span,
-    and the span has no measured anchor,
-    so what it delivers is a protection of a length the owner has to invent,
-    after which it removes on a clock the flag does not vouch for.
-    J and I at least never remove wrongly.
+    It narrows the same half of the answer as J,
+    but only where the flag is set,
+    which on this machine is the boot window;
+    J narrows it in all three states.
+    That is why it ranks below J.
 10. Way A,
     leave the tool as it is.
     It delivers exactly the removals the bar accepts and says nothing about them,
@@ -2423,10 +2429,11 @@ and effort to build is a cost stated with each way and never a reason for a plac
 11. Way H,
     compare the hardware clock.
     It cannot see the reboot state,
-    which is the state this workload's whole question is about,
+    which is this workload's whole question,
     and it withholds on a hand-corrected clock,
     so it would stop the cleanup after any `date --set` while delivering nothing in the state that matters;
     A at least delivers the accepted behaviour.
+    That is why it ranks last.
 
 Where this differs from the gate read's order (B,
 D,
@@ -2438,88 +2445,100 @@ F,
 A,
 H) and why:
 
-- D above B there,
-  below B here:
-  D's extra power is a way out of a withhold that a machine with no service would otherwise never leave,
-  and this workload's machine has a service,
-  so D's gain is nil here while its cost is a command any program can run.
-- G above D here,
-  below D there:
-  G delivers B's protection on this workload with a cheaper read and can name a stopped service,
-  where D delivers nothing B does not.
-- J above E,
-  F and I here,
-  absent there:
-  the gate read named the print-only way as missing and did not rank it;
-  once it is ranked,
-  it sits above the ways that prevent nothing or remove wrongly,
-  because a line is delivered and a wrong removal is not.
-- F above I here,
-  below I there:
-  F's threshold at the ceiling is the bit,
-  so its shippable form prevents removals,
-  and I prevents none;
+- D second there and fourth here:
+  the override D adds is for a machine whose withhold would otherwise never end,
+  and this workload's machine has a service that ends it,
+  so what D costs here is a file and a command any program run as the user can write.
+- G third there and second here:
+  G delivers B's protection on this machine and D delivers nothing B does not,
+  which the gate read weighed the other way round.
+- F sixth there and fifth here:
   the gate read ranked F on the threshold it cannot ship,
-  and this page ranks on what ships.
+  and this page ranks it on the threshold it can ship,
+  which is the ceiling and so the bit again,
+  so it does prevent removals,
+  where the ways above it in that order and below it here do not.
+- E fourth there and seventh here:
+  the gate read's E rested on the 461.8 s figure that its own C2 removed,
+  so what E delivers is a span the owner invents,
+  and the ways this page puts above it protect without one.
+- K is new and the gate read ranked it not at all:
+  it sits above E because its protection has no expiry and E's does.
 
 ### The second workload: the other people who install the published tool
 
 1.  Way D,
     a person's command.
-    It prevents the wrong removal and gives a way out that works on a machine with no time service,
-    which is the failure this workload can hit and the first one cannot;
+    It prevents the wrong removal and gives a way out that always exists,
+    on a machine whose service may never clear the mark;
     its cost,
     a vouch a program could write,
     is real and unchanged here.
 2.  Way E,
     the withhold that expires.
-    It keeps the tool working on a machine with no service by letting the withhold end by itself,
-    at the cost of removing on the flagged clock after the span;
+    It keeps the tool working on a machine with no service,
+    because the withhold ends by itself,
+    at the price of removing on the flagged clock after the span;
     that removal is in a state the owner already accepted,
-    and the span is the owner's to pick.
+    where D's override needs a person who knows the command.
+    That is why it ranks below D.
 3.  Way J,
     a line in each of the three states.
-    On a machine with no time service the bit never clears,
-    so every withhold way either stops the cleanup or needs a person or a span;
-    J keeps the tool doing its job and tells the person why the ages were trusted.
+    It prevents nothing,
+    where E prevents during its span.
+    That is why it ranks below E.
 4.  Way I,
     read and print.
-    As J,
-    but it prints only where the flag is set,
-    which on a machine with no service is always and on a machine with one is the boot window;
-    J is the same delivery with no reading at all.
-5.  Way C,
+    It narrows only where the flag is set,
+    where J narrows in all three states.
+    That is why it ranks below J.
+5.  Way A,
+    leave the tool as it is.
+    It delivers the accepted behaviour and stops nothing,
+    where I says something about what it trusted.
+    That is why it ranks below I.
+6.  Way C,
     read on every pass.
     It protects everything and cleans nothing on a machine with no service,
     which is the tool not doing its job;
-    among the ways with that fault it ranks highest because it needs no repair and also covers the back-then-forward deferral.
-6.  Way B,
+    among the ways with that fault it ranks highest,
+    because it needs no repair at all and covers the cancelled-step case.
+    That is why it ranks below A.
+7.  Way B,
     withhold and end on the flag.
-    The same lockout,
-    with a marker line to build and maintain where C needs none.
-7.  Way F,
+    It has C's lockout,
+    and it needs the marker line C does not.
+    That is why it ranks below C.
+8.  Way F,
     the error bound.
-    The same lockout,
-    on a threshold no measurement supports.
-8.  Way G,
+    It has the same lockout,
+    on a threshold no measurement supports,
+    where B's bit is the one the measurement read in every state.
+    That is why it ranks below B.
+9.  Way G,
     the stamp file.
-    The same lockout,
-    and on a machine with another service it can never lift at all.
-9.  Way A,
-    leave the tool as it is.
-    It delivers the accepted behaviour and stops nothing on a machine with no service.
+    It has the same lockout,
+    and on a machine with another time service it can never lift at all.
+    That is why it ranks below F.
 10. Way H,
     compare the hardware clock.
-    As on the first workload:
-    it cannot see the reboot state and withholds on a hand-corrected clock,
-    so it is the only way that both fails to deliver the accepted behaviour and stops the cleanup.
+    It cannot see the reboot state,
+    it withholds on a hand-corrected clock,
+    and on a machine with no service it can never lift either;
+    G at least lifts where `systemd-timesyncd` runs.
+    That is why it ranks last.
 
 Where this differs from the gate read's one order and why:
-the gate read ranked one workload and put B first;
-for the installed tool the leading question is whether the cleanup ever runs again,
+the gate read ranked one workload,
+with B first.
+For the installed tool the leading question is whether the cleanup ever runs again,
 and on a machine with no time service B never lets it run,
 so the ways that keep it running and still prevent something come first,
-and the ways that lock it out are ranked by how little they add to the lockout.
+and the ways that lock it out come after Way A,
+which at least delivers the accepted behaviour;
+among the lockout ways the order is by how much each adds to the lockout.
+The gate read's D first agrees with this workload's first place,
+and its E second agrees with the second here.
 
 ## Questions for the owner
 
