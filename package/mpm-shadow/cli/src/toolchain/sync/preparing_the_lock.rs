@@ -95,7 +95,17 @@ fn resolve_before_installing(
     if let Some(given) = ids {
         only = Some(given.iter().cloned().collect());
     }
-    let report = update_loaded(loaded, scope, env, runner, http, host, false, only.as_ref())?;
+    let report = update_loaded(
+        loaded,
+        scope,
+        env,
+        runner,
+        http,
+        host,
+        false,
+        only.as_ref(),
+        &the_command(scope.kind, "install", ""),
+    )?;
     if report.has_failures() {
         let mut message: String = String::from(
             "mpm-shadow install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:\n",
@@ -257,7 +267,7 @@ pub fn prepare_lock(
     // ```ts
     // recordTheMachineWideLockAWritingRunLeft(scope);  // throws a ToolchainError
     // ```
-    record_the_machine_wide_lock_a_writing_run_left(scope)?;
+    record_the_machine_wide_lock_a_writing_run_left(scope, &the_command(scope.kind, "install", ""))?;
     return Ok(LockPreparation {
         resolved,
         rewritten,
