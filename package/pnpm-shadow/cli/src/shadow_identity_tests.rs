@@ -599,11 +599,14 @@ fn a_tool_name_holding_a_space_or_an_equals_sign_is_read_up_to_the_next_keyed_fi
     assert_eq!(arrival_stop(&spaced, "a b"), Some(ArrivalStop::SameTool));
 
     // A space before a key does end the value: a name holding ` hop=` cannot be written in this marker at all,
-    // so the name read is the part before it and the rest is a field.
+    // so two fields of one name are read as a marker nothing here wrote, which names no tool and stops the start.
     let ambiguous: Arrival = parse_arrival("exec 10 500 s 1 hop=1 tool=a hop=2").expect("parses");
-    assert_eq!(ambiguous.tool.as_deref(), Some("a"));
-    assert_eq!(ambiguous.hops, Some(1));
-    assert_eq!(arrival_stop(&ambiguous, "a hop=2"), None);
+    assert_eq!(ambiguous.tool, None);
+    assert_eq!(ambiguous.hops, None);
+    assert_eq!(
+        arrival_stop(&ambiguous, "a hop=2"),
+        Some(ArrivalStop::NoToolName)
+    );
 }
 
 #[test]
