@@ -50,6 +50,11 @@ import {
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
   RENTED_MACHINE_PACKAGES,
+  RENTED_OPENSSH_PREFIX,
+  RENTED_OPENSSH_PRIVSEP_PATH,
+  RENTED_OPENSSH_RELEASE,
+  RENTED_OPENSSH_TARBALL_SHA256,
+  RENTED_OPENSSH_TARBALL_URL,
   RENTED_PNPM_PREFIX,
   RUSTUP_INIT_RELEASE,
   RUSTUP_INIT_SHA256,
@@ -519,16 +524,46 @@ await describe({
           },
         },),
         it({
-          name: 'names the sshd the image carries, whose configuration the terminal controls outgrow',
+          name: 'builds the SSH release the terminal controls outgrow, into a prefix of its own, checked against its published digest',
           fn: async () => {
             /**
              The preparation's whole text.
              */
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
-            // The image's own release refuses `PerSourcePenalties`, so those four controls run on the workstation, whose
-            // OpenSSH reads it; the preparation says which release it left in place rather than building another.
-            expect(script,).toContain('/usr/sbin/sshd -V',);
-            expect(script,).not.toContain('openssh.tar.gz',);
+            expect(script,).toContain(RENTED_OPENSSH_TARBALL_URL,);
+            expect(RENTED_OPENSSH_TARBALL_URL.endsWith(`${RENTED_OPENSSH_RELEASE}.tar.gz`,),).toBe(true,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -`,);
+            expect(script,).toContain(`if test ! -x ${RENTED_OPENSSH_PREFIX}/sbin/sshd; then`,);
+            expect(script,).toContain(`prefix=${RENTED_OPENSSH_PREFIX}`,);
+            // The privilege separation directory is inside the prefix, so the install writes nothing of the machine's own.
+            expect(script,).toContain(`--with-privsep-path=${RENTED_OPENSSH_PRIVSEP_PATH}`,);
+            expect(RENTED_OPENSSH_PRIVSEP_PATH.startsWith(`${RENTED_OPENSSH_PREFIX}/`,),).toBe(true,);
+            // The release's own target without `host-key` and `check-config`: the controls make their own host key.
+            expect(script,).toContain('make install-nokeys',);
+          },
+        },),
+        it({
+          name: 'never writes the machine\'s own sshd, its configuration, its host keys or its unit',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            /**
+             The script's lines that name the path the machine's own SSH starts for every connection.
+             */
+            const linesNamingIt = script.split('\n',)
+              .filter(function namesThePath(line: string,): boolean {
+                return line.includes('/usr/sbin/sshd',);
+              },);
+            // The one line that names it only prints its version: a link or a copy over it is what left two machines
+            // answering no SSH, because `ssh.socket` starts that path for every connection rather than keeping a
+            // listener of its own.
+            expect(linesNamingIt,).toEqual(['/usr/sbin/sshd -V',],);
+            expect(script,).not.toContain('/etc/ssh',);
+            expect(script,).not.toContain('ssh-keygen',);
+            expect(script,).not.toContain('ssh.socket',);
+            expect(script,).not.toContain('ssh.service',);
           },
         },),
         it({

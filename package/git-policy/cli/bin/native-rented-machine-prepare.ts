@@ -37,6 +37,14 @@ The packages that are here are the ones the crate's build and its controls use: 
  Node is still left out: pnpm's own release tarball carries the runtime it needs, and no other control of either target
  starts Node or the package manager's own runner.
 
+ An **OpenSSH** is built into a prefix of its own, `/opt/openssh`, and installed with the release's own `install-nokeys`,
+ because Ubuntu 24.04's own `sshd` is 9.6p1 and refuses the `PerSourcePenalties` keyword four terminal controls write.
+ The action names that prefix in `CLI_GIT_OPENSSH_DIRECTORY`, so those controls start the built `sshd`. Nothing here
+ writes `/usr/sbin/sshd`, `/etc/ssh`, a host key or a unit, because the machine's own `ssh.socket` reads `/usr/sbin/sshd`
+ for every connection it hands out: on 2026-11-30 a preparation that linked its build over that path took two machines'
+ SSH away
+ (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
+
  Unapproved and non-final: the owner declares completion.
  */
 import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
@@ -185,6 +193,52 @@ export const RENTED_GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885f
  release `toolchain.lock.json` names rather than one a distribution ships.
  */
 export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
+
+/**
+ Where the OpenSSH release a rented machine builds for the terminal controls is installed, which is a prefix of its own.
+
+ The four terminal controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s
+ configuration, and Ubuntu 24.04's own 9.6p1 refuses it as a bad option, so that server never listened on a machine. The
+ release is built and installed here, and the action names this folder in `CLI_GIT_OPENSSH_DIRECTORY`, so those controls
+ start this `sshd` and never the machine's own.
+
+ It stands in a prefix of its own for a measured reason: the withdrawn preparation linked its build over
+ `/usr/sbin/sshd`, and every connection the machine's own `ssh.socket` handed to that path then failed, because the
+ socket reads that path for every connection rather than keeping a listener of its own
+ (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
+ */
+export const RENTED_OPENSSH_PREFIX = '/opt/openssh';
+
+/**
+ The privilege separation directory of that build, kept inside its own prefix.
+
+ OpenSSH's `make install` makes the privilege separation directory its configure compiled in, which is `/var/empty`
+ unless configure is told otherwise, so naming one inside the prefix keeps the whole install there and the machine's own
+ folders untouched. The controls start their server as an account that is not root, which separates no privilege.
+ */
+export const RENTED_OPENSSH_PRIVSEP_PATH: string = `${RENTED_OPENSSH_PREFIX}/var/empty`;
+
+/**
+ The OpenSSH release a rented machine builds, whose `sshd` reads the configuration a terminal control writes.
+
+ Ubuntu 24.04 ships 9.6p1, whose `sshd` refuses a configuration holding `PerSourcePenalties`, a keyword that arrived in
+ 9.8; the four terminal controls write it, so their throwaway server never listened on this image.
+ */
+export const RENTED_OPENSSH_RELEASE = '10.6p2';
+
+/**
+ The address that release's portable tarball is downloaded from.
+ */
+export const RENTED_OPENSSH_TARBALL_URL: string =
+  `https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-${RENTED_OPENSSH_RELEASE}.tar.gz`;
+
+/**
+ sha256 of that tarball, as the release publishes it and as a rented machine's own `sha256sum` answered it.
+
+ Measured on 2026-11-30 by the round that first built this release there: the preparation's digest check printed
+ `/root/openssh.tar.gz: OK`, and the release signs the file with `openssh-10.6p2.tar.gz.asc`.
+ */
+export const RENTED_OPENSSH_TARBALL_SHA256 = '9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b';
 /**
  The Debian packages this crate's build, its library controls and the Git build below need, in one list.
 
@@ -360,11 +414,32 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `chmod 0755 ${RENTED_PNPM_PREFIX}/pnpm`,
     `ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
     'pnpm --version',
-    // The four terminal controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s
-    // configuration, which this image's own release (9.6p1) refuses as a bad option, so that server never listens here.
-    // Building a newer OpenSSH was tried and withdrawn: on the two machines whose preparation built it, the machine
-    // stopped answering SSH at that step. Those four controls run on the workstation, whose OpenSSH reads the keyword
-    // (`doc/how-to-write-this-packages-code-and-tests.md`, "One round's check, clippy and tests run on a rented machine").
+    // The four terminal controls write `PerSourcePenalties` into a throwaway `sshd`'s configuration, which this image's
+    // own 9.6p1 refuses as a bad option, so their server never listened here. The release is built into a prefix of its
+    // own, and the action names that prefix, so those controls start this `sshd` and the machine's own is never touched.
+    // Measured on 2026-12-01: the withdrawn preparation's `ln --force --symbolic` over `/usr/sbin/sshd` left a machine
+    // whose `ssh.socket` started the built release for every connection, and every connection failed. Nothing of this
+    // block writes `/usr/sbin/sshd`, `/etc/ssh`, a host key or a unit
+    // (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
+    `if test ! -x ${RENTED_OPENSSH_PREFIX}/sbin/sshd; then`,
+    `  echo "RENTED-MACHINE: building OpenSSH ${RENTED_OPENSSH_RELEASE} into ${RENTED_OPENSSH_PREFIX}"`,
+    `  curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz ${RENTED_OPENSSH_TARBALL_URL}`,
+    `  printf '%s  %s\\n' ${RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -`,
+    '  tar --extract --gzip --file /root/openssh.tar.gz --directory /root',
+    `  cd /root/openssh-${RENTED_OPENSSH_RELEASE}`,
+    `  ./configure --prefix=${RENTED_OPENSSH_PREFIX} --with-privsep-path=${RENTED_OPENSSH_PRIVSEP_PATH} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth`,
+    '  make --jobs="$(nproc)"',
+    // `install-nokeys` is the release's own install target without the two steps this machine may not have: `host-key`
+    // would generate host keys, and `check-config` would run an `sshd -t` against the installed configuration. The
+    // controls make their own throwaway host key.
+    '  make install-nokeys',
+    '  cd /',
+    '  rm --force /root/openssh.tar.gz',
+    `  rm --recursive --force /root/openssh-${RENTED_OPENSSH_RELEASE}`,
+    'fi',
+    `${RENTED_OPENSSH_PREFIX}/sbin/sshd -V`,
+    // Printed and never changed: this is the release the machine's own connection is served by, and the one a reader
+    // compares the built release against.
     '/usr/sbin/sshd -V',
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,
     `  echo "RENTED-MACHINE: installing the rustup install program ${RUSTUP_INIT_RELEASE}"`,
