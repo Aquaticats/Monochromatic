@@ -305,9 +305,13 @@ It now reads:
   `output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_compact_shortens_only_the_table`,
   and `output_cap::what_a_stopped_or_failed_run_prints::tests::the_stopped_line_says_quiet_drops_lines_the_cap_never_sees`.
 
-This round's work rests on `main` at `5ac217d8ba`
-(`chore(git-policy/cli): release 0.6.1-alpha.59: ...`),
-merged into the branch before the first commit and again at the end.
+This round's work rests on `main` at `2536c809fc`,
+the merge of `refactor/search-shadow-cli-the-policy-file-comes-under-the-linters-line-bound-split-by-what-its-parts-decide`
+(committed 2026-12-01T05:09:35-05:00),
+which was merged into the branch as `1d0f04e07d` and the checks below re-run on it.
+Before the round's first commit the branch also took `main` at `5ac217d8ba`
+(`chore(git-policy/cli): release 0.6.1-alpha.59: ...`) as a fast-forward,
+after `main` had moved the crate to `0.2.3-alpha.4`.
 
 ## What this round chose that its brief did not decide
 
