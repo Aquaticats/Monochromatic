@@ -43,7 +43,7 @@ Two records bear on it and neither picks a way.
   "Sync semantics follow pnpm (maintainer 2026-10-26):
   the sync installs the locked versions the way `pnpm install` honors `pnpm-lock.yaml`,
   and re-resolving versions is a separate update action."
-  `pnpm install` is documented as "used to install all dependencies for a project",
+  `pnpm install` is documented as installing every dependency of a project,
   at <https://pnpm.io/cli/install>,
   read 2026-12-01,
   so this record settles that the install step converges the lock as a whole.
@@ -157,3 +157,25 @@ The producer's source at the lines named above,
 and the pnpm pages read on 2026-12-01.
 No `mpm-shadow` verb was run to write it,
 and no test of this crate pins the reach of a named run.
+
+## How the round checked it
+
+- `mise run //package/mpm-shadow/cli:lint:types`,
+  which is `cargo check` then `cargo clippy --release --all-targets -- --deny warnings`.
+  The two ended 0 and no warning was denied.
+- `mise run //package/mpm-shadow/cli:test`,
+  which is `cargo nextest run --release`.
+  Before the round merged `origin/main`,
+  it printed `Summary [  46.332s] 1369 tests run: 1369 passed, 6 skipped`,
+  and after the merge it printed:
+  `Summary [  47.360s] 1381 tests run: 1381 passed, 6 skipped`.
+  Both are green with no failing line in their output.
+- The repository linter on the README and on this note:
+  no finding on a line this round wrote.
+  Its `rust/avoidable-closure` rule could not run on this machine at this commit,
+  because Dylint 6.4.0 does not compile on `nightly-2026-11-30`:
+  `error[E0603]: enum `ErrorOutputType` is private` in `dylint_linting-6.4.0/src/lib.rs:794`.
+  The rules that read Rust source still ran in a probe with that one rule switched off,
+  and found nothing on the lines this round wrote.
+- A named install's reach is not pinned by a test,
+  which is why the choice above is the owner's and not the code's.
