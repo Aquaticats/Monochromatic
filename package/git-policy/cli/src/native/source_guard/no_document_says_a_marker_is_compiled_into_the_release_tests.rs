@@ -285,7 +285,23 @@ fn files_below(folder: &Path) -> Vec<PathBuf> {
 }
 
 /// What:
-///  The `e2e/<path>:line` of every TypeScript file below `e2e/` that writes the old wording.
+///  The folder this crate's own manifest sits in,
+///  which is where `e2e/`,
+///  `README.md` and `SPEC.md` are,
+///  read from `CARGO_MANIFEST_DIR` when the control compiles.
+/// Why:
+///  A document beside the crate is named once,
+///  from the folder the crate is built from,
+///  so a finding reads a path a person can open rather than a place on the machine the control ran on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function crateRoot(): string { return manifestDir; }
+/// ```
+fn crate_root() -> PathBuf {
+    return PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+}
+
 /// What:
 ///  The `e2e/` folder beside this crate's sources.
 /// Why:
@@ -298,10 +314,10 @@ fn files_below(folder: &Path) -> Vec<PathBuf> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theEndToEndFolder(): string { return join(manifestDir, 'e2e'); }
+/// function theEndToEndFolder(): string { return join(crateRoot(), 'e2e'); }
 /// ```
 fn the_end_to_end_folder() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("e2e");
+    return crate_root().join("e2e");
 }
 
 /// What:

@@ -237,7 +237,7 @@ mod no_control_writes_a_fixture_git_in_the_run_tests;
 #[path = "no_release_read_of_a_test_only_switch_tests.rs"]
 mod no_release_read_of_a_test_only_switch_tests;
 
-/// The ban on a document saying a test-only marker is compiled into the release executable,
+/// The ban on a document saying a test-only switch is armed in a build the release ships,
 /// beside the pin of the places that say what the build does:
 /// the call stands in the release executable and the read of the variable does not.
 #[cfg(test)]
