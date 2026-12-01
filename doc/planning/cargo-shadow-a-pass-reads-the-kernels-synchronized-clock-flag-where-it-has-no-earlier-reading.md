@@ -4,14 +4,18 @@
 Written on 2026-12-01 by the Pi run on the branch
 `docs/planning-cargo-shadow-whether-a-pass-reads-the-kernels-synchronized-clock-flag-where-it-has-no-earlier-reading-is-proposed-with-its-costs`,
 from `main` at `62236615ed`,
-with `origin/main` merged again at `095a876bce` and at `76c021bb21` in merge commit `fe8c68fe41`.
+with `origin/main` merged again at `095a876bce`,
+`76c021bb21` and `ac58655b1b`,
+in merge commits `fe8c68fe41` and `a1f30c4ab0`.
 It decides nothing,
 changes no source file and proposes no commit.
 The owner declares anything final.
 A reader of another model reads this page before any question of it is put to the owner
 (`AGENTS.md` rule `RRG`),
 and this round put no question to the owner.
-A citation of the form `path:line` resolves against the tree of that last merge.
+A citation of the form `path:line` resolves against the tree of the last of those merges.
+`main` kept moving while the round worked,
+so a later `main` is newer than every check the round ran.
 
 ## The question
 
