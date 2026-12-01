@@ -395,9 +395,12 @@ impl ControlGroup {
     /// so a scope that is absent from the directory that held it had no member.
     /// That holds only when the directory is seen as it was when the scope was planned (contract assumption c),
     /// and the end of a run reads an absence the same way the stop does.
-    /// The unreadable view a test build plants is answered here, and in the run's last look too
-    /// (`control_group_retire.rs`, `collected_or_unproven`):
-    /// the two steps ask one question, so a control that stages the state a process in another view is in stages it for both.
+    /// The unreadable view a test build plants is answered here,
+    /// and in the run's last look too
+    /// (`control_group_retire.rs`,
+    /// `collected_or_unproven`):
+    /// the two steps ask one question,
+    /// so a control that stages the state a process in another view is in stages it for both.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

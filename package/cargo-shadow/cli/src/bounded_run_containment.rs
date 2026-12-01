@@ -719,8 +719,8 @@ pub(crate) fn open_pidfd(pid: Pid) -> Option<OwnedFd> {
 /// `pub(crate) const STOP_NOT_SHOWN_EMPTY_LEAD: &str = "the scope "` is the beginning of the warning `stop_containment`
 /// prints when the stop of a scope could not be shown empty.
 /// Why:
-/// The control of a run whose scope the manager had already removed has to say that no such line was printed, and a retyped
-/// prefix would drift from the printer (issue 6804).
+/// The control of a run whose scope the manager had already removed has to say that no such line was printed,
+/// and a retyped prefix would drift from the printer (issue 6804).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

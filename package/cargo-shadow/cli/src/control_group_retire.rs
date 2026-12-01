@@ -162,11 +162,13 @@ pub(crate) enum Emptiness {
     /// The kernel has taken the group's own files away and the group's directory is on its way out:
     /// the kernel removes a group only after its last task left it,
     /// so the manager is freeing the unit and no member can be left in it.
-    /// It is the state `ENODEV` answers, which no clock and no read of the directory can place:
-    /// measured on this host on 2026-11-27, 20 of the 24 removals that answered `ENODEV` still had the group's directory
-    /// there when it was checked right after,
+    /// It is the state `ENODEV` answers,
+    /// which no clock and no read of the directory can place:
+    /// measured on this host on 2026-11-27,
+    /// 20 of the 24 removals that answered `ENODEV` still had the group's directory there when it was checked right after,
     /// and the sweep reads the same error as a group that needs nothing
-    /// (`control_group_sweep.rs`, "a group that is going away needs nothing").
+    /// (`control_group_sweep.rs`,
+    /// "a group that is going away needs nothing").
     Drain,
     /// Nothing could be read as emptiness,
     /// and why it could not,
@@ -535,7 +537,8 @@ fn group_gone_at_the_peak(
 /// and only an absence the stop accepts as emptiness may be read as a free unit;
 /// the warning that follows must not deny an emptiness the same look read,
 /// and it must say what the read saw rather than what the reader expected.
-/// The two absences are told apart by the error the read answered, because they are different facts:
+/// The two absences are told apart by the error the read answered,
+/// because they are different facts:
 /// `ENODEV` is the kernel removing a group whose last task already left it,
 /// which the sweep reads the same way and needs no view of the directory to believe,
 /// and `ENOENT` is only the absence of a name,

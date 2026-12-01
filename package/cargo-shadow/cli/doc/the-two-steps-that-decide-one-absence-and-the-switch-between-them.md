@@ -116,9 +116,9 @@ and the journal of each run is a fresh journal under its own repository folder.
   The kernel takes a group's own files away only on its way to removing a group that holds no task,
   and the sweep of the same tool already reads that error as a group that needs nothing
   (`src/control_group_sweep.rs`,
-  "a group that is going away needs nothing").
+  the comment beside the sweep's own read of a group's `populated` line).
   Before this,
-  the look warned that such a unit "may be left loaded" with its directory "possibly still there",
+  the look warned that such a unit "may be left loaded" and named its directory and the reason it could not confirm it,
   which sends a person looking for a leftover of a unit the manager is freeing.
 - The look answers the check of this process's view through a switch of its own
   (`failpoints::retire_reads::arm_absence_in_the_look_unverifiable`),

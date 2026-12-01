@@ -186,9 +186,10 @@ pub(crate) fn fires_populated_read_sees_an_empty_group() -> bool {
 /// Why:
 /// The run's last look and the stop of its containment both ask that check,
 /// and a switch the two shared was answered by whichever of them ran first:
-/// a control of the look's warning then judged whichever state the machine's own schedule had left, and the stop of a run the
-/// manager had simply finished was refused (issue 6804).
-/// This switch is the look's own, so the warning it decides is decided by the control and by nothing else.
+/// a control of the look's warning then judged whichever state the machine's own schedule had left,
+/// and the stop of a run the manager had simply finished was refused (issue 6804).
+/// This switch is the look's own,
+/// so the warning it decides is decided by the control and by nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

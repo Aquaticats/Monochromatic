@@ -128,13 +128,17 @@ fn clean_up(scope: &Path) {
 
 /// What:
 /// `fn scope_is_absent_or_empty(scope: &Path) -> bool` says whether a scope's control group has no member left:
-/// its directory is gone, or the kernel lists no process in it.
+/// its directory is gone,
+/// or the kernel lists no process in it.
 /// Why:
-/// A run's own stop proves the group unpopulated, and the manager removes a group whose last member left within a few
-/// milliseconds of that member's exit (measured on this host on 2026-12-01: 1 of 20 groups had gone 4 ms after a program's
-/// exit, 6 of 20 at 8 ms and 19 of 20 at 10 ms),
+/// A run's own stop proves the group unpopulated,
+/// and the manager removes a group whose last member left within a few milliseconds of that member's exit
+/// (measured on this host on 2026-12-01:
+/// 1 of 20 groups had gone 4 ms after a program's exit,
+/// 6 of 20 at 8 ms and 19 of 20 at 10 ms),
 /// so the two states are one answer and a control must not judge which of them it met.
-/// Both errors a removed group answers are read as the group being gone, exactly as the shipped `members` read reads them.
+/// Both errors a removed group answers are read as the group being gone,
+/// exactly as the shipped `members` read reads them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,12 +169,15 @@ fn scope_is_absent_or_empty(scope: &Path) -> bool {
 }
 
 /// What:
-/// `fn what_was_read(scope: &Path, groups: &str) -> String` is a sentence naming the scope's recorded path and what the reads of
-/// its control group answered: the processes the kernel listed, or the kernel's own words for why it listed none.
+/// `fn what_was_read(scope: &Path, groups: &str) -> String` is a sentence naming the scope's recorded path
+/// and what the reads of its control group answered:
+/// the processes the kernel listed,
+/// or the kernel's own words for why it listed none.
 /// Why:
 /// A failing run of these controls has to be diagnosable from its output alone (issue 6804):
-/// the two states the end of a run can meet (a group still there and a group the manager has already removed) print the same
-/// assertion message otherwise, and which one it was is the first question a reader has.
+/// the two states the end of a run can meet
+/// (a group still there and a group the manager has already removed) print the same assertion message otherwise,
+/// and which one it was is the first question a reader has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

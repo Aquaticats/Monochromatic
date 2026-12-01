@@ -675,11 +675,15 @@ fn a_scope_that_holds_a_member_keeps_its_unit_and_the_run_says_so() {
 /// reads it first.
 /// Why this is a control of its own:
 /// the two steps ask one check,
-/// and before this control's fix the switch the look's warning was planted with was spent by the stop of the containment that
-/// ran before it: the run was then refused by its own stop, its warning was never written, and the control that judges that
-/// warning read whichever of the two states the machine's own schedule had left (the two failures of issue 6804).
+/// and before this control's fix the switch the look's warning was planted with was spent by the stop of the containment
+/// that ran before it:
+/// the run was then refused by its own stop,
+/// its warning was never written,
+/// and the control that judges that warning read whichever of the two states the machine's own schedule had left
+/// (the two failures of issue 6804).
 /// What each step answers here:
-/// the stop refuses, because a scope it cannot show gone may still hold a writer,
+/// the stop refuses,
+/// because a scope it cannot show gone may still hold a writer,
 /// and the look warns that the unit may be left loaded.
 #[test]
 fn the_stop_of_a_run_and_the_look_after_it_answer_the_view_through_switches_of_their_own() {
@@ -1416,8 +1420,9 @@ fn a_group_the_kernel_is_removing_is_read_as_collected() {
 /// even though the manager had already removed the group when the look began.
 /// Why the plant exists:
 /// the manager removes the control group of a scope whose program has ended within a few milliseconds of that end
-/// (measured on this host on 2026-12-01: 1 of 20 groups had gone 4 ms after the program's exit, 6 of 20 at 8 ms and 19 of 20
-/// at 10 ms),
+/// (measured on this host on 2026-12-01:
+/// 1 of 20 groups had gone 4 ms after the program's exit,
+/// 6 of 20 at 8 ms and 19 of 20 at 10 ms),
 /// so a fixture that read the real group would judge the manager's timing and not the look's warning;
 /// the plant answers the line the look would have read in the state the warning is about,
 /// which is a group that was there and empty a moment before the peak read.
@@ -1481,7 +1486,8 @@ fn claimed(
 /// `ENODEV` is the kernel taking a group's own files away,
 /// which it does only for a group that holds no task,
 /// so the fact is about the group and not about the path this process sees;
-/// the empty line was read before it, and the unit is the manager's to free either way.
+/// the empty line was read before it,
+/// and the unit is the manager's to free either way.
 /// What this control held before:
 /// the run kept the unit and warned that it "may be left loaded" with the group's directory possibly still there,
 /// which told a person to look for a leftover of a unit the manager was freeing (issue 6804).
