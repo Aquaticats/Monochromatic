@@ -41,7 +41,7 @@ fn a_plain_path_is_printed_bare_with_the_hatch_after_the_subcommand() {
     );
     assert_eq!(
         remove,
-        "git worktree remove --force /home/person/half-added"
+        "git worktree remove --force -- /home/person/half-added"
     );
 }
 
@@ -73,7 +73,7 @@ fn the_sentence_says_what_the_reset_discards() {
         "the sentence names the hatch that makes the reset run: {sentence}"
     );
     assert!(
-        sentence.contains("git worktree remove --force /home/person/half-added"),
+        sentence.contains("git worktree remove --force -- /home/person/half-added"),
         "the sentence names the command that removes the worktree instead: {sentence}"
     );
 }

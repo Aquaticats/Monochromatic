@@ -549,8 +549,8 @@ fn a_branch_whose_upstream_has_another_name_is_not_pushed() {
         "feature",
         default.as_str(),
         "push.default",
-        &format!("`git push origin HEAD:{default}`"),
-        "`git push origin HEAD`",
+        &format!("`git push -- origin HEAD:{default}`"),
+        "`git push -- origin HEAD`",
     ] {
         assert!(
             result.shown.contains(needle),
@@ -578,8 +578,8 @@ fn a_named_branch_whose_upstream_has_another_name_is_not_pushed() {
     for needle in [
         "feature",
         default.as_str(),
-        &format!("`git push origin HEAD:{default}`"),
-        "`git push origin HEAD`",
+        &format!("`git push -- origin HEAD:{default}`"),
+        "`git push -- origin HEAD`",
     ] {
         assert!(
             result.shown.contains(needle),
@@ -673,8 +673,8 @@ fn a_differently_named_upstream_under_push_default_simple_is_not_pushed() {
     );
     for needle in [
         "`push.default` is `simple`",
-        &format!("`git push origin HEAD:{default}`"),
-        "`git push origin HEAD`",
+        &format!("`git push -- origin HEAD:{default}`"),
+        "`git push -- origin HEAD`",
     ] {
         assert!(
             result.shown.contains(needle),
@@ -737,8 +737,8 @@ fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed() {
     for needle in [
         "main",
         "release/main",
-        &String::from("`git push origin HEAD:release/main`"),
-        "`git push origin HEAD`",
+        &String::from("`git push -- origin HEAD:release/main`"),
+        "`git push -- origin HEAD`",
     ] {
         assert!(
             result.shown.contains(needle),

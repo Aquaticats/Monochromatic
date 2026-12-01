@@ -3032,7 +3032,9 @@ the command itself,
 every process above the unit that command's own control-group line names,
 which is the account's own user manager,
 an enclosing unit,
-or a control group the unit's own sits inside,
+a control group the unit's own sits inside,
+or a group the command's own control-group namespace does not hold at all,
+which the kernel prints with a part that climbs out of that namespace's root,
 and the machine's first process,
 which is in the set by its number.
 A holder of that half refuses the removal where the command reads the set,
@@ -3064,7 +3066,10 @@ a command no manager started,
 such as one inside a container that reads `0::/`,
 keeps its removal and spares the control group its own line printed,
 which that container's own cgroup namespace makes the root of the container,
-so every holder there is handed to the child rather than ended by the command's own process.
+so every holder there that descends from that root is handed to the child rather than ended by the command's own process.
+A path that holds a `..` part climbs out of that root and names a group the namespace does not hold,
+so a holder there is refused by the half no force count ends,
+because by its text such a group cannot be told from the account's own user manager's.
 What this caller does not reach is the structural stage of one holder namespace,
 and its unmount stage;
 the `T_release` wait the destroy is re-asked under it does reach,

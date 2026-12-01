@@ -2122,25 +2122,41 @@ and the machine's work is kept.
 ### What cannot run there
 
 A machine rented for these four actions has no ZFS pool,
-and a kernel that answers no namespace listing,
-so two controls of the library's target cannot do their work there:
+so one control of the library's target cannot do its work there:
 
 - `subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
-  which asks for a ZFS fixture root;
-- `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`,
-  whose kernel answers `errno: 25` where a namespace listing is asked for.
+  which asks for a ZFS fixture root.
 
-Neither skips,
-and the whole-library run recorded below failed both.
+It does not skip,
+and the whole-library run recorded below failed it.
 
-A round runs exactly those here,
-on this workstation,
-where they belong:
+Measured on 2026-12-01,
+a rented machine's kernel answers by image:
+the catalogue's `Ubuntu 24.04` image,
+which the recipe's own create boots,
+answered `ENOTTY` (`errno: 25`) to `NS_GET_ID` and `ENOSYS` (`errno: 38`) to `listns`,
+and its release was `6.8.0-136-generic`;
+the catalogue's `Ubuntu 26.04` image booted `7.0.0-28-generic`,
+which answered an id to `NS_GET_ID` and listed that machine's own mount namespaces.
+So the walk's controls read no id on a machine of the recipe's own image,
+where
+`worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none`
+prints a `CONTROL NOT RUN` line naming that refusal rather than failing,
+and `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id`,
+which reads no task's namespace,
+runs there as it does everywhere.
+A control that asks the running kernel states what it does on a kernel without the call.
+
+A round runs the ZFS control,
+and the walk's two,
+here on this workstation,
+because the recipe's own image boots the kernel that answers no id:
 
 ```sh
-# package/git-policy/cli: the two controls a rented machine cannot run, here
+# package/git-policy/cli: the ZFS control a rented machine cannot run, and the walk's controls, here
 mise run //package/git-policy/cli:native:test:host -- subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind
-mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id
+mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none
+mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id
 ```
 
 The executable's own target has eight such controls on the same machine:

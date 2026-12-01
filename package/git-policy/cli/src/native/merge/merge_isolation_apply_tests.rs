@@ -156,7 +156,7 @@ fn the_line_of_a_merge_that_could_not_be_kept_says_what_stands() {
         "{said}"
     );
     assert!(
-        said.contains("`git merge feature`"),
+        said.contains("`git merge -- feature`"),
         "the command that repeats the merge is named: {said}"
     );
     assert!(
