@@ -77,6 +77,17 @@ use crate::checks::CheckOutcome;
 /// ```ts
 /// import { LockSnapshot, read_locks } from 'crate/crates';
 /// ```
+/// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The two warnings this step prints in front of its own sentence begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
 use crate::crates::{
     LockSnapshot,
     read_locks,
@@ -477,7 +488,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
     // Borrow `&recovered`: lends the value without copying or giving it away.
     for message in &recovered {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!("cargo-shadow: warning: {message}");
+        eprintln!("{WARNING_LEAD}{message}");
     }
     // A mandatory phase of finishing an earlier run's journal failed (its outputs are not durable, or its completion marker is not):
     // that journal is not finished, so this command does not go on. A failed removal of a journal already marked done only warns.
@@ -605,7 +616,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         // Borrow `&restore_warnings`: lends the value without copying or giving it away.
         for warning in &restore_warnings {
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: warning: {warning}");
+            eprintln!("{WARNING_LEAD}{warning}");
         }
     }
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
@@ -614,7 +625,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
     // and the journal stays for the next recovery to settle.
     let finished: Result<(), FinishError> = transaction.finish();
     if let Err(error) = &finished {
-        eprintln!("cargo-shadow: warning: {error}");
+        eprintln!("{WARNING_LEAD}{error}");
     }
     return match (outcome, finished) {
         (Ok(mut report), Ok(())) => {

@@ -82,6 +82,17 @@ use crate::bounded_run::{
 /// ```ts
 /// import { DEFAULT_BASE, TrustBase, notACommitMessage } from 'crate/git_base';
 /// ```
+/// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The line that says the files declined names Git and its warning begins with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
 use crate::git_base::{
     DEFAULT_BASE,
     TrustBase,
@@ -678,7 +689,7 @@ pub fn resolve_trust_base_with(
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         // What: `declined_message(&reason)` is the line that says why the files did not answer, and `eprintln!` writes it to the log the crate already writes.
         // Why: a run that asks Git says so, and the reason names the file and the setting that made the files decline (issue 6555).
-        Err(reason) => eprintln!("cargo-shadow: warning: {}", declined_message(&reason)),
+        Err(reason) => eprintln!("{WARNING_LEAD}{}", declined_message(&reason)),
     }
     // CI keeps its base.
     if in_ci {

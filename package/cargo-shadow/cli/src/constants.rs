@@ -4,6 +4,7 @@
 //! the file that marks a catalog repository,
 //! the directories
 //! it never enters,
+//! the text every warning begins with,
 //! and the exit codes it uses when it cannot run cargo.
 //! Why:
 //! One place names each value,
@@ -76,3 +77,24 @@ pub const NOTICE_MARKER_PREFIX: &str = "cargo-shadow-notice-";
 /// A child killed by signal `n` exits as `128 + n` in a shell,
 /// and the shadow reports it the same way.
 pub const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;
+
+/// What:
+/// `pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";` is the text this program writes in front of every warning
+/// it prints:
+/// the program's own name,
+/// the word that marks the line as a warning,
+/// and the space between that word and the sentence.
+/// `&str` is a borrowed string slice;
+/// its sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
+/// Why:
+/// Every place in this crate that prints a warning writes this constant in front of its own sentence,
+/// so the words a person reads and the words a control looks for are one text that cannot drift apart.
+/// `tests/one_warning_lead.rs` reads this definition and fails when any other line of the crate types the words again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WARNING_LEAD = 'cargo-shadow: warning: ';
+/// ```
+pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";
