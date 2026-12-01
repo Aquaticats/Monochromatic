@@ -22,8 +22,9 @@
 /// What:
 ///  `MetadataExt` adds the kernel's own record of which file a name reaches:
 ///  the device it stands on (`dev()`) and the number it has there (`ino()`).
-///  The siblings a reader might expect are `std::fs::Metadata`'s portable methods,
-///  `len()`, `is_file()` and `modified()`,
+///  The siblings a reader might expect are `std::fs::Metadata`'s portable methods:
+///  `len()`,
+///  `is_file()` and `modified()`,
 ///  which say nothing about which file it is.
 /// Why:
 ///  Two names on one file are one place only if they reach the same file,
@@ -57,10 +58,10 @@ pub(crate) const THE_SYSTEM_BUS_SOCKET: &str = "/run/dbus/system_bus_socket";
 ///  it is the account's unit that a worktree's stop is about,
 ///  and a name the system manager does not hold would be asked of it for nothing
 ///  (the alpha.58 read's finding 15).
-///  It answers for every name of that socket and not for one spelling,
-///  because the address it is asked about comes from an address variable
-///  and `/var/run/dbus/system_bus_socket` reaches the very socket
-///  `/run/dbus/system_bus_socket` names (issue 6813).
+///  It answers for every name of that socket and not for one spelling.
+///  The address it is asked about comes from an address variable:
+///  `/var/run/dbus/system_bus_socket` reaches the very socket that `/run/dbus/system_bus_socket` names
+///  (issue 6813).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,7 +82,8 @@ pub(crate) fn is_the_system_bus(socket: &Path) -> bool {
 ///  and a link made anywhere leads to what it points at.
 ///  The file system decides which names are one place,
 ///  and never the two texts
-///  (`SPEC.md`, "the file system decides that question and never the two texts";
+///  (`SPEC.md`,
+///  "the file system decides that question and never the two texts";
 ///  issue 6813).
 ///
 /// In TS you'd write (pseudocode):

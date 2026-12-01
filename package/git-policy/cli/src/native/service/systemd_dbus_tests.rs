@@ -1421,9 +1421,9 @@ fn the_scan_flags_a_socket_in_a_receiver_file() {
 ///  and the stop this crate sends answers its own refusal instead of asking it.
 /// Why:
 ///  The wrapper asks only the account's own session manager,
-///  and the removal's stop of a worktree's units reads its socket from an address variable
-///  nothing else checks;
-///  a socket named there could be the system manager's, which a person's command never asks
+///  The removal's stop of a worktree's units reads its socket from an address variable nothing else checks.
+///  Such a socket could be the system manager's,
+///  which a person's command never asks
 ///  (the alpha.58 read's finding 15).
 #[test]
 fn an_address_that_names_the_system_bus_is_no_session_bus() {
