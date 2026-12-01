@@ -69,7 +69,8 @@ fn write_tool(
 ///     so the three fixtures below,
 ///     which deny a caller the owner's bits deny,
 ///     describe no caller at all when the tests run as root.
-///     They say so and stop rather than assert something root would rightly contradict.
+///     They fail with a sentence naming the repair rather than assert something root would rightly contradict,
+///     because a suite that passes without the check reports a rule nothing tested.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +141,14 @@ fn finds_the_first_executable_on_path() {
 #[test]
 fn skips_a_candidate_the_caller_may_not_execute() {
     if the_caller_is_root() {
-        eprintln!("skipped: root may execute a file with any execute bit, so mode 011 does not deny root");
-        return;
+        // What:     `panic!` is the failure this test reports when its fixture cannot deny anything.
+        // Why:      A suite run as root has to say that the rule went untested, not pass as if it held.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('run the suite as a user that is not root');
+        // ```
+        panic!("root may execute a file with any execute bit, so the mode-011 fixture this test needs denies root nothing: run the suite as a user that is not root");
     }
     let owned_by_others = crate::test_scratch::scratch();
     let real = crate::test_scratch::scratch();
@@ -175,8 +182,14 @@ fn skips_a_candidate_the_caller_may_not_execute() {
 #[test]
 fn skips_a_candidate_whose_owner_may_not_execute_it() {
     if the_caller_is_root() {
-        eprintln!("skipped: root may execute a file with any execute bit, so mode 411 does not deny root");
-        return;
+        // What:     `panic!` is the failure this test reports when its fixture cannot deny anything.
+        // Why:      A suite run as root has to say that the rule went untested, not pass as if it held.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('run the suite as a user that is not root');
+        // ```
+        panic!("root may execute a file with any execute bit, so the mode-411 fixture this test needs denies root nothing: run the suite as a user that is not root");
     }
     let set_user_identifier = crate::test_scratch::scratch();
     let real = crate::test_scratch::scratch();

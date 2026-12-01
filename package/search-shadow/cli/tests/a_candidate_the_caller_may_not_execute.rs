@@ -233,7 +233,8 @@ impl World {
 /// Why:
 ///     Root may execute any file that carries at least one execute bit,
 ///     so the modes these tests use deny no caller at all when the tests run as root.
-///     They say so and stop rather than assert something root would rightly contradict.
+///     They fail with a sentence naming the repair rather than assert something root would rightly contradict,
+///     because a suite that passes without the check reports a rule nothing tested.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,8 +304,14 @@ fn write_candidate(
 #[test]
 fn runs_the_tool_behind_a_candidate_the_caller_may_not_execute() {
     if the_caller_is_root() {
-        eprintln!("skipped: root may execute a file with any execute bit, so mode 011 does not deny root");
-        return;
+        // What:     `panic!` is the failure this test reports when its fixture cannot deny anything.
+        // Why:      A suite run as root has to say that the rule went untested, not pass as if it held.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('run the suite as a user that is not root');
+        // ```
+        panic!("root may execute a file with any execute bit, so the mode-011 fixture this test needs denies root nothing: run the suite as a user that is not root");
     }
     let world: World = World::make();
     let cannot_run: PathBuf = write_candidate(&world.cannot_run_folder, "CANNOT RUN");
@@ -469,14 +476,172 @@ fn ends_at_a_candidate_whose_interpreter_is_missing() {
         "the shadow ran something: {}",
         String::from_utf8_lossy(&through_shadow.stdout)
     );
+    assert_eq!(
+        directly.status.code(),
+        Some(0),
+        "the fixture's program behind the candidate does not run"
+    );
+}
+
+/// What:
+///     `fn ends_at_a_candidate_whose_loader_is_missing()` is the decision test of the loader case,
+///     the other half of the interpreter case above.
+/// Why:
+///     The README's paragraph on a candidate that will not start names the interpreter and the loader together,
+///     and only the interpreter had a test.
+///     The system's answer differs between them:
+///     a missing loader is `NotFound` too,
+///     where `bash` gives 127 and `env` runs the next program,
+///     and the shadow ends at the candidate with 126 either way,
+///     with the refused-start line naming the program it chose.
+///     Measured 2026-11-30 in this round's fixture with bash 5.3.20 and coreutils 9.12's `env`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ends at a candidate whose loader is missing', () => { ... });
+/// ```
+#[test]
+fn ends_at_a_candidate_whose_loader_is_missing() {
+    let world: World = World::make();
+    // What:     `std::env::current_exe()` names this test's own program, which is a compiled program with a loader
+    // like any other; `fs::read` copies its bytes.
+    // Why:      A program the kernel cannot load without its loader is the fixture, and no smaller one can be built
+    // by hand without a linker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = fs.readFileSync(process.execPath);
+    // ```
+    let compiled: Vec<u8> = fs::read(std::env::current_exe().expect("name this test's own program"))
+        .expect("read this test's own program");
+    let without_its_loader: Vec<u8> = with_a_missing_loader(compiled);
+    crate::through_a_child_process::write_program(
+        &world.cannot_run_folder.join("grep"),
+        &without_its_loader,
+    );
+    let real: PathBuf = write_candidate(&world.real_folder, "REAL");
+
+    let through_shadow: Output = world.run(&world.shadow_folder.join("grep"), &ARGUMENTS);
+    let directly: Output = world.run(&real, &ARGUMENTS);
+    let stderr: String = String::from_utf8_lossy(&through_shadow.stderr).to_string();
+
+    assert_eq!(
+        through_shadow.status.code(),
+        Some(126),
+        "the shadow did not end with the system's cannot-start status: {stderr}"
+    );
     assert!(
-        !String::from_utf8_lossy(&through_shadow.stdout).contains("REAL"),
-        "the shadow passed the candidate over and ran the program behind it: {}",
+        through_shadow.stdout.is_empty(),
+        "the shadow ran something: {}",
         String::from_utf8_lossy(&through_shadow.stdout)
+    );
+    // The refused-start line is what a person reads, and this is the mode a search runs in:
+    // the announcement's child start is the other one.
+    assert!(
+        stderr.contains("could not start"),
+        "the shadow printed no refused-start line: {stderr}"
+    );
+    assert!(
+        stderr.contains(&world.cannot_run_folder.join("grep").display().to_string()),
+        "the refused-start line names no program: {stderr}"
     );
     assert_eq!(
         directly.status.code(),
         Some(0),
         "the fixture's program behind the candidate does not run"
     );
+}
+
+/// What:
+/// `fn with_a_missing_loader(program: Vec<u8>) -> Vec<u8>` answers the bytes of an ELF program whose interpreter
+/// names a path that does not exist.
+/// It reads the ELF header and its program headers,
+/// finds the entry that names the interpreter (`PT_INTERP`),
+/// and overwrites that text with a path no machine has,
+/// padded with NUL bytes to the length the header records.
+/// Why:
+/// The kernel loads such a file as far as its interpreter and then fails with `NotFound`,
+/// which is the case the README's paragraph names and the one `bash` answers with 127.
+/// `Vec<u8>` is the owned byte list (its borrowed sibling is `&[u8]`),
+/// and it is the type an ELF file is read into.
+/// Gotcha:
+/// An ELF64 header and a little-endian file are the two shapes this reads;
+/// anything else stops the test with a sentence instead of reading the wrong bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withAMissingLoader(program: Buffer): Buffer { /* find PT_INTERP, overwrite its string */ }
+/// ```
+fn with_a_missing_loader(mut program: Vec<u8>) -> Vec<u8> {
+    // What:     `PT_INTERP` is the program-header type that names the program the kernel starts first;
+    // `u32` is the 32-bit unsigned integer the header stores it in (its siblings are `u64`, too wide for the field,
+    // and `i32`, which is signed).
+    // Why:      The header is a list of these, and the interpreter's is the one to rewrite.
+    const PT_INTERP: u32 = 3;
+    // What:     `e_ident[4]` is the ELF class byte (1 for 32-bit and 2 for 64-bit) and `e_ident[5]` the data byte
+    // (1 for little-endian and 2 for big-endian).
+    // Why:      The offsets below differ between the two classes, so the class has to be read first.
+    let class: u8 = program[4];
+    assert!(
+        program[5] == 1,
+        "this test needs a little-endian program and this test's own program is not one"
+    );
+    // What:     A tuple of three numbers: where the program headers start (`e_phoff`), how long each is
+    // (`e_phentsize`) and how many there are (`e_phnum`).
+    // Why:      Walking them needs all three.
+    let (header_start, header_size, header_count): (usize, usize, usize) = if class == 2 {
+        (
+            u64::from_le_bytes(program[0x20..0x28].try_into().expect("eight bytes")) as usize,
+            u16::from_le_bytes(program[0x36..0x38].try_into().expect("two bytes")) as usize,
+            u16::from_le_bytes(program[0x38..0x3a].try_into().expect("two bytes")) as usize,
+        )
+    } else if class == 1 {
+        (
+            u32::from_le_bytes(program[0x1c..0x20].try_into().expect("four bytes")) as usize,
+            u16::from_le_bytes(program[0x2a..0x2c].try_into().expect("two bytes")) as usize,
+            u16::from_le_bytes(program[0x2c..0x2e].try_into().expect("two bytes")) as usize,
+        )
+    } else {
+        panic!("this test needs an ELF program and this test's own program has class {class}");
+    };
+    for index in 0..header_count {
+        let at: usize = header_start + index * header_size;
+        // What:     `p_type` is the first field of a program header; the `if` above reads it as a little-endian
+        // `u32` from the four bytes at `at`.
+        // Why:      Only the `PT_INTERP` entry names the loader.
+        let kind: u32 =
+            u32::from_le_bytes(program[at..at + 4].try_into().expect("four bytes"));
+        if kind != PT_INTERP {
+            continue;
+        }
+        // What:     `p_offset` and `p_filesz` say where the entry's bytes sit in the file and how many there are.
+        // Why:      The interpreter's text is one of those runs of bytes, and its length is the room a
+        // replacement has.
+        let (text_start, text_length): (usize, usize) = if class == 2 {
+            (
+                u64::from_le_bytes(program[at + 8..at + 16].try_into().expect("eight bytes")) as usize,
+                u64::from_le_bytes(program[at + 32..at + 40].try_into().expect("eight bytes")) as usize,
+            )
+        } else {
+            (
+                u32::from_le_bytes(program[at + 4..at + 8].try_into().expect("four bytes")) as usize,
+                u32::from_le_bytes(program[at + 16..at + 20].try_into().expect("four bytes")) as usize,
+            )
+        };
+        // What:     The path written in place of the real loader: a NUL-terminated string of no machine.
+        // Why:      Its length has to fit the room the header records, which the assert below keeps true.
+        let replacement: &[u8] = b"/nonexistent/loader";
+        assert!(
+            replacement.len() < text_length,
+            "this test needs room in the interpreter's field and the field holds only {text_length} bytes"
+        );
+        // What:     `[start..start + length].fill(0)` writes a NUL byte over every byte of the old path, and the
+        // `copy_from_slice` then writes the new path at the start of that run.
+        // Why:      The kernel reads the field as a NUL-terminated string, so the path has to end where the new text
+        // ends and nothing of the old one may follow it.
+        program[text_start..text_start + text_length].fill(0);
+        program[text_start..text_start + replacement.len()].copy_from_slice(replacement);
+        return program;
+    }
+    panic!("this test needs a compiled program with an interpreter and this test's own program has none");
 }
