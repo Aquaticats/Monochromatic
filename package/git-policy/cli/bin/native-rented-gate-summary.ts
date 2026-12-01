@@ -260,17 +260,6 @@ export function stageLinesOf({
 }
 
 /**
- The place of the check's own name in the line its end wrote, and of the status beside it: the mark's own line is
- `CHECKS-END: <name> <status>`, stamped at its front.
- */
-const CHECK_NAME_WORD = 2;
-
-/**
- The place of the status the check ended with.
- */
-const CHECK_STATUS_WORD = 3;
-
-/**
  One line per check the run answered for, read from the line each check's own end wrote.
 
  A check the run never answered for is absent rather than printed as a pass: the three run beside the gate in their own
@@ -302,17 +291,22 @@ export function checkLinesOf({ checksText, }: { readonly checksText: string; },)
     },)
     .map(function answerOf(text: string,): string {
       /**
-       The mark's words: the mark itself, the check's name and the status it ended with.
+       What follows the mark: the check's own name and the status it ended with.
        */
-      const words = text.split(' ',);
+      const afterMark = text.slice(text.indexOf(CHECK_END_MARK,) + CHECK_END_MARK.length,);
       /**
-       The check's own name, which is the third word.
+       The words after the mark, which are the check's own name and the status it ended with.
        */
-      const name = words[CHECK_NAME_WORD] ?? '';
+      const afterMarkWords = afterMark.trim()
+        .split(' ',);
       /**
-       The status the check ended with, which is the fourth word.
+       The check's own name, which is the first word after the mark.
        */
-      const status = words[CHECK_STATUS_WORD] ?? '';
+      const [name = '',] = afterMarkWords;
+      /**
+       The status the check ended with, which is the second word after the mark.
+       */
+      const [status = '',] = afterMarkWords.slice(1,);
       return `check ${name}: exit ${status}`;
     },);
 }
