@@ -5,8 +5,10 @@
 #
 # It holds no file.  It provides the two names, so `pacman --sync` and `pacman --sysupgrade` find the
 # dependency `steam`, `proton-cachyos-slr` and NetworkManager's own packages name already satisfied, and
-# neither library can be fetched back.  Nothing on this machine linked against either library stopped
-# working when it went, which is the owner's answer of 2026-11-30 ("Libraries out, stand-in in").
+# neither library can be fetched back.  It satisfies pacman and not the dynamic loader: a library Steam
+# needs at load is named `libnm.so.0` in Steam's own 32-bit client, no file here provides it once
+# `lib32-libnm` is gone, and Steam is therefore expected not to load.  The owner accepted that on 2026-11-30
+# ("Libraries out, stand-in in"), and the trial of Steam's next start is when the step is done.
 #
 # `makepkg` refuses to run as root and this step runs as root in one shell, so the package is written by
 # hand: a package is an archive holding `.PKGINFO`, and pacman needs nothing else in it to install one.
