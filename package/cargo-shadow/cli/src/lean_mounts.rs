@@ -46,9 +46,15 @@
 /// What:
 /// `use std::sync::OnceLock;` imports the cell the mount table of one process is read into once.
 /// Why:
-/// The table cannot change under a process,
-/// and every tree of a pass asks about it,
+/// Every tree of a pass asks about the table,
 /// so it is read once rather than once per question.
+/// What changes under a process is not the table but the file systems it names:
+/// a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
+/// and a file system unmounted in that time leaves its line in this table saying "mounted"
+/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
+/// So the reading answers what a folder was when the pass started,
+/// and every answer that rests on a folder being a mount point of a file system mounted now
+/// asks the kernel again through `src/lean_mounts/is_a_file_system_mounted_there_now.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,6 +115,33 @@ mod remembered_mount_points;
 /// export { Spellings, ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
 /// ```
 mod one_folder_in_two_spellings;
+/// Whether a file system is mounted at a folder now,
+/// as the kernel answers it at the moment the question is asked.
+/// Why:
+/// The three readings are taken once when a pass starts and a pass may last five hours,
+/// so a folder a reading names as a mount point may have lost its file system since,
+/// and a reading may not answer a removal about it (H-1 of the second-pass read of `0.1.5-alpha.30`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+mod is_a_file_system_mounted_there_now;
+/// Re-exports the answer a control hands in for the question whether a file system is mounted at a folder now,
+/// and the install that makes it this process's.
+/// Why:
+/// A control outside this module builds a state a host cannot build without mounting something,
+/// and every control of this crate hands in its state through a name this module publishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { TheAnswerAProcessIsGiven, installTheAnswerAboutMountsNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+#[cfg(test)]
+pub use self::is_a_file_system_mounted_there_now::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 /// The deepest entry at or above a path that is there,
 /// and the deepest folder at or above a path that is there.
 /// Why:
@@ -454,8 +487,10 @@ fn read_remembered() -> DeclaredMounts {
 /// What:
 /// `static TABLE: OnceLock<MountTable>` is the one table this process reads.
 /// Why:
-/// A mount table cannot change while a process asks about trees,
-/// and a pass asks about thousands of paths.
+/// A pass asks about thousands of paths,
+/// so the three files are read once.
+/// The file systems the table names can change while the pass runs,
+/// and the rule asks the kernel again about a folder before it answers that what is missing below it is missing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
