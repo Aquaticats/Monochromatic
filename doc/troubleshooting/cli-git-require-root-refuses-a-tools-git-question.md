@@ -136,3 +136,16 @@ The second control,
 runs the real command on the real checkout,
 through the README's own `mise` line started in the package folder,
 with the wrapper as its `git`.
+
+What the mend was checked with,
+and what it reported.
+The same command line,
+typed with no `--repository`,
+exited 0 at 2026-11-30T20:15:44-05:00,
+and it named every part of the rebuild that stands:
+both units as this checkout renders them,
+the program's own path,
+and the watched reflog.
+At 2026-11-30T20:16:35-05:00 the same line,
+run in a worktree of this checkout standing at the commit before the mend,
+ended with the refusal quoted above.
