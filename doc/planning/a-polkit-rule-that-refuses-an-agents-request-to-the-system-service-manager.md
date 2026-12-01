@@ -820,13 +820,13 @@ each the owner's to place,
 and each a file of this repository:
 
 - `package/pi-shared/subagent-driver/polkit/an-agent-run-asked-polkit.sh`,
-  hashed `4589b9c29056a4da9496e3aafdfa4ade345c3f89de4f25409d4c610ce413a494`,
+  hashed `eaf3b053501887d7fe236f75adff7ed53092bf7f237036e30c15d1baa7c3748b`,
   installed at `/usr/local/libexec/an-agent-run-asked-polkit`;
 - `package/pi-shared/subagent-driver/polkit/apparmor-local-polkitd`,
-  hashed `5132f9c3cc5816d4e0c338edaed01260f8e47437bf23e89fb1a648b5c422fd89`,
+  hashed `78b190a49c568a2c181b290a53de2a8ad11639d14c294b8604267288e295d527`,
   installed as `/etc/apparmor.d/local/polkitd`;
 - `package/pi-shared/subagent-driver/polkit/10-an-agent-run-is-refused.rules`,
-  hashed `9fd88bc178fec15333931e3511c174b8ac564ba50c4be7bc8290b21e3f78a3b9`,
+  hashed `bd5868de9252223bbcebb89d24cd08ca662b45a36f1251e2aeae1b549a8e4c70`,
   installed at `/etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules`.
 
 The three hashes are what this round measured on the machine of 2026-12-01,
