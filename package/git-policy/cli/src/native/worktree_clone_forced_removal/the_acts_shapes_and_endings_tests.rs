@@ -18,6 +18,17 @@
 //! ```
 
 use super::end_here;
+/// What:
+///  The sentence this folder's controls read the second half of,
+///  which the folder's own file defines and hands its `tests` module as a child sees a parent's item.
+/// Why:
+///  The control that tries an awkward slot needs the function itself, not a copy of its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theActThatCouldNotEndEveryHolder } from './the_acts_shapes_and_endings.js';
+/// ```
+use super::the_act_that_could_not_end_every_holder;
 use super::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
