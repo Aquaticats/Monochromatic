@@ -163,15 +163,39 @@ if ! kill -0 "$(cat "$dir/daemon.pid")" 2>/dev/null; then
     exit 2
 fi
 
-# What: the kernel programs the daemon loaded.
-# Why: a daemon that could not load one of them is a setup the arm cannot
-# measure, and its own log says which file it loaded.
-if ! grep --quiet 'module loaded: .*opensnitch-procs.o' "$log"; then
-    echo "the daemon did not load the kernel program that holds the table; see $log"
-    sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" | tail -20
+# What: the table of programs, asked of the kernel, with a bounded wait.
+# Why: the table the reproduction fills belongs to the kernel program the daemon
+# loads at its start, and the kernel is the one that knows whether it is there.
+# The daemon's log is not asked: on a hosted runner the line that names the
+# loaded object was not in the log when this step looked for it, while the same
+# log already held the exec events only that object sends.
+table_held() {
+    bpftool --json map list 2> /dev/null \
+      | jq --exit-status 'any(.[]; .name == "execMap")' > /dev/null 2>&1
+}
+for _ in $(seq 1 120); do
+    if table_held; then break; fi
+    sleep 0.25
+done
+if ! table_held; then
+    echo "the kernel holds no table named execMap, so the daemon did not load the"
+    echo "kernel program that holds it; what the daemon wrote about its kernel"
+    echo "programs, and every warning and error, from $log and $dir/daemon.out:"
+    sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" "$dir/daemon.out" \
+      | grep --text --extended-regexp 'module|trying to load|eBPF events|ERR|WAR|IMP|rror' \
+      | head -60 \
+      || echo "(neither file holds such a line)"
     exit 2
 fi
-sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" | grep 'module loaded:'
+printf 'the kernel holds the table: %s\n' "$(bpftool --json map list 2> /dev/null \
+  | jq --raw-output '[.[] | select(.name == "execMap")
+      | .type + " max_entries=" + (.max_entries | tostring)] | first')"
+# What: the objects the daemon says it loaded, for the reader of the run.
+# Why: two arms are comparable only if each run names the objects it ran; a
+# daemon that has not written the lines yet is not a failure of the setup.
+sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" "$dir/daemon.out" \
+  | grep --text 'module loaded:' \
+  || echo "(the daemon has written no 'module loaded' line yet)"
 
 # What: one try before anything fills the table.
 # Why: the asserting step's counts mean something only if this machine can let a
