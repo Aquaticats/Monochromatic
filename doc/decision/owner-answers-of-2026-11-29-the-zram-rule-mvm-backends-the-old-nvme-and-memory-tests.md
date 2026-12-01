@@ -5368,8 +5368,8 @@ the tool does not change.
 The decision record names the three states,
 and the README and the clock page say you accepted them,
 as they do for the mount-point state;
-the bar then reads \"no wrong removal in any state,
-except the mount-point state and these three\".
+the bar then reads "no wrong removal in any state,
+except the mount-point state and these three".
 Stores for good:
 that section and those sentences.
 Gives up:
