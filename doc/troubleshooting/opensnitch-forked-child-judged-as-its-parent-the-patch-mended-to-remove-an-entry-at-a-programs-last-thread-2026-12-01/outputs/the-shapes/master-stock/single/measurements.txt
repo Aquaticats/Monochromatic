@@ -1,0 +1,12 @@
+=== arm master-stock, shape single, at 2026-12-01T18:20:19+0000
+gate folder /root/threadtable/gates/master-stock-single-4
+table: hash max_entries=1024
+probe: probe pid 73297 mode single
+table before go-1: entries=3 key=(group 73297, thread 73297)
+probe: connect-1 failed: errno 103 (Software caused connection abort)
+probe: second-thread none
+table after the thread stage: entries=3 key=(group 73297, thread 73297)
+probe: connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: entries=3 key=(group 73297, thread 73297)
+probe exit status: 0
+table after the process ended: entries=2
