@@ -303,7 +303,7 @@ pub fn prune_toolchain(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const folder of theToolFoldersNoKnownLockNames(present, listed, names, scope.toolchainRoot)) say(theLine(folder, dryRun));
+    // for (const folder of theToolFoldersNoKnownLockNames(present, listed, names, scope.toolchainRoot)) say(theLine(folder));
     // ```
     for folder in the_tool_folders_no_known_lock_names(
         &present,
@@ -311,7 +311,7 @@ pub fn prune_toolchain(
         &names,
         &scope.toolchain_root,
     ) {
-        crate::notices::say(&the_line(&folder, dry_run));
+        crate::notices::say(&the_line(&folder));
     }
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
