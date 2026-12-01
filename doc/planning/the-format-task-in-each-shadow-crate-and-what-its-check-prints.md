@@ -88,12 +88,28 @@ and the checks below show what that cost.
 
 Each check ran through `mise run //package/<crate>/cli:format:rust -- --check`,
 in its own capped scope,
-once on the branch as it was cut and once again after `origin/main` was merged into it.
-Every one of the eight runs exited 1,
+once on the branch as it was cut and once again after each of two merges of `origin/main`.
+Every one of the twelve runs exited 1,
 which is the layout differing and not a failure of the task.
-The numbers below are the second run's,
-because they are what the branch holds,
-and the first run's are given beside them where the merge moved them.
+Only the last run's numbers and file lists are stated below,
+because they are what the branch holds;
+the three runs gave these totals,
+each after a merge that moved some of the four crates:
+
+- 2026-12-01T09:37:36-05:00,
+  on the branch cut at `2596e7fd4b`:
+  290 files and 1617 hunks.
+- 2026-12-01T09:51:14-05:00,
+  after merging `origin/main` at `a6a8b97f7f`:
+  296 files and 1638 hunks.
+- 2026-12-01T10:09:28-05:00,
+  after merging `origin/main` at `7052521042`:
+  297 files and 1653 hunks.
+
+So these counts are a reading of the moment and not a constant:
+a merge that writes Rust into one of the four crates moves them,
+and a round making the reformat reads the check's own output for the files it names then.
+
 The counts are of the `Diff in <path>:<line>:` headers `cargo fmt --check` prints,
 one per hunk,
 read with these two commands over each run's whole output:
@@ -107,7 +123,7 @@ rg --only-matching '^Diff in .*' "<the run's log>" | sed 's|^.*/cli/||; s|:[0-9]
 The first counts hunks,
 the second counts the files those hunks belong to,
 and both were checked against the header count:
-every header the eight outputs hold is of the form `<absolute path>:<line>:`,
+every header the twelve outputs hold is of the form `<absolute path>:<line>:`,
 every absolute path is inside the crate whose check printed it,
 and no line of the outputs says a configuration file was not found.
 
@@ -115,8 +131,9 @@ and no line of the outputs says a configuration file was not found.
 
 Exit status 1,
 101 files and 543 hunks,
-in the run whose output was written at 2026-12-01T09:51:14-05:00.
-Before the merge this crate gave 100 files and 538 hunks at 2026-12-01T09:37:36-05:00.
+in the run whose output was written at 2026-12-01T10:09:28-05:00.
+The first two runs gave 100 files and 538 hunks,
+then 101 files and 543 hunks.
 
 48 of the 101 files are named for tests (`*_tests.rs` or under `tests/`),
 and 98 are under `src/`.
@@ -229,11 +246,11 @@ The files it would rewrite:
 
 Exit status 1,
 12 files and 65 hunks,
-in the run whose output was written at 2026-12-01T09:51:14-05:00.
-Before the merge this crate gave 7 files and 49 hunks at 2026-12-01T09:38:40-05:00.
-The merge added five files to it.
+in the run whose output was written at 2026-12-01T10:09:31-05:00.
+The first two runs gave 7 files and 49 hunks,
+then 12 files and 65 hunks.
 
-7 of the 12 files are named for tests,
+9 of the 12 files are named for tests,
 and 7 are under `src/`.
 
 The files it would rewrite:
@@ -254,12 +271,12 @@ The files it would rewrite:
 ### `package/mpm-shadow/cli`
 
 Exit status 1,
-149 files and 850 hunks,
-in the run whose output was written at 2026-12-01T09:51:17-05:00.
-Before the merge this crate gave the same 149 files and 850 hunks at 2026-12-01T09:38:46-05:00.
+150 files and 865 hunks,
+in the run whose output was written at 2026-12-01T10:09:37-05:00.
+The first two runs gave 149 files and 850 hunks each.
 
-72 of the 149 files are named for tests,
-and 127 are under `src/`.
+73 of the 150 files are named for tests,
+and 128 are under `src/`.
 
 The files it would rewrite:
 
@@ -332,6 +349,7 @@ The files it would rewrite:
 - `src/toolchain/plan_insert.rs`
 - `src/toolchain/plan_insert_tests.rs`
 - `src/toolchain/plan_tests.rs`
+- `src/toolchain/prune_cargo/kept_copies_no_known_lock_names_tests.rs`
 - `src/toolchain/prune_cargo.rs`
 - `src/toolchain/prune_cargo_tests.rs`
 - `src/toolchain/prune_cargo/the_prune_command.rs`
@@ -417,8 +435,8 @@ The files it would rewrite:
 
 Exit status 1,
 34 files and 180 hunks,
-in the run whose output was written at 2026-12-01T09:51:23-05:00.
-Before the merge this crate gave the same 34 files and 180 hunks at 2026-12-01T09:38:49-05:00.
+in the run whose output was written at 2026-12-01T10:09:41-05:00,
+as in both runs before it.
 
 22 of the 34 files are named for tests,
 and 27 are under `src/`.
@@ -462,10 +480,9 @@ The files it would rewrite:
 
 ### The four counts together
 
-296 files and 1638 hunks,
+297 files and 1653 hunks,
 in the four crates together,
-on the branch as it stands after the merge.
-Before the merge the same four checks gave 290 files and 1617 hunks.
+on the branch as it stands after the second merge.
 ## A control that the check can print nothing
 
 The wrapper's own crate passes the same task today:
@@ -519,12 +536,13 @@ neither of them measured here:
 
 ## What this record rests on
 
-- The four exit statuses and the four counts:
-  the eight checks of 2026-12-01T09:37:36-05:00 to 09:51:27-05:00,
+- The twelve exit statuses and the twelve counts:
+  the checks of 2026-12-01T09:37:36-05:00 to 10:09:41-05:00,
   read with the two commands above.
 - The branch each run measured:
-  the first run on the branch cut at `2596e7fd4b`,
-  the second after `origin/main` at `a6a8b97f7f` was merged into it.
+  the branch cut at `2596e7fd4b`,
+  then the same branch after `origin/main` at `a6a8b97f7f` was merged into it,
+  then after `origin/main` at `7052521042` was merged into it.
 - The wrapper's crate passing:
   the same task through the same command on this branch,
   exit status 0.
@@ -559,7 +577,7 @@ Not measured:
   and it was not amended because the commit was pushed before the mistake was seen:
   `379ffae0a5` prints its check as `mise run //package/<crate>/cli:format:rust --- --check`,
   where the task takes `-- --check`;
-  the record's own commands above carry the right text,
-  and this branch's later commits and this record hold the corrected command.
+  this record's own commands carry the right text,
+  and this branch's later commits hold the corrected command.
 - No issue is closed by this record,
   and no commit of this branch carries a closing keyword.
