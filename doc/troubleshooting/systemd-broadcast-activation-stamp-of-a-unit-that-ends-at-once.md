@@ -278,10 +278,9 @@ and this is the call the crate's sweep makes.
 
 The round that merged on 2026-11-30 wrote down one thing it saw and did not diagnose:
 for units that ended within a millisecond,
-the `ActiveEnterTimestampMonotonic` carried by the manager's broadcast read 51 ms to 80 s earlier than it should
-(its report,
-"Not verified",
-last item).
+the `ActiveEnterTimestampMonotonic` its monitor saw the manager broadcast was 51 ms to 80 s earlier than the live value
+(that round's report,
+its last item under "Not verified").
 That reading is not reproduced here,
 and the evidence that it belongs to the reading rather than to the manager is:
 
