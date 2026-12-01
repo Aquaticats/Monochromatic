@@ -39,8 +39,11 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the shadowed tool names and the exit code for a bad command line.
+/// Imports the shadowed tool names,
+/// the cap its help names,
+/// and the exit code for a bad command line.
 use crate::constants::{
+    MAX_OUTPUT_BYTES,
     SHADOWED_NAMES,
     USAGE_EXIT_CODE,
 };
@@ -93,9 +96,18 @@ pub fn build_command() -> Command {
                 .help("Directory that will hold the links, for example .cache/search-shadow-bin"),
         );
 
+    // What:     The `about` text is what `search-shadow --help` prints first; the cap's figure is filled from the
+    // shipped constant, and `{}` is where it goes.
+    // Why:      A person who reads the shadow's own help learns that an output nothing is watching is capped, before a
+    // script of theirs is cut.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new Command('search-shadow').description(`... caps the tool's output at ${MAX_OUTPUT_BYTES} bytes ...`);
+    // ```
     return Command::new("search-shadow")
         .about(format!(
-            "search-shadow is a shadow: it stands in for other tools, it is not a tool of its own. It shadows {shadowed}. Started under one of those names it runs the real tool at the lowest best-effort disk priority, refuses wide rg, grep and find walks, and prints one extra line after the tool's --version and one extra section after its --help. Started as search-shadow it offers the link command."
+            "search-shadow is a shadow: it stands in for other tools, it is not a tool of its own. It shadows {shadowed}. Started under one of those names it runs the real tool at the lowest best-effort disk priority, refuses wide rg, grep and find walks, caps the tool's output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal, and prints one extra line after the tool's --version and one extra section after its --help. Started as search-shadow it offers the link command."
         ))
         .version(version_text)
         .subcommand_required(true)

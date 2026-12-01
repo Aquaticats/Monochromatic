@@ -30,6 +30,12 @@ pub mod cli;
 /// The line and section a shadowed tool adds after its own `--version` and `--help` output.
 pub mod announce;
 
+/// The shell's exit code for a child process that ended:
+/// its own code,
+/// or `128 + signal` when a signal ended it.
+/// Both features that run the real tool as a child report through it.
+pub mod child_exit;
+
 /// The fixed values:
 /// the escape-hatch variable,
 /// the exit codes and the shadowed names.
@@ -70,6 +76,10 @@ pub mod policy_grep;
 
 /// The refusal rule for a `find` or `bfs` walk from those places without a small `-maxdepth`.
 pub mod policy_find;
+
+/// The cap on how much of the real tool's standard output the shadow passes on:
+/// it stops a tool that prints past the cap and says so.
+pub mod output_cap;
 
 /// One of the two `unsafe` calls:
 /// lowering the process's disk priority.
