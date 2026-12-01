@@ -190,7 +190,7 @@ pub(super) fn listed_version_directories(
             // ```
             let path: PathBuf = directory.join(&version);
             versions.push(ListedVersion {
-                finish: what_the_copy_shows(&path, &version),
+                finish: what_the_copy_shows(&path),
                 name: version,
             });
         }
@@ -312,9 +312,7 @@ pub(super) struct WhatTheCopyShows {
 }
 
 /// What:
-/// What the version directory at `directory`,
-/// named `version`,
-/// shows about its own finish,
+/// What the version directory at `directory` shows about its own finish,
 /// read once.
 /// Why:
 /// Every judgement of a copy's finish is made from this one read,
@@ -322,9 +320,8 @@ pub(super) struct WhatTheCopyShows {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatTheCopyShows(directory: string, version: string): WhatTheCopyShows {
+/// function whatTheCopyShows(directory: string): WhatTheCopyShows {
 ///   return {
-///     theCommandLineTools: isDirectory(join(directory, 'cmdline-tools', version)),
 ///     hasCompletionMarker: hasCompleteMarker(directory),
 ///     holdsOnlyTheGoBin: holdsOnlyTheGoBin(directory),
 ///     executablesInTheGoBin: executablesIn(join(directory, 'bin')),
@@ -333,7 +330,6 @@ pub(super) struct WhatTheCopyShows {
 /// ```
 fn what_the_copy_shows(
     directory: &Path,
-    version: &str,
 ) -> WhatTheCopyShows {
     // What: the marker the archive, Git and Android routes write last, inside the copy they publish.
     // Why: the marker is written after the unpacking or the build finished, so a copy with no marker is one an earlier
@@ -559,7 +555,7 @@ pub(super) fn prune_version_directories(
             // if (!(version.finish.theCopyFinished(path, bins) && whatTheCopyShows(path, version.name).theCopyFinished(path, bins))) continue;
             // ```
             if !the_copy_finished(&path, &version.finish, bins)
-                || !the_copy_finished(&path, &what_the_copy_shows(&path, &version.name), bins)
+                || !the_copy_finished(&path, &what_the_copy_shows(&path), bins)
             {
                 continue;
             }
