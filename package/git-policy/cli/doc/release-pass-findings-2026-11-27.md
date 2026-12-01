@@ -6326,15 +6326,21 @@ all in the phase `complete`,
 all with an empty created and intended list (the install log inside the stage holds those),
 and each with the stage container whose removal never finished standing beside the payload:
 
-- `12047de4-0504-4737-a114-cf1f13d9923f.2015125~linux:5379958~pid:[4026531836].json`,
+- `<boot id>.2015125~linux:5379958~pid:[4026531836].json`,
 written 2026-11-29 20:29,
 for the worktree `pi-guest-build-measurement-the-forced-act-driver-on-b3-32-flex-beside-the-standing-size`.
-- `cdcb06b4-80c3-4752-a0ce-9a4d829f7671.2015124~linux:5379958~pid:[4026531836].json`,
+- `<boot id>.2015124~linux:5379958~pid:[4026531836].json`,
 written 20:29,
 for `pi-guest-build-measurement-the-forced-act-driver-on-c3-16-flex-beside-the-standing-size`.
-- `f24f8689-7c6e-4e93-a857-980867b4afed.2016791~linux:5380695~pid:[4026531836].json`,
+- `<boot id>.2016791~linux:5380695~pid:[4026531836].json`,
 written 20:16,
 for the same c3-16 worktree.
+
+The field each name opens with is written `<boot id>` here and nowhere stands in full:
+a name of this machine's own file system is not a thing a committed file holds,
+and what the field tells a reader is only that the three names were made by three copies.
+The three names are otherwise as the journal directory held them,
+and the rest of each says what kind of journal it was.
 
 Which path left them:
 `remove_pending_journal` writes the `complete` phase first and only then removes the stage,
