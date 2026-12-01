@@ -194,7 +194,8 @@ a dataset name and a request nonce of the shapes the crate states.
   611,328 bytes,
   or 2.33 times `LINES_LIMIT`,
 - endings `LINES_LIMIT` holds at that size:
-  439,
+  439.
+
 The count is the endings alone.
 Two more kinds of line reach the same file,
 and neither is in that figure:
