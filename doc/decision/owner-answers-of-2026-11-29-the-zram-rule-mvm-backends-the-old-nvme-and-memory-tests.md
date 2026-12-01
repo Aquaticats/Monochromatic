@@ -4878,3 +4878,121 @@ and each option's text is what its yes covers.
   which nobody had run.
   Not chosen:
   no notification.
+
+### What `prune --toolchain` does about another repository's copies: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T07:19:35-05:00.
+The read of the shadow tools' questions of the night of 2026-11-30 wrote this as a question for the owner,
+and tied its ranking to a dry run on this account's own root:
+if that run lists nothing but old versions of tools this repository's locks name,
+the line alone is enough today,
+and a record of every repository's lock waits until a second repository exists.
+The dry run of 2026-12-01T04:53:33-05:00 listed nothing to delete.
+So this is not put to the owner as a question:
+the session takes the line,
+which merge `dc1a48106a` built,
+and builds no record of locks now.
+Not chosen:
+a refusal until `--lock` names the folder,
+which refuses the cleanup the verb exists for;
+and a toolchain root for each checkout,
+which multiplies every tool by the number of checkouts.
+Limits:
+the dry run used the installed `0.2.7-alpha.28` and not the newest release;
+the line says nothing of a copy in a folder this repository's lock names at another version;
+whether another repository installs into this account's root was not measured.
+The ways are written whole,
+with how to veto,
+in `doc/handover/questions-for-the-owner.md`,
+under its heading on `prune --toolchain`.
+
+### Three answers of 2026-12-01T07:48:33-05:00: one fake Pi host, its home, and what a prune does about another repository's copies
+
+Unapproved and non-final.
+Written at 2026-12-01T07:50:17-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T07:47:55-05:00 and answered at 07:48:33.
+The session opened it once the router's mend for a provider's spent balance was on `main`
+(merge `245e8d789e`),
+which was the test it had named for the next dialog.
+
+Whether one shared fake of Pi's extension interface is built for every Pi plugin's verification.
+The options were "One shared host (Recommended)",
+"Generated copies" and "Nothing more".
+The owner chose:
+
+> One shared host (Recommended)
+
+whose text read:
+"How it works:
+one new workspace package holds a fake host that records every registration and captures handlers per event,
+plus one verification runner;
+each plugin's verification becomes a call that carries its built path,
+its expected registrations and any extra assertions.
+Stores for good:
+one package that every plugin's verification depends on.
+Gives up:
+a change to it can turn every plugin's verification red at once,
+and assertions that live beside one plugin's fake today need a place in the runner.
+Ranked first:
+one fake to keep true,
+and the 22 cast fakes get checked against the whole interface."
+
+What it covers:
+the package,
+the fake host,
+the runner,
+and every plugin's verification becoming a call to it.
+What it does not cover:
+the four defects issue 621 lists in how the fakes verify,
+which the question left out of every option;
+and two decisions that issue's triage comment still names,
+the strict lookup of a handler by type and scope,
+and the contract for restoring process-wide state.
+A round that builds the host decides neither.
+
+Which folder holds that package.
+The options were "package/pi-shared (Recommended)" and "package/test-fixture".
+The owner chose:
+
+> package/pi-shared (Recommended)
+
+whose text read:
+"The package sits beside the other packages Pi packages share.
+Pro:
+one place for everything Pi-specific that is shared.
+Con:
+a test-only package lives among packages that ship.
+Ranked first because its only consumers are Pi plugins."
+
+What `mpm-shadow prune --toolchain` does about tool copies that only another repository needs.
+The options were "Keep the line only (Recommended)",
+"Also record every lock",
+"Refuse until --lock" and "A root per checkout".
+The owner chose:
+
+> Keep the line only (Recommended)
+
+whose text read:
+"How it works:
+nothing more is built now;
+prune deletes what it deleted before,
+after printing the line.
+Stores nothing.
+Gives up:
+a run nobody reads still deletes,
+and the line says nothing of a copy that sits in a folder this repository's lock names at another version.
+Ranked first today because the dry run found nothing to lose on this account."
+
+So the pick this record holds,
+under the heading that begins "What `prune --toolchain` does about another repository's copies",
+is the owner's answer now.
+The question said when the record of every lock becomes the better way:
+once a second repository installs into this account's root.
+Nothing watches for that,
+and the line the verb prints is what would show it.
+
+What follows:
+a round builds the package under `package/pi-shared` and moves the first plugins' verification onto it,
+and the other plugins follow in rounds that share no file;
+the answer is posted on issue 621,
+whose first criterion asks for the chosen option and its home.

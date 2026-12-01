@@ -153,6 +153,22 @@ export {
 export { isSizeRefusal, } from './rate-limit-evidence.ts';
 
 /**
+ Whether one refusal is a member saying it could not complete the request at all, exported so the
+ suites drive the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { isCompletionFailure, } from './rate-limit-evidence.ts';
+
+/**
+ Whether one status is a member saying its account cannot pay for the request, exported so the suites
+ drive the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { isSpentQuotaStatus, } from './provider-wire-text.ts';
+
+/**
  Reads one member's limits from the session registry.
 
  @param registry - the session's live model registry

@@ -56,6 +56,9 @@ use std::path::{
 
 /// Imports the write that publishes a text without a reader ever seeing half of it.
 use super::super::util::write_atomically;
+/// Imports the sentence a repair prints after a person has mended the record by hand,
+/// which names the command that records the machine-wide lock once more.
+use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
 
 /// What:
 /// The name of the record inside this tool's state directory.
@@ -280,6 +283,7 @@ fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
 pub(in crate::toolchain::worktrees) fn record(
     state_dir: &Path,
     lock: &Path,
+    command: &str,
 ) -> Option<String> {
     let file: PathBuf = the_file_in(state_dir);
     // What: what the record holds now, which decides whether this lock has to be added at all.
@@ -291,8 +295,11 @@ pub(in crate::toolchain::worktrees) fn record(
             return Some(format!(
                 "the record of the locks this tool has read or written could not be read ({why}), so this run could \
                  not record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock \
-                 that is not there; make the record readable to keep this from happening again",
-                lock.display()
+                 that is not there; make {} readable as this tool's record, or delete it if this account has never read \
+                 or written a lock, {}",
+                lock.display(),
+                file.display(),
+                the_steps_after_the_record_is_mended(command)
             ));
         }
     };
@@ -307,9 +314,10 @@ pub(in crate::toolchain::worktrees) fn record(
         return Some(format!(
             "cannot create {} for the record of the locks this tool has read or written ({error}), so this run could \
              not record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that \
-             is not there; check that this account may create that folder, then run the command again",
+             is not there; check that this account may create that folder, and that the disk holding it has room, {}",
             parent.display(),
-            lock.display()
+            lock.display(),
+            the_steps_after_the_record_is_mended(command)
         ));
     }
     // What: the record's whole text, whose bytes are what the atomic write publishes.
@@ -325,11 +333,11 @@ pub(in crate::toolchain::worktrees) fn record(
         Err(error) => Some(format!(
             "cannot write the record of the locks this tool has read or written, {}: {}, so this run could not \
              record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that is \
-             not there; check that this account may write that file and that the disk holding it has room, then run \
-             the command again",
+             not there; check that this account may write that file and that the disk holding it has room, {}",
             file.display(),
             error.message,
-            lock.display()
+            lock.display(),
+            the_steps_after_the_record_is_mended(command)
         )),
     };
 }

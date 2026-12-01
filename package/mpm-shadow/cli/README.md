@@ -922,6 +922,9 @@ naming the program and every argument it was started with:
   `go-install` and `android-sdk` routes install directly under the toolchain root
   and no known lock names,
   and the superseded versions of this repository's release archives (see "Cleanup").
+  Before it deletes anything it says one line on standard error for each tool folder no known lock names,
+  naming the folder and the `--lock` flag that keeps a copy in it,
+  and a dry run says the same lines.
   A copy is judged only once its own finish shows,
   so an Android copy that carries no completion marker stays:
   that is every copy installed before the release that writes one,
@@ -2817,7 +2820,14 @@ from one list in the code.
   5.  Is that folder inside this tool's own config area and empty?
       It may be the mount point of a file system that is not mounted,
       so the lock could not be read,
-      and the line names `mpm-shadow install --global` and that folder as the ways out.
+      and the line names that folder,
+      the machine-wide plan a person writes in it,
+      and `mpm-shadow install --global` as the ways out.
+      The plan comes first because a folder that holds no lock holds no plan either,
+      and that command reads the plan before it writes anything:
+      measured on 2026-12-01 in that state,
+      `mpm-shadow install --global` ended 2 with
+      `the toolchain plan /x/config/monochromatic-dev/toolchain/toolchain.plan.jsonc does not exist`.
 
   Anything else is the state before anyone ran `--global`.
   That lock names nothing.
@@ -2858,6 +2868,51 @@ from one list in the code.
   running that command again records the lock once the record can be written.
   A run that read the lock and could not record it says so in the same report,
   because a later run whose folder is unreachable would then read that lock as not there.
+  What the verbs do in that state is not the same:
+
+  - `install --global` and `install --global --lockfile-only` and `update --global` end with status 1,
+    and the install step does not run:
+    a run whose plan is ahead of its lock writes the lock and then stops,
+    so **the lock stands and that run installs nothing**.
+    Measured on 2026-12-01 in a throwaway account:
+    the lock named both rows of a two-row plan afterwards,
+    the toolchain root held no exposure folder,
+    and the run printed no `toolchain install:` line.
+  - `prune --global --toolchain` and `prune --global --managers` end with status 0 and go on:
+    a prune records the lock it read,
+    so a record it cannot write does not change what it judges or deletes,
+    and it prints the same sentence as a notice before the lines about what it removed.
+    Measured on 2026-12-01 in the same state:
+    `mpm-shadow prune --global --toolchain` printed the notice and then deleted a copy no lock names,
+    and `mpm-shadow prune --global --managers` printed the notice and ended 0.
+
+  The sentence names what a person does first,
+  and then the command.
+  What to do first is about the record:
+  its path,
+  the operating system's own words for what is wrong with it,
+  and then what to mend.
+  Three kinds of record failure are told apart that way:
+  a record that cannot be read,
+  at `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+  with the kernel's `Permission denied (os error 13)` or the first line that is not this tool's header;
+  a record whose folder may not be written,
+  which names the temporary file it could not publish;
+  and a record whose folder cannot be made at all,
+  which names that folder and the answer the kernel gave.
+  A record of a text this tool does not read as its own is the first of the three,
+  and its mend says what the file has to be,
+  or that an account that never read or wrote a lock may delete it.
+  The command comes last,
+  and it is the command that run was in its plain form,
+  without the optional flags it may have carried:
+  `mpm-shadow install -g`,
+  `mpm-shadow update -g`,
+  `mpm-shadow prune -g --toolchain`,
+  or that same command for a checkout's own scope with no `-g`.
+  A run whose command line is not this tool's own keeps the older words,
+  `then run the command again`,
+  because no command it never ran may be printed for a person to paste.
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
@@ -2926,10 +2981,30 @@ from one list in the code.
   and not a version directory part of whose tree is gone.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
-  and a name whose run cannot be judged is printed and left with the same words:
-  the next `prune --toolchain` in that process namespace,
-  or after a reboot,
-  removes it.
+  and a name whose run cannot be judged is printed and left,
+  with words that name which run judges it, or that no run does.
+  Such a run reads three facts before it removes anything:
+  its own boot,
+  its own process namespace,
+  and the record of the run that moved the copy aside;
+  a run after a reboot needs the first two and no record,
+  because no process survives one.
+  So a `prune --toolchain` of the process namespace that wrote the name removes the copy once that run has ended,
+  and any prune after a reboot does,
+  each of them once its own reads answer.
+  Two states are narrowed in their own words:
+  a name that carries no boot and no process namespace is one no run ever judges,
+  not even after a reboot,
+  so deleting it by hand is the only thing that removes it,
+  and a name of this boot whose start time is the zero is one no run of this boot judges,
+  so only a run after a reboot that can read its own boot and process namespace removes it.
+  A copy this run cannot place,
+  because it cannot read its own boot or its own process namespace,
+  is one the next prune that can read both judges by the facts its name carries,
+  which the line says instead of promising a removal it cannot know of;
+  a copy whose remover's record this run could not read is removed by a run whose own read of that record answers.
+  Deleting any of those by hand loses nothing a prune keeps,
+  because the run that moved the copy aside had already chosen to delete it whatever the known locks say.
 - A third-party version is kept when any known lock names it;
   a repository-published crate keeps only its newest finished version,
   and nothing when no known lock names the crate.
@@ -3023,6 +3098,27 @@ from one list in the code.
   then the worktrees',
   then each `--lock` file).
 - A `--lock` is the only way to protect a tree that git does not list.
+  The toolchain root is one per account,
+  so a repository whose lock is none of the locks this run reads installs into the same root this checkout prunes,
+  and its finished copies go with the versions that are no longer named.
+  Before the first deletion this run therefore says one line on standard error for each tool folder under the root
+  that no lock it reads names,
+  naming the folder and the `--lock` flag that keeps a copy in it.
+  The line is keyed to the folder and never to a copy,
+  and a person must not read it as covering every copy another repository needs:
+  a copy that sits in a folder some known lock names at another version is not named by it,
+  and that copy goes when no lock names its version.
+  Nor does a folder earn a line when this run deletes nothing from it:
+  a folder holding no copy whose finish shows,
+  a folder whose name this build would spell differently,
+  a folder holding the `current` link an install of a tool this repository publishes writes,
+  and a folder a row of a route this build does not know names are all left out.
+  The lines are said before any deletion and before any link is moved,
+  so a run that then refuses at its first deletion has said them,
+  and said that nothing was deleted.
+  A copy the same run keeps is no exception:
+  the line is about the folder,
+  so a folder holding both a finished copy no lock names and a copy whose finish does not show is named once.
 - What it reads is a snapshot:
   a lock another command replaces between this run's read and its deletions is not read again,
   so the plan can delete a version the newer lock names.
@@ -3840,6 +3936,27 @@ A machine that gives the start no folder this account may write in falls back to
 which runs the same file and shows the descriptor's number as the name;
 the process is then found by its command line
 (`pgrep --full --exact "mpm <the arguments>"`).
+Only a folder this account owns is used:
+a folder that another account owns,
+with mode `0700` or any other,
+is passed over as the next candidate is tried,
+because that folder's owner could replace the start folder and the link inside it.
+A start that runs the tool as a child removes its folder when the real tool has finished;
+a start that replaces the shadow's own process cannot,
+and the next start removes a folder older than a minute.
+
+What the route gives up against the release before it:
+the link is a name in a folder this account owns,
+so a process running as the same account could replace it in the instant between its creation and the start.
+That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
+324 to 491 microseconds for one that starts the tool as a child,
+ten rounds for each under a tracer,
+which stops the traced process at every call and so makes each reading longer than it is
+(`package/search-shadow/cli/doc/start-names/start-folder-life-arms.txt`).
+That release started the tool through `/proc/self/fd/<n>` itself,
+which no name can change.
+Against another account the route gives up nothing:
+a folder that is not this account's own is never used.
 The lanes,
 the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
 `doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;

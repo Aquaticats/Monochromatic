@@ -214,6 +214,12 @@ catalog:
   'zod': '>=4.6.7'
 catalogMode: strict
 
+# A package gets no link of its own for a dependency the root package.json also
+# declares: pnpm links it once, in the root node_modules, and an import from the
+# package resolves through that link. So a package's node_modules that lacks a
+# dependency its manifest names is this setting at work, and no failed install
+# (https://pnpm.io/settings/other#dedupedirectdeps; issue 6801 was filed on that
+# misreading and withdrawn).
 dedupeDirectDeps: true
 hoist: false
 hoistWorkspacePackages: false
