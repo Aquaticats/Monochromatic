@@ -1853,3 +1853,298 @@ only their state at this commit.
 
 Finished after 2026-11-30T20:50:43-05:00 (the last `date --iso-8601=seconds` before the closing edits),
 second pass of the older tag `44357ebd702adaf33083059d6b383c53297b3b63` against the newer tag `562e4277df567a4feaf5552767ed85afcd0599c6`.
+
+## What has been mended since, finding by finding (2026-12-01)
+
+Unapproved and non-final.
+The owner declares completion.
+One Pi run wrote this section on 2026-12-01.
+It corrects no sentence of the read,
+whose words stay the reader's:
+what the read says that is no longer true is stated here instead of there.
+
+### How each finding was placed
+
+`git log --first-parent --merges origin/main` was searched for the finding's own label and subject,
+every merge a search named was opened with `git log <merge>^1..<merge>^2`,
+and the crate was then read at `origin/main`
+for the code,
+test or README sentence that merge says it put there.
+`origin/main` was `dded6f09e2264c575e51a5dd7dd0ab907b090d4f` when the placement was made,
+and the record was byte-identical there and at the commit this branch was cut from,
+which `git diff --stat HEAD origin/main -- <the record>` answered with no output before the first edit.
+Mended means a merge on `main` carries the mend and the mend is still there at that commit.
+Open means no merge on `main` mends it.
+A finding this run could not place would say not placed here;
+none does.
+
+Four merges carry every mend this section names:
+
+- `5b5bf1023c` (2026-11-30T22:13:22-05:00),
+  for `M-1`,
+  `L-8`,
+  `L-9`,
+  `L-10` and `L-11`.
+- `586aa3d70d` (2026-11-30T22:00:24-05:00),
+  for `M-2`,
+  `L-4` and `L-12`.
+- `10274e2e6c` (2026-11-30T22:47:27-05:00),
+  for `L-1`,
+  `L-2`,
+  `L-3`,
+  `L-5` and `L-6`,
+  and for the measurement of `L-7`.
+- `65576d542a` (2026-11-30T21:42:50-05:00),
+  which is named in the section "What the read says that is no longer true" and mends no counted finding.
+
+### The mends
+
+#### M-1, the wait after the repository link check's kill
+
+Mended by `5b5bf1023c`,
+whose branch commit `ad36cd14a7` replaces the blocking wait with a bounded ask.
+The bound is `THE_BOUND_ON_ENDING_THE_CHECK` in `src/toolchain/repository_link_cause.rs` at `origin/main`,
+and two controls hold it in `src/toolchain/repository_link_cause_tests.rs`:
+`a_check_the_system_does_not_report_gone_is_not_waited_for` and
+`a_check_the_stop_ends_is_reported_as_a_check_that_did_not_answer`.
+What the mend does not do,
+as the round that wrote it recorded,
+is end the program:
+the sentence says the check may still be in the process table and ends when its call does.
+
+#### M-2, the printed sentences with no scope word or the wrong repair
+
+Mended by `586aa3d70d`,
+whose branch commits `e51982a7cd` and `ebd51a6c03` give every printed command the scope of the run that prints it
+and add the control the finding asked for.
+At `origin/main` that control is `tests/printed_remedy/every_command_the_source_prints_is_a_listed_site.rs`,
+and `the_command_in_a_checkout` in `src/toolchain/the_command_a_remedy_prints.rs` is where a checkout's own program name is spoken.
+The round mended six sites,
+one more than the read listed:
+`old_copies::precondition_reason` printed an upgrade hint naming this tree's lock from a machine-wide run,
+which the new scan of the source found.
+Two sites stay as they were,
+each with its reason in the list that control reads.
+The subsection headed "What the round of 2026-12-01 did with M-2" records what the mend does not hold:
+the per-site suite `tests/printed_remedy/every_sentence_names_the_scope_of_the_run_that_prints_it.rs`
+holds none of these sites,
+because each builder is not public API,
+and the three run-as-printed runs hold them instead.
+
+#### L-1, a second concurrent prune aborts on a directory the first removed
+
+Mended by `10274e2e6c`,
+whose branch commit `389eb8718b` adds `remove_a_version_directory`,
+used by the cargo versions,
+the release archives and the other routes' version directories.
+The control is `a_version_another_prune_removed_before_this_one_reached_it_is_no_failure` in
+`src/toolchain/prune_cargo_tests.rs`.
+The mend is narrower than the finding's own words:
+a path another run already removed is not counted as this run's deletion,
+because a line saying `deleted <path>` about a copy another run removed would be a false claim.
+
+#### L-2, a prune killed in the middle of a removal leaves a copy no later prune judges
+
+Mended by `10274e2e6c`,
+whose branch commit `edfef1da76` moves a copy aside in one rename before it removes anything inside it.
+At `origin/main` the moved-aside name is the `removing` purpose of `Holds` (`REMOVING_PURPOSE` in
+`src/toolchain/archive_staging.rs`),
+and the control is `a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges` in
+`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`.
+What stays open,
+as the round recorded it:
+an install in another process namespace,
+or a name an earlier release wrote,
+is still judged by no later run,
+and such a copy waits under that name for a person,
+which its own line says.
+
+#### L-3, the listing snapshots names and not finish
+
+Mended in part by `10274e2e6c`,
+whose branch commit `389eb8718b` has the listing keep what each version directory showed about its finish,
+as `WhatTheCopyShows` in `src/toolchain/prune_cargo/the_version_directories_under_the_toolchain_root.rs`.
+The control is `a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan`.
+The half no read on disk can close is the finding's own second case:
+a `go install` that is still copying its program shows the target with its final mode and its execute bit,
+so a listing-time read and a judging-time read agree,
+and the copy is judged finished and removed.
+The subsection headed `This round on L-3` and carrying the time `2026-11-30T21:37:08-05:00`
+says why that needs a rule of a different kind:
+an install would write a record of its own process into the version directory,
+which is a change to the `go-install` route and not to this verb.
+
+#### L-4, the README said every judged version directory is listed before the first lock is read
+
+Mended by `586aa3d70d`,
+whose branch commit `ebd51a6c03` rewrites the passage in `package/mpm-shadow/cli/README.md`,
+and whose branch commit `0719906adc` says what the archive pass does inside the pass that judges it.
+At `origin/main` the passage says the `cargo` versions and every tool directory's versions are listed before the first lock
+is read,
+and that a release archive of this repository is listed inside the pass that judges it,
+after the locks.
+Nothing here was run:
+no invocation can observe the order of two listings inside one run,
+so these words rest on the source,
+as the read said.
+
+#### L-5, the hidden-install pass looked a tool up by directory name in a map keyed by id
+
+Mended by `10274e2e6c`,
+whose branch commit `83bdf672bd` keys the lookup by the directory the copy stands at (`named_by_all`),
+and gives `NamedArchive` an `ids` field so a line about a directory prints a tool id a person can look up.
+The controls are `a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently` in
+`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`
+and `the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name` in `tests/toolchain.rs`.
+The residual the round recorded and did not mend:
+`every_archive_named` still reads a non-text `route` as no archive row,
+so a hidden copy of a tool a later format names as an archive is judged unnamed and removed,
+at the cost of one download.
+
+#### L-6, a lock row whose `route` is present and not text was read as naming nothing
+
+Mended by `10274e2e6c`,
+whose branch commit `edfef1da76` reads such a row as a route this build does not know,
+so the directory it names is kept,
+through `unknown_route_directories` in `src/toolchain/prune_cargo/what_the_known_locks_name.rs`.
+Two controls hold it:
+`a_row_whose_route_is_not_text_keeps_its_directory` in the walk's own tests and
+`a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names` in `src/toolchain/prune_cargo_tests.rs`.
+
+#### L-7, one repository's prune removes another repository's finished tools
+
+Open.
+`10274e2e6c` carries the finding's measurement and no change to the verb:
+its branch commit `e852af9b6a` records what a prune of one repository removed from a shared toolchain root,
+four of another repository's copies on four routes,
+14,000,182 bytes of a 23,000,265-byte root,
+and lays out the four answers for the owner.
+Nothing on `main` since then prints the warning the finding asked for before it deletes:
+the only line the prune prints that names `--lock` is the refusal for a lock it cannot read
+(`what_the_known_locks_name.rs:433`),
+a comment in the walk names the flag as the answer for a tree no known lock can see
+(`the_version_directories_under_the_toolchain_root.rs:503`),
+and `README.md` at `origin/main` still says a `--lock` is the only way to protect a tree that git does not list.
+The answer is the owner's,
+and this section records the state and not a choice.
+
+#### L-8, the `MAX_ARRIVAL_HOPS` comment stated an observation the recorded run did not make
+
+Mended by `5b5bf1023c`,
+whose branch commit `78908b7076` rewrites the comment to the two starts the recorded run made
+and names the release whose writer could print no count.
+The control is `the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed`,
+in `src/shadow_identity_tests.rs` and in the three other crates' copies of it,
+which are still byte-identical.
+`MAX_ARRIVAL_HOPS` keeps its value of eight (`src/shadow_identity/arrival_marker.rs` at `origin/main`).
+
+#### L-9, shipped limits with no measurement or owner decision beside the value
+
+Mended by `5b5bf1023c`,
+whose branch commit `86617c7a9a` states,
+for each limit the read named,
+a record,
+the owner's rule,
+or the sentence that neither stands beside it.
+The control is `every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_has_neither`
+in `src/the_limits_this_crate_ships_tests.rs`.
+The round confirmed six of the eight and refuted the two launcher-chain figures,
+which already said they were a delegated pick and not a measurement.
+The control reads a written list and not every constant of the crate,
+which its own file says.
+
+#### L-10, the release's own texts disagreed about what the one-millisecond grain costs
+
+Mended by `5b5bf1023c`,
+whose branch commit `eb4fc62453` states the nominal and the measured pair in the README,
+the constant's doc block and the record,
+and derives the measured pair in the control.
+The control is `the_readme_and_the_record_state_the_same_two_figures_of_the_grain` in
+`src/toolchain/runner/the_bounds_on_a_wait_tests.rs`.
+No shipped value changed:
+the grain stays at one millisecond.
+
+#### L-11, two runner controls that could not fail on the behaviour they were named for
+
+Mended by `5b5bf1023c`,
+whose branch commits `8f9db7f9ab` and `4d044122b2` give both controls a shape that fails with the behaviour taken out.
+At `origin/main` the first is `a_request_with_no_deadline_is_waited_for_without_asking` in
+`src/toolchain/runner/waiting_for_a_program_tests.rs`,
+which now hands the wait a clock that counts its own readings;
+the second is `a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for` in
+`src/toolchain/runner/ending_a_program_at_its_deadline_tests.rs`,
+which no longer depends on a real `SIGKILL` racing a zombie:
+the wait reads its bound before it asks the system about the program.
+The trait the finding suggested was not needed,
+and the round says so.
+
+#### L-12, the README's refusal list for `prune --toolchain` was older than the code
+
+Mended by `586aa3d70d`,
+whose branch commit `ebd51a6c03` rewrites the Cleanup bullet,
+and which ran a disposable fixture of four worktree states to read each refusal from the built binary.
+At `origin/main` the passage says a worktree whose directory is gone is that state whether git marks the entry prunable or
+not,
+names the prunable-directory-that-is-there state,
+and points at the wider list.
+The subsection headed "What the round of 2026-12-01 did with L-12" quotes the four lines that fixture printed.
+
+### What the read says that is no longer true
+
+#### Android copies are judged when they carry the marker
+
+Three of the read's statements and two of its test names rest on the rule the tag had,
+that a copy of the `android-sdk` route is never judged.
+`65576d542a` changed it:
+its branch commit `6ec18263a8` has the route write the completion marker last,
+and `210c995d3f` extends the real-binary control to the route.
+At `origin/main` a marked Android copy whose version no known lock names is removed,
+and a copy without a marker stays,
+which is the rule the `archive` and `cargo-git` routes already had (`README.md` at `origin/main`,
+the passage on the four routes' shapes).
+So a reader of the read's Trace passage,
+its "Accurate at the tag" bullet for the routes,
+and the summary line on L-2 of the second-pass read of `0.2.7-alpha.30` should take that rule from here.
+The tests the read names changed with it:
+`an_android_copy_with_every_declared_program_is_still_left_alone` and
+`an_android_copy_no_known_lock_names_is_left_alone` are not on `main`,
+and their places hold `an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone`,
+`an_unmarked_android_copy_no_known_lock_names_is_left_alone`,
+`an_unmarked_android_copy_is_left_alone_whatever_its_packages_hold` and
+`a_marked_android_version_no_known_lock_names_is_printed_and_removed`.
+The end-to-end control the read names as
+`the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_routes` is on `main` as
+`the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_the_other_routes`.
+
+#### `runner.rs` is no longer one file
+
+The read cites `runner.rs` by line throughout its Trace section and its Tests section,
+and lists the file's length as a nit.
+`9bf6742b33` (a merge of 2026-11-30T21:21:06-05:00) split it by what each part does:
+at `origin/main` `src/toolchain/runner.rs` is 125 lines
+and the code it held is in seven modules under `src/toolchain/runner/`,
+with eight more files beside them holding their controls,
+which answers that nit.
+Every `runner.rs:<line>` in the read names a file that no longer holds that line;
+the file names beside each mend are where its control sits at `origin/main`.
+
+#### The stops a marker decides are four, and they are in a file of their own
+
+The read's verdict on M-3 of the second-pass read of `0.2.7-alpha.30` says `arrival_stop` answers three stops,
+at `shadow_identity/arrival_marker.rs:529-552`.
+`6d274caacf` (2026-11-30T23:06:02-05:00) adds a fourth,
+`TooManyHopsThroughAnotherProcess`,
+for a chain that is handed from one shadow to another through a program a shadow started,
+and its branch commit `8b55d6861c` moves the enum and its sentences to `src/shadow_identity/arrival_stops.rs`.
+The read's own finding M-3 is still mended by the merge it names;
+what changed after it is that the rule now has one more stop than the sentence counts.
+
+### The nits, which are not counted findings
+
+The nits at the end of the read's findings are outside its count,
+so none of them is one of the entries this section lists.
+Two of them can be placed here:
+the nit against the length of `runner.rs` is answered by `9bf6742b33`,
+and the nit about a control that asserts the words of a message rather than the states it lists was not placed,
+because no merge names it and I did not read that control at `origin/main`.
+The remaining two stand as the read wrote them.
