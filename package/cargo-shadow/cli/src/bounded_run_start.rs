@@ -73,6 +73,17 @@ use crate::bounded_run_containment::{
     stop_process_group,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The line printed when the launcher cannot be recorded begins with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::Record;` imports the journal record a scope or a process group writes about itself.
 /// Why:
 /// The launcher record and the process-group announcement are two of its variants.
@@ -264,7 +275,7 @@ pub(crate) fn note_launcher(
     };
     if let Err(error) = noted {
         eprintln!(
-            "cargo-shadow: warning: the launcher of {} could not be recorded ({error}); if this wrapper is killed, a recovery will ask for an acknowledgement",
+            "{WARNING_LEAD}the launcher of {} could not be recorded ({error}); if this wrapper is killed, a recovery will ask for an acknowledgement",
             scope.display()
         );
     }
