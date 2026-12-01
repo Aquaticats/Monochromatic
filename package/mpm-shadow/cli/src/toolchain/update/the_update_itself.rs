@@ -112,6 +112,7 @@ pub fn update_loaded(
     host: &Host,
     check: bool,
     only: Option<&BTreeSet<String>>,
+    command: &str,
 ) -> Result<UpdateReport, ToolchainError> {
     let mut old_tools: Vec<LockedTool> = Vec::new();
     if let Some(parsed) = &loaded.lock {
@@ -190,7 +191,7 @@ pub fn update_loaded(
         tools,
     });
     if loaded.lock_text.as_deref() != Some(text.as_str()) {
-        publish_lock(scope, &loaded.revisions, &text)?;
+        publish_lock(scope, &loaded.revisions, &text, command)?;
         report.wrote = true;
     }
     // What: the record of the machine-wide lock this run left, written or already current.
@@ -202,7 +203,7 @@ pub fn update_loaded(
     // ```ts
     // recordTheMachineWideLockAWritingRunLeft(scope);  // throws a ToolchainError
     // ```
-    record_the_machine_wide_lock_a_writing_run_left(scope)?;
+    record_the_machine_wide_lock_a_writing_run_left(scope, command)?;
     return Ok(report);
 }
 

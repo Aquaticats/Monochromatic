@@ -69,7 +69,7 @@ pub const FAILED_STEP_MAXIMUM_BYTES: usize = 64;
 ///  A person,
 ///  `doctor` and the sibling design each read the word,
 ///  and the design fixes them:
-///  `caller-protected-holds` for a holder in the set this arm never ends,
+///  `caller-protected-holds` for a holder in the half of the set no force count ends,
 ///  `holder-unendable` for one it could not end or a namespace its reach
 ///  refused,
 ///  `holder-unseen` for an `EBUSY` after an empty search,

@@ -20,8 +20,12 @@
 //!  so the table is asked for real,
 //!  and a kind whose ending is the blockers' end is ended through `blocker_end.rs`:
 //!  this build ends a holder of every kind the act's own weighing names,
-//!  which is the same-account kind and another account's,
-//!  and it reads no lock to tell a third.
+//!  which is the same-account kind,
+//!  another account's,
+//!  and the locked kind,
+//!  and it reads the lock to tell the third
+//!  (`namespace_owner.rs`,
+//!  which `the_tasks_the_act_weighs.rs` asks through `is_locked`).
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,
 //!  and a row whose evidence is a stand-in says so rather than calling it the thing itself.
@@ -435,8 +439,9 @@ impl std::fmt::Display for MissingKind {
 ///  and an act that asked a blocker for its end would be ending a job in a
 ///  namespace this build does not enter.
 ///  A locked holder that is a service unit of the account's own manager takes
-///  that manager's stop,
-///  and a taskless namespace has no task to ask.
+///  a stop through that manager rather than this block,
+///  and a taskless namespace has no task to ask,
+///  so a request naming either refuses whole.
 ///  Every other kind,
 ///  a locked namespace's tasks included,
 ///  is ended by the block.
