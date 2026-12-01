@@ -207,6 +207,7 @@ use crate::control_group::retire::{
 /// import { KILL_REAP_GRACE } from 'crate/control_group_route_child_runs';
 /// ```
 use crate::control_group_route_child_runs::KILL_REAP_GRACE;
+
 /// `use crate::failpoints::retire_reads::{arm_directory_check_sees_the_gone_group, arm_peak_read_sees_the_gone_group};`
 /// imports the two switches of the last look's reads that its peak route answers with.
 /// Why:
@@ -218,8 +219,13 @@ use crate::control_group_route_child_runs::KILL_REAP_GRACE;
 /// import { armPeakReadSeesTheGoneGroup } from 'crate/failpoints/retire-reads';
 /// ```
 use crate::failpoints::retire_reads::{
+    arm_absence_in_the_look_unverifiable,
     arm_directory_check_sees_the_gone_group,
     arm_peak_read_sees_the_gone_group,
+    arm_populated_read_sees_an_empty_group,
+    fires_directory_check_sees_the_gone_group,
+    fires_peak_read_sees_the_gone_group,
+    fires_populated_read_sees_an_empty_group,
 };
 /// What:
 /// `use crate::failpoints::{Point, arm};` imports the test-only switches and how one is armed.
@@ -784,6 +790,24 @@ const WARNING_DIRECTORY: &str = "CARGO_SHADOW_RETIRE_WARNING_DIRECTORY";
 const WARNING_UNIT_MARKER: &str = "cargo-shadow-test-unit ";
 
 /// What:
+/// `const WARNING_ARMS_MARKER: &str = "cargo-shadow-test-arms ";` is the text the warning helper writes in front of the
+/// switches it planted and whether each of them was answered,
+/// and the text the control looks for.
+/// Why:
+/// A red run has to say which read of the run's own end answered a plant,
+/// because the two states a run's end can meet (the group still there and the group the manager has already removed)
+/// select different reads,
+/// and the line that says so makes the difference readable from a failing run's output alone (issue 6804).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WARNING_ARMS_MARKER = 'cargo-shadow-test-arms ';
+/// ```
+const WARNING_ARMS_MARKER: &str = "cargo-shadow-test-arms ";
+
+
+
+/// What:
 /// `fn failing_systemctl(directory: &Path) -> PathBuf` writes a program that logs its arguments,
 /// fails a stop request with one line of its own,
 /// and runs the real `systemctl` for every other request,
@@ -847,9 +871,13 @@ fn retire_warning_fixture() {
     } else if scenario == "gone-at-the-peak" {
         // The look reads an empty group and then loses the group's directory between its two reads, and the absence it then
         // reads cannot be verified: both windows are too short to hold open from outside.
+        // The first read is answered too, because the manager of this host has already removed the group of a scope whose
+        // program ended by the time a run's own end steps begin (measured 2026-12-01), and the state the scenario means is a
+        // group that was there and empty a moment before the peak read (issue 6804).
+        arm_populated_read_sees_an_empty_group();
         arm_peak_read_sees_the_gone_group();
         arm_directory_check_sees_the_gone_group();
-        arm(Point::AbsenceUnverifiable);
+        arm_absence_in_the_look_unverifiable();
         output_within(&mut Command::new("true"), None, &bound(RUN_BOUND))
     } else {
         // The look answers the state of the stuck scope of issue 6578, which a run of a real program cannot leave.
@@ -879,6 +907,54 @@ fn retire_warning_fixture() {
     // console.log(`${WARNING_UNIT_MARKER}${unit}`)
     // ```
     println!("{WARNING_UNIT_MARKER}{unit}");
+    // What:     the marker below names the switches this scenario planted, the ones the run's own reads answered, and the ones
+    //           it never reached, and then whether the check of this process's view of the slice was asked at all.
+    // Why:      The reads that answer depend on which state the run's end met, so a red run has to say which of them were
+    //           reached; without it, a control that judged the wrong warning leaves nothing behind to read (issue 6804).
+    // Gotcha:   `fires` answers `true` when the switch was still armed and disarms it, so an answered read is the one that
+    //           answers `false` here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const planted = scenario === 'gone-at-the-peak' ? ['populated', 'peak', 'directory'] : []
+    // const taken = { populated: firesPopulated(), peak: firesPeak(), directory: firesDirectory() }
+    // console.log(`${WARNING_ARMS_MARKER}planted=${planted} answered=${planted.filter((one) => !taken[one])} unreached=${planted.filter((one) => taken[one])} absence=${firesAbsence()}`)
+    // ```
+    let planted: [&str; 3] = match scenario.as_str() {
+        "gone-at-the-peak" => ["populated", "peak", "directory"],
+        _ => ["", "", ""],
+    };
+    let still_armed: [(&str, bool); 3] = [
+        ("populated", fires_populated_read_sees_an_empty_group()),
+        ("peak", fires_peak_read_sees_the_gone_group()),
+        ("directory", fires_directory_check_sees_the_gone_group()),
+    ];
+    let answered: Vec<&str> = still_armed
+        .iter()
+        .filter(|(name, armed)| {
+            return planted.contains(name) && !armed;
+        })
+        .map(|(name, _armed)| {
+            return *name;
+        })
+        .collect();
+    let unreached: Vec<&str> = still_armed
+        .iter()
+        .filter(|(name, armed)| {
+            return planted.contains(name) && *armed;
+        })
+        .map(|(name, _armed)| {
+            return *name;
+        })
+        .collect();
+    let absence: bool =
+        crate::failpoints::retire_reads::fires_absence_in_the_look_unverifiable();
+    println!(
+        "{WARNING_ARMS_MARKER}planted={} answered={} unreached={} absence-plant-still-armed={absence}",
+        planted.join("+"),
+        answered.join("+"),
+        unreached.join("+")
+    );
     let _ = retire_unit("systemctl", &unit, RETIRE_BOUND);
     assert!(
         scenario != "member" || result.is_err(),
@@ -957,20 +1033,27 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
         // if (loadState(unit) !== 'not-found') { retireUnit('systemctl', unit); panic(...) }
         // ```
         let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
-        let unit: String = stdout
-            .lines()
-            .find_map(|line| {
-                let at: usize = line.find(WARNING_UNIT_MARKER)?;
-                let named: &str = &line[at + WARNING_UNIT_MARKER.len()..];
-                return named.split_whitespace().next().map(str::to_string);
-            })
+        // What:     `let unit: String = the_helpers_answer(&stdout, WARNING_UNIT_MARKER)` is the unit the helper made, and
+        //           `let arms: String` is the line that says which of the planted reads answered.
+        // Why:      Both go into every message below, so a red run says which unit and which read of the run's own end were
+        //           behind what it judged, and no reader has to reconstruct either (issue 6804).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unit = theHelpersAnswer(stdout, WARNING_UNIT_MARKER) ?? fail(`${scenario}: the helper printed no unit: ${stdout}`)
+        // const arms = theHelpersAnswer(stdout, WARNING_ARMS_MARKER) ?? 'unstated'
+        // ```
+        let unit: String = the_helpers_answer(&stdout, WARNING_UNIT_MARKER).unwrap_or_else(|| {
+            panic!("{scenario}: the helper printed no unit: {stdout}");
+        });
+        let arms: String = the_helpers_answer(&stdout, WARNING_ARMS_MARKER)
             .unwrap_or_else(|| {
-                panic!("{scenario}: the helper printed no unit: {stdout}");
+                return "the helper printed no line saying which of its reads answered".to_string();
             });
         if load_state(&unit) != "not-found" {
             let _ = retire_unit("systemctl", &unit, RETIRE_BOUND);
             panic!(
-                "{scenario}: the helper left {unit} loaded as {}",
+                "{scenario}: the helper left {unit} loaded as {} (reads: {arms}; standard error: {stderr})",
                 load_state(&unit)
             );
         }
@@ -994,44 +1077,70 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
         assert_eq!(
             printed.len(),
             1,
-            "{scenario}: the warning {head:?} was not printed exactly once on standard error: {stderr}"
+            "{scenario}: the warning {head:?} about {unit} was not printed exactly once on standard error; the reads that answered were {arms:?} and the whole standard error was: {stderr}"
         );
         assert!(
             printed[0].contains(state) && printed[0].contains(detail),
-            "{scenario}: the printed warning does not say what was read: {}",
+            "{scenario}: the warning printed about {unit} does not say what was read ({state:?} and {detail:?} were expected); the reads that answered were {arms:?} and the line was: {}",
             printed[0]
         );
         if scenario == "refused" {
             assert!(
                 !printed[0].contains(WAS_LEFT_LOADED),
-                "the run says the unit was left loaded, where the manager was asked and answered: {}",
+                "{scenario}: the run says {unit} was left loaded, where the manager was asked and answered (reads: {arms:?}): {}",
                 printed[0]
             );
         }
         if scenario == "member" {
             assert!(
                 printed[0].contains("so this step asked for no stop"),
-                "the printed warning does not say that this run asked for no stop: {}",
+                "{scenario}: the warning about {unit} does not say that this run asked for no stop (reads: {arms:?}): {}",
                 printed[0]
             );
             assert!(
                 !printed[0].contains("stop this step makes")
                     && !printed[0].contains("killed by that stop"),
-                "the printed warning describes a stop this run never asked for: {}",
+                "{scenario}: the warning about {unit} describes a stop this run never asked for (reads: {arms:?}): {}",
                 printed[0]
             );
         }
         if scenario == "gone-at-the-peak" {
             assert!(
                 printed[0].contains("and then the scope's directory"),
-                "the printed warning does not say what happened after the line it read: {}",
+                "{scenario}: the warning about {unit} does not say what happened after the line it read (reads: {arms:?}): {}",
                 printed[0]
             );
             assert!(
                 !printed[0].contains(NO_MEMBER_IS_SHOWN_LEFT),
-                "the printed warning denies the emptiness the run read before the directory went away: {}",
+                "{scenario}: the warning about {unit} denies the emptiness the run read before the directory went away (reads: {arms:?}): {}",
                 printed[0]
             );
         }
     }
+}
+
+/// What:
+/// `fn the_helpers_answer(stdout: &str, marker: &str) -> Option<String>` is the rest of the line the helper wrote in front of
+/// `marker`,
+/// or `None` when it wrote no such line.
+/// Why:
+/// The runner writes its own status words on the same stream and writes the test's name in front of the helper's output where it
+/// runs one test at a time,
+/// so the marker is looked for inside a line and never at its start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theHelpersAnswer(stdout: string, marker: string): string | undefined {
+///   const line = stdout.split('\\n').find((found) => found.includes(marker))
+///   return line === undefined ? undefined : line.slice(line.indexOf(marker) + marker.length).trim()
+/// }
+/// ```
+fn the_helpers_answer(
+    stdout: &str,
+    marker: &str,
+) -> Option<String> {
+    return stdout.lines().find_map(|line| {
+        let at: usize = line.find(marker)?;
+        return Some(line[at + marker.len()..].trim().to_string());
+    });
 }
