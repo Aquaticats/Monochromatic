@@ -19,7 +19,8 @@
 //!  which is the design's own route for this kind.
 //!  The two refusals are the design's:
 //!  a kernel without `listns` answers the first call `ENOSYS`,
-//!  and this kind is `holder-unendable` there;
+//!  and a kernel that gives namespaces no ids answers the `NS_GET_ID` ioctl `ENOTTY`,
+//!  so this kind is `holder-unendable` on both;
 //!  a read the walk could not make is `holder-blind`,
 //!  and no act follows it.
 //!  Nothing here changes a namespace:
@@ -68,12 +69,28 @@ use std::path::{
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TasklessWalkRefusal {
-    /// The kernel has no `listns`,
-    /// which is every guest of `6.8` and older the arms ran on.
-    TheKernelHasNoListns {
-        /// The errno the call answered,
-        /// which is `ENOSYS`.
-        errno: i32,
+    /// What:
+    ///  A call this walk makes to find mount namespaces has no such call on this kernel,
+    ///  so a namespace no task holds cannot be listed here.
+    /// Why:
+    ///  It is the design's `holder-unendable`,
+    ///  which is every guest of `6.8` and older the arms ran on.
+    ///  The call and the errno travel with the refusal,
+    ///  so the sentence a person reads names the call that answered rather than one that never ran.
+    ///  Two arms build it:
+    ///  `listns` answering `ENOSYS` when the kernel has no such syscall,
+    ///  and the `NS_GET_ID` ioctl answering `ENOTTY` or `ENOSYS` when the kernel gives namespaces no ids.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type TasklessWalkRefusal = { kind: 'no-namespace-call'; refusal: TheCallsRefusal } | ...;
+    /// ```
+    TheKernelHasNoNamespaceCall {
+        /// What:
+        ///  The call that answered and the errno it answered with.
+        /// Why:
+        ///  The sentence names both, so no reader guesses which of the walk's calls failed.
+        refusal: TheCallsRefusal,
     },
     /// The listing itself was refused.
     TheListingWasRefused {
@@ -118,7 +135,7 @@ impl TasklessWalkRefusal {
     /// ```
     pub fn word(&self) -> RefusalWord {
         return match self {
-            TasklessWalkRefusal::TheKernelHasNoListns {
+            TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
                 ..
             } => RefusalWord::HolderUnendable,
             TasklessWalkRefusal::TheListingWasRefused {
@@ -144,11 +161,12 @@ impl std::fmt::Display for TasklessWalkRefusal {
         formatter: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
         return match self {
-            TasklessWalkRefusal::TheKernelHasNoListns {
-                errno,
+            TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
+                refusal,
             } => write!(
                 formatter,
-                "the kernel answered errno {errno} to listns, so this kernel has no such call and a namespace no task holds cannot be listed here"
+                "the kernel answered errno {} to {}, so this kernel has no such call and a namespace no task holds cannot be listed here",
+                refusal.errno, refusal.calling
             ),
             TasklessWalkRefusal::TheListingWasRefused {
                 errno,
@@ -206,8 +224,8 @@ const THE_ID_CALL: &str = "ioctl NS_GET_ID";
 /// ```
 fn the_walks_refusal_of_the_call(refusal: TheCallsRefusal) -> TasklessWalkRefusal {
     if refusal.errno == libc::ENOSYS {
-        return TasklessWalkRefusal::TheKernelHasNoListns {
-            errno: refusal.errno,
+        return TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
+            refusal,
         };
     }
     return TasklessWalkRefusal::TheListingWasRefused {
@@ -239,8 +257,8 @@ fn the_walks_refusal_of_the_id_call(
     let the_kernel_has_no_ids: bool =
         refusal.errno == libc::ENOTTY || refusal.errno == libc::ENOSYS;
     if the_kernel_has_no_ids {
-        return TasklessWalkRefusal::TheKernelHasNoListns {
-            errno: refusal.errno,
+        return TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
+            refusal,
         };
     }
     return TasklessWalkRefusal::ATasksNamespaceWasNotReadable {

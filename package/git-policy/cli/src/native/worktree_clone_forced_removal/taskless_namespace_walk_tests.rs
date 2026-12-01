@@ -241,7 +241,7 @@ fn a_process_table_holding_this_process() -> PathBuf {
 /// Why:
 ///  The id is the kernel's own answer and not every kernel gives one:
 ///  a kernel older than `listns` answers `NS_GET_ID` with `ENOTTY`,
-///  which the walk refuses as `TheKernelHasNoListns`,
+///  which the walk refuses as `TheKernelHasNoNamespaceCall`,
 ///  and a control that demanded an id failed there on every run
 ///  (issue 6835,
 ///  the rented machine of 2026-12-01).
