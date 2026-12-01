@@ -198,8 +198,8 @@ The figure now cites two measurements rather than one:
   one made one `pnpm` start,
   and one made none.
 
-`THE_DEEPEST_NESTING_MEASURED` is 1 and sits beside the bound in
-`src/shadow_identity/arrival_marker.rs`,
+`THE_DEEPEST_NESTING_MEASURED` is 1,
+and it sits beside the bound in `src/shadow_identity/arrival_marker.rs`,
 and a control in `src/shadow_identity_tests.rs` fails the build if the bound falls below eight times it,
 as the older control does for four times the recorded chain.
 
@@ -235,8 +235,8 @@ A third,
 `a_stop_that_is_not_the_cap_says_nothing_about_the_count`,
 passes before and after,
 and its red is shown by adding the cap sentences to every stop:
-with that patch it failed on
-`a stop that is not the cap names the count's variable: ...`,
+with that patch it failed,
+naming the variable on a stop that is not the cap,
 and it passed again once the sentences were back on the two cap stops alone.
 
 Each crate's own end-to-end suite holds the line as the built shadow prints it:
