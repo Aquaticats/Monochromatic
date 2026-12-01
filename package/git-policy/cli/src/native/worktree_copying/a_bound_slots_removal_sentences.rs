@@ -67,6 +67,15 @@ pub(super) fn repair_of(
     // const quotedSlot = shellQuote(slot);
     // ```
     let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
+    // What: the same slot as the operand part of a `git worktree remove` or a `cancel-worktree-removal`.
+    // Why:  Git reads a slot beginning with a dash as an option without the word that ends its options.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const operandSlot = operandAfterTheEndOfOptions(slot);
+    // ```
+    let operand_slot: String =
+        crate::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
     return match stopped_by {
         ProofStoppedBy::AMountNoRecordNames => String::from(
             "If the mount at the slot belongs to a managed clone, restore that clone's binding record; if a person mounted it, unmount it; then run the removal again.",

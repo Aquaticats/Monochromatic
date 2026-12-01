@@ -1756,7 +1756,7 @@ fn a_report_names_its_path_as_the_shell_reads_it_back() {
                 "` removes it with everything in it",
                 destination.clone(),
             ),
-            ("rm ", "` removes it,", admin.join(INDEX_LOCK)),
+            ("rm -- ", "` removes it,", admin.join(INDEX_LOCK)),
         ];
         for (marker, end, path) in expected {
             let word: &str = word_between(text.as_str(), marker, end);

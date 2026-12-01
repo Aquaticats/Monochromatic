@@ -654,8 +654,13 @@ fn the_arguments_bind(
             }
             continue;
         };
+        // What: the rest of this line from the name's `=` to its own comma, so a builder another argument of the same
+        //       `format!` calls answers for that argument and not for this one.
+        // Why:  `git {word} {cancel} {operand_slot}` writes three arguments on one line, and only the last holds a
+        //       builder.
         let after: &str = &line[equals..];
-        if after.contains(format!("{call}(").as_str()) {
+        let value: &str = &after[..after.find(',').unwrap_or(after.len())];
+        if value.contains(format!("{call}(").as_str()) {
             return true;
         }
         if cursor > at && line.trim_start().starts_with(')') {
@@ -784,10 +789,12 @@ fn the_program_a_segment_starts(segment: &str) -> Option<&str> {
 /// Why:
 ///  One body answers the finding and its control,
 ///  so the reading is shown to work on a tree that is not this crate's.
-fn placeholders_no_mark_protects(root: &Path) -> Result<Vec<String>, String> {
-    let roots: Vec<CrateRoot> = real_roots();
+fn placeholders_no_mark_protects(
+    root: &Path,
+    roots: &[CrateRoot],
+) -> Result<Vec<String>, String> {
     let mut findings: Vec<String> = Vec::new();
-    for path in release_sources_in(root, roots.as_slice())? {
+    for path in release_sources_in(root, roots)? {
         let text: String = std::fs::read_to_string(root.join(path.as_str()))
             .map_err(|error| return format!("cannot read {path}: {error}"))?;
         let bound: BTreeMap<String, String> = names_the_file_bound(text.as_str());
@@ -922,7 +929,7 @@ fn findings_in(
 /// The findings in this crate's own sources.
 fn findings() -> Vec<String> {
     return findings_in(
-        placeholders_no_mark_protects(source_root().as_path())
+        placeholders_no_mark_protects(source_root().as_path(), real_roots().as_slice())
             .expect("the crate's sources")
             .as_slice(),
         &the_ledger(),
@@ -1022,9 +1029,12 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
         ],
     );
     let found: Vec<String> = findings_in(
-        placeholders_no_mark_protects(root.as_path())
-            .expect("the fixture")
-            .as_slice(),
+        placeholders_no_mark_protects(
+            root.as_path(),
+            &[crate::source_scan_tests::release_root("lib.rs")],
+        )
+        .expect("the fixture")
+        .as_slice(),
         &BTreeMap::new(),
     );
     assert_eq!(
@@ -1051,9 +1061,12 @@ fn a_file_that_prints_more_than_the_list_gives_is_a_finding() {
         )],
     );
     let found: Vec<String> = findings_in(
-        placeholders_no_mark_protects(root.as_path())
-            .expect("the fixture")
-            .as_slice(),
+        placeholders_no_mark_protects(
+            root.as_path(),
+            &[crate::source_scan_tests::release_root("twice.rs")],
+        )
+        .expect("the fixture")
+        .as_slice(),
         &BTreeMap::new(),
     );
     assert_eq!(

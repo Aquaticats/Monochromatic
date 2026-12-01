@@ -314,6 +314,7 @@ pub(crate) fn finish_instructions(
     if !lock.exists() {
         return finish;
     }
+    let lock_shown: String = crate::shell_quote::shell_quote(lock.as_os_str().as_bytes());
     let lock_operand: String =
         crate::shell_quote::operand_after_the_end_of_options(lock.as_os_str().as_bytes());
     return format!(

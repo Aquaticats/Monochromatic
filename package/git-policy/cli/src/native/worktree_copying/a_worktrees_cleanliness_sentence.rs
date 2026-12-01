@@ -214,8 +214,15 @@ fn the_operation_named(
     name: &str,
     slot: &str,
 ) -> (String, String) {
-    let operand_slot: String =
-        crate::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
+    // What: the slot quoted as a shell reads one word back.
+    // Why:  every sentence below prints it as the value of `git -C`, which reads the next word as its path whatever it
+    //       begins with, so the quoting is the whole of what those commands need.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(slot);
+    // ```
+    let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
     return match name {
         "MERGE_HEAD" => (
             String::from("a merge"),

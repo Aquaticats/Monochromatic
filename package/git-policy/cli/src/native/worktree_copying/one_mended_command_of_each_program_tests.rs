@@ -149,7 +149,13 @@ fn a_cleanliness_sentence_reads_the_slot_as_the_value_of_the_option_it_follows()
         let status: String = command_of(line.as_str(), "git -C");
         expect_words(
             status.as_str(),
-            the_words(&[b"git", b"-C"], slot.as_bytes()).as_slice(),
+            vec![
+                b"git".to_vec(),
+                b"-C".to_vec(),
+                slot.as_bytes().to_vec(),
+                b"status".to_vec(),
+            ]
+            .as_slice(),
         )
         .unwrap_or_else(|error| {
             panic!("the cleanliness sentence's `git -C` about {value:?}: {error}");

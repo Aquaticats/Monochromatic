@@ -165,14 +165,34 @@ pub fn operand_after_the_end_of_options(value: &[u8]) -> String {
 /// and `settle-worktree-clone-record: a -- separator has nothing after it in this command`),
 /// so a slot or a path that begins with a dash needs a relative path whose first bytes are a folder.
 ///  `./` names the folder the command runs in,
-/// and this crate's paths the wrapper canonicalizes are absolute already,
-/// so the prefix changes no path that could not have begun with a dash.
+/// and a value that begins with anything but a dash keeps the form it had,
+/// so an absolute path the wrapper canonicalized is printed as it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const operandUnderADotSlash = (value: Buffer): string => shellQuote(Buffer.concat([Buffer.from('./'), value]));
 /// ```
 pub fn operand_under_a_dot_slash(value: &[u8]) -> String {
+    // What: the same bytes, quoted for a shell.
+    // Why:  the form this function answers has to be one word a shell reads back as the path, and it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = shellQuote(value);
+    // ```
+    let quoted: String = shell_quote(value);
+    // What: whether the value's own first byte is a dash, which is the only case a folder in front of it changes.
+    // Why:  the quoting may put a quote or a `$'` in front of the value, so the value's bytes are what the program
+    //       reads as its word's first byte; an absolute path already begins with `/`, and a name that begins with
+    //       anything else is no option.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (value[0] !== 0x2d) return quoted;
+    // ```
+    if value.first() != Some(&b'-') {
+        return quoted;
+    }
     // What: a fresh buffer holding the two bytes `./` and then every byte of the value.
     // Why:  the quoting reads one byte view, and the folder has to stand in front of the value before it quotes.
     //

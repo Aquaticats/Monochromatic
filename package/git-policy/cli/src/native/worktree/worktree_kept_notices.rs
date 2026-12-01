@@ -47,7 +47,6 @@ use crate::push_failure_notice_claimed_by_one_command::{
     take_over,
 };
 use crate::push_failure_notice_shown_then_removed::Notice;
-use crate::shell_quote::shell_quote;
 use std::path::{
     Path,
     PathBuf,

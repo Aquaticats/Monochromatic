@@ -16,7 +16,6 @@
 //! ```
 
 use crate::json_record::quote;
-use crate::shell_quote::shell_quote;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 
