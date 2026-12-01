@@ -12,6 +12,13 @@ so no account name is kept here.
 The page is unapproved and not final,
 and so is every file here.
 
+Every identifier of the version-4 shape in the measured outputs is masked,
+the commit service's request identities as `<request id>` and the landing's private copy directory as
+`<private copy id>`,
+so that the branch's scan reads as clean for whoever reads it next;
+none of them names a machine,
+which the throwaway repositories they came from were never on.
+
 ## What each file holds
 
 - `gate-read-of-2026-11-30-a-second-pass-read.md`:
