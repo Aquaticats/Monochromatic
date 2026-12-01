@@ -988,14 +988,14 @@ impl AHolderNamespacesTasks for AWalkAControlStatesAndTheKernelsReads {
     fn the_namespace_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
+    ) -> Result<String, WhyTheTaskWasNotRead> {
         return Ok(self.namespace.clone());
     }
 
     fn the_control_group_line_of(
         &self,
         task: &Path,
-    ) -> Result<String, String> {
+    ) -> Result<String, WhyTheTaskWasNotRead> {
         return TheLiveProcessTable {
             records_root: Path::new("/proc"),
         }

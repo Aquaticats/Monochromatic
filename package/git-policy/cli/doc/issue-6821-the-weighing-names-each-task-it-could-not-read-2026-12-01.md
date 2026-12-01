@@ -434,8 +434,21 @@ same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
 
+After the fourth merge, which brought issue 6836's round and one more harness
+of the trait this round changes, a `check` failed on that file's new
+implementation (`keep/rented-last-ww-r4-2026-12-01T1720-FAILED-check.log`,
+E0053 twice and E0308 once), and this round brought that implementation to the
+trait's new answer type in one edit.
+The three calls then answered green on the tree this branch ends on,
+together with the module that gained the harness,
+in `keep/rented-last-ww-r4-2026-12-01T1810-GREEN-check-clippy-both-filters.log`:
+`Finished` 1m 20s and 1m 30s for the check and the clippy,
+`Summary [   2.025s] 3 tests run: 3 passed` for this round's controls and
+`Summary [   2.222s] 17 tests run: 17 passed` for
+`removal_completion_forced_arm`.
+
 After the third merge, the same three ran once more on the tree this branch
-ends on, one after another in one call:
+then held, one after another in one call:
 `keep/rented-final-merged-2026-12-01T1640-GREEN-check-clippy-test.log`,
 whose three `Finished` lines are 1m 54s, 1m 29s and 2m 20s and whose
 `Summary [   2.024s] 3 tests run: 3 passed, 12059 skipped`.
@@ -499,7 +512,7 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1`, `ww-r2` and `ww-r3`, one at a time,
+- **The machine prefix and size.** `ww-r1` to `ww-r4`, one at a time,
   on `c3-16-flex`, as the brief and the decision name them.
 
 ## Step 9: what is not verified, and what is open
@@ -549,6 +562,11 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
+- The fourth, `d4469b090d` (2026-12-01T15:53:21-05:00), met no conflict and
+  brought issue 6836's round,
+  whose new `AHolderNamespacesTasks` harness in
+  `removal_completion_forced_arm_tests.rs` this round brought to the new answer
+  type (one edit, and the red that found it is in step 7).
 - The third, `2d38721972` (2026-12-01T15:26:42-05:00), met no conflict.
   It brought issue 6809's wait-guard round, the `worktree_copying` record round
   and issue 6837's clone-rung measurement into `README.md` and `SPEC.md`;
@@ -566,16 +584,24 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made three machines one at a time, `ww-r1`, `ww-r2` and `ww-r3`, and
-destroyed every one of them:
+The round made four machines one at a time, `ww-r1`, `ww-r2`, `ww-r3` and
+`ww-r4`, and destroyed every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
 `ww-r2`'s destroy answered the same
-(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), and so did
-`ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
+(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`)
+and `ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
-"no VM begins this round's prefix" after each.
+"no VM begins this round's prefix" after each, the last of them kept in
+`keep/the-prefix-listing-2026-12-01T1830.txt`.
+The provider's listing answered 500 three times while `ww-r4` was being made
+(`keep/rented-last-ww-r4-second-2026-12-01T1740-FAILED-stderr.log`,
+`keep/rented-last-ww-r4-third-2026-12-01T1750-FAILED-stderr.log`),
+which the package's record says to answer by running the same call again
+(`package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`,
+"Verified workarounds"),
+and the fourth call did.
 The branch scan ran before each push and answered
 "nothing of a refusing class" (*run*:
 `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`).
@@ -649,8 +675,21 @@ same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
 
+After the fourth merge, which brought issue 6836's round and one more harness
+of the trait this round changes, a `check` failed on that file's new
+implementation (`keep/rented-last-ww-r4-2026-12-01T1720-FAILED-check.log`,
+E0053 twice and E0308 once), and this round brought that implementation to the
+trait's new answer type in one edit.
+The three calls then answered green on the tree this branch ends on,
+together with the module that gained the harness,
+in `keep/rented-last-ww-r4-2026-12-01T1810-GREEN-check-clippy-both-filters.log`:
+`Finished` 1m 20s and 1m 30s for the check and the clippy,
+`Summary [   2.025s] 3 tests run: 3 passed` for this round's controls and
+`Summary [   2.222s] 17 tests run: 17 passed` for
+`removal_completion_forced_arm`.
+
 After the third merge, the same three ran once more on the tree this branch
-ends on, one after another in one call:
+then held, one after another in one call:
 `keep/rented-final-merged-2026-12-01T1640-GREEN-check-clippy-test.log`,
 whose three `Finished` lines are 1m 54s, 1m 29s and 2m 20s and whose
 `Summary [   2.024s] 3 tests run: 3 passed, 12059 skipped`.
@@ -714,7 +753,7 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1`, `ww-r2` and `ww-r3`, one at a time,
+- **The machine prefix and size.** `ww-r1` to `ww-r4`, one at a time,
   on `c3-16-flex`, as the brief and the decision name them.
 
 ## Step 9: what is not verified, and what is open
@@ -764,6 +803,11 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
+- The fourth, `d4469b090d` (2026-12-01T15:53:21-05:00), met no conflict and
+  brought issue 6836's round,
+  whose new `AHolderNamespacesTasks` harness in
+  `removal_completion_forced_arm_tests.rs` this round brought to the new answer
+  type (one edit, and the red that found it is in step 7).
 - The third, `2d38721972` (2026-12-01T15:26:42-05:00), met no conflict.
   It brought issue 6809's wait-guard round, the `worktree_copying` record round
   and issue 6837's clone-rung measurement into `README.md` and `SPEC.md`;
@@ -781,16 +825,24 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made three machines one at a time, `ww-r1`, `ww-r2` and `ww-r3`, and
-destroyed every one of them:
+The round made four machines one at a time, `ww-r1`, `ww-r2`, `ww-r3` and
+`ww-r4`, and destroyed every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
 `ww-r2`'s destroy answered the same
-(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), and so did
-`ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
+(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`)
+and `ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
-"no VM begins this round's prefix" after each.
+"no VM begins this round's prefix" after each, the last of them kept in
+`keep/the-prefix-listing-2026-12-01T1830.txt`.
+The provider's listing answered 500 three times while `ww-r4` was being made
+(`keep/rented-last-ww-r4-second-2026-12-01T1740-FAILED-stderr.log`,
+`keep/rented-last-ww-r4-third-2026-12-01T1750-FAILED-stderr.log`),
+which the package's record says to answer by running the same call again
+(`package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`,
+"Verified workarounds"),
+and the fourth call did.
 The branch scan ran before each push and answered
 "nothing of a refusing class" (*run*:
 `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`).
