@@ -132,6 +132,12 @@ The second and the seventh are what the second-pass read of `0.1.5-alpha.27` add
 the mount point is the fact wherever it stands above the path,
 because a folder written into the bare mount point puts a folder nothing names between the two,
 and what a build recreates there can be several folders deep.
+The folders of both questions are asked about under two spellings:
+the spelling the path was given and the spelling its symbolic links lead to,
+so a link that stands beside a mount point and leads to a folder below it is answered by the mount point
+(`src/lean_mounts/one_folder_in_two_spellings.rs`,
+`ancestors_under_every_spelling`;
+H-2 of the second-pass read of `0.1.5-alpha.29`).
 A path whose entry is there is asked steps two and seven only,
 and answers `Present` when neither fires:
 a bare mount point is an ordinary folder that holds what was written into it while its file system was away,
@@ -141,14 +147,31 @@ because what is missing below a mounted file system is missing.
 
 `src/lean_mounts/remembered_mount_points.rs` keeps the record:
 `lean-mount-points` in `$XDG_STATE_HOME/cargo-shadow`,
-one `mount <path>` a line,
+one `mount <seconds> <path>` a line,
+where the seconds are when a pass last saw a file system mounted there,
 written through the same created-and-renamed staging name the progress record uses
 (`lean_progress::save_staged`).
-A pass adds the mount points of the table it reads and drops none,
-and a pass that saw nothing new writes nothing.
+A pass adds the mount points of the table it reads,
+writes a line's second down again once that second is a day old
+(`MOUNT_RECORD_STAMP_REFRESH_SECONDS`),
+and drops a line only when its own mount point folder is not there at all any more
+and no pass has seen a file system mounted there for seven days
+(`MOUNT_RECORD_STALE_SECONDS`,
+the age at which this tool removes a tree,
+so a dropped line cannot have been keeping a tree the age rule would keep).
+A line of the older shape,
+a mount point with no second,
+is taken as seen now and the record is written again in this pass's shape,
+so the record of an earlier release is one pass of a shape this rule can weigh.
+What that costs:
+a file system taken away for more than a week whose mount point folder went with it loses its line,
+and a path a ledger names below it then reads as gone;
+a mount point whose folder is there keeps its line however long its file system is away,
+and mounting such a folder and running a pass adds its line again.
+A pass that saw nothing new writes nothing.
 A record this pass cannot read is not overwritten:
-it is named in one line and every absence it would have qualified stays
-open.
+it is named in one line,
+and every absence it would have qualified stays open.
 
 `pins_in_workspaces_of` asks two questions about the base before it reads a ledger:
 
@@ -204,7 +227,10 @@ and a base whose own folder is not there at all is a third answer of the same ki
   so an unmounted mount point that holds strays and that the record names keeps the trees whose workspaces lie
   under a link to it
   (Low 3 of the second-pass read of `0.1.5-alpha.27`,
-  and the fourth fault state of the read of `0.1.5-alpha.28`).
+  and the fourth fault state of the read of `0.1.5-alpha.28`),
+  and the folders above the folder a link leads to are asked about as well,
+  so a link that leads to a folder below the mount point is answered by the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`).
 - A link that leads nowhere is a fact of its own rather than the kernel's answer that a folder was deleted:
   the rule keeps the absence under it and names the link,
   and a person mounts what it names or removes the link

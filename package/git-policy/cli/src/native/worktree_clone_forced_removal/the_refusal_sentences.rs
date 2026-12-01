@@ -1,6 +1,6 @@
 //! What:
 //!  The sentences a forced removal prints:
-//!  one for each half of the processes a removal never ends,
+//!  one for each half of the never-end set,
 //!  one for a holder the act could not end,
 //!  one for a locked holder,
 //!  one for the holders a two-force removal reaches the forced act with,

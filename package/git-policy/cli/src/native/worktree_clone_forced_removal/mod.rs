@@ -18,7 +18,7 @@
 //!  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  accepted with its V10 answer "Stop that unit" by
 //!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
-//!  Nothing in this folder ends a holder except the act's own caller:
+//!  Nothing in this folder ends a holder except the act's own caller and the child it detaches:
 //!  `the_holders_a_force_ends.rs` asks the arm the crate root builds,
 //!  and that arm's `before_the_removal_acts` weighs the holders a fresh scan named
 //!  and ends the ones the table ends by ending their blockers,
@@ -40,6 +40,7 @@
 //!  Two forces are the count that reaches the arm,
 //!  one force and none never do.
 //!  What a person's two-force removal reaches is a holder ended through its own pin,
+//!  a child of the command's own session that ends the holders the command may not and makes the rest of the removal,
 //!  or a sentence that names every holder it ended and every one it could not.
 //!  The endings the preflight would make are not built into the order:
 //!  the structural stage and the unmount stage of one holder namespace answer no caller,
@@ -81,11 +82,13 @@
 //!   the tasks the kernel lists in that unit's control group,
 //!   and the refusal a line that names no unit answers.
 //! - `the_never_end_set.rs`:
-//!   the processes a forced removal never ends:
-//!   the command itself,
+//!   the processes a forced removal spares in the set's two halves:
+//!   the half no force count ends,
+//!   which is the command itself,
 //!   the first process,
-//!   the tasks of the requester's own unit,
-//!   and every process above that unit.
+//!   and every process above the requester's own unit,
+//!   and the half the detached child ends,
+//!   which is the tasks of that unit and of a group below it.
 //! - `holder_scan_file.rs`:
 //!   how root's finding reaches the account's wrapper:
 //!   the second root-owned file beside the receipt,
@@ -178,9 +181,11 @@
 //! - `forced_receipt.rs`:
 //!   the receipt the act files for its own answer.
 //! - `the_acts_journal_lines.rs`:
-//!   the handler's journal lines,
+//!   the lines the design gives the handler's journal,
 //!   which the records record makes the record of
-//!   who a forced removal ended.
+//!   who a forced removal ended,
+//!   and which this build puts in the report or the child's lines file
+//!   because its act writes no journal.
 //! - `the_refusal_sentences.rs`:
 //!   the sentences a forced removal prints.
 //! - `the_recorded_set_a_forced_act_may_end.rs`:
@@ -242,7 +247,7 @@
 //!   the pass over this account's processes that finds those holders.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
-//!   with the line a person reads and the journal line for each ending.
+//!   with the line a person reads and the `blocker-ended` line for each ending.
 //! - `the_childs_act.rs`:
 //!   the child that takes the act out of the command's session,
 //!   rereads the plan the order wrote,
@@ -297,7 +302,7 @@ pub mod caller_chain_walk;
 /// and its tasks.
 pub mod the_requesters_unit;
 
-/// The processes a forced removal never ends.
+/// The two halves of the processes a forced removal spares.
 pub mod the_never_end_set;
 
 /// How root's finding reaches the wrapper.
@@ -382,7 +387,8 @@ pub mod the_progress_file_writes;
 /// The receipt the act files for its own answer.
 pub mod forced_receipt;
 
-/// The handler's journal lines.
+/// The lines the design gives the handler's journal,
+/// which this build prints.
 pub mod the_acts_journal_lines;
 
 /// The sentences a forced removal prints.
@@ -613,7 +619,8 @@ pub use taskless_namespace_walk::{
     the_ids_this_machines_tasks_hold,
     the_table_of_namespace,
 };
-/// The handler's journal lines.
+/// The lines the design gives the handler's journal,
+/// which this build prints.
 pub use the_acts_journal_lines::{
     ABlockersEnd,
     AClosingLine,
@@ -675,7 +682,7 @@ pub use the_namespace_listing::{
     pages_until_the_end,
     the_mount_namespaces_on_this_machine,
 };
-/// The processes a forced removal never ends.
+/// The two halves of the processes a forced removal spares.
 pub use the_never_end_set::{
     FIRST_PROCESS_NUMBER,
     SparedBy,

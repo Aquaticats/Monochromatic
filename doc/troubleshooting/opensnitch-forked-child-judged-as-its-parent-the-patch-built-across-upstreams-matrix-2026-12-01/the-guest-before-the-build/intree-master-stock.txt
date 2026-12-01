@@ -1,0 +1,11 @@
+ebpf_prog build env:
+ARCH           = x86
+KERNEL_VER     = 7.0.0-28-generic
+KERNEL_DIR     = ../linux-6.0
+[...]
+2 warnings generated.
+llc -march=bpf -mcpu=generic -filetype=obj -o opensnitch.o opensnitch.bc
+rm opensnitch-procs.bc opensnitch.bc opensnitch-dns.bc
+intree status=0
+intree opensnitch-procs.o 299072
+8526082a26796a3ad9c5ee22d549fe060c25c4215898c9ca81fefd7ad0b7a604  opensnitch-procs.o
