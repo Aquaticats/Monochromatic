@@ -39,6 +39,9 @@ use std::process::{
     Output,
     Stdio,
 };
+/// Imports the extension that builds an exit status from the raw word the system reports,
+/// which is how the death by `SIGKILL` is named when there is no status to report.
+use std::os::unix::process::ExitStatusExt;
 /// Imports what this module uses from `std::sync`,
 /// which carries the one wake-up the pipes give the wait when they reach their end.
 use std::sync::{
@@ -189,13 +192,116 @@ pub struct RunOutcome {
     /// and 1 as well when this command ended it at its deadline.
     pub code: i32,
     /// What:
-    /// How long this command waited before it ended the program at its deadline,
-    /// or `None` when the program ended of its own accord.
+    /// How the program ended,
+    /// which is three states and not one:
+    /// it ended of its own accord,
+    /// this command stopped it and it ended,
+    /// or this command stopped it and it was still there after the stop's own bound.
     /// Why:
     /// A question this command ended is not an answer:
     /// a caller that reads an empty standard output as "the toolchain holds nothing" would record a state the program never gave,
     /// so the fact is a field of its own and both streams are empty when it is set.
-    pub ended_at_the_deadline_after: Option<Duration>,
+    /// The third state is the one a `kill` cannot reach:
+    /// a program the kernel is holding does not act on a signal,
+    /// and the sentence a person reads has to say so instead of promising an end that did not come.
+    pub end: TheEndOfAProgram,
+}
+
+/// What:
+/// How a program this command started ended,
+/// as the callers have to tell the states apart:
+/// `EndedOnItsOwn`,
+/// `StoppedAtTheDeadline(Duration)`,
+/// and `StillRunningAfterTheStop { at_the_deadline_after, stopped_for }`.
+/// Why:
+/// Two `Option<Duration>` fields could hold the impossible pair "no deadline ended it, but a stop it did not answer",
+/// and the sentence for a stopped question differs by whether the stop took:
+/// an enumerated state makes the impossible pair unrepresentable,
+/// and every reader of the outcome asks its question of that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheEndOfAProgram =
+///   | { kind: 'ended-on-its-own' }
+///   | { kind: 'stopped-at-the-deadline'; waited: number }
+///   | { kind: 'still-running-after-the-stop'; waited: number; stoppedFor: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TheEndOfAProgram {
+    /// The program ended by itself and gave the status in `RunOutcome::succeeded`'s own field.
+    EndedOnItsOwn,
+    /// The deadline passed, this command sent a stop, and the program was gone within the stop's bound.
+    StoppedAtTheDeadline(
+        /// How long this command waited, from starting the program to the status it read.
+        Duration,
+    ),
+    /// What:
+    /// The deadline passed, this command sent a stop, and the program was still there when the stop's bound ran out.
+    /// Why:
+    /// This is the state in which nothing this command can do ends the program:
+    /// a program in an uninterruptible wait inside the kernel acts on no signal until that call returns.
+    StillRunningAfterTheStop {
+        /// How long this command waited, from starting the program to giving up on the stop.
+        at_the_deadline_after: Duration,
+        /// How long the program was asked to stop before this command gave up on it.
+        stopped_for: Duration,
+    },
+}
+
+/// The methods of `TheEndOfAProgram`.
+impl TheEndOfAProgram {
+    /// What:
+    /// `fn the_deadline_ended_it(&self) -> bool` says whether this command's own deadline is what ended the wait.
+    /// Why:
+    /// The callers that must not read an ended question as an answer ask this one question,
+    /// and the two stopped states answer it the same way.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function theDeadlineEndedIt(end: TheEndOfAProgram): boolean { return end.kind !== 'ended-on-its-own'; }
+    /// ```
+    pub fn the_deadline_ended_it(&self) -> bool {
+        return match self {
+            Self::EndedOnItsOwn => false,
+            Self::StoppedAtTheDeadline(_) | Self::StillRunningAfterTheStop { .. } => true,
+        };
+    }
+
+    /// What:
+    /// `fn waited(&self) -> Option<Duration>` is how long this command waited before its deadline ended the wait,
+    /// or `None` when the program ended by itself.
+    /// Why:
+    /// The sentence a person reads gives the figure,
+    /// and a question nobody ended has none to give.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function waited(end: TheEndOfAProgram): number | undefined { return end.kind === 'ended-on-its-own' ? undefined : end.waited; }
+    /// ```
+    pub fn waited(&self) -> Option<Duration> {
+        return match self {
+            Self::EndedOnItsOwn => None,
+            Self::StoppedAtTheDeadline(waited) => Some(*waited),
+            Self::StillRunningAfterTheStop {
+                at_the_deadline_after,
+                ..
+            } => Some(*at_the_deadline_after),
+        };
+    }
+
+    /// What:
+    /// `fn still_running_after_the_stop(&self) -> bool` says whether the stop did not end the program.
+    /// Why:
+    /// The failure sentence adds its clause about a program that may still be running on exactly this state,
+    /// and no caller has to match the states itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function stillRunningAfterTheStop(end: TheEndOfAProgram): boolean { return end.kind === 'still-running-after-the-stop'; }
+    /// ```
+    pub fn still_running_after_the_stop(&self) -> bool {
+        return matches!(self, Self::StillRunningAfterTheStop { .. });
+    }
 }
 
 /// The methods of `RunOutcome`.
@@ -324,6 +430,59 @@ pub const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS: Duration = Duration::from_mi
 pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(34_559);
 
 /// What:
+/// How long this command keeps asking the system whether a program it stopped has ended,
+/// before it stops asking and says that the program may still be running.
+/// Why:
+/// A stop is a request and not a fact.
+/// The kernel acts on a pending signal when a process returns from kernel mode to user mode
+/// (`signal(7)`, section "Execution of signal handlers"),
+/// so a program inside an uninterruptible wait the kernel put it in
+/// (`D` in `/proc/<pid>/stat`,
+/// `proc_pid_stat(5)` field 3, "Waiting in uninterruptible disk sleep")
+/// acts on `SIGKILL` only when that call returns,
+/// and the wait for its status has no bound of its own (`wait(2)` takes no timeout).
+/// Without this bound the deadline would end the program and then wait for it for ever, printing nothing,
+/// which is the silence the deadline exists to end.
+/// Where the figure comes from, measured on this machine on 2026-11-30:
+/// the wait `kill()` followed by `wait()` for an ordinary program took 0.1830 ms at the median and 4.5965 ms at the slowest over 600 rounds for a program that had closed both pipes,
+/// and 0.1903 ms and 5.8619 ms over 600 rounds for one that had not
+/// which is 1,200 waits in all,
+/// and both figures are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// 100 ms is 17 times the slowest of those 1,200 waits,
+/// which is the room an ordinary stop keeps against a machine slower than the one measured,
+/// and it is below the 500 ms a question waits before it is stopped at all, so a whole ended question still costs under 0.6 s.
+/// What it does not cover, and cannot:
+/// a program the kernel is holding does not end in any bound.
+/// No control on this machine produced that state: it needs a stalled disk or a file system whose server has stopped,
+/// and the synthetic load that would stall one is banned.
+/// So this is not a bound on the kernel,
+/// it is the point at which this command stops asking and says the program may still be running.
+/// What it gives up:
+/// a stop that would have been answered after 200 ms is reported as unanswered,
+/// which the failure sentence says in words rather than hiding.
+/// Its own record is `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_BOUND_ON_ENDING_A_PROGRAM = 100;
+/// ```
+pub const THE_BOUND_ON_ENDING_A_PROGRAM: Duration = Duration::from_millis(100);
+
+/// What:
+/// The number the kernel gives `SIGKILL`,
+/// 9 on Linux,
+/// as `wait`'s status word carries a signal.
+/// Why:
+/// The status an unanswered stop carries has to name the signal this command sent,
+/// and a state where the program is stopped and not yet gone has no exit code.
+/// Its sibling `15` is `SIGTERM`, which this command never sends,
+/// and `0` would read as a program that ended well.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_NUMBER_OF_SIGKILL = 9;
+/// ```
+const THE_NUMBER_OF_SIGKILL: i32 = 9;
+
+/// What:
 /// The line printed once a wait for a program has passed the bound,
 /// naming the program and every argument it was started with.
 /// Why:
@@ -378,22 +537,21 @@ fn the_wait_notice(
 /// What waiting for a program answered:
 /// the exit status,
 /// the two streams it printed,
-/// and how long this command waited before it ended the program at its deadline,
-/// or `None` when the program ended of its own accord.
+/// and how the program ended.
 /// Why:
 /// The caller builds its outcome from this,
 /// and the deadline has to travel beside the answer so a question this command ended is never read as one the program gave;
-/// a plain `Output` has no room for that fact.
+/// a plain `Output` has no room for that fact,
+/// and a program the stop did not end has no status to give.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheProgramsAnswer = { output: Output; endedAtTheDeadlineAfter?: number };
+/// type TheProgramsAnswer = { output: Output; end: TheEndOfAProgram };
 /// ```
 pub(crate) struct TheProgramsAnswer {
     /// The exit status and the two streams.
     pub output: Output,
-    /// How long this command waited before it ended the program at its deadline,
-    /// or `None`.
-    pub ended_at_the_deadline_after: Option<Duration>,
+    /// How the program ended.
+    pub end: TheEndOfAProgram,
 }
 
 /// What:
@@ -621,25 +779,32 @@ fn wait_with_both_readers(
         }
         // What:
         // the exit status,
-        // asked for after both pipes ended,
-        // and asked again with a pause while the program that closed its pipes still runs.
+        // waited for after both pipes ended:
+        // by the blocking wait when the request has no deadline,
+        // and by asking with a pause between the asks when it has one.
         // Why:
         // A pipe that ends is not the same fact as a program that ended,
-        // and a program can close its streams before it exits;
-        // the first ask answers at once for every ordinary program,
-        // so the pause below only costs anything for one that closed its pipes early.
+        // and a program can close its streams before it exits.
+        // A request with no deadline has nothing to check while it waits,
+        // so the blocking wait is both free and the only one that never mistakes a slow program for a stuck one;
+        // the asking exists for the one thing a wait with no deadline has not, which is a moment to check.
         // In TS you'd write (pseudocode):
         // ```ts
-        // let status = child.tryWait(); while (status === undefined) { if (deadlinePassed()) return endedAtTheDeadline(); sleep(1); status = child.tryWait(); }
+        // const status: ExitStatus = request.deadline === undefined ? child.wait() : askUntilItEndsOrTheDeadlinePasses(child);
         // ```
-        let status: ExitStatus = loop {
-            if let Some(ended_status) = child.try_wait()? {
-                break ended_status;
+        let status: ExitStatus = match request.deadline {
+            None => child.wait()?,
+            Some(_) => {
+                loop {
+                    if let Some(ended_status) = child.try_wait()? {
+                        break ended_status;
+                    }
+                    if the_deadline_passed(request, started, now()) {
+                        return end_the_program_at_its_deadline(child, started, now);
+                    }
+                    std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
+                }
             }
-            if the_deadline_passed(request, started, now()) {
-                return end_the_program_at_its_deadline(child, started, now);
-            }
-            std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
         };
         // What:
         // the bytes each reader collected,
@@ -659,20 +824,38 @@ fn wait_with_both_readers(
                 stdout,
                 stderr,
             },
-            ended_at_the_deadline_after: None,
+            end: TheEndOfAProgram::EndedOnItsOwn,
         });
 }
 
 /// What:
-/// How long the wait pauses between asks whether a program that closed its pipes has exited.
+/// How long the wait pauses between asks whether a program that closed its pipes has exited,
+/// while a request with a deadline is checking that deadline.
 /// Why:
-/// Only a program that closed both streams before it exits reaches this pause,
-/// so a shorter one buys nothing and a longer one delays only that state.
+/// A program that closed both streams before it exits is asked about here,
+/// and only a request with a deadline reaches this loop at all
+/// (`wait_with_both_readers`: a request with no deadline blocks in `wait` instead),
+/// so the whole of what this figure costs is spent inside one deadline.
+/// It is a trade between two figures, and both are measured.
+/// What it costs:
+/// one ask is a `waitpid` with `WNOHANG`,
+/// measured at 0.4045 microseconds over 2,000 asks against a program that was still running
+/// measured over 2,000 asks against a program that was still running (its record is the same document).
+/// A millisecond between asks is about 915 asks a second while such a program runs,
+/// which is 0.37 milliseconds of this process's own CPU per second,
+/// and the whole 0.5 s a `rustup` question may spend here is 458 asks and 0.19 milliseconds.
+/// A tenfold longer pause would save the difference, 0.33 milliseconds of CPU per second of waiting.
+/// What it gives up:
+/// a program that ends just after an ask is reported up to one millisecond later,
+/// so this is the lag a longer grain would grow and a shorter one would shrink.
+/// The way not taken is the ten milliseconds above:
+/// it delays that report ten times as far to save a third of a millisecond of CPU per second.
+/// Its own record is `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES = 1;
 /// ```
-const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES: Duration = Duration::from_millis(1);
+pub(in crate::toolchain) const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES: Duration = Duration::from_millis(1);
 
 /// What:
 /// Reads `pipe` to its end and answers the bytes it gave,
@@ -736,20 +919,28 @@ fn the_deadline_passed(
 
 /// What:
 /// Ends the program at its deadline,
-/// waits for it so the system reaps it,
-/// and answers a result that carries the wait's length and neither stream.
+/// waits `THE_BOUND_ON_ENDING_A_PROGRAM` for the system to report it gone,
+/// and answers a result that carries the wait's length,
+/// how the program ended,
+/// and neither stream.
 /// Why:
 /// An ended question is not an answer:
-/// the status of a killed program is no answer's exit code,
+/// the status of a stopped program is no answer's exit code,
 /// and what it printed before the deadline is not what it would have answered,
 /// so both streams are left empty and the caller says the parts could not be read.
 /// The wait is what leaves no zombie behind,
 /// and the deadline ends the one program this command started and nothing else.
+/// The wait is bounded because a stop is a request and not a fact:
+/// a program in an uninterruptible wait inside the kernel acts on no signal until the call it is inside returns,
+/// and a wait for such a program with no bound is the silence this whole deadline exists to prevent.
+/// What the bound costs when it runs out is one process this command no longer waits for:
+/// it ends when the kernel's call returns,
+/// and the sentence a person reads says so.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function endTheProgramAtItsDeadline(child, started, now): TheProgramsAnswer { try { child.kill(); } catch {} const status = child.wait(); return { output: { status, stdout: [], stderr: [] }, endedAtTheDeadlineAfter: now() - started }; }
+/// function endTheProgramAtItsDeadline(child, started, now): TheProgramsAnswer { try { child.kill(); } catch {} const stopSent = now(); const end = waitForTheSystemToReportItGone(child, THE_BOUND_ON_ENDING_A_PROGRAM, now); return { output: { status: end.status ?? killedByNine, stdout: [], stderr: [] }, end }; }
 /// ```
-fn end_the_program_at_its_deadline(
+pub(in crate::toolchain) fn end_the_program_at_its_deadline(
     child: &mut Child,
     started: Instant,
     now: &dyn Fn() -> Instant,
@@ -767,15 +958,32 @@ fn end_the_program_at_its_deadline(
     // ```
     let _ = child.kill();
     // What:
-    // the status the system gives once the program is gone,
-    // which is what reaps it and leaves no zombie behind.
+    // the moment this command asked the program to end,
+    // which is where the bound on that request is measured from.
     // Why:
-    // The child must be reaped or it stands in the process table until this command ends.
+    // A person's wait is the deadline plus however long the stop took to be answered,
+    // and the sentence gives both figures from one moment.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const status = child.wait();
+    // const asked = now();
     // ```
-    let status: ExitStatus = child.wait()?;
+    let asked: Instant = now();
+    // What:
+    // the status the system gave within the bound,
+    // or nothing when the program was still there at it.
+    // Why:
+    // The bound is the whole point: without one this call waited for as long as the kernel held the program,
+    // with nothing printed, which is exactly the silence the deadline was added to end.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitForTheSystemToReportItGone(child, THE_BOUND_ON_ENDING_A_PROGRAM, now);
+    // ```
+    let status: Option<ExitStatus> = wait_for_the_system_to_report_it_gone(
+        child,
+        THE_BOUND_ON_ENDING_A_PROGRAM,
+        now,
+        asked,
+    )?;
     // What:
     // how long the wait lasted,
     // read from the clock handed in,
@@ -788,14 +996,93 @@ fn end_the_program_at_its_deadline(
     // const waited = now() - started;
     // ```
     let waited: Duration = now().duration_since(started);
+    // What:
+    // the status this answer carries,
+    // which is the one the system gave when it gave one,
+    // and otherwise the death by the signal this command sent,
+    // which is what the system will report when the program's call returns.
+    // Why:
+    // `Output` has no room for "no status yet",
+    // and a made-up success would be read as one by any caller that forgot to look at the end.
+    // A death by `SIGKILL` gives no exit code,
+    // which is a failure in every caller here,
+    // and it is the state the program really is in: stopped and not yet gone.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carried = status ?? ExitStatus.from('killed by SIGKILL');
+    // ```
+    let carried: ExitStatus = match status {
+        Some(given) => given,
+        None => ExitStatus::from_raw(THE_NUMBER_OF_SIGKILL),
+    };
+    // What:
+    // the two stopped states,
+    // one with a status the system gave inside the bound,
+    // and one without.
+    // Why:
+    // The failure sentence adds its clause about a program that may still be running on the second alone.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const end = status !== undefined ? { kind: 'stopped-at-the-deadline', waited } : { kind: 'still-running-after-the-stop', waited, stoppedFor: now() - asked };
+    // ```
+    let end: TheEndOfAProgram = match status {
+        Some(_) => TheEndOfAProgram::StoppedAtTheDeadline(waited),
+        None => TheEndOfAProgram::StillRunningAfterTheStop {
+            at_the_deadline_after: waited,
+            stopped_for: now().duration_since(asked),
+        },
+    };
     return Ok(TheProgramsAnswer {
         output: Output {
-            status,
+            status: carried,
             stdout: Vec::new(),
             stderr: Vec::new(),
         },
-        ended_at_the_deadline_after: Some(waited),
+        end,
     });
+}
+
+/// What:
+/// Asks the system whether `child` has gone,
+/// `bound` after `asked`,
+/// and answers its status when it has.
+/// Why:
+/// This is the bound on ending a program,
+/// in one place so the loop that honours it and the sentence that reports it read the same figure;
+/// the asking rather than the blocking wait is what makes the bound expressible at all.
+/// What it does not do is end the program or reap its pipes:
+/// the caller has already sent the stop,
+/// and a reader still holds each pipe,
+/// so this waits for the system's record of the program and nothing else.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForTheSystemToReportItGone(child, bound, now, asked): ExitStatus | undefined { for (;;) { const status = child.tryWait(); if (status !== undefined) return status; if (now() - asked >= bound) return undefined; sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES); } }
+/// ```
+fn wait_for_the_system_to_report_it_gone(
+    child: &mut Child,
+    bound: Duration,
+    now: &dyn Fn() -> Instant,
+    asked: Instant,
+) -> std::io::Result<Option<ExitStatus>> {
+    loop {
+        if let Some(given) = child.try_wait()? {
+            return Ok(Some(given));
+        }
+        // What:
+        // whether the bound has run out,
+        // read from the clock handed in,
+        // which a control moves instead of sleeping for a second.
+        // Why:
+        // The bound is what keeps this wait from being the unbounded one it replaces.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (now() - asked >= bound) return undefined;
+        // ```
+        if now().duration_since(asked) >= bound {
+            return Ok(None);
+        }
+        std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
+    }
 }
 
 /// What:
@@ -957,7 +1244,7 @@ impl Runner for ProcessRunner {
                     code: 1,
                     // A program that never started was never waited for,
                     // so no deadline ended it.
-                    ended_at_the_deadline_after: None,
+                    end: TheEndOfAProgram::EndedOnItsOwn,
                 };
             }
         };
@@ -974,22 +1261,22 @@ impl Runner for ProcessRunner {
             // Why:
             // The two are different results for the caller:
             // an ended program has no status and no streams to read,
-            // and only the field saying how long the wait lasted says so.
+            // and only the field saying how it ended says so.
             // In TS you'd write (pseudocode):
             // ```ts
-            // const answer = waitForTheProgram(...); return { stdout: decode(answer.output.stdout), stderr: decode(answer.output.stderr), code: answer.output.status?.code ?? 1, endedAtTheDeadlineAfter: answer.endedAtTheDeadlineAfter };
+            // const answer = waitForTheProgram(...); return { stdout: decode(answer.output.stdout), stderr: decode(answer.output.stderr), code: answer.output.status?.code ?? 1, end: answer.end };
             // ```
             Ok(answer) => RunOutcome {
                 stdout: String::from_utf8_lossy(&answer.output.stdout).to_string(),
                 stderr: String::from_utf8_lossy(&answer.output.stderr).to_string(),
                 code: answer.output.status.code().unwrap_or(1),
-                ended_at_the_deadline_after: answer.ended_at_the_deadline_after,
+                end: answer.end,
             },
             Err(error) => RunOutcome {
                 stdout: String::new(),
                 stderr: format!("cannot start {}: {error}", request.command),
                 code: 1,
-                ended_at_the_deadline_after: None,
+                end: TheEndOfAProgram::EndedOnItsOwn,
             },
         };
     }

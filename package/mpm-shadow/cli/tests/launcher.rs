@@ -359,22 +359,37 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
         refused.stdout.is_empty(),
         "a failed start writes nothing on standard output: {stderr}"
     );
-    let (tries, waited): (u32, Duration) = retry_lines::tries_and_wait_the_message_says(&stderr);
+    let (tries, asked, waited): (u32, Duration, Duration) =
+        retry_lines::tries_and_wait_the_message_says(&stderr);
     assert!(
         tries > 1,
         "a start refused as busy is tried again, and the message says {tries} try(ies): {stderr}"
     );
     assert!(
-        waited >= BUSY_FILE_TERMS.first_pause,
-        "the message says it waited {waited:?}, which is less than one of the busy file's pauses: {stderr}"
+        asked >= BUSY_FILE_TERMS.first_pause,
+        "the message says its pauses asked for {asked:?}, which is less than one of the busy file's pauses: {stderr}"
+    );
+    // What:
+    // the figure the budget holds,
+    // which is the pauses the retry asked for and never the wait they took.
+    // Why:
+    // A pause promises at least the time it asks for, so a budget stated over the wait would be a different
+    // budget; the message has to hand the two apart and this asserts the one the budget is about.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(asked).toBeLessThanOrEqual(BUSY_FILE_RETRY_BUDGET);
+    // ```
+    assert!(
+        asked <= BUSY_FILE_RETRY_BUDGET,
+        "the message says its pauses asked for {asked:?}, which is more than the budget {BUSY_FILE_RETRY_BUDGET:?}: {stderr}"
     );
     assert!(
-        waited <= BUSY_FILE_RETRY_BUDGET,
-        "the message says it waited {waited:?}, which is more than the budget {BUSY_FILE_RETRY_BUDGET:?}: {stderr}"
+        waited >= asked,
+        "the message says {waited:?} passed from the first refusal and {asked:?} of it was the pauses: the wait cannot be shorter than what it holds: {stderr}"
     );
     assert!(
         elapsed >= waited,
-        "the run took {elapsed:?} and the message says it waited {waited:?}: the words must follow the wait"
+        "the run took {elapsed:?} and the message says {waited:?} passed from the first refusal: the words must follow the wait"
     );
     for expected in [
         &format!("could not start {}:", tree.real().display()),

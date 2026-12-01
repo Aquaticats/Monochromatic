@@ -168,10 +168,10 @@ pub(super) fn read_a_components_row(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (parts.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(partsRequest, parts.endedAtTheDeadlineAfter);
+    // if (parts.end.theDeadlineEndedIt()) throw theDeadlineFailure(partsRequest, parts.end);
     // ```
-    if let Some(waited) = parts.ended_at_the_deadline_after {
-        return Err(the_deadline_failure(&parts_request, waited));
+    if parts.end.the_deadline_ended_it() {
+        return Err(the_deadline_failure(&parts_request, &parts.end));
     }
     if parts.succeeded() {
         // What:

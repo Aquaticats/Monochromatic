@@ -351,6 +351,10 @@ fn the_process_limit_retry_keeps_its_own_budget_and_pauses_beside_a_busy_refusal
         RetryTally {
             refusals: 1,
             paused: BUSY_FILE_TERMS.first_pause,
+            // The failure came at the second refusal, from the process limit's giving up:
+            // the busy cause's own wait is what its one refusal and the try after it took,
+            // which this control does not pin beyond it being no longer than the whole loop.
+            waited: report.file_busy.waited,
         }
     );
     assert_eq!(
@@ -406,27 +410,42 @@ fn a_cause_left_out_is_reported_at_once_with_no_pause() {
 fn a_start_that_a_later_try_worked_says_so_for_each_cause_and_nothing_without_a_refusal() {
     let program: &Path = Path::new("/repo/.cache/mpm-shadow-bin/mpm");
     let refusals: u32 = 3;
+    // What:
+    // the measured wait this control says the start took,
+    // which is longer than the pauses because each pause promises at least the time it asks for.
+    // Why:
+    // The line has to name the two figures apart,
+    // and this is the state in which they differ.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const measuredWait = THE_PAUSES_ASKED_FOR + 3;
+    // ```
+    let measured_wait: Duration = PROCESS_LIMIT_TERMS.first_pause * refusals + Duration::from_millis(3);
     let no_process: RetryTally = RetryTally {
         refusals,
         paused: PROCESS_LIMIT_TERMS.first_pause * refusals,
+        waited: measured_wait,
     };
     assert_eq!(
         retry_line(program, RefusalCause::NoProcess, &no_process).expect("a line for the refusal"),
         format!(
-            "mpm-shadow: starting {} was refused {refusals} times for lack of processes; it started after {} ms of waiting",
+            "mpm-shadow: starting {} was refused {refusals} times for lack of processes; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
             program.display(),
+            measured_wait.as_millis(),
             no_process.paused.as_millis()
         )
     );
     let file_busy: RetryTally = RetryTally {
         refusals,
         paused: BUSY_FILE_TERMS.first_pause * refusals,
+        waited: measured_wait,
     };
     assert_eq!(
         retry_line(program, RefusalCause::FileBusy, &file_busy).expect("a line for the refusal"),
         format!(
-            "mpm-shadow: starting {} was refused {refusals} times because a file it needs was open for writing by another process; it started after {} ms of waiting",
+            "mpm-shadow: starting {} was refused {refusals} times because a file it needs was open for writing by another process; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
             program.display(),
+            measured_wait.as_millis(),
             file_busy.paused.as_millis()
         )
     );
@@ -435,4 +454,99 @@ fn a_start_that_a_later_try_worked_says_so_for_each_cause_and_nothing_without_a_
         None,
         "a start no cause refused says nothing"
     );
+}
+
+/// What:
+/// The line about a start that a later try worked states the wait that really passed,
+/// not the pauses the retry asked for.
+/// Why:
+/// L-7: the line said "it started after N ms of waiting" where N was the sum of the pauses it asked for,
+/// and `std::thread::sleep` promises only at least the time it is given,
+/// so on a loaded host the run took longer than the number a person was handed.
+/// This control makes a pause take four times what it asked for,
+/// which is the state a loaded host reaches,
+/// and holds the line to the figure the run really took.
+#[test]
+fn the_line_states_the_wait_that_happened_and_not_the_pauses_it_asked_for() {
+    // What:
+    // how long the pause this control injects really takes,
+    // four times the millisecond the terms ask for.
+    // Why:
+    // The difference between the asked and the taken is the whole finding,
+    // and a pause that slept exactly as asked would hide it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const the_pause_this_control_takes = BUSY_FILE_TERMS.first_pause * 4;
+    // ```
+    let the_pause_this_control_takes: Duration = BUSY_FILE_TERMS.first_pause * 4;
+    // What:
+    // a start the busy file's cause refuses once and then starts.
+    // Why:
+    // One refusal is enough for one pause, and the line is about one cause and its own wait.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let attempts = 0; const start = () => { attempts += 1; if (attempts === 1) throw busy(); return 'started'; };
+    // ```
+    let mut attempts: u32 = 0;
+    let mut start = move || -> std::io::Result<&'static str> {
+        attempts += 1;
+        if attempts == 1 {
+            return Err(busy());
+        }
+        return Ok("started");
+    };
+    let (outcome, report) = retry_refused_start_with(
+        RetriedCauses {
+            no_process: None,
+            file_busy: Some(BUSY_FILE_TERMS),
+        },
+        &mut |_asked: Duration| std::thread::sleep(the_pause_this_control_takes),
+        &mut start,
+    );
+    assert_eq!(outcome.expect("the second try starts"), "started");
+    // What:
+    // the two figures the retry counted,
+    // the pause it asked for and the wait it measured.
+    // Why:
+    // The first is what the budget holds and the second is what a person waited;
+    // a line that printed the first as the second is the finding.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(report.fileBusy.paused).toBe(BUSY_FILE_TERMS.first_pause);
+    // expect(report.fileBusy.waited).toBeGreaterThanOrEqual(the_pause_this_control_takes);
+    // ```
+    assert_eq!(
+        report.file_busy.paused, BUSY_FILE_TERMS.first_pause,
+        "the pause asked for one millisecond: {:?}",
+        report.file_busy
+    );
+    assert!(
+        report.file_busy.waited >= the_pause_this_control_takes,
+        "the wait measured at least the {the_pause_this_control_takes:?} the pause really took: {:?}",
+        report.file_busy
+    );
+    assert!(
+        report.file_busy.waited > report.file_busy.paused,
+        "the wait is longer than the pauses inside it: {:?}",
+        report.file_busy
+    );
+    // What:
+    // the line the shim prints about this start,
+    // which has to carry both figures.
+    // Why:
+    // The line is what a person reads, and a figure that is only in a struct reaches nobody.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = retryLine(program, RefusalCause.FileBusy, report.fileBusy);
+    // expect(line).toContain(`${report.fileBusy.waited} ms after the first refusal, of which ${report.fileBusy.paused} ms were the pauses it asked for`);
+    // ```
+    let program: &Path = Path::new("/repo/.cache/mpm-shadow-bin/mpm");
+    let line: String =
+        retry_line(program, RefusalCause::FileBusy, &report.file_busy).expect("a line for the refusal");
+    let expected: String = format!(
+        "it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
+        report.file_busy.waited.as_millis(),
+        report.file_busy.paused.as_millis()
+    );
+    assert!(line.contains(&expected), "{line}");
 }
