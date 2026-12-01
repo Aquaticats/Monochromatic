@@ -823,6 +823,66 @@ Version histories are cached under `.cache/cargo-shadow/crates-io/` (gitignored)
 the API is called at most once per 1.1 seconds,
 and an HTTP 429 is retried after its `Retry-After`.
 
+## The list the shadow searches, and the entry that is not text
+
+The shadow reads `PATH` as operating-system text and splits it with the platform's own splitter
+(`std::env::split_paths`),
+so an entry whose bytes are not valid UTF-8 is an entry like any other:
+the value is never decoded,
+an entry that names no folder is passed over,
+and the rest of the list is still searched.
+Measured 2026-12-01T09:01:30-05:00 against the build of this branch,
+started under its shadowed name by its full path,
+with a `PATH` whose first entry ends in byte `0xFF` and a stand-in real `cargo` in the entry behind it:
+the shadow ran the stand-in and ended with the stand-in's own status,
+where the same shadow before the mend (2026-12-01T07:41:02-05:00) printed
+`cargo-shadow: no real cargo found on PATH` and ended `127`
+(issue 6802,
+`tests/shim.rs`:
+`runs_the_real_tool_after_a_path_entry_that_is_not_valid_text`).
+The same entry is nothing to `bash` either,
+which skips it and runs the tool;
+`env`,
+which uses `execvp`,
+refuses the whole list on it with `EILSEQ` and status `126`,
+which is not the behaviour the shadow copies (measured the same minute,
+bash 5.3.20,
+coreutils 9.12).
+
+With `PATH` not set at all there is no list to search:
+the shadow prints one line saying so,
+names the variable,
+is explicit that it keeps no default path of its own,
+and ends `127`,
+the status `bash` and `env` give a program they cannot find
+(measured 2026-12-01T08:10:08-05:00:
+both answered `127` about a program no machine here has).
+A shell does not behave that way:
+`bash` and `env` fall back to a list of their own that still finds `/usr/bin/cargo`
+(measured 2026-12-01T08:10:08-05:00 with `env --ignore-environment --unset=PATH`).
+The catalog CLI and the install step say the same thing in their own sentences,
+which name what needed the real cargo.
+
+An entry that is empty is skipped on purpose,
+which is a deliberate difference from a shell.
+A shell and `execvp` read an empty entry as the folder the command stands in,
+so a plain file named `cargo` there would become the program that runs the cargo command;
+the shadow does not let the folder a command was pointed at choose that program either.
+The one case this loses is a real `cargo` reachable only through the empty entry.
+Measured 2026-12-01T08:10:08-05:00 in a folder holding an executable file named `cargo`,
+with `PATH=:/usr/bin`:
+`env` ran the file in the folder and ended with its status `7`,
+and the shadow ran the real `cargo` from `/usr/bin` instead,
+which answered rustup's own line about a missing default toolchain
+(`tests/shim.rs`:
+`an_empty_path_entry_is_skipped_on_purpose`).
+
+When the list was read and holds no real `cargo`,
+the shadow prints `cargo-shadow: no real cargo found on PATH` and ends `127`.
+That sentence is true of every list the shadow can read,
+including one whose entries are not text,
+because such an entry is searched like any other (issue 6802).
+
 ## Limits
 
 - A workspace that has no lockfile is passed through,
@@ -3423,10 +3483,17 @@ is declared in `src/lib.rs`.
 `tests/shim.rs` starts the built binary as `cargo` against a fake cargo.
 One install case runs the real cargo against a path-only workspace and skips with a message when no cargo is on PATH.
 
-Three guards read this crate's own sources:
+Four guards read this crate's own sources:
 the ban on a lean tool starting cargo or itself (`src/lean_no_recursion_tests.rs`),
 the guard of the lazy trace (`src/bounded_run_trace_guard_tests.rs`),
-and the check that every warning takes its lead from one constant (`src/one_warning_lead_tests.rs`).
+the check that every warning takes its lead from one constant (`src/one_warning_lead_tests.rs`),
+and the ban on reading `PATH` as text (`src/path_read_as_text_guard_tests.rs`).
+The fourth is the rule that the list is read once,
+as operating-system text,
+in `src/real_binary.rs`,
+and that every other place takes it from there;
+it fails on a line of shipped code that reads an environment variable as text while naming the variable,
+and its own search text is assembled from pieces so the guard is not the copy it forbids.
 The third is the rule that the words `cargo-shadow: warning: ` are typed once,
 in `src/constants.rs`,
 and that every other place prints `WARNING_LEAD` from there;
@@ -3441,8 +3508,8 @@ a `.rs` file that is not a test and whose own name or a folder above it starts `
 at any depth,
 fails the lean guard when it was not read,
 and a production source that writes a trace event and is not one of the trace guard's files fails that guard.
-The third needs no list of its own:
-it judges every file the walk answers.
+The last two need no list of their own:
+they judge every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
 the splits moved lean code into `lean_idle_trees`,
