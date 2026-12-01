@@ -3627,7 +3627,8 @@ each read from the modification time of the log that step wrote
   are the read's findings and not this run's.
 - A detach.
   The holders of these three shapes are none of the command's own session leader or ancestors,
-  so the act ended them in the command's own process and forked nothing.
+  so nothing was handed on to a child of the command's own session,
+  and no run of these arms shows what such a child makes.
 - The read's first two findings.
   Nothing here mends them,
   and the two path shapes are the state which shows the second:
