@@ -23,6 +23,14 @@
 //!  the act is reached only when a scan named one,
 //!  so a removal with no holder asks neither the unit's guard nor the weighing,
 //!  and this read keeps the same reach rather than refusing where nothing refused before.
+//!  A read the holder scan could not finish is no refusal here:
+//!  by the owner's answer of 2026-12-01,
+//!  no unfinished read of the scan stops a two-force removal,
+//!  which ends the holders it saw and goes on,
+//!  and the report prints how many reads were unfinished
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "One answer of 2026-12-01:
+//!  no unfinished read of the holder scan stops a two-force removal").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -68,7 +76,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheReadBeforeTheUnmount = { slot; holders; blind; recordsRoot };
+/// type TheReadBeforeTheUnmount = { slot; holders; recordsRoot };
 /// ```
 pub(crate) struct TheReadBeforeTheUnmount<'a> {
     /// The slot the removal is about,
@@ -76,10 +84,6 @@ pub(crate) struct TheReadBeforeTheUnmount<'a> {
     pub(crate) slot: &'a str,
     /// One entry per holder namespace the scan found.
     pub(crate) holders: &'a [AHolderTheScanNamed],
-    /// The reads a scan could not make that say it did not read every namespace
-    /// it meant to,
-    /// one sentence each.
-    pub(crate) blind: &'a [String],
     /// The tree the kernel's process records are read under.
     pub(crate) records_root: &'a Path,
 }
@@ -145,25 +149,6 @@ fn the_refusals_of_one_read<Read>(
 where
     Read: Fn(i32) -> ReadOutcome,
 {
-    // What: one namespace the scan meant to read and could not, in the scan's own words.
-    // Why:  the removal does not know what stands there, so it ends nothing and refuses before the clone moves:
-    //  the act refuses the same read after the plan, and this is the state where nothing has changed yet.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (blind.length > 0) throw aHolderItCannotEnd(`two forces were given, and ... (${blind[0]}), ...\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`);
-    // ```
-    if let Some(blind) = request.blind.first() {
-        return Err(the_refusal_before_the_unmount(
-            request.slot,
-            AHolderItCannotEnd {
-                said: format!(
-                    "two forces were given, and the scan that names the holders of {slot} could not read every namespace it meant to ({blind}), so the removal does not know what stands: nothing was ended",
-                    slot = request.slot
-                ),
-            },
-        ));
-    }
     // SAFETY: `getpid` takes no argument and reads one number.
     let mine: i32 = unsafe { libc::getpid() };
     // What: the unit this command spares, and the sentence that stops a manager's child whose own line names none.

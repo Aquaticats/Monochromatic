@@ -109,7 +109,7 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// theRefusalsBeforeTheCloneLeavesItsSlot({ slot: over.slot, holders: over.holders, blind: over.blind, recordsRoot: '/proc' });
+    /// theRefusalsBeforeTheCloneLeavesItsSlot({ slot: over.slot, holders: over.holders, recordsRoot: '/proc' });
     /// ```
     fn before_the_clone_leaves_its_slot(
         &self,
@@ -118,7 +118,6 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
         return the_refusals_before_the_clone_leaves_its_slot(&TheReadBeforeTheUnmount {
             slot: over.slot,
             holders: over.holders,
-            blind: over.blind,
             records_root: Path::new(THE_RECORDS_ROOT),
         });
     }
@@ -145,7 +144,6 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
                 common_dir: over.common_dir,
                 dataset_guid: over.dataset_guid,
                 holders: over.holders,
-                blind: over.blind,
                 reread: over.reread,
                 rest: over.rest,
                 records_root: over.records_root,

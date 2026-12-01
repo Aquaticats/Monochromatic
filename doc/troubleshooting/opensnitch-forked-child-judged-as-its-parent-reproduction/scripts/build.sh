@@ -162,20 +162,28 @@ start_daemon() {
 }
 start_daemon
 
+# What: whether the daemon this arm started is still running.
+daemon_alive() {
+    kill -0 "$(cat "$dir/daemon.pid")" 2> /dev/null
+}
+
 # What: whether the daemon has made the rules that queue a connection for a
-# verdict.
+# verdict, and is still there to answer them.
 # Why: a connect judged before those rules exist is not queued at all, so the arm
-# waits for them and then checks the daemon is still there.  The tables they go
-# in are the line's own: `v1.8.0` and `master` queue in a table whose name the
-# daemon's own system firewall configuration gives, and `v1.7.2` queues in the
-# `mangle` and `filter` tables that configuration names, adding its rules to
-# tables the machine already has.  So the tables are read from the configuration
-# in the tree under test, and the arm waits for one of them to hold a rule that
-# queues.
+# waits for them and then checks the daemon is still there.  The two are asked
+# together because a rule that queues with no daemon behind it lets every
+# connection through unanswered: measured on 2026-12-01, a daemon that died at
+# its start left its three queue rules in the kernel while they were watched for
+# 24 s.  The tables they go in are the line's own: `v1.8.0` and `master` queue in
+# a table whose name the daemon's own system firewall configuration gives, and
+# `v1.7.2` queues in the `mangle` and `filter` tables that configuration names.
+# So the tables are read from the configuration in the tree under test, and the
+# arm waits for one of them to hold a rule that queues.
 fw_tables=$(jq --raw-output '[.. | objects | .Table? // empty] | unique | .[]' \
   "$data/system-fw.json")
 queued() {
     local table
+    daemon_alive || return 1
     for table in $fw_tables; do
         if nft list table inet "$table" 2> /dev/null | grep --quiet 'queue'; then
             return 0
@@ -187,9 +195,108 @@ wait_until_queued() {
     local tries=$1
     for _ in $(seq 1 "$tries"); do
         if queued; then return 0; fi
+        daemon_alive || return 1
         sleep 0.25
     done
     queued
+}
+
+# What: the log the daemon writes once it has read this arm's configuration.
+# Why: the arm's configuration names a log of its own, and the release's own file
+# sets `Server.LogFile` to /var/log/opensnitchd.log, so the daemon moves to that
+# file as soon as it has read the configuration and `-log-file` keeps only the
+# lines it wrote before.  Measured on 2026-12-01 on a rented machine: of one
+# start's whole log, `-log-file` held the first five lines and every line about
+# the firewall was in /var/log/opensnitchd.log.
+daemon_log_named_by_config() {
+    local named
+    named=$(jq --raw-output '.Server.LogFile // ""' "$dir/config.json" 2> /dev/null || true)
+    if [ -n "$named" ] && [ -r "$named" ]; then printf '%s\n' "$named"; fi
+}
+
+# What: every line of both logs the daemon writes to, with its colour codes off.
+# Why: the arm's configuration names a log of its own, and the release's own file
+# sets `Server.LogFile` to /var/log/opensnitchd.log, so the daemon moves to that
+# file while it reads the configuration and `-log-file` keeps only the lines
+# before that point and the lines after it writes its configuration again.
+# Measured on 2026-12-01 on a rented machine: of one start's whole log, `-log-file`
+# held the first five lines and every line about the firewall, the process monitor
+# and the kernel programs was in /var/log/opensnitchd.log.
+both_logs() {
+    local named
+    named=$(daemon_log_named_by_config)
+    sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" ${named:+"$named"} \
+        "$dir/daemon.out" 2> /dev/null || true
+}
+
+# What: every line the daemon wrote about its firewall.
+# Why: the words of a failed wait cannot say whether the daemon made an empty
+# table, made no table at all, or lost the rules it had, and a hosted run keeps
+# its log for 90 days: these lines are where that answer survives.
+firewall_lines() {
+    both_logs \
+      | grep --text --extended-regexp \
+          'firewall|nftables|interception|queue|configuration from disk|already running' \
+      | grep --invert-match --extended-regexp '\[eBPF (exec|exit) event\]' \
+      | tail --lines=40 \
+      || echo "(neither log holds such a line)"
+}
+
+# What: what this step found, printed before it stops.
+# Why: the step's own words are the only part of a hosted run's log that survives
+# for the next round, so the whole ruleset and the daemon's own lines about its
+# firewall are part of them.
+report_no_queue_rule() {
+    echo "$1"
+    echo "--- the tables this machine holds:"
+    nft list tables 2>&1 || true
+    echo "--- the whole ruleset, as nft prints it:"
+    nft list ruleset 2>&1 || true
+    echo "--- the tables its own configuration names are: $fw_tables"
+    echo "--- what the daemon wrote about its firewall:"
+    firewall_lines
+}
+
+# What: stops the daemon this arm started, and waits for the table it made to go.
+# Why: a daemon asked to stop deletes its rules and its table on the way out, and
+# holds the netfilter queue for up to five seconds after that.  Measured on one
+# rented machine on 2026-12-01: of ten stops, one ended at once, three in 1 s, one
+# in 5 s and five in 6 s.  A start made in that window dies with `Error creating
+# queue #0` and leaves its queue rules in the kernel with no daemon behind them,
+# and a deletion the old daemon makes after the new one added its rules strips
+# them; the step that left both was measured the same day, so the start that
+# follows waits for the old daemon to end.  A table that outlives its daemon is
+# deleted only when it is the one this step knows the daemon made for itself,
+# `inet opensnitch`: the tables of the older line are `mangle`, `filter` and
+# `nat`, names another nftables setup may own, and that line's rules go into the
+# tables the machine already has by design, so a table left behind is not a
+# hazard for it as it is for the newer ones.
+stop_daemon() {
+    local pid table held
+    pid=$(cat "$dir/daemon.pid" 2> /dev/null || true)
+    [ -n "$pid" ] || return 0
+    kill "$pid" 2> /dev/null || true
+    for _ in $(seq 1 80); do
+        kill -0 "$pid" 2> /dev/null || break
+        sleep 0.25
+    done
+    if kill -0 "$pid" 2> /dev/null; then
+        echo "the daemon $pid was still running 20 s after SIGTERM; killing it"
+        kill -9 "$pid" 2> /dev/null || true
+        sleep 1
+    fi
+    for _ in $(seq 1 80); do
+        held=no
+        for table in $fw_tables; do
+            if nft list table inet "$table" > /dev/null 2>&1; then held=yes; fi
+        done
+        if [ "$held" = no ]; then return 0; fi
+        sleep 0.25
+    done
+    if nft list table inet opensnitch > /dev/null 2>&1; then
+        echo "the table inet opensnitch outlived the daemon that made it; deleting it"
+        nft delete table inet opensnitch 2> /dev/null || true
+    fi
 }
 
 # What: the start of the daemon tried once more when the first one put no queue
@@ -199,24 +306,22 @@ wait_until_queued() {
 # start made right after it put both in place within a second: measured on one
 # rented machine on 2026-12-01, twice, and never with `v1.7.2` or `v1.8.0`.  A
 # start is the arm's setup, not something it measures, so the arm starts the
-# daemon once more, and the two waits are 15 s each.
+# daemon once more, and the two waits are 15 s each.  What the step found is
+# printed before either wait's failure ends the arm, because a start that did not
+# queue is the only thing a reader of a red hosted run needs to see.
 if ! wait_until_queued 60; then
-    echo "the daemon put no rule that queues in place; starting it once more"
-    echo "the tables its own configuration names are: $fw_tables"
-    kill "$(cat "$dir/daemon.pid")" 2> /dev/null || true
-    sleep 2
+    report_no_queue_rule "the daemon put no rule that queues in place; starting it once more"
+    stop_daemon
     start_daemon
     if ! wait_until_queued 60; then
-        echo "the daemon made no firewall rule that queues a connection for a verdict;"
-        echo "the tables its own configuration names are: $fw_tables"
-        echo "see $dir/daemon.out and $log"
-        tail --lines=20 "$dir/daemon.out" "$log"
+        report_no_queue_rule "the daemon made no firewall rule that queues a connection for a verdict;"
+        echo "see $dir/daemon.out, $log and the log its own configuration names"
         exit 2
     fi
 fi
 sleep 1
-if ! kill -0 "$(cat "$dir/daemon.pid")" 2>/dev/null; then
-    echo "the daemon died before the first try; see $dir/daemon.out and $log"
+if ! daemon_alive; then
+    report_no_queue_rule "the daemon died before the first try; the rules it left are in the ruleset below"
     tail --lines=20 "$dir/daemon.out" "$log"
     exit 2
 fi
@@ -238,11 +343,11 @@ done
 if ! table_held; then
     echo "the kernel holds no table named execMap, so the daemon did not load the"
     echo "kernel program that holds it; what the daemon wrote about its kernel"
-    echo "programs, and every warning and error, from $log and $dir/daemon.out:"
-    sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" "$dir/daemon.out" \
+    echo "programs, and every warning and error, from both of its logs:"
+    both_logs \
       | grep --text --extended-regexp 'module|trying to load|eBPF events|ERR|WAR|IMP|rror' \
       | head --lines=60 \
-      || echo "(neither file holds such a line)"
+      || echo "(neither log holds such a line)"
     exit 2
 fi
 printf 'the kernel holds the table: %s\n' "$(bpftool --json map list 2> /dev/null \
@@ -251,8 +356,7 @@ printf 'the kernel holds the table: %s\n' "$(bpftool --json map list 2> /dev/nul
 # What: the objects the daemon says it loaded, for the reader of the run.
 # Why: two arms are comparable only if each run names the objects it ran; a
 # daemon that has not written the lines yet is not a failure of the setup.
-sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" "$dir/daemon.out" \
-  | grep --text 'module loaded:' \
+both_logs | grep --text 'module loaded:' \
   || echo "(the daemon has written no 'module loaded' line yet)"
 
 # What: one try before anything fills the table.
