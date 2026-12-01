@@ -7,7 +7,8 @@
 //!  the hang-up signal it ignores,
 //!  the identity it records itself by,
 //!  the plan it rereads,
-//!  and the receipt and the progress file a person reads once the shell is gone.
+//!  and the two files it files its answer and its own lines in,
+//!  which are the traces a person reads once the shell is gone.
 //! Why:
 //!  The project's fifth answer of 2026-11-28,
 //!  "Detach first",
@@ -192,7 +193,9 @@ pub(crate) struct TheHandedRequest<'a> {
     /// The two files the child files its answer and its own lines in,
     /// and the request its answer names.
     pub(crate) trace: TheForcedActsTrace<'a>,
-    /// The progress file the child publishes its stages in.
+    /// The progress file the act's stages are written in.
+    /// It stands beside the handler's receipts in a folder root owns,
+    /// so an account's own child that cannot write there goes on with the two files of `trace` alone.
     pub(crate) progress: &'a ProgressFile,
     /// The command's own identity,
     /// read before the fork,
@@ -513,9 +516,9 @@ where
         .begin()
     {
         Ok(writing) => Some(writing),
-        // What: a progress file that cannot be written leaves the receipt as the act's only trace, and the act goes
-        //       on: the file is a watcher's and never the answer's authority.
-        // Why:  the receipt lives in the same folder, so a folder that refused this write refuses that one too, and a
+        // What: a progress file that cannot be written leaves the two files `handed.trace` names as the act's only
+        //       traces, and the act goes on: the file is a watcher's and never the answer's authority.
+        // Why:  the progress file stands in the folder root owns, so an account's own child cannot write it, and a
         //       child that stopped here would answer nothing at all.
         //
         // In TS you'd write (pseudocode):

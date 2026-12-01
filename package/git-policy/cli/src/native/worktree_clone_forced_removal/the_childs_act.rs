@@ -468,10 +468,14 @@ fn make_the_childs_answer(
     held: &crate::worktree_clone_forced_removal::the_detached_child::TheChildsRequest<'_, ()>,
 ) -> (TheActsAnswer, Vec<String>) {
     let requester: CallerIdentity = held.requester.clone();
-    // What: the plan the child reread from its file, which the act it makes is for.
-    // Why:  the parent's copy of the plan is a memory the fork copied, and the file is what stands
-    //  after the parent is gone, so the act names the plan it read rather than the one it inherited.
+    // What: the answer the child's own reread of the plan made, which no line of this act reads.
+    // Why:  the reread proves a plan stands at the file before anything is ended, and the reader the order hands the
+    //  child answers that proof alone (`removal_act_the_order_asks_for.rs` answers `()`), so no plan field reaches
+    //  this act: it works from the slot, the dataset and the plan's own path that the request carried.
     let _the_plan_the_child_reread: &() = &held.plan;
+    // What: the ancestry the child recorded of the command's session and its ancestors, which this act does not read.
+    // Why:  the protected set is the command's own read and the child sits beneath none of the holders it was handed,
+    //  so the weighing's answer travels to this act unchanged (`others` below), and nothing here decides by the record.
     let _recorded: &RecordedAncestry = held.handed.ancestry;
     // What: one line per holder the act ended, and the sentence of a step that stopped it.
     // Why:  the receipt's fixed fields have no room for them,
