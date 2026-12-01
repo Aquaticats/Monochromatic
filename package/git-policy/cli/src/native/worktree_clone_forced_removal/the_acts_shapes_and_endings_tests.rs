@@ -32,11 +32,11 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::test_support::{
     fixture,
     spawn_owned,
 };
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;

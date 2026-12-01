@@ -682,11 +682,11 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 ///  a stand-in whose proof answered another face refused this state by the stat data of a file the reset had
 ///  rewritten,
 ///  and the same face passed it once the index had written that time,
-///  which is how this control failed in the whole library on 2026-11-30
-///  (`left: Refused(...)`, the `modules` folder named after the proof had passed).
+///  which is how this control failed in the whole library of 2026-11-30,
+///  answering `Refused` with that folder named once its proof had passed.
 ///  The stand-in now asks the proof the removal itself makes,
-///  whose first question is that folder
-///  (`Stand::check_clean`).
+///  whose first question is that folder,
+///  in `Stand::check_clean`.
 #[test]
 fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force() {
     let root: PathBuf = fixture("remove-guard-submodule-repository");

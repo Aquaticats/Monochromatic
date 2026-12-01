@@ -334,7 +334,8 @@ fn this_command_working_in_the_folder_keeps_it() {
 ///  where the control's own helper stood at 207188.
 ///  The kernel still writes every answer here,
 ///  which is the subject:
-///  a link is followed, so `cwd`,
+///  a link is followed,
+///  so `cwd`,
 ///  `fd`,
 ///  `stat`,
 ///  `comm` and `mountinfo` are the kernel's own record of a real process.
