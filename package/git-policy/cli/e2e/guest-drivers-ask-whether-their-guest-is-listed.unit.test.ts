@@ -98,7 +98,7 @@ const LISTING_HOLDING_ANOTHER_GUEST: StandInAnswer = {
  refusal names.
 
  It is the stand-in's own fixture's backend word: `bin/mvm-guest-backend.ts` spells `ovh` as `--backend ovh`, and the
- stand-in hands a child `MVM_BACKEND=ovh`.
+ stand-in names that backend in the environment it hands a child.
  */
 const LISTING_COMMAND = 'mvm --backend ovh list';
 
