@@ -374,8 +374,7 @@ fn a_start_refused_because_the_program_is_a_shadow_says_what_was_found_and_what_
 /// four starts of the script on `PATH`,
 /// then the nesting refusal.
 /// The fixture's own bound stands past both,
-/// so a run that neither bound ended fails here
-/// instead of hanging the suite or leaving a ring behind.
+/// so a run that neither bound ended fails here instead of hanging the suite or leaving a ring behind.
 #[test]
 fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_nesting_bound() {
     let root: tempfile::TempDir = scratch();
