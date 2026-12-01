@@ -277,7 +277,8 @@ export function guestBackendWordOf({
  */
 export function guestBackend(): GuestBackend {
   return resolveGuestBackend({
-    raw: guestBackendWordOf({ argv: process.argv.slice(2,), },),
+    raw: guestBackendWordOf({ argv: process.argv
+      .slice(2,), },),
     env: process.env,
   },);
 }

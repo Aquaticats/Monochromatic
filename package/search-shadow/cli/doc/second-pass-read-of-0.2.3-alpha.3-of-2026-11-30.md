@@ -488,6 +488,39 @@ which moved the clause list beside it.
 Mend:
 `if stdin.reads_input() && !walk.files_mode`.
 
+Mended on 2026-11-30T19:11:54-05:00 by commit `198ae03689` on this branch.
+Unapproved and non-final.
+
+The real tool was run first.
+ripgrep 16.0.0 in a scratch repository root:
+`rg --hidden --files < /dev/null` was refused
+(a character device is no input at all)
+while `printf 'x\n' | rg --hidden --files` and `rg --hidden --files < a.txt` each listed every hidden file and exited 0.
+So the finding holds for the pipe and the file,
+and its `/dev/null` line was already the refused case.
+The shadow built from `main` passed the pipe and the file with status 0 and the same listing.
+The shadow built from this branch refuses both with status 2,
+and `rg --hidden --files .` still lists the bounded path.
+
+The gate now reads `if stdin.reads_input() && !walk.files_mode`,
+the mend this finding names.
+A `--files` that a ripgrep configuration file turns on is read the same way:
+a file holding `--files` and `--hidden` with no command-line word is refused too.
+
+The controls are the new tests:
+`policy_tests::refuses_a_wide_files_listing_beside_readable_standard_input`
+and `shim::refuses_a_wide_files_listing_beside_readable_standard_input`.
+The unit case refuses the pipe,
+the file and the socket,
+still runs `--files .` and `--files` alone,
+and refuses a configuration file's `--files`.
+The end-to-end case drives a real pipe and a real redirected file through the built binary.
+With `&& !walk.files_mode` taken out,
+both fail with `Pipe beside --files must not bound the listing` and with status 0 where 2 is expected.
+
+The README's "no search path and no input it reads" sentence was updated with this change,
+because the old "no piped input" wording no longer described the gate.
+
 ### L2 (low): `-f=-` is refused as a dropped pipe although ripgrep reads the patterns from it
 
 ripgrep 16.0.0 accepts `=` after a short flag:
@@ -514,6 +547,36 @@ The spellings the tests hold (`-f-`,
 may type.
 Mend:
 also accept `letters[position + 1] == '=' && letters[position + 2] == '-'` with length `position + 3`.
+
+Mended on 2026-11-30T19:11:54-05:00 by commit `198ae03689` on this branch.
+Unapproved and non-final.
+
+The real tool was run first.
+ripgrep 16.0.0 in a scratch repository root:
+`printf 'alpha\n' | rg -f=- a.txt`,
+`-f-`,
+`-f -`,
+`--file=-` and `--file -` each printed `alpha needle` and exited 0.
+`rg -f=patterns.txt a.txt` read that file too,
+so ripgrep strips one `=` after a one-letter flag.
+The finding's reading is therefore right.
+The shadow built from `main` refused `-f=-` with status 2 and the dropped-pipe message.
+The shadow built from this branch prints `alpha needle` and exits 0.
+
+`cluster_value_is_stdin_marker` now accepts the rest of the cluster `-` and `=-`.
+`-uf=-` is read the same way,
+because the value letter need not be the first one.
+
+The controls are the new tests:
+`policy_tests::reads_the_patterns_from_a_pipe_named_with_an_equals_sign`
+and `shim::runs_a_piped_search_that_names_the_patterns_file_with_an_equals_sign`.
+The unit case lets `-f=-` and `-uf=-` through,
+still refuses `-f=patterns.txt` because a named file is not the pipe,
+and keeps the older spellings passing.
+The end-to-end case drives `-f=-` and `-uf=-` through the built binary.
+With the `=-` branch taken out of `cluster_value_is_stdin_marker`,
+both fail,
+the end-to-end case with the same dropped-pipe message this finding quotes.
 
 ### L3 (low): the README says the hop count ends a ring of programs that hand the search to one another; it ends only a ring of `exec` hand-offs
 
@@ -1055,3 +1118,143 @@ as the brief for this round asked.
   a file or no standard input (decides how often L1
   bites) was not measured.
 - Files unchanged by the release and listed above as not read were not read.
+
+## Issue 6780: the value options of `bfs` and a ripgrep configuration file (mended on 2026-11-30)
+
+Written by the round that mended it,
+not by the second-pass reader.
+Unapproved and non-final.
+
+### The `bfs` value options
+
+The real tool was run first.
+bfs 4.1.7 from the test image of this package,
+in a scratch folder holding `deep/deeper/needle.txt`:
+`bfs -S dfs deep`,
+`bfs -Sdfs deep`,
+`bfs -j2 deep`,
+`bfs -f deep` (twice,
+because `deep` is both the value and a start point),
+`bfs -O2 deep` and `bfs -maxdepth 2 deep` each found the file.
+`bfs -j 2 deep` and `bfs -O 2 deep` ended with `-j needs a value` and `-O needs a value`,
+and `bfs -fdeep deep` was an unknown argument.
+So `-j` and `-O` take their value glued,
+and `-f` takes the next word only.
+GNU find refuses `-O 2` the same way,
+takes `-D tree` as a pair and rejects `-Dtree`.
+`bfs -help` lists the leading flags as `-f PATH`,
+`-D FLAG`,
+`-S bfs|dfs|ids|eds`,
+`-ON` and `-jN`.
+The man page's roff writes `-O N` and `-j N` with a space,
+so the help text is what tells the glued forms apart,
+and the test holds the parser against it.
+
+The issue's reproduction was run against the shadow built from `main`,
+with the stand-in `bfs` the issue asks for.
+In a folder that is not a repository,
+`bfs -S dfs / -name x`,
+`bfs -j 2 / -name x` and `bfs -f / -name x` all reached the stand-in and exited 0.
+At a repository root they were refused,
+and the message named `.` where the walk is `/`.
+The shadow built from this branch refuses all three in both folders with status 2,
+and the message names `/`.
+`bfs -Sdfs /` and `bfs -j2 /` are refused as well,
+because the same reading covers the glued spellings.
+`bfs -maxdepth 2 / -name x` still runs.
+
+`find_start_points` now reads three shapes of leading option:
+the switches,
+the flags whose value is the next word (`-D`,
+`-S`,
+`-f`),
+and the flags whose value is glued (`-j`,
+`-O`,
+and `-Sdfs` as bfs accepts it).
+`-f`'s value is kept as a start point of its own,
+because bfs searches it.
+The parser test,
+`policy_find::tests::the_leading_flags_are_the_ones_bfs_help_names`,
+compares all three lists with `bfs -help` in both directions and skips when no bfs is on PATH.
+It ran here with bfs 4.1.7 on PATH and passed.
+The controls are
+`policy_walk_tests::find_start_points_skips_a_leading_value_option_and_its_value`,
+`policy_walk_tests::refuses_a_bfs_whose_value_option_sits_before_a_wide_start_point`
+and `shim::refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point`.
+With `-S` and `-f` taken out of the separate-value list and `-S` out of the either-way list,
+all three fail,
+and the end-to-end case receives status 0 where it expects 2.
+
+### The ripgrep configuration file
+
+The real tool was run first.
+ripgrep 16.0.0 in a scratch repository root:
+a file holding `--hidden` and `--no-ignore`,
+one per line,
+named by `RIPGREP_CONFIG_PATH`,
+made `rg needle` list the hidden file and the ignored file.
+`rg --no-config needle` listed neither,
+an empty variable read nothing,
+a `#` comment and blank lines were ignored,
+and two flags on one line were an unrecognized flag.
+A missing,
+unreadable or directory path made ripgrep warn (`failed to read the file specified in RIPGREP_CONFIG_PATH`) and search without it,
+so nothing in that file can widen the walk.
+A file with a 0xff byte made ripgrep stop with `pattern given is not valid UTF-8`.
+A FIFO was read to end of file and its flags applied.
+
+What the shadow can know before ripgrep reads the file:
+whether `RIPGREP_CONFIG_PATH` is set and non-empty,
+whether `--no-config` stands on the command line before `--`,
+and the bytes of a regular file it may open.
+What it cannot know:
+the content of anything that is not a regular file (a FIFO or a device would lose the bytes ripgrep needs if the shadow read it),
+and a regular file that changes after the shadow's read.
+`src/rg_config.rs` reads the regular file and parses it with the manual's two rules.
+`rg_refusal_with_ripgrep_config` puts its words in front of the command line and describes the walk over both,
+which is the order ripgrep uses.
+When the shadow cannot read the file,
+it declines and lets ripgrep decide,
+as it does for a flag word it cannot place.
+
+The README now says what the reading covers and leaves open,
+including the two cases above.
+The issue allowed either closing the case or writing it down as a limit;
+the regular-file case is closed and the rest is written down.
+
+The shadow built from `main` passed `RIPGREP_CONFIG_PATH=$PWD/rgrc rg needle` and the real ripgrep walked the repository (status 0).
+The shadow built from this branch refuses it with status 2 and names the file in the message,
+while `rg --no-config` and a command line that turns the file's widening off again still run.
+
+Reading the file correctly needed ripgrep's last-flag-wins reading for the parts of a wide walk,
+so the walk reader now keeps the hidden switch and one switch per ignore source.
+`--no-hidden`,
+`--ignore` and `--ignore-*` narrow an earlier widening flag,
+and `-u` is counted as the manual describes it.
+That also mends a defect `main` had without any file involved:
+the shadow refused `rg --hidden --no-hidden needle`,
+`rg -u --ignore needle` and `rg --no-ignore-vcs --ignore-vcs needle`,
+all of which ripgrep runs bounded (measured).
+The control is `policy_tests::a_later_flag_that_turns_a_widening_off_narrows_the_walk`,
+which passes now and fails when the hidden and ignore change functions are taken out.
+
+The controls for the file itself are the new tests
+`rg_config::tests::a_readable_file_is_split_into_the_words_ripgrep_prepends`,
+`rg_config::tests::an_unset_variable_reads_no_file`,
+`rg_config::tests::an_empty_variable_reads_no_file`,
+`rg_config::tests::no_config_on_the_command_line_stops_the_read`,
+`rg_config::tests::no_config_after_a_double_dash_does_not_stop_the_read`,
+`rg_config::tests::a_missing_file_is_unknown`,
+`rg_config::tests::a_directory_is_unknown`,
+`rg_config::tests::a_file_that_is_not_utf8_is_unknown`,
+`policy_tests::reads_a_ripgrep_configuration_files_words_before_the_command_line`
+and `shim::refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds`.
+With the file's words taken out of the decision in `rg_refusal_with_ripgrep_config`,
+the last two fail,
+and the end-to-end case receives status 0 where it expects 2.
+
+The commit that mends this issue is `198ae03689`.
+It carries no `Closes #6780` line,
+because this round's rules forbid a `Closes` line in a commit;
+the issue's own reproduction was run and is mended,
+so the owner may close it.

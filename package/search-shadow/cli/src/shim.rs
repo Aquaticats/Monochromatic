@@ -7,6 +7,10 @@
 //! and replaces itself with the real tool (which inherits that priority).
 //! A lone version or help flag instead runs the real tool as a child
 //! and then adds the shadow's own line or section (`announce.rs`).
+//! A run whose standard output is not a terminal runs the real tool as a child too,
+//! and passes its output on up to a cap (`output_cap.rs`);
+//! a terminal's output is never capped,
+//! so there the process is still replaced.
 //! Why:
 //! Every search an agent or a script starts goes through here,
 //! so a broad search yields the disk to the desktop instead of stalling it.
@@ -48,6 +52,14 @@ use crate::announce::{
     run_announced,
 };
 
+/// Imports the output cap:
+/// the decision that turns it on and the runner that passes the tool's output on up to it.
+use crate::output_cap::{
+    cap_applies,
+    run_capped,
+    standard_output_is_terminal,
+};
+
 /// Imports the escape-hatch variable name and the exit codes the shim returns.
 use crate::constants::{
     ALLOW_WIDE_VARIABLE,
@@ -67,6 +79,19 @@ use crate::policy::{
 
 /// Imports the kind of standard input a tool would read.
 use crate::stdin_kind::StdinKind;
+
+/// What:
+/// The next `use` imports the reader of ripgrep's configuration file and the record it answers with.
+/// Why:
+/// ripgrep prepends that file's words to the command line,
+/// so the policy has to see them before it decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fromEnvironment, RipgrepConfig } from './rg-config.ts';
+/// ```
+use crate::rg_config;
+use crate::rg_config::RipgrepConfig;
 
 /// Imports the arrival rules:
 /// the marker a shadow leaves for the program it starts,
@@ -219,6 +244,19 @@ pub fn run_shim(
         readable_arguments.push(argument.to_string_lossy().to_string());
     }
 
+    // What:     `if name == "rg"` runs the configuration read only for the tool that has one.
+    // Why:      `RIPGREP_CONFIG_PATH` names ripgrep's own file, and the other shadowed tools would pay a read for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ripgrepConfig: RipgrepConfig = name === 'rg' ? fromEnvironment(readableArguments) : { kind: 'not-read' };
+    // ```
+    let ripgrep_config: RipgrepConfig = if name == "rg" {
+        rg_config::from_environment(&readable_arguments)
+    } else {
+        RipgrepConfig::NotRead
+    };
+
     // What:     `Invocation { ... }` builds the record every policy reads. `.to_string()` makes an owned copy of the tool name;
     // `env::var("HOME").unwrap_or_default()` reads HOME as text (empty when unset) and `PathBuf::from(...)` turns
     // text into an owned path.
@@ -227,7 +265,7 @@ pub fn run_shim(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const invocation = { name, arguments: readableArguments, allowWide, stdin: stdinKind(), workingDirectory: process.cwd(), home: process.env.HOME ?? '' };
+    // const invocation = { name, arguments: readableArguments, allowWide, stdin: stdinKind(), workingDirectory: process.cwd(), home: process.env.HOME ?? '', ripgrepConfig };
     // ```
     let invocation: Invocation = Invocation {
         name: name.to_string(),
@@ -236,6 +274,7 @@ pub fn run_shim(
         stdin: stdin_kind(),
         working_directory: env::current_dir().unwrap_or_default(),
         home: PathBuf::from(env::var("HOME").unwrap_or_default()),
+        ripgrep_config,
     };
 
     // What:     `if let Some(message) = refusal_for(&invocation)` runs the block when a policy returned a refusal message.
@@ -328,6 +367,24 @@ pub fn run_shim(
         && let Some(announcement) = announcement_for(name, &arguments)
     {
         return run_announced(name, &real, &arguments, announcement);
+    }
+
+    // What:     `cap_applies(standard_output_is_terminal())` asks whether this run's standard output goes somewhere a
+    // person is not watching, and runs the real tool through the cap when it does;
+    // `!in_a_chain` keeps a shadow that a script of the family reached from capping a second time.
+    // Why:      An output nothing is watching is what filled a 16 GiB tmpfs with 13,328,044,032 bytes of `rg` output
+    // (issue 3474, answered by the owner "Cap its output" on 2026-11-10).
+    // A terminal is left alone, because capping there would cost the real tool its terminal
+    // (colors, and a full-screen tool such as `ncdu`).
+    // A shadow inside a chain writes into the pipe of the shadow that started it, so the outer cap already bounds those
+    // bytes, and a second process there would add a pipe copy and a second stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!inAChain && capApplies(standardOutputIsTerminal())) return runCapped(name, real, args);
+    // ```
+    if !in_a_chain && cap_applies(standard_output_is_terminal()) {
+        return run_capped(name, &real, &arguments);
     }
 
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the

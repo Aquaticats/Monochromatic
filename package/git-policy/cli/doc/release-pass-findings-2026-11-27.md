@@ -4117,6 +4117,16 @@ a command whose layout the reader declines shows no notice whatsoever.
 - The planning record still says a notice is shown by "the next wrapped command that is not machine-read".
   `SPEC.md` and `README.md` now say which command that may be,
   and the planning record stands as the record of the plan it was.
+  Note 2026-11-30T09:04:44-05:00:
+  the sentence this bullet quotes was corrected by `6267c70e9f`,
+  which reached `main` at `b08f601852`,
+  so the planning record now names both conditions a notice waits for:
+  "the next wrapped command whose output no program reads,
+  and whose standard error is not the null device".
+  That commit corrected the same older rule in the record's item on the orphaned notices of a removed worktree,
+  and added a dated note beside the sentence giving the rule's own history.
+  `SPEC.md` states both conditions,
+  and the README's paragraph on this notice states the standard-error one.
 
 ### The checks this round ran
 
