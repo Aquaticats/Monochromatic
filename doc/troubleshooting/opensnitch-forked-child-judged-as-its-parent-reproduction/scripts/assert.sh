@@ -172,38 +172,14 @@ if [ "$full" != yes ] || [ "$running" -lt "$room" ]; then
     exit 2
 fi
 
-# What: a wait until the daemon's log has stood still for three seconds, bounded
-# at two minutes.
-# Why: the fault needs the daemon to act on the child's early exec event at once.
-# The tries used to begin in the second the table became full, while the daemon
-# still had the exec events of thousands of sleeping programs to work through; on
-# a hosted runner it then printed an exec event for fewer than half of the tries.
-# Whether waiting changes how often the fault shows is what the runs after this
-# change measure: the README has their counts.
-quiet_from=$(date +%s)
-quiet_until=$((quiet_from + 120))
-quiet_lines=$(wc --lines < "$log")
-quiet_seconds=0
-while [ "$(date +%s)" -lt "$quiet_until" ] && [ "$quiet_seconds" -lt 3 ]; do
-    sleep 1
-    quiet_now=$(wc --lines < "$log")
-    if [ "$quiet_now" = "$quiet_lines" ]; then
-        quiet_seconds=$((quiet_seconds + 1))
-    else
-        quiet_seconds=0
-        quiet_lines=$quiet_now
-    fi
-done
-printf '\n=== before the tries the step waited %s seconds for the daemon; its log then stood still for %s seconds at %s lines\n' \
-  "$(( $(date +%s) - quiet_from ))" "$quiet_seconds" "$quiet_lines"
-
 # What: the try with the table full, made several times over the same full table.
 # Why: the fault is a race between the kernel program's early exec event and the
 # kernel putting the child's new image in place, so one try can miss it.  On a
-# hosted runner with four processors three of seven single tries showed it.  The
-# tries of one run are not independent: the first run of ten showed it on three
-# tries in a row and the second on none.  Both kernel programs get the same
-# tries, and the count is printed for each.
+# hosted runner with four processors three of seven single tries showed it, and
+# of six runs of ten tries four showed it, on 14 of 60 tries; the patched kernel
+# program showed it on none of 60.  The tries of one run are not independent, so
+# a run without a misjudged try refutes nothing.  Both kernel programs get the
+# same tries, and the count is printed for each.
 full_tries=${FULL_TABLE_TRIES:-10}
 full_misjudged=0
 for full_try in $(seq 1 "$full_tries"); do
