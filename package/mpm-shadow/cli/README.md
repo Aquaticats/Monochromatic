@@ -912,6 +912,9 @@ naming the program and every argument it was started with:
   `go-install` and `android-sdk` routes install directly under the toolchain root
   and no known lock names,
   and the superseded versions of this repository's release archives (see "Cleanup").
+  Before it deletes anything it says one line on standard error for each tool folder no known lock names,
+  naming the folder and the `--lock` flag that keeps a copy in it,
+  and a dry run says the same lines.
   A copy is judged only once its own finish shows,
   so an Android copy that carries no completion marker stays:
   that is every copy installed before the release that writes one,
@@ -2980,6 +2983,27 @@ from one list in the code.
   then the worktrees',
   then each `--lock` file).
 - A `--lock` is the only way to protect a tree that git does not list.
+  The toolchain root is one per account,
+  so a repository whose lock is none of the locks this run reads installs into the same root this checkout prunes,
+  and its finished copies go with the versions that are no longer named.
+  Before the first deletion this run therefore says one line on standard error for each tool folder under the root
+  that no lock it reads names,
+  naming the folder and the `--lock` flag that keeps a copy in it.
+  The line is keyed to the folder and never to a copy,
+  and a person must not read it as covering every copy another repository needs:
+  a copy that sits in a folder some known lock names at another version is not named by it,
+  and that copy goes when no lock names its version.
+  Nor does a folder earn a line when this run deletes nothing from it:
+  a folder holding no copy whose finish shows,
+  a folder whose name this build would spell differently,
+  a folder holding the `current` link an install of a tool this repository publishes writes,
+  and a folder a row of a route this build does not know names are all left out.
+  The lines are said before any deletion and before any link is moved,
+  so a run that then refuses at its first deletion has said them,
+  and said that nothing was deleted.
+  A copy the same run keeps is no exception:
+  the line is about the folder,
+  so a folder holding both a finished copy no lock names and a copy whose finish does not show is named once.
 - What it reads is a snapshot:
   a lock another command replaces between this run's read and its deletions is not read again,
   so the plan can delete a version the newer lock names.
