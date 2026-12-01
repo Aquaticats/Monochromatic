@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-search-shadow"
-version = "0.2.3-alpha.2"
+version = "0.2.3-alpha.3"
 categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/search-shadow/cli"

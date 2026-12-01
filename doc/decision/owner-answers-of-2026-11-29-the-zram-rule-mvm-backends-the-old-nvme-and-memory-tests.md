@@ -3832,6 +3832,29 @@ and reloads Pi's extensions through a command of its own that calls `ctx.reload(
 sent once the agent is idle.
 That design is read from Pi 1.7.0's document on extensions and was never run.
 
+It has been run since,
+by the round that built it (merge `921cbda479`),
+and one part of it does not do what the owner was told:
+on Pi 1.7.0 a reload does not import a built plugin file again,
+so the session that sets off a rebuild keeps the older code for its whole life,
+and the next Pi start is what loads the rebuilt files.
+The session is told so in one line.
+Both checks of the answer held
+(the plugin refreshes the checkout it was loaded from,
+and its controls ran with the stand-in plugin under `packages`),
+and the session installed the plugin at 2026-11-30T17:53:17-05:00 with the package's own task.
+At 2026-11-30T18:06:38-05:00,
+told of that limit,
+of the cost measured
+(a Pi start at 1.00 to 1.40 of a control start whose own spread was 1.07,
+and one reload in a session that rebuilt a file,
+which lost no turn in three driven runs against a stand-in model),
+and that the unit of the other route is not installed yet,
+the owner chose "Keep it as installed (Recommended)" over taking the reload out and over taking the plugin out until the unit is in.
+The unit waits for a round that removes the reload of the account's service manager from its install,
+because such a reload has a recorded failure on this workstation
+(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+
 The order of work:
 the five plugin files written in place are written through a rename first;
 then the plugin's reach,
@@ -4094,6 +4117,18 @@ it does not judge the owner's choice a bad one,
 since the probe's files are already public in this repository.
 Filing was not asked and stays the owner's decision.
 
+At 2026-11-30T17:59:48-05:00,
+told that the repository was not yet created
+(read whole,
+its workflow cannot pass on a machine fresh from its image,
+and a round is mending that first)
+and asked whether its README says how it was written,
+the owner chose "Say it in the README (Recommended)".
+The sentence put to the owner:
+"The scripts,
+the patch and this text were written by an AI coding agent working for this repository's owner;
+the workflow runs linked above are the check anyone can repeat."
+
 ### The shape of the worktree rule (issue 6313)
 
 The page is `doc/planning/cli-git-worktree-place-a-refusal-and-the-setting-it-reads.md`.
@@ -4175,6 +4210,56 @@ At 2026-11-30T17:35:58-05:00 the owner answered both questions:
   how the removal gets there is a design still owed,
   and it comes back to the owner.
 
+### A correction to what the second question said the build does today
+
+Written by the coordinating session at 2026-11-30T18:48:43-05:00.
+The second question of 2026-11-30T17:35:58-05:00 told the owner that,
+for a shell standing in the clone,
+"the removal stops at the unmount and prints
+'no read of this release names one,
+and no force count ends one'".
+That is not what the build does for this holder.
+The sentence stands in the build
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs`),
+and it belongs to a different stop.
+A recorded run in a guest shows what a person meets
+(`package/git-policy/cli/e2e/README.md`,
+"The typed command against a held clone,
+three shapes",
+arm `7a`,
+a `sleep` whose working directory is the slot,
+two forces given):
+the command exits 1 and prints
+"removal of `fix-flaky-test` cancelled itself:
+the clone's unmount was blocked by a holder in another session,
+so nothing was destroyed and every snapshot survives.
+The clone is mounted at its slot."
+The session had taken the wrong sentence from a gate read's replacement text and did not check it against the recorded run;
+a later gate read,
+of the design page that followed,
+found it.
+
+What the answer rests on is unchanged:
+with two forces the build does not end a process that stands in the clone,
+the removal does not finish,
+and the clone stays mounted at its slot with nothing destroyed.
+The second option's example was wrong in the same way:
+what a person reads there is the cancellation's sentence,
+with its two ways forward
+(end that job and run the removal again,
+or `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`),
+not a sentence about what frees the unmount.
+The owner is told of the correction in the session's report of that evening,
+and the answer "End it before the plan (Recommended)" stands unless the owner says otherwise.
+
+The design page that the answer asked for merged as `6fbc5bf651` with three questions.
+Its gate read found the second and the third already decided by the records
+(the root handler ends the holders only it can read,
+later;
+the plan's first write stays after the unmount and the proof),
+and the first not ready to ask.
+A round corrects the page so that it ends in the one question still owed.
+
 ### Two questions that are not asked
 
 - The page on holders the scan cannot see asked one question in its third revision.
@@ -4218,3 +4303,135 @@ the unit that refreshes the copies also prepares the way back's whole package tr
 which resolves dependencies and conflicts and installs nothing,
 and writes a line the owner sees when it fails.
 It does not show that NetworkManager starts from the copies.
+
+### How a refused dry run reaches the owner: taken by the session, with the owner's veto open
+
+Written by the coordinating session at 2026-11-30T19:21:45-05:00.
+Unapproved and non-final.
+The fifth gate read of the page
+(`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
+a second pass by a reader of the page's writers' vendor,
+never an independent review)
+ended with the verdict "RUN IT WITH THESE CHANGES":
+nothing that blocks the switch,
+six things to fix before it,
+eight before the second moment,
+and nine minor.
+The one that decides the correction round:
+the switch's list keeps an existing `/etc/iwd/main.conf`,
+so after a first boot that fails on that file the corrected file is never installed,
+and the recovery the owner chose
+("first boot fails,
+guard fires,
+correct the file,
+run the list again")
+does not work as the list stands.
+
+The read left one question no recorded answer covers:
+how a refused dry run reaches the owner.
+The answer of 2026-11-30T17:39:50-05:00 is recorded here as a line "the owner sees",
+and the page writes it to a file only root can read,
+to the journal,
+and to a failed service,
+which nobody sees who does not look.
+The read's options were:
+both of pacman's own output and a desktop notification (its recommendation);
+pacman's output alone;
+a notification alone;
+as written.
+
+The session took the first,
+under the owner's standing word of this session
+("Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."),
+because it is the one that makes the recorded word "sees" true,
+and it changes nothing on the workstation until the owner runs the switch.
+How it works:
+the hook's marker program,
+which runs at the end of every `pacman` transaction,
+also prints the refusal file's contents when it is not empty,
+so every later transaction ends with the line until the cause is mended;
+and the refresh sends one notification to each logged-in user through the notification service,
+the way `/usr/share/libalpm/scripts/cachyos-reboot-required` does after a kernel upgrade.
+What it gives up:
+the pacman line appears one transaction late,
+because the refresh runs after the transaction ends;
+the notification is gone once dismissed and reaches only a logged-in graphical session.
+The owner can strike it;
+the page then goes back to one of the other three.
+
+A round corrects the page against this read,
+and the switch is put to the owner as a boot they choose after that round's page has been read once more.
+
+### A polkit rule beside the driver's guard, and four points of it
+
+Unapproved and non-final.
+The page is `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`.
+Its third revision asked four questions;
+its fourth reader
+(a second pass by a reader of the same vendor,
+never an independent review)
+found each askable with changes,
+and the questions went to the owner in the reader's corrected words.
+The shape of the third and fourth questions was that reader's own proposal,
+which no other reader had seen,
+and the owner was told so.
+
+At 2026-11-30T18:16:02-05:00 the owner answered all four:
+
+- What is added beside the driver's guard:
+  "A polkit rule (Recommended)",
+  and not a second account for the agents.
+  The option's text said what it changes for good:
+  three root-owned files
+  (the helper script,
+  the rule,
+  and two lines in `/etc/apparmor.d/local/polkitd`)
+  and a profile reload,
+  where the two lines let polkitd run the helper and run a shell inside its own confinement.
+  It said what it gives up:
+  a unit a run starts beside the agent slice escapes it;
+  the desktop's own Restart interface and `sudo reboot` are out of its reach;
+  a request from a run that today stands a dialog is refused instead;
+  143 password requests of other programs are answered as today;
+  and one helper spawn on each listed request.
+  The way back is to delete the rule file,
+  delete the two lines,
+  and reload the profile.
+- Which requests the rule refuses when a run asks them:
+  "The 118 ids (Recommended)":
+  the system manager's six,
+  `pkexec`,
+  the login manager's power verbs with both sibling forms,
+  the four `set-reboot-*`,
+  six more login-manager actions,
+  and every action of systemd's other eleven services,
+  taken by prefix.
+  Nine of them are allowed with no prompt today and are called by nothing under `package/`.
+- What the rule does when its helper cannot run:
+  "Refuse only the twelve (Recommended)":
+  it answers no for the eight power ids and the four `set-reboot-*`,
+  and "not handled" for the other 106.
+  While the helper is broken the owner's own Restart,
+  Power Off,
+  Suspend and Hibernate buttons are refused too,
+  and `sudo reboot` still works.
+  This behaviour was not written out or run when the owner chose it;
+  only "answer as today" had been run.
+- Whether the rule also matches a Claude Code session's shared command group:
+  "Also match the shared group (Recommended)":
+  one more pattern in the helper,
+  for `app.slice/claude-code-bash`.
+  A command the owner types through a Claude Code session that needs a password is refused with it;
+  the same command in the owner's own terminal is not.
+
+The fourth question also said that the page adopts,
+with the owner's veto open,
+one line for `AGENTS.md`:
+rule `RXS` gains `--slice=agent-work.slice`.
+The owner did not veto it,
+and the rule is changed with this record.
+
+Nothing is installed on the workstation yet.
+A round writes the rule,
+its helper and the install's commands to these four answers and shows them on a rented machine;
+the session then places the three files and reloads the profile.

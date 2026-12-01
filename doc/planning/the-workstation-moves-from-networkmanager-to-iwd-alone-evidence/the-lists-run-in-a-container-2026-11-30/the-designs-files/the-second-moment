@@ -25,7 +25,8 @@ ip -4 route show default dev "$device" | grep -q . ||
 		exit 1; }
 
 # 2. Everything an offline reinstall needs, at the versions installed now, in
-#    /var/cache/iwd-alone-way-back, which is the only place the way back reads.
+#    /var/cache/iwd-alone-way-back, which is the only place the way back reads.  What the copy step writes
+#    beside the files is the record the refresh compares against.
 /root/iwd-alone/the-copies
 
 # 3. The applet, its framework and the two plugins nothing requires, which cannot give a link anyway.
@@ -47,8 +48,28 @@ pacman --remove --noconfirm networkmanager wpa_supplicant
 /root/iwd-alone/the-libnm-stand-in
 pacman --remove --noconfirm --nodeps --nodeps libnm lib32-libnm
 
-# 6. Read back: the daemon's programs are gone, the two libraries are gone, the stand-in provides both
-#    names, and the copies are still the whole set.
+# 6. The four files that keep the copies usable from here on, installed only now: a hook writes a marker
+#    after every transaction and cannot do more (pacman holds its database lock for the whole of a
+#    transaction, and a hook runs in a network namespace with only a loopback interface), so
+#    iwd-alone-copies.path starts iwd-alone-copies.service once the transaction has ended, and that service
+#    reads the repositories' database and fetches what moved.  They come after the removals and not before
+#    them, because a refresh is started by the first transaction this list runs and would then meet the
+#    database lock of the next one: measured in a container of these versions, where an arm of the run that
+#    shows this step wrote its marker before a removal and that removal stopped with `error: failed to init
+#    transaction (unable to lock database)`.  The refresh waits for that lock itself, for a minute, so this
+#    ordering keeps it from ever having to.
+install -D -m 0755 /root/iwd-alone/mark-copies /usr/local/lib/iwd-alone/mark-copies
+install -D -m 0755 /root/iwd-alone/refresh-copies /usr/local/lib/iwd-alone/refresh-copies
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.hook /etc/pacman.d/hooks/iwd-alone-copies.hook
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.path /etc/systemd/system/iwd-alone-copies.path
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.service \
+	/etc/systemd/system/iwd-alone-copies.service
+systemctl daemon-reload
+systemctl enable iwd-alone-copies.path
+systemctl start iwd-alone-copies.path
+
+# 7. Read back: the daemon's programs are gone, the two libraries are gone, the stand-in provides both
+#    names, the copies are still the whole set, and the refresh's own answer is written down.
 if command -v NetworkManager >/dev/null 2>&1; then
 	echo "NetworkManager is still installed" >&2
 	exit 1
@@ -68,13 +89,21 @@ if ! pacman --query libnm-stand-in >/dev/null 2>&1; then
 	exit 1
 fi
 while IFS= read -r name; do
-	installed=$(sed -n "s/^$name //p" /root/iwd-alone/the-copies-installed)
+	installed=$(sed -n "s/^$name //p" /var/cache/iwd-alone-way-back/the-versions)
 	found=
 	for candidate in /var/cache/iwd-alone-way-back/"$name"-"$installed"-*.pkg.tar.zst; do
 		[ -e "$candidate" ] && found=$candidate
 	done
 	[ -n "$found" ] || { echo "the copies no longer hold $name" >&2; exit 1; }
-done </root/iwd-alone/the-copy-names
+done </var/cache/iwd-alone-way-back/the-set
+
+# The refresh, once, over the state this moment leaves: it prepares the way back's whole package transaction
+# with pacman's --print and writes the line a person reads in /var/lib/iwd-alone/copies-readiness.
+systemctl start iwd-alone-copies.service || {
+	echo "the way back's transaction would be refused; read /var/lib/iwd-alone/copies-readiness" >&2
+	exit 1
+}
+cat /var/lib/iwd-alone/copies-readiness
 
 echo "NetworkManager's packages are gone and the copies are the whole set a reinstall needs."
 echo "Nothing removes /var/cache/iwd-alone-way-back: it is the way back."
