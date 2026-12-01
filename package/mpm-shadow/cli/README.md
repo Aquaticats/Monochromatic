@@ -1267,11 +1267,18 @@ the way `pnpm install` after adding one dependency resolves only that dependency
 
 ### Adding a tool with install
 
-`mpm-shadow install <tool>...` (alias `i`) declares a tool and installs it in one command,
-the way `pnpm i -g <package>` adds a global package
+`mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock
+that applies to this host,
+the way `pnpm add <package>` writes a package into a project and the install that follows brings in
+every package the manifest and lockfile name.
+That is what pnpm says of its own install,
+"pnpm install is used to install all dependencies for a project",
+at <https://pnpm.io/cli/install>,
+read 2026-12-01.
+There is no separate `add` verb,
+and an argument adds a tool the way pnpm's does
 (read with pnpm 12.18.0 on 2026-11-13 in a disposable home:
 `pnpm i -g is-odd` printed `+ is-odd 3.0.1` and `pnpm ls -g` then listed it).
-There is no separate `add` verb.
 With `--global` the command writes the machine's plan and lock;
 without it,
 this repository's.
@@ -1281,6 +1288,23 @@ which is what keeps a checkout from reading that lock's absence as a lock that n
 under the machine-wide lock's questions).
 With no tool the command keeps its meaning:
 it brings everything the plan holds to its lock.
+
+A tool on the command line does not narrow that reach:
+the command runs the same sync a bare `install` runs,
+so every locked tool that is not at its locked version is installed,
+the postinstall links and commands of every row run,
+the exposure folder is rebuilt,
+and the old copies of this repository's tools are retired.
+A row that fails is printed as one line,
+`toolchain install: <id> failed: <message>`,
+whether or not the command line named that row,
+and a failure on any row ends the command with exit code 1,
+the rows that did install left installed.
+The frozen switch changes only whether a plan ahead of the lock is resolved or refused,
+never what is installed.
+No verb of this tool installs a tool on request and nothing else:
+`update <tool>` writes and locks only what it names but installs only to retry a failed lookup,
+and `--lockfile-only` installs nothing.
 
 - An argument is a tool id the plan already holds (`mpm i -g tokei`),
   or a request the command adds to the plan first (`mpm i -g cargo:fastmod`).
@@ -3299,8 +3323,9 @@ and removes a recorded link the lock no longer declares.
 - A repository scope no longer retires a link whose plan `linkDir` is an absolute path outside the checkout;
   the plan uses only relative ones,
   and such a link is left where it is.
-- A partial `install` (named tools,
-  or the `update` that installs a few) keeps the recorded links of the other tools.
+- A partial run (the `update` that installs a few) keeps the recorded links of the other tools;
+  a named `install` is not partial,
+  since it converges every row of the lock.
 - An unreadable record retires nothing and says so.
 - Each removal is one line of the install report (`retired the postinstall link ...`).
 - Where the link is a hard link instead of a symlink (a platform without symlinks),
