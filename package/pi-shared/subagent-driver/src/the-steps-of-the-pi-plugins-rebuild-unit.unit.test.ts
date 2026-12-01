@@ -71,7 +71,7 @@ const RELOAD_RECORD_PATH
   = 'doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md';
 
 /**
- What one unit the manager holds looks like in `systemctl list-units`, copied from the container probe of 2026-12-01: the unit name,
+ What one unit the manager holds looks like in `systemctl list-units`, copied from the container probe of 2026-11-30: the unit name,
  the load, active and sub states, the words `start`, and the description.
  */
 const HELD_PATH_LINE = `${PATH_UNIT_NAME} loaded active waiting Start the rebuild of Pi's built plugin files when main of /repo moves`;

@@ -432,7 +432,7 @@ What each step asks instead:
   and then enables and starts the path unit,
   which reads both files again.
   Measured in a container whose user manager was its own,
-  systemd 262.2-1-arch on 2026-12-01:
+  systemd 262.2-1-arch on 2026-11-30:
   the manager listed neither unit 68 to 152 ms after the stop,
   and the next start ran the file's own words 10.9 to 17.9 ms after a real commit moved `main`.
 - What cannot let go is a rebuild that is going:

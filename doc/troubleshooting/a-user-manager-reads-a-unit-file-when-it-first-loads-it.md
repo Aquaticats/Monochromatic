@@ -20,7 +20,7 @@ the task says so in words a person can act on.
 This file holds the passages,
 the measurements,
 and the limits.
-Measured on 2026-12-01 with systemd **262 (262.2-1-arch)** in a container whose user manager was its own;
+Measured on 2026-11-30 with systemd **262 (262.2-1-arch)** in a container whose user manager was its own;
 the workstation runs the same version (`systemctl --user --version`).
 
 ## The passages

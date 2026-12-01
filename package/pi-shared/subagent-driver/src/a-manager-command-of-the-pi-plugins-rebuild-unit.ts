@@ -27,7 +27,7 @@ export const COMMAND_MILLISECONDS = 60_000;
 /**
  How long a wait for the manager to let go of a unit it holds may take.
 
- Measured in a container whose user manager was its own on 2026-12-01: after the path unit was stopped and the service's last run was
+ Measured in a container whose user manager was its own on 2026-11-30: after the path unit was stopped and the service's last run was
  cleared, the manager listed neither unit at the first question, 68 to 152 ms after the stop
  (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
  Five seconds is that delay many times over, so a manager busy with other work fits, and a copy that is still held after it is one no
@@ -152,7 +152,7 @@ export async function resetTheLastRun({ run, }: { readonly run: RunCommand },): 
 
  `list-units` is the one question about a unit that does not load it, and that is what makes it the right question here: `show` and
  `is-active` load a unit whose file exists, and the copy they make is written in the run that asks, so they answer `loaded` whatever the
- manager held before. Measured in a container whose user manager was its own on 2026-12-01: `list-units` named the units the manager
+ manager held before. Measured in a container whose user manager was its own on 2026-11-30: `list-units` named the units the manager
  held and nothing else, `show --property=LoadState` answered `loaded` for a unit the manager held nothing of, and `list-units` named
  none of it after that question had ended (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
 
