@@ -232,6 +232,22 @@ A marker that names another tool below that count means another tool's shadow ha
 as a script of the family does when its last line runs `pnpm`,
 so the shadow runs the real `pnpm` and writes the next start of the same chain.
 That one state ran no `pnpm` in `0.1.3-alpha.2` and runs it here.
+
+Two states read alike in the first part of that line
+(issue 6766):
+an execute-only copy of this shadow that came second on `PATH`,
+and a wrapper script that narrows `PATH` and execs `pnpm` by name onto this shadow's link.
+The same crate and version then stand on both sides,
+and the name `pnpm` names several files,
+so the line adds two sentences.
+The first of them names this shadow's own program file,
+which is the file `/proc/self/exe` names:
+the file the kernel started,
+not the word anyone typed.
+The second lists every program called `pnpm` that the `PATH` this shadow was given holds,
+in that `PATH`'s order,
+because the entry a person has to remove is not the file the first sentence names.
+A `PATH` that holds no program of that name is said as well.
 The full description,
 the measurement and the cost are in `package/search-shadow/cli/README.md`,
 section "Never starts a shadow",
