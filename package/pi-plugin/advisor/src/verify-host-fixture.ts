@@ -54,6 +54,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       'collect',
       'straggler',
       'size-retry',
+      'no-text-recovery',
       'slash',
       'slash-error',
     ].includes(mode ?? '',)))
@@ -79,11 +80,19 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
    Record only synthetic dispatch metadata, never prompts or credentials.
    
    @param event - fixed fixture event label
+   
+   @param facts - reasoning level the request asked at, when it asked at one
    */
-  async function trace(event: string,): Promise<void> {
+  async function trace(
+    event: string,
+    facts: Readonly<{ readonly reasoning?: string }> = {},
+  ): Promise<void> {
     await appendFile(
       tracePath,
-      `${JSON.stringify({ event, },)}\n`,
+      `${JSON.stringify({
+        event,
+        ...facts,
+      },)}\n`,
     );
   }
 
@@ -131,6 +140,9 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       {
         id: 'a',
         maxTokens: 1_000,
+        // Reasoning levels, so an empty answer can be asked again one level
+        // down: the ladder below `max` is `high`, and the step below is `medium`.
+        reasoning: true,
         cost: {
           input: 10,
           output: 10,
@@ -161,7 +173,17 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
    */
   async function answerInitialRequest(options?: ForeignHostCapability<SimpleStreamOptions>,): Promise<AssistantMessage> {
     initialRequests.count += 1;
-    await trace(initialRequests.count === 1 ? 'initial-dispatch' : 'initial-retry-dispatch',);
+    await trace(
+      initialRequests.count === 1 ? 'initial-dispatch' : 'initial-retry-dispatch',
+      options?.reasoning === undefined ? {} : { reasoning: options.reasoning, },
+    );
+    if (mode === 'no-text-recovery') {
+      // A successful answer carrying no visible text, then the review the
+      // recovery request asks for one reasoning level lower.
+      if (initialRequests.count === 1)
+        return fauxAssistantMessage('',);
+      return fauxAssistantMessage('INITIAL_REVIEW',);
+    }
     if (mode === 'size-retry') {
       if (initialRequests.count === 1) {
         return fauxAssistantMessage(

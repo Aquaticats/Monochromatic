@@ -11,6 +11,8 @@ import {
   type CompleteAdvisorOptions,
 } from './advisor-client.ts';
 import { completeAdvisorAttempts, } from './advisor-completion.ts';
+import { canAskAdvisorAgainAtLowerReasoning, } from './advisor-reasoning-level.ts';
+import type { AdvisorRequestRecovery, } from './operation-types.ts';
 
 /**
  Complete one exact model through the existing bounded same-model recovery policy.
@@ -42,18 +44,21 @@ export async function completeAdvisor(options: ForeignHostCapability<CompleteAdv
     operationStartedAtMs,
     ...(options.signal === undefined ? {} : { signal: options.signal, }),
     providerOptions: {},
+    emptyAnswerMayRecover: canAskAdvisorAgainAtLowerReasoning(options.model,),
     /**
      Dispatch selected model with the shared cancellation capability.
-     @param attempt - provider options carrying combined caller and deadline signal
+     @param attempt - provider options carrying combined caller and deadline signal, and why this attempt is sent
      @returns raw terminal response for exact-model classification
      @mutates attempt - provider consumes the supplied cancellation capability
      */
     complete: async function complete(attempt: ForeignHostCapability<{
       readonly providerOptions: ForeignHostCapability<SimpleStreamOptions>;
+      readonly recovery: AdvisorRequestRecovery;
     }>,): Promise<AssistantMessage> {
       return await requestAdvisor({
         ...options,
         operationStartedAtMs,
+        recovery: attempt.recovery,
         ...(attempt.providerOptions
           .signal
           === undefined ? {} : { signal: attempt.providerOptions

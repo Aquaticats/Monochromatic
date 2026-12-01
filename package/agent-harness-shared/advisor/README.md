@@ -191,14 +191,13 @@ shared keeps the
 the pi package keeps the `renderAdvisorResult`
 delegation case.
 
-Two modules were written here rather than moved,
-with their unit tests:
-`size-refusal-numbers`,
-which reads the sizes a refusal states,
-and `evidence-shrink`,
-which turns a refusal into a smaller evidence budget,
-beside `evidence-size-retry`,
-which asks the same model again.
+Several modules were written here rather than moved,
+with their unit tests.
+`size-refusal-numbers` reads the sizes a refusal states,
+`evidence-shrink` turns a refusal into a smaller evidence budget,
+`evidence-size-retry` asks the same model again with it,
+`provider-transient-retry` bounds the one retry a provider adapter may make,
+and `advisor-reasoning-level` names the level an empty answer falls to.
 
 ## Review reserve and token estimate
 
@@ -245,6 +244,58 @@ and so does one whose cap leaves no room beside the counted framing.
 A default call passes such a candidate over,
 and names it in the selection reason.
 An explicit request for it is refused before dispatch.
+
+## One transient retry, and an empty answer asked one level down
+
+Two recoveries are decided per request rather than per model,
+and both are recorded on the ledger entry of every request they send.
+
+- A transient failure of one request is retried by the provider adapter itself,
+  once.
+  `src/provider-transient-retry.ts` asks for exactly that one retry,
+  and caps the delay a server may state,
+  at the time the shared deadline has left when the request is built,
+  so a longer stated delay is refused at once,
+  rather than slept through.
+  Pi's own classifier decides which failures that retry covers:
+  a transport failure carrying no status,
+  HTTP 408,
+  HTTP 409,
+  HTTP 429,
+  and every HTTP 5xx.
+  An answer of 400,
+  401,
+  402,
+  403,
+  404 or 413 is returned at once,
+  because pi's list does not retry such an answer
+  (`isRetryableProviderError` in `@earendil-works/pi-ai`
+  `dist/utils/provider-retry.js`).
+  Nothing is retried for an authentication,
+  quota,
+  billing,
+  abort,
+  or tool-use outcome:
+  those never reach the provider adapter's retry,
+  and the operation classifies them as terminal before any second request exists.
+- A successful answer with no visible text is asked again,
+  at one reasoning level below the first request.
+  `src/advisor-reasoning-level.ts` reads the levels pi says a model supports,
+  and names two of them:
+  the highest below `max`,
+  and the step below it.
+  The second request carries the same evidence,
+  the same model,
+  and the same deadline,
+  so the level is the only thing that differs.
+  A model that advertises no lower level is not asked again at all:
+  the identical request would be a repeat,
+  so its empty answer ends that endpoint,
+  and the operation moves to its next candidate.
+
+Both recoveries are bounded by the number of requests rather than by a timer,
+and neither resets the operation deadline:
+the request built after either of them reads what is left of the same deadline.
 
 ## A refusal for size shortens the evidence and asks again
 
@@ -345,11 +396,25 @@ and they group their requests differently on purpose:
 
 - A successful answer with no visible text starts a fresh attempt,
   so the re-ask is attempt 2 of that endpoint.
+  It happens only when the endpoint advertises a level below the one it was
+  asked at.
+  An endpoint that advertises none ends there,
+  instead of being asked the identical question twice.
 - A refusal for size asks the same model again inside the same attempt,
   because the evidence,
   not the policy,
   is what changed.
-  Both requests stay in that attempt's history.
+  Both requests stay in that attempt's history,
+  and the re-request asks at the level the attempt chose.
+
+Every attempt and every request carries an `AdvisorRequestRecovery`:
+`initial` for an endpoint's first request,
+`no-text-lower-reasoning` for the attempt an empty answer starts,
+and `size-refusal` for the request that replaced a refused one.
+So the reason a request exists is recorded,
+rather than inferred from an absent field,
+and `src/operation-progress.ts` prints it beside the reasoning level name,
+never the reasoning text.
 
 Accounting follows the requests rather than the attempts:
 one request's latest available usage is counted once,

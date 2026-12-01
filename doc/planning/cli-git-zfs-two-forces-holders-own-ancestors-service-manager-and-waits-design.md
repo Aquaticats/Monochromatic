@@ -4708,6 +4708,11 @@ ends those holders,
 makes the rest of the removal through `TheRestOfTheRemoval`,
 and files its receipt,
 and the command stops with the line that names the child and the receipt's file and ends `0`.
+The status this passage states is `1` since `0b1f8f0121` (2026-11-30T07:52:00-05:00),
+where the line reads `This command ends here with status {status} and says nothing further`,
+and `{status}` is `REFUSED_EXIT_CODE`,
+which is `1`;
+note added 2026-11-30T21:03:00-05:00.
 The fresh scan before each destroy still refuses a holder it sees after that act,
 with its own sentence,
 so no destroy is sent under a holder that took the clone afterwards.
@@ -4772,6 +4777,11 @@ and what this round chose.
 What a person sees: the command ends `0` with one line naming the child and the receipt's file,
 and the removal's own lines are in the receipt and the plan,
 which is the owner's answer read whole.
+The status this paragraph states is `1` since `0b1f8f0121` (2026-11-30T07:52:00-05:00),
+where the line reads `This command ends here with status {status} and says nothing further`,
+and `{status}` is `REFUSED_EXIT_CODE`,
+which is `1`;
+note added 2026-11-30T21:03:00-05:00.
 What the detach gives up:
 the terminal's output and the exit status,
 which that answer names,

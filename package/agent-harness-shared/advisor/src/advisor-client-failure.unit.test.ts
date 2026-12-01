@@ -40,6 +40,16 @@ const CONTEXT_WINDOW = 1_000;
 /** Expected provider attempts after one empty successful response. */
 const RETRY_ATTEMPTS = 2;
 
+/**
+ Levels the reasoning fixture is asked at.
+
+ Read from pi's ladder (`EXTENDED_THINKING_LEVELS` in
+ `@earendil-works/pi-ai` `dist/models.js`): Advisor asks the highest level below
+ `max`, and its empty-answer recovery asks the next one down.
+ */
+const HIGHEST_REASONING_LEVEL = 'high';
+const LOWER_REASONING_LEVEL = 'medium';
+
 //endregion Constants
 
 //region Fixtures
@@ -77,6 +87,19 @@ const fixtureModel: Model<Api> = {
   },
   contextWindow: CONTEXT_WINDOW,
   maxTokens: OUTPUT_TOKENS,
+};
+
+/**
+ A second fixture model that advertises reasoning levels.
+
+ The empty-answer recovery asks one level below the one it asked first, so a
+ case that exercises it needs an endpoint advertising such a level. Advisor asks
+ `high` of this record (pi's ladder below `max`) and the recovery asks `medium`.
+ */
+const reasoningFixtureModel: Model<Api> = {
+  ...fixtureModel,
+  id: 'reasoning-reviewer',
+  reasoning: true,
 };
 
 /** Advisor context fixture. */
@@ -195,6 +218,8 @@ async function captureError(
  
  @param signal - optional caller cancellation signal
  
+ @param model - endpoint to ask, the non-reasoning fixture unless a case names one
+ 
  @returns terminal successful response
  */
 async function completeFixture(
@@ -202,15 +227,17 @@ async function completeFixture(
     completeModel,
     timeoutMs = TIMEOUT_MS,
     signal,
+    model = fixtureModel,
   }: {
     readonly completeModel: CompleteAdvisorModel;
     readonly timeoutMs?: number;
     readonly signal?: AbortSignal;
+    readonly model?: Model<Api>;
   },
 ): Promise<AssistantMessage> {
   return await completeAdvisor({
     ctx: modelResolution,
-    model: fixtureModel,
+    model,
     config: advisorConfig(timeoutMs,),
     advisorContext,
     completeModel,
@@ -376,13 +403,19 @@ await describe({
           return response;
         }
 
-        const response = await completeFixture({ completeModel, });
+        const response = await completeFixture({
+          completeModel,
+          model: reasoningFixtureModel,
+        },);
 
         expect(response.content,).toEqual([{
           type: 'text',
           text: 'advisor answer',
         },],);
         expect(capturedOptions,).toHaveLength(RETRY_ATTEMPTS,);
+        // The second request differs from the first: it asks one level down.
+        expect(capturedOptions[1]?.reasoning,).toBe(LOWER_REASONING_LEVEL,);
+        expect(capturedOptions[0]?.reasoning,).toBe(HIGHEST_REASONING_LEVEL,);
         const [firstOptions, secondOptions,] = capturedOptions;
         if ((firstOptions === undefined) || (secondOptions === undefined))
           throw new Error('attempt options missing',);
@@ -412,7 +445,10 @@ await describe({
         }
 
         const error = await captureError(async function completeEmptyResponses() {
-          await completeFixture({ completeModel, });
+          await completeFixture({
+            completeModel,
+            model: reasoningFixtureModel,
+          },);
         },);
 
         expect(attempts,).toHaveLength(RETRY_ATTEMPTS,);
