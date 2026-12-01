@@ -201,6 +201,7 @@ fn the_snapshot_is_in_place(
 /// ```
 fn unfinished_copy_notice(
     shown: &str,
+    shown_operand: &str,
     owed: bool,
 ) -> String {
     if owed {
@@ -210,7 +211,7 @@ fn unfinished_copy_notice(
         );
     }
     return format!(
-        "monochromatic-git-policy-cli: an interrupted `git worktree add` left {shown} registered, and the copy of its source's ignored state never finished, so files that source ignores may be missing there; nothing was changed. `git worktree remove {shown}` removes the worktree and leaves one that holds changes alone, so save them first, and running the same `git worktree add` line again copies the ignored state."
+        "monochromatic-git-policy-cli: an interrupted `git worktree add` left {shown} registered, and the copy of its source's ignored state never finished, so files that source ignores may be missing there; nothing was changed. `git worktree remove {shown_operand}` removes the worktree and leaves one that holds changes alone, so save them first, and running the same `git worktree add` line again copies the ignored state."
     );
 }
 
@@ -314,8 +315,10 @@ pub(crate) fn finish_instructions(
         return finish;
     }
     let lock_shown: String = crate::shell_quote::shell_quote(lock.as_os_str().as_bytes());
+    let lock_operand: String =
+        crate::shell_quote::operand_after_the_end_of_options(lock.as_os_str().as_bytes());
     return format!(
-        "Its Git directory holds the lock {lock_shown} that a Git killed inside the index install left, and every Git write to the worktree fails while it stands: once no Git command is running there, `rm {lock_shown}` removes it, and then {finish}"
+        "Its Git directory holds the lock {lock_shown} that a Git killed inside the index install left, and every Git write to the worktree fails while it stands: once no Git command is running there, `rm {lock_operand}` removes it, and then {finish}"
     );
 }
 
@@ -458,6 +461,9 @@ pub fn settle_text(
         Some(Recorded::Planned(destination)) => {
             // The path is printed inside commands the person runs, so it is quoted for the shell.
             let shown: String = crate::shell_quote::shell_quote(destination.as_os_str().as_bytes());
+            let shown_operand: String = crate::shell_quote::operand_after_the_end_of_options(
+                destination.as_os_str().as_bytes(),
+            );
             // Nothing at the path, or nothing Git's pointer there: the add made nothing that is left to finish. A lookup that
             //  fails otherwise is no answer: a directory the person or another process holds closed for a moment must not read
             //  as "no pointer" and take the record of a worktree that is still registered. And a destination that is absent is
@@ -524,17 +530,21 @@ pub fn settle_text(
                 // it stays whole until the copy is made or the worktree is gone; a record that names no copy can never
                 // be finished by any command, and it is said once.
                 return Settlement {
-                    notice: Some(unfinished_copy_notice(shown.as_str(), owes_a_copy)),
+                    notice: Some(unfinished_copy_notice(
+                        shown.as_str(),
+                        shown_operand.as_str(),
+                        owes_a_copy,
+                    )),
                     keep: owes_a_copy,
                 };
             }
             let notice: String = match registered.as_ref() {
                 Some(admin) => format!(
-                    "monochromatic-git-policy-cli: an interrupted `git worktree add` left {shown} registered and possibly incomplete; it was not changed. {}",
+                    "monochromatic-git-policy-cli: an interrupted `git worktree add` left {shown_operand} registered and possibly incomplete; it was not changed. {}",
                     finish_instructions(destination.as_path(), admin)
                 ),
                 None => format!(
-                    "monochromatic-git-policy-cli: an interrupted `git worktree add` may have left {shown}; nothing proves it is the add's, so it was not changed. `git worktree list` shows whether it is registered, and `git worktree remove --force {shown}` removes it."
+                    "monochromatic-git-policy-cli: an interrupted `git worktree add` may have left {shown_operand}; nothing proves it is the add's, so it was not changed. `git worktree list` shows whether it is registered, and `git worktree remove --force {shown_operand}` removes it."
                 ),
             };
             // The record stays while something stands at the recorded path that is not proven whole, so every later command
@@ -547,6 +557,9 @@ pub fn settle_text(
         Some(Recorded::Registered(binding)) => {
             let shown: String =
                 crate::shell_quote::shell_quote(binding.destination.as_os_str().as_bytes());
+            let shown_operand: String = crate::shell_quote::operand_after_the_end_of_options(
+                binding.destination.as_os_str().as_bytes(),
+            );
             // A destination that is gone holds nothing to finish, and one whose Git checkout is whole is named for the copy
             //  that recorded no completion; everything else keeps its record so the next command says the same again,
             //  because nothing else names the worktree, the stage or what finishes them.
@@ -570,13 +583,17 @@ pub fn settle_text(
             if add_is_finished(binding.destination.as_path(), binding.admin.as_path()) {
                 // As above: a record that names the copy still owed stays, because a command in that worktree can make it.
                 return Settlement {
-                    notice: Some(unfinished_copy_notice(shown.as_str(), owes_a_copy)),
+                    notice: Some(unfinished_copy_notice(
+                        shown.as_str(),
+                        shown_operand.as_str(),
+                        owes_a_copy,
+                    )),
                     keep: owes_a_copy,
                 };
             }
             Settlement {
                 notice: Some(format!(
-                    "monochromatic-git-policy-cli: an interrupted `git worktree add` left {shown} registered and possibly incomplete; it was not changed. {}",
+                    "monochromatic-git-policy-cli: an interrupted `git worktree add` left {shown_operand} registered and possibly incomplete; it was not changed. {}",
                     finish_instructions(binding.destination.as_path(), binding.admin.as_path())
                 )),
                 keep: true,
