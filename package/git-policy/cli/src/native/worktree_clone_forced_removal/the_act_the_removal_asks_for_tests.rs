@@ -2,7 +2,8 @@
 //!  The controls of the act's own caller:
 //!  a requester that has gone ends nothing,
 //!  a request that names a kind the table refuses ends nothing,
-//!  and a holder no arm of this removal ends is refused before any child is made.
+//!  a holder no arm of this removal ends is refused before any child is made,
+//!  and a caller record the kernel stops answering is refused in a sentence that names the state of the slot.
 //! Why:
 //!  The request's authority is the requester's own pin,
 //!  so a command that went before the next signal stops the act,
@@ -26,6 +27,7 @@ use super::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
     end_here,
+    make_the_act_of_one_requester,
     refuse_the_holders_no_arm_ends,
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -1029,6 +1031,132 @@ fn a_stated_holder(
         spared,
         spared_by_group: String::from(spared_by_group),
     };
+}
+
+//endregion
+
+//region the sentence of a caller record the act could not read
+
+/// How many reads of the command's own record the act makes through its own reader before its caller read,
+/// which is one:
+/// the walk reads the caller once to compare it with the request's recorded identity,
+/// and a caller whose parent is the first process needs no step after that.
+/// Why:
+///  A control states the record the walk needs and the kernel's silence for every read after it,
+///  so the act reaches the refusal of its own caller read rather than the walk's.
+///  The number is stated rather than counted at run time,
+///  so a walk that reads one more time makes this control fail and say why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_READS_BEFORE_THE_CALLER_READ = 1;
+/// ```
+const THE_READS_BEFORE_THE_CALLER_READ: usize = 1;
+
+/// What:
+///  A caller record the kernel stops answering is refused in a sentence that names the state of the slot.
+/// Why:
+///  This is the act's own read of the command's record,
+///  which is the last of the reads the act makes before the weighing,
+///  and it was the one refusal of this file that named neither the clone's slot nor the plan that stands
+///  nor a way forward
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M2).
+///  The act is asked through its own builder,
+///  which is the door both the command and its child reach it by,
+///  and its reader is stated because the kernel answers no record of this account by refusing one.
+///  No holder is read and none is signalled:
+///  the act refuses before the weighing asks for a namespace's tasks.
+#[test]
+fn a_caller_record_the_kernel_stops_answering_is_refused_with_the_state_of_the_slot() {
+    let common: PathBuf = fixture("the-act-caller-record-unreadable");
+    let mine: ProcessRecord = the_live_record(std::process::id() as i32);
+    let table: AStatedProcessTable = AStatedProcessTable::under(common.as_path());
+    // What: the command's own record, whose parent is the first process, and the first process's own.
+    // Why:  the request's recorded identity, the walk's first read and the recorded parent are all this table,
+    //  so the one read the reader refuses is the act's caller read and no other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // table.holding(own.pid, 1, own.group, own.session, own.started, 'a fixture');
+    // table.holding(1, 0, 1, 1, 1, 'a fixture');
+    // ```
+    table.holding(
+        mine.pid,
+        1,
+        mine.group,
+        mine.session,
+        mine.started,
+        "a fixture",
+    );
+    table.holding(FIRST_PROCESS_NUMBER, 0, 1, 1, 1, "a fixture");
+    std::fs::write(
+        table
+            .root
+            .join(FIRST_PROCESS_NUMBER.to_string())
+            .join("cgroup"),
+        "0::/a-fixture-group\n",
+    )
+    .expect("the first process's own control-group line");
+    // What: how many times the act has read the command's own record through its reader.
+    // Why:  the refusal is of a read that comes after the walk's,
+    //  and the same number and start time answer both, so only the count tells them apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reads = { count: 0 };
+    // ```
+    let reads: std::cell::Cell<usize> = std::cell::Cell::new(0);
+    // What: a reader that answers the machine's own record until its caller read, and then answers "gone".
+    // Why:  the kernel refuses no record of this account at rest,
+    //  so the silence after the walk is the reader's here and the release's parser reads every other record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = (pid) => { if (pid !== mine.pid) return readProcessRecord(table.root, pid);
+    //   reads.count += 1; if (reads.count > THE_READS_BEFORE_THE_CALLER_READ) return { gone: true };
+    //   return readProcessRecord(table.root, pid); };
+    // ```
+    let read = |pid: i32| {
+        if pid != mine.pid {
+            return read_process_record(table.root.as_path(), pid);
+        }
+        let already: usize = reads.get();
+        reads.set(already + 1);
+        if already >= THE_READS_BEFORE_THE_CALLER_READ {
+            return ReadOutcome::Gone;
+        }
+        return read_process_record(table.root.as_path(), pid);
+    };
+    let request: TheActTheArmMakes<'_> = TheActTheArmMakes {
+        records_root: table.root.as_path(),
+        ..the_act(common.as_path())
+    };
+    let refused = make_the_act_of_one_requester(&request, read)
+        .expect_err("a caller record the kernel stops answering refuses the act");
+    for part in [
+        "the processes a removal never ends could not be proved",
+        "nothing was ended",
+        "Nothing was destroyed, and the clone has left its slot",
+        "had already unmounted it from 'fix-flaky-test' and written its destruction plan, and that plan stands",
+        "cancel-worktree-removal 'fix-flaky-test'",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+    assert!(
+        !refused.said.contains("nothing else was changed"),
+        "the sentence claims nothing else changed, which is false of a slot already unmounted: {}",
+        refused.said
+    );
+    assert!(
+        reads.get() > THE_READS_BEFORE_THE_CALLER_READ,
+        "the act read the command's own record past the walk, which is the read this control refuses: {}",
+        reads.get()
+    );
 }
 
 //endregion
