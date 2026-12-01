@@ -1,5 +1,9 @@
 # A two-force removal ends what stops the clone's own unmount, before the plan: the order, and the one question left
 
+## Status
+
+### The fifth revision, written at 2026-11-30T20:51:44-05:00
+
 
 Unapproved and non-final:
 the owner declares completion.
@@ -8,7 +12,7 @@ written at this branch's tree after `origin/main`'s `9e6ecf5793` was merged into
 by a Pi run on a model of another vendor than the fourth revision's writer,
 not by the project.
 It changes no source file and no test.
-It revises this page alone,
+It revises this page and its evidence folder,
 and it leaves standing the correction the fourth revision made in
 `doc/troubleshooting/the-forced-removals-order-unmounts-before-the-scan-the-accepted-design-puts-first.md`.
 
@@ -1018,8 +1022,10 @@ at lines 4 and 9 of the arms' own output.
 
 ## The second gate read's findings, each opened at its source
 
-The second read is `gate-read-of-the-unmount-designs-fourth-revision-2026-11-30`,
-a second pass by a reader of the coordinate session's own vendor,
+The second read is
+`cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-evidence/the-second-gate-read-of-2026-11-30-review.txt`,
+kept there whole because the scratch folder it was written in expires.
+It is a second pass by a reader of the coordinate session's own vendor,
 whose first line says it is a "Second pass (same vendor)" and not an independent review.
 It is not an independent review,
 and this revision's writer is a model of another vendor than that reader,
@@ -2815,4 +2821,6 @@ and this round destroyed no guest because it started none.
   the session's three adoptions are stated with the owner's veto open,
   and the one option that cannot carry them all says so;
   the quoted run's citation and the guest's facts are corrected;
+  the second read is kept beside this page in its evidence folder,
+  because the scratch folder it was written in expires;
   and the checker and the linter ran again at the tree this text stands in.
