@@ -26,6 +26,9 @@ mod fixtures;
 /// Includes the arrival stop's own tests from their own file in this test's folder.
 #[path = "never_start_another_shadow/the_arrival_marker.rs"]
 mod the_arrival_marker;
+/// Includes the tests of what the stop line says from their own file in this test's folder.
+#[path = "never_start_another_shadow/the_arrival_stop_line.rs"]
+mod the_arrival_stop_line;
 
 /// Imports the deadline helpers.
 use crate::bounded_run::{
