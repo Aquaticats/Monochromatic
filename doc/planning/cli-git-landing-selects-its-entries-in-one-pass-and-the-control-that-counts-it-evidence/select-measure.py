@@ -48,8 +48,9 @@ BIG_FILE_INDEX = 0
 BIG_FILE_BYTES = 34603008
 # The files under `many/` the record's shape adds, past `MAX_CHANGES`.
 AWKWARD_MANY = 4196
-# The files under `many/` the long shape's fixture tracks, which is ten times the plain fixture's count.
-LONG_MANY = PLAIN_MANY * 10
+# The files under `gone/` the long shape's fixture holds and every pass deletes, which is ten times the plain
+# fixture's count.
+GONE_MANY = PLAIN_MANY * 10
 # How long the wrapper waits for a Git step that shows no sign of work, in seconds.
 CHILD_WAIT_SECONDS = 3600
 
@@ -150,14 +151,25 @@ def plain_fixture(directory, root, runtime, arm):
 
 
 def long_fixture(directory, root, runtime, arm):
-    """The long shape's fixture: `a.txt`, and `many/` holding ten times the plain fixture's files, all small."""
+    """The long shape's fixture: the plain fixture's `a.txt` and `many/`, and `gone/` holding ten times as many files.
+
+    Every pass deletes `gone/`, so the change list is ten times the plain fixture's count while the index the landing
+    updates holds the plain fixture's entries: the two lists the scan reads are 4,098 entries and 41,000 names, which
+    is the shape issue 6831 is titled for.
+    """
     os.makedirs(directory, exist_ok=True)
     setup(directory, ["init", "--quiet", "--initial-branch=main"], root, runtime, arm)
     with open(os.path.join(directory, "a.txt"), "w", encoding="utf-8") as handle:
         handle.write("base a\n")
     os.makedirs(os.path.join(directory, "many"), exist_ok=True)
-    for number in range(LONG_MANY):
+    with open(os.path.join(directory, "many", "f{}.txt".format(BIG_FILE_INDEX)), "wb") as handle:
+        handle.write(b"a" * BIG_FILE_BYTES)
+    for number in range(1, PLAIN_MANY):
         with open(os.path.join(directory, "many", "f{}.txt".format(number)), "w", encoding="utf-8") as handle:
+            handle.write("{}\n".format(number))
+    os.makedirs(os.path.join(directory, "gone"), exist_ok=True)
+    for number in range(GONE_MANY):
+        with open(os.path.join(directory, "gone", "g{}.txt".format(number)), "w", encoding="utf-8") as handle:
             handle.write("{}\n".format(number))
     quiet_config(directory, root, runtime, arm)
     setup(directory, ["add", "--", "."], root, runtime, arm)
@@ -190,11 +202,15 @@ def prepare_plain(directory, pass_number, staged, root, runtime, arm):
 
 
 def prepare_long(directory, pass_number, root, runtime, arm):
-    """The long shape's per-pass state: every one of the fixture's files edited away from HEAD."""
-    setup(directory, ["reset", "--quiet", "--hard", "HEAD"], root, runtime, arm)
-    for number in range(LONG_MANY):
-        with open(os.path.join(directory, "many", "f{}.txt".format(number)), "w", encoding="utf-8") as handle:
-            handle.write("{} pass {}\n".format(number, pass_number))
+    """The long shape's per-pass state: `gone/` restored, then every one of its files deleted and staged.
+
+    The branch goes back to the base commit first, because the commit this pass lands has to delete files its parent
+    holds, and the pass before it deleted them already.
+    """
+    setup(directory, ["reset", "--quiet", "--hard", "base"], root, runtime, arm)
+    for number in range(GONE_MANY):
+        os.unlink(os.path.join(directory, "gone", "g{}.txt".format(number)))
+    setup(directory, ["add", "--all"], root, runtime, arm)
 
 
 def prepare_awkward(directory, pass_number, root, runtime, arm):
