@@ -1,0 +1,697 @@
+//! What:
+//! A throwaway forwarder that stands in front of a search tool exactly as options A and B of the
+//! owner question describe: a pipe for each of the tool's two output streams, copied on to the
+//! forwarder's own two streams.
+//! Why:
+//! The question whether the output cap should bound standard error rests on what such a forwarder
+//! costs and on whether it changes the order of lines a caller sends both streams to one file. This
+//! program is the shape measured for both, so nothing here is built into `search-shadow`.
+//! It has three modes, chosen by the first argument:
+//! `--both` (a pipe for each stream, both copied on as they arrive), `--stdout-only` (today's shadow,
+//! which pipes standard output alone and leaves standard error to the tool), `--hold-stdout` and
+//! `--hold-stderr` (the positive controls: each holds one stream in memory and writes it only after
+//! the tool has ended, so a merged file's order must differ from the direct run's wherever the two
+//! streams were interleaved).
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // forwarder.ts: run a tool, copy its streams to our own; --hold-stdout buffers stdout for the control arm.
+//! ```
+
+// What:     `use std::env;` brings in the module that reads the arguments this program was started
+//           with. `std::env::args()` below is the only thing it is used for.
+// Why:      The mode, the tool's path and the tool's own words all arrive as arguments.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { argv } from 'node:process';
+// ```
+use std::env;
+
+// What:     `use std::io::{self, Read, Write};` brings the input/output module in (as `self`), plus
+//           two traits: `Read` adds `.read(...)` to a pipe, and `Write` adds `.write_all(...)` to a
+//           destination. A trait is a named bundle of methods, like a TS interface; it must be in
+//           scope for the method to exist.
+// Why:      The copy loop reads from the tool's pipe and writes to our own stream; both calls need
+//           their trait.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Readable, Writable } from 'node:stream';
+// ```
+use std::io::{
+    self,
+    Read,
+    Write,
+};
+
+// What:     `use std::process::{Command, Stdio};` brings the two types that start another program:
+//           `Command` is the description of the program to run (its path and arguments) and `Stdio`
+//           says what each of its three standard streams should be. The siblings a reader might
+//           expect are `std::process::Child` (the handle of an already-started program, used below)
+//           and `std::process::exit` (ends this program).
+// Why:      `Command` starts the real search tool and `Stdio` is where one pipe per stream is asked
+//           for.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { spawn, type StdioOptions } from 'node:child_process';
+// ```
+use std::process::{
+    self,
+    Command,
+    Stdio,
+};
+
+// What:     `use std::thread;` brings in the module for running a piece of code at the same time as
+//           the rest of the program. On this platform a "thread" shares the process's memory with
+//           the main flow of the program and runs beside it.
+// Why:      Two pipes have to be read at once: a program that reads one pipe to its end while the
+//           tool still writes the other would let that other pipe fill and block the tool.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Worker } from 'node:worker_threads';
+// ```
+use std::thread;
+
+// What:     `use std::os::unix::process::ExitStatusExt;` imports a trait (a bundle of methods) that
+//           adds `.signal()` to an exit status: the number of the signal that ended a program, when
+//           a signal ended it rather than the program returning a code.
+// Why:      A search killed by a signal must report the code a shell reports for that signal, so a
+//           caller of the forwarder reads the same status it reads for the tool alone.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No equivalent: a Node child's `signalCode` is already on the close event.
+// ```
+use std::os::unix::process::ExitStatusExt;
+
+/// What:
+/// `const COPY_CHUNK_BYTES: usize = 64 * 1024;` is the most bytes one read from a pipe takes,
+/// 65,536 bytes.
+/// The siblings a reader might expect are `u32` (not a memory length) and `u64` (a byte count, not a
+/// buffer size); `usize` is the width a slice length and a read call take on this platform.
+/// Why:
+/// 64 KiB is the size of a Linux pipe buffer, so one full pipe is one read and one write.
+/// It is also the size `search-shadow`'s own copy uses
+/// (`package/search-shadow/cli/src/output_cap/passing_the_output_on.rs`, `READ_CHUNK`), and these
+/// measurements answer a question about that copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COPY_CHUNK_BYTES = 64 * 1024;
+/// ```
+const COPY_CHUNK_BYTES: usize = 64 * 1024;
+
+/// What:
+/// `enum Mode` names the five shapes this program can run in.
+/// An `enum` in Rust is a value that is exactly one of a fixed list of variants, like a TS union of
+/// string literals but checked by the compiler.
+/// Why:
+/// The measurement compares three arms, and each arm differs only in which streams are piped and
+/// when they are written on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Mode = 'both' | 'stdout-only' | 'hold-stdout' | 'hold-stderr';
+/// ```
+enum Mode {
+    /// What: `Mode::Both` pipes both streams and copies each as it arrives (options A and B).
+    Both,
+    /// What: `Mode::StdoutOnly` pipes standard output alone, as today's shadow does.
+    StdoutOnly,
+    /// What: `Mode::HoldStdout` is the positive control that buffers standard output until the tool ends.
+    HoldStdout,
+    /// What: `Mode::HoldStderr` is the positive control that buffers standard error until the tool ends.
+    HoldStderr,
+}
+
+/// What:
+/// `fn main()` is where the program starts; it reads the arguments, runs one of the three modes and
+/// ends with the code the run has.
+/// Why:
+/// Keeping the argument reading here leaves `run` free of `process::exit` calls, which end the
+/// program from anywhere and are hard to follow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): void { const [mode, tool, ...args] = argv.slice(2); process.exit(run(mode, tool, args)); }
+/// ```
+fn main() {
+    // What:     `env::args().skip(1).collect()` asks the system for this program's arguments, drops
+    //           the first (the program's own path) and collects the rest into a `Vec<String>`, a
+    //           growable list of strings.
+    // Why:      The first argument is the mode, the second the tool's path, and the rest are the
+    //           tool's own words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [modeName, tool, ...toolArguments] = argv.slice(2);
+    // ```
+    let arguments: Vec<String> = env::args().skip(1).collect();
+
+    // What:     `arguments.len() < 2` is a too-short argument list, and the block below prints the
+    //           usage and ends with 64, the shell's code for "wrong usage".
+    // Why:      A measurement run that gets this wrong must fail loudly rather than silently copy
+    //           nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (arguments.length < 2) { console.error('usage: ...'); process.exit(64); }
+    // ```
+    if arguments.len() < 2 {
+        eprintln!("usage: both_streams_forwarder --both|--stdout-only|--hold-stdout|--hold-stderr <tool path> [tool arguments...]");
+        process::exit(64);
+    }
+
+    // What:     `match arguments[0].as_str()` compares the first argument (`&str`, a borrowed string)
+    //           against each pattern; the arm that matches produces the `Mode` value.
+    // `arguments[0].as_str()` borrows the text of the first argument without copying it.
+    // Why:      One place turns a word into the value the rest of the program branches on, and an
+    //           unknown word is refused here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let mode: Mode;
+    // if (arguments[0] === '--both') mode = 'both';
+    // else if (arguments[0] === '--stdout-only') mode = 'stdout-only';
+    // else if (arguments[0] === '--hold-stdout') mode = 'hold-stdout';
+    // else { console.error(`unknown mode ${arguments[0]}`); process.exit(64); }
+    // ```
+    let mode: Mode = match arguments[0].as_str() {
+        "--both" => Mode::Both,
+        "--stdout-only" => Mode::StdoutOnly,
+        "--hold-stdout" => Mode::HoldStdout,
+        "--hold-stderr" => Mode::HoldStderr,
+        // What:     The underscore pattern matches anything not listed above; its block refuses.
+        // Why:      A misspelt mode would otherwise run one of the three arms silently.
+        other => {
+            eprintln!("unknown mode: {other}");
+            process::exit(64);
+        }
+    };
+
+    // What:     `&arguments[1]` borrows the second argument as the tool's path, and `&arguments[2..]`
+    //           borrows every argument from the third on as a slice (a read-only window into the
+    //           list) of the tool's own words.
+    // Why:      `run` only reads them; borrowing avoids copying the argument list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tool: string = arguments[1];
+    // const toolArguments: string[] = arguments.slice(2);
+    // ```
+    let tool: &str = &arguments[1];
+    let tool_arguments: &[String] = &arguments[2..];
+
+    // What:     `run(...)` runs the arm and answers the code to end with, which `process::exit` hands
+    //           to the caller as this program's status.
+    // Why:      The forwarder must keep the tool's status, so a caller reads the same number it reads
+    //           from the tool alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // process.exit(run(mode, tool, toolArguments));
+    // ```
+    let code: i32 = run(mode, tool, tool_arguments);
+    process::exit(code);
+}
+
+/// What:
+/// `fn run(mode: Mode, tool: &str, tool_arguments: &[String]) -> i32` starts the tool with the pipes
+/// its mode asks for, copies the streams on, waits for the tool and answers the code to end with.
+/// Why:
+/// Every arm ends the run the same way: the tool is waited for and its status is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function run(mode: Mode, tool: string, args: string[]): number { ... }
+/// ```
+fn run(
+    mode: Mode,
+    tool: &str,
+    tool_arguments: &[String],
+) -> i32 {
+    // What:     `Command::new(tool)` describes a program to run, at the path `tool`.
+    // Why:      The measurement names the real tool by its absolute path so no `PATH` lookup can pick
+    //           a shadow by mistake.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawn(tool, args, ...);
+    // ```
+    let mut command: Command = Command::new(tool);
+    // What:     `command.args(tool_arguments)` hands the tool its own words unchanged.
+    // Why:      The tool must run the same search in every arm, or the arms measure different work.
+    command.args(tool_arguments);
+    // What:     `command.stdin(Stdio::inherit())` leaves the tool on this program's standard input,
+    //           which the shell gave it.
+    // Why:      A search that reads a pipe (`rg` with no path) must keep reading the caller's input.
+    command.stdin(Stdio::inherit());
+    // What:     `command.stdout(Stdio::piped())` asks the system for a pipe: the tool's standard
+    //           output goes into a buffer this program reads instead of straight to the caller.
+    // Why:      Counting and copying the stream is only possible if the bytes pass through here.
+    command.stdout(Stdio::piped());
+    // What:     `matches!(mode, Mode::StdoutOnly)` asks whether the mode is today's shadow shape.
+    //           `matches!` is a shorthand for a `match` that only answers yes or no.
+    // Why:      Today's shadow leaves standard error to the tool; the other two arms pipe it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stderrIsPiped = mode !== 'stdout-only';
+    // ```
+    if matches!(mode, Mode::StdoutOnly) {
+        // What:     `Stdio::inherit()` leaves the tool on this program's standard error, which the
+        //           caller gave it.
+        // Why:      This is the arm that measures today's behaviour: standard error is not touched.
+        command.stderr(Stdio::inherit());
+    } else {
+        // What:     `Stdio::piped()` gives standard error a pipe of its own, the second pipe options
+        //           A and B add.
+        // Why:      This is the arm whose order and cost are the question.
+        command.stderr(Stdio::piped());
+    }
+
+    // What:     `command.spawn()` starts the tool and answers `Result<Child, io::Error>`: `Ok` with
+    //           the handle of the running program, or `Err` with the system's reason it could not
+    //           start. `match` picks the arm that applies.
+    // Why:      Nothing can be copied before the tool runs, and a start that failed must be reported
+    //           as a failure, not as an empty answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let child: ChildProcess;
+    // try { child = spawn(...) } catch (error) { console.error(`could not start ${tool}: ${error.message}`); return 126; }
+    // ```
+    let mut child: process::Child = match command.spawn() {
+        Ok(started) => started,
+        // What:     `Err(error)` is the failure variant, holding the system's error value.
+        // Why:      The status 126 is the shell's "found but could not start".
+        Err(error) => {
+            eprintln!("could not start {tool}: {error}");
+            return 126;
+        }
+    };
+
+    // What:     `child.stdout.take()` moves the reading end of the tool's standard-output pipe out of
+    //           the child handle, and `.expect(...)` unwraps it, ending the program with the message
+    //           if it were absent. It cannot be absent here because the line above piped it.
+    // Why:      The copy needs to own the reading end, and the child handle has to give it up for
+    //           that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fromStdout = child.stdout;
+    // ```
+    let mut from_stdout: process::ChildStdout = child
+        .stdout
+        .take()
+        .expect("the tool's standard output is not a pipe");
+
+    // The standard-error pipe and the copying thread exist in the two arms that pipe it; the block
+    // below is only entered then.
+    if matches!(mode, Mode::StdoutOnly) {
+        // What:     `copy_while_producing(&mut from_stdout, &mut io::stdout())` copies the tool's
+        //           standard output on; both arguments are `&mut` because the copy changes both (it
+        //           consumes bytes from one and writes them to the other).
+        // Why:      This is today's shadow: one pipe, copied on, nothing else.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const copied = await copyWhileProducing(fromStdout, process.stdout);
+        // ```
+        let copied: io::Result<u64> = copy_while_producing(&mut from_stdout, &mut io::stdout());
+        // What:     `if let Err(error) = copied` runs the block only when the copy failed.
+        // Why:      A destination that filled up is a failed run and must not pass for a complete one.
+        if let Err(error) = copied {
+            eprintln!("could not pass the tool's output on: {error}");
+            // What:     `child.wait()` collects the tool so no process of ours is left running.
+            // Why:      A failed copy still has to end the child before this program ends.
+            let _ = child.wait();
+            return 1;
+        }
+        // What:     `child.wait()` blocks until the tool ends and answers its exit status.
+        // Why:      The forwarder ends only after the tool does, and its status is the caller's.
+        let status: process::ExitStatus = match child.wait() {
+            Ok(found) => found,
+            Err(error) => {
+                eprintln!("could not wait for {tool}: {error}");
+                return 1;
+            }
+        };
+        // What:     `code_of(status)` turns how the tool ended into the number a shell would report.
+        // Why:      One function decides that number for every arm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return codeOf(status);
+        // ```
+        return code_of(status);
+    }
+
+    // What:     `child.stderr.take()` moves the standard-error pipe out, as the standard-output line
+    //           above did. `.expect(...)` unwraps it for the same reason.
+    // Why:      The second thread owns this reading end.
+    let mut from_stderr: process::ChildStderr = child
+        .stderr
+        .take()
+        .expect("the tool's standard error is not a pipe");
+
+    // What:     `thread::spawn(|| { ... })` starts a second flow of control running the block; the
+    //           block's value becomes the thread's answer when it is joined below. `move` makes the
+    //           block take `from_stderr` (its only owned value) into the thread.
+    // Why:      Both pipes must be drained at the same time; read one to its end first and the tool
+    //           blocks writing the other, which is a deadlock, not a measurement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stderrThread = new Promise<number>((resolve) => { resolve(copyWhileProducing(fromStderr, process.stderr)); });
+    // ```
+    // What:     `holds_stderr` is true in the `--hold-stderr` control, where the thread keeps the error
+    //           bytes in memory instead of writing them on.
+    // Why:      The two jobs differ only in their destination, and both need a thread so neither pipe
+    //           blocks the tool.
+    let holds_stderr: bool = matches!(mode, Mode::HoldStderr);
+    let copying_stderr = thread::spawn(move || {
+        // What:     `Vec::new()` is the empty buffer the held mode fills.
+        // Why:      The held bytes are written only after the tool has ended.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held: Uint8Array[] = [];
+        // ```
+        let mut held: Vec<u8> = Vec::new();
+        // What:     `if holds_stderr` picks the held destination; the otherwise branch writes on to this
+        //           program's standard error, which is unbuffered, so every write reaches the caller at
+        //           once.
+        // Why:      One thread serves both shapes.
+        if holds_stderr {
+            // What:     `copy_while_producing(&mut from_stderr, &mut held)` reads the pipe to its end into
+            //           memory; the `let _ =` discards the copy's own result, since the held bytes are the
+            //           answer.
+            // Why:      Every byte must be read so the tool is never blocked on a full pipe.
+            let _ = copy_while_producing(&mut from_stderr, &mut held);
+            // What:     The thread's tail expression is the held bytes.
+            // Why:      The main flow writes them after the tool ends.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return held;
+            // ```
+            return held;
+        }
+        let mut to_stderr = io::stderr();
+        // What:     The thread's tail expression is the copy's result, which becomes the thread's
+        //           answer when it is joined.
+        // Why:      The main flow reports whether the second copy failed.
+        let _ = copy_while_producing(&mut from_stderr, &mut to_stderr);
+        // What:     The mode that writes error bytes on answers an empty buffer, which its caller ignores.
+        // Why:      The thread serves both destinations with one body.
+        held
+    });
+
+    // What:     `matches!(mode, Mode::HoldStdout)` is the positive-control arm.
+    // Why:      Only that arm holds standard output back; the other pipes both streams and copies
+    //           each as it arrives.
+    if matches!(mode, Mode::HoldStdout) {
+        // What:     `Vec::new()` is an empty growable byte buffer on the heap; `.as_mut_vec()` is not
+        //           used here, `&mut held` is a `Write` because `Vec<u8>` implements `Write`.
+        // Why:      Holding the bytes is what makes this arm's merged order differ by construction.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held: Uint8Array[] = [];
+        // ```
+        let mut held: Vec<u8> = Vec::new();
+        // What:     The copy writes standard output into `held` instead of the caller's stream; the
+        //           result is discarded with `let _ =`, because this arm's failure to hold bytes is
+        //           not what it measures.
+        // Why:      Every byte must be read so the tool is never blocked on a full pipe.
+        let _ = copy_while_producing(&mut from_stdout, &mut held);
+        // What:     `copying_stderr.join()` waits for the second thread and answers the buffer it held,
+        //           or why the thread died; `let _ =` discards both.
+        // Why:      The held bytes must be written only after the tool and the error copy are done.
+        let _ = copying_stderr.join();
+        // What:     `child.wait()` collects the tool, after which the buffer holds its whole standard
+        //           output.
+        // Why:      Writing the buffer while the tool still ran would be copying, not holding.
+        let status: process::ExitStatus = match child.wait() {
+            Ok(found) => found,
+            Err(error) => {
+                eprintln!("could not wait for {tool}: {error}");
+                return 1;
+            }
+        };
+        // What:     `write_all(&held)` writes every held byte to this program's standard output.
+        // Why:      The control arm's merged file must still hold the tool's whole answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.stdout.write(held);
+        // ```
+        if let Err(error) = io::stdout().write_all(&held) {
+            eprintln!("could not pass the held output on: {error}");
+            return 1;
+        }
+        // What:     The tail expression hands the tool's code to the caller of this function.
+        // Why:      The control arm keeps the tool's status like every other arm.
+        return code_of(status);
+    }
+
+    // What:     `matches!(mode, Mode::HoldStderr)` is the second positive-control arm.
+    // Why:      It is the other half of the control: wherever a merged file interleaves the two streams,
+    //           holding either one moves the order, and a cell where neither does is a cell whose order
+    //           cannot be observed.
+    if matches!(mode, Mode::HoldStderr) {
+        // What:     In this arm standard output is copied on as it arrives, as in `--both`.
+        // Why:      Only standard error is held, which is the difference the control needs.
+        let copied_stdout: io::Result<u64> = copy_while_producing(&mut from_stdout, &mut io::stdout());
+        // What:     `copying_stderr.join()` answers `Result<Vec<u8>, _>`: the error bytes the thread held,
+        //           or why the thread died; `unwrap_or_default()` substitutes an empty buffer.
+        // Why:      Those bytes are written only after the tool has ended.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = errorThread.join() ?? new Uint8Array();
+        // ```
+        let held: Vec<u8> = copying_stderr.join().unwrap_or_default();
+        // What:     `child.wait()` collects the tool.
+        // Why:      The held bytes are written after it, which is what makes this a control.
+        let status: process::ExitStatus = match child.wait() {
+            Ok(found) => found,
+            Err(error) => {
+                eprintln!("could not wait for {tool}: {error}");
+                return 1;
+            }
+        };
+        // What:     `io::stderr().write_all(&held)` writes the held error bytes to the caller's standard
+        //           error after the tool has ended.
+        // Why:      The control's merged file must still hold every byte.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.stderr.write(held);
+        // ```
+        if let Err(error) = io::stderr().write_all(&held) {
+            eprintln!("could not pass the held error output on: {error}");
+            return 1;
+        }
+        // What:     A failed standard-output copy is reported once, as in the other arms.
+        // Why:      The arm's answer must not pass for complete when part of it was lost.
+        if let Err(error) = &copied_stdout {
+            eprintln!("could not pass the tool's output on: {error}");
+        }
+        // What:     The tail expression hands back the tool's code, or 1 when the copy failed and the tool
+        //           said success.
+        // Why:      Same rule as every arm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const toolCode = codeOf(status);
+        // return copiedStdout.isError && toolCode === 0 ? 1 : toolCode;
+        // ```
+        if copied_stdout.is_err() && code_of(status) == 0 {
+            return 1;
+        }
+        return code_of(status);
+    }
+
+    // What:     In the `--both` arm, standard output is copied on as it arrives, while the second
+    //           thread copies standard error.
+    // Why:      This is options A and B: each stream reaches the caller as the tool writes it, with
+    //           no waiting for either to end.
+    let copied_stdout: io::Result<u64> = copy_while_producing(&mut from_stdout, &mut io::stdout());
+    // What:     `copying_stderr.join()` waits for the error copy; `let _ =` discards its answer, which is
+    //           the empty buffer this arm does not use.
+    // Why:      The tool is collected only after both pipes are drained, or it could block on the one
+    //           nobody reads yet.
+    let _ = copying_stderr.join();
+    // What:     `&copied_stdout` borrows the copy's result (the `&` keeps it here for the decision
+    //           below) and `Err(error)` matches the failure variant, so this block prints the reason
+    //           only when the copy failed.
+    // Why:      The arm's answer must not pass for complete when part of it was lost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (copiedStdout instanceof Error) console.error(`could not pass the tool's output on: ${copiedStdout.message}`);
+    // ```
+    if let Err(error) = &copied_stdout {
+        eprintln!("could not pass the tool's output on: {error}");
+    }
+    // What:     `child.wait()` collects the tool and answers its status.
+    // Why:      Both streams are at their end, so the tool is about to end; this is the last step that
+    //           can fail.
+    let status: process::ExitStatus = match child.wait() {
+        Ok(found) => found,
+        Err(error) => {
+            eprintln!("could not wait for {tool}: {error}");
+            return 1;
+        }
+    };
+    // What:     Return the tool's own code, or 1 if the standard-output copy failed and the tool's own
+    //           code was 0 (a cut answer that would otherwise look complete).
+    // Why:      Same rule as the shadow's: a lost output is a failed run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const toolCode = codeOf(status);
+    // return copiedStdoutFailed && toolCode === 0 ? 1 : toolCode;
+    // ```
+    if copied_stdout.is_err() && code_of(status) == 0 {
+        return 1;
+    }
+    return code_of(status);
+}
+
+/// What:
+/// `fn copy_while_producing(from: &mut impl Read, to: &mut impl Write) -> io::Result<u64>` copies one
+/// stream to its end and answers the number of bytes copied, or the system's error.
+/// `impl Read` means "any type that has the `read` method"; the caller passes a pipe or a buffer.
+/// Why:
+/// The same loop serves the caller's standard output, the caller's standard error and the control
+/// arm's memory buffer, so the three arms differ only in their wires.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function copyWhileProducing(from: Readable, to: Writable): Promise<number> { ... }
+/// ```
+fn copy_while_producing(
+    from: &mut impl Read,
+    to: &mut impl Write,
+) -> io::Result<u64> {
+    // What:     `vec![0_u8; COPY_CHUNK_BYTES]` builds a heap buffer of 65,536 zero bytes, the room
+    //           one read writes into. `0_u8` is a byte whose value is zero.
+    // Why:      The copy needs somewhere to put what it read before writing it on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const buffer = new Uint8Array(COPY_CHUNK_BYTES);
+    // ```
+    let mut buffer: Vec<u8> = vec![0_u8; COPY_CHUNK_BYTES];
+    // What:     `copied` counts the bytes written on so far; `u64` is wide enough for a stream of any
+    //           length this measurement writes. `0_u64` is the count before the first read.
+    // Why:      The measurement reports how much standard error a run held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let copied = 0;
+    // ```
+    let mut copied: u64 = 0_u64;
+    // What:     `loop { ... }` repeats its block until something inside it ends the loop with `break`
+    //           or returns from the function.
+    // Why:      The end of a stream is known only by reading it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (true) { ... }
+    // ```
+    loop {
+        // What:     `from.read(&mut buffer)` asks the stream for bytes into the buffer and answers
+        //           `Result<usize, io::Error>`: how many bytes it wrote into the buffer (0 means the
+        //           stream ended), or the system's error. The `?` operator returns early from the
+        //           function with the error if there is one, so the value below is the count.
+        // `&mut buffer` lends the buffer to the call so it can be filled.
+        // Why:      A read that failed is a copy that must stop and be reported.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = from.read(buffer); // throws on error
+        // ```
+        let read: usize = from.read(&mut buffer)?;
+        // What:     `read == 0` is the stream's end.
+        // Why:      Reading on after the end would loop forever.
+        if read == 0 {
+            // What:     `break` leaves the loop; the count of bytes copied is the answer below.
+            // Why:      Nothing more can arrive.
+            break;
+        }
+        // What:     `&buffer[..read]` is a slice of the first `read` bytes of the buffer, the bytes
+        //           this pass actually held; `write_all` writes every one of them to the destination
+        //           or answers an error. The `?` returns early with that error.
+        // Why:      Each chunk reaches the caller as it arrives, which is what both the order and the
+        //           cost of the copy depend on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // to.write(buffer.subarray(0, read)); // throws on error
+        // ```
+        to.write_all(&buffer[..read])?;
+        // What:     `read as u64` widens the count of this pass to the 64-bit total.
+        // Why:      The total is what a reader compares with a cap or a volume.
+        copied += read as u64;
+    }
+    // What:     The tail expression is the total copied, wrapped in `Ok` (the success variant of
+    //           `Result`); no trailing semicolon means it is the function's answer.
+    // Why:      A caller that reports volumes needs the count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return copied;
+    // ```
+    Ok(copied)
+}
+
+/// What:
+/// `fn code_of(status: std::process::ExitStatus) -> i32` turns how the tool ended into the code a
+/// shell reports: the tool's own number, or 128 plus a signal's number when a signal ended it.
+/// Why:
+/// The forwarder must be indistinguishable from the tool to a script that branches on the status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function codeOf(status): number { return status.code ?? 128 + signalNumber(status.signal); }
+/// ```
+fn code_of(status: process::ExitStatus) -> i32 {
+    // What:     `status.code()` answers `Option<i32>`: `Some` with the number when the program returned
+    //           one, `None` when a signal ended it. `match` picks the arm.
+    // Why:      Both endings must become one number, and `None` must not read as 0.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status.code !== null) return status.code;
+    // ```
+    match status.code() {
+        // What:     `Some(code)` is the present variant, holding the program's own exit number.
+        // Why:      That number is what the caller would have read without the forwarder.
+        Some(code) => code,
+        // What:     `None` means a signal ended the program; the arm composes the shell's 128 + signal
+        //           rule from `status.signal()` and `unwrap_or(0)` (which substitutes 0 if, impossibly,
+        //           the status carries no signal).
+        // Why:      A stopped search must read as stopped.
+        None => {
+            // What:     `status.signal()` answers `Option<i32>`: the signal's number, when a signal
+            //           ended the program.
+            // Why:      The shell's rule needs it.
+            let signal: i32 = status.signal().unwrap_or(0);
+            // What:     `128 + signal` is the shell's own answer for a program a signal ended.
+            // Why:      `timeout` and `kill` are read that way by every script here.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 128 + signal;
+            // ```
+            128 + signal
+        }
+    }
+}

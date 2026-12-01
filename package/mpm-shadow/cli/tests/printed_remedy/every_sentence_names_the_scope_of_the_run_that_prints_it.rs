@@ -83,6 +83,7 @@ use mpm_shadow::toolchain::runner::{
     RunOutcome,
     RunRequest,
     Runner,
+    TheEndOfAProgram,
 };
 use mpm_shadow::toolchain::scope::{
     EnvMap,
@@ -199,7 +200,7 @@ impl Runner for AFailingRunner {
             stdout: String::new(),
             stderr: "the program could not be started".to_string(),
             code: 1,
-            ended_at_the_deadline_after: None,
+            end: TheEndOfAProgram::EndedOnItsOwn,
         };
     }
 }
@@ -562,7 +563,7 @@ fn a_repository_crate_with_no_archive_names_the_runs_own_update() {
         stdout: format!("WARN resolve: no archive for this platform\n{COMPILE_DISABLED_TEXT}\n"),
         stderr: String::new(),
         code: 1,
-        ended_at_the_deadline_after: None,
+        end: TheEndOfAProgram::EndedOnItsOwn,
     };
     let global = no_archive_failure(
         ScopeKind::Global,

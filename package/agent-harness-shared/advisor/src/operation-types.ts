@@ -4,6 +4,28 @@
 import type { Usage, } from '@earendil-works/pi-ai';
 import type { ReadonlyDeep, } from 'type-fest';
 
+//region Recovery reasons
+
+/**
+ Why one provider request was sent, in the words an operator reads.
+
+ `initial` is the first request of an attempt. The other two name the two
+ recoveries Advisor performs on an endpoint it already asked:
+
+ - `no-text-lower-reasoning`: a successful answer carried no visible text, so the
+   same endpoint is asked the same question one reasoning level down;
+ - `size-refusal`: the provider refused a request for its size, so the same
+   endpoint is asked again with evidence short enough for the answer it gave.
+
+ Every record carries one, so a reader never has to infer a recovery from an
+ absent field.
+ */
+export type AdvisorRequestRecovery = 'initial'
+  | 'no-text-lower-reasoning'
+  | 'size-refusal';
+
+//endregion Recovery reasons
+
 //region Dispatch metadata
 
 /**
@@ -14,6 +36,10 @@ import type { ReadonlyDeep, } from 'type-fest';
  for every request it sent.
  */
 export type AdvisorDispatchMetadata = {
+  /**
+   Why this request was sent, absent when it is an attempt's first request.
+   */
+  readonly recovery?: AdvisorRequestRecovery;
   /**
    Requested reasoning level, absent for non-reasoning models.
    */
@@ -100,6 +126,10 @@ export type AdvisorRequestRecord = {
    */
   readonly model: string;
   /**
+   Why this request was sent.
+   */
+  readonly recovery: AdvisorRequestRecovery;
+  /**
    Local time the request was dispatched, before the provider was invoked.
    */
   readonly dispatchedAtMs: number;
@@ -165,6 +195,10 @@ export type AdvisorAttemptRecord = {
    Attempt number on this endpoint.
    */
   readonly attempt: number;
+  /**
+   Why this attempt was started, `initial` for a newly tried endpoint.
+   */
+  readonly recovery: AdvisorRequestRecovery;
   /**
    Every provider request this attempt sent, finalized one by one.
    */

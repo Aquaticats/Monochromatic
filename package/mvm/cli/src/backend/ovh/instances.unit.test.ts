@@ -3,9 +3,9 @@
  prefix are mvm's, an instance the project lists as deleted is nobody's while
  one it lists as deleting stays mvm's, a name is matched exactly, the public
  IPv4 is picked out of the address list, an instance that reaches a failed
- status stops the wait, and a wait for accepted deletes ends on a status of
- deleted or on absence, says each status once, and names what is left at its
- bound.
+ status stops the wait, and a wait for accepted deletes ends only when two reads
+ an interval apart find the machine gone from the project's listing and from its
+ own record, says each status once, and names what still stands at its bound.
 
  Instance bodies here are stand-ins written by hand from OVHcloud's schema
  (`cloud.instance.Instance`, `cloud.instance.IpAddress`), never a recording, so
@@ -203,14 +203,22 @@ function imageReads({ calls }: {
  The sentence a wait's message writes for `count` failed reads of one resource, in
  that message's own words, so a case can hold the count without assuming how many
  reads a short bound allowed.
+
+ A count of zero has no sentence: every wait of this backend writes this clause
+ only when at least one read failed, and a case whose every read answered asserts
+ that absence instead. Asking this for zero throws rather than hand back words no
+ message carries, which is the shape a case takes when it reads `reads - 1` off a
+ run whose first read outlasted the bound.
  
- @param count - how many reads gave no answer
+ @param count - how many reads gave no answer, at least one
  
  @param detail - the words each failed read gave
  
  @param subject - what was read, as the message names it: `the project's listing`, `the instance`, `the image`
  
  @returns the sentence the message carries for that count
+ 
+ @throws Error when the count is zero, which no message writes a sentence for
  
  @example
  ```ts
@@ -222,12 +230,77 @@ function failedReadsSentence({ count, detail, subject }: {
   readonly detail: string;
   readonly subject: string;
 },): string {
+  if (count < 1) {
+    throw new Error(
+      `a wait's message writes no sentence for ${String(count,)} reads of ${subject} that failed: a case whose every read answered asserts the clause's absence instead`,
+    );
+  }
   return (count === 1)
     ? `one read of ${subject} failed, with ${detail}`
     : `${String(count,)} reads of ${subject} failed, each with ${detail}`;
 }
 
 //endregion Read outcomes
+
+//region The clock and the pause a case hands a wait
+
+/**
+ The bound the cases of a wait give it, in milliseconds, which the messages they
+ assert on name. It is small because the clock below is what ends the wait, never
+ a real pause of this length.
+ */
+const BOUND_MS = 25;
+
+/**
+ A clock a case hands a wait, reading one value per read of it and then the last
+ of them, so how many reads a bound holds follows from this list and never from how
+ fast the machine was.
+ 
+ @param values - milliseconds the clock reports, in order, the last one repeating
+ 
+ @returns a clock the wait's own `now` takes
+ 
+ @throws Error when the case listed no value
+ 
+ @example
+ ```ts
+ // The bound opens at 0, two reads of the resource fit, and then 25 says it passed.
+ waitUntilRunning({ instanceId: 'instance-1', name: 'dev', now: scriptedClock([0, 0, 0, BOUND_MS]) });
+ ```
+ */
+function scriptedClock(values: readonly number[],): () => number {
+  /**
+   Values this clock has not reported yet, of which the last one repeats.
+   */
+  const pending = [...values,];
+  return function nextRead(): number {
+    const [next,] = pending;
+    if (next === undefined) {
+      throw new Error('a scripted clock was given no value to report',);
+    }
+    if (pending.length > 1) {
+      pending.shift();
+    }
+    return next;
+  };
+}
+
+/**
+ The pause a case hands a wait, so a wait that runs on a clock of its own does not
+ spend real milliseconds between two reads either.
+ 
+ @returns a pause that resolves at once
+ 
+ @example
+ ```ts
+ waitUntilRunning({ instanceId: 'instance-1', name: 'dev', waitFor: noPause });
+ ```
+ */
+function noPause(): Promise<void> {
+  return Promise.resolve();
+}
+
+//endregion The clock and the pause a case hands a wait
 
 await describe({
   name: 'ovh instances',
@@ -839,16 +912,25 @@ await describe({
           run: () => waitUntilRunning({
             instanceId: 'instance-1',
             name: 'dev',
+            // The bound opens at 0, the reading that answers BUILD and the reading
+            // that fails both come before it, and the last value reports it passed.
+            now: scriptedClock([
+              0,
+              0,
+              0,
+              BOUND_MS,
+            ],),
             pollIntervalMs: 1,
             rl: recordingLogger(said,),
-            timeoutMs: 25,
+            timeoutMs: BOUND_MS,
+            waitFor: noPause,
           },),
         },);
         /**
          The message the bound's passing throws.
          */
         const message = caughtValueText(error,);
-        expect(message,).toContain('instance dev did not reach ACTIVE within 25ms',);
+        expect(message,).toContain(`instance dev did not reach ACTIVE within ${String(BOUND_MS,)}ms`,);
         expect(message,).toContain('its last status was BUILD',);
         expect(message,).toContain(
           failedReadsSentence({
@@ -864,6 +946,50 @@ await describe({
             return line.includes('gave no read');
           },),
         ).toHaveLength(instanceReads({ calls: standIn.calls, },) - 1,);
+      },
+    },),
+    it({
+      name: 'waitUntilRunning ends at its bound saying nothing about a read that failed when every read answered',
+      fn: async () => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(() => jsonAnswer(instanceAnswer({ status: 'BUILD', },),),);
+        /**
+         What the wait said: one line for the status it read, then the bound's own.
+         */
+        const said: string[] = [];
+        const error = await errorFrom({
+          run: () => waitUntilRunning({
+            instanceId: 'instance-1',
+            name: 'dev',
+            // The bound opens at 0, the one reading that answers comes before it, and
+            // the last value reports it passed, so no read of this wait failed.
+            now: scriptedClock([
+              0,
+              0,
+              BOUND_MS,
+            ],),
+            pollIntervalMs: 1,
+            rl: recordingLogger(said,),
+            timeoutMs: BOUND_MS,
+            waitFor: noPause,
+          },),
+        },);
+        /**
+         The message the bound's passing throws.
+         */
+        const message = caughtValueText(error,);
+        // The wait said the bound and the one status it read, and then went straight to
+        // what still bills: no sentence counts reads that failed, because none did. The
+        // words are written here so this holds the wait even if it starts writing a
+        // sentence for a count of zero.
+        expect(message,).toBe(
+          `instance dev did not reach ACTIVE within ${String(BOUND_MS,)}ms; its last status was BUILD. OVHcloud bills an instance until it is deleted, so this machine is still being paid for. Check the project's machines with mvm --backend ovh list.`,
+        );
+        expect(
+          said.filter(function gaveNoRead(line,) {
+            return line.includes('gave no read');
+          },),
+        ).toHaveLength(0,);
       },
     },),
     it({
@@ -1033,14 +1159,23 @@ await describe({
         const said: string[] = [];
         await waitForSnapshotReady({
           imageId: 'snapshot-1',
+          // The bound opens at 0, the reading that answers `queued` and the reading
+          // that fails both come before it, and the last value reports it passed.
+          now: scriptedClock([
+            0,
+            0,
+            0,
+            BOUND_MS,
+          ],),
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
-          timeoutMs: 25,
+          timeoutMs: BOUND_MS,
+          waitFor: noPause,
         },);
         // The last line is the bound's own, after one line per read that failed.
         const last = said.at(-1,) ?? '';
         expect(last,).toContain(
-          'snapshot snapshot-1 did not report the status "active" within 25ms',
+          `snapshot snapshot-1 did not report the status "active" within ${String(BOUND_MS,)}ms`,
         );
         expect(last,).toContain('its last status was queued',);
         expect(last,).toContain(
@@ -1088,7 +1223,7 @@ await describe({
 
     ...REPEATED_BY_THE_WAIT.map(function readsAgain(status,) {
       return it({
-        name: `waitUntilDeleted reads again after ${String(status,)} and stops when the next read names no machine`,
+        name: `waitUntilDeleted reads again after ${String(status,)} and stops when two later reads find the machine gone`,
         fn: async () => {
           await using _env = await installEnv();
           using standIn = scriptedStandIn([
@@ -1097,16 +1232,34 @@ await describe({
               status,
             },),
             jsonAnswer([],),
+            jsonAnswer(instanceAnswer({
+              id: 'instance-1',
+              name: 'mvm-dev',
+              status: 'DELETED',
+            },),),
+            jsonAnswer([],),
+            jsonAnswer(instanceAnswer({
+              id: 'instance-1',
+              name: 'mvm-dev',
+              status: 'DELETED',
+            },),),
           ],);
           await waitUntilDeleted({
             instances: [{ id: 'instance-1', name: 'dev', },],
             pollIntervalMs: 1,
           },);
-          expect(listingReads({ calls: standIn.calls, },),).toBe(2,);
+          expect(listingReads({ calls: standIn.calls, },),).toBe(3,);
+          expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
         },
+        timeout: 5_000,
       },);
     },),
-    ...STOPPED_BY_THE_WAIT.map(function stopsAtOnce(status,) {
+    ...STOPPED_BY_THE_WAIT.filter(function notTheNotFoundAnswer(status,) {
+      // A machine's own record answering 404 is the provider saying it holds no
+      // machine of that identifier, which is this wait's answer that the machine
+      // is gone, and a case of its own holds that.
+      return status !== 404;
+    },).map(function stopsAtOnce(status,) {
       return it({
         name: `waitUntilDeleted stops at once on ${String(status,)} and makes no second read`,
         fn: async () => {
@@ -1133,15 +1286,10 @@ await describe({
     //region Waiting for a delete
 
     it({
-      name: 'waitUntilDeleted says each status once and stops when the project lists the machine as deleted',
+      name: 'waitUntilDeleted says each status once and stops when the listing and the record both call the machine deleted',
       fn: async () => {
         await using _env = await installEnv();
         using standIn = scriptedStandIn([
-          jsonAnswer([instanceAnswer({
-            id: 'instance-1',
-            name: 'mvm-dev',
-            status: 'DELETING',
-          },),],),
           jsonAnswer([instanceAnswer({
             id: 'instance-1',
             name: 'mvm-dev',
@@ -1152,6 +1300,21 @@ await describe({
             name: 'mvm-dev',
             status: 'DELETED',
           },),],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
+          jsonAnswer([instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
         ],);
         /**
          What the wait said, in order, through the logger it was given.
@@ -1162,12 +1325,13 @@ await describe({
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
         },);
-        expect(standIn.calls,).toHaveLength(3,);
+        expect(standIn.calls,).toHaveLength(5,);
         expect(said,).toEqual(['instance dev is DELETING',],);
       },
+      timeout: 5_000,
     },),
     it({
-      name: 'waitUntilDeleted stops when the project no longer lists the machine',
+      name: 'waitUntilDeleted stops once two reads in a row find the machine gone from the listing and from its own record',
       fn: async () => {
         await using _env = await installEnv();
         using standIn = scriptedStandIn([
@@ -1177,6 +1341,17 @@ await describe({
             status: 'DELETING',
           },),],),
           jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
+          jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
         ],);
         /**
          What the wait said, in order.
@@ -1187,15 +1362,25 @@ await describe({
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
         },);
-        expect(standIn.calls,).toHaveLength(2,);
+        expect(standIn.calls,).toHaveLength(5,);
+        expect(listingReads({ calls: standIn.calls, },),).toBe(3,);
+        expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
         expect(said,).toEqual(['instance dev is DELETING',],);
       },
     },),
     it({
-      name: 'waitUntilDeleted returns at once when the project has already stopped listing the machine',
+      name: 'waitUntilDeleted stops after two reads when the project has already stopped listing the machine',
       fn: async () => {
         await using _env = await installEnv();
-        using standIn = installStandIn(() => jsonAnswer([],),);
+        using standIn = installStandIn(function answer(call,) {
+          return (call.path === cloudPath('/instance',))
+            ? jsonAnswer([],)
+            : jsonAnswer(instanceAnswer({
+              id: 'instance-1',
+              name: 'mvm-dev',
+              status: 'DELETED',
+            },),);
+        },);
         /**
          What the wait said, in order.
          */
@@ -1205,9 +1390,105 @@ await describe({
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
         },);
-        expect(standIn.calls,).toHaveLength(1,);
+        expect(listingReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
         expect(said,).toEqual([],);
       },
+      timeout: 5_000,
+    },),
+    it({
+      name: 'waitUntilDeleted keeps reading when the project lists the machine again after one read called it gone',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = scriptedStandIn([
+          jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
+          jsonAnswer([instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETING',
+          },),],),
+          jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
+          jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
+        ],);
+        /**
+         What the wait said, in order: the machine came back once, and was said.
+         */
+        const said: string[] = [];
+        await waitUntilDeleted({
+          instances: [{ id: 'instance-1', name: 'dev', },],
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(listingReads({ calls: standIn.calls, },),).toBe(4,);
+        expect(said,).toEqual(['instance dev is DELETING',],);
+      },
+      timeout: 5_000,
+    },),
+    it({
+      name: 'waitUntilDeleted never calls a machine gone whose own record says it is only soft-deleted',
+      fn: async () => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(function answer(call,) {
+          return (call.path === cloudPath('/instance',))
+            ? jsonAnswer([],)
+            : jsonAnswer(instanceAnswer({
+              id: 'instance-1',
+              name: 'mvm-dev',
+              status: 'SOFT_DELETED',
+            },),);
+        },);
+        /**
+         What the wait said before its bound passed.
+         */
+        const said: string[] = [];
+        const error = await errorFrom({
+          run: () => waitUntilDeleted({
+            instances: [{ id: 'instance-1', name: 'dev', },],
+            pollIntervalMs: 1,
+            rl: recordingLogger(said,),
+            timeoutMs: 25,
+          },),
+        },);
+        expect(caughtValueText(error,),).toContain('dev still stands at OVHcloud as SOFT_DELETED',);
+        expect(said,).toEqual(['instance dev is SOFT_DELETED',],);
+      },
+    },),
+    it({
+      name: 'waitUntilDeleted reads a machine whose own record answers 404 as gone',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(function answer(call,) {
+          return (call.path === cloudPath('/instance',))
+            ? jsonAnswer([],)
+            : failureAnswer({
+              errorCode: 'NOT_FOUND',
+              message: 'The requested object (instanceId = instance-1) does not exist',
+              status: 404,
+            },);
+        },);
+        await waitUntilDeleted({
+          instances: [{ id: 'instance-1', name: 'dev', },],
+          pollIntervalMs: 1,
+        },);
+        expect(listingReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
+      },
+      timeout: 5_000,
     },),
     it({
       name: 'waitUntilDeleted throws at its bound, naming the machine, its last status, the bill and both commands',
@@ -1234,9 +1515,8 @@ await describe({
          The message the bound's passing throws.
          */
         const message = caughtValueText(error,);
-        expect(message,).toContain('dev',);
-        expect(message,).toContain('DELETING',);
-        expect(message,).toContain('bills an instance until it is deleted',);
+        expect(message,).toContain('dev still stands at OVHcloud as DELETING',);
+        expect(message,).toContain('bills a machine until it is gone',);
         expect(message,).toContain('mvm --backend ovh list',);
         expect(message,).toContain('mvm --backend ovh destroy dev',);
         expect(said,).toEqual(['instance dev is DELETING',],);
@@ -1290,6 +1570,17 @@ await describe({
           },),],),
           serverErrorAnswer(),
           jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
+          jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
         ],);
         /**
          What the wait said, in order.
@@ -1300,7 +1591,7 @@ await describe({
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
         },);
-        expect(listingReads({ calls: standIn.calls, },),).toBe(3,);
+        expect(listingReads({ calls: standIn.calls, },),).toBe(4,);
         expect(said,).toHaveLength(2,);
         expect(said[0],).toBe('instance dev is DELETING',);
         expect(said[1],).toContain("the project's listing gave no read",);
@@ -1318,10 +1609,11 @@ await describe({
         let listingCalls = 0;
         using standIn = installStandIn(function answer(call,) {
           if (call.path !== cloudPath('/instance',)) {
-            return failureAnswer({
-              message: `the stand-in planned no answer for ${call.method} ${call.path}`,
-              status: 500,
-            },);
+            return jsonAnswer(instanceAnswer({
+              id: 'instance-1',
+              name: 'mvm-dev',
+              status: 'DELETED',
+            },),);
           }
           listingCalls += 1;
           if (listingCalls === 1) {
@@ -1338,7 +1630,7 @@ await describe({
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
         },);
-        expect(listingReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(listingReads({ calls: standIn.calls, },),).toBe(3,);
         expect(said,).toHaveLength(1,);
         expect(said[0],).toContain('gave no readable answer',);
         expect(said[0],).toContain('fetch failed',);
@@ -1351,6 +1643,17 @@ await describe({
         using standIn = scriptedStandIn([
           jsonAnswer({ message: 'Internal server error', },),
           jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
+          jsonAnswer([],),
+          jsonAnswer(instanceAnswer({
+            id: 'instance-1',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),
         ],);
         /**
          What the wait said, in order.
@@ -1361,7 +1664,7 @@ await describe({
           pollIntervalMs: 1,
           rl: recordingLogger(said,),
         },);
-        expect(listingReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(listingReads({ calls: standIn.calls, },),).toBe(3,);
         expect(said,).toHaveLength(1,);
         expect(said[0],).toContain('an object whose keys are message',);
       },
@@ -1401,18 +1704,15 @@ await describe({
             return line.includes("the project's listing gave no read");
           },),
         ).toHaveLength(failedReads,);
-        expect(message,).toContain('deleting dev did not finish within 25ms',);
-        expect(message,).toContain(
-          "the project's listing answered no read for dev in that time, so where it stood was never read",
-        );
+        expect(message,).toContain('dev still stands at OVHcloud, and no read of it answered in that time',);
         expect(message,).toContain(
           failedReadsSentence({
             count: failedReads,
             detail: 'OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error',
-            subject: "the project's listing",
+            subject: "the machine's record or the project's listing",
           },),
         );
-        expect(message,).toContain('bills an instance until it is deleted',);
+        expect(message,).toContain('bills a machine until it is gone',);
         expect(message,).toContain('mvm --backend ovh list',);
         expect(message,).toContain('mvm --backend ovh destroy dev',);
       },
@@ -1439,23 +1739,30 @@ await describe({
         const error = await errorFrom({
           run: () => waitUntilDeleted({
             instances: [{ id: 'instance-1', name: 'dev', },],
+            // This wait checks its bound after each read, so its clock needs one value
+            // fewer: the bound opens at 0, the reading that answers and the reading
+            // that fails both come before it, and the last value reports it passed.
+            now: scriptedClock([
+              0,
+              0,
+              BOUND_MS,
+            ],),
             pollIntervalMs: 1,
-            timeoutMs: 25,
+            timeoutMs: BOUND_MS,
+            waitFor: noPause,
           },),
         },);
         /**
          The message the bound's passing throws.
          */
         const message = caughtValueText(error,);
-        expect(message,).toContain(
-          "the last read of the project's listing that answered still named dev as DELETING",
-        );
-        expect(message,).not.toContain('answered no read for dev',);
+        expect(message,).toContain('dev still stands at OVHcloud as DELETING',);
+        expect(message,).not.toContain('no read answered for it',);
         expect(message,).toContain(
           failedReadsSentence({
             count: listingCalls - 1,
             detail: 'OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error',
-            subject: "the project's listing",
+            subject: "the machine's record or the project's listing",
           },),
         );
         expect(message,).toContain('mvm --backend ovh destroy dev',);

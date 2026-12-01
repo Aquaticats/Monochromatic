@@ -41,11 +41,16 @@ import {
   RENTED_BTRFS_IMAGE,
   RENTED_BTRFS_IMAGE_SIZE,
   RENTED_BTRFS_ROOT,
+  RENTED_GIT_LFS_RELEASE,
+  RENTED_GIT_LFS_PREFIX,
+  RENTED_GIT_LFS_TARBALL_SHA256,
+  RENTED_GIT_LFS_TARBALL_URL,
   RENTED_GIT_PREFIX,
   RENTED_GIT_RELEASE,
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
   RENTED_MACHINE_PACKAGES,
+  RENTED_PNPM_PREFIX,
   RUSTUP_INIT_RELEASE,
   RUSTUP_INIT_SHA256,
   RUSTUP_INIT_URL,
@@ -72,6 +77,12 @@ const zfsGuestRecipePath = join(
 const FIXTURE_PINS = {
   rust: 'nightly-2026-11-30',
   nextest: '0.9.152',
+  pnpm: {
+    release: '12.23.0',
+    tarballUrl:
+      'https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-linux-x64.tar.gz',
+    tarballSha256: 'b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac',
+  },
 } as const;
 
 await describe({
@@ -115,6 +126,19 @@ await describe({
               name: 'zh-r1',
               filterWords: [
                 'worktree_clone',
+                'a b',
+              ],
+            },);
+          },
+        },),
+        it({
+          name: 'keeps every word after a binary test\'s name as a filter',
+          fn: async () => {
+            expect(rentedOptionsOf({ argv: ['test-binary', 'zh-r1', 'worktree_removal', 'a b',], },),).toEqual({
+              step: 'test-binary',
+              name: 'zh-r1',
+              filterWords: [
+                'worktree_removal',
                 'a b',
               ],
             },);
@@ -176,12 +200,30 @@ await describe({
           },
         },),
         it({
+          name: 'refuses a destroy that names its machine and then a word',
+          fn: async () => {
+            /**
+             The refusal this case reads, absent when the line was read.
+             */
+            let caught: unknown;
+            try {
+              rentedOptionsOf({ argv: ['destroy', 'zh-r1', 'stray',], },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(RentedMachineError,);
+            expect((caught as Error).message,).toContain("takes no words after the machine's name",);
+          },
+        },),
+        it({
           name: 'names every step it runs, and nothing else',
           fn: async () => {
             expect(RENTED_STEPS,).toEqual([
               'check',
               'clippy',
               'test',
+              'test-binary',
               'destroy',
             ],);
           },
@@ -374,6 +416,15 @@ await describe({
       name: prepareScriptOf.name,
       children: [
         it({
+          name: 'names the SSH programs a real SSH question needs',
+          fn: async () => {
+            // A throwaway `sshd` is what the terminal controls ask a real SSH question of, and its own release comes
+            // from the packages below; a machine without it fails those controls, naming the program.
+            expect(RENTED_MACHINE_PACKAGES,).toContain('openssh-client',);
+            expect(RENTED_MACHINE_PACKAGES,).toContain('openssh-server',);
+          },
+        },),
+        it({
           name: 'asks for every package the crate\'s build and its controls need',
           fn: async () => {
             /**
@@ -421,6 +472,63 @@ await describe({
             expect(script,).toContain(`prefix=${RENTED_GIT_PREFIX}`,);
             expect(script,).toContain('NO_GETTEXT=1',);
             expect(script,).toContain(`export PATH=${RENTED_GIT_PREFIX}/bin:$PATH`,);
+          },
+        },),
+        it({
+          name: 'gives /usr/bin/git the built release as one file, so the executable a command runs is the path the fixtures name',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain(`if test -L /usr/bin/git || ! test /usr/bin/git -ef ${RENTED_GIT_PREFIX}/bin/git; then`,);
+            expect(script,).toContain(`  ln --force ${RENTED_GIT_PREFIX}/bin/git /usr/bin/git`,);
+            // A link would leave `/proc/<pid>/exe` naming the release under `/opt`, which is not the path a fixture
+            // compares the running Git with; the hard link makes the two one file.
+            expect(script,).not.toContain(`ln --force --symbolic ${RENTED_GIT_PREFIX}/bin/git /usr/bin/git`,);
+          },
+        },),
+        it({
+          name: 'installs the git-lfs release the gate image carries, checked against the digest its own release publishes',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain(RENTED_GIT_LFS_TARBALL_URL,);
+            expect(RENTED_GIT_LFS_TARBALL_URL.endsWith(`v${RENTED_GIT_LFS_RELEASE}/git-lfs-linux-amd64-v${RENTED_GIT_LFS_RELEASE}.tar.gz`,),).toBe(true,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_GIT_LFS_TARBALL_SHA256} /root/git-lfs.tar.gz | sha256sum --check --strict -`,);
+            expect(script,).toContain(`if test ! -x ${RENTED_GIT_LFS_PREFIX}/git-lfs; then`,);
+            expect(script,).toContain(`install --mode=0755 /root/git-lfs-${RENTED_GIT_LFS_RELEASE}/git-lfs ${RENTED_GIT_LFS_PREFIX}/git-lfs`,);
+            expect(script,).toContain(`ln --force --symbolic ${RENTED_GIT_LFS_PREFIX}/git-lfs /usr/bin/git-lfs`,);
+            expect(script,).toContain('git-lfs --version',);
+          },
+        },),
+        it({
+          name: 'installs the pnpm release this repository\'s lock names, checked against the digest that lock records',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain(FIXTURE_PINS.pnpm.tarballUrl,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${FIXTURE_PINS.pnpm.tarballSha256} /root/pnpm.tar.gz | sha256sum --check --strict -`,);
+            expect(script,).toContain(`if test ! -x ${RENTED_PNPM_PREFIX}/pnpm; then`,);
+            expect(script,).toContain(`ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,);
+            expect(script,).toContain('pnpm --version',);
+          },
+        },),
+        it({
+          name: 'names the sshd the image carries, whose configuration the terminal controls outgrow',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            // The image's own release refuses `PerSourcePenalties`, so those four controls run on the workstation, whose
+            // OpenSSH reads it; the preparation says which release it left in place rather than building another.
+            expect(script,).toContain('/usr/sbin/sshd -V',);
+            expect(script,).not.toContain('openssh.tar.gz',);
           },
         },),
         it({

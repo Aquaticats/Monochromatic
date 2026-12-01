@@ -45,6 +45,7 @@ import {
   RENTED_MEMORY_SAMPLES_FILE,
   RENTED_REPOSITORY_DIR,
   RENTED_TARGET_DIR,
+  type RentedAction,
   samplesReadWordsOf,
   tailWordsOf,
 } from './native-rented-machine-command.ts';
@@ -76,8 +77,12 @@ const miseToml = await readFile(
 
 /**
  One row per action: the local task whose words the machine repeats.
+
+ The binary target's own local task is one row, so a rented machine runs that target's words and the local task's words
+ in one place: `native:test:binary:host` is the only local task that runs the executable's controls, and no other local
+ task repeats its words.
  */
-const LOCAL_TASKS: readonly { readonly action: 'check' | 'clippy' | 'test'; readonly task: string }[] = [
+const LOCAL_TASKS: readonly { readonly action: RentedAction; readonly task: string }[] = [
   {
     action: 'check',
     task: 'native:check',
@@ -89,6 +94,10 @@ const LOCAL_TASKS: readonly { readonly action: 'check' | 'clippy' | 'test'; read
   {
     action: 'test',
     task: 'native:test:host',
+  },
+  {
+    action: 'test-binary',
+    task: 'native:test:binary:host',
   },
 ];
 
@@ -107,6 +116,10 @@ const RENTED_TASKS: readonly { readonly task: string; readonly action: RentedSte
   {
     task: 'native:rented:test',
     action: 'test',
+  },
+  {
+    task: 'native:rented:test:binary',
+    action: 'test-binary',
   },
   {
     task: 'native:rented:destroy',

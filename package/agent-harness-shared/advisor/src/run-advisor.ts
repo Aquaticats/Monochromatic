@@ -4,6 +4,7 @@
 import type { AssistantMessage, } from '@earendil-works/pi-ai';
 import type { ReadonlyDeep, } from 'type-fest';
 import { assertAdvisorLiveScope, } from './dispatch-scope.ts';
+import { canAskAdvisorAgainAtLowerReasoning, } from './advisor-reasoning-level.ts';
 import type { AdvisorContextCandidate, } from './tool-context-selection.ts';
 import type {
   AdvisorCollectedReview,
@@ -164,6 +165,7 @@ export async function runAdvisor(options: ForeignHostCapability<AdvisorRunOption
         .modelRegistry,
       model: candidate.scopedModel
         .model,
+      recovery: input.recovery,
       config: options.config,
       advisorContext: candidate.advisorContext,
       transcript: options.ctx
@@ -216,6 +218,10 @@ export async function runAdvisor(options: ForeignHostCapability<AdvisorRunOption
             .estimatedInputTokens,
           truncated: candidate.advisorContext
             .truncated,
+          lowerReasoningAvailable: canAskAdvisorAgainAtLowerReasoning(
+            candidate.scopedModel
+              .model,
+          ),
         };
       },),
     startedAtMs,

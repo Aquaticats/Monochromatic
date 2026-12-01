@@ -267,6 +267,21 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     },
   ],
   [
+    'call-never-returns',
+    function leaveACallOpen(id,): void {
+      // Pi took the prompt and started a call whose end never comes, which is the shape a run of 2026-11-30 had for eleven hours:
+      // the stand-in is no real Pi, and it says nothing about what a hung tool does beyond leaving the call open in the feed.
+      answer({ id, },);
+      emit({ type: 'agent_start', },);
+      emit({ type: 'turn_start', },);
+      emit({
+        type: 'tool_execution_start',
+        toolName: 'bash',
+        args: { command: 'mise run //package/x:test', },
+      },);
+    },
+  ],
+  [
     'long-reply',
     function finishLong(id,): void {
       answer({ id, },);

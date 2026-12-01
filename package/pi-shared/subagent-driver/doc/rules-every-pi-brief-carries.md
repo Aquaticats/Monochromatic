@@ -198,6 +198,13 @@ Each rule is the project's own requirement.
   a bare `virsh` starts the session daemon inside the capped scope of whichever command called it,
   and every guest on the machine then lives and dies with that scope
   (`doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md`).
+- `mvm destroy` answers done only after it has seen the machine gone.
+  A destroy that could not see that says so in a line,
+  ends nonzero,
+  and names its own command.
+  Such a destroy leaves a machine that bills by the second,
+  so run the command its line names until a destroy answers done
+  (`doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md`).
 - A branch that rented a machine is scanned before every push,
   because a pushed branch is public at once,
   and what it may hold is the project's rule

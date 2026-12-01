@@ -909,6 +909,10 @@ llama-cpu-cli \
   `go-install` and `android-sdk` routes install directly under the toolchain root
   and no known lock names,
   and the superseded versions of this repository's release archives (see "Cleanup").
+  A copy is judged only once its own finish shows,
+  so an Android copy that carries no completion marker stays:
+  that is every copy installed before the release that writes one,
+  and every copy an install was ended in before its marker.
   It removes no component and no target:
   the parts a `rustup-components` row added stay until the toolchain itself goes,
   which the Cleanup section says in the owner's words of 2026-11-30.
@@ -1191,6 +1195,10 @@ There is no separate `add` verb.
 With `--global` the command writes the machine's plan and lock;
 without it,
 this repository's.
+A run that leaves the machine-wide lock in place also records it in `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+which is what keeps a checkout from reading that lock's absence as a lock that names nothing
+(see "Cleanup",
+under the machine-wide lock's questions).
 With no tool the command keeps its meaning:
 it brings everything the plan holds to its lock.
 
@@ -1465,10 +1473,19 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   `list` reads drift and the next install replaces it (see "A program an install placed and a later change removed").
 - `bin-sourced` tools go through the `bin` CLI.
 - `android-sdk` tools are unpacked from the locked archive into `<install dir>/cmdline-tools/<version>`,
-  and then `android sdk install` runs the packages the plan names.
-  `list` reads the tool as installed when that directory is there and every program the plan declares is found,
+  then `android sdk install` runs the packages the plan names,
+  and the install writes the completion marker into `<install dir>` last,
+  after that step exits 0.
+  The marker is taken away before a re-install writes anything inside the version directory,
+  so a process killed at any instruction of an install leaves a copy no marker calls finished.
+  The marker records the tool and the version and no digest:
+  the packages are fetched after the archive was verified,
+  so the archive's SHA-256 would not describe what the directory holds,
+  and nothing publishes an Android copy the way the `archive` route publishes a marked one.
+  `list` reads the tool as installed when the `cmdline-tools` directory is there and every program the plan declares is
+  found,
   because the unpacking finishes before the package step runs,
-  so the directory alone says nothing about the packages.
+  so neither the directory nor the marker says anything about the packages.
   What it reads is the programs and not the packages:
   The shipped plan declares seventeen programs,
   and every one of them exists in an SDK whose package step finished.
@@ -1476,10 +1493,11 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   such as `platforms/android-*` or the NDK,
   is one no declared program names,
   so `list` keeps reading `ok`.
-  A re-run does `remove_dir_all` of the version directory and then renames the fresh one in,
-  so for that window the programs a person uses are gone;
+  A re-run does `remove_dir_all` of `<install dir>/cmdline-tools/<version>` and then renames the fresh one in,
+  so for that window the command-line tools a person uses are gone;
   no exchange covers that step.
-  Both are open,
+  The packages the earlier run fetched are not removed by it.
+  Both limits are open,
   and closing the first needs a record of the packages an install placed.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
@@ -2709,7 +2727,7 @@ from one list in the code.
       for a folder inside this tool's own config area?
       The lock could not be read,
       and the line names what could not be read.
-  3.  Can the record of the locks this tool has read be read,
+  3.  Can the record of the locks this tool has read or written be read,
       and does it name a lock at or below that folder?
       A record this run cannot read says nothing about that folder,
       and a record that names a lock there is a lock that existed;
@@ -2731,40 +2749,90 @@ from one list in the code.
   That lock names nothing.
   Each state a person meets keeps every install that lock may name.
   It prints one line naming the lock and the state and what to do:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/config/monochromatic-dev/toolchain/toolchain.lock.json is not
-  there, and this tool has read a lock below /x/config/monochromatic-dev before, which its record of the locks it has
-  read names, so the folder above this one is a mount point whose file system is not mounted, or it was removed, so
-  nothing it might still ask for is removed; mount the file system that holds it and run the command again, or delete
-  its line from /x/data/monochromatic-dev/mpm-shadow/read-locks if no machine-wide lock will be at that path again``.
-  The record is written by a run that read that lock and by no read-only verb:
-  `list` and both `--dry-run` verbs and `install --lockfile-only` write nothing.
+  ``toolchain prune: left the pnpm package gone 1.0.0 alone: the lock
+  /x/config/monochromatic-dev/toolchain/toolchain.lock.json is not there, and this tool has recorded a lock below
+  /x/config/monochromatic-dev/toolchain before, which its record of the locks it has read or written names, so the
+  folder above this one is a mount point whose file system is not mounted, or it was removed, so nothing it might
+  still ask for is removed; mount the file system that holds it and run the command again, or delete its line from
+  /x/data/monochromatic-dev/mpm-shadow/read-locks if no machine-wide lock will be at that path again``.
+  Two kinds of run write that line:
+  a run of a verb that read the lock,
+  and a run that leaves the machine-wide lock in place,
+  whether it wrote the lock or found it current.
+  The verbs that read it are the ones whose removal step runs:
+  `install` and `prune --managers` and `prune --toolchain` in a checkout,
+  and the same two prunes with `--global`,
+  and each of them records the machine-wide lock it read when that step runs.
+  `install --global` and `install --global --lockfile-only` and `update --global` each add the line,
+  as the step that leaves their lock in place ends,
+  so an account that ran `install --global` once keeps what that lock names once the folder holding it goes away.
+  A read-only verb writes nothing:
+  `list`,
+  `outdated`,
+  both `--dry-run` verbs and a frozen lock check write neither the lock nor the record.
+  The lock is written first and the record line second,
+  so a lock this account's record does not name is one a kill can leave:
+  the lock stands,
+  the record does not name it,
+  and no line was printed,
+  because the process that would have printed it is gone.
+  A run whose lock step ends with a lock the record does not name,
+  because the record is a folder this account cannot write or a text this tool cannot read,
+  says so in one sentence naming the lock,
+  the record and what to mend,
+  and ends non-zero;
+  running that command again records the lock once the record can be written.
   A run that read the lock and could not record it says so in the same report,
   because a later run whose folder is unreachable would then read that lock as not there.
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
   and the line of a lock that will never be at that path again is deleted.
+  The record's first line still says `read`,
+  because a record an earlier release wrote must stay readable;
+  this release writes a first line that names both,
+  and reads either.
   `cargo-shadow` keeps the same kind of record for the mount points its build folder sits on
   (`package/cargo-shadow/cli/doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`).
-  The state this rule cannot close is read as that one and is not:
+- The one state this rule could not close is now closed by the run that writes the lock:
   a mount point whose file system is away,
   whose folder something wrote into while it was away,
-  on an account whose record has never named a lock below it.
-  That folder then holds entries,
+  on an account whose record names no lock below it.
+  That folder holds entries,
   the mount table does not name a file system there,
   and the record names no lock below it,
-  so the rule answers that the lock names nothing.
-  A checkout's `install` and its two `prune` verbs then remove the installs only that lock asks for,
-  with nothing in the output to tell the two states apart.
-  The answer that would close it is a register of mounts:
-  a record of the mount points this tool has seen a file system at,
-  so that a folder the mount table does not name and that record does is read as a file system that is away.
-  This tool keeps no such register;
-  what it keeps is the record of the locks it has read,
-  which names a lock only where a run read one,
-  so an account that never read this lock keeps no evidence of where it was.
-  Whether to keep a register of mounts is the owner's to decide,
-  and no release does.
+  so the fifth question above answers "not empty" and the rule says the lock names nothing.
+  The owner chose the smaller of two answers on 2026-11-30
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "How `mpm-shadow` closes the state of a mounted config folder that is away"):
+  `install --global` records the lock it writes,
+  as one line in the record that already exists,
+  so the third question above finds that line and every install the lock may name stays,
+  with the line quoted above.
+  What that leaves open,
+  in plain words:
+  - An account is covered only after an `install --global`,
+    or a removal step that read the lock,
+    has run on a machine with this release or a later one.
+    A machine-wide lock an earlier release wrote and no run read stays uncovered until then.
+  - A machine-wide lock put at that path by hand is never covered,
+    because no run of this tool wrote it or read it.
+  - A machine-wide lock whose write a kill cut short before its record line stays uncovered until an
+    `install --global` or an `update --global` runs again
+    (neither has to write the lock for it:
+    the record is written as the run's lock step ends)
+    or a removal step in a checkout reads the lock while its folder is there.
+  - The keep line says the tool has recorded a lock below that folder,
+    and no longer that it has read one,
+    because the run that wrote this lock never read it.
+    Those words are the owner's to veto.
+- The answer the owner did not take is a record of seen mounts,
+  as `cargo-shadow` keeps for its build folder:
+  a file of its own listing the mount points this tool has seen a file system at,
+  so that a folder the mount table does not name and that file does would be read as a file system that is away.
+  This tool keeps no such file;
+  the record it keeps names the locks a run read or wrote,
+  and the run that writes the machine-wide lock is the one that adds it.
 - Hidden installs under `<toolchain root>/<tool id>/` are judged too:
   one whose installer has provably ended is removed,
   except a finished copy whose marker records an archive digest,
@@ -2794,21 +2862,34 @@ from one list in the code.
   and a version any known lock names stays while the rest goes.
   A copy is judged only once its own finish shows,
   because a copy whose install is still running belongs to that install:
-  an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
-  and a Go copy is a `bin` directory alone,
+  an `archive`,
+  `cargo-git` or `android-sdk` copy carries the completion marker the install writes last,
+  and when a known lock names the tool's directory the copy must also still hold the first program that lock declares,
+  while a Go copy is a `bin` directory alone,
   holding the executables `go install` wrote.
-  Each of those shapes is the whole of what its route writes:
-  the `archive` and `cargo-git` routes build the copy under a hidden name and rename a marked copy into the version's
+  The `archive` and `cargo-git` shapes are the whole of what those routes write:
+  both build the copy under a hidden name and rename a marked copy into the version's
   name,
   so a copy with no marker is no copy of theirs and is read as a Go copy only when its `bin` directory is the whole of
   it.
-  A copy the `android-sdk` route made is never judged here:
-  that route unpacks `cmdline-tools/<version>` and then runs `android sdk install` for as long as the packages take,
-  and it writes nothing afterwards that shows that step ended,
-  because the packages are not the programs the plan declares.
-  So an Android copy no known lock names stays,
-  and a person deletes its version directory by hand once no install is using that tool;
-  the SDK is the one route whose copies this verb leaves.
+  Android is the route whose shape this release changed:
+  that route unpacks `cmdline-tools/<version>`,
+  runs `android sdk install` for as long as the packages take,
+  and writes the completion marker last,
+  so a marked Android copy whose version no known lock names goes
+  and a copy without the marker stays.
+  The marker is taken away before a re-install writes anything inside the version directory,
+  so a re-install that ends before its own marker leaves an unmarked copy rather than a marked half one.
+  A copy installed before this marker existed carries none,
+  so it stays until an install of that version runs again;
+  that is every Android copy on a machine whose SDK predates the release that writes it.
+  The same directory is `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the rest of the repository,
+  so an install's copy can also receive packages written by the SDK's own programs,
+  `sdkmanager` among them and a Gradle build that installs a missing component:
+  those writes carry no marker of their own,
+  the copy is judged by the marker the install wrote,
+  and the packages go with it when no known lock names its version any more,
+  which costs one download of them.
   A directory whose name two different tool ids share,
   one this build would spell differently,
   and one a row of a route this build does not know names,
