@@ -11,7 +11,7 @@
 #
 # Nothing here depends on a password: the machine's root is the caller's.
 set -uo pipefail
-src=${1:?usage: prepare.sh <folder holding this probe's files>}
+src=${1:?usage: prepare.sh <folder holding the files of this probe>}
 dir=/tmp/threadexit
 tree=/root/os-stock
 commit=a1353848ba1b660320e90cefea782c3fba272c00

@@ -16,9 +16,12 @@
 #   thread  a second thread is made and ends while the process lives
 #   single  no second thread at all; the process ends and that is the only exit
 #
-# Every table reading is written to <outdir>/measurements.txt, with the
-# daemon's own log kept beside it.  Nothing here is a pass or a fail; the
-# readings are the measurement.
+# It writes the readings it can take while the run goes (the table, the probe's
+# own words) to <outdir>/measurements.txt, the two daemons' logs to
+# <outdir>/daemon-<shape>.plain, and the line numbers at which each step ended
+# to <outdir>/offsets-<shape>.txt.  What the daemon's log says is read from
+# those saved logs afterwards, by its own fields, and not by a search made
+# while the run is going.
 set -uo pipefail
 arm=${1:?usage: measure.sh <stock|patched> [outdir]}
 dir=/tmp/threadexit
@@ -46,7 +49,7 @@ say "uname: $(uname -r)"
 # What: the listener both connections go to.
 # Why: without one a connect fails with ECONNREFUSED whatever the daemon judged.
 : > "$dir/listener.log"
-python3 "$dir/listener.py" "$port" >> "$dir/listener.log" 2>&1 &
+python3 "$dir/scripts/listener.py" "$port" >> "$dir/listener.log" 2>&1 &
 listener=$!
 sleep 1
 
@@ -105,10 +108,12 @@ run_shape() {
     local gate
     if [ "$mode" = thread ]; then gate=/tmp/threadexit/gate-thread; else gate=/tmp/threadexit/gate-single; fi
     local pout=$out/probe-$mode.out
+    local offsets=$out/offsets-$mode.txt
     mkdir -p /tmp/threadexit/gate-thread /tmp/threadexit/gate-single
     rm -f /tmp/threadexit/gate-thread/go-1 /tmp/threadexit/gate-thread/go-2 /tmp/threadexit/gate-thread/go-3 /tmp/threadexit/gate-thread/go-4
     rm -f /tmp/threadexit/gate-single/go-1 /tmp/threadexit/gate-single/go-2 /tmp/threadexit/gate-single/go-3 /tmp/threadexit/gate-single/go-4
     : > "$pout"
+    : > "$offsets"
     say ""
     say "=== shape $mode, arm $arm"
     start_daemon || return 2
@@ -120,50 +125,46 @@ run_shape() {
     local pid
     pid=$(awk '/^probe pid /{print $3; exit}' "$pout")
     say "probe pid $pid"
+    # What: the table's entry for the process, asked until the insert is there.
+    # Why: the entry is written at the start of the process's own execve, and
+    # the reading that matters is whether it is still there after the thread.
     for _ in $(seq 1 100); do
-        if plain_log | grep --quiet -- "\[eBPF exec event\] type: .*, pid: $pid,"; then break; fi
+        if python3 "$dir/table-key.py" present "$pid" > /dev/null 2>&1; then break; fi
         sleep 0.1
     done
-    say "exec-event: $(plain_log | grep -- "\[eBPF exec event\] type: .*, pid: $pid," | tail -1 || true)"
-    say "table before go-1: $(python3 "$dir/table-key.py" show "$pid")"
-    python3 "$dir/table-key.py" present "$pid"
+    say "table before go-1: $(python3 "$dir/table-key.py" present "$pid")"
+    bpftool --json map dump name execMap > "$out/table-$mode-before.json" 2>/dev/null
+    printf 'before-go-1 %s\n' "$(log_lines)" >> "$offsets"
 
     touch "$gate/go-1"
     wait_for_line "$pout" '^connect-1 '
     sleep 1
-    local off1
-    off1=$(log_lines)
-    plain_log > "$out/daemon-$mode.plain"
+    printf 'after-connect-1 %s\n' "$(log_lines)" >> "$offsets"
     say "connect-1 probe: $(grep -- '^connect-1 ' "$pout")"
-    say "connect-1 verdict: $(plain_log | grep --extended-regexp '\((10-reject-probe|20-allow-any)\)' | tail -1 || true)"
 
     touch "$gate/go-2"
     wait_for_line "$pout" '^second-thread '
     sleep 1
-    plain_log > "$out/daemon-$mode.plain"
+    printf 'after-go-2 %s\n' "$(log_lines)" >> "$offsets"
     say "after-go-2 probe: $(grep -- '^second-thread ' "$pout")"
-    local exits
-    exits=$(plain_log | tail -n "+$((off1 + 1))" | grep --count -- "\[eBPF exit event\] pid: $pid," || true)
-    say "exit-events-for-this-process-before-its-own-exit: $exits"
-    say "exit-event-lines: $(plain_log | tail -n "+$((off1 + 1))" | grep -- "\[eBPF exit event\]" | tail -3 | tr '\n' '|' || true)"
     say "table after the thread stage: $(python3 "$dir/table-key.py" present "$pid")"
+    bpftool --json map dump name execMap > "$out/table-$mode-after-thread.json" 2>/dev/null
 
     touch "$gate/go-3"
     wait_for_line "$pout" '^connect-2 '
     sleep 1
-    plain_log > "$out/daemon-$mode.plain"
+    printf 'after-connect-2 %s\n' "$(log_lines)" >> "$offsets"
     say "connect-2 probe: $(grep -- '^connect-2 ' "$pout")"
-    say "connect-2 verdict: $(plain_log | tail -n "+$((off1 + 1))" | grep --extended-regexp '\((10-reject-probe|20-allow-any)\)' | tail -1 || true)"
     say "table after connect-2: $(python3 "$dir/table-key.py" present "$pid")"
 
     touch "$gate/go-4"
     wait "$probe_pid"
     local status=$?
     sleep 1
-    plain_log > "$out/daemon-$mode.plain"
+    printf 'after-process-end %s\n' "$(log_lines)" >> "$offsets"
     say "probe exit status: $status"
     say "table after the process ended: $(python3 "$dir/table-key.py" absent "$pid")"
-    say "every exit event for this process, whole run: $(plain_log | grep --count -- "\[eBPF exit event\] pid: $pid," || true)"
+    bpftool --json map dump name execMap > "$out/table-$mode-after-exit.json" 2>/dev/null
     plain_log > "$out/daemon-$mode.plain"
     stop_daemon
   }
