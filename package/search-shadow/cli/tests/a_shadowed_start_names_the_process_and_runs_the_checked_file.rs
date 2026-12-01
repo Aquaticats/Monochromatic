@@ -243,8 +243,8 @@ fn wait_until_the_process_runs_the_real_tool(process: u32, real: &Path) -> bool 
 /// and answers the name it settled on.
 /// Why:
 /// The kernel gives a process its new name a moment after it gives it the new executable
-/// (`fs/exec.c:1284-1300`),
-/// and a reader of `/proc/<pid>/comm` is not held out of a replacement (`fs/proc/base.c:1723-1740`),
+/// (`fs/exec.c:1284-1301`),
+/// and a reader of `/proc/<pid>/comm` is not held out of a replacement (`fs/proc/base.c:1731-1740`),
 /// so one reading can meet the shadow's name beside the tool's executable.
 /// Waiting past that name is not a weaker control:
 /// a name that never becomes the tool's ends the wait,
@@ -276,7 +276,7 @@ fn wait_until_the_process_is_named(process: u32, name: &str) -> String {
 /// a command line that never began with that word answers the fields of the last reading.
 /// Why:
 /// A process that is being replaced has its new executable and its new name before its argument area is in place,
-/// and until then `/proc/<pid>/cmdline` reads as an empty file (`fs/proc/base.c:294-302`):
+/// and until then `/proc/<pid>/cmdline` reads as an empty file (`fs/proc/base.c:290-302`):
 /// the reading issue 6826 met once in a whole run of this suite.
 /// An empty reading,
 /// or one whose field is still being put in place,

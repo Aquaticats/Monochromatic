@@ -64,7 +64,7 @@ read from the source and then measured (the measurement is in "Verification"):
    a reader of `/proc/<pid>/exe` sees the new file.
 
 3. Later in the same function the kernel sets the process's name
-   ([`fs/exec.c:1284-1300`][exec-comm]):
+   ([`fs/exec.c:1284-1301`][exec-comm]):
 
    ```c
    	if (bprm->comm_from_dentry) {
@@ -91,7 +91,7 @@ read from the source and then measured (the measurement is in "Verification"):
    ```
 
 5. The argument area's end is written last,
-   inside `create_elf_tables` ([`fs/binfmt_elf.c:328-343`][elf-tables],
+   inside `create_elf_tables` ([`fs/binfmt_elf.c:327-343`][elf-tables],
    called at [`fs/binfmt_elf.c:1296`][elf-tables-call]),
    after the program's own segments and its loader have been mapped:
 
@@ -472,10 +472,10 @@ which is where this repository's control now waits.
 
 [exec-exe-file]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/exec.c#L1206-L1213
 [exec-mmap]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/exec.c#L878-L884
-[exec-comm]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/exec.c#L1284-L1300
+[exec-comm]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/exec.c#L1284-L1301
 [exec-unlock]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/exec.c#L1397-L1399
 [elf-arg-pages]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/binfmt_elf.c#L1024-L1030
-[elf-tables]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/binfmt_elf.c#L328-L343
+[elf-tables]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/binfmt_elf.c#L327-L343
 [elf-tables-call]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/binfmt_elf.c#L1296
 [proc-cmdline]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/proc/base.c#L290-L302
 [proc-exe-link]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/proc/base.c#L1776-L1793
