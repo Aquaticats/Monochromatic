@@ -138,11 +138,13 @@ only a depth that leaves that folder out of the walk keeps from being the first 
         "`-d/--max-depth=N` prints fewer totals, and `-s/--summarize` prints one total per argument",
     ),
     // `ncdu` 2.9.2's help in that image offers `-x`, `--exclude`, `-o FILE` and `-O FILE`, and nothing that limits
-    // what it prints; its manual (`https://dev.yorhel.nl/ncdu/man`, fetched 2026-12-01) says of `-o`: "Export the
-    // directory tree in JSON format to *file* instead of opening the browser interface. If *file* is '-', the data is
-    // written to standard output", and says the same of `-O` for the binary format. Measured 2026-12-01T08:33:30-05:00
-    // in that image, `ncdu -o -` over a fixture of 310,501 entries wrote 9,633,087 bytes directly and 8,388,608 through
-    // the shadow, whose run ended 124 on a document its reader cannot parse.
+    // what it prints; the help's own words are "-o FILE  Export scanned directory to FILE in JSON format" and
+    // "-O FILE  Export scanned directory to FILE in binary format". Its manual (`https://dev.yorhel.nl/ncdu/man`, fetched
+    // 2026-12-01) says of `-o`: "Export the directory tree in JSON format to *file* instead of opening the browser
+    // interface. If *file* is '-', the data is written to standard output", and says the same of `-O` for the binary
+    // format. Measured 2026-12-01T08:33:30-05:00 in that image, `ncdu -o -` over a fixture of 310,501 entries wrote
+    // 9,633,087 bytes directly and 8,388,608 through the shadow, whose run ended 124 on a document its reader cannot
+    // parse.
     (
         "ncdu",
         "`-o FILE` and `-O FILE` put the export in a file of its own, where this cap cannot cut it; an export this cap \
