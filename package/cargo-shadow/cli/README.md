@@ -3096,13 +3096,19 @@ What a person needs from this section:
   so the pass after it compares the same already-moved clock and trusts it,
   and the removal would only come one pass later.
   Three of those states are stated limits of the bar for turning the cleanup service on:
-  a first pass,
-  the first pass after a reboot,
+  a first pass on an account,
+  or the pass after the file `lean-clock` was removed by hand;
+  the first pass after a reboot;
   and a machine with no state directory to keep the record in,
   because in each of them no earlier reading of the clock exists to compare with.
   The owner accepted them on 2026-12-01,
   as they accepted the mount-point state,
   and nothing about the rule changes.
+  What they can cost, in the owner's own words:
+  "a clock set forward by days before the tool's first pass,
+  before a reboot,
+  or on a machine with no state folder can make a pass delete things that look old only because of the step,
+  and no line says so."
   An unreadable record is not among them:
   it still withholds a pass.
   The decision is in

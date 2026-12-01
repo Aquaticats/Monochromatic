@@ -149,7 +149,8 @@ and the control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails 
   which is a state of the mount rule and not of this file.
 
 Three of the states above are stated limits of the bar for turning the cleanup service on:
- a first pass,
+ a first pass on an account,
+ or the pass after the file `lean-clock` was removed by hand,
  the first pass after a reboot,
  and a machine with no state directory to keep the record in.
 In each of them the pass holds no earlier reading to compare with,
