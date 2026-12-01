@@ -305,6 +305,21 @@ So a terminal answer that refuses the request for its size is answered by
 shortening the evidence and asking the same model again,
 in `src/evidence-size-retry.ts`.
 
+Shortening at the first refusal is the project's decision,
+taken by the owner in the answer recorded at 2026-12-01T06:15:07-05:00,
+which chose the option labelled `2: shorten at the first refusal`,
+against the reader's ranking and the session's,
+and recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of the morning of 2026-12-01",
+"What the Pi advisor does first when a provider refuses a review for its size".
+An unchanged re-ask before shortening is what that answer did not choose,
+and the fourth criterion of issue 412 and the third of issue 410 are amended to this order.
+How often an identical second request would be accepted stays unmeasured,
+and this path sends none;
+`src/operation-ledger.ts` keeps one request record per provider call,
+with the recovery that sent it,
+so a ledger written under this order counts each shortened re-ask and its outcome.
+
 - What may be shortened is the evidence alone:
   never the system prompt,
   the focused question,

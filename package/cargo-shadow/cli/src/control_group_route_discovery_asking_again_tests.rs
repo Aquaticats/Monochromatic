@@ -117,47 +117,40 @@ use crate::control_group_route_discovery::ASKING_AGAIN_ATTEMPTS;
 use crate::test_scratch::scratch;
 
 /// What:
-/// `fn the_asks_before_the_version(calls: &str) -> usize` is how many of a stand-in manager's logged calls are the
-/// discovery's own questions about the slice,
-/// with the one version question a whole discovery always asks taken out.
+/// `fn how_many_asks(calls: &str) -> usize` is how many calls a stand-in manager was logged to have been given.
 /// Why:
 /// Every control here counts asks,
-/// and the version question stands once at the end of a discovery that found a slice,
-/// so counting it as an ask of where the slice is would make every count one too high.
+/// and every call a discovery makes of the manager is one of its questions about the slice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theAsksBeforeTheVersion(calls: string): number {
-///   const lines = calls.split('\n').filter((line) => line !== '')
-///   return lines.filter((line) => !line.includes('--property=Version')).length
+/// function howManyAsks(calls: string): number {
+///   return calls.split('\n').filter((line) => line !== '').length
 /// }
 /// ```
-fn the_asks_before_the_version(calls: &str) -> usize {
+fn how_many_asks(calls: &str) -> usize {
     return calls
         .lines()
         .filter(|line| {
-            return !line.contains("--property=Version");
+            return !line.is_empty();
         })
         .count();
 }
 
 /// What:
-/// `fn the_asks(calls: &str) -> Vec<&str>` is the same lines as a list,
-/// without the version question.
+/// `fn the_asks(calls: &str) -> Vec<&str>` is the same calls as a list.
 /// Why:
-/// The controls of this file read a listed ask by its place,
-/// and the version question is asked last,
-/// so the places of the questions about the slice are the ones those controls name.
+/// The controls of this file read a listed ask by its place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theAsks(calls: string): string[] { return theAsksBeforeTheVersion(calls).split('\n').filter(Boolean) }
+/// function theAsks(calls: string): string[] { return calls.split('\n').filter(Boolean) }
 /// ```
 fn the_asks(calls: &str) -> Vec<&str> {
     return calls
         .lines()
         .filter(|line| {
-            return !line.contains("--property=Version");
+            return !line.is_empty();
         })
         .collect();
 }
@@ -470,7 +463,7 @@ fn a_refusal_the_manager_answers_ends_the_asking() {
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     // The three asks of one answer: where the slice is, the start, and the ask that says the manager is still there.
     assert_eq!(
-        the_asks_before_the_version(&calls),
+        how_many_asks(&calls),
         3,
         "a refusal the manager answered was put again, so the asking spent its span on one answer: {calls:?}"
     );
@@ -518,7 +511,7 @@ fn an_answer_that_is_not_a_path_ends_the_asking() {
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     // The three asks of one answer: where the slice is, the start, and where it is again after that.
     assert_eq!(
-        the_asks_before_the_version(&calls),
+        how_many_asks(&calls),
         3,
         "an answer that is not a path was put again, so the asking spent its span on one answer: {calls:?}"
     );
@@ -581,7 +574,7 @@ fn a_path_the_ask_after_a_failed_start_reports_is_the_route() {
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     // The three asks of that answer: where the slice is, the start whose reply was lost, and the path it reported.
     assert_eq!(
-        the_asks_before_the_version(&calls),
+        how_many_asks(&calls),
         3,
         "the path the ask after a lost reply reported was thrown away, so the discovery refused a route it had: {calls:?}"
     );
@@ -624,7 +617,7 @@ fn a_start_that_never_reached_the_manager_is_put_again() {
     // More than the three asks of the attempt that met the moment: the whole question was put again. How many asks the
     // second attempt takes depends on whether the slice has a control group by then, so it is not pinned here.
     assert!(
-        the_asks_before_the_version(&calls) > 3,
+        how_many_asks(&calls) > 3,
         "a start that never reached the manager ended the asking, so a moment was read as the manager's refusal: {calls:?}"
     );
 }
@@ -663,7 +656,7 @@ fn a_start_that_failed_and_the_ask_after_it_failing_too_is_put_again() {
     );
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     assert!(
-        the_asks_before_the_version(&calls) > 3,
+        how_many_asks(&calls) > 3,
         "a failed start followed by a failed ask ended the asking: {calls:?}"
     );
 }
@@ -883,7 +876,7 @@ fn a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     // The three asks of that answer: where the slice is, the start that lost its client, and the path beside the job.
     assert_eq!(
-        the_asks_before_the_version(&calls),
+        how_many_asks(&calls),
         3,
         "the discovery asked more than the answer that refused it: {calls:?}"
     );
@@ -962,7 +955,7 @@ fn a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route() {
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     // The three asks of that answer: where the slice is, the start that spent its bound, and the path beside no job.
     assert_eq!(
-        the_asks_before_the_version(&calls),
+        how_many_asks(&calls),
         3,
         "the discovery asked more than the answer it took as the route: {calls:?}"
     );
@@ -1023,7 +1016,7 @@ fn a_start_that_spent_its_bound_is_not_put_again() {
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     // The three asks of one attempt: where the slice is, the start that spent the bound, and the ask after it.
     assert_eq!(
-        the_asks_before_the_version(&calls),
+        how_many_asks(&calls),
         3,
         "a start that spent its bound was put again, so the asking spent four more bounds on one program: {calls:?}"
     );
@@ -1092,7 +1085,7 @@ fn a_start_that_spent_its_bound_and_the_ask_after_it_failing_is_not_put_again() 
     let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
     // The three asks of one attempt: where the slice is, the start that spent the bound, and the ask after it.
     assert_eq!(
-        the_asks_before_the_version(&calls),
+        how_many_asks(&calls),
         3,
         "the question was put again after a start that spent its bound, so the span was spent four more times on one program: {calls:?}"
     );
@@ -1208,14 +1201,10 @@ fn an_answer_about_a_group_that_is_not_the_slice_is_no_route() {
             directory.path(),
             "systemctl-answering-about-another-group",
             &format!(
-                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\ncase \" $* \" in\n  *\"--property=Version\"*) printf 'Version={version}\\n'; exit 0 ;;\n  *\" show \"*) printf 'ControlGroup=%s\\nJob=\\n' '{another_group}'; exit 0 ;;\nesac\nexec '{real}' \"$@\"\n",
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\ncase \" $* \" in\n  *\" show \"*) printf 'ControlGroup=%s\\nJob=\\n' '{another_group}'; exit 0 ;;\nesac\nexec '{real}' \"$@\"\n",
                 log = log.display(),
                 another_group = another_group,
-                real = real,
-                // What: the manager's version this stand-in states; only the group its other answer names is under test.
-                // Why: the version question is asked before the group's name is judged, so a stand-in that answered it with
-                //  a group would be refused for a reason this control is not about.
-                version = crate::control_group_route_manager_version::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
+                real = real
             ),
         );
         let settings: RouteSettings = RouteSettings {
@@ -1238,7 +1227,7 @@ fn an_answer_about_a_group_that_is_not_the_slice_is_no_route() {
         let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
         // One ask is the whole answer: a group of another name is no route, and no start is made under it.
         assert_eq!(
-            the_asks_before_the_version(&calls),
+            how_many_asks(&calls),
             1,
             "{another_group}: the discovery went on asking and starting through an answer that names another group: {calls:?}"
         );
