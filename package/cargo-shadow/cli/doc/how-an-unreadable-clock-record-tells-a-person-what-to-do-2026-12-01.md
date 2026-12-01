@@ -9,12 +9,14 @@ The worktree was made from `main` at `4ecdb362c1`,
 the round merged `origin/main` at `483083e2d6` before it started,
 and it merged `origin/main` again before it ended,
 at `7052521042`,
-`ec8ee8b054`
-and `5d21619171`,
+`ec8ee8b054`,
+`5d21619171`
+and `135fe9db3d`,
 in merge commits `cf991352a6`,
 `e8b35a5183`,
-`60daf0d576`
-and `d7796bd12a`.
+`60daf0d576`,
+`d7796bd12a`
+and `922cbcbf76`.
 The package's own test task ran on the tree of the last of those,
 and it reported
 `1365 tests run: 1365 passed, 28 skipped`.
@@ -264,9 +266,10 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   the README's clause about the synced write stands as its own sentence.
 - `cf991352a6`,
   `e8b35a5183`,
-  `60daf0d576`
-  and `d7796bd12a`:
-  the four merges of `origin/main`.
+  `60daf0d576`,
+  `d7796bd12a`
+  and `922cbcbf76`:
+  the five merges of `origin/main`.
 
 The round's own report,
 with its logs,
