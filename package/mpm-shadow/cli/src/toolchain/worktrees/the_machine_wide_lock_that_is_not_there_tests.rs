@@ -23,7 +23,8 @@ use super::{
     the_folder_above,
     the_word_for_a_machine_wide_lock_that_is_not_there,
 };
-/// Imports the record of read locks the rule asks about.
+/// Imports the record of read locks the rule asks about,
+/// and the record a machine-wide run leaves of the lock it wrote.
 use super::super::the_locks_this_tool_has_read::{
     TheLocksThisToolHasRead,
     read_apart,
@@ -35,6 +36,9 @@ use super::super::the_mounts_this_process_sees::{
     TheMountsThisProcessSees,
     read as read_the_mounts,
 };
+/// Imports the recorder a writing machine-wide run calls,
+/// which is the fact the keep in the test below rests on.
+use super::record_that_this_run_wrote_the_machine_wide_lock;
 /// Imports the lock behind a link,
 /// which answers for itself before the rule is asked.
 use super::super::{
@@ -177,7 +181,7 @@ fn a_lock_this_tool_read_before_keeps_what_it_may_name_when_its_folder_is_gone()
     );
     let read_before: UnreadableLock = word.expect("a lock this tool read before is a lock it cannot read now");
     assert!(
-        read_before.state.contains("this tool has read a lock below"),
+        read_before.state.contains("this tool has recorded a lock below"),
         "the line says the record is why: {}",
         read_before.state
     );
@@ -201,7 +205,11 @@ fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
     let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
     let folder: PathBuf = the_folders_made(&lock);
     fs::write(&lock, a_lock_text()).expect("write the lock");
-    assert_eq!(record(&scope.state_dir, &lock), None, "the record of read locks is written");
+    assert_eq!(
+        record(&scope.state_dir, &lock),
+        None,
+        "the record of read locks is written"
+    );
     fs::remove_file(&lock).expect("the lock is gone, its folder stays");
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
     let read_locks: TheLocksThisToolHasRead = read_apart(record_file.as_deref());
@@ -251,7 +259,11 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
         .to_path_buf();
     let held: PathBuf = the_folders_made(&lock);
     fs::write(&lock, a_lock_text()).expect("write the lock");
-    assert_eq!(record(&scope.state_dir, &lock), None, "the record of read locks is written");
+    assert_eq!(
+        record(&scope.state_dir, &lock),
+        None,
+        "the record of read locks is written"
+    );
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
     // What: the tool's own config area removed, which takes the lock's folder and the lock with it,
     //  so the deepest folder above the lock that is there is the mount point itself.
@@ -280,7 +292,7 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     let read_before: UnreadableLock = kept
         .expect("a mount point above the lock's own folder does not hide a lock the record names");
     assert!(
-        read_before.state.contains("this tool has read a lock below"),
+        read_before.state.contains("this tool has recorded a lock below"),
         "the line says the record is why: {}",
         read_before.state
     );
@@ -566,7 +578,11 @@ fn the_record_of_read_locks_names_the_locks_a_run_read() {
     let scope = repo_scope(&root, &env).expect("a scope");
     let lock: PathBuf = PathBuf::from("/a/folder/toolchain.lock.json");
     let state: PathBuf = scope.state_dir;
-    assert_eq!(record(&state, &lock), None, "the record is written");
+    assert_eq!(
+        record(&state, &lock),
+        None,
+        "the record is written"
+    );
     let file: PathBuf = the_file_in(&state);
     let text: String = fs::read_to_string(&file).expect("the record is readable");
     assert!(
@@ -575,7 +591,11 @@ fn the_record_of_read_locks_names_the_locks_a_run_read() {
     );
     // A second run that read the same lock writes nothing: the file keeps its own modification time.
     let before: std::time::SystemTime = fs::metadata(&file).expect("the record's metadata").modified().expect("a time");
-    assert_eq!(record(&state, &lock), None, "the second record is a no-op");
+    assert_eq!(
+        record(&state, &lock),
+        None,
+        "the second record is a no-op"
+    );
     let after: std::time::SystemTime = fs::metadata(&file).expect("the record's metadata").modified().expect("a time");
     assert_eq!(before, after, "a lock already recorded is not written again");
     assert!(
@@ -615,5 +635,103 @@ fn the_global_scope_of_a_fresh_account_is_not_a_mount_point_state() {
     assert!(
         global.other_scope_lock.is_none(),
         "a machine-wide scope names no checkout's lock"
+    );
+}
+
+/// What:
+/// The state the owner answered for on 2026-11-30:
+/// the folder that held a machine-wide lock is a mount point whose file system is away,
+/// something wrote into the bare mount point so the folder holds entries,
+/// and the lock itself is out of reach.
+/// Why:
+/// The rule answered "the lock names nothing" here, because the folder is neither empty nor named by the mount table
+/// and no lock was read below it;
+/// the run that wrote the lock records it, so the record is the fact that closes the state
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "How `mpm-shadow` closes the state of a mounted config folder that is away").
+#[test]
+fn a_lock_a_global_install_wrote_is_kept_when_its_folder_holds_an_entry_and_nothing_is_mounted() {
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.clone().expect("a repository scope names it");
+    let global = global_scope(&env).expect("a machine-wide scope");
+    // What: the lock a person's `install --global` writes, at the path the checkout reads it at.
+    // Why: the record's line and the rule's question have to name one path, or the keep is about a file no run wrote.
+    assert_eq!(
+        global.lock_file, lock,
+        "the machine-wide scope's own lock is the lock a checkout reads as the other scope's"
+    );
+    let folder: PathBuf = the_folders_made(&lock);
+    fs::write(&lock, a_lock_text()).expect("write the lock");
+    assert_eq!(
+        record_that_this_run_wrote_the_machine_wide_lock(&global),
+        None,
+        "the run that wrote the lock records it"
+    );
+    // What: the file system going away, which leaves the bare mount point with what something else wrote into it.
+    // Why: a folder that holds entries is the state the empty-folder answer cannot reach, so this is the one the
+    //  record has to close.
+    fs::remove_file(&lock).expect("the lock is out of reach");
+    fs::write(folder.join("mimeapps.list"), "a file another program keeps here\n").expect("write into the mount point");
+    let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
+    let kept: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &read_apart(record_file.as_deref()),
+        record_file.as_deref(),
+    );
+    let a_lock_the_tool_wrote: UnreadableLock =
+        kept.expect("a lock this tool recorded below that folder is a lock this run cannot read");
+    assert!(
+        a_lock_the_tool_wrote.state.contains("this tool has recorded a lock below"),
+        "the line says the record is why: {}",
+        a_lock_the_tool_wrote.state
+    );
+    assert!(
+        a_lock_the_tool_wrote.state.contains("its record of the locks it has read or written names"),
+        "the line says what the record holds, for a lock a run wrote and one it read: {}",
+        a_lock_the_tool_wrote.state
+    );
+    assert!(
+        a_lock_the_tool_wrote.state.contains("a mount point whose file system is not mounted"),
+        "the line says what stands in the lock's place: {}",
+        a_lock_the_tool_wrote.state
+    );
+    // What: the same folder and lock with no record of either, which is the state before this change and the state of
+    //  an account whose lock an earlier release wrote.
+    // Why: without this arm the keep above could be a keep for any reason, and the control has to show that the record
+    //  is what decides it.
+    let unrecorded: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        record_file.as_deref(),
+    );
+    assert!(
+        unrecorded.is_none(),
+        "a folder that holds an entry and that no record names a lock below answers that the lock names nothing: \
+         {unrecorded:?}"
+    );
+}
+
+/// What:
+/// The record of a lock a machine-wide run wrote, and the line every other scope's run leaves alone.
+/// Why:
+/// A checkout's own lock is its own file and git vouches for it,
+/// so a run in a checkout must not put that lock into the account's record of machine-wide ones;
+/// only the machine-wide scope's own lock is recordable here at all.
+#[test]
+fn a_checkouts_own_lock_is_not_the_machine_wide_lock_a_run_records() {
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    fs::write(&scope.lock_file, a_lock_text()).expect("write the checkout's lock");
+    assert_eq!(
+        record_that_this_run_wrote_the_machine_wide_lock(&scope),
+        None,
+        "a checkout's lock is not recorded as a machine-wide one"
+    );
+    assert!(
+        fs::symlink_metadata(the_file_in(&scope.state_dir)).is_err(),
+        "no record was written for a checkout's own lock"
     );
 }

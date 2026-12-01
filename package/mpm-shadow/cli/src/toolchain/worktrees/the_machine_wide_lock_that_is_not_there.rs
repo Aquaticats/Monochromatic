@@ -16,7 +16,8 @@
 //! The machine-wide lock has no such witness,
 //! so the rule here asks the three facts that can tell the states apart:
 //! what is mounted at the folder above the lock now,
-//! whether this tool has read a lock at that path before,
+//! whether this tool has recorded a lock at that path before,
+//! either because a run read it or because a run wrote it,
 //! and whether that folder holds anything at all.
 //! A file system mounted at a folder answers for a lock below it only when it is the lock's own folder that is the
 //! mount point:
@@ -65,8 +66,15 @@ use super::the_mounts_this_process_sees::{
     read,
 };
 /// Imports the scope whose machine-wide lock this is about,
+/// the scope's kind,
 /// and the environment the record of read locks is found through.
-use super::super::scope::Scope;
+use super::super::scope::{
+    Scope,
+    ScopeKind,
+};
+/// Imports `ToolchainError` from `super::super::error`,
+/// which the sentence about a record this run could not write is carried in.
+use super::super::error::ToolchainError;
 /// Imports the answer to whether an entry is at a path,
 /// which is what tells "not there" from "there and unusable".
 use std::fs;
@@ -264,7 +272,7 @@ fn holds_nothing(folder: &Path) -> bool {
 ///     mountedAbove = true;                              // a mount above the lock's own folder can hide it
 ///   }
 ///   if (readLocks.kind === 'could-not-be-read') return refusal(`is not there, and ... (${readLocks.why}) ...`);
-///   if ([...readLocks.locks].some((lock) => lock === folder || lock.startsWith(folder + '/'))) return refusal(`is not there, and this tool has read a lock below ${folder} before ...`);
+///   if ([...readLocks.locks].some((lock) => lock === folder || lock.startsWith(folder + '/'))) return refusal(`is not there, and this tool has recorded a lock below ${folder} before ...`);
 ///   if (mountedAbove) return undefined;                  // a file system is mounted above it and no lock was read there
 ///   if (holdsNothing(folder) && isInTheToolsOwnConfigArea(file, folder)) return refusal(`is not there, and ${folder}, the folder that holds it, is empty ...`);
 ///   return undefined;
@@ -404,8 +412,10 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
     } else {
         "mount the file system that holds it and run the command again"
     };
-    // What: whether this tool has read a lock behind that folder before, or the reason it cannot say.
-    // Why: a lock it read there is a lock that existed, so the absence now is a folder it cannot reach.
+    // What: whether this tool has recorded a lock behind that folder before, by reading it or by writing it, or the
+    //  reason it cannot say.
+    // Why: a lock a run read or wrote there is a lock that existed, so the absence now is a folder this run cannot
+    //  reach.
     match read_locks {
         TheLocksThisToolHasRead::CouldNotBeRead(why) => {
             return Some(UnreadableLock {
@@ -428,16 +438,26 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
             });
         }
         TheLocksThisToolHasRead::Names(locks) => {
-            // What: whether any lock this tool read before is that folder or below it.
-            // Why: the folder above a lock is the deepest one that was there when the lock was read, so a recorded lock
-            //  under this folder is one whose own folder was at or below it.
-            let read_behind_it: bool = locks.iter().any(|lock| return lock.starts_with(&folder));
-            if read_behind_it {
+            // What: whether any lock this tool recorded before is that folder or below it.
+            // Why: the folder above a lock is the deepest one that was there when the lock was read or written, so a
+            //  recorded lock under this folder is one whose own folder was at or below it.
+            let recorded_behind_it: bool = locks.iter().any(|lock| return lock.starts_with(&folder));
+            if recorded_behind_it {
                 return Some(UnreadableLock {
                     file: file.to_path_buf(),
+                    // What: the keep line's own clause about the record, whose words hold for a lock a run read and
+                    //  for one a run wrote.
+                    // Why: `install --global` records the machine-wide lock without ever reading it, so a line that
+                    //  said the tool "has read" one would tell a person about a read no run made, and a person who
+                    //  knew that would distrust the line that keeps their installs.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const why = `is not there, and this tool has recorded a lock below ${folder} before, which its record of the locks it has read or written names, so ${whatHoldsItNow}`;
+                    // ```
                     state: format!(
-                        "is not there, and this tool has read a lock below {} before, which its record of the locks it \
-                         has read names, so {what_holds_it_now}",
+                        "is not there, and this tool has recorded a lock below {} before, which its record of the \
+                         locks it has read or written names, so {what_holds_it_now}",
                         folder.display()
                     ),
                     remedy: match record_file {
@@ -542,7 +562,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_the_scope(scope: &Scope) -> 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const recordTheRead = (scope: Scope, writing: boolean): string | undefined => { const lock = scope.otherScopeLock; if (!lock || !writing) return undefined; if (!symlinkMetadataOk(lock)) return undefined; try { readFileSync(lock) } catch { return undefined; } return record(env, lock); }
+/// const recordTheRead = (scope: Scope, writing: boolean): string | undefined => { const lock = scope.otherScopeLock; if (!lock || !writing) return undefined; if (!symlinkMetadataOk(lock)) return undefined; try { readFileSync(lock) } catch { return undefined; } return record(scope.stateDir, lock, 'read'); }
 /// ```
 pub fn record_that_this_run_read_the_machine_wide_lock(
     scope: &Scope,
@@ -564,6 +584,82 @@ pub fn record_that_this_run_read_the_machine_wide_lock(
         return None;
     }
     return record(&scope.state_dir, lock);
+}
+
+/// What:
+/// Records that this run wrote the scope's own machine-wide lock,
+/// and answers the line a person needs when it could not.
+/// Why:
+/// `mpm-shadow install --global` publishes the machine-wide lock,
+/// and it is the one run that learns where the lock is before the folder that holds it stops being reachable.
+/// A later run in a checkout reads a lock that is not there as a lock that names nothing,
+/// and removes what only that lock asks for,
+/// unless the record names a lock at or below the folder the lock's absence left;
+/// so without this line an account whose config folder stands on a file system that is away keeps nothing.
+/// Only the machine-wide scope's own lock is this lock:
+/// a checkout's own lock is its own file,
+/// and the machine-wide lock a checkout reads is the `other_scope_lock` that
+/// `record_that_this_run_read_the_machine_wide_lock` records when the removal step reads it.
+/// A dry run and a read-only verb call none of this,
+/// because the caller that knows whether its run wrote the lock asks here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordTheWrite = (scope: Scope): string | undefined => { if (scope.kind !== 'global') return undefined; if (!canRead(scope.lockFile)) return undefined; return record(scope.stateDir, scope.lockFile, 'written'); }
+/// ```
+pub fn record_that_this_run_wrote_the_machine_wide_lock(scope: &Scope) -> Option<String> {
+    // What: whether this scope's own lock is the machine-wide one, which only the machine-wide scope's is.
+    // Why: a checkout's own lock is a file git vouches for, and the machine-wide lock that checkout reads is named by
+    //  `other_scope_lock`, so recording this scope's own lock there would name a checkout's lock in the account's
+    //  record of machine-wide ones.
+    if scope.kind != ScopeKind::Global {
+        return None;
+    }
+    // What: whether the lock is there and this run can read its bytes now.
+    // Why: a run that published the lock left it whole, and a path this run cannot read is one the record must not
+    //  claim a lock is at; the rule above reads the record as evidence that a lock existed at a path, so evidence
+    //  weaker than a readable lock must not be written.
+    if fs::read(&scope.lock_file).is_err() {
+        return None;
+    }
+    // What: the record's own answer, which is the line a person acts on when the record could not be written.
+    // Why: a record this run could not write is what leaves a later run in the out-of-reach state reading that lock as
+    //  one that names nothing.
+    return record(&scope.state_dir, &scope.lock_file);
+}
+
+/// What:
+/// Records the machine-wide lock a writing run has left,
+/// and answers the failure a run reports when the record does not name it.
+/// Why:
+/// A lock a run wrote and a lock a run found current are the same lock to a later run,
+/// and a record that names neither leaves a checkout reading that lock's absence as a lock that names nothing;
+/// so every place a writing run finishes its lock step asks here,
+/// and a record this run could not write is a failure of its own work and not a notice:
+/// an ordinary notice left the person free to read the run as one that did everything it said,
+/// with the installs of that lock unprotected.
+/// A run that does not write, a dry run and a read-only verb call none of this,
+/// and a checkout's lock is not recorded at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordTheLockLeft = (scope: Scope): void => {
+///   const line = recordThatThisRunWroteTheMachineWideLock(scope);
+///   if (!line) return;
+///   throw new ToolchainError('failure', `the record of the locks this tool has read or written does not name the machine-wide lock ${scope.lockFile}: ${line}`);
+/// };
+/// ```
+pub fn record_the_machine_wide_lock_a_writing_run_left(scope: &Scope) -> Result<(), ToolchainError> {
+    // What: the record's own sentence about the lock it could not name, or nothing when it names the lock.
+    // Why: the sentence carries the file, the reason and what a person does about it, and this function adds only the
+    //  fact that the lock the run left is the one the record does not name.
+    let Some(line) = record_that_this_run_wrote_the_machine_wide_lock(scope) else {
+        return Ok(());
+    };
+    return Err(ToolchainError::failure(format!(
+        "the record of the locks this tool has read or written does not name the machine-wide lock {}: {line}",
+        scope.lock_file.display()
+    )));
 }
 
 /// The tests of the rule,

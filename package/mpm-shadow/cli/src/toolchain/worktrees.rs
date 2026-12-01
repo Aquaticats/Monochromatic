@@ -53,6 +53,12 @@ pub use self::the_state_of_a_lock_that_cannot_be_read::the_state_of_a_lock_that_
 /// Re-exports that this run read the machine-wide lock,
 /// which the two verbs that remove write down for a later run.
 pub use self::the_machine_wide_lock_that_is_not_there::record_that_this_run_read_the_machine_wide_lock;
+/// Re-exports that this run wrote the machine-wide lock,
+/// and the failure a writing run reports when the record does not name the lock it left.
+pub use self::the_machine_wide_lock_that_is_not_there::{
+    record_the_machine_wide_lock_a_writing_run_left,
+    record_that_this_run_wrote_the_machine_wide_lock,
+};
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;

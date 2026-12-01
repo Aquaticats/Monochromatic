@@ -1,5 +1,5 @@
 //! What:
-//! The lock files a run of this tool has read at,
+//! The lock files a run of this tool has read at or written,
 //! kept in this tool's state directory between runs.
 //! Why:
 //! The machine-wide lock lives in the per-user config directory,
@@ -13,8 +13,14 @@
 //! `prune --managers` and `prune --toolchain` would remove what only that lock names
 //! (F1 of the second-pass read of `0.2.7-alpha.29`).
 //! The operating system says nothing about where a lock *was*,
-//! so the one witness left is this tool's own memory of the locks it has read,
+//! so the one witness left is this tool's own memory of the locks it has read or written,
 //! which is a fact no mount table and no register of mounts can supply for a path this tool chose.
+//! The machine-wide lock is written by a run that never read it (`mpm-shadow install --global`),
+//! and that run is the only one that learns where the lock is before a folder stops being reachable,
+//! so the run that writes the lock records it too
+//! (the owner's answer of 2026-11-30,
+//! `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//! "How `mpm-shadow` closes the state of a mounted config folder that is away").
 //! It is a record rather than a second reading of a file,
 //! so it never forgets a lock:
 //! a line stays after the lock goes,
@@ -49,7 +55,7 @@ use std::path::{
 };
 
 /// Imports the write that publishes a text without a reader ever seeing half of it.
-use super::super::publish::write_atomically;
+use super::super::util::write_atomically;
 
 /// What:
 /// The name of the record inside this tool's state directory.
@@ -71,12 +77,30 @@ const FILE_NAME: &str = "read-locks";
 /// or a record a person wrote by hand into something else,
 /// must not be read as this one:
 /// the header is what tells the two apart.
+/// It names both ways a lock comes to be here,
+/// because the run that writes the machine-wide lock records it without ever reading it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const HEADER = '# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again'
+/// const HEADER = '# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again'
 /// ```
-const HEADER: &str = "# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again";
+const HEADER: &str = "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again";
+
+/// What:
+/// The first line an earlier release of this tool wrote,
+/// which named the locks a run has read and no other.
+/// Why:
+/// A record an earlier release wrote holds lines for locks a run read, and every one of them is a lock this run may
+/// still meet behind an unreachable folder;
+/// reading a file of that shape as another program's text would keep every install on the account, so this release
+/// reads the older header as its own and writes the newer one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_HEADER_AN_EARLIER_RELEASE_WROTE = '# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again'
+/// ```
+const THE_HEADER_AN_EARLIER_RELEASE_WROTE: &str =
+    "# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again";
 
 /// What:
 /// The first field of a line that names a lock.
@@ -92,7 +116,7 @@ const LOCK_LINE_PREFIX: &str = "lock ";
 
 /// What:
 /// What the record holds:
-/// the lock paths a run of this tool has read,
+/// the lock paths a run of this tool has read or written,
 /// or the reason this run could not read the record.
 /// Why:
 /// "The record names no lock there" and "the record could not be read" are two different answers,
@@ -195,14 +219,25 @@ pub(in crate::toolchain::worktrees) fn read_apart(file: Option<&Path>) -> TheLoc
 /// ```ts
 /// const locksNamed = (text: string): Set<string> | undefined => {
 ///   const lines = text.split('\n');
-///   if (lines[0] !== HEADER) return undefined;
+///   if (lines[0] !== HEADER && lines[0] !== THE_HEADER_AN_EARLIER_RELEASE_WROTE) return undefined;
 ///   return new Set(lines.slice(1).filter((line) => line.startsWith(LOCK_LINE_PREFIX) && line.length > LOCK_LINE_PREFIX.length).map((line) => line.slice(LOCK_LINE_PREFIX.length)));
 /// }
 /// ```
 fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
     let mut lines = text.split('\n');
+    // What: the file's first line, which is the only line that says what the file is.
+    // Why: one answer stands for both shapes this tool writes, and anything else is another program's text.
     let header: Option<&str> = lines.next();
-    if header != Some(HEADER) {
+    // What: whether that line is a header this tool wrote, in this release's spelling or an earlier one's.
+    // Why: the reader of a record must not throw away the lines an earlier release wrote, and the writer says which
+    //  ways a lock comes to be here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ours = header === HEADER || header === THE_HEADER_AN_EARLIER_RELEASE_WROTE;
+    // ```
+    let ours: bool = header == Some(HEADER) || header == Some(THE_HEADER_AN_EARLIER_RELEASE_WROTE);
+    if !ours {
         return None;
     }
     let mut locks: BTreeSet<PathBuf> = BTreeSet::new();
@@ -223,7 +258,8 @@ fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
 /// and answers the line a person needs when that could not be done.
 /// Why:
 /// The record is the only witness a later run has for a lock whose folder it cannot reach,
-/// so a run that read a lock and did not record it leaves that later run reading an absence as "nothing there":
+/// so a run that read a lock or wrote one and did not record it leaves that later run reading an absence as "nothing
+/// there":
 /// the line says so where it happens,
 /// rather than a greeting months later in a state nobody connects to this run.
 /// A record this run cannot read is not overwritten,
@@ -234,7 +270,7 @@ fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
 /// const record = (stateDir: string, lock: string): string | undefined => {
 ///   const file = theFileIn(stateDir);
 ///   const held = readApart(file);
-///   if (held.kind === 'could-not-be-read') return `the record of the locks this tool has read, ${held.why}, so this run could not record that it read ${lock}, and a later run whose folder is not reachable will read that lock as not there`;
+///   if (held.kind === 'could-not-be-read') return `the record of the locks this tool has read, ${held.why}, so this run could not record that a lock is at ${lock}, and a later run whose folder is not reachable will read that lock as not there`;
 ///   if (held.locks.has(lock)) return undefined;
 ///   const next = new Set(held.locks); next.add(lock);
 ///   try { writeAtomically(file, recordText(next)); } catch (error) { return `...`; }
@@ -254,7 +290,7 @@ pub(in crate::toolchain::worktrees) fn record(
         TheLocksThisToolHasRead::CouldNotBeRead(why) => {
             return Some(format!(
                 "the record of the locks this tool has read could not be read ({why}), so this run could not \
-                 record that it read {}, and a later run that cannot reach that lock will read it as a lock that \
+                 record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that \
                  is not there; make the record readable to keep this from happening again",
                 lock.display()
             ));
@@ -270,17 +306,27 @@ pub(in crate::toolchain::worktrees) fn record(
     {
         return Some(format!(
             "cannot create {} for the record of the locks this tool has read ({error}), so this run could not \
-             record that it read {}, and a later run that cannot reach that lock will read it as a lock that is \
-             not there",
+             record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that is \
+             not there; check that this account may create that folder, then run the command again",
             parent.display(),
             lock.display()
         ));
     }
-    return match write_atomically(&file, &the_record_text(&locks)) {
+    // What: the record's whole text, whose bytes are what the atomic write publishes.
+    // Why: `write_atomically` takes bytes, and the text is built once so the header and the lines cannot disagree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = recordText(locks);
+    // ```
+    let text: String = the_record_text(&locks);
+    return match write_atomically(&file, text.as_bytes()) {
         Ok(()) => None,
         Err(error) => Some(format!(
-            "cannot write the record of the locks this tool has read, {}: {}, so this run could not record that it \
-             read {}, and a later run that cannot reach that lock will read it as a lock that is not there",
+            "cannot write the record of the locks this tool has read, {}: {}, so this run could not record that a \
+             lock is at {}, and a later run that cannot reach that lock will read it as a lock that is not there; \
+             check that this account may write that file and that the disk holding it has room, then run the command \
+             again",
             file.display(),
             error.message,
             lock.display()
