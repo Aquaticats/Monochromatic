@@ -313,6 +313,14 @@ with mode `0700` or any other,
 is passed over as the next candidate is tried,
 because that folder's owner could replace the start folder and the link inside it.
 
+`argv[0]` is the name the tool was called by,
+so the tool's own messages name the program the way a person typed it:
+`grep needle no-such-file` prints `grep: no-such-file: No such file or directory`
+through the shadow as it does directly,
+rather than the real tool's path (issue 6779).
+A multi-call program still picks its applet,
+because the last segment of that name is the one the person typed.
+
 ### What the name gives up
 
 The link is a name in a folder this account owns,
@@ -329,14 +337,6 @@ Against another account it gives up nothing:
 a folder that is not this account's own is never used,
 so where the first candidate folder belongs to another account the start falls back to that descriptor path and
 the older name.
-
-`argv[0]` is the name the tool was called by,
-so the tool's own messages name the program the way a person typed it:
-`grep needle no-such-file` prints `grep: no-such-file: No such file or directory`
-through the shadow as it does directly,
-rather than the real tool's path (issue 6779).
-A multi-call program still picks its applet,
-because the last segment of that name is the one the person typed.
 
 ### When the name cannot be right
 
