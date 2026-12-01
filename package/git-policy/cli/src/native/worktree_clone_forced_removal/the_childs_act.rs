@@ -302,12 +302,15 @@ impl TheReasonTheChildIsAsked {
             TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(beneath),
             TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
                 group,
-            } => self.why_it_runs_in_the_commands_group(group.as_str()),
+            } => format!(
+                "A process that holds the clone {}.",
+                self.why_it_runs_in(group.as_str())
+            ),
             TheReasonTheChildIsAsked::Both {
                 group,
             } => format!(
-                "{beneath}. {}",
-                self.why_it_runs_in_the_commands_group(group.as_str())
+                "{beneath}. Another process that holds the clone {}.",
+                self.why_it_runs_in(group.as_str())
             ),
         };
     }
@@ -342,44 +345,25 @@ impl TheReasonTheChildIsAsked {
 
     /// What:
     ///  Why a holder of the command's own unit or control group is one no removal ends from there,
+    ///  said of whatever holds the clone there,
     ///  with the group named.
     /// Why:
     ///  The two variants that name a group say the same thing about it,
-    ///  so the words are written once here.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// `a process that holds the clone runs in ${theGroupClause(group)}, and a command that ends a process of its own group ends the job that asked for this removal`;
-    /// ```
-    fn why_it_runs_in_the_commands_group(
-        &self,
-        group: &str,
-    ) -> String {
-        return format!(
-            "a process that holds the clone runs in {}, and a command that ends a process of its own group ends the job that asked for this removal",
-            self.the_group_clause(group)
-        );
-    }
-
-    /// What:
-    ///  One holder's place,
-    ///  named as the command's own group.
-    /// Why:
-    ///  The name is the set's own answer,
+    ///  so the words are written once here,
+    ///  and the group's name is the set's own answer,
     ///  escaped for the backticks the clause wraps it in,
-    ///  and the clause says what such a group is,
     ///  because a person who has not read `/proc/self/cgroup` does not know the word.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// `in this command's own unit or control group (\`${shown}\`), the group a shell or a service gives every command it starts`;
+    /// `runs in this command's own unit or control group (\`${shown}\`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal`;
     /// ```
-    fn the_group_clause(
+    fn why_it_runs_in(
         &self,
         group: &str,
     ) -> String {
         return format!(
-            "in this command's own unit or control group (`{}`), the group a shell or a service gives every command it starts",
+            "runs in this command's own unit or control group (`{}`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal",
             shown_so_it_cannot_rewrite_the_line(group, TheWrappingAroundTheName::Backticks)
         );
     }

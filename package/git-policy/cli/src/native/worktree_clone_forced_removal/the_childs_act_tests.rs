@@ -455,12 +455,12 @@ fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
         .expect("two holders that ask for a child are a reason the act hands the removal on for");
     let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     assert!(
-        said.contains("one process that holds the clone is one this command runs beneath"),
+        said.contains("a process that holds the clone is one this command runs beneath (the leader of its own session, or a program it was started from)"),
         "the line names the first reason: {said}"
     );
     assert!(
         said.contains(
-            "a process that holds the clone runs in this command's own unit or control group"
+            "Another process that holds the clone runs in this command's own unit or control group"
         ),
         "the line names the second reason: {said}"
     );
