@@ -7061,9 +7061,13 @@ The one mechanism a holder is ended by
 - The request names each holder by its number,
   its start time and its kind,
   and the pair is read from the holder's own record by the act's weighing
-  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
-  `weigh_the_holders`,
-  `AHolderProvedEndable`).
+  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+  `the_tasks_the_act_weighs`,
+  `AHolderProvedEndable`),
+  to whose answer the weighing adds the never-end set's half
+  (`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+  `the_weighing_the_act_makes`,
+  `AHolderTheActWeighed`).
 - The pin is taken before any signal.
   `pidfd_open(2)` makes a file descriptor that refers to the task,
   and `pidfd_send_signal(2)` sends the signal through that descriptor,
@@ -7384,9 +7388,14 @@ so a number the kernel gave another process after that process ended is never ta
 A session leader that has gone,
 or whose number now belongs to a process of another session,
 refuses the detach instead of travelling as a number to signal later.
-The child's traces are the receipt it files and the progress file it publishes,
+The child's traces are the two files it files under the wrapper's own record,
+its answer and the lines its own steps made,
 because the terminal it was started from may be gone,
 and a step that stops it before it can answer says so through the pipe its parent still reads.
+The progress file the design gives the act's liveness is no trace of the child's:
+it sits beside the handler's receipts in a folder root owns,
+which the account that typed the command cannot write
+(`src/native/worktree_clone_forced_removal/removal_progress_file.rs`).
 The act's own caller reaches it:
 `detach_the_act` forks when a holder the act weighed is the command's own session leader,
 one of its ancestors,
@@ -7437,8 +7446,13 @@ or a process of the unit or control group the removal itself runs in,
 and it stops with a sentence that names what it ended and what it did not.
 
 A failure in that child reaches a person at the next command that reads the slot.
-The child files its answer in the receipts folder,
-alone,
+The child files two files in the `forced-acts` folder of the wrapper's own record,
+under the repository's common Git directory:
+its answer in the receipt's own grammar,
+so one reader serves the handler's receipts and the act's,
+and the lines its own steps made,
+because the receipts folder is root's and takes no write from the account that typed the command
+(`src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs`),
 and the plan stands until a removal ends it,
 or the settling command,
 or the finish pass,
@@ -7463,7 +7477,7 @@ and by `a_settling_command_answered.rs`,
 before either word runs,
 and answered by
 `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
-`the_failed_acts_line_of_the_live_slot`,
+`the_failed_acts_line_of_a_slot`,
 because the two words' folder of uses may only lose uses).
 The line is printed again on every such command until the plan is gone,
 and it names the slot a person types,
@@ -18744,6 +18758,11 @@ The step:
   takes it as it always did once the values arrive,
   and takes it too once that command is proven gone,
   so a command killed between its record and its wake loses the push nothing.
+  The values are the memory of the service process that will run the push,
+  so the question of whether a round must leave such a record is answered by that round's own memory alone
+  (`reading_in_the_service` in `src/native/landing/push_record_waiting_for_its_programs.rs`);
+  a command that reads the same record to say why its push has not been made answers only that the command which asked for it lives,
+  and its words never state what the service holds (`reading_in_a_command` in the same file).
   The field holds a process identity and no value of any environment,
   so nothing a push searches or speaks through reaches a file
   (`src/native/landing/push_record_waiting_for_its_programs.rs`).
@@ -20174,10 +20193,16 @@ where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
 (`held_push_commit_on_the_remote.rs`).
 A record younger than `PUSH_QUEUED_AFTER` (15 seconds) is a push in flight and is not named;
-a record that waits for the programs of a command that still lives is named as waiting for them instead,
+a record that a command reads as waiting for the programs of a command that still lives is named as waiting for them instead,
 with that command's process and what the push does when it ends,
-because a round leaves such a record on purpose and waking the service would ask for a look that cannot change the answer
+because a round leaves such a record on purpose while that command may still hand its programs over,
+and a running service looks at this repository's records by itself within `LOOK_AGAIN_AFTER`,
+so a wake here would ask for a look that is coming anyway
 (`push_record_waiting_for_its_programs.rs`);
+the sentence says that the push runs once those programs have been handed over or once that command ends,
+which the queue and the service's rule prove in every state,
+and never that the values have not arrived,
+because only the service process can see whether they have (issue 6805);
 the wait measured on this host at 2026-11-09T16:40-05:00 from a landing to the claim of its push record
 was 15 ms to 3.9 s with the service idle between commits and up to 10.7 s with commits made back to back
 (debug build,
