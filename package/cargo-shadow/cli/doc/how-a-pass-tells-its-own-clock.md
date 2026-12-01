@@ -116,7 +116,18 @@ and the control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails 
   The boot clock starts again at zero,
   so the two clocks cannot be compared,
   and the pass believes the clock the machine booted with.
-  Nothing a process without privilege reads says which of the two is right.
+  Nothing this pass reads sets the two clocks against each other.
+  What a process without privilege can read is narrower than that sentence once claimed:
+  the kernel's own flag for whether the wall clock is synchronized to a time server,
+  which `adjtimex(2)` answers as `STA_UNSYNC` and `STA_CLOCKERR`
+  and reports as `TIME_ERROR` when either is set,
+  and whose `modes` an ordinary user may pass as 0 to read it (`man 2 adjtimex`).
+  That flag says whether the clock is synchronized now,
+  not what it read before a step,
+  and no source of this crate reads it.
+  Whether a pass that found the clock unsynchronized should keep everything,
+  and whether that closes the states above,
+  is not measured here and is not this page's answer.
 - Not closed:
   a machine with no state directory,
   where the record cannot be kept and every pass trusts the wall clock.
@@ -126,11 +137,34 @@ and the control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails 
   where a step the last pass found is kept and no new step is found.
 - Not closed but now loud rather than silent:
   a record that stays unreadable.
-  Every pass keeps every age unweighed until a person reads that record or removes it,
+  Every pass keeps every age unweighed until a person removes that record,
   and the line says so on every pass.
+  No later pass reads a record cut short,
+  so the line's remedy is to check the machine's date and then remove the file:
+  the pass after that finds no record,
+  which is the first-pass state,
+  and trusts the clock the machine reports.
 - Not the clock's:
   an access time in the future,
   which is a state of the mount rule and not of this file.
+
+Three of the states above are stated limits of the bar for turning the cleanup service on:
+ a first pass,
+ the first pass after a reboot,
+ and a machine with no state directory to keep the record in.
+In each of them the pass holds no earlier reading to compare with,
+and the owner accepted them on 2026-12-01,
+with the mount-point state and in the same way:
+ a clock set forward by days before the tool's first pass,
+ before a boot,
+ or on a machine with no state folder can make a pass delete what only the step made old,
+ and no line says so.
+An unreadable record is not among them;
+ it still withholds a pass.
+The decision is in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "One answer of 2026-12-01T09:11:48-05:00",
+recorded at 2026-12-01T09:12:32-05:00.
 
 ## What an account without the state loses
 
