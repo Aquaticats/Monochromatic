@@ -293,6 +293,96 @@ fn the_stopped_line_says_quiet_drops_lines_the_cap_never_sees() {
     );
 }
 
+/// The stopped line says that the work of a tool that can also change what it walks is partial,
+/// because a capped `find -delete -print` has done half of what it was asked to do.
+#[test]
+fn the_stopped_line_says_the_work_of_a_tool_that_acts_is_partial() {
+    // What:     `for name in NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK` builds one line for each of the four finders,
+    // and the three assertions are the three facts a reader needs: the command was ended where it stood, its work is
+    // partial, and the same words run again repeat that work from its start.
+    // Why:      Measured 2026-12-01T08:20:26-05:00 with GNU find 4.11.0 over `/usr/share`: the same `find -fprintf FILE
+    // -print` made 237,584 actions run directly and 141,246 through the shadow, which ended 124 with 8,388,608 bytes,
+    // and the line said nothing about the work it had left partway.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK) { expect(stoppedLine(name, ['.'], path)).toContain('its work is partial'); }
+    // ```
+    for name in super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK {
+        let line: String = stopped_line(name, &words(&["."]), Path::new("/real/path/tool"));
+        assert!(
+            line.contains("was ended where it stood"),
+            "the line for {name} must say the command was ended where it stood: {line}"
+        );
+        assert!(
+            line.contains("its work is partial"),
+            "the line for {name} must say its work is partial: {line}"
+        );
+        assert!(
+            line.contains("repeats that work from its start"),
+            "the line for {name} must say a second run repeats the work: {line}"
+        );
+    }
+    // What:     `NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.is_empty()` refuses a run in which the loop above visited
+    // nothing, which would leave this test green while no tool's line carried the sentence.
+    // Why:      The loop's assertions are exactly what a missing sentence would fail, so an empty list is the one
+    // change that would hide the defect from this test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK).not.toHaveLength(0);
+    // ```
+    assert!(
+        !super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.is_empty(),
+        "no name gets the sentence about work left partway, so nothing above was checked"
+    );
+}
+
+/// A tool that only reads is told nothing about work,
+/// because it has none to leave partway.
+#[test]
+fn the_stopped_line_says_nothing_about_work_to_a_tool_that_only_reads() {
+    // What:     `for name in SHADOWED_NAMES` visits every name the crate shadows and skips the four the sentence is for,
+    // so the list of tools that only read is derived from the shipped list rather than written here.
+    // Why:      A sentence about half-done work in a `rg` or `du` line would send its reader looking for a change that
+    // never happened, and a name added to the crate later must be told the right thing without this test being edited.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of SHADOWED_NAMES.filter((n) => !NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.includes(n))) { expect(stoppedLine(name, ['.'], path)).not.toContain('its work is partial'); }
+    // ```
+    for name in crate::constants::SHADOWED_NAMES {
+        if super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.contains(name) {
+            continue;
+        }
+        let line: String = stopped_line(name, &words(&["."]), Path::new("/real/path/tool"));
+        assert!(
+            !line.contains("its work is partial"),
+            "the line for {name} says the tool left work partway, which it cannot do: {line}"
+        );
+    }
+}
+
+/// Every name that gets the sentence is a name this crate shadows,
+/// so the sentence cannot sit beside a name the crate never runs.
+#[test]
+fn every_name_that_can_also_change_what_it_walks_is_shadowed() {
+    // What:     `SHADOWED_NAMES.contains(name)` asks whether the crate links that name at all.
+    // Why:      A name that is not shadowed can never reach this line, so a row for it would be dead text that reads as
+    // proof the tool is covered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK) expect(SHADOWED_NAMES).toContain(name);
+    // ```
+    for name in super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK {
+        assert!(
+            crate::constants::SHADOWED_NAMES.contains(name),
+            "{name} gets the sentence about partial work but the crate does not shadow it"
+        );
+    }
+}
+
 /// The line a run prints when the tool it killed did not go names the tool,
 /// the program,
 /// the process number,

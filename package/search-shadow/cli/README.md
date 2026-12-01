@@ -703,9 +703,34 @@ What the cap is not:
   The walk runs,
   its head arrives,
   and the status says the answer is only its beginning.
+- Not a stop that lets a tool finish its work.
+  A tool that also changes what it walks is ended where it stood once its output passes the cap,
+  so its work is partial,
+  and running the same command again repeats that work from its start:
+  measured 2026-12-01T08:20:26-05:00,
+  GNU find 4.11.0 walked `/usr/share` with `-fprintf FILE '%p\n' -print`,
+  where the action wrote one line to a file for each path and `-print` printed it.
+  The direct run made 237,584 actions in 13,877,117 bytes;
+  through the shadow 141,246 actions ran,
+  in the 8,388,608 bytes that passed,
+  and the run ended `124`.
+  A tool that acts and prints nothing on standard output is never capped,
+  because nothing reaches the cap:
+  the same `find` with `-fprintf` and no `-print` made all 237,584 actions through the shadow and ended 0.
 - Not line-aware.
   It counts bytes,
   so the cut can fall inside a line and the last line on standard output may be incomplete.
+  A consumer that acts on lines acts on that fragment:
+  `find DIR -type f -print | xargs rm` and `rg -l PATTERN DIR | xargs rm` are handed a path that is only the
+  beginning of a longer one.
+  A pipeline answers with the status of its last command,
+  so the `124` is lost unless the shell keeps it with `set -o pipefail`,
+  or the caller reads `${PIPESTATUS[0]}` under `bash`:
+  measured 2026-12-01T08:30:31-05:00,
+  one capped run piped into `xargs --no-run-if-empty printf '<%s>\n'` ended 0,
+  and the last thing the consumer acted on was the two bytes `/s` of a cut `/some/path/of/the/walk`;
+  the same pipeline ended `124` with `set -o pipefail` and with `${PIPESTATUS[0]}`.
+  In that run the one line on standard error was the only mark that the command had been stopped early.
 - Not a bound on standard error.
   The tool's standard error reaches the caller unchanged,
   so a tool that floods it is not limited.

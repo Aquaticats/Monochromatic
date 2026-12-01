@@ -2,6 +2,7 @@
 //! The one line an arrival stop prints,
 //! read from runs of this crate's own built shadow:
 //! the two states issue 6766 names,
+//! the stop a candidate whose identity cannot be read reaches (issue 6767),
 //! and a folder name the line must not break on.
 //! A folder whose name holds a byte that is no text is not among them:
 //! this machine's file system refuses to create one at all (measured 2026-11-30:
@@ -50,6 +51,7 @@ use crate::fixtures::{
     command_for,
     command_with_arguments,
     copy_program,
+    expected_first_line,
     link_as_tool,
     scratch,
     write_real_script,
@@ -219,6 +221,111 @@ fn the_line_names_the_stopped_programs_own_path_when_an_unreadable_copy_came_sec
         );
     }
     assert!(output.stdout.is_empty(), "the real tool must not have run");
+}
+
+/// What:
+///     The control the README's section "A candidate whose identity cannot be read" rests on.
+///     It builds a copy of the shadow at mode `0100`,
+///     second on `PATH`,
+///     and the same `PATH` without that copy,
+///     and runs both.
+/// Why:
+///     The README says such a copy is chosen as the real tool,
+///     and that the call ends at the stop instead of at a real tool.
+///     It says the line names the copy,
+///     and that the real `pnpm` put before that entry on `PATH` is what runs.
+///     The twin tells the two arms apart,
+///     because a run that failed for any reason at all would satisfy the first arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopped = runWith([firstFolder, copyFolder, realFolder]);
+/// assert(stopped.status === 2 && !ranTheStandIn(stopped));
+/// assert(stopped.stderr.includes(copyPath) && stopped.stderr.includes(copyFolder + '/pnpm'));
+/// const ran = runWith([firstFolder, realFolder]);
+/// assert(ran.status === 0 && ran.stdout.startsWith('REAL pnpm'));
+/// ```
+#[test]
+fn an_execute_only_copy_second_on_path_stops_at_the_line_and_its_twin_without_the_copy_runs_the_stand_in() {
+    let root = scratch();
+    let (first_folder, copy_folder, real_folder) = (
+        root.path().join("first"),
+        root.path().join("copy"),
+        root.path().join("real"),
+    );
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&first_folder);
+    // The candidate whose identity cannot be read is a copy of the shadow that has no read bit for anyone.
+    let copy: PathBuf = copy_folder.join(SHADOW_FILE);
+    copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
+    fs::set_permissions(&copy, fs::Permissions::from_mode(EXECUTE_ONLY))
+        .expect("make the second copy execute-only");
+    link_as_tool(&copy_folder);
+    write_real_script(&real_folder);
+
+    // The two `PATH` values the arms differ in; each entry is borrowed from the folder it is built in.
+    let with_the_copy: [&Path; 3] = [&first_folder, &copy_folder, &real_folder];
+    let without_the_copy: [&Path; 2] = [&first_folder, &real_folder];
+    // The line names the stopped program by the path the kernel started it from, which is the copy's own file.
+    let copy_path: String = own_path_of_the_copy(&copy);
+    // The entry a person removes is the program of the tool's name in that folder, which is not the file named above.
+    let copy_entry: String = copy_folder.join(TOOL).display().to_string();
+
+    // The route that replaces the shadow with pnpm: the call ends at the stop, and the stand-in behind the copy never runs.
+    let stopped: Output = finished(run_bounded(command_for(&link, &with_the_copy)));
+    let stderr: String = standard_error_of(&stopped);
+    assert_eq!(stopped.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 1, "the stop is one line: {stderr}");
+    assert!(
+        stderr.contains(&copy_path),
+        "the line does not name the copy at {copy_path}: {stderr}"
+    );
+    assert!(
+        stderr.contains(&copy_entry),
+        "the line does not name the entry to remove at {copy_entry}: {stderr}"
+    );
+    assert!(
+        stopped.stdout.is_empty(),
+        "the real tool must not have run: {}",
+        String::from_utf8_lossy(&stopped.stdout)
+    );
+
+    // The route that waits for pnpm: a lone version word reaches the copy the same way and stops on the same rule.
+    let waited: Output = finished(run_bounded(command_with_arguments(
+        &link,
+        &with_the_copy,
+        &["--version"],
+    )));
+    let waited_stderr: String = standard_error_of(&waited);
+    assert_eq!(waited.status.code(), Some(2), "stderr: {waited_stderr}");
+    assert_eq!(
+        waited_stderr.lines().count(),
+        1,
+        "the stop is one line: {waited_stderr}"
+    );
+    assert!(
+        waited_stderr.contains(&copy_path),
+        "the line does not name the copy at {copy_path}: {waited_stderr}"
+    );
+    assert!(
+        waited.stdout.is_empty(),
+        "the real tool must not have run: {}",
+        String::from_utf8_lossy(&waited.stdout)
+    );
+
+    // The twin: the same `PATH` without the copy reaches the stand-in and ends with its status.
+    let ran: Output = finished(run_bounded(command_for(&link, &without_the_copy)));
+    let stdout: String = String::from_utf8_lossy(&ran.stdout).to_string();
+    assert!(
+        ran.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    assert_eq!(
+        stdout.lines().next(),
+        Some(expected_first_line().as_str()),
+        "stdout: {stdout}"
+    );
 }
 
 /// What:
