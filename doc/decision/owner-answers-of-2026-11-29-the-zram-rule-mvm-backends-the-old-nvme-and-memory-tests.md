@@ -4431,6 +4431,7 @@ and why:
   and a template bake always takes the user-mode device,
   so building with a network and running without is what the code already does.
   The same false sentence stands in `package/mvm/cli/doc/the-network-switch-and-what-it-leaves-the-guest.md` and is to be corrected.
+  It was corrected there by the round merged as `debcd4875f` at 2026-11-30T20:25:18-05:00.
   What is unknown is a measurement,
   and the owner's "Ignore Win and mac until I say so."
   holds it.
@@ -4559,3 +4560,51 @@ and each stays open to the owner's veto:
 This section builds nothing.
 The question goes to the owner once a reviewer of another vendor has checked the reader's draft against the source,
 with these points named in it as the session's.
+
+### How `mpm-shadow` closes the state of a mounted config folder that is away: the owner's answer
+
+Recorded at 2026-11-30T20:22:26-05:00,
+minutes after the owner answered through the question tool.
+The question came from the gate read of the saved shadow-tool questions
+(a second pass by a reader of the session's own vendor),
+which returned "ask with these changes" for this one and wrote it out.
+
+The state the question is about:
+the config folder,
+or a folder above it,
+is a mount point whose file system is away;
+something wrote into the bare mount point,
+so the folder holds entries;
+and no run ever recorded the machine-wide lock there.
+The rule then answers that the lock names nothing,
+and `install`,
+`prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+with nothing in the output saying so.
+
+The owner chose the option labelled `A: record at install (Recommended)`.
+What that option's text said it does:
+when `install --global` writes the machine-wide lock,
+it also adds one line `lock <path>` to the existing `read-locks` file.
+With the file system away and the folder written into,
+the rule then finds a recorded lock below the folder and keeps every install that lock may name,
+printing the keep line the tool already has.
+What it stores for good:
+one line in an existing file,
+written at a moment that already writes the lock.
+What it gives up,
+as the option said:
+an account is covered only after an `install --global`,
+or a removal step that read the lock,
+has run following the change;
+a lock written earlier and never read stays uncovered until then;
+a lock put there by hand is never covered;
+and the keep line says the tool "has read" a lock,
+so for a lock it wrote those words need changing.
+
+Not chosen:
+a record of seen mounts in a file of its own,
+as `cargo-shadow` keeps for its build folder;
+and leaving the state open.
+The answer does not decide the words of the keep line for a lock the tool wrote and has not read:
+the round that builds this proposes them,
+and they stay open to the owner's veto.

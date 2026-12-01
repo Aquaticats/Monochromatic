@@ -5,13 +5,13 @@
 # usage: assert.sh
 #
 # It runs after build.sh, on the listener and the daemon build.sh started, and
-# after the control try build.sh made.  It makes two tries and prints, for each
-# one, the table's count and type, the child's own line, and the daemon's own
-# lines for that try:
+# after the control try build.sh made.  It makes the try with a full table
+# several times and one try after it, and prints, for each one, the table's
+# count and type, the child's own line, and the daemon's own lines for that try:
 #
-#   full-table     the table filled by sleeping programs, started in batches
-#                  until the table is full
-#   empty-table    the same program again after those programs have ended
+#   full-table-N       the table filled by sleeping programs, started in
+#                      batches until the table is full; N counts the tries
+#   empty-table-again  the same program again after those programs have ended
 #
 # Exits 0 when the child was judged as itself on every try, which is the
 # expected behaviour.  Exits 1 when a try's connection was ended by the reject
@@ -172,7 +172,20 @@ if [ "$full" != yes ] || [ "$running" -lt "$room" ]; then
     exit 2
 fi
 
-try full-table
+# What: the try with the table full, made several times over the same full table.
+# Why: the fault is a race between the kernel program's early exec event and the
+# kernel putting the child's new image in place, so one try can miss it.  On a
+# hosted runner with four processors three of seven single tries showed it; at
+# that share ten tries all miss about once in 270 runs.  Both kernel programs
+# get the same tries, and the count is printed for each.
+full_tries=${FULL_TABLE_TRIES:-10}
+full_misjudged=0
+for full_try in $(seq 1 "$full_tries"); do
+    if ! try "full-table-$full_try"; then
+        full_misjudged=$((full_misjudged + 1))
+    fi
+done
+printf '\n=== with the table full, %s of %s tries judged the child as something else\n' "$full_misjudged" "$full_tries"
 kill "${fill_pids[@]}" 2> /dev/null || true
 sleep 4
 printf '\n=== the table after those programs ended: %s entries (%s)\n' "$(table_entries)" "$(table_shape)"
@@ -180,10 +193,15 @@ printf '\n=== the table after those programs ended: %s entries (%s)\n' "$(table_
 try empty-table-again
 
 printf '\n=== result\n'
-if [ "$failed" -ne 0 ]; then
+if [ "$full_misjudged" -gt 0 ]; then
     echo "the fault is here: with the table full, the daemon judged the child as the"
-    echo "program that forked it and the reject rule on that program ended the connection"
+    echo "program that forked it on $full_misjudged of $full_tries tries, and the reject rule on that program ended those connections"
     exit 1
 fi
-echo "no fault: the child was judged as itself with the table full and with it empty"
+if [ "$failed" -ne 0 ]; then
+    echo "the child was judged as something else with the table empty and never with it full:"
+    echo "that is not the fault this reproduction shows; read that try's own lines"
+    exit 1
+fi
+echo "no fault: the child was judged as itself on all $full_tries tries with the table full, and with it empty"
 exit 0

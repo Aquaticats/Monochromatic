@@ -447,6 +447,81 @@ Measured,
 not from reading alone,
 apart from `pkill` and `killall`.
 
+#### What the round for this finding did, written on 2026-11-30
+
+Mended,
+and the finding above is right about what a person sees.
+Its sentence for the cause is not:
+the kernel does not name a process after the file name of what it executed,
+it names it after the last segment of the path the start was given
+(`kbasename(bprm->filename)` in `fs/exec.c`,
+and `bprm->comm_from_dentry` for a start by a descriptor with an empty name).
+That distinction is what the route below turns on,
+and it is why a link of the tool's name,
+which still opens the checked file,
+is named the way the tool is.
+Measured on both kernels named below,
+and copied from the kernel's source in
+`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`.
+
+The route built is the first one that reading suggests,
+taking the whole route rather than a part of it:
+the start is given a symbolic link whose own name is the tool's name
+(`<folder>/<tool>`),
+in a folder made for that one start,
+pointing at `/proc/self/fd/<n>`.
+The kernel names a process after the last segment of the path as written
+(`kbasename(bprm->filename)`,
+`fs/exec.c`),
+so the name is the tool's on every kernel,
+and it follows the link to the descriptor,
+so the file that runs is still the file that was checked.
+Measured with a probe that opens a program,
+removes its name and puts another program there:
+the descriptor route and the link route both ran the checked file,
+while the tool's own path ran the impostor.
+Measured on `7.3.6-3-cachyos` and on `6.12.100+deb13-cloud-amd64`
+(`doc/start-names/start-routes-on-7.3.6-3-cachyos.txt`,
+`doc/start-names/start-routes-on-6.12.100-deb13-cloud-amd64.txt`).
+
+`argv[0]` is the name the caller used rather than the real tool's path,
+which is the second half of the same two lines
+(`command.arg0(&self.spelled)`),
+so the tool's own messages name the program the way a person typed it.
+
+What it gives up,
+stated so a reader can weigh it:
+the link is a name in a folder this account owns (mode `0700`),
+so a process running as the same account could replace the link in the instant between its creation and the start.
+The descriptor path could not be changed by anyone,
+and that is the one way the route is weaker than the release before it.
+The folder of a start that replaces the process cannot be removed by that process,
+so the next start removes a folder older than a minute,
+and the cost of the whole machinery measured 1 % to 6 % of one start
+(rounds interleaved with a same-binary control;
+`doc/start-names/start-cost-arms.txt`).
+
+The README says what `comm` shows,
+what a person sees on a machine that gives the start no folder of ours
+(the descriptor start,
+and the number as the name),
+and how the process is found then,
+by its command line.
+The container check's two lines now look for the process by its command line
+and print the name the kernel gave it,
+so they work on a kernel that names the process after the link and on one that does not.
+
+The controls are
+`src/shadow_identity_tests.rs` `a_started_program_shows_the_tools_name_where_the_kernel_names_a_process`
+and `tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs`
+`the_kernel_names_a_shadowed_start_after_the_tool`,
+which read the process's name and its first argument out of `/proc`,
+and `a_shadowed_grep_names_the_program_the_way_the_person_typed_it`,
+which compares a shadowed `grep`'s message with a direct run's byte for byte.
+Each was red with the release-before start
+(the name read back was `3`,
+and the message began with the real tool's path) and is green with this one.
+
 ### L1 (low): `--files` with a widening flag and readable standard input passes the wide-walk refusal and walks
 
 Where (`src/policy.rs:511`,
@@ -811,6 +886,48 @@ the issues the five merges answer (6769,
 6772,
 6774, 6784) were all OPEN (`gh issue list --search 'search-shadow in:title' --state all`);
 a reader of the tracker cannot tell the release answered them.
+
+#### What the round for this finding did, written on 2026-11-30
+
+The hang is mended and the finding about the record stands.
+
+`mise run //package/search-shadow/cli:test:container` now runs to its end:
+it prints `PASS` 46 times,
+fails no check,
+and its last line is `Finished in 7.60s`.
+Its two lines that looked a process up by the kernel's own name
+(`pgrep --newest --exact grep`,
+`pgrep --newest --exact find`)
+look it up by its command line instead
+(`pgrep --newest --full --exact "grep foo"`),
+which is right on a kernel that names the process after the link the start was given
+and on one that names it after the descriptor,
+and each of them prints the name the kernel gave the process,
+so the log says which kernel the check ran on.
+The whole output of that run is kept as
+`doc/container-check-runs/run-of-2026-11-30T19-34-29-05-00.txt`.
+A second run of the same check,
+from the merge commit `1523a8880c`,
+is kept as
+`doc/container-check-runs/run-of-2026-11-30T19-56-16-05-00.txt`;
+it prints `PASS` 46 times,
+fails no check,
+and its last line is `Finished in 7.56s`.
+A third run,
+from `98eb709704`,
+the last commit of the branch after the second merge of `origin/main`,
+is kept as
+`doc/container-check-runs/run-of-2026-11-30T20-25-46-05-00.txt`,
+with the same 46 `PASS` lines and its own `Finished in 18.76s`.
+Beside the first run's output in that file are the two lines as 0.2.3-alpha.3 shipped them,
+run in the same container image against a program started the way that release started one:
+there `comm` was `3` and `pgrep --newest --exact grep` found 0 processes,
+which is the hang,
+while a start through a link named `grep` was found.
+The runner was this workstation's kernel,
+`7.3.6-3-cachyos`;
+a container shares its host's kernel,
+so a container run cannot show the older behaviour.
 
 ## Earlier findings this release does not answer
 
@@ -1258,3 +1375,105 @@ It carries no `Closes #6780` line,
 because this round's rules forbid a `Closes` line in a commit;
 the issue's own reproduction was run and is mended,
 so the owner may close it.
+
+### Every ordered pair of the widening flags (measured on 2026-12-01)
+
+Written by the round that measured it,
+not by the second-pass reader.
+Unapproved and non-final.
+
+What the last-flag-wins reading rested on until now:
+a set of combinations run by hand,
+plus the manual's "This flag can be disabled with ..." sentence for each source.
+It is now measured on every flag of ripgrep's own help that turns an ignore source or hidden files on or off,
+for each such flag alone and for every ordered pair of two of them,
+in both orders.
+
+The flags,
+taken from `rg --help` of ripgrep 16.0.0 and never from memory:
+
+- `-., --hidden` and `--no-hidden`;
+- `--no-ignore` / `--ignore`;
+- `--no-ignore-dot` / `--ignore-dot`,
+  `--no-ignore-exclude` / `--ignore-exclude`,
+  `--no-ignore-files` / `--ignore-files`,
+  `--no-ignore-global` / `--ignore-global`,
+  `--no-ignore-parent` / `--ignore-parent`,
+  `--no-ignore-vcs` / `--ignore-vcs`;
+- `-u`,
+  `-uu`,
+  `-uuu` and `--unrestricted`;
+- `--no-config`.
+
+`--ignore-file` is not in that list:
+it names the rule file of a source rather than turning the source on or off,
+so the measurement names one in its first arm and leaves it out in its second.
+
+What was measured:
+ripgrep 16.0.0 at commit `669cb4c755db20b26c3af3d923c042ae224c7496`,
+by `tests/widening_flag_pairs/measure_the_widening_flag_pairs.ts`,
+into `tests/widening_flag_pairs/table.json`
+(631 rows and 6 refused rows,
+the version and the revision in the table's header).
+One row is one `rg --files` run over a fixture that hides one file per place ripgrep reads rules from
+and one hidden file,
+so the names a run printed say which parts of the walk were not respected.
+484 rows name the rule file of the `files` source,
+106 rows are the flag alone and the pairs that mention one of its two flags without naming it,
+and 41 rows were measured with a configuration file holding `--hidden`,
+`--no-ignore-dot` and `--no-ignore-vcs` in front of the command line.
+The 6 refused rows are `-u` repeated past three times,
+which ripgrep rejects before walking anything.
+
+`src/widening_flag_pair_tests.rs` reads the table at compile time,
+compares the parts the reader names with the marks the real tool printed,
+row by row,
+and fails when the installed ripgrep is not the version the table was measured on,
+saying the command that measures it again.
+
+Two differences the table found,
+both mended here:
+
+- `--no-ignore-files` and `--ignore-files` widened and narrowed a walk that named no rule file for them,
+  so `rg --no-ignore-files needle` at a repository root was refused although ripgrep walks what `rg needle` walks.
+  Measured:
+  with the rule file left out,
+  neither flag changes any part of the walk.
+  The reader now counts that source only when an `--ignore-file` word names a rule for it
+  (ripgrep 16.0.0,
+  `hiargs.rs`:
+  `if !no_ignore_files { for path in ignore_file { builder.add_ignore(path) } }`).
+- The reader gave each ignore source one switch,
+  and ripgrep reads three of the parts of the walk through two switches:
+  `--no-ignore-vcs` also stops a repository's `.git/info/exclude` and git's global ignore file,
+  and a parent directory's `.ignore` rules need `.ignore` files read as well.
+  `WalkDescription` now carries `widened_parts`,
+  and `widened` is derived from it,
+  so a reader of the answer sees the same parts the walk actually loses.
+
+Guard,
+measured by putting each wrong reading back and running the suite:
+
+- with the narrowing words taken out of `rg_flags.rs`,
+  which is the "any widening word widens" rule this tool had before `9ce5f17374`,
+  30 rows of the table fail;
+- with each part taken as its raw switch in `widened_parts_of`,
+  88 rows fail;
+- with the `--ignore-file` condition taken out,
+  42 rows fail.
+
+Each mutation was put in and taken out in the same round;
+no commit holds one.
+
+What the table cannot show:
+the `files` part of a row that names no rule file at all.
+That arm's marked file is listed there whether or not a flag turns the source off,
+so the arm is compared over the other six parts,
+and its rows are held as "the flag changes nothing" plus the source line above.
+The readings behind those three sentences are in
+`doc/troubleshooting/ripgrep-ignore-switches-are-not-one-per-source.md`.
+
+The commit that measures and holds this is `1c96f2f810`;
+the tasks that ran,
+and the suite and test names their output printed,
+are in that round's report.

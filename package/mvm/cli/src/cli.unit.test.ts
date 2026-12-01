@@ -341,6 +341,22 @@ await describe({
       },
     },),
 
+    it({
+      name: 'refuses a network mode on the command that bakes the templates, which no caller can name',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'libvirt', 'update', '--network', 'none',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // `--network` is `create`'s and `run`'s word: a bake's machine takes the user-mode
+        // device and no argument reaches it, so the command that rebuilds the templates
+        // does not accept the word at all.
+        expect(result.stderr,).toContain('Unexpected option or subcommand: `--network`',);
+        expect(result.stderr,).toContain('Usage: mvm update',);
+      },
+    },),
+
     //endregion What the built command does with --network, without making a machine
   ],
 },);

@@ -26,7 +26,7 @@ export function copyAdvisorUsage(usage: ReadonlyDeep<Usage>,): ReadonlyDeep<Usag
 }
 
 /**
- Aggregate one latest usage snapshot per attempt, preserving optional subset counters.
+ Aggregate one latest usage snapshot per provider request, preserving optional subset counters.
  
  @param usages - available snapshots, with absent usage omitted
  
