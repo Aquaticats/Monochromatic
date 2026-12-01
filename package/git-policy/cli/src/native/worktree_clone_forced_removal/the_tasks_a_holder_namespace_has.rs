@@ -1,0 +1,309 @@
+//! What:
+//!  Which tasks a holder namespace holds,
+//!  and which of them something shows to hold the clone:
+//!  a working directory,
+//!  a root,
+//!  an open file or a mapping under one of the clone's mount points,
+//!  with the namespace,
+//!  the control group and the lock of each read beside it.
+//! Why:
+//!  The scan names a holder by its mount namespace and keeps one thread as
+//!  evidence that the namespace holds a copy
+//!  (`clone_holder_scan::namespace_holder`),
+//!  and a copied mount table alone does not show that any task uses the clone:
+//!  a container helper,
+//!  a sandbox supervisor or a background command may share a table whose copy
+//!  nothing of it touches.
+//!  So the act ends a task only where a read of that task shows it holds the
+//!  clone,
+//!  and this module is that read.
+//!  The design names what counts as holding it:
+//!  a working directory,
+//!  an open file,
+//!  an executable,
+//!  a mapping or a root inside the clone
+//!  (`holder_endings.rs`,
+//!  `HolderKind::PathHolder`),
+//!  and the fifth answer of 2026-11-28 has the detached child change to a
+//!  directory outside the clone for the same reason.
+//!  Every read here is the kernel's own text and changes nothing:
+//!  no signal,
+//!  no mount and no write.
+//!  A read this account may not make is kept apart from a task that does not
+//!  hold the clone,
+//!  because the two mean different things to a person:
+//!  one is a blind spot and the other is a task the act may leave alone.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const tasks = namespaces.tasksOf('mnt:[4026532001]');
+//! const holds = namespaces.whyThisTaskHolds(tasks[0], ['/srv/slot']);
+//! // { kind: 'holds', how: 'working-directory' } | { kind: 'does-not-hold' } | { kind: 'unreadable', said }
+//! ```
+
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The folder under a task that names its working directory.
+pub(crate) const WORKING_DIRECTORY_LINK: &str = "cwd";
+
+/// The folder under a task that names its root.
+pub(crate) const ROOT_LINK: &str = "root";
+
+/// The folder under a task that holds its open descriptors.
+pub(crate) const DESCRIPTORS_FOLDER: &str = "fd";
+
+/// The file under a task that lists its mappings.
+pub(crate) const MAPPINGS_FILE: &str = "maps";
+
+/// The file under a task that prints its control-group memberships.
+pub(crate) const CONTROL_GROUP_FILE: &str = "cgroup";
+
+/// The folder under a task that holds the namespace links.
+pub(crate) const NAMESPACES_FOLDER: &str = "ns";
+
+/// The link that names a task's mount namespace.
+pub(crate) const MOUNT_NAMESPACE_LINK: &str = "mnt";
+
+/// The bound one task's mappings are read within.
+/// Why:
+///  A program with many shared objects has a long `maps`,
+///  and a read that waited on it would decide how long the act takes;
+///  a table past this bound is read as one this act could not make,
+///  so the task is left alone rather than ended on a guess.
+pub(crate) const MAPPINGS_LIMIT: u64 = 1024 * 1024;
+
+/// The suffix the kernel appends to a path that has been removed.
+/// Why:
+///  A working directory or a descriptor whose file was removed still holds the
+///  clone,
+///  and the kernel prints ` (deleted)` after its path,
+///  so the suffix is taken off before the path is compared with a mount point.
+pub(crate) const DELETED_SUFFIX: &str = " (deleted)";
+
+/// What:
+///  How one task was shown to hold the clone.
+/// Why:
+///  A person reading the act's line asks why the removal ended that process,
+///  and each answer names the one read that showed it,
+///  which is what the design's holder table calls a path holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HowItHolds = 'working-directory' | 'root' | 'open-file' | 'mapping';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum HowItHolds {
+    /// Its working directory is under the clone.
+    WorkingDirectory,
+    /// Its root is under the clone.
+    Root,
+    /// One of its descriptors names a file under the clone.
+    OpenFile,
+    /// One of its mappings names a file under the clone.
+    Mapping,
+    /// The kernel locked its namespace's copy,
+    /// so no unmount reaches it and the namespace's tasks are what frees it.
+    LockedNamespace,
+}
+
+impl HowItHolds {
+    /// What:
+    ///  The words the act's line and its journal entry use for this read.
+    /// Why:
+    ///  The journal's `found-by` field is what tells a reader which read found
+    ///  a holder,
+    ///  so each kind of holding needs one stable spelling a reader can search.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const word = how; // 'working-directory'
+    /// ```
+    pub(crate) fn word(self) -> &'static str {
+        return match self {
+            HowItHolds::WorkingDirectory => "working-directory",
+            HowItHolds::Root => "root",
+            HowItHolds::OpenFile => "open-file",
+            HowItHolds::Mapping => "mapping",
+            HowItHolds::LockedNamespace => "locked-namespace",
+        };
+    }
+
+    /// What:
+    ///  The words a sentence a person reads uses for this read.
+    /// Why:
+    ///  A sentence says "holds it in its working directory" and not
+    ///  "holds it in its working-directory",
+    ///  so the words a line and a journal entry carry are not the same text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const said = { 'working-directory': 'its working directory', ... }[how];
+    /// ```
+    pub(crate) fn said(self) -> &'static str {
+        return match self {
+            HowItHolds::WorkingDirectory => "its working directory",
+            HowItHolds::Root => "its root",
+            HowItHolds::OpenFile => "an open file",
+            HowItHolds::Mapping => "a mapping",
+            HowItHolds::LockedNamespace => {
+                "a copy the kernel locked, which its namespace's tasks free"
+            }
+        };
+    }
+}
+
+/// What:
+///  What one read of one task said about the clone,
+///  including that the task ended while it was read.
+/// Why:
+///  Three answers must stay apart:
+///  a task something shows to hold the clone,
+///  a task nothing shows to hold it,
+///  and a task this account may not read,
+///  because only the first is a task the act may end and the last is a blind
+///  spot a person has to know about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TaskHolds = { kind: 'holds'; how } | { kind: 'does-not-hold' } | { kind: 'unreadable'; said };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum TaskHolds {
+    /// Something under the clone names this task.
+    Holds(HowItHolds),
+    /// No read of this task named anything under the clone.
+    DoesNotHold,
+    /// A read of this task was refused,
+    /// so whether it holds the clone is unknown.
+    Unreadable(String),
+    /// The task ended while it was read,
+    /// which is churn and neither a holder nor a blind spot.
+    Gone,
+}
+
+/// What:
+///  The reads the act makes of one holder namespace and its tasks.
+/// Why:
+///  Every read is the kernel's or a fixture's,
+///  and a control has to state them without a mount,
+///  a user namespace or another account's process,
+///  so the act asks a value rather than calling `/proc` itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface AHolderNamespacesTasks {
+///   tasksOf(namespace: string): string[];
+///   whyThisTaskHolds(task: string, mountPoints: string[]): TaskHolds;
+///   theNamespaceOf(task: string): string;
+///   theCgroupOf(task: string): string;
+///   isLocked(task: string): boolean;
+/// }
+/// ```
+pub(crate) trait AHolderNamespacesTasks {
+    /// The processes one mount namespace holds,
+    /// as this account may read them,
+    /// each as the folder `/proc` keeps that process under.
+    /// Why a process and not a thread:
+    ///  the kernel lists a namespace by its threads,
+    ///  and a signal, a working directory, a descriptor and a control group
+    ///  are all the process's own,
+    ///  so one entry per process is what the act reads and ends.
+    ///
+    /// # Errors
+    /// The `/proc` root could not be listed,
+    /// no thread of it is in that namespace any more,
+    /// or the namespace holds more threads than one act ends holders for.
+    fn the_processes_of(
+        &self,
+        namespace: &str,
+    ) -> Result<Vec<PathBuf>, String>;
+
+    /// What one task's own links say about the clone.
+    fn why_this_task_holds(
+        &self,
+        task: &Path,
+        mount_points: &[PathBuf],
+    ) -> TaskHolds;
+
+    /// The mount namespace one task is in now.
+    ///
+    /// # Errors
+    /// The link could not be read,
+    /// which is a blind spot rather than a task that has gone.
+    fn the_namespace_of(
+        &self,
+        task: &Path,
+    ) -> Result<String, String>;
+
+    /// The unified control-group line one task printed,
+    /// whole,
+    /// so a caller reads the path and the unit name from one text.
+    ///
+    /// # Errors
+    /// The file could not be read,
+    /// or it printed no unified line.
+    fn the_control_group_line_of(
+        &self,
+        task: &Path,
+    ) -> Result<String, String>;
+
+    /// Whether the kernel locked every mount of one task's namespace,
+    /// because a user namespace of its own owns that namespace.
+    /// Why an owner this act cannot read answers false:
+    ///  the locked row's ending ends a namespace's tasks even where nothing
+    ///  shows they hold the clone,
+    ///  so a namespace whose owner could not be proved takes the narrower
+    ///  answer and only a task a read shows holding the clone is ended.
+    fn is_locked(
+        &self,
+        task: &Path,
+    ) -> bool;
+}
+
+/// What:
+///  Whether one path stands under one of the clone's mount points.
+/// Why:
+///  The mount points are the clone as that namespace spells them,
+///  and a working directory,
+///  a descriptor or a mapping inside the clone begins with one of them,
+///  so a component-wise comparison is the whole test and a name that merely
+///  starts with the same letters is not inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inside = mountPoints.some((point) => path === point || path.startsWith(`${point}/`));
+/// ```
+pub(crate) fn is_under(
+    path: &Path,
+    mount_points: &[PathBuf],
+) -> bool {
+    return mount_points
+        .iter()
+        .any(|point| return path.starts_with(point));
+}
+
+/// What:
+///  The process number one process folder names.
+/// Why:
+///  The folder the act reads is `/proc/<pid>`,
+///  so its own name is the number a record and a signal take,
+///  and nothing else has to be read to know it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pid = Number(process.split('/').at(-1));
+/// ```
+pub(crate) fn the_number_of_a_process_folder(process: &Path) -> Option<i32> {
+    return process
+        .file_name()
+        .and_then(|name| return name.to_str())
+        .and_then(|text| return text.parse::<i32>().ok());
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_tasks_a_holder_namespace_has_tests.rs"]
+mod tests;

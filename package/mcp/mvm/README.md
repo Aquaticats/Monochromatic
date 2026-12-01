@@ -37,6 +37,16 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    prints for the same create,
    because a caller that never sees that line would otherwise learn only that
    something was created.
+   `network` says what the guest's network is:
+   `user` is the default,
+   QEMU user-mode networking (SLIRP) for outbound internet access;
+   `none` gives the guest no network device at all,
+   so nothing inside it can reach a network while the exec channel,
+   the serial console and the file share keep working.
+   `none` is refused on hetzner and ovh,
+   whose machines are instances the provider starts with a network interface;
+   it is refused beside `from` too,
+   whose clone is defined with the user-mode interface.
 - **destroy_vm**:
    force-stops and deletes a VM by name,
    or all managed VMs when `all` is true.
@@ -64,11 +74,18 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    OVHcloud bills with the one a create would take marked.
    Called with neither floor it prints what the default floors of 4 vCPUs and 8 GiB select,
    and its header says the floors are the default's and not the caller's
-- **run_in_vm**,
-   **push_to_vm**,
+- **run_in_vm**:
+   creates an ephemeral VM,
+   runs a shell command in it,
+   then destroys it;
+   takes the same `vcpus`,
+   `memory`,
+   `from` and `network` arguments as `create_vm`,
+   so `network: none` runs the command in a guest with no network device at all,
+   and `none` beside `from` is refused the same way
+- **push_to_vm**,
    **pull_from_vm**,
    **update_templates**:
-   ephemeral run,
    file transfer,
    and image refresh
 

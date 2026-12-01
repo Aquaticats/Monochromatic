@@ -4822,6 +4822,14 @@ in this order:
 Anything else is the state before anyone ran `--global`,
 and the lock names nothing.
 
+The order changed on the branch that answers L-6 of the read of `0.2.7-alpha.30`,
+which no release ships yet:
+the record of the locks this tool has read is asked before the mount table's answer for a folder above the lock's own
+folder,
+because a file system mounted above it can hide the folder the lock was read in,
+and a folder the table names is still the lock's own answer when it is the lock's own folder.
+The README states the order as that branch asks it.
+
 The record is `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
 one `lock <path>` a line,
 written by a run that read that lock and by no read-only verb;
@@ -4845,9 +4853,16 @@ is the state this rule cannot close:
 its folder holds entries,
 the mount table does not name it,
 and no record names a lock below it.
-The README names that state and the answer that would close it.
 That answer is a register of mounts.
 This machine's ZFS datasets are not in one.
+This section said the README named that state and that answer,
+and the README did not:
+it called everything the facts in this section's F1 do not catch the state before anyone ran `--global`,
+which the read of `0.2.7-alpha.30` named M-4.
+The round that answered L-6 and M-4 mended the README,
+which now names the open state,
+what a person in it loses,
+and the register of mounts as the answer that would close it.
 
 Red,
 on the released binary and in this round's fixtures:

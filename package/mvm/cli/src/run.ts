@@ -3,6 +3,7 @@ import { clone, } from './clone.ts';
 import { create, } from './create.ts';
 import { destroy, } from './destroy.ts';
 import { exec, } from './exec.ts';
+import type { NetworkMode, } from './network-mode.ts';
 import type { RunOutcome, } from './backend/types.ts';
 
 /**
@@ -20,6 +21,9 @@ import type { RunOutcome, } from './backend/types.ts';
  
  @param memoryGiB - least memory a fresh VM must have, in gibibytes
  
+ @param network - Whether the guest gets a network device: `user` for QEMU user-mode
+ networking, or `none` for a guest with no network device at all
+ 
  @param vcpus - fewest virtual CPUs a fresh VM must have
  
  @returns captured stdout, stderr, and exit code from the command, with the line naming the size of the machine it ran in
@@ -33,6 +37,9 @@ import type { RunOutcome, } from './backend/types.ts';
  
  const cloned = await run({ command: 'cat /etc/hostname', from: 'dev-01' });
  // Clones from dev-01, runs the command, destroys the clone
+
+ const offline = await run({ command: 'curl --max-time 5 https://example.com', network: 'none' });
+ // Runs in a guest with no network device, so the command cannot reach anything
  ```
  */
 export function run(
@@ -40,11 +47,13 @@ export function run(
     command,
     from,
     memoryGiB,
+    network,
     vcpus,
   }: {
     readonly command: string;
     readonly from?: string;
     readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
     readonly vcpus?: number;
   },
 ): Promise<RunOutcome> {
@@ -52,6 +61,7 @@ export function run(
     command,
     ...(from !== undefined ? { from, } : {}),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
     ops: {
       clone,
