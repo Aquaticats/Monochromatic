@@ -352,3 +352,145 @@ fn the_doctor_ends_with_the_filesystem_section_and_keeps_its_status() {
     }
     remove(&fixture);
 }
+
+/// How far before the clock the fixture puts the record's second,
+/// in seconds.
+/// Why five:
+///   one migration's own steps take well under a second
+///  (271 ms from the command's start to its verification,
+///  measured on one `c3-16-flex` rented machine and quoted in
+///  `package/git-policy/cli/doc/git-policy-cli-the-entry-the-subvolume-carry-finds-absent-is-the-wrappers-own-lock-holder-record.md`,
+///  "The writer and the moment"),
+///  so five seconds is earlier than any second the catch-up of this control's migration can hold.
+const SECONDS_BEFORE_ANY_CATCH_UP: u64 = 5;
+
+/// The lock-holder records a tree's repository holds,
+/// sorted,
+/// read from the folder the writer keeps them in.
+fn records_of(tree: &Path) -> Vec<PathBuf> {
+    let folder: PathBuf = git_policy_cli::lock_holder_records::folder_of(&tree.join(".git"));
+    let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
+        return Vec::new();
+    };
+    let mut records: Vec<PathBuf> = listing
+        .flatten()
+        .map(|entry| {
+            return entry.path();
+        })
+        .collect();
+    records.sort();
+    return records;
+}
+
+/// The names of a list of records,
+/// for a message that says which process wrote each.
+fn names_of(records: &[PathBuf]) -> Vec<String> {
+    return records
+        .iter()
+        .map(|record| {
+            return record
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+        })
+        .collect();
+}
+
+/// What:
+///  `--remove-old` deletes the old tree when the one entry the carry would leave out is the wrapper's own
+///  lock-holder record of the migration.
+/// Why:
+///  Every start of this program writes one record per process under `<common git dir>/cli-git-lock-holders/`,
+///  and the next start of any command in that repository removes the records of processes that have ended
+///  (`lock_holder_record_reads.rs`, `RecordedHolders::sweep`).
+///  So a command run in the checkout between the migration and the removal,
+///  and the removal itself,
+///  leaves the old tree holding a record the checkout no longer has,
+///  and the carry reads that as a file deleted from the checkout on purpose and refuses
+///  (issue 6827).
+///  The record is the wrapper's own bookkeeping and never a person's file,
+///  so it must not hold the deletion back.
+///  The control writes the record with the migration itself and removes the checkout's copy with a real command;
+///  it then puts the record's second before the catch-up's,
+///  which is where a migration that crossed a second boundary leaves it,
+///  so the decision is the same on every run rather than once in two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const migrated = run(`git monochromatic-git-policy-cli migrate-to-subvolume`);
+/// expect(recordsIn('.git')).toHaveLength(0);   // the command swept the ended migration's record
+/// expect(recordsIn('repo.before-subvolume/.git')).toHaveLength(1);
+/// age(record, SECONDS_BEFORE_ANY_CATCH_UP);
+/// expect(run(`git monochromatic-git-policy-cli migrate-to-subvolume --remove-old`).status).toBe(0);
+/// ```
+#[test]
+fn the_removal_is_not_held_back_by_the_lock_holder_record_of_the_migration() {
+    let fixture: Fixture = fixture("subvolume-lock-holders");
+    if !on_btrfs_or_acknowledged(&fixture, "subvolume-lock-holders") {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = populated_repository(&fixture);
+    let old_tree: PathBuf = fixture.root.join("repo.before-subvolume");
+    let migrated: Observed = run_wrapped(
+        &fixture,
+        repo.join("src").as_path(),
+        &["monochromatic-git-policy-cli", "migrate-to-subvolume"],
+    );
+    assert_eq!(migrated.code, Some(0), "{}", stderr_text(&migrated));
+    let written: Vec<PathBuf> = records_of(&old_tree);
+    assert_eq!(
+        names_of(&written).len(),
+        1,
+        "the migration wrote one record of itself, and the last copy carried it into the old tree: {:?}",
+        names_of(&written)
+    );
+    assert_eq!(
+        names_of(&records_of(&repo)),
+        names_of(&written),
+        "the last copy carried the record into the checkout as well"
+    );
+    let swept: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain"]);
+    assert_eq!(swept.code, Some(0), "{}", stderr_text(&swept));
+    let now: Vec<String> = names_of(&records_of(&repo));
+    assert!(
+        !now.contains(&names_of(&written)[0]),
+        "the command in the checkout removed the record of the migration, which has ended, and left its own: {now:?}"
+    );
+    assert_eq!(
+        names_of(&records_of(&old_tree)),
+        names_of(&written),
+        "nothing sweeps the old tree, so its copy of the record stands"
+    );
+    let mut record: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(written[0].as_path())
+        .expect("the record opens for the time this control gives it");
+    record
+        .set_modified(
+            std::time::SystemTime::now()
+                - std::time::Duration::from_secs(SECONDS_BEFORE_ANY_CATCH_UP),
+        )
+        .expect("the record's time is set");
+    let removed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "monochromatic-git-policy-cli",
+            "migrate-to-subvolume",
+            "--remove-old",
+        ],
+    );
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "the wrapper's own record held the deletion back: {}",
+        stderr_text(&removed)
+    );
+    assert!(
+        !old_tree.exists() && repo.join("README.md").exists(),
+        "the old tree is deleted and the checkout keeps its files"
+    );
+    remove(&fixture);
+}
