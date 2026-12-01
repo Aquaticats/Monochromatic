@@ -5135,3 +5135,205 @@ One refusal of a two-force removal has two of its sentence's parts in each other
 (`package/git-policy/cli/src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`),
 and a resumed removal can say that no destruction plan was written while one stands.
 Each goes to the round of the plan that already changes those lines.
+
+### Three answers of 2026-12-01T08:32:17-05:00: `ncdu` and the output cap, an acting `find` at the cap, and a handed-on removal that finished
+
+Unapproved and non-final.
+Written at 2026-12-01T08:33:31-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T08:29:54-05:00 and answered at 08:32:17.
+Before it the session read that no run had ended in a way only the session restarts,
+and that each of the twelve rented machines had its round running.
+
+Whether `ncdu` is exempt from `search-shadow`'s output cap.
+The owner had chosen that cap with no override,
+and an `ncdu` export past 8 MiB is cut and no longer valid.
+The options were "Do not cap ncdu (Recommended)",
+"Exempt only export flags" and "Keep the cap".
+The owner chose:
+
+> Do not cap ncdu (Recommended)
+
+whose text read:
+"How it works:
+when the name is `ncdu`,
+the shadow takes the start it already takes for a terminal.
+Stores or changes for good:
+nothing;
+one more exception beside `--version` and `--help`.
+Gives up:
+the byte bound on an export
+(the number of entries bounds it instead),
+and the cap's one rule for every output that is no terminal.
+Example:
+`ncdu -o - /usr/share | gzip > share.json.gz` delivers the whole export,
+where today the file holds the compressed first 8 MiB of a document that no longer parses.
+Ranks first:
+the export works and nothing has to read arguments."
+
+What it covers:
+every `ncdu` run,
+whatever its arguments and wherever its output goes.
+What it does not cover:
+any other shadowed tool,
+and the refusals `search-shadow` makes before a tool starts.
+
+Whether a `find` that prints and also acts is still ended at the cap.
+The session had taken the cap's answer by its letter,
+and nobody had weighed an acting run when that answer was given.
+The options were "Keep:
+end it,
+say partial (Recommended)",
+"Drain output,
+let it finish",
+"Acting forms uncapped" and "Refuse acting forms".
+The owner chose:
+
+> Keep:
+> end it,
+> say partial (Recommended)
+
+whose text read:
+"How it works:
+as your answer says,
+the tool is killed at the cap with status 124;
+the stop line gains the one sentence that the work is partial and that running it again repeats it from its start.
+Stores or changes for good:
+nothing beyond that sentence.
+Gives up:
+an acting run whose output passes 8 MiB leaves its work undone,
+visibly;
+it deletes nothing extra and loses no data.
+Ranks first:
+it is the answer you gave,
+and the loss is told."
+
+So the taking this record holds under its heading on the shadow tools' design choices stands as an answer,
+and its veto is spent for this point.
+
+Whether a later command says that a removal handed on to a new program finished.
+The question put two earlier answers beside it:
+the option chosen on 2026-11-28,
+"the shell dies,
+the clone is gone,
+and the removal's own lines are in its receipt and plan,
+not on the dead terminal",
+and the answer of 2026-11-22 that the trace of a destruction is the printed report only,
+with a notice on later commands not chosen
+(`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`).
+For a handed-on removal no report is ever printed.
+The options were "Only when work is left (Recommended)",
+"Say nothing later",
+"Line for every finish" and "Every command until read".
+The owner chose:
+
+> Only when work is left (Recommended)
+
+whose text read:
+"How it works:
+when the command hands the removal on it writes a small record keyed by the slot's name;
+when the new program finishes it adds whether its report names something a person has to act on.
+`git worktree add <slot>`,
+`cancel-worktree-removal <slot>` and the settling word print one line naming the report's file when the record says so,
+and the add goes on.
+Stores for good:
+one small file per handed-on removal until that slot is added again.
+Gives up:
+a person who never returns to that slot is never told,
+and a clean finish stays silent.
+Ranks first:
+it speaks only when something is left for you to do."
+
+The example shown with it,
+a proposal that no code prints yet:
+after `git worktree add .claude/worktrees/one` the next day,
+"the removal of the slot `.claude/worktrees/one`,
+which went on in a new program,
+finished,
+and its report names something still to do:
+read <record home>/forced-acts/<clone GUID>.forced-act-lines.
+Nothing was written,
+moved or rewritten to say this line."
+
+What it covers:
+the record keyed by the slot's name,
+the judgement of whether a report names something to act on,
+the one line at the three commands that name a slot,
+and the record's end when that slot is added again.
+What it does not cover:
+the line's words,
+which the building round proposes;
+which of a report's lines count as something to act on,
+which that round reads from the report's own fields and lists in its record;
+and the journal entry of who a forced removal ended,
+decided on 2026-11-22 and placed as a round of its own.
+The ranking shown put "Say nothing later" above "Line for every finish",
+where the gate reader had them the other way;
+the session changed it after it put the answer of 2026-11-22 beside the question,
+and said so in the question.
+
+### Four items the shadow tools' merge owner left: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T09:04:46-05:00.
+Rounds on `mpm-shadow`,
+`cargo-shadow` and the folder the four shadow tools share left four items for the project.
+A Sonnet reader,
+of another vendor than the rounds' authors,
+judged them against the records and the source
+(`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`,
+scratch;
+it ran nothing of the crates).
+The session read that review whole and takes these,
+each open to the owner's veto:
+
+- `mpm-shadow` gains `update <tool id>@<version>`,
+  with `-g` for the machine-wide plan,
+  in pnpm's own shape.
+  The package's rule that pnpm answers first decides it
+  (`package/mpm-shadow/cli/README.md`,
+  "Design rule:
+  pnpm answers first"),
+  and `doc/decision/file-enforcer-rust-rewrite.md` adopted `update <tool>...` under the same instruction.
+  The README's sentence that `<tool>@<range>` is not mirrored was a round's own choice and is corrected.
+  The command rewrites that entry's request in the plan,
+  keeping every comment and the layout,
+  as `install <tool>` does since the answer of 2026-11-13.
+  The sentence printed for an old copy then names commands only.
+  Every detail pnpm's page leaves open is measured with the installed pnpm first.
+- No removal verb for old copies is built.
+  By the reader's reading of the source,
+  which no run confirmed,
+  an install that finds its tool current still reaches the old copies,
+  and the decision that `prune --toolchain` does not remove them stands.
+- A machine-wide sentence may name a command that runs inside a checkout,
+  when it says so and no machine-wide command does that work.
+  That is what the tool has printed since 2026-10-31;
+  the README's rule gains the exception,
+  and a control lists each such place.
+- A clock record of `cargo-shadow` that is there and cannot be read withholds every mechanism of a pass,
+  and the `records` command,
+  as the round built it,
+  wider than its brief's "every tree".
+  The owner's bar counts a wrong removal in any state,
+  and the read of `0.1.5-alpha.29` counts every mechanism.
+  Its line tells a person to check the date and remove the file,
+  since a record cut short holds nothing to repair,
+  and the record is synced to disk before it is renamed into place.
+- `mpm-shadow` keeps its own count of nested starts beside the family's cap.
+  Neither makes the other unreachable.
+  The crate gets the end-to-end control of the cap that its three siblings have,
+  and the line of its own count names the variable,
+  the count,
+  the limit and the ways out.
+  One count for the four tools is a design choice nobody has asked for,
+  and it is not made.
+
+One question goes to the owner,
+and it waits in `doc/handover/questions-for-the-owner.md`:
+whether the clock states no pass can tell count against the bar for turning the cleanup service on.
+The reader reframed it.
+The round had asked whether a first pass should keep everything,
+which buys nothing:
+the pass after it compares with a reading taken on the same clock.
+Not yet a question:
+whether the kernel's flag for a synchronized clock can close those states,
+which a measurement on a rented machine answers first.

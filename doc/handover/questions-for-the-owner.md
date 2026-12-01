@@ -18,213 +18,87 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Open: should a later command say that a handed-on removal finished? (recorded 2026-12-01T08:16:03-05:00)
+## Open: do the clock states no pass can tell count against the bar for turning the cleanup service on? (recorded 2026-12-01T09:04:46-05:00)
 
 Ready for the next dialog.
-The wording of the options is a Sonnet reader's,
+The wording is a Sonnet reader's,
 shortened here.
 
-`git worktree remove --force --force <slot>` removes a worktree that lives on its own ZFS clone.
-Where a process that holds the clone is one the command may not end from where it stands,
-such as the command's own shell,
-the command starts the wrapper again as a new program and exits with status 1.
-That new program ends those holders,
-which may include the shell the command was typed in,
-and makes the rest of the removal.
-If it stops before it finishes,
-the next command this repository forwards prints one line of its answer:
-that is taken already.
-What is open is the other end.
-When the new program finishes,
-nothing prints anywhere,
-and its report is the only trace of which snapshots and bookmarks were destroyed,
-and of anything still left for a person to do:
-a registration or a leftover folder not removed,
-an origin cleanup that was blocked,
-a claim not released.
-A round is making the new program file that report.
+`cargo-shadow` has a cleanup that deletes build folders,
+old build units,
+run records,
+container images and dated toolchains once they have gone unused for a set number of days.
+If the machine's clock is set forward by days,
+everything looks older than it is,
+and the cleanup deletes things a person still builds from.
+What goes is what a build makes again or a download fetches again,
+never a source file.
+The tool keeps the clock's reading and the boot time of its last pass in a small file,
+`lean-clock`,
+and compares the two at the next pass,
+so a step shows.
+It needs an earlier reading for that.
+In three states it has none:
+the first pass on an account or after that file was removed by hand;
+the first pass after a reboot;
+and a machine with no state folder.
+There it trusts the clock the machine reports,
+and a more careful first pass would only delay the same removal by one pass.
 
-### Option 1 (recommended): one line, only when the report names something to do, at commands that name that slot
+The owner's bar for turning the cleanup service on is that a release is installed,
+its dry run lists neither named tree,
+and "its read names no wrong removal in any state,
+fault states included".
+On 2026-12-01 the owner accepted one state as a stated limit and said nothing of the others.
+The read of `0.1.5-alpha.29` lists these clock states as removals that still happen,
+so as written no release can pass the bar.
+The service is off.
+
+### Option A (recommended): accept these clock states as stated limits
 
 How it works:
-when the command hands the removal on,
-it writes a small record keyed by the slot's name.
-When the new program finishes,
-it adds whether its report names something a person has to act on.
-The commands that name a slot,
-`git worktree add <slot>`,
-`cancel-worktree-removal <slot>` and the settling word,
-print one line that names the report's file when the record says so,
-and the add goes on.
+the tool does not change.
+The decision record names the states,
+and the README and the clock page say the owner accepted them,
+as they do for the mount state.
 What it stores for good:
-one small file for each handed-on removal,
-until that slot is added again.
+that section and those sentences.
 What it gives up:
-a person who never returns to that slot is never told,
-and a clean finish is silent,
-as today.
+a clock set two or more days forward before the tool's first pass,
+before a reboot,
+or on a machine with no state folder can make a pass delete things that look old only because of the step,
+and no line says so.
 Example:
-the next day,
-`git worktree add .claude/worktrees/one` first prints that the removal of that slot finished in a new program,
-that its report names something still to do,
-and where the report is.
+a machine whose clock restarted five days ahead runs `cargo-shadow lean run` as its first pass after the boot.
+A tree last built three days ago is weighed as eight days idle against a seven-day bar and removed,
+and its next build compiles from scratch.
 
-### Option 2: one line for every finished handed-on removal, at the same commands
+### Option B: keep counting them
 
 How it works:
-as option 1,
-without the judgement:
-the line prints whether or not the report has anything to act on.
+the tool does not change and the bar stays as written.
+Every read keeps naming these states,
+so no release meets the bar's last part,
+and the service goes on only by the owner's own word or after a later round closes the states.
 What it stores for good:
-the same record.
+nothing.
 What it gives up:
-a line for a removal that needs nothing,
-which a person who meets it at every re-add learns to ignore,
-and that hides the one with something to do.
+the bar stops being a test a release can pass,
+and the service stays off while the pool fills.
 
-### Option 3: say nothing at later commands
+### Ranking of the two options
 
-How it works:
-the line the command prints before it hands on names the report's file,
-and no later Git command prints anything about a removal that finished.
-What it stores for good:
-the report's file,
-which nothing deletes.
-What it gives up:
-a person who did not keep the path is never reminded that snapshots and bookmarks were destroyed,
-or that something is left for them to do.
-This is what the build does until the question is answered.
+A over B.
+B protects nothing that A does not,
+since the states are open under both,
+and it only keeps the service off.
+A gives up a rebuild after a step no pass could have seen,
+which is the cost accepted for the mount state.
+Accepting now and closing the states later,
+if a measurement shows the kernel's flag for a synchronized clock can,
+is reachable from A.
 
-### Option 4: one line on every forwarded command until the person says they have read it
-
-How it works:
-every Git command in that checkout prints the line while the record stands,
-and a new word records that the person has read it.
-What it stores for good:
-the record,
-a marker and a new word.
-What it gives up:
-every Git command of the checkout,
-the hundreds an agent runs among them,
-carries the line until someone runs the word;
-and a command that only reads becomes one that writes.
-
-### Ranking of the four options
-
-1 over 2 over 3 over 4.
-1 over 2:
-2 prints for a removal that needs nothing,
-and a line seen at every re-add is a line a person stops reading.
-2 over 3:
-3 leaves a finished removal with something to do silent for good,
-where 2 at least tells.
-3 over 4:
-4 puts the line on every Git command of the checkout and makes reads write,
-where 3 costs nothing and breaks nothing.
-
-## Open: should `ncdu` be exempt from `search-shadow`'s output cap? (recorded 2026-12-01T08:06:11-05:00)
-
-Ready for the next dialog.
-`search-shadow` stops a shadowed tool whose output passes 8 MiB when the output is no terminal,
-and the owner chose that cap with no override.
-`ncdu` on a terminal is left alone.
-Without a terminal its only working mode is an export,
-`ncdu -o -`,
-which writes the whole tree as one JSON document:
-about 66 bytes an entry by its manual,
-so a folder of 237,584 files exports near 15 MB and is cut at 8 MiB,
-and a cut export is not valid.
-The largest export this machine could write is bounded by its entries:
-56,424,092 on the largest local file system,
-so near 3.47 GiB,
-with 1,406 GiB of room under the scratch tree.
-The words are being corrected in every case.
-The wording of the options is a Sonnet second pass's.
-
-### Option 1 (recommended): do not cap `ncdu`
-
-How it works:
-when the name is `ncdu`,
-the shadow takes the start it already takes for a terminal.
-What it stores or changes for good:
-nothing;
-one more exception beside `--version` and `--help`.
-What it gives up:
-the byte bound on an export,
-which the number of entries bounds instead,
-and the cap's one rule for every output that is no terminal.
-Example:
-`ncdu -o - /usr/share | gzip > share.json.gz` delivers the whole export,
-where today the file holds the compressed first 8 MiB of a document that no longer parses.
-
-### Option 2: exempt only the export flags
-
-How it works:
-the shadow reads `ncdu`'s arguments and leaves `-o -`,
-`-O -` and their glued spellings uncapped.
-What it gives up:
-an argument parser,
-for a tool whose only working mode without a terminal is the export anyway.
-
-### Option 3: keep the cap, with the corrected words
-
-How it works:
-the stop line says an export was cut and names the real tool's path for the whole of it.
-What it gives up:
-every export past 8 MiB fails through the shadow,
-and the person runs the real tool by its path.
-
-### Ranking of the three options
-
-1 over 2 over 3.
-1 over 2:
-the same working export,
-and no parser to get wrong.
-2 over 3:
-the export is whole at the price of a parser,
-where 3 leaves the use broken.
-
-## Veto open: an acting `find` is ended at `search-shadow`'s output cap, with its work partial (recorded 2026-12-01T08:06:11-05:00)
-
-The owner's answer of 2026-12-01 on the cap says the shadow kills the program and ends with status 124.
-A `find` that prints and also acts,
-such as one that deletes what it prints,
-is therefore ended partway:
-measured with a harmless action,
-141,702 of 237,584 actions were done when the cap ended the run.
-Nobody weighed that case when the question was put,
-so the session takes the answer by its letter and says so here.
-
-### Taken: end it, and say that the work is partial
-
-The stop line gains one sentence for the tools that can act:
-the command was ended where it stood,
-its work is partial,
-and running it again repeats that work from its start.
-It deletes nothing and loses no data;
-it leaves work undone,
-visibly.
-
-### Not taken: drop the output past the cap and let the tool finish
-
-The shadow would read and discard what passes the cap,
-and the run would end when the tool does.
-A deletion would complete.
-It gives up the early end:
-a runaway `find -exec` would run to its own length.
-
-### Not taken: run the acting forms uncapped
-
-The shadow would recognise `-delete`,
-`-exec` and their kin and leave such a run alone.
-It gives up the bound for exactly the commands with the most to lose,
-and needs an argument parser for three tools.
-
-### Not taken: refuse the acting forms when the output is no terminal
-
-It breaks every script that prints and acts.
-
-### The other takings of that read, and how to veto
+## Veto open: the other takings of the gate read of the shadow tools' design choices (recorded 2026-12-01T08:06:11-05:00)
 
 The decision record lists them under its heading on the shadow tools' design choices of 2026-12-01:
 the cut stays at exact bytes;
