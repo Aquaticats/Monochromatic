@@ -100,9 +100,11 @@ pub(crate) const ABANDONED_SCOPE_STOP_BOUND: Duration = Duration::from_secs(5);
 /// so an ordinary journal leaves no record of those units for a later run to read,
 /// and what ends them is the sweep,
 /// the unit's own deadline or a manager reload.
-/// Only a journal the recovery cannot settle or remove is kept,
+/// A journal the recovery cannot settle stays open,
 /// with a line saying what failed,
-/// and that one does name those units to the next run.
+/// and the next recovery reads its records and asks about those units again;
+/// a journal it settled and could not remove carries the completion marker,
+/// so a later run only finishes and removes that one.
 pub(crate) const ABANDONED_SCOPE_TOTAL_BOUND: Duration = Duration::from_secs(10);
 
 /// The program that asks this account's manager to stop a unit.
@@ -461,7 +463,7 @@ pub(crate) fn stop_abandoned_scopes(
         let left: Duration = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             messages.push(format!(
-                "the scope stop of this recovery spent its {} s budget, so {} of {} scope unit(s) of earlier runs were not asked about; what ends a unit this step did not ask about is the sweep, the unit's own deadline or a manager reload",
+                "the scope stop of this recovery spent its {} s budget, so {} of {} scope unit(s) of earlier runs were not asked about; what ends a unit it did not ask about is the sweep of a later run's scope, the unit's own deadline or a manager reload, and only a journal this recovery cannot settle stays open for a later recovery to ask about them again",
                 ABANDONED_SCOPE_TOTAL_BOUND.as_secs(),
                 abandoned.len() - asked,
                 abandoned.len()

@@ -1187,9 +1187,11 @@ and an HTTP 429 is retried after its `Retry-After`.
   the recovery goes on with it as it goes on with any other journal its assessment cleared,
   settling it,
   making it durable and removing it.
-  Only a journal that cannot be settled or removed is kept,
+  A journal that cannot be settled stays open,
   with a line saying what failed,
-  and a later run does read that one again.
+  and the next recovery reads its records and asks about those units again.
+  A journal the recovery settled but could not remove carries the completion marker,
+  so a later run only finishes and removes that one and reads no record from it.
   So for an ordinary journal no later run reads a record of those units,
   and what ends them is the sweep below,
   the unit's own deadline,

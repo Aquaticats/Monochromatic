@@ -910,20 +910,27 @@ fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone() {
         "the line about the budget does not say how many scope units were left: {:?}",
         messages[1]
     );
-    // What: the line the control hands the caller names no journal that waits for a later run.
-    // Why: the recovery settles and removes a journal it cleared whatever the stop step answered, so a line saying those units
-    // wait for a later run names something that does not happen (`journal_recover.rs`, one call after this step's return).
+    // What: the line the control hands the caller names the journal as the ordinary case it is, and says which state an
+    //       unsettled journal is in.
+    // Why: the recovery settles and removes a journal it cleared whatever the stop step answered (`journal_recover.rs`, one
+    //      call after this step's return), and a journal it could not settle is the one a later recovery reads again; a line
+    //      that said every journal waits for a later run names something that does not happen.
     //
     // In TS you'd write (pseudocode):
-    // assert(!line.includes('left open'), line)
+    // assert(line.includes('cannot settle') && !line.includes('the journals holding them are left open'), line)
     assert!(
-        !messages[1].contains("left open"),
-        "the line about the budget still tells a person that a journal waits for a later run: {:?}",
+        !messages[1].contains("the journals holding them are left open"),
+        "the line about the budget still tells a person that every journal waits for a later run: {:?}",
         messages[1]
     );
     assert!(
         messages[1].contains("the sweep") && messages[1].contains("deadline"),
         "the line about the budget does not say what does end the units it did not ask about: {:?}",
+        messages[1]
+    );
+    assert!(
+        messages[1].contains("cannot settle"),
+        "the line about the budget does not say which journal a later recovery does read again: {:?}",
         messages[1]
     );
 }

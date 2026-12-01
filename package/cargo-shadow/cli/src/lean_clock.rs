@@ -568,10 +568,15 @@ thread_local! {
 /// and no test may set them,
 /// so a control states what the two readings were and reads the same rule every pass reads;
 /// a control that shows both arms of its subject states the clock the machine reports and then the same clock with a step in it.
+/// What it does not do:
+/// it states the answer for the calling thread alone,
+/// so a pass this test runs on another thread (`lean_test_support::within`) reads the process's answer instead;
+/// and it leaves the process's answer as it was,
+/// so a control that wants a fresh real judgement after `None` cannot have one in a process that has already read the clocks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const install = (answer?: Judgement): void => { stated = answer === undefined ? undefined : { ...answer }; };
+/// const install = (answer?: Judgement): void => { stated = answer === undefined ? undefined : { ...answer }; }; // this thread only, and the process's own answer stays
 /// ```
 #[cfg(test)]
 pub fn install(answer: Option<Judgement>) {
