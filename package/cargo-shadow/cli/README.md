@@ -1260,12 +1260,14 @@ and an HTTP 429 is retried after its `Retry-After`.
   that is the one behaviour this changes for such a run.
   Where no scope can be had (no `systemd-run`,
   no reachable user manager,
-  a manager older than systemd 244,
+  a manager whose scopes take no deadline
+  (`systemd` before 244),
   no cgroup v2 mount,
   an unknown slice,
   a kernel before 5.14),
   the run goes on in a process group of its own and prints one line naming the missing capability.
-  The manager's version is on that list because the deadline needs it:
+  The deadline a scope is given is on that list too,
+  because it is the one property a run asks for that an old manager refuses:
   `systemd.scope(5)` says of `RuntimeMaxSec=` "Added in version 244",
   and a manager older than that refuses a property no setter of a scope knows
   (`src/core/dbus-unit.c` at v243,
@@ -1275,16 +1277,41 @@ and an HTTP 429 is retried after its `Retry-After`.
   so the transient scope is refused before any job is queued,
   which is `src/core/dbus-manager.c` at v243,
   and every command a run started in one would fail.
-  The discovery asks the manager its own version with one more program start,
-  `systemctl --user --no-ask-password show --property=Version`,
-  once per process,
-  and a manager whose answer holds no number is refused the same way,
-  with its own answer quoted.
-  Measured 2026-11-30 on this host,
-  that question costs what the discovery's own question about the slice costs
-  (20 rounds alternating the two arms,
-  a ratio of 1.01 to it),
-  so the discovery asks two questions instead of one.
+  No run asks the manager its version first:
+  the refusal is read from the launcher's own answer
+  (`src/bounded_run_deadline_refusal.rs`),
+  and it is one of two sentences.
+  A newer `systemd-run` prints the manager's sentence after
+  `Failed to start transient scope unit: `
+  (`src/run/run.c` at v243,
+  line 1409).
+  A `systemd-run` of the same vintage as an old manager refuses the assignment itself,
+  before it asks anything,
+  with
+  `Unknown assignment: RuntimeMaxSec=<the deadline>`
+  (`src/shared/bus-unit-util.c` at v243,
+  line 1853),
+  because a scope of v243 knows no `RuntimeMaxSec=` at all
+  (`src/shared/bus-unit-util.c`,
+  lines 1797 to 1810)
+  while a service does
+  (`src/core/dbus-service.c`,
+  lines 104 and 308).
+  Both sentences mean the program never ran:
+  each comes from the launcher before it becomes the program,
+  so the run keeps the refusal for the rest of the process,
+  prints the one line of the weaker path,
+  and runs the command once more in a process group of its own.
+  The runs after it in that process start no launcher at all.
+  Every other failure of a start does what it did,
+  including a start that ran the program and then failed.
+  What that costs is measured:
+  a discovery that asked the version read `127.0` ms against `66.0` ms for one that reads the refusal instead
+  (20 interleaved rounds on this host on 2026-12-01,
+  a ratio of 1.92 with a per-round range of 1.69 to 2.33,
+  `doc/the-discovery-of-a-route-timed-2026-12-01.md`),
+  so the discovery is back to the one question it asked before the gate existed,
+  and a host that refuses the deadline pays one refused start per process.
   One answer is not on that list and stops the call instead:
   a path the manager reports beside a job after a start that did not succeed at all,
   whether it spent its bound or lost its client before the bound,
