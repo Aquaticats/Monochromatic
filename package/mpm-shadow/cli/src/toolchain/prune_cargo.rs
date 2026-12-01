@@ -78,9 +78,14 @@ pub use self::the_rule_that_decides_what_goes::{
 /// which the prune runs again after its deletions.
 #[cfg(test)]
 pub(crate) use self::the_versions_on_disk::present_versions;
-/// Re-exports the restatement of a failure that follows a removal.
+/// Re-exports the restatement of a failure that follows a removal,
+/// and the sentence about who removes a copy a prune moved aside,
+/// which the controls of both hold against each state of that name.
 #[cfg(test)]
-pub(crate) use self::what_a_failed_run_says_it_removed::after_removing;
+pub(crate) use self::what_a_failed_run_says_it_removed::{
+    after_removing,
+    what_a_later_prune_does_with_a_copy_it_moved_aside,
+};
 /// Re-exports what every known lock names,
 /// which a locked worktree lost to another run is allowed to be missing from.
 #[cfg(test)]

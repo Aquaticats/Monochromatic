@@ -52,10 +52,12 @@ use super::super::archive_staging::hidden_sibling;
 /// Imports whether the boot field of a name is the identifier the kernel writes.
 use super::super::archive_staging::is_boot_id;
 /// Imports what a process's record and the kernel's own facts say,
-/// and the three-valued answer the owner judgement gives.
+/// the three-valued answer the owner judgement gives,
+/// and why that answer can be that nothing may be concluded.
 use super::super::archive_staging::{
     Liveness,
     Owner,
+    WhyItCannotBeJudged,
 };
 
 /// The purpose in a temporary link's name,
@@ -152,9 +154,9 @@ pub(crate) fn liveness_of_the_installer(name: &str) -> Option<Liveness> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return 'unknown';
+        // return { unknown: 'the-name-carries-no-boot-or-namespace' };
         // ```
-        return Some(Liveness::Unknown);
+        return Some(Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace));
     }
     // What: the shape `0.2.7-alpha.18` and earlier wrote,
     // which ends in the process id and the purpose.
@@ -177,9 +179,9 @@ pub(crate) fn liveness_of_the_installer(name: &str) -> Option<Liveness> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return 'unknown';
+        // return { unknown: 'the-name-carries-no-boot-or-namespace' };
         // ```
-        return Some(Liveness::Unknown);
+        return Some(Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace));
     }
     // What: nothing, because this name is no temporary link's.
     // Why: the caller then treats the name as an ordinary orphan, which is what it is.

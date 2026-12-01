@@ -92,10 +92,11 @@ use super::what_the_known_locks_name::{
     NamedCopies,
 };
 /// Imports what a failed run says it removed,
-/// and the sentence a removal that cannot finish leaves about the name it holds the copy at.
+/// and the sentence a removal that cannot finish leaves about the name it holds the copy at,
+/// chosen by what this run can say about itself.
 use super::what_a_failed_run_says_it_removed::{
-    WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE,
     after_removing,
+    what_a_later_prune_does_with_a_copy_it_moved_aside,
 };
 
 /// Imports every tool directory under the toolchain root,
@@ -559,6 +560,15 @@ pub(super) fn prune_version_directories(
             {
                 continue;
             }
+            // What: the facts this run writes into the hidden name it moves the copy aside to.
+            // Why: the name is the record of the run, so the sentence about who removes it later is chosen from the
+            //  same facts, and this run is its own remover.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const remover = here();
+            // ```
+            let remover: Owner = Owner::here();
             // What: the hidden name this run moves the copy aside to before it unlinks anything inside it.
             // Why: a rename is one step, so a run killed at any instruction leaves that name and not a version
             //  directory part of whose tree is already gone, which no later run judges (L-2 of the second-pass read
@@ -566,9 +576,9 @@ pub(super) fn prune_version_directories(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const takenAside = hiddenSibling(path, REMOVING_PURPOSE, here());
+            // const takenAside = hiddenSibling(path, REMOVING_PURPOSE, remover);
             // ```
-            let taken_aside: PathBuf = hidden_sibling(&path, REMOVING_PURPOSE, Owner::here());
+            let taken_aside: PathBuf = hidden_sibling(&path, REMOVING_PURPOSE, remover.clone());
             if !dry_run {
                 // What: the one step that takes the copy out of the versions the next scan lists.
                 // Why: a copy another prune took first is gone, which is no failure and no deletion of this run.
@@ -596,14 +606,15 @@ pub(super) fn prune_version_directories(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // try { rmSync(takenAside, { recursive: true }); } catch (error) { throw new Error(`cannot remove the copy at ${takenAside} that this run moved aside from ${path}: ${error}; ${WHAT_A_LATER_PRUNE_DOES}`); }
+                // try { rmSync(takenAside, { recursive: true }); } catch (error) { throw new Error(`cannot remove the copy at ${takenAside} that this run moved aside from ${path}: ${error}; ${whatALaterPruneDoesWithACopyItMovedAside(remover.liveness())}`); }
                 // ```
                 if let Err(error) = fs::remove_dir_all(&taken_aside) {
                     return Err(after_removing(
                         ToolchainError::failure(format!(
-                            "cannot remove the copy at {} that this run moved aside from {}: {error}; {WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE}",
+                            "cannot remove the copy at {} that this run moved aside from {}: {error}; {}",
                             taken_aside.display(),
-                            path.display()
+                            path.display(),
+                            what_a_later_prune_does_with_a_copy_it_moved_aside(remover.liveness())
                         )),
                         removed,
                     ));

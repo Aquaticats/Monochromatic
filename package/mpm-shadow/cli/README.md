@@ -2926,10 +2926,22 @@ from one list in the code.
   and not a version directory part of whose tree is gone.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
-  and a name whose run cannot be judged is printed and left with the same words:
-  the next `prune --toolchain` in that process namespace,
-  or after a reboot,
-  removes it.
+  and a name whose run cannot be judged is printed and left,
+  with words that name the run which removes it:
+  the next `prune --toolchain` of the process namespace that wrote the name,
+  or any prune that reads its own boot identifier after a reboot.
+  Two states are narrowed in their own words:
+  a name that carries no boot and no process namespace is one no run ever judges,
+  not even after a reboot,
+  so deleting it by hand is the only thing that removes it,
+  and a name of this boot whose start time is the zero is one no run of this boot judges,
+  so only a run after a reboot removes it.
+  A copy whose remover's record this run could not read is removed by the next prune whose own read of that record
+  answers,
+  and a copy this run moved aside and still holds is removed by the next prune of this namespace once this run has
+  ended.
+  Deleting any of those by hand loses nothing a prune keeps,
+  because the run that moved the copy aside had already chosen to delete it whatever the known locks say.
 - A third-party version is kept when any known lock names it;
   a repository-published crate keeps only its newest finished version,
   and nothing when no known lock names the crate.

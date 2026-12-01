@@ -15,6 +15,8 @@ use std::path::{
 };
 
 use super::archive_staging::{
+    ReaderView,
+    read_as,
     write_complete_marker,
     write_completion_marker_without_a_digest,
 };
@@ -1132,26 +1134,30 @@ fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
     );
 }
 
-/// A removal this run cannot finish leaves the copy under a hidden name and says which one,
-/// because the copy is moved aside in one step before anything in it is unlinked:
-/// a version directory part of whose tree is gone is a state no later run judges.
-#[test]
-fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges() {
+/// What:
+/// What a `prune --toolchain` says when its removal of a copy it moved aside stops partway,
+/// with this reader forced to `view`.
+/// Why:
+/// The failure that leaves such a copy is the one message this run prints about it,
+/// and its sentence about who removes the copy later is chosen from what this run can say about itself,
+/// so every state is posed through the same fixture and only the reader differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFailureOfARemovalThatStopsPartway(view: ReaderView): string {
+///   const victim = writeAGoCopy(root, 'goserve', '1.0.0', ['goserve']);
+///   const held = join(victim, 'bin', 'held'); mkdirSync(held); writeFileSync(join(held, 'inside'), ''); chmodSync(held, 0o500);
+///   using reader = readAs(view);
+///   const takenAside = hiddenSibling(victim, REMOVING_PURPOSE, here());
+///   const failure = expectErr(pruneToolchain(scope, runner, [], false));
+///   chmodSync(takenAside.isDirectory() ? join(takenAside, 'bin', 'held') : held, 0o755);
+///   return failure.message;
+/// }
+/// ```
+fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let victim: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
-    // What: the name this run moves the copy aside to, built from the same owner facts the run writes.
-    // Why: this process is the run, so the name is the one it used, and a control that guessed it would prove nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const takenAside = hiddenSibling(victim, REMOVING_PURPOSE, here());
-    // ```
-    let taken_aside: PathBuf = super::archive_staging::hidden_sibling(
-        &victim,
-        super::archive_staging::REMOVING_PURPOSE,
-        super::archive_staging::Owner::here(),
-    );
     // What: a directory inside the copy that this account may not write, so the removal stops partway through it.
     // Why: a real removal that fails is the one state a kill inside `remove_dir_all` leaves, and no test can kill
     //  itself at an instruction; it sits inside `bin` so the copy keeps the shape a Go install leaves.
@@ -1166,8 +1172,28 @@ fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_ju
     fs::set_permissions(&held, fs::Permissions::from_mode(0o500)).expect("take its write bit away");
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
-    let failure: super::error::ToolchainError = prune_toolchain(&rig.scope, &rig.runner, &[], false)
-        .expect_err("the removal stops partway");
+    // What: the name this run moves the copy aside to and the failure it ends with, both read under `view`.
+    // Why: this process is the run, so the name is the one it used, and a control that guessed it would prove nothing;
+    //  the sentence about who removes the copy is chosen from the same facts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using reader = readAs(view);
+    // const takenAside = hiddenSibling(victim, REMOVING_PURPOSE, here());
+    // const failure = expectErr(pruneToolchain(scope, runner, [], false));
+    // ```
+    let taken_aside: PathBuf;
+    let failure: super::error::ToolchainError;
+    {
+        let _view = read_as(view);
+        taken_aside = super::archive_staging::hidden_sibling(
+            &victim,
+            super::archive_staging::REMOVING_PURPOSE,
+            super::archive_staging::Owner::here(),
+        );
+        failure = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+            .expect_err("the removal stops partway");
+    }
     // What: the directory with its write bit back, at the place the copy stands now.
     // Why: the copy was moved aside before the removal failed, so the temporary directory's own cleanup needs the
     //  permission this control took away.
@@ -1195,9 +1221,44 @@ fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_ju
         failure.message.contains(&taken_aside.display().to_string()),
         "the failure names the name it left: {failure}"
     );
+    return failure.message;
+}
+
+/// A removal this run cannot finish leaves the copy under a hidden name and says which one,
+/// because the copy is moved aside in one step before anything in it is unlinked:
+/// a version directory part of whose tree is gone is a state no later run judges.
+/// The name carries this run's own boot,
+/// namespace and start time,
+/// so the failure names the next run of this process namespace as the one that removes it.
+#[test]
+fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges() {
+    let message: String = the_failure_of_a_removal_that_stops_partway(ReaderView::default());
     assert!(
-        failure.message.contains("the next `prune --toolchain`"),
-        "the failure says what a person does about it: {failure}"
+        message.contains(
+            "the next `prune --toolchain` in this process namespace removes it \
+             once the run that moved it aside has ended"
+        ),
+        "the failure says which run removes the copy: {message}"
+    );
+}
+
+/// A run that cannot read its own boot writes the shorter name,
+/// which carries no place to judge the run that wrote it by,
+/// so the failure that leaves such a copy says no run removes it
+/// rather than promising a run after a reboot (M1 of the second-pass read of `0.2.7-alpha.32`).
+#[test]
+fn a_removal_a_run_that_cannot_read_its_boot_cannot_finish_says_no_run_removes_the_copy() {
+    let message: String = the_failure_of_a_removal_that_stops_partway(ReaderView {
+        boot: Some(None),
+        ..ReaderView::default()
+    });
+    assert!(
+        message.contains("no `prune --toolchain` removes it, not even after a reboot"),
+        "the failure says no run removes a copy whose name carries no boot: {message}"
+    );
+    assert!(
+        !message.contains("in this process namespace removes it"),
+        "and it promises no run of this process namespace: {message}"
     );
 }
 

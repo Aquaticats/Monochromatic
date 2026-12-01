@@ -1166,20 +1166,60 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
     assert!(only.is_dir(), "a dry run removes nothing: {stderr}");
 }
 
-/// A copy a `prune --toolchain` moved aside to delete and a kill left behind is judged by the next run,
-/// and one whose remover cannot be judged is named in one line that says who removes it and what deleting it by hand
-/// costs.
-/// The name below is the shape an earlier release wrote,
-/// which carries no boot and no namespace,
-/// so no run can judge the process that made it.
+/// What:
+/// The identifier of the boot these tests run in,
+/// which is the boot the binary they start reads too.
+/// Why:
+/// A name of this boot is judged by its start time and its process namespace,
+/// so a control that writes one has to carry the boot the run compares against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisBoot(): string { return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(); }
+/// ```
+fn this_boot() -> String {
+    let text: String =
+        fs::read_to_string("/proc/sys/kernel/random/boot_id").expect("this boot's identifier");
+    return text.trim().to_string();
+}
+
+/// What:
+/// The inode number of the process namespace these tests run in,
+/// which is the namespace the binary they start is in too.
+/// Why:
+/// A name of another process namespace is one this run may not judge,
+/// and a name of this one is judged,
+/// so a control writing either has to know which it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisNamespace(): bigint {
+///   return BigInt(readlinkSync('/proc/self/ns/pid').replace(/^pid:\[/, '').replace(/\]$/, ''));
+/// }
+/// ```
+fn this_namespace() -> u64 {
+    let target: PathBuf = fs::read_link("/proc/self/ns/pid").expect("this process namespace");
+    let text: String = target.display().to_string();
+    let inside: &str = text
+        .trim_start_matches("pid:[")
+        .trim_end_matches(']');
+    return inside.parse().expect("a namespace inode number");
+}
+
+/// A copy a `prune --toolchain` moved aside to delete whose name carries no boot and no process namespace is named in
+/// one line that says no run removes it,
+/// because no boot can differ from it and no run ever judges the process that wrote it.
+/// The short name is the one `hidden_sibling` writes when the run cannot read its own boot or namespace,
+/// and the purpose `removing` is this release's,
+/// so the run that wrote it is a this-release prune in such a process and not an install of an earlier shape.
 #[test]
-fn the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge() {
+fn the_prune_says_no_run_removes_a_copy_it_moved_aside_whose_name_carries_no_place() {
     let fixture = Fixture::new();
     a_global_lock_naming_nothing(&fixture);
     let tool_directory = global_toolchain_root(&fixture).join("uv");
     fs::create_dir_all(&tool_directory).expect("make the tool directory");
     // What: a copy under the name a prune writes for what it is removing, one file left in it.
-    // Why: that is the state a kill inside a removal leaves once the run that made it can no longer be judged.
+    // Why: that is the state a kill inside a removal leaves once the run that made it cannot be judged.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1197,11 +1237,109 @@ fn the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge() 
     assert!(
         stderr.contains(&format!(
             "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
-             the next `prune --toolchain` in this process namespace, or after a reboot, removes it, \
-             and deleting it by hand loses whatever that name holds",
+             no `prune --toolchain` removes it, not even after a reboot, \
+             because its name carries no boot and no process namespace to judge the run that moved it aside by; \
+             deleting it by hand loses nothing a prune would keep, \
+             because the run that moved it aside chose to delete this copy whatever the known locks say",
             taken_aside.display()
         )),
-        "the line says who removes it and what deleting it by hand costs: {stderr}"
+        "the line says no run removes it and what deleting it by hand costs: {stderr}"
+    );
+    assert!(
+        !stderr.contains("after a reboot, removes it"),
+        "no run after a reboot judges a name that carries no boot: {stderr}"
+    );
+    assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
+/// A copy a prune moved aside whose name carries this boot and this process namespace but no start time is named in one
+/// line that says only a run after a reboot removes it,
+/// because a run of this boot reads the zero as a moment nobody reported.
+#[test]
+fn the_prune_says_only_a_run_after_a_reboot_removes_a_copy_whose_name_carries_no_start_time() {
+    let fixture = Fixture::new();
+    a_global_lock_naming_nothing(&fixture);
+    let tool_directory = global_toolchain_root(&fixture).join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool directory");
+    // What: the name a run writes when it could read its boot and its namespace but not its own start time.
+    // Why: a run killed there leaves a copy this boot cannot place, and the zero in the name is the whole reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = toolDirectory.join(`.0.12.0.removing.42.0.${thisNamespace()}.${thisBoot()}`);
+    // mkdirSync(join(takenAside, 'bin'), { recursive: true });
+    // writeFileSync(join(takenAside, 'bin', 'uv'), 'part');
+    // ```
+    let taken_aside: PathBuf = tool_directory.join(format!(
+        ".0.12.0.removing.42.0.{}.{}",
+        this_namespace(),
+        this_boot()
+    ));
+    fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
+    fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
+
+    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains(&format!(
+            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             no `prune --toolchain` in this boot removes it, \
+             because the name carries no start time to judge the run that moved it aside by, \
+             and the next prune that reads its own boot identifier after a reboot removes it; \
+             deleting it by hand loses nothing a prune would keep, \
+             because the run that moved it aside chose to delete this copy whatever the known locks say",
+            taken_aside.display()
+        )),
+        "the line names the run after a reboot and no run of this boot: {stderr}"
+    );
+    assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
+/// A copy a prune moved aside whose name another process namespace wrote is named in one line that says a run in that
+/// namespace removes it and no run in this one judges it,
+/// because a process number means one thing inside the namespace that gave it out.
+#[test]
+fn the_prune_says_a_run_in_that_namespace_removes_a_copy_another_namespace_wrote() {
+    let fixture = Fixture::new();
+    a_global_lock_naming_nothing(&fixture);
+    let tool_directory = global_toolchain_root(&fixture).join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool directory");
+    // What: the name of a copy a prune in another process namespace moved aside, one number beside this namespace.
+    // Why: this run holds no process number of that namespace, so it may not judge the run that wrote the name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = toolDirectory.join(`.0.11.0.removing.42.100.${thisNamespace() + 1n}.${thisBoot()}`);
+    // mkdirSync(join(takenAside, 'bin'), { recursive: true });
+    // writeFileSync(join(takenAside, 'bin', 'uv'), 'part');
+    // ```
+    let taken_aside: PathBuf = tool_directory.join(format!(
+        ".0.11.0.removing.42.100.{}.{}",
+        this_namespace() + 1,
+        this_boot()
+    ));
+    fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
+    fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
+
+    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains(&format!(
+            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             a `prune --toolchain` in the process namespace that wrote it removes it once that run has ended, \
+             a prune that reads its own boot identifier after a reboot removes it too, \
+             and no run in this process namespace judges it; \
+             deleting it by hand loses nothing a prune would keep, \
+             because the run that moved it aside chose to delete this copy whatever the known locks say",
+            taken_aside.display()
+        )),
+        "the line names the namespace that removes it and this one that does not: {stderr}"
+    );
+    assert!(
+        !stderr.contains("the next `prune --toolchain` in this process namespace"),
+        "no run of this namespace judges a name another namespace wrote: {stderr}"
     );
     assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
 }
