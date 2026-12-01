@@ -549,7 +549,9 @@ fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
 /// Why:
 ///   The reading now asks the filesystem as well as the shape,
 /// and a reading that kept every retry would put the service back where issue 6320 found it:
-/// one try every pause, doubling to 600 s with no end, for a word rule `APQ` of `AGENTS.md` plants on purpose.
+/// one try every pause,
+/// doubling to 600 s with no end,
+/// for a word rule `APQ` of `AGENTS.md` plants on purpose.
 ///  This is that one arm held still while the two above are kept,
 /// and it is the arm a reading that answered nothing at all would fail.
 ///

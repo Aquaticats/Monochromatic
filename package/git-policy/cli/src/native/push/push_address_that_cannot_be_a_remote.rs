@@ -26,7 +26,8 @@
 //! and a path where a drive may be mounted.
 //! A name below the worktree is the shape a word typed where an address belongs has,
 //! and this reading ends the plan for it.
-//!  What that reading proves is the shape of the text, and nothing about the entry at that name:
+//!  What that reading proves is the shape of the text,
+//! and nothing about the entry at that name:
 //! it follows no symbolic link and reads no mount table,
 //! so a name below the worktree whose own entry is a link into a drive that is not mounted,
 //! or a drive mounted at that very name,
@@ -63,7 +64,8 @@ use crate::push_retry_cause_line::cause_or_silence;
 /// and the two functions that ask it.
 /// Why:
 ///   The same question is what a name below the worktree is asked here:
-/// may something still put a repository there, and the answer that ends a plan is `Gone`.
+/// may something still put a repository there,
+/// and the answer that ends a plan is `Gone`.
 use crate::unreachable_git_dir_proven_gone::{
     Proof,
     prove,
@@ -71,11 +73,13 @@ use crate::unreachable_git_dir_proven_gone::{
 };
 /// Owned OS text the query's words are made of.
 use std::ffi::OsString;
-/// One part of a name, told apart from the parts that leave the directory the push runs in.
+/// One part of a name,
+/// told apart from the parts that leave the directory the push runs in.
 use std::path::Component;
 /// The borrowed path type a repository is named with in a journal line.
 use std::path::Path;
-/// The path a name below the worktree is built into, one part at a time.
+/// The path a name below the worktree is built into,
+/// one part at a time.
 use std::path::PathBuf;
 
 /// What:

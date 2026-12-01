@@ -113,7 +113,8 @@ pub(super) const UNFINISHED_NO_RETRY_MAGIC: &str =
 /// not refused by the server,
 /// not unfinished,
 /// and not skipped:
-/// the address is a name below the worktree, and this release plans no later try for it
+/// the address is a name below the worktree,
+/// and this release plans no later try for it
 /// (the owner's decision of 2026-11-13).
 pub(super) const NO_REMOTE_AT_THE_ADDRESS_MAGIC: &str =
     "monochromatic-git-policy-cli push no-remote-at-the-address 1";
