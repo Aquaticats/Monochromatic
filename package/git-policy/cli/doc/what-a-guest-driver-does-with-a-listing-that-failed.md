@@ -355,7 +355,7 @@ and its own `MemoryMax`,
   and `keep/lint-oxlint-final-after-the-third-merge.log`.
 - the repository linter from the worktree's top over all eight files this round changed:
   green and silent,
-  in `keep/repository-linter-final-after-the-third-merge.txt`.
+  in `keep/repository-linter-final-state-of-the-eight-files.txt`.
   Its earlier runs on the two records are kept too:
   `keep/repository-linter-docs-3.txt`,
   `-4` and `-5`,
