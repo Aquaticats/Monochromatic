@@ -5756,6 +5756,12 @@ A merge the pass did not touch keeps exactly the message it had,
 and a cherry-pick's,
 a revert's and a rebase's commit message keeps the picked commit's,
 without these lines.
+A `SQUASH_MSG` an earlier squash merge left is no merge of this checkout once a cherry-pick,
+a revert or a rebase is what stopped,
+so the pass adds nothing to such an operation's message.
+Git itself still reads that file at the commit the operation makes,
+so its text stands before the message the operation would otherwise carry,
+and the wrapper neither removes the file nor corrects what Git writes.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields
@@ -6140,9 +6146,12 @@ none is waited out or retried on the moved head yet:
   A session that names a runtime directory and a program,
   where nothing listened and no manager answered,
   is not told that:
-  the program a service manager would start can be one that cannot load under the limit on open files it is given,
-  and that refusal leaves an address nothing listens at and no answer about any unit.
-  That message names the program,
+  a user service manager this command could not reach can have started the service and seen it fail,
+  because the program a service manager would start can be one that cannot load under the limit on open files it is
+  given,
+  and such a refusal leaves an address nothing listens at and no answer about any unit.
+  That message names the account's own way to a manager first,
+  then the program,
   says that a program which cannot open the files it needs to load never starts,
   names `ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service,
   and keeps `loginctl enable-linger` among the ways forward.
@@ -10704,6 +10713,10 @@ and a commit that ends there names the journal command.
   the file the link named before,
   the link and the installed wrapper,
   and saying that nothing is asked of the person.
+  Each of those four paths is written as the characters its name holds,
+  a letter outside ASCII among them.
+  A space is `\040` and a backslash is `\134`,
+  and a control character or one that would move or split the line is written in octal.
   The install is the file the toolchain's launcher record of this checkout names
   (`src/native/service/service_provision_which_program_the_install_is.rs`);
   a checkout whose launcher folder no install filled,
