@@ -8,11 +8,21 @@ use std::path::{
     PathBuf,
 };
 
+use std::collections::BTreeMap;
+use std::time::{
+    Duration,
+    SystemTime,
+};
+
 use super::{
     MOUNT_RECORD_FILE_NAME,
-    mount_points_named,
+    mount_points_seen,
     read_apart,
     remember,
+};
+use crate::lean_policy::{
+    DAY_SECONDS,
+    MOUNT_RECORD_STALE_SECONDS,
 };
 use crate::test_scratch::scratch;
 
@@ -30,6 +40,45 @@ fn the_record(root: &Path) -> PathBuf {
     return root.join(MOUNT_RECORD_FILE_NAME);
 }
 
+/// What:
+/// `fn the_second_a_pass_is_at() -> i64` is a fixed second every test here weighs a line against.
+/// Why:
+/// The rule weighs a line against the clock of the pass that reads it,
+/// and a control that read this machine's clock would measure the clock instead of the rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theSecondAPassIsAt = (): number => 1_800_000_000;
+/// ```
+fn the_second_a_pass_is_at() -> i64 {
+    return 1_800_000_000;
+}
+
+/// What:
+/// `fn the_record_written_that_long_ago(root: &Path, text: &str, seconds_ago: i64) -> ()` writes the record and says how old the
+/// file itself is.
+/// Why:
+/// A line of the older shape carries no second of its own,
+/// and the second the record itself shows for it is the file's own time,
+/// so a control of that reading has to give the file an age no test could wait for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRecordWrittenThatLongAgo = (root, text, secondsAgo) => { writeFileSync(theRecord(root), text); const file = openSync(theRecord(root), 'r+'); futimesSync(file, ...) };
+/// ```
+fn the_record_written_that_long_ago(
+    root: &Path,
+    text: &str,
+    seconds_ago: i64,
+) {
+    let path: PathBuf = the_record(root);
+    fs::write(&path, text).expect("the record");
+    let file: fs::File = fs::OpenOptions::new().write(true).open(&path).expect("the record, to give it an age");
+    let moment: SystemTime = SystemTime::now() - Duration::from_secs(u64::try_from(seconds_ago).expect("a positive age"));
+    let times: fs::FileTimes = fs::FileTimes::new().set_accessed(moment).set_modified(moment);
+    file.set_times(times).expect("the record's own times");
+}
+
 #[test]
 fn a_line_of_the_record_names_the_folder_it_was_written_for() {
     // What: the prefix, a comment, a blank line and a line of another shape name nothing, and the path after the prefix is taken as
@@ -40,20 +89,21 @@ fn a_line_of_the_record_names_the_folder_it_was_written_for() {
     // ```ts
     // const text = '# the record\n\nmount /a/folder\nmount /a folder with spaces\nmount /trailing \nmount\nnot a mount line\n'; assert([...mountPointsNamed(text)].length === 3);
     // ```
-    let named = mount_points_named(
-        "# the record\n\nmount /a/folder\nmount /a folder with spaces\nmount /trailing \nmount\nnot a mount line\n",
+    let named: BTreeMap<PathBuf, i64> = mount_points_seen(
+        "# the record\n\nmount 1800000000 /a/folder\nmount /a folder with spaces\nmount /trailing \nmount\nnot a mount line\n",
+        1_700_000_000,
     );
-    let found: Vec<String> = named.iter().map(|point| {
-        return point.display().to_string();
+    let found: Vec<String> = named.iter().map(|(point, second)| {
+        return format!("{} at {second}", point.display());
     }).collect();
     assert_eq!(
         found,
         vec![
-            String::from("/a/folder"),
-            String::from("/a folder with spaces"),
-            String::from("/trailing "),
+            String::from("/a/folder at 1800000000"),
+            String::from("/a folder with spaces at 1700000000"),
+            String::from("/trailing  at 1700000000"),
         ],
-        "three lines name a folder, and each is the folder it was written for"
+        "three lines name a folder, each is the folder it was written for, and a line that carries no second is seen when the record was"
     );
 }
 
@@ -81,20 +131,26 @@ fn a_pass_keeps_the_mount_points_it_saw_and_the_line_a_person_wrote_before_it() 
         format!("mount {}\n", older.display()),
     )
     .expect("what an earlier pass wrote");
+    let now: i64 = the_second_a_pass_is_at();
     let notes: Vec<String> = remember(Some(root.path()), &[
         folder.clone(),
         file.clone(),
-    ]);
+    ], now);
     assert_eq!(notes, Vec::<String>::new(), "the record was kept");
-    let (points, unread): (std::collections::BTreeSet<PathBuf>, Option<String>) =
-        read_apart(Some(root.path()));
+    let (points, unread): (BTreeMap<PathBuf, i64>, Option<String>) =
+        read_apart(Some(root.path()), now);
     assert_eq!(unread, None);
     assert!(
-        points.contains(&older) && points.contains(&folder),
+        points.contains_key(&older) && points.contains_key(&folder),
         "both the folder a person wrote and the folder this pass saw are kept: {points:?}"
     );
+    assert_eq!(
+        points.get(&folder),
+        Some(&now),
+        "the line this pass added carries the second it saw the folder mounted at"
+    );
     assert!(
-        !points.contains(&file),
+        !points.contains_key(&file),
         "a path that is not a directory is no mount point: {points:?}"
     );
     let text: String = fs::read_to_string(the_record(root.path())).expect("the record");
@@ -117,13 +173,14 @@ fn a_pass_that_saw_nothing_new_leaves_the_record_as_it_was() {
     let root = scratch();
     let folder: PathBuf = root.path().join("mounted-now");
     fs::create_dir_all(&folder).expect("a folder");
+    let now: i64 = the_second_a_pass_is_at();
     assert_eq!(
-        remember(Some(root.path()), std::slice::from_ref(&folder)),
+        remember(Some(root.path()), std::slice::from_ref(&folder), now),
         Vec::<String>::new()
     );
     let written: fs::Metadata = fs::metadata(the_record(root.path())).expect("the record");
     let mtime: std::time::SystemTime = written.modified().expect("its time");
-    assert_eq!(remember(Some(root.path()), &[folder]), Vec::<String>::new());
+    assert_eq!(remember(Some(root.path()), &[folder], now), Vec::<String>::new());
     let again: fs::Metadata = fs::metadata(the_record(root.path())).expect("the record");
     assert_eq!(
         again.modified().expect("its time"),
@@ -146,7 +203,7 @@ fn a_record_that_cannot_be_read_is_reported_and_never_overwritten() {
     let folder: PathBuf = root.path().join("mounted-now");
     fs::create_dir_all(&folder).expect("a folder");
     fs::create_dir_all(the_record(root.path())).expect("a folder at the record's name");
-    let notes: Vec<String> = remember(Some(root.path()), &[folder]);
+    let notes: Vec<String> = remember(Some(root.path()), &[folder], the_second_a_pass_is_at());
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
         notes[0].contains("mount record")
@@ -174,7 +231,7 @@ fn a_state_directory_that_is_not_named_keeps_no_record_and_says_what_that_costs(
     let root = scratch();
     let folder: PathBuf = root.path().join("mounted-now");
     fs::create_dir_all(&folder).expect("a folder");
-    let notes: Vec<String> = remember(None, &[folder]);
+    let notes: Vec<String> = remember(None, &[folder], the_second_a_pass_is_at());
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
         notes[0].contains("mount record")
@@ -182,5 +239,186 @@ fn a_state_directory_that_is_not_named_keeps_no_record_and_says_what_that_costs(
             && notes[0].contains("a folder this tool will not know"),
         "the line says the record cannot exist and what that costs: {notes:?}"
     );
-    assert!(read_apart(None).0.is_empty());
+    assert!(read_apart(None, the_second_a_pass_is_at()).0.is_empty());
+}
+
+#[test]
+fn a_line_whose_folder_is_gone_and_that_no_pass_saw_mounted_for_the_stale_period_is_dropped() {
+    // What: a line a pass saw a file system mounted at, whose own folder is not there any more, and that no pass has seen mounted
+    // for longer than the stale period.
+    // Why: this is the only state in which a line goes,
+    // and a record that never dropped one grows with every container run a pass met.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = join(root, 'a-container-that-ended', 'merged'); const now = theSecondAPassIsAt(); writeFileSync(theRecord(root), `mount ${now - STALE - DAY} ${gone}\n`); const notes = remember(root, [], now); assert(notes.length === 1 && !readApart(root, now)[0].has(gone));
+    // ```
+    let root = scratch();
+    let gone: PathBuf = root.path().join("a-container-that-ended").join("merged");
+    let now: i64 = the_second_a_pass_is_at();
+    let written: i64 = now - MOUNT_RECORD_STALE_SECONDS - DAY_SECONDS;
+    fs::write(
+        the_record(root.path()),
+        format!("mount {written} {}\n", gone.display()),
+    )
+    .expect("a record an earlier pass wrote");
+    let notes: Vec<String> = remember(Some(root.path()), &[], now);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].contains("no longer kept")
+            && notes[0].contains(&gone.display().to_string())
+            && notes[0].contains("mounting one of these folders and running a pass adds its line again"),
+        "the line names each folder that went and what a person does about it: {notes:?}"
+    );
+    let (points, unread): (BTreeMap<PathBuf, i64>, Option<String>) = read_apart(Some(root.path()), now);
+    assert_eq!(unread, None);
+    assert!(
+        !points.contains_key(&gone),
+        "the line is no longer in the record: {points:?}"
+    );
+}
+
+#[test]
+fn a_line_whose_folder_is_gone_and_that_a_pass_saw_mounted_inside_the_stale_period_is_kept() {
+    // What: the control of the drop test: the same gone folder, seen mounted one day inside the period.
+    // Why: a rule that dropped every line whose folder is gone would drop the mount point of a file system that went away an hour
+    // ago, which is exactly the state the record exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = join(root, 'a-dataset-that-went', 'build'); const now = theSecondAPassIsAt(); writeFileSync(theRecord(root), `mount ${now - STALE + DAY} ${gone}\n`); assert(remember(root, [], now).length === 0 && readApart(root, now)[0].get(gone) === now - STALE + DAY);
+    // ```
+    let root = scratch();
+    let gone: PathBuf = root.path().join("a-dataset-that-went").join("build");
+    let now: i64 = the_second_a_pass_is_at();
+    let written: i64 = now - MOUNT_RECORD_STALE_SECONDS + DAY_SECONDS;
+    fs::write(
+        the_record(root.path()),
+        format!("mount {written} {}\n", gone.display()),
+    )
+    .expect("a record an earlier pass wrote");
+    let notes: Vec<String> = remember(Some(root.path()), &[], now);
+    assert_eq!(notes, Vec::<String>::new(), "a line inside the period is kept without a word");
+    let (points, _unread): (BTreeMap<PathBuf, i64>, Option<String>) = read_apart(Some(root.path()), now);
+    assert_eq!(
+        points.get(&gone),
+        Some(&written),
+        "the line is still there, and its own second is unchanged: {points:?}"
+    );
+}
+
+#[test]
+fn a_line_whose_folder_is_still_there_is_kept_however_long_its_file_system_is_away() {
+    // What: a mount point that exists and that no pass has seen mounted for a season.
+    // Why: a dataset unmounted for months leaves its mount point folder, and what a build wrote into it is still there; a rule that
+    // dropped that line would read the entries a build wrote into the bare mount point as a folder a workspace was deleted from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(folder); writeFileSync(theRecord(root), `mount ${now - 300 * DAY} ${folder}\n`); assert(remember(root, [], now).length === 0 && readApart(root, now)[0].has(folder));
+    // ```
+    let root = scratch();
+    let folder: PathBuf = root.path().join("a-dataset-that-is-away");
+    fs::create_dir_all(&folder).expect("a folder");
+    let now: i64 = the_second_a_pass_is_at();
+    let written: i64 = now - 300 * DAY_SECONDS;
+    fs::write(
+        the_record(root.path()),
+        format!("mount {written} {}\n", folder.display()),
+    )
+    .expect("a record an earlier pass wrote");
+    let notes: Vec<String> = remember(Some(root.path()), &[], now);
+    assert_eq!(notes, Vec::<String>::new());
+    let (points, _unread): (BTreeMap<PathBuf, i64>, Option<String>) = read_apart(Some(root.path()), now);
+    assert!(
+        points.contains_key(&folder),
+        "a folder that is there keeps its line however long its file system is away: {points:?}"
+    );
+}
+
+#[test]
+fn a_line_of_the_older_shape_is_weighed_by_the_time_the_record_itself_shows() {
+    // What: a line written before this record carried a second, in a file written two ages ago, over a folder that is gone.
+    // Why: a record kept by an earlier release has no second on any of its lines,
+    // and the one time it can show is the moment it was last written;
+    // reading those lines as "never seen" would drop every line on the first pass of the release that added the rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const now = nowSeconds(); const gone = join(root, 'gone', 'merged'); theRecordWrittenThatLongAgo(join(root, 'recent'), `mount ${gone}\n`, STALE - DAY); theRecordWrittenThatLongAgo(join(root, 'old'), `mount ${gone}\n`, STALE + DAY); assert(remember(join(root, 'recent'), [], now).length === 0); assert(remember(join(root, 'old'), [], now).length === 1);
+    // ```
+    let root = scratch();
+    let gone: PathBuf = root.path().join("gone").join("merged");
+    let now: i64 = crate::lean_identity::now_seconds();
+    let recent: PathBuf = root.path().join("recent");
+    let old: PathBuf = root.path().join("old");
+    for directory in [&recent, &old] {
+        fs::create_dir_all(directory).expect("a state directory");
+    }
+    let_record_of_that_age(&recent, &gone, MOUNT_RECORD_STALE_SECONDS - DAY_SECONDS);
+    let_record_of_that_age(&old, &gone, MOUNT_RECORD_STALE_SECONDS + DAY_SECONDS);
+    assert_eq!(
+        remember(Some(&recent), &[], now),
+        Vec::<String>::new(),
+        "a line in a record written inside the period is kept"
+    );
+    assert_eq!(
+        remember(Some(&old), &[], now).len(),
+        1,
+        "a line in a record written before the period is dropped"
+    );
+}
+
+#[test]
+fn a_pass_writes_a_line_s_second_again_once_it_is_a_day_old() {
+    // What: a pass that sees a mount point whose line carries a second older than a day.
+    // Why: the second is what a later pass tells a mount point that is still mounted from one that went,
+    // and a line whose second never moved would be dropped as though nobody had seen it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(folder); writeFileSync(theRecord(root), `mount ${now - 2 * DAY} ${folder}\n`); assert(remember(root, [folder], now).length === 0); assert(readApart(root, now)[0].get(folder) === now);
+    // ```
+    let root = scratch();
+    let folder: PathBuf = root.path().join("mounted-now");
+    fs::create_dir_all(&folder).expect("a folder");
+    let now: i64 = the_second_a_pass_is_at();
+    fs::write(
+        the_record(root.path()),
+        format!("mount {} {}\n", now - 2 * DAY_SECONDS, folder.display()),
+    )
+    .expect("a record an earlier pass wrote");
+    assert_eq!(
+        remember(Some(root.path()), std::slice::from_ref(&folder), now),
+        Vec::<String>::new(),
+        "a second written down again is no line a person needs"
+    );
+    let (points, _unread): (BTreeMap<PathBuf, i64>, Option<String>) = read_apart(Some(root.path()), now);
+    assert_eq!(
+        points.get(&folder),
+        Some(&now),
+        "the line carries the second this pass is at: {points:?}"
+    );
+}
+
+/// What:
+/// `fn let_record_of_that_age(directory: &Path, point: &Path, seconds_ago: i64) -> ()` writes a record of the older shape and gives
+/// the file that age.
+/// Why:
+/// The two controls above are about the time the record itself shows, and no test can wait a week for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const letRecordOfThatAge = (directory, point, secondsAgo) => { fs.writeFileSync(join(directory, MOUNT_RECORD_FILE_NAME), `mount ${point}\n`); set its times to now - secondsAgo };
+/// ```
+fn let_record_of_that_age(
+    directory: &Path,
+    point: &Path,
+    seconds_ago: i64,
+) {
+    the_record_written_that_long_ago(
+        directory,
+        &format!("mount {}\n", point.display()),
+        seconds_ago,
+    );
 }

@@ -369,14 +369,24 @@ fn read_declared() -> DeclaredMounts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readRemembered = (): DeclaredMounts => { const [points, unread] = readApart(stateDirectory()); return unread === undefined ? { kind: 'names', names: [...points] } : { kind: 'not-read', why: unread }; };
+/// const readRemembered = (): DeclaredMounts => { const [points, unread] = readApart(stateDirectory(), nowSeconds()); return unread === undefined ? { kind: 'names', names: [...points.keys()] } : { kind: 'not-read', why: unread }; };
 /// ```
 fn read_remembered() -> DeclaredMounts {
-    let (points, unread): (std::collections::BTreeSet<std::path::PathBuf>, Option<String>) =
-        remembered_mount_points::read_apart(crate::lean_progress::state_directory().as_deref());
+    // What: `points` is every mount point the record names, with the second a pass last saw a file system mounted there.
+    // Why: the rule asks only whether a folder is named, and the seconds are what a later pass writes down.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [points, unread] = readApart(stateDirectory(), nowSeconds())
+    // ```
+    let (points, unread): (std::collections::BTreeMap<std::path::PathBuf, i64>, Option<String>) =
+        remembered_mount_points::read_apart(
+            crate::lean_progress::state_directory().as_deref(),
+            crate::lean_identity::now_seconds(),
+        );
     return match unread {
         Some(why) => DeclaredMounts::NotRead(why),
-        None => DeclaredMounts::Names(points.into_iter().collect()),
+        None => DeclaredMounts::naming(points.into_keys().collect()),
     };
 }
 
@@ -500,15 +510,27 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
         )];
     };
     let mounted: DeclaredMounts = read_mounted();
-    let DeclaredMounts::Names(points) = mounted else {
-        return match mounted {
-            DeclaredMounts::NotRead(why) => vec![format!(
-                "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
-            )],
-            DeclaredMounts::Names(_) => Vec::new(),
-        };
+    return match &mounted {
+        // What: the record is kept with the second this pass is at, so a later pass can tell a mount point it still sees mounted
+        // from one that went.
+        // Why: a line whose folder is gone and that no pass has seen for the stale period is dropped, and the record is read by
+        // every pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // DeclaredMounts::Names(points, _) => remember(directory, points, passNow()),
+        // ```
+        DeclaredMounts::Names(points, _spellings) => {
+            remembered_mount_points::remember(
+                Some(directory),
+                points,
+                crate::lean_clock::pass_now(),
+            )
+        }
+        DeclaredMounts::NotRead(why) => vec![format!(
+            "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
+        )],
     };
-    return remembered_mount_points::remember(Some(directory), &points);
 }
 
 /// What:

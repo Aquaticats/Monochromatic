@@ -42,7 +42,7 @@ const TABLE: &str = "\
 /// ```
 fn named(found: DeclaredMounts) -> Vec<PathBuf> {
     return match found {
-        DeclaredMounts::Names(names) => names,
+        DeclaredMounts::Names(names, _spellings) => names,
         other => panic!("a file that was read answers names, not {other:?}"),
     };
 }

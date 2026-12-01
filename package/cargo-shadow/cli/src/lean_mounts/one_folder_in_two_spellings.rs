@@ -15,10 +15,20 @@
 //! where the mount point holds strays and the direction is removal).
 //! The bytes are compared first and the file system is asked only when they differ,
 //! so a machine whose paths are spelled as the table spells them asks nothing new.
+//! A reading prepares the two shapes of its own lines once,
+//! when it is read,
+//! and a folder is then a lookup in them rather than a comparison with every line:
+//! the question used to be asked once for every line of every reading,
+//! for every folder above every path,
+//! which cost 43 µs a question at the record this account holds and 1.55 ms at a record of 4,000,
+//! against 15 µs and 0.02 µs for a comparison with the bytes alone
+//! (`doc/the-cost-of-the-mount-match-measured-2026-12-01.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function sameFolder(left: string, right: string): boolean
+//! export type Spellings = { asWritten: Set<string>; resolved: Set<string> }
+//! export const spellingsOf = (points: string[]): Spellings
+//! export const names = (s: Spellings, folder: string): boolean
 //! export function resolved(path: string): string | undefined
 //! ```
 
@@ -40,6 +50,7 @@
 use std::{
     cell::RefCell,
     collections::BTreeMap,
+    collections::BTreeSet,
     ffi::OsString,
     path::{
         Path,
@@ -127,26 +138,186 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// `pub(super) fn same_folder(left: &Path, right: &Path) -> bool` says whether two paths name one folder.
+/// `pub(super) struct Spellings` is one reading's mount points prepared for the question whether a folder is one of them:
+/// the paths as the reading spells them,
+/// and the one spelling each of them resolves to,
+/// each in a sorted set so a lookup is logarithmic rather than a look at every line.
 /// Why:
-/// A mount point's line and the path a pass asks about are compared by this question everywhere,
-/// so a spelling can be followed in one place instead of at every answer.
+/// The rule used to ask a folder against every line of every reading,
+/// which is ancestors times names,
+/// and it asked the file system about the two spellings of every pair whose bytes differed,
+/// so a record of 40 mount points cost 43 µs a question on this machine and one of 4,000 cost 1.55 ms
+/// (measured 2026-12-01, `doc/the-cost-of-the-mount-match-measured-2026-12-01.md`).
+/// The resolved spelling is the half that repeats:
+/// the same few dozen mount points are asked about from thousands of paths,
+/// and a path's spelling follows every symbolic link in the part of it that is there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const sameFolder = (left: string, right: string): boolean => left === right || (resolved(left) !== undefined && resolved(left) === resolved(right));
+/// type Spellings = { asWritten: Set<string>; resolved: Map<string, string> }
 /// ```
-pub(super) fn same_folder(
-    left: &Path,
-    right: &Path,
-) -> bool {
-    if left == right {
-        return true;
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Spellings {
+    // What: `as_written` is every mount point of this reading exactly as the reading spells it.
+    // Why: a path spelled the way the reading spells it is answered without asking the file system anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // asWritten: Set<string>
+    // ```
+    as_written: BTreeSet<PathBuf>,
+    // What: `resolved` goes from the spelling a mount point resolves to to the spelling the reading itself wrote for it.
+    // Why: the sentence a person reads names the folder of the line they have to find and remove,
+    // which is the reading's own spelling and not the link a pass walked through,
+    // and a path reached through a link is matched by the folder it names.
+    // Building this once per reading takes both halves out of the walk over a path's ancestors.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // resolved: Map<string, string>
+    // ```
+    resolved: BTreeMap<PathBuf, PathBuf>,
+}
+
+/// What:
+/// `impl Spellings` reads a reading's mount points once and answers whether a folder is one of them.
+/// Why:
+/// The walk over a path's ancestors asks three readings about every ancestor,
+/// so the question has to be a lookup and never a scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const of = (points: PathBuf[]): Spellings => ({ asWritten: new Set(points), resolved: new Set(points.map((p) => resolved(p)).filter(defined)) });
+/// ```
+/// What:
+/// `pub static NONE: Spellings` is a reading that names no folder,
+/// which is what a file that could not be read answers.
+/// Why:
+/// The walk asks three readings about every folder above a path,
+/// and a file that could not be read is one empty set rather than an `Option` unwrapped at each ask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NONE: Spellings = { asWritten: new Set(), resolved: new Map() }
+/// ```
+pub static NONE: Spellings = Spellings {
+    as_written: BTreeSet::new(),
+    resolved: BTreeMap::new(),
+};
+
+impl Spellings {
+    /// What:
+    /// `pub(super) fn of(points: &[PathBuf]) -> Spellings` is one reading's mount points,
+    /// with the spelling each of them resolves to.
+    /// Why:
+    /// It is built once when the reading is read,
+    /// so no question of a pass pays for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const of = (points: string[]): Spellings => { const asWritten = new Set(points); const resolvedSet = new Set<string>(); for (const point of points) { const found = resolved(point); if (found !== undefined) resolvedSet.add(found); } return { asWritten, resolved: resolvedSet }; };
+    /// ```
+    pub fn of(points: &[PathBuf]) -> Spellings {
+        // What: `as_written` is the points themselves, and the sorted set drops a line an older record wrote twice.
+        // Why: a lookup answers the same either way, and a record with a duplicate line would otherwise be prepared twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const asWritten = new Set<PathBuf>(points)
+        // ```
+        let as_written: BTreeSet<PathBuf> = points.iter().cloned().collect();
+        // What: `resolved_points` holds one entry per point the file system answered for, from the spelling it resolved to to the
+        // line the reading wrote.
+        // Why: a point that no longer exists resolves to nothing, and a map from a spelling to nothing has nothing to look up.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const resolvedPoints = new Map<string, string>()
+        // ```
+        let mut resolved_points: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
+        for point in &as_written {
+            // What: `resolved(point)` is the point with every link in its existing part followed, and nothing when no part of it is there.
+            // Why: this is the spelling half of the question, taken once instead of once per question.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const found = resolved(point)
+            // ```
+            let found: Option<PathBuf> = resolved(point);
+            if let Some(reached) = found {
+                resolved_points.insert(reached, point.clone());
+            }
+        }
+        return Spellings {
+            as_written,
+            resolved: resolved_points,
+        };
     }
-    let Some(found) = resolved(left) else {
-        return false;
-    };
-    return resolved(right).as_deref() == Some(found.as_path());
+
+    /// What:
+    /// `pub fn named_point(&self, folder: &Path) -> Option<&Path>` is the line of this reading that names the folder,
+    /// under the spelling the reading wrote or under the one the folder resolves to.
+    /// Why:
+    /// A person's sentence names the folder of the line they have to find and remove,
+    /// so the answer is the reading's own spelling and not the link a pass walked through,
+    /// and the walk over a path's ancestors asks this once a folder rather than once a line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const namedPoint = (s: Spellings, folder: string): string | undefined => { const written = s.asWritten.get(folder); if (written !== undefined) return written; const found = resolved(folder); return found === undefined ? undefined : s.resolved.get(found); };
+    /// ```
+    pub fn named_point(
+        &self,
+        folder: &Path,
+    ) -> Option<&Path> {
+        if let Some(written) = self.as_written.get(folder) {
+            return Some(written.as_path());
+        }
+        if self.resolved.is_empty() {
+            return None;
+        }
+        // What: `found` is the folder's own spelling with the links of its existing part followed, kept per thread.
+        // Why: two lines that are the same folder reached under two spellings are this half of the question, and a path whose bytes
+        // match no line pays for it once rather than once for each line of the reading.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = resolved(folder)
+        // ```
+        let found: Option<PathBuf> = resolved(folder);
+        let Some(reached) = found else {
+            return None;
+        };
+        // What: `written` is the line the reading wrote whose own spelling resolves to this one.
+        // Why: the sentence a person reads names the folder to find and remove, and the line is how they find it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const written = s.resolved.get(reached)
+        // ```
+        let written: Option<&PathBuf> = self.resolved.get(&reached);
+        return written.map(|point| {
+            return point.as_path();
+        });
+    }
+
+    /// What:
+    /// `pub fn names(&self, folder: &Path) -> bool` says whether this reading names the folder,
+    /// which is the question `named_point` answers, asked without the line.
+    /// Why:
+    /// An arm that only keeps or passes over a folder needs no spelling,
+    /// and one name for one question keeps the two callers in step.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const names = (s: Spellings, folder: string): boolean => namedPoint(s, folder) !== undefined;
+    /// ```
+    pub fn names(
+        &self,
+        folder: &Path,
+    ) -> bool {
+        return self.named_point(folder).is_some();
+    }
 }
 
 /// The tests of the two questions.

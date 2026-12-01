@@ -74,6 +74,31 @@ pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 /// so a worktree or a second toolchain left alone for a week is still kept.
 pub const GRACE_SECONDS: i64 = 7 * DAY_SECONDS;
 
+/// The time a mount point whose own folder is not there may go unseen, with no pass having seen a file system mounted there,
+/// before a pass drops its line of the mount record:
+/// seven days,
+/// the grace period above.
+/// Why the grace period is the number:
+/// the record keeps a tree from being removed while its workspace is on a file system that is away,
+/// and a tree nothing read for seven days is removed at that same bar,
+/// so a line older than the bar cannot be keeping a tree the age rule would keep.
+/// What that costs:
+/// a file system taken away for longer than a week, whose mount point folder went with it,
+/// loses its line, and a path a ledger names below it then reads as gone;
+/// a file system that is meant to come back is left with its mount point folder in place,
+/// and a mount point folder that is there keeps its line however long it goes unmounted.
+pub const MOUNT_RECORD_STALE_SECONDS: i64 = GRACE_SECONDS;
+
+/// The age at which a pass writes down again that it saw a file system mounted at a mount point of its record:
+/// one day.
+/// Why a day and not every pass:
+/// a pass that saw nothing new writes nothing, so a person can tell a change of state from an ordinary pass by the file's time,
+/// and one day is small beside the seven days a line may go unseen before it is dropped.
+/// What that costs:
+/// a line is dropped between seven and eight days after the last pass that saw it,
+/// rather than exactly seven.
+pub const MOUNT_RECORD_STAMP_REFRESH_SECONDS: i64 = DAY_SECONDS;
+
 /// The idle period of a tree whose workspace is gone (or whose toolchain is retired):
 /// seven days,
 /// the same measurement as the grace period.

@@ -35,7 +35,7 @@ use crate::test_scratch::scratch;
 /// const names = (points: string[]): DeclaredMounts => ({ kind: 'names', names: points });
 /// ```
 fn names(points: &[&Path]) -> DeclaredMounts {
-    return DeclaredMounts::Names(points.iter().map(|point| {
+    return DeclaredMounts::naming(points.iter().map(|point| {
         return (*point).to_path_buf();
     }).collect());
 }
