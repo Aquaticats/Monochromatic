@@ -4210,6 +4210,56 @@ At 2026-11-30T17:35:58-05:00 the owner answered both questions:
   how the removal gets there is a design still owed,
   and it comes back to the owner.
 
+### A correction to what the second question said the build does today
+
+Written by the coordinating session at 2026-11-30T18:48:43-05:00.
+The second question of 2026-11-30T17:35:58-05:00 told the owner that,
+for a shell standing in the clone,
+"the removal stops at the unmount and prints
+'no read of this release names one,
+and no force count ends one'".
+That is not what the build does for this holder.
+The sentence stands in the build
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs`),
+and it belongs to a different stop.
+A recorded run in a guest shows what a person meets
+(`package/git-policy/cli/e2e/README.md`,
+"The typed command against a held clone,
+three shapes",
+arm `7a`,
+a `sleep` whose working directory is the slot,
+two forces given):
+the command exits 1 and prints
+"removal of `fix-flaky-test` cancelled itself:
+the clone's unmount was blocked by a holder in another session,
+so nothing was destroyed and every snapshot survives.
+The clone is mounted at its slot."
+The session had taken the wrong sentence from a gate read's replacement text and did not check it against the recorded run;
+a later gate read,
+of the design page that followed,
+found it.
+
+What the answer rests on is unchanged:
+with two forces the build does not end a process that stands in the clone,
+the removal does not finish,
+and the clone stays mounted at its slot with nothing destroyed.
+The second option's example was wrong in the same way:
+what a person reads there is the cancellation's sentence,
+with its two ways forward
+(end that job and run the removal again,
+or `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`),
+not a sentence about what frees the unmount.
+The owner is told of the correction in the session's report of that evening,
+and the answer "End it before the plan (Recommended)" stands unless the owner says otherwise.
+
+The design page that the answer asked for merged as `6fbc5bf651` with three questions.
+Its gate read found the second and the third already decided by the records
+(the root handler ends the holders only it can read,
+later;
+the plan's first write stays after the unmount and the proof),
+and the first not ready to ask.
+A round corrects the page so that it ends in the one question still owed.
+
 ### Two questions that are not asked
 
 - The page on holders the scan cannot see asked one question in its third revision.
@@ -4253,6 +4303,64 @@ the unit that refreshes the copies also prepares the way back's whole package tr
 which resolves dependencies and conflicts and installs nothing,
 and writes a line the owner sees when it fails.
 It does not show that NetworkManager starts from the copies.
+
+### How a refused dry run reaches the owner: taken by the session, with the owner's veto open
+
+Written by the coordinating session at 2026-11-30T19:21:45-05:00.
+Unapproved and non-final.
+The fifth gate read of the page
+(`doc/troubleshooting/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
+a second pass by a reader of the page's writers' vendor,
+never an independent review)
+ended with the verdict "RUN IT WITH THESE CHANGES":
+nothing that blocks the switch,
+six things to fix before it,
+eight before the second moment,
+and nine minor.
+The one that decides the correction round:
+the switch's list keeps an existing `/etc/iwd/main.conf`,
+so after a first boot that fails on that file the corrected file is never installed,
+and the recovery the owner chose
+("first boot fails,
+guard fires,
+correct the file,
+run the list again")
+does not work as the list stands.
+
+The read left one question no recorded answer covers:
+how a refused dry run reaches the owner.
+The answer of 2026-11-30T17:39:50-05:00 is recorded here as a line "the owner sees",
+and the page writes it to a file only root can read,
+to the journal,
+and to a failed service,
+which nobody sees who does not look.
+The read's options were:
+both of pacman's own output and a desktop notification (its recommendation);
+pacman's output alone;
+a notification alone;
+as written.
+
+The session took the first,
+under the owner's standing word of this session
+("Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."),
+because it is the one that makes the recorded word "sees" true,
+and it changes nothing on the workstation until the owner runs the switch.
+How it works:
+the hook's marker program,
+which runs at the end of every `pacman` transaction,
+also prints the refusal file's contents when it is not empty,
+so every later transaction ends with the line until the cause is mended;
+and the refresh sends one notification to each logged-in user through the notification service,
+the way `/usr/share/libalpm/scripts/cachyos-reboot-required` does after a kernel upgrade.
+What it gives up:
+the pacman line appears one transaction late,
+because the refresh runs after the transaction ends;
+the notification is gone once dismissed and reaches only a logged-in graphical session.
+The owner can strike it;
+the page then goes back to one of the other three.
+
+A round corrects the page against this read,
+and the switch is put to the owner as a boot they choose after that round's page has been read once more.
 
 ### A polkit rule beside the driver's guard, and four points of it
 
