@@ -1,0 +1,40 @@
+===== fd-path
+route: fd-path
+comm: [4]
+cmdline: [rg-tool]
+exe: [<the run's scratch folder>/keep/probe-start-routes/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== execveat-empty
+route: execveat-empty
+comm: [zz-target]
+cmdline: [rg-tool]
+exe: [<the run's scratch folder>/keep/probe-start-routes/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== own-path
+route: own-path
+comm: [zz-target]
+cmdline: [rg-tool]
+exe: [<the run's scratch folder>/keep/probe-start-routes/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== symlink-named
+route: symlink-named
+comm: [rg]
+cmdline: [rg-tool]
+exe: [<the run's scratch folder>/keep/probe-start-routes/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== symlink-to-fd
+route: symlink-to-fd
+comm: [rg]
+cmdline: [rg-tool]
+exe: [<the run's scratch folder>/keep/probe-start-routes/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)

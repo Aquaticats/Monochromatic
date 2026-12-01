@@ -44,6 +44,10 @@ use std::ffi::OsString;
 /// ```
 use std::io::Error;
 
+/// Imports the borrowed operating-system text type,
+/// which carries the tool's name (its sibling `String` only holds valid UTF-8).
+use std::ffi::OsStr;
+
 /// Imports `Path` (a borrowed read-only file path).
 use std::path::Path;
 
@@ -100,15 +104,16 @@ pub fn replace_process(
     arguments: &[OsString],
     tool: &str,
 ) -> StartFault {
-    // What:     `vet(program)` opens the chosen program and refuses it when it is a shadow or leads to one;
-    // `vetted.exec_target()` then answers the path that starts the very file that was checked.
+    // What:     `vet(program, tool)` opens the chosen program and refuses it when it is a shadow or leads to one;
+    // `vetted.exec_target()` then answers the path that starts the very file that was checked,
+    // under the name the caller used.
     // Why:      A path can be made to name a shadow between the lookup and the start (`shadow_identity.rs`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const vetted = vet(program);
+    // const vetted = vet(program, tool);
     // ```
-    let vetted: Vetted = match vet(program) {
+    let vetted: Vetted = match vet(program, OsStr::new(tool)) {
         Ok(checked) => checked,
         // What:     `StartFault::from(refusal)` is the start check's refusal, turned into the reason this function
         // returns.
@@ -128,12 +133,12 @@ pub fn replace_process(
     // Why:      Starting the checked inode is what closes the window between the check and the start.
     let target: OsString = vetted.exec_target();
 
-    // What:     `exec_directly(...)` hands the kernel the path, the program's own name as `argv[0]`, every argument
-    // and the environment with the marker added, and answers only when the start failed.
+    // What:     `exec_directly(...)` hands the kernel the path, the name the caller used as `argv[0]`, every
+    // argument and the environment with the marker added, and answers only when the start failed.
     // Why:      This is the launch, and the error is the one answer the caller below describes.
     let error: Error = exec_directly(DirectStart {
         program: target.as_os_str(),
-        argument_zero: vetted.spelled().as_os_str(),
+        argument_zero: vetted.named().as_os_str(),
         arguments,
         added_variable: ARRIVAL_VARIABLE,
         added_value: &arrival,
