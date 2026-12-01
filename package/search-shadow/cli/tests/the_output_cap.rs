@@ -1,0 +1,540 @@
+//! What:
+//! Process-level tests of the output cap:
+//! the same built `search-shadow` binary started through a symlink named `rg`,
+//! with a stand-in "real" tool on `PATH` that prints a chosen number of bytes,
+//! so the byte boundary, the terminal exception, the exit codes and the two ways an
+//! output can be lost are shown on real processes.
+//! Why:
+//! The unit tests prove the copy and the stop.
+//! Only a real run shows that the shim reaches the cap at all, that the caller's status
+//! is the one a script would see, and that a terminal is never touched.
+//! Every fixture here has its own `PATH` made of two temporary directories, so nothing
+//! of this machine's shadows or tools takes part.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the-output-cap.integration.test.ts
+//! const result = spawnSync(path.join(shadowDirectory, 'rg'), ['X', '.'], { env: { PATH } });
+//! expect(result.status).toBe(124);
+//! ```
+
+/// The writer of the program files these tests start,
+/// shared with the crate's other test binaries.
+#[path = "written_programs/through_a_child_process.rs"]
+mod through_a_child_process;
+
+/// Imports the file-system module (write scripts, make links).
+use std::fs;
+
+/// Imports the owned operating-system text type,
+/// the shape of an argument a process is started with.
+use std::ffi::OsString;
+
+/// Imports the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Imports `Command` (start a program),
+/// `Output` (its collected result)
+/// and `Stdio` (what its standard streams are attached to).
+use std::process::{
+    Child,
+    Command,
+    Output,
+    Stdio,
+};
+
+/// Imports the cap, the status a capped run ends with and the status of a run whose output could not be
+/// delivered,
+/// so the tests name the shipped figures instead of a literal.
+use search_shadow::constants::{
+    CAPPED_EXIT_CODE,
+    MAX_OUTPUT_BYTES,
+    OUTPUT_FAILED_EXIT_CODE,
+};
+
+/// What:
+/// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` pastes in at compile time the path of the
+/// freshly built binary.
+/// Why:
+/// The tests must run the real binary and not a stand-in for the shadow itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHADOW_EXECUTABLE = path.resolve('target/release/search-shadow');
+/// ```
+const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");
+
+/// What:
+/// `fn write_script(directory: &Path, name: &str, body: &str)` writes an executable shell script into `directory`.
+/// Why:
+/// The stand-in real tool is a script whose body decides how many bytes it prints and how it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeScript(directory: string, name: string, body: string): void
+/// ```
+fn write_script(
+    directory: &Path,
+    name: &str,
+    body: &str,
+) {
+    // What:     A child process writes the program file: a write descriptor this process held would be inherited by a
+    // child of another test thread, and the start would be refused with `ETXTBSY` (issue 6527).
+    // Why:      These tests run as threads of one binary, so any process may fork at any moment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeProgram(join(directory, name), bytes('#!/bin/sh\n' + body + '\n'));
+    // ```
+    crate::through_a_child_process::write_program(
+        directory.join(name).as_path(),
+        format!("#!/bin/sh\n{body}\n").as_bytes(),
+    );
+}
+
+/// What:
+/// `fn make_world() -> (tempfile::TempDir, String)` builds the two `PATH` directories:
+/// one holding the `rg` shadow link and one holding the stand-in real tool.
+/// It answers the temporary directory,
+/// which the caller keeps alive so it is not deleted early,
+/// and the `PATH` text.
+/// Why:
+/// Every case starts from the same arrangement, and a fixture of its own is what keeps this machine's shadows out of
+/// the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeWorld(): { root: string; path: string }
+/// ```
+fn make_world() -> (tempfile::TempDir, String) {
+    // What:     `tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))` makes a directory under the build directory, which
+    // is the only place this repository lets a test write scratch.
+    // Why:      A fixture under `/tmp` could sit on a tmpfs the test itself fills.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = mkdtempSync(join(process.env.CARGO_TARGET_TMPDIR));
+    // ```
+    let root: tempfile::TempDir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
+    let shadow_directory: PathBuf = root.path().join("shadow");
+    let real_directory: PathBuf = root.path().join("real");
+    fs::create_dir(&shadow_directory).expect("make the shadow directory");
+    fs::create_dir(&real_directory).expect("make the real directory");
+    for name in ["rg", "grep", "find"] {
+        std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(name)).expect("make the shadow link");
+    }
+    // What:     The stand-in real tool prints its arguments, which is enough to show that a run under the cap reached
+    // it and what it was given.
+    // Why:      Each case that measures the cap overwrites this file with its own body.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeScript(realDirectory, 'rg', "printf 'REAL %s\\n' \"$*\"");
+    // ```
+    write_script(&real_directory, "rg", "printf 'REAL %s\\n' \"$*\"");
+    write_script(&real_directory, "find", "printf 'REAL find %s\\n' \"$*\"");
+    // What:     `format!("{}:{}:/usr/bin:/bin", ...)` is the `PATH` the child sees: the shadow's links first, then the
+    // stand-in real tools, then the system's own directories for `head`, `tr` and `sh`.
+    // Why:      The lookup finds the shadow's link by name, and the stand-in body's own tools must still be found.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathVariable = `${shadowDirectory}:${realDirectory}:/usr/bin:/bin`;
+    // ```
+    let path_variable: String = format!(
+        "{}:{}:/usr/bin:/bin",
+        shadow_directory.display(),
+        real_directory.display()
+    );
+    return (root, path_variable);
+}
+
+/// What:
+/// `fn run_tool(root: &Path, name: &str, arguments: &[OsString], path_variable: &str) -> Output` runs the shadow link
+/// of one tool with the given arguments and answers what the caller saw.
+/// Why:
+/// Every case differs in the arguments and in the stand-in's body, and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTool(root: string, name: string, args: string[], pathVariable: string): SpawnSyncReturns<Buffer>
+/// ```
+fn run_tool(
+    root: &Path,
+    name: &str,
+    arguments: &[OsString],
+    path_variable: &str,
+) -> Output {
+    let mut command: Command = Command::new(root.join("shadow").join(name));
+    command.args(arguments);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.join("home"));
+    command.stdin(Stdio::null());
+    // What:     `command.output()` starts the child with its standard output and standard error on pipes, collects
+    // both and waits; a pipe is not a terminal, so the cap is on.
+    // Why:      This is the shape every search an agent starts has.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return spawnSync(link, args, { cwd, env: { PATH, HOME } });
+    // ```
+    return command.output().expect("run the shadow");
+}
+
+/// What:
+/// `fn texts(items: &[&str]) -> Vec<OsString>` turns borrowed text slices into the owned texts a command line holds.
+/// Why:
+/// `run_tool` takes arguments in the shape the process API gives them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const texts = (items: string[]): string[] => items;
+/// ```
+fn texts(items: &[&str]) -> Vec<OsString> {
+    let mut owned: Vec<OsString> = Vec::new();
+    for item in items {
+        owned.push(OsString::from(*item));
+    }
+    return owned;
+}
+
+/// What:
+/// `fn printing(bytes: u64) -> String` is a stand-in body that writes exactly that many `a` bytes on standard output.
+/// Why:
+/// The cap turns on an exact byte count, so a case must choose the count rather than a size class, and `a` survives
+/// every terminal between the tool and the test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const printing = (bytes: number): string => `head --bytes=${bytes} /dev/zero | tr '\\0' a`;
+/// ```
+fn printing(bytes: u64) -> String {
+    return format!("head --bytes={bytes} /dev/zero | tr '\\0' a");
+}
+
+/// An output of exactly the cap is not past it:
+/// it arrives whole, the run keeps the tool's own status and nothing is said on standard error.
+#[test]
+fn an_output_of_exactly_the_cap_arrives_whole() {
+    let (root, path_variable) = make_world();
+    write_script(&root.path().join("real"), "rg", &printing(MAX_OUTPUT_BYTES));
+
+    let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+
+    assert_eq!(output.stdout.len() as u64, MAX_OUTPUT_BYTES, "an output of exactly the cap must arrive whole");
+    assert_eq!(output.status.code(), Some(0), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(output.stderr.is_empty(), "a complete output needs no line: {}", String::from_utf8_lossy(&output.stderr));
+}
+
+/// One byte past the cap is cut at the cap,
+/// says so on standard error and ends the run with the capped-run status.
+#[test]
+fn one_byte_past_the_cap_is_cut_at_the_cap_and_named() {
+    let (root, path_variable) = make_world();
+    let real_rg: PathBuf = root.path().join("real").join("rg");
+    write_script(&root.path().join("real"), "rg", &printing(MAX_OUTPUT_BYTES + 1));
+
+    let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(output.stdout.len() as u64, MAX_OUTPUT_BYTES, "the shadow passes the head and no more");
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
+    assert!(stderr.contains("search-shadow: stopped"), "{stderr}");
+    assert!(stderr.contains(&MAX_OUTPUT_BYTES.to_string()), "the line must name the cap: {stderr}");
+    assert!(stderr.contains("X ."), "the line must name the command: {stderr}");
+    assert!(
+        stderr.contains(&real_rg.display().to_string()),
+        "the line must name the real tool to read all of it: {stderr}"
+    );
+    assert!(stderr.contains("was dropped"), "the line must say what was cut: {stderr}");
+    assert!(stderr.contains("narrower path"), "the line must name a narrower search: {stderr}");
+    assert!(
+        stderr.contains("send its output to a file"),
+        "the line must name a file as a way to keep the whole answer: {stderr}"
+    );
+}
+
+/// The cap belongs to the shadow and not to ripgrep:
+/// any shadowed tool that prints past it is stopped the same way.
+#[test]
+fn every_shadowed_tool_is_capped_the_same_way() {
+    let (root, path_variable) = make_world();
+    write_script(&root.path().join("real"), "find", &printing(MAX_OUTPUT_BYTES * 2));
+
+    let output: Output = run_tool(root.path(), "find", &texts(&["x", "-name", "y"]), &path_variable);
+
+    assert_eq!(
+        output.stdout.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("search-shadow: stopped"));
+}
+
+/// A terminal shows the whole output:
+/// the cap is for an output nothing is watching, so with a terminal on standard output the shadow still replaces
+/// itself with the real tool and prints everything.
+#[test]
+fn an_output_a_terminal_shows_is_never_capped() {
+    // What:     `Command::new("script").arg("--version")` asks whether util-linux `script` is on this machine; without
+    // it the case cannot be shown at all, and it says so by returning.
+    // Why:      A test that skipped silently would look green while proving nothing, so the skip is written as what it
+    // is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (spawnSync('script', ['--version']).error) return;
+    // ```
+    if Command::new("script")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_err()
+    {
+        return;
+    }
+    let (root, path_variable) = make_world();
+    let past_the_cap: u64 = MAX_OUTPUT_BYTES + 4096;
+    write_script(&root.path().join("real"), "rg", &printing(past_the_cap));
+    // What:     `script --quiet --return --command ... /dev/null` runs the shadow with a pseudo-terminal on its
+    // standard output and hands its status back;
+    // `SHADOW_RG` carries the link's path so the command is one word.
+    // Why:      A terminal is the one case the cap must leave alone, and a pseudo-terminal is how a test has one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawnSync('script', ['--quiet', '--return', '--command', `exec "$SHADOW_RG" X .`, '/dev/null'], env);
+    // ```
+    let mut command: Command = Command::new("script");
+    command
+        .arg("--quiet")
+        .arg("--return")
+        .arg("--command")
+        .arg("exec \"$SHADOW_RG\" X .")
+        .arg("/dev/null");
+    command.current_dir(root.path());
+    command.env_clear();
+    // The shadow's own directories first, then this machine's PATH so `script` itself is found.
+    command.env("PATH", format!("{path_variable}:{}", host_path()));
+    command.env("HOME", root.path().join("home"));
+    command.env("SHADOW_RG", root.path().join("shadow").join("rg"));
+    command.stdin(Stdio::null());
+    let output: Output = command.output().expect("run the shadow behind a terminal");
+
+    assert_eq!(
+        output.stdout.len() as u64,
+        past_the_cap,
+        "a terminal's output is not capped: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "no line is added to an output a terminal shows: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(0), "the real tool's own status is kept");
+}
+
+/// What:
+/// `fn host_path() -> String` answers this test process's own `PATH`.
+/// Why:
+/// The case that needs a terminal asks `script` for one, and `script` is looked up on the child's `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hostPath = (): string => process.env.PATH ?? '';
+/// ```
+fn host_path() -> String {
+    return std::env::var("PATH").unwrap_or_default();
+}
+
+/// A search under the cap keeps the real tool's own exit code and its own output.
+#[test]
+fn a_search_under_the_cap_keeps_the_tools_own_exit_code() {
+    let (root, path_variable) = make_world();
+    write_script(&root.path().join("real"), "rg", "printf 'one match\\n'\nexit 5");
+
+    let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "one match\n");
+    assert_eq!(output.status.code(), Some(5), "the tool's own failure code must reach the caller");
+    assert!(
+        output.stderr.is_empty(),
+        "a run under the cap adds no line: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+/// What:
+/// `fn run_with_an_early_close(program: &Path, root: &Path, path_variable: &str) -> (i32, String)` runs a program with
+/// its standard output on a pipe, reads one chunk, closes the pipe and answers the status with the standard error.
+/// Why:
+/// `rg PATTERN | head` is the ordinary case of a reader that stops listening, and only a real closed pipe shows what
+/// the tool's status and the shadow's own line are then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWithAnEarlyClose(program: string, cwd: string, env): { code: number; stderr: string }
+/// ```
+fn run_with_an_early_close(
+    program: &Path,
+    root: &Path,
+    path_variable: &str,
+) -> (i32, String) {
+    let mut command: Command = Command::new(program);
+    command.arg("X").arg(".");
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.join("home"));
+    command.stdin(Stdio::null());
+    command.stdout(Stdio::piped());
+    command.stderr(Stdio::piped());
+    // What:     `spawn()` starts the program with the two pipes this process holds, and `child.stdout.take()` moves the
+    // reading end out so it can be dropped.
+    // Why:      Dropping that end is what makes the next write of the program fail with `EPIPE`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    // ```
+    let mut child: Child = command.spawn().expect("start the program");
+    if let Some(mut pipe) = child.stdout.take() {
+        let mut one_chunk: [u8; 1024] = [0; 1024];
+        // What:     `pipe.read(&mut one_chunk)` takes one chunk of the answer before the pipe is dropped, so the
+        // program is running and writing when its reader goes away.
+        // Why:      A program that had already finished would never see the closed pipe.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // readSync(pipe.fd, oneChunk);
+        // ```
+        let _ = std::io::Read::read(&mut pipe, &mut one_chunk);
+    }
+    let output: Output = child.wait_with_output().expect("wait for the program");
+    let status: i32 = output.status.code().unwrap_or(0);
+    return (status, String::from_utf8_lossy(&output.stderr).to_string());
+}
+
+/// A reader that stops listening is not the cap:
+/// the run keeps the tool's own status and the shadow adds no line.
+#[test]
+fn a_reader_that_stops_listening_keeps_the_tools_own_status() {
+    let (root, path_variable) = make_world();
+    let real_rg: PathBuf = root.path().join("real").join("rg");
+    write_script(&root.path().join("real"), "rg", &printing(MAX_OUTPUT_BYTES * 2));
+
+    // The control: the same stand-in, the same early close, without the shadow in between.
+    let direct: (i32, String) = run_with_an_early_close(&real_rg, root.path(), &path_variable);
+    let through_shadow: (i32, String) = run_with_an_early_close(&root.path().join("shadow").join("rg"), root.path(), &path_variable);
+
+    assert_eq!(through_shadow.0, direct.0, "the tool's own status must survive the shadow: {through_shadow:?} against {direct:?}");
+    assert!(!through_shadow.1.contains("search-shadow: stopped"), "a reader that left is not the cap: {through_shadow:?}");
+    assert_eq!(through_shadow.1, direct.1, "the shadow must add no line of its own");
+}
+
+/// An output that cannot be delivered is not a complete answer:
+/// the run fails, says what it failed on, and keeps the real tool's own failure when the tool reported one.
+#[test]
+fn an_output_that_cannot_be_delivered_fails_and_says_why() {
+    let (root, path_variable) = make_world();
+    let real_rg: PathBuf = root.path().join("real").join("rg");
+
+    // A tool that reported a failure keeps that failure code, so a script branching on it is not misled.
+    write_script(&root.path().join("real"), "rg", "printf 'first\\n'\nexit 5");
+    let failed: Output = run_with_stdout_on_the_full_device(root.path(), &path_variable);
+    let failed_stderr: String = String::from_utf8_lossy(&failed.stderr).to_string();
+    assert_eq!(failed.status.code(), Some(5), "{failed_stderr}");
+    assert!(failed_stderr.contains("search-shadow:"), "{failed_stderr}");
+    assert!(
+        failed_stderr.contains("No space left on device"),
+        "the line must name what the output failed on: {failed_stderr}"
+    );
+    assert!(
+        failed_stderr.contains(&real_rg.display().to_string()),
+        "the line must name the real tool: {failed_stderr}"
+    );
+
+    // A tool that reported success cannot pass for one whose output arrived, so the shadow fails instead.
+    write_script(&root.path().join("real"), "rg", "printf 'first\\n'\nexit 0");
+    let silent: Output = run_with_stdout_on_the_full_device(root.path(), &path_variable);
+    let silent_stderr: String = String::from_utf8_lossy(&silent.stderr).to_string();
+    assert_eq!(silent.status.code(), Some(OUTPUT_FAILED_EXIT_CODE), "{silent_stderr}");
+    assert!(silent_stderr.contains("No space left on device"), "{silent_stderr}");
+}
+
+/// What:
+/// `fn run_with_stdout_on_the_full_device(root: &Path, path_variable: &str) -> Output` runs the `rg` shadow link with
+/// its standard output on `/dev/full`,
+/// a device every write fails on.
+/// Why:
+/// A disk that filled is a process this test can hold without filling anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWithStdoutOnTheFullDevice(root: string, pathVariable: string): SpawnSyncReturns<Buffer>
+/// ```
+fn run_with_stdout_on_the_full_device(
+    root: &Path,
+    path_variable: &str,
+) -> Output {
+    // What:     `fs::OpenOptions::new().write(true).open("/dev/full")` opens the device every write to which fails with
+    // `ENOSPC`.
+    // Why:      The failure this case shows is a delivery failure, and a full disk is the ordinary reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const full = openSync('/dev/full', 'w');
+    // ```
+    let full: fs::File = fs::OpenOptions::new().write(true).open("/dev/full").expect("open /dev/full");
+    let mut command: Command = Command::new(root.join("shadow").join("rg"));
+    command.args(texts(&["X", "."]));
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.join("home"));
+    command.stdin(Stdio::null());
+    // What:     `Stdio::from(full)` gives the child the opened device as its standard output, so its writes fail.
+    // Why:      The shadow copies the tool's output onto that descriptor, which is where the failure appears.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.stdout = full;
+    // ```
+    command.stdout(Stdio::from(full));
+    command.stderr(Stdio::piped());
+    return command.output().expect("run the shadow");
+}
+
+/// A refused walk is refused before the cap:
+/// the caller reads the refusal alone, with the refusal's status and no line about an output.
+#[test]
+fn a_refused_walk_prints_its_refusal_and_never_the_cap() {
+    let (root, path_variable) = make_world();
+    let repository: PathBuf = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+    write_script(&root.path().join("real"), "rg", &printing(MAX_OUTPUT_BYTES * 2));
+
+    let mut command: Command = Command::new(root.path().join("shadow").join("rg"));
+    command.args(texts(&["--hidden", "X"]));
+    command.current_dir(&repository);
+    command.env_clear();
+    command.env("PATH", &path_variable);
+    command.env("HOME", root.path().join("home"));
+    command.stdin(Stdio::null());
+    let output: Output = command.output().expect("run the shadow");
+
+    assert_eq!(output.status.code(), Some(2), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(stderr.contains("refused"), "{stderr}");
+    assert!(!stderr.contains("search-shadow: stopped"), "a refusal is not a cap: {stderr}");
+}
