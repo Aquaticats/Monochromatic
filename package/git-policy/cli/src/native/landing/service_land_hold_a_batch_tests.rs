@@ -125,6 +125,7 @@ fn end_the_batch(
         cleanup: None,
         index: repo.join(".git/index"),
         git_dir: repo.join(".git"),
+        staging_index: None,
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
     let context: LandContext = LandContext {
@@ -345,6 +346,7 @@ fn a_dropped_batch_does_not_remove_a_scratch_reference_another_command_wrote() {
         cleanup: None,
         index: repo.join(".git/index"),
         git_dir: repo.join(".git"),
+        staging_index: None,
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
     let context: LandContext = LandContext {

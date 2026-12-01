@@ -18,6 +18,63 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
+
+Your answer gave standard error a bound of its own,
+8 MiB on each stream,
+and the round that built it merged as `ad3b75f85d`.
+One case your answer did not name:
+a command typed at a terminal with one stream redirected,
+for example `rg x 2> messages`.
+Until now a terminal on standard output meant the shadow replaced itself with the real tool and capped nothing.
+Now each stream that is no terminal gets its own pipe and its own cap,
+so in that example the messages are cut at 8,388,608 bytes with the stop line,
+the tool runs as a child of the shadow,
+and what goes to the terminal stays unbounded.
+The session takes it as built,
+because it is your rule read plainly:
+a stream that is not a terminal is capped,
+and one that is a terminal never is.
+What it costs,
+by the round's own words:
+one more process and one pipe copy for a stream nothing watches,
+neither measured.
+The other ways the round did not take:
+pipe both streams whenever either is redirected,
+which would take the terminal from the tool,
+or cap nothing while either stream is a terminal,
+as before.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
+
+`mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
+not the named one alone.
+Issue 6834 asked which is meant.
+Its round searched the records (merge `76208dcbbb`):
+none decides it,
+and no version of the code ever converged the named tool alone.
+The session keeps today's behaviour,
+which is pnpm's shape (`pnpm add <package>` installs the whole lockfile beside the package),
+and the round made the README,
+the help text and the module docs say so:
+"A name never narrows the install:
+every locked tool this host applies to is converged either way,
+and a row that fails and was not named still makes the command exit 1".
+What it costs,
+measured by an earlier round:
+naming the Android tool alone took 71,321 ms and 1,299,641,373 bytes for the whole lock,
+against 45,677 ms for the Android row alone,
+with failures on rows beside it.
+The other way is that `install <tool>` converges only the rows named,
+as `update <tool id>@<version>` does.
+The round's record lays both out under "The choice this leaves to the owner".
+To veto,
+write under this heading what you want,
+or say so in the session.
+
 ## Veto open: two open points of the freed-name round stay as merged, and XFS is measured (recorded 2026-12-01T11:50:07-05:00)
 
 Two rounds that merged on 2026-12-01 left points for you in their reports.
@@ -131,6 +188,43 @@ as you asked on 2026-11-11 and again on 2026-11-23.
 What that gives up:
 those minutes,
 and more of them if more rounds run at once.
+
+### What changed by 2026-12-01T12:41:17-05:00
+
+The pick was too loose once more rounds ran,
+and the session tightened it without adding a provider.
+Between 11:00 and 12:00 on 2026-12-01,
+17 runs ended because the pool was full,
+and 11 of them in the quarter of an hour before 12:05:
+the loop put every ended round straight back,
+into a pool where one provider answered.
+Since 12:05:43 the loop starts ended rounds again only as fast as the pool stops ending them,
+and since 12:28:30 a round that is ready is no longer started by hand:
+a unit starts held rounds one at a time,
+and only after a quarter of an hour in which the pool ended no run.
+With that,
+the count of runs the pool ended in a quarter of an hour fell from 11 to 10,
+3,
+2 and then none.
+Two rounds started at 12:28:30 brought the count running to 35,
+and two runs ended on a full pool within the ten minutes after.
+At both of those ends three of the four providers were held,
+two for longer than a day and the third for longer than an hour,
+so one provider carried every round,
+and it takes 22 requests at a time.
+About 33 rounds is what it carried without ending a run.
+Standard Neuralwatt stays closed for writers.
+What this gives up:
+7 batches of rounds are briefed and held at this time,
+and they start only as running rounds end.
+Among them are the two rounds on the removals that keep `cargo-shadow`'s cleanup timer off (issues 6842 and 6844).
+How long that takes cannot be told from what was measured.
+The same veto stands:
+a provider and model named here,
+with its place in the order,
+is added by the session.
+
+
 To veto,
 write under this heading which provider and model to add and where in the order,
 or say so in the session.

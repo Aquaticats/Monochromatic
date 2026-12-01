@@ -261,7 +261,8 @@
 //!   how many tries the one counted cause gets,
 //!   and the words the person reads.
 //! - `push_address_that_cannot_be_a_remote.rs`:
-//!   the reading that tells an address no try can reach from one that may come back,
+//!   the reading that ends the plan of a push address this release asks no later try of,
+//!   a name below the worktree among them,
 //!   and the journal line that says a plan ended for it.
 //! - `auto_push_reconcile_run.rs`:
 //!   one reconcile run of a rejected push,
@@ -416,8 +417,8 @@ pub mod push_retry_changes_applied;
 pub mod push_retry_failure;
 
 /// What:
-///  The reading that tells a push address no try can reach from one that may come back,
-///  and the journal line that says the plan of that branch ended.
+///  The reading that ends the plan of a push address this release asks no later try of,
+///  and the journal line that says that plan ended.
 pub mod push_address_that_cannot_be_a_remote;
 
 /// The two signs one look at a process of a push finds,

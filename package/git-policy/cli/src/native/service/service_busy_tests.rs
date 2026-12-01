@@ -443,6 +443,7 @@ fn record_landed(
         index: std::path::PathBuf::from("/repo/.git/index"),
         git_dir: std::path::PathBuf::from("/repo/.git"),
         transports: Vec::new(),
+        staging_index: None,
     };
     crate::service_journal::write_intent(journal, &intent).expect("the intent");
     crate::service_journal::mark_done(journal, seq).expect("the batch is done");

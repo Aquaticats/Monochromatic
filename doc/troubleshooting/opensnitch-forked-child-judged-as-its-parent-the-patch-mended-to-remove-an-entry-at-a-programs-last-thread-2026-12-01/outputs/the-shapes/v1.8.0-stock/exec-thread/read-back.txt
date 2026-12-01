@@ -1,0 +1,57 @@
+=== process 73883
+--- exec events
+  2026-12-01 18:22:39 pid 73882 stored /usr/sbin/bpftool args [bpftool --json map list]
+  2026-12-01 18:22:39 pid 73882 stored /usr/sbin/bpftool args [bpftool --json map list]
+  2026-12-01 18:22:39 pid 73882 stored /usr/sbin/bpftool args [bpftool --json map list]
+  2026-12-01 18:22:39 pid 73883 stored /root/threadtable/probe/bin/execs-from-a-thread args [/root/threadtable/probe/bin/execs-from-a-thread /root/threadtable/gates/v1.8.0-stock-exec-thread-4 /root/threadtable/probe/bin/connects-once 18080]
+  2026-12-01 18:22:40 pid 73885 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73883]
+  2026-12-01 18:22:40 pid 73886 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:40 pid 73886 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:40 pid 73886 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:40 pid 73887 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:40 pid 73887 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:40 pid 73887 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:41 pid 73888 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73883]
+  2026-12-01 18:22:41 pid 73889 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:41 pid 73889 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:41 pid 73889 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:41 pid 73891 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:41 pid 73891 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:41 pid 73891 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:42 pid 73892 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73883]
+  2026-12-01 18:22:42 pid 73893 stored /usr/bin/python3.14 args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:42 pid 73893 stored /usr/bin/python3.14 args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:42 pid 73893 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:42 pid 73894 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:42 pid 73894 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:42 pid 73894 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:43 pid 73895 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73883]
+  2026-12-01 18:22:43 pid 73896 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:43 pid 73896 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:43 pid 73896 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:43 pid 73897 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:43 pid 73897 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:22:43 pid 73897 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+--- exit events
+  2026-12-01 18:22:39 pid 73882 ppid 73742
+  2026-12-01 18:22:40 pid 73886 ppid 73885
+  2026-12-01 18:22:40 pid 73885 ppid 73742
+  2026-12-01 18:22:40 pid 73887 ppid 73742
+  2026-12-01 18:22:40 pid 73883 ppid 73742
+  2026-12-01 18:22:41 pid 73889 ppid 73888
+  2026-12-01 18:22:41 pid 73888 ppid 73742
+  2026-12-01 18:22:41 pid 73891 ppid 73742
+  2026-12-01 18:22:42 pid 73893 ppid 73892
+  2026-12-01 18:22:42 pid 73892 ppid 73742
+  2026-12-01 18:22:42 pid 73894 ppid 73742
+  2026-12-01 18:22:43 pid 73896 ppid 73895
+  2026-12-01 18:22:43 pid 73895 ppid 73742
+  2026-12-01 18:22:43 pid 73897 ppid 73742
+--- verdicts
+  2026-12-01 18:22:41 ✘ /root/threadtable/probe/bin/execs-from-a-thread (rule 12-execs-from-a-thread)
+--- the daemon reading its own store
+  2026-12-01 18:22:41 pid 73883
+--- what it comes to
+  exit events for this process: 1
+  the last connection was judged as /root/threadtable/probe/bin/execs-from-a-thread, by rule 12-execs-from-a-thread, at 2026-12-01 18:22:41
+  exit events at or before that verdict: 1; after it: 0

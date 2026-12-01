@@ -198,10 +198,24 @@ fn cargo_files(
         let (note, candidate) = if is_us {
             ("this is cargo-shadow itself", false)
         } else if is_chosen {
-            (
-                "cargo-shadow chose this file as the real cargo, and it started cargo-shadow again",
-                false,
-            )
+            // What:     `fs::File::open(&file).is_err()` asks the question the lookup itself asks of a candidate,
+            // on the very file the lookup chose, and the two notes differ in nothing else.
+            // Why:      This message carries the path the lookup chose, so it is the one place where the words may say
+            // that cargo-shadow chose this file, could not read it, and so could not see that it is a shadow
+            // (issue 6767: an execute-only copy is no verdict, so the lookup chose it and the copy stopped here).
+            // The shared one line every shadow prints cannot say that, because a wrapper script reaches the same stop
+            // with no search having chosen anything.
+            if fs::File::open(&file).is_err() {
+                (
+                    "cargo-shadow chose this file as the real cargo and could not read it, so it could not see that it is a shadow, and it started cargo-shadow again",
+                    false,
+                )
+            } else {
+                (
+                    "cargo-shadow chose this file as the real cargo, and it started cargo-shadow again",
+                    false,
+                )
+            }
         } else if recorded {
             (
                 "a launcher with a `.launch` record, which cargo-shadow skips on its own",

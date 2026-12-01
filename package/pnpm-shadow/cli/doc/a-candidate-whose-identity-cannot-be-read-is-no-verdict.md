@@ -227,12 +227,20 @@ and the merge that changed the stop at its cap (`b9e1185280`) kept them.
 So the clause of issue 6767's "Done means" that asks for the stop's line to name the copy holds here,
 and this round changed nothing about the line.
 
-What the line does not say is why the copy was reached.
-It names the same crate and version on both sides,
-and its repairs are the ones a loop needs.
-That is what the README subsection adds,
-and it adds no sentence to the line,
+What the line did not say,
+when this record was written,
+was why the copy was reached.
+It named the same crate and version on both sides,
+and its repairs were the ones a loop needs.
+That was what the README subsection added,
+and the record left a sentence on the line alone,
 because the line belongs to the shared folder and four crates print it.
+
+Noted 2026-12-01T11:06:16-05:00:
+the round after this one changed exactly that,
+in all four copies of the shared folder.
+A stopped copy that cannot read its own file now adds one sentence to the line,
+and the section below says what it says and what holds it.
 
 ## A finding about the shared folder
 
@@ -366,10 +374,77 @@ and the whole package's run then read its summary line:
   What the stand-in proves is that the third `PATH` entry is reached at all,
   and nothing here claims anything about what a real `pnpm` would print.
 
+## The sentence this record's finding asked for, taken on 2026-12-01
+
+Recorded 2026-12-01T11:06:16-05:00.
+Unapproved and non-final:
+the coordinating session took the pick,
+with the owner's veto open.
+
+What a lookup chooses did not change,
+here or in `cargo-shadow`,
+`mpm-shadow` or `search-shadow`.
+What changed is the one line a stopped copy prints,
+in the shared folder's `src/shadow_identity/arrival_stops.rs`,
+one identical copy per crate.
+When the account that ran the stopped copy cannot open the program's own file,
+the line gains one sentence:
+
+> This program's own file cannot be read by the account that ran it,
+> and a search that meets a file it cannot read cannot see what that file is,
+> which is one way to reach this stop:
+> make the file readable with `chmod u+r <the copy's own path>`,
+> remove it,
+> or put the real `pnpm` before it on `PATH`.
+
+The condition is `own_file_that_cannot_be_read`,
+and it asks the very call the lookup makes on a candidate,
+`fs::File::open` on the path (`shadow_behind` in `src/shadow_identity/launcher_chain.rs`),
+so the sentence and the lookup cannot disagree.
+A file that is no longer there is not this case,
+and a file the account can read never gains the sentence.
+The path goes through `path_text` and the tool's name through `name_text`,
+so the line stays one line.
+The sentence never says that a search chose the copy,
+because a wrapper script that narrows `PATH` and starts `pnpm` by name reaches the same stop with no search having
+chosen anything (issue 6766).
+
+Measured 2026-12-01T10:34:34-05:00 on the binary built from that round's branch,
+with the fixture of the reproduction above:
+the replacing route and the waiting route each ended at status 2,
+printed one line,
+and that line carried the copy's own path and the sentence.
+The same `PATH` with the copy at mode `0755` ran the stand-in and ended 0,
+and a copy reached through a wrapper script printed the sentence and no word about a search choosing it.
+Two things were measured for the condition itself,
+with a small C program of the round's own,
+in the same fixture folder:
+a process started from a mode-`0100` file gets `EACCES` when it opens `/proc/self/exe` for reading,
+and the same happens for a mode-`0111` file,
+while a process of a user namespace mapped to uid 0 opens both.
+So a root process never prints the sentence,
+which is also why `cargo-shadow`'s two execute-only controls skip themselves there.
+
+The arms are `tests/never_start_another_shadow/the_arrival_stop_line.rs`:
+`a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so_on_both_routes`,
+`the_same_path_with_the_copy_readable_runs_the_stand_in_instead`,
+`a_readable_copy_reached_through_a_wrapper_stops_without_the_sentence` and
+`an_unreadable_copy_reached_through_a_wrapper_stops_with_the_sentence_and_no_search_claimed`.
+The first was red at `f8f5b8e1b1`,
+where the same run printed the line without the sentence.
+
+The way the owner may still choose instead,
+passing such a candidate over only when a readable real tool stands later,
+is open in `doc/handover/questions-for-the-owner.md`,
+and nothing of this round built it.
+
 ## What is open
 
-- Whether the shared folder should answer three ways is the project's decision,
-  not this round's.
+- Whether the shared folder should answer three ways is still the project's decision,
+  not a round's.
+  The sentence above reads its answer from a call of its own rather than from the check that chose the candidate,
+  so it needs no third answer from `shadow_behind`,
+  and no signature of the shared folder changed.
 - The two sentences of the line that this round measured are printed with the paths of one fixture on one machine.
   A `PATH` entry whose bytes are not valid UTF-8 was not part of this fixture,
   and the line's escaping of those is held by the shared unit test of `path_text`.
