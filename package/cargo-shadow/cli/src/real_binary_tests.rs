@@ -774,3 +774,73 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
         "a script swapped to the shadow was started"
     );
 }
+
+/// What:
+/// `fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_the_file_it_checked()` holds the two
+/// ways this crate starts a program:
+/// the shim's own start names the open file (`/proc/self/fd/<n>`),
+/// and the install step's runner names the path,
+/// because a scope's launcher starts the program from a process of its own and cannot name a descriptor of this one.
+/// Why:
+/// The README says both, and a change that swapped them would leave every other test green:
+/// the shim would start a path a swap could have replaced, and the install step would name a descriptor its launcher
+/// cannot see.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the two starts name the program their own way', () => {
+///   const vetted = vet(chosen)
+///   assert(vetted.command().program.startsWith('/proc/self/fd/'))
+///   assert(vetted.commandByPath().program === chosen)
+/// })
+/// ```
+#[test]
+fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_the_file_it_checked() {
+    let directory = scratch();
+    let chosen: PathBuf = directory.path().join(NAME);
+    std::fs::copy("/usr/bin/true", &chosen).expect("a compiled stand-in for the real cargo");
+    std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
+        .expect("set the mode");
+    let vetted = crate::real_binary::vet(&chosen)
+        .expect("a program that is not the shadow passes the check");
+
+    // What:     `command()` is the command the shim starts its own candidate with: a compiled program is named by the
+    // descriptor of the file that was checked, and `.get_program()` reads that name back out of the command.
+    // Why:      The name is the whole point of that start: a path swapped after the check cannot reach it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const throughTheFile = vetted.command().program
+    // ```
+    let through_the_file = vetted
+        .command()
+        .expect("a compiled program is started through its checked file");
+    let named: String = through_the_file
+        .get_program()
+        .to_string_lossy()
+        .to_string();
+
+    assert!(
+        named.starts_with("/proc/self/fd/"),
+        "the shim's own start named {named} where it starts the file it checked"
+    );
+
+    // What:     `command_by_path()` is the command the install step's runner starts inside a scope, and it names the
+    // program by the path it was chosen under.
+    // Why:      A scope's launcher starts the program itself, so a descriptor number of this process would name
+    // nothing there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(vetted.commandByPath().program === chosen)
+    // ```
+    let by_path = vetted
+        .command_by_path()
+        .expect("a compiled program can be started by its path");
+
+    assert_eq!(
+        by_path.get_program(),
+        chosen.as_os_str(),
+        "the install step's runner named a program that is not the one it chose"
+    );
+}
