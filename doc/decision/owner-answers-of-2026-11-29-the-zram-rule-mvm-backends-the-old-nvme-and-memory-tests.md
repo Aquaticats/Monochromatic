@@ -4663,3 +4663,48 @@ whether lines reach a file in another order when both streams are forwarded,
 so a round measures it first and the question follows with the result.
 Until then standard error stays unbounded,
 as it is.
+
+### When a two-force removal looks for the processes that stop the clone's own unmount: the owner's answer
+
+Recorded at 2026-12-01T04:15:15-05:00.
+The owner was asked through the question tool where a two-force removal's read of this account's holders sits,
+which is the one question the unmount page's fifth revision ends on
+(`doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md`,
+section "The question for the project").
+The dialog was put at 2026-11-30T21:11:30-05:00 and answered at 2026-12-01T04:05:14-05:00.
+The owner chose the option labelled `A: read before the first unmount (Recommended)`.
+
+The option's own text is what the yes covers:
+the removal takes its claim on the slot,
+reads the binding record,
+then reads which processes of this account hold the clone and weighs each,
+before it answers a lock a person put on the worktree;
+it ends in place what it may,
+or starts the wrapper again as a new program for the rest and exits 1 after that program's first line;
+only then come the staging folder,
+the one unmount request,
+the verification,
+the plan and the destroys.
+Not chosen:
+the option labelled `B: read only after a refused unmount`.
+
+The question named these and decided none of them,
+so each is still open:
+
+- the words of the line the command prints when it hands a removal on before any plan stands;
+- the words of the line for an ending the removal makes before its plan;
+- how a person learns how a removal handed on before any plan came out,
+  which the question called separate work;
+- the size of the read,
+  which is not measured.
+
+The three points the session took for both options stay the session's,
+with the owner's veto open,
+as this record's section on the points of the unmount question's draft has them:
+the question restated them and the answer struck none.
+
+The build follows the page's section "What an answer unlocks".
+It starts after the round that builds the refusals from reads has merged,
+because both change the files a removal enters through.
+That round ended on its turn cap at 2026-11-30T21:20:16-05:00 with no report,
+and it was started again on 2026-12-01 with a note to write its report first.

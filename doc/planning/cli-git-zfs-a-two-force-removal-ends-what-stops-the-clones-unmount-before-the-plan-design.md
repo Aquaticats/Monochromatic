@@ -1960,6 +1960,14 @@ and it is the one state both options share with today's build.
 
 ## The question for the project
 
+Answered at 2026-12-01T04:05:14-05:00:
+the owner chose Option A,
+the read before the first unmount.
+The answer and what it leaves open are in the decision record
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+its section on when a two-force removal looks for the processes that stop the clone's own unmount).
+The rest of this section stands as it was asked.
+
 ### The context a person needs
 
 `git worktree remove --force --force <slot>` removes a worktree whose files live on their own ZFS clone,
