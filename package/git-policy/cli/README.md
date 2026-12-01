@@ -2923,13 +2923,24 @@ through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.r
 the removal's order asks the forced arm twice.
 Before it asks the root handler for the unmount it makes the refusals a read can make
 (`before_the_clone_leaves_its_slot`,
-over the holders its own fresh scan named):
+over the holders its own fresh scan named
+and the reads that scan could not complete):
 a command the service manager started whose control-group line names no unit,
-a holder's record the kernel will not answer,
+a namespace the scan could not read whole,
+a holder's record this account may not read,
 and a holder of a kind the table does not end by ending its blockers.
 A refusal there leaves the worktree mounted at its slot,
 with no plan written and no process ended
-(`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`).
+(`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
+and those are the reads `the_tasks_the_act_weighs` makes
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
+no never-end set, no requester and no plan,
+so the removal reads the holders twice for two forces,
+once before the unmount and once after the plan.
+A sentence a read prints before the unmount says the worktree stands mounted at
+its slot with no plan written,
+and one printed after the plan says the clone has left its slot and that the
+plan stands.
 After the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
 it asks `before_the_removal_acts` again,

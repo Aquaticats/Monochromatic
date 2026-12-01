@@ -7062,11 +7062,22 @@ and both calls travel by `TheHoldersAForceEnds`
 with the holders the removal's own fresh scan named,
 by the removal's read-only steps and before the entry asks the root handler for the unmount
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
-it makes the refusals a read can make
+it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
-a holder's record the kernel will not answer,
+a namespace the scan could not read whole,
+a holder's record this account may not read,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
+Those are the reads `the_tasks_the_act_weighs`
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`)
+makes,
+with no never-end set, requester or plan,
+which is what lets them run before the unmount as well as after the plan.
+A two-force removal therefore reads the holders twice,
+and a sentence a read prints before the unmount says the worktree stands mounted
+at its slot with no plan written,
+while one printed after the plan says the clone has left its slot and that the
+plan stands.
 A refusal there leaves the worktree mounted at its slot,
 with no destruction plan written and no process ended,
 which is the project's answer of 2026-11-30
