@@ -1,0 +1,49 @@
+
+	[97m[104mChecking system requirements for kernel version 7.0.0-28-generic[0m
+[97m[104m------------------------------------------------------------------------------[0m
+
+	Checking => CONFIG_KPROBES=y
+	Checking => CONFIG_KPROBES_ON_FTRACE=y
+	Checking => CONFIG_HAVE_KPROBES=y
+	Checking => CONFIG_HAVE_KPROBES_ON_FTRACE=y
+	Checking => CONFIG_KPROBE_EVENTS=y
+
+	* [1m[32mkprobes[0m[0m	 [1m[32m✔[0m[0m
+
+	Checking => CONFIG_UPROBES=y
+	Checking => CONFIG_UPROBE_EVENTS=y
+
+	* [1m[32muprobes[0m[0m	 [1m[32m✔[0m[0m
+
+	Checking => CONFIG_FTRACE=y
+
+	* [1m[32mftrace[0m[0m	 [1m[32m✔[0m[0m
+
+	Checking => CONFIG_HAVE_SYSCALL_TRACEPOINTS=y
+	Checking => CONFIG_FTRACE_SYSCALLS=y
+	Checking => CONFIG_TRACING=[my]
+	Checking => CONFIG_EVENT_TRACING=[my]
+
+	* [1m[32msyscalls[0m[0m	 [1m[32m✔[0m[0m
+
+	Checking => CONFIG_NETFILTER_NETLINK_QUEUE=[my]
+	Checking => CONFIG_NFT_QUEUE=[my]
+	Checking => CONFIG_NETFILTER_XT_TARGET_NFQUEUE=[my]
+
+	* [1m[32mnfqueue[0m[0m	 [1m[32m✔[0m[0m
+
+	Checking => CONFIG_NETFILTER_NETLINK=[my]
+	Checking => CONFIG_NETFILTER_NETLINK_QUEUE=[my]
+	Checking => CONFIG_NETFILTER_NETLINK_ACCT=[my]
+	Checking => CONFIG_PROC_EVENTS=[my]
+
+	* [1m[32mnetlink[0m[0m	 [1m[32m✔[0m[0m
+
+	Checking => CONFIG_INET_DIAG=[my]
+	Checking => CONFIG_INET_TCP_DIAG=[my]
+	Checking => CONFIG_INET_UDP_DIAG=[my]
+	Checking => CONFIG_INET_DIAG_DESTROY=[my]
+
+	* [1m[32mnet diagnostics[0m[0m	 [1m[32m✔[0m[0m
+
+	* [1m[32mtracefs mount[0m[0m	 [1m[32m✔[0m[0m
