@@ -632,7 +632,56 @@ The repository's linter was run on each of the four changed files
   so that reading is incomplete and this record says so rather than calling the run clean.
   The same two findings were true of the earlier quoting round's own lint run.
 
-### The third merge, and the size the decision fixes
+### The second machine, and the merge it ran on
+
+`origin/main` moved again while this record was being written,
+to `245e8d789e` (2026-12-01T07:46:08-05:00),
+and this round merged it as `500ad6f6ff`.
+`git diff --stat 23265e2b06..245e8d789e` names no file of this crate's `src/native/worktree`
+and no file of this round's,
+so nothing this round wrote moved under it.
+
+The check and the clippy were then run again on a second machine,
+`xn-r2`,
+since the first was destroyed when Step 4 ended:
+
+- `native:rented:check` on `500ad6f6ff`:
+  exit 0 in 227 s,
+  5,783 MiB,
+  `Finished dev profile ... in 1m 55s`;
+- `native:rented:clippy` on `500ad6f6ff`:
+  exit 0 in 183 s,
+  5,980 MiB,
+  `Finished dev profile ... in 1m 02s`;
+- `native:rented:test` with the filters `worktree_removal_goes_around_a_foreign_volume::`,
+  `source_guard::` and `a_printed_command_and_its_words::` on `500ad6f6ff`:
+  exit 0,
+  `Summary [  18.469s] 271 tests run: 271 passed, 11680 skipped`.
+
+That last call took seven attempts,
+because the provider's listing answered `500 Internal server error` from 08:17:25 to 08:45:38 of that morning,
+by the modification times of the calls' own log files
+(`stat -c %y` on the four `proc_*-stdout.log` and `proc_*-stderr.log`):
+
+- three failed at the push,
+  each with `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`
+  in the push log the driver names;
+- three failed earlier,
+  at the listing that decides whether the machine stands,
+  and the driver then tried to make `xn-r2` again because that listing had failed:
+  `mvm --backend ovh list exited 1`,
+  and under it `the guest recipe's create step exited 1`;
+- the seventh found the listing answering and ran the tests.
+
+Every one of those six printed no summary line,
+so none of them can be read as a run that started no test.
+The retries waited 90 to 120 seconds each,
+which is the wait the brief names for a call of the provider's that fails.
+
+The machine was then destroyed,
+and the listing a minute later answered `no VM begins this round's prefix`.
+
+### The third merge, which no run covers
 
 `origin/main` moved once more,
 to `74171c4454` (2026-12-01T08:48:25-05:00),
@@ -662,56 +711,6 @@ This is the round's largest gap and it is named again in "What is open".
 Nothing of the failed creates was left standing:
 each one asked `mvm` to destroy the machine it could not make,
 and the listing after the sixth answered `no VM begins this round's prefix`.
-
-### The second machine, and the merge that came after
-
-`origin/main` moved again while this record was being written,
-to `245e8d789e` (2026-12-01T07:46:08-05:00),
-and this round merged it as `500ad6f6ff`.
-`git diff --stat 23265e2b06..245e8d789e` names no file of this crate's `src/native/worktree`
-and no file of this round's,
-so nothing this round wrote moved under it.
-
-The check and the clippy were then run again on a second machine,
-`xn-r2`,
-since the first was destroyed when Step 4 ended:
-
-- `native:rented:check` on `500ad6f6ff`:
-  exit 0 in 227 s,
-  5,783 MiB,
-  `Finished dev profile ... in 1m 55s`;
-- `native:rented:clippy` on `500ad6f6ff`:
-  exit 0 in 183 s,
-  5,980 MiB,
-  `Finished dev profile ... in 1m 02s`.
-
-- `native:rented:test` with the filters `worktree_removal_goes_around_a_foreign_volume::`,
-  `source_guard::` and `a_printed_command_and_its_words::` on `500ad6f6ff`:
-  exit 0,
-  `Summary [  18.469s] 271 tests run: 271 passed, 11680 skipped`.
-
-That last call took seven attempts,
-because the provider's listing answered `500 Internal server error` from 08:17:25 to 08:45:38 of that morning,
-by the modification times of the calls' own log files
-(`stat -c %y` on the four `proc_*-stdout.log` and `proc_*-stderr.log`):
-
-- three failed at the push,
-  each with `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`
-  in the push log the driver names;
-- three failed earlier,
-  at the listing that decides whether the machine stands,
-  and the driver then tried to make `xn-r2` again because that listing had failed:
-  `mvm --backend ovh list exited 1`,
-  and under it `the guest recipe's create step exited 1`;
-- the seventh found the listing answering and ran the tests.
-
-Every one of those six printed no summary line,
-so none of them can be read as a run that started no test.
-The retries waited 90 to 120 seconds each,
-which is the wait the brief names for a call of the provider's that fails.
-
-The machine was then destroyed,
-and the listing a minute later answered `no VM begins this round's prefix`.
 
 `pandoc --from=gfm --to=html5` rendered the record once,
 and the render was read:
