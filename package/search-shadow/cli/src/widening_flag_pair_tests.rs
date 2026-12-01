@@ -1,5 +1,5 @@
 //! What:
-//! The test that holds the ripgrep walk reader (`policy.rs`) against what the real tool walked,
+//! The test that holds the ripgrep walk reader (`walk_reader.rs`) against what the real tool walked,
 //! for every flag of ripgrep's own help that turns an ignore source or hidden files on or off,
 //! for each such flag alone and for every ordered pair of two of them,
 //! with and without the rule file of the `--ignore-file` source and with a ripgrep configuration file.
