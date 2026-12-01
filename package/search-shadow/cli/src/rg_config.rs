@@ -10,14 +10,20 @@
 //! The wide-walk refusal reads the words, or the file is a second way around it (issue 6780).
 //! A file that cannot be read is not a reason to stop deciding:
 //! ripgrep itself warns about such a file and searches with the command line alone
-//! (measured with ripgrep 16.0.0: a missing file, a file this user may not read and a directory each print one
-//! warning and run the search),
+//! (measured with ripgrep 16.0.0:
+//! a missing file,
+//! a file this user may not read,
+//! and a directory each print one warning and run the search),
 //! so the words ripgrep reads are the command line's and every refusal is judged on them.
-//! The bytes are read as bytes, not as text, because that is what ripgrep does:
+//! The bytes are read as bytes,
+//! not as text,
+//! because that is what ripgrep does:
 //! a line that is not valid UTF-8 is still one of the arguments ripgrep parses
-//! (measured: a comment line carrying the byte `0xFF` is skipped and the `--hidden` beside it still applies).
+//! (measured:
+//! a comment line carrying the byte `0xFF` is skipped and the `--hidden` beside it still applies).
 //! Only a path the shadow must not read decides nothing:
-//! a pipe, a socket or a device hands out bytes one reader consumes,
+//! a pipe,
+//! a socket or a device hands out bytes one reader consumes,
 //! so the shadow says its words cannot be known (`words_are_known`).
 //! Gotcha:
 //! A regular file is read twice:
@@ -125,10 +131,10 @@ const NO_CONFIG_FLAG: &str = "--no-config";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type RipgrepConfig =
-///   | { kind: 'not-read' }
-///   | { kind: 'words'; path: string; words: string[] }
-///   | { kind: 'unreadable'; path: string }
-///   | { kind: 'words-cannot-be-known'; path: string };
+/// | { kind: 'not-read' }
+/// | { kind: 'words'; path: string; words: string[] }
+/// | { kind: 'unreadable'; path: string }
+/// | { kind: 'words-cannot-be-known'; path: string };
 /// ```
 #[derive(Debug, PartialEq, Eq)]
 pub enum RipgrepConfig {
@@ -152,7 +158,8 @@ pub enum RipgrepConfig {
     /// ripgrep prints one warning about it and searches with the command line alone,
     /// so the words ripgrep reads are exactly the command line's.
     Unreadable {
-        /// The path that could not be read, which the refusal message names.
+        /// The path that could not be read,
+        /// which the refusal message names.
         path: PathBuf,
     },
     /// The variable names a path that is neither a file nor a directory:
@@ -163,7 +170,8 @@ pub enum RipgrepConfig {
     /// while a second reader would consume the bytes ripgrep then misses,
     /// so the shadow must say the words cannot be known.
     WordsCannotBeKnown {
-        /// The path whose words the shadow must not read, which the refusal message names.
+        /// The path whose words the shadow must not read,
+        /// which the refusal message names.
         path: PathBuf,
     },
 }
@@ -172,23 +180,25 @@ pub enum RipgrepConfig {
 /// `impl RipgrepConfig { pub fn words_are_known(&self) -> bool }` declares a method on the record above,
 /// answering whether the words the refusal decides on are all the words ripgrep will parse.
 /// Why:
-/// A pipe, a socket and a device hold words the shadow never saw,
+/// A pipe,
+/// a socket and a device hold words the shadow never saw,
 /// and one of them may widen the walk or name a search path,
 /// so the two decisions that turn on those (`rg_refusal.rs`) decline while it answers `false`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class RipgrepConfig {
-///   wordsAreKnown(): boolean {
+/// wordsAreKnown(): boolean {
 ///     return this.kind !== 'words-cannot-be-known';
-///   }
+/// }
 /// }
 /// ```
 impl RipgrepConfig {
     /// What:
     /// `pub fn words_are_known(&self) -> bool` answers `true` for three of the four cases and `false` for
     /// `WordsCannotBeKnown`.
-    /// `&self` lends the record read-only, and `bool` is the answer type this crate's other questions return.
+    /// `&self` lends the record read-only,
+    /// and `bool` is the answer type this crate's other questions return.
     /// Why:
     /// The caller asks one question instead of matching four cases itself.
     ///
@@ -216,7 +226,7 @@ impl RipgrepConfig {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function fromEnvironment(commandLine: string[]): RipgrepConfig {
-///   return read(process.env[RIPGREP_CONFIG_VARIABLE], commandLine);
+/// return read(process.env[RIPGREP_CONFIG_VARIABLE], commandLine);
 /// }
 /// ```
 pub fn from_environment(command_line: &[String]) -> RipgrepConfig {
@@ -235,15 +245,15 @@ pub fn from_environment(command_line: &[String]) -> RipgrepConfig {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function read(configured: string | undefined, commandLine: string[]): RipgrepConfig {
-///   if (configured === undefined || configured === '') return { kind: 'not-read' };
-///   if (commandLineStopsConfig(commandLine)) return { kind: 'not-read' };
-///   const path = configured;
-///   let stat; try { stat = fs.statSync(path); } catch { return { kind: 'unreadable', path }; }
-///   if (stat.isDirectory()) return { kind: 'unreadable', path };
-///   if (!stat.isFile()) return { kind: 'words-cannot-be-known', path };
-///   let bytes; try { bytes = fs.readFileSync(path); } catch { return { kind: 'unreadable', path }; }
-///   const words = parseConfig(bytes);
-///   return { kind: 'words', path, words };
+/// if (configured === undefined || configured === '') return { kind: 'not-read' };
+/// if (commandLineStopsConfig(commandLine)) return { kind: 'not-read' };
+/// const path = configured;
+/// let stat; try { stat = fs.statSync(path); } catch { return { kind: 'unreadable', path }; }
+/// if (stat.isDirectory()) return { kind: 'unreadable', path };
+/// if (!stat.isFile()) return { kind: 'words-cannot-be-known', path };
+/// let bytes; try { bytes = fs.readFileSync(path); } catch { return { kind: 'unreadable', path }; }
+/// const words = parseConfig(bytes);
+/// return { kind: 'words', path, words };
 /// }
 /// ```
 pub fn read(
@@ -305,11 +315,11 @@ pub fn read(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function commandLineStopsConfig(args: string[]): boolean {
-///   for (const token of args) {
+/// for (const token of args) {
 ///     if (token === '--') return false;
 ///     if (token === '--no-config') return true;
-///   }
-///   return false;
+/// }
+/// return false;
 /// }
 /// ```
 fn command_line_stops_config(command_line: &[String]) -> bool {
@@ -329,7 +339,9 @@ fn command_line_stops_config(command_line: &[String]) -> bool {
 /// `&[u8]` is a borrowed list of bytes (the siblings `Vec<u8>` and `[u8; N]` own theirs).
 /// Why:
 /// ripgrep trims each line's surroundings before it reads it as an argument
-/// (measured: `\t--hidden\t` applies, and `--hidden\r\n` applies as the manual's `--hidden`),
+/// (measured:
+/// `\t--hidden\t` applies,
+/// and `--hidden\r\n` applies as the manual's `--hidden`),
 /// and the shadow must trim exactly what ripgrep trims or it reads a different word.
 ///
 /// In TS you'd write (pseudocode):
@@ -366,18 +378,21 @@ fn is_newline_byte(byte: &u8) -> bool {
 /// one per line,
 /// trimmed of surrounding whitespace,
 /// with blank lines and `#` comments dropped.
-/// `&[u8]` is a borrowed list of bytes, not of text, because a line need not be valid UTF-8;
+/// `&[u8]` is a borrowed list of bytes,
+/// not of text,
+/// because a line need not be valid UTF-8;
 /// `Vec<String>` is the owned list of texts the refusal reads.
 /// Why:
 /// ripgrep's manual defines those two rules for the file and stops at nothing else,
 /// and a line whose bytes are not valid UTF-8 is still one of the arguments ripgrep parses
-/// (measured: a file whose only bad byte sits on a `#` line still applies the `--hidden` below it),
+/// (measured:
+/// a file whose only bad byte sits on a `#` line still applies the `--hidden` below it),
 /// so the refusal must count the same words ripgrep counts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const wordsOf = (bytes: Buffer): string[] =>
-///   bytes
+/// bytes
 ///     .toString('latin1')
 ///     .split('\n')
 ///     .map((line) => line.replace(/^[ \t\r\n\x0b\x0c]+|[ \t\r\n\x0b\x0c]+$/g, ''))
@@ -435,7 +450,8 @@ fn words_of(bytes: &[u8]) -> Vec<String> {
 /// `fn trim_bytes_around(line: &[u8]) -> &[u8]` cuts the space bytes off both ends of one line and answers the rest,
 /// borrowed from the same list.
 /// Why:
-/// The line loop above needs the trim on bytes, because `str::trim` would first require valid UTF-8.
+/// The line loop above needs the trim on bytes,
+/// because `str::trim` would first require valid UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

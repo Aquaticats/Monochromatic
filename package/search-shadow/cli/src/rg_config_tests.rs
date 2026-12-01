@@ -9,7 +9,8 @@
 //! readable,
 //! not valid text,
 //! unreadable,
-//! and held by a pipe, a socket or a device.
+//! and held by a pipe,
+//! a socket or a device.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,9 +55,12 @@ use std::ffi::OsString;
 use std::fs;
 
 /// What:
-/// Imports `std::os::unix::ffi::OsStrExt`, whose `as_bytes` gives a path's own bytes.
+/// Imports `std::os::unix::ffi::OsStrExt`,
+/// whose `as_bytes` gives a path's own bytes.
 /// Why:
-/// One case names a path built by a system call, and the system call takes bytes, not text.
+/// One case names a path built by a system call,
+/// and the system call takes bytes,
+/// not text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -240,7 +244,8 @@ fn a_directory_is_unreadable() {
     );
 }
 
-/// A pipe named in place of a file is what `mkfifo` makes: a path that is neither a file nor a directory.
+/// A pipe named in place of a file is what `mkfifo` makes:
+/// a path that is neither a file nor a directory.
 /// ripgrep reads it and applies its words,
 /// and a second reader would take the bytes ripgrep then misses,
 /// so the shadow says the words cannot be known.
@@ -295,7 +300,8 @@ fn a_file_that_is_not_text_still_yields_its_words() {
     );
 }
 
-/// A word that is not valid text is one word, kept as the text `U+FFFD` stands in for it,
+/// A word that is not valid text is one word,
+/// kept as the text `U+FFFD` stands in for it,
 /// which is what ripgrep parses the line as.
 #[test]
 fn a_word_that_is_not_text_is_one_word() {

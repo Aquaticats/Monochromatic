@@ -89,7 +89,8 @@ use std::os::unix::ffi::OsStrExt;
 /// `use std::os::unix::fs::PermissionsExt;` imports the trait that adds `Permissions::from_mode`,
 /// which builds a file's permission word from its bits.
 /// Why:
-/// One control needs a file this user may not read, and `0o000` is that mode.
+/// One control needs a file this user may not read,
+/// and `0o000` is that mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1426,10 +1427,10 @@ fn refuses_an_unbounded_find_from_a_repository_root_but_runs_a_bounded_one() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function makeOwnHome(root: string): [string, string] {
-///   const home = path.join(root, 'home');
-///   const runtime = path.join(root, 'run');
-///   fs.mkdirSync(home); fs.mkdirSync(runtime, { mode: 0o700 });
-///   return [home, runtime];
+/// const home = path.join(root, 'home');
+/// const runtime = path.join(root, 'run');
+/// fs.mkdirSync(home); fs.mkdirSync(runtime, { mode: 0o700 });
+/// return [home, runtime];
 /// }
 /// ```
 fn make_own_home(root: &Path) -> (PathBuf, PathBuf) {
@@ -2162,7 +2163,8 @@ fn refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point() {
 /// The words a ripgrep configuration file names are read before the command line,
 /// so a widening flag on one of its lines is refused,
 /// `--no-config` and a command line that turns the widening off again still run,
-/// and a file that cannot be read adds no word, so a typed `-r` beside it is still refused.
+/// and a file that cannot be read adds no word,
+/// so a typed `-r` beside it is still refused.
 /// ripgrep 16.0.0 itself reads such a file and warns about one it cannot;
 /// the fake real `rg` here stands in for the run that would follow.
 #[test]
@@ -2395,8 +2397,8 @@ fn the_typed_refusals_stand_when_the_configuration_file_may_not_be_read() {
 
 /// A configuration file whose bytes are not valid text adds no word of its own,
 /// because ripgrep reads its bytes and skips a line only when that line starts with `#`:
-/// the `--hidden` below the bad byte still applies, and the three refusals a person's own command line earns all
-/// still stand.
+/// the `--hidden` below the bad byte still applies,
+/// and the three refusals a person's own command line earns still stand.
 #[test]
 fn the_typed_refusals_stand_when_the_configuration_file_is_not_valid_text() {
     let (root, path_variable) = make_world();

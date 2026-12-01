@@ -100,7 +100,7 @@ use crate::walk_reader::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function rgRefusal(name, args, allowWide, inRepositoryRoot, stdinKind, workingDirectory): string | undefined {
-///   return rgRefusalWithRipgrepConfig(name, args, { kind: 'not-read' }, allowWide, inRepositoryRoot, stdinKind, workingDirectory);
+/// return rgRefusalWithRipgrepConfig(name, args, { kind: 'not-read' }, allowWide, inRepositoryRoot, stdinKind, workingDirectory);
 /// }
 /// ```
 pub fn rg_refusal(
@@ -129,7 +129,8 @@ pub fn rg_refusal(
 /// ripgrep reads those words before the command line,
 /// so `--hidden` on a line of the file widens a walk exactly as `--hidden` on the command line does,
 /// and a refusal that read only the command line would let that walk through (issue 6780).
-/// A file that cannot be read adds no word, because ripgrep reads none from it,
+/// A file that cannot be read adds no word,
+/// because ripgrep reads none from it,
 /// so the refusals below stand whatever that file's state is.
 ///
 /// In TS you'd write (pseudocode):

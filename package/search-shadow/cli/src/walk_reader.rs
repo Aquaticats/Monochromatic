@@ -18,7 +18,8 @@
 //! and a file that cannot be read adds none:
 //! ripgrep itself warns about such a file and searches with the command line alone,
 //! so every refusal still decides on the words a person typed.
-//! Only a pipe, a socket or a device holding the file's words leaves the reading short,
+//! Only a pipe,
+//! a socket or a device holding the file's words leaves the reading short,
 //! and the two decisions that a word of it could turn (`-r` and how many search paths are named)
 //! then decline (`rg_refusal.rs`).
 //!
@@ -224,8 +225,8 @@ fn is_stdin_marker(path: &str) -> bool {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function inlineValue(token: string): string | undefined {
-///   const index = token.indexOf('=');
-///   return index === -1 ? undefined : token.slice(index + 1);
+/// const index = token.indexOf('=');
+/// return index === -1 ? undefined : token.slice(index + 1);
 /// }
 /// ```
 fn inline_value(token: &str) -> Option<&str> {
@@ -253,8 +254,8 @@ fn inline_value(token: &str) -> Option<&str> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function clusterValueIsStdinMarker(letters: string[], position: number): boolean {
-///   if (letters.length === position + 2) return letters[position + 1] === '-';
-///   return letters.length === position + 3 && letters[position + 1] === '=' && letters[position + 2] === '-';
+/// if (letters.length === position + 2) return letters[position + 1] === '-';
+/// return letters.length === position + 3 && letters[position + 1] === '=' && letters[position + 2] === '-';
 /// }
 /// ```
 fn cluster_value_is_stdin_marker(
@@ -284,8 +285,8 @@ fn cluster_value_is_stdin_marker(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function applyIgnoreChange(respectsIgnore: boolean[], change: IgnoreChange): void {
-///   if (change.kind === 'one') { respectsIgnore[ignoreSlot(change.source)] = change.respected; return; }
-///   for (const source of ['dot', 'exclude', 'global', 'parent', 'vcs']) respectsIgnore[ignoreSlot(source)] = change.respected;
+/// if (change.kind === 'one') { respectsIgnore[ignoreSlot(change.source)] = change.respected; return; }
+/// for (const source of ['dot', 'exclude', 'global', 'parent', 'vcs']) respectsIgnore[ignoreSlot(source)] = change.respected;
 /// }
 /// ```
 fn apply_ignore_change(
@@ -334,9 +335,9 @@ fn apply_ignore_change(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function applyUnrestrictedStep(hidden: boolean[], respectsIgnore: boolean[], count: number[]): void {
-///   count[0] += 1;
-///   if (count[0] === 1) for (const source of ['dot', 'exclude', 'global', 'parent', 'vcs']) respectsIgnore[ignoreSlot(source)] = false;
-///   if (count[0] === 2) hidden[0] = true;
+/// count[0] += 1;
+/// if (count[0] === 1) for (const source of ['dot', 'exclude', 'global', 'parent', 'vcs']) respectsIgnore[ignoreSlot(source)] = false;
+/// if (count[0] === 2) hidden[0] = true;
 /// }
 /// ```
 fn apply_unrestricted_step(
@@ -636,16 +637,20 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
 /// and the test that holds the reader against the real tool's own runs asks for the same list,
 /// so neither can drift from the other.
 /// A file that cannot be read adds no word because ripgrep reads none from it
-/// (measured with ripgrep 16.0.0: a missing file, a file this user may not read, a directory and a file whose bytes
-/// are not text each leave ripgrep searching with the command line alone, or stop it before it searches),
+/// (measured with ripgrep 16.0.0:
+/// a missing file,
+/// a file this user may not read,
+/// a directory,
+/// and a file whose bytes are not text each leave ripgrep searching with the command line alone,
+/// or stop it before it searches),
 /// and a decision made on those words is exactly the run ripgrep makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function wordsRipgrepReads(args: string[], configuration: RipgrepConfig): string[] {
-///   if (configuration.kind === 'not-read') return [...args];
-///   if (configuration.kind === 'words') return [...configuration.words, ...args];
-///   return [...args];
+/// if (configuration.kind === 'not-read') return [...args];
+/// if (configuration.kind === 'words') return [...configuration.words, ...args];
+/// return [...args];
 /// }
 /// ```
 pub fn words_ripgrep_reads(
