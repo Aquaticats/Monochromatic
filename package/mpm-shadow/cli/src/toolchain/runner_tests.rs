@@ -241,6 +241,56 @@ fn a_clock_that_jumps_by(by: std::time::Duration) -> impl Fn() -> std::time::Ins
     };
 }
 
+/// What:
+/// A clock that moves itself forward by a microsecond on every reading
+/// and counts how many readings it gave,
+/// so a control can say how often the wait looked at the clock.
+/// Why:
+/// The asking loop reads the clock once on every pass,
+/// and the blocking wait reads it once at the start and once when it asks whether a deadline has passed,
+/// so the number of readings is what tells the two paths apart;
+/// nothing else either of them does is observable from outside the wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aClockThatCountsItsReadings(): [Readonly<{ value: number }>, () => Instant] { const base = Instant.now(); const readings = { value: 0 }; return [readings, () => { readings.value += 1; return base.add(readings.value * 1_000); }]; }
+/// ```
+fn a_clock_that_counts_its_readings() -> (std::rc::Rc<std::cell::Cell<u32>>, impl Fn() -> std::time::Instant)
+{
+    // What:
+    // how many readings this clock has given,
+    // shared with the control rather than copied into each reading.
+    // Why:
+    // The closure owns the clock and the control reads the count after the wait,
+    // so the two have to share one cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readings = { value: 0 };
+    // ```
+    let readings: std::rc::Rc<std::cell::Cell<u32>> = std::rc::Rc::new(std::cell::Cell::new(0));
+    // What:
+    // the moment this clock began,
+    // and a second handle on that same cell for the closure to count into
+    // (the sibling `Rc::strong_count` reports how many handles there are, and nothing here needs it).
+    // Why:
+    // Every reading has to be later than the one before it,
+    // and the count has to outlive the closure that moves it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = Instant.now(); const counted = readings;
+    // ```
+    let base: std::time::Instant = std::time::Instant::now();
+    let counted: std::rc::Rc<std::cell::Cell<u32>> = std::rc::Rc::clone(&readings);
+    let clock = move || {
+        let next: u32 = counted.get() + 1;
+        counted.set(next);
+        return base + std::time::Duration::from_micros(u64::from(next));
+    };
+    return (readings, clock);
+}
+
 /// A wait that ends within the bound says nothing:
 /// the line is for a wait that has outlasted an ordinary answer,
 /// not for every start.
@@ -1028,20 +1078,23 @@ fn a_program_the_stop_ends_is_reported_stopped_within_the_bound() {
 /// This is M-2's state:
 /// `SIGKILL` to a program in an uninterruptible wait is pending until the call returns,
 /// so the old `wait()` waited for as long as the kernel took and printed nothing.
-/// A stand-in stands in for that program by refusing to be waited for,
-/// which is exactly the one fact this code reads:
-/// `try_wait` answers nothing,
-/// however long it is asked.
+/// The state is stated by the clock, not by the program:
+/// the wait reads the bound before it asks the system about the program,
+/// so a clock that has already spent the bound makes the answer `StillRunningAfterTheStop`
+/// whatever the kernel has done with the program meanwhile.
+/// That is what the earlier control lacked (L-11 of the second pass):
+/// it relied on the first ask still answering "not yet",
+/// which a descheduled test thread, or a kernel that reaped the program before the ask,
+/// turns into a failure on a correct build.
 #[test]
 fn a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for() {
     // What:
-    // a stand-in that has a process behind it,
-    // so the call has something to ask about,
-    // and a clock that never reports the system ending it.
+    // a real program behind the child handle, so the call has something to ask about,
+    // and a clock that reports the bound spent on its first reading after the stop.
     // Why:
-    // The state under test is "the system does not report this program gone",
+    // The state under test is "the system does not report this program gone inside the bound",
     // which no stand-in on this machine produces without a stalled disk;
-    // the clock is the control's, so the bound runs out in a few readings rather than a tenth of a second.
+    // the clock is the control's, so the state is reached without the program's help at all.
     // In TS you'd write (pseudocode):
     // ```ts
     // const child = spawn('sh', ['-c', 'exec sleep 300']);
@@ -1265,35 +1318,46 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
 }
 
 /// What:
-/// A request with no deadline never reaches the asking loop,
-/// so a program that closed its pipes and keeps running is waited for with no timer at all.
+/// A request with no deadline never reaches the asking loop:
+/// the blocking wait answers it,
+/// and the clock the loop reads on every pass is read at most a handful of times.
 /// Why:
-/// This is the other half of L-8:
+/// This is the other half of the earlier read's L-8:
 /// the release asked about a program that closed its pipes every millisecond for as long as it ran,
 /// and a request with no deadline is most of the programs this tool starts.
+/// The count of the clock's readings is the one thing that tells the two paths apart from outside:
+/// the blocking wait reads the clock at the start and once when it asks whether a deadline has passed,
+/// and the asking loop reads it once on every pass,
+/// so half a second of asking is hundreds of readings and the blocking wait is two.
+/// The earlier control asserted only that the program ended on its own within its own half second,
+/// which the asking loop answers exactly as the blocking wait does,
+/// so putting the loop back left it green (L-11 of the second pass).
 #[test]
 fn a_request_with_no_deadline_is_waited_for_without_asking() {
     // What:
     // a program that closes both pipes at once and then runs for a measured half second,
-    // with no deadline on the request.
+    // with no deadline on the request,
+    // and a clock that counts its own readings.
     // Why:
     // The state the asking loop was written for is exactly this one,
-    // and the blocking wait has to be the one that answers it.
+    // and the count is what says whether that loop ran.
     // In TS you'd write (pseudocode):
     // ```ts
     // const request = RunRequest::new('sh', ['-c', 'exec 1>&- 2>&-; exec sleep 0.5']);
+    // const [readings, clock] = aClockThatCountsItsReadings();
     // ```
     let request: RunRequest =
         RunRequest::new("sh", &["-c", "exec 1>&- 2>&-; exec sleep 0.5"]);
     let child: std::process::Child = start_a_shell("exec 1>&- 2>&-; exec sleep 0.5");
     let (said, say) = the_lines_said();
+    let (readings, clock) = a_clock_that_counts_its_readings();
     let started: std::time::Instant = std::time::Instant::now();
     let answer = super::runner::wait_for_the_program(
         child,
         &request,
         A_WAIT_LONGER_THAN_ORDINARY,
         &say,
-        &std::time::Instant::now,
+        &clock,
     )
     .expect("the wait answers");
     let took: Duration = started.elapsed();
@@ -1311,6 +1375,22 @@ fn a_request_with_no_deadline_is_waited_for_without_asking() {
         said.borrow().is_empty(),
         "half a second is inside the notice's bound: {:?}",
         said.borrow()
+    );
+    // What:
+    // how many times the wait read the clock it was given,
+    // which is two on the blocking wait and one per pass on the asking loop.
+    // Why:
+    // A loop that asks every millisecond for half a second reads the clock hundreds of times,
+    // so a handful is what "without asking" means in a figure a control can hold.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readings.value).toBeLessThan(10);
+    // ```
+    assert!(
+        readings.get() < 10,
+        "the blocking wait read the clock {} times in {:?}; the asking loop reads it once a millisecond, which is hundreds",
+        readings.get(),
+        took
     );
 }
 
