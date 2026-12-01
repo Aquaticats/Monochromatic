@@ -2820,7 +2820,14 @@ from one list in the code.
   5.  Is that folder inside this tool's own config area and empty?
       It may be the mount point of a file system that is not mounted,
       so the lock could not be read,
-      and the line names `mpm-shadow install --global` and that folder as the ways out.
+      and the line names that folder,
+      the machine-wide plan a person writes in it,
+      and `mpm-shadow install --global` as the ways out.
+      The plan comes first because a folder that holds no lock holds no plan either,
+      and that command reads the plan before it writes anything:
+      measured on 2026-12-01 in that state,
+      `mpm-shadow install --global` ended 2 with
+      `the toolchain plan /x/config/monochromatic-dev/toolchain/toolchain.plan.jsonc does not exist`.
 
   Anything else is the state before anyone ran `--global`.
   That lock names nothing.
@@ -2861,6 +2868,51 @@ from one list in the code.
   running that command again records the lock once the record can be written.
   A run that read the lock and could not record it says so in the same report,
   because a later run whose folder is unreachable would then read that lock as not there.
+  What the verbs do in that state is not the same:
+
+  - `install --global` and `install --global --lockfile-only` and `update --global` end with status 1,
+    and the install step does not run:
+    a run whose plan is ahead of its lock writes the lock and then stops,
+    so **the lock stands and that run installs nothing**.
+    Measured on 2026-12-01 in a throwaway account:
+    the lock named both rows of a two-row plan afterwards,
+    the toolchain root held no exposure folder,
+    and the run printed no `toolchain install:` line.
+  - `prune --global --toolchain` and `prune --global --managers` end with status 0 and go on:
+    a prune records the lock it read,
+    so a record it cannot write does not change what it judges or deletes,
+    and it prints the same sentence as a notice before the lines about what it removed.
+    Measured on 2026-12-01 in the same state:
+    `mpm-shadow prune --global --toolchain` printed the notice and then deleted a copy no lock names,
+    and `mpm-shadow prune --global --managers` printed the notice and ended 0.
+
+  The sentence names what a person does first,
+  and then the command.
+  What to do first is about the record:
+  its path,
+  the operating system's own words for what is wrong with it,
+  and then what to mend.
+  Three kinds of record failure are told apart that way:
+  a record that cannot be read,
+  at `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+  with the kernel's `Permission denied (os error 13)` or the first line that is not this tool's header;
+  a record whose folder may not be written,
+  which names the temporary file it could not publish;
+  and a record whose folder cannot be made at all,
+  which names that folder and the answer the kernel gave.
+  A record of a text this tool does not read as its own is the first of the three,
+  and its mend says what the file has to be,
+  or that an account that never read or wrote a lock may delete it.
+  The command comes last,
+  and it is the command that run was in its plain form,
+  without the optional flags it may have carried:
+  `mpm-shadow install -g`,
+  `mpm-shadow update -g`,
+  `mpm-shadow prune -g --toolchain`,
+  or that same command for a checkout's own scope with no `-g`.
+  A run whose command line is not this tool's own keeps the older words,
+  `then run the command again`,
+  because no command it never ran may be printed for a person to paste.
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
