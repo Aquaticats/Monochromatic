@@ -150,6 +150,8 @@ fn the_ordered_removal(
         staging: input.staging,
         probe: input.probe,
         force: input.force,
+        holders: Some(input.holders),
+        forced_arm: Some(input.forced_arm),
     })
     .map_err(|stop| return at_the_unmount(input, stop))?;
     let folder: PlanFolder =
@@ -171,10 +173,12 @@ fn the_ordered_removal(
         TheStart::Present {
             mut entered,
         } => {
-            // What: the act's own caller, once, before this removal's first act.
+            // What: the act's own caller, once, after the entry's unmount and plan and before this removal's first destroy.
             // Why:  a holder that is the command's own session or one of its ancestors can be ended by no
             //  process this command started in place, and the plan the child rereads is the one the entry
-            //  just wrote, so the order asks before its first origin record, scan or destroy.
+            //  just wrote, so the order asks after the plan and before its first destroy.
+            //  The refusals a read can make were made before the unmount instead, by the same arm's
+            //  `before_the_clone_leaves_its_slot`, so this ask meets a holder that appeared in between.
             //
             // In TS you'd write (pseudocode):
             // ```ts

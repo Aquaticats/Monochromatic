@@ -105,6 +105,12 @@ use super::what_the_known_locks_name::{
     NamedByTheLocks,
     named_by_all,
 };
+/// Imports the tool folders no known lock names,
+/// and the line this command says about each before it deletes anything.
+use super::the_tool_folders_no_known_lock_names::{
+    the_line,
+    the_tool_folders_no_known_lock_names,
+};
 /// What:
 /// Every tool directory under the toolchain root,
 /// with the tool id its name is,
@@ -247,7 +253,8 @@ pub fn prune_toolchain(
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
     let locks: KnownLocks = known_locks(scope, runner, extra_locks)?;
     // What: that this run read the machine-wide lock, when it did and when this run writes at all.
-    // Why: the record of read locks is the only witness a later run has for a machine-wide lock behind a folder it
+    // Why: the record of locks read or written is the only witness a later run has for a machine-wide lock behind a
+    //  folder it
     //  cannot reach, and a run that removed a version on that lock's answer is the run that has to write it down
     //  (F1 of the second-pass read of `0.2.7-alpha.29`).
     //
@@ -288,6 +295,25 @@ pub fn prune_toolchain(
         ));
     }
     let names: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;
+    // What: one line on standard error for each tool folder under this account's root that no lock this run reads
+    //  names at all, said before the first deletion of this run.
+    // Why: the root is one per account, so a repository whose lock is none of the files this run reads installs into
+    //  the same folder this checkout prunes, and its finished copies went with no word before them; the line is the
+    //  answer this command already has for a tree git does not list, the `--lock` file, and it changes no decision
+    //  (L-7 of the second-pass read of `0.2.7-alpha.31`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const folder of theToolFoldersNoKnownLockNames(present, listed, names, scope.toolchainRoot)) say(theLine(folder));
+    // ```
+    for folder in the_tool_folders_no_known_lock_names(
+        &present,
+        &listed,
+        &names,
+        &scope.toolchain_root,
+    ) {
+        crate::notices::say(&the_line(&folder));
+    }
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();

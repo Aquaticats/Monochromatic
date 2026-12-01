@@ -64,6 +64,19 @@ use crate::bounded_run_containment::{
     stop_containment,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with,
+/// from the module that names each fixed value.
+/// Why:
+/// The retirement's warning is printed with these words,
+/// and the control that reads a run's standard error picks that warning out by them,
+/// so the printer and the control read one constant instead of two copies of the same text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::ControlGroup;` imports the scope whose unit is stopped.
 /// Why:
 /// The unit name and the scope's directory belong to that type.
@@ -111,27 +124,6 @@ use std::process::Child;
 use std::rc::Rc;
 
 /// What:
-/// `pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";` is the text this program writes in front of a warning:
-/// the program's own name and the word that marks the line.
-/// `&str` is a borrowed string slice;
-/// the sibling `String` is the owned growable one,
-/// and a constant lives for the whole program,
-/// so a borrowed slice is enough.
-/// Why:
-/// The retirement's warning is printed with these words,
-/// and the control that reads a run's standard error picks that warning out by them,
-/// so the printer and the control read one constant instead of two copies of the same text.
-/// The crate's other warnings type the same words where they print them,
-/// so a change to this constant would move the retirement's warning alone,
-/// and a later change that gave every warning this one source would settle that.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const WARNING_LEAD = 'cargo-shadow: warning: ';
-/// ```
-pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";
-
-/// What:
 /// `fn retire_and_warn(group: &ControlGroup, systemctl: &str)` runs the last look at a run's scope and prints the one warning it
 /// answers,
 /// if it answers one.
@@ -157,7 +149,7 @@ fn retire_and_warn(
     // In TS you'd write (pseudocode):
     // ```ts
     // const word = retire(group, systemctl, RETIRE_BOUND)
-    // if (word) console.error(`cargo-shadow: warning: ${word}`)
+    // if (word) console.error(`${WARNING_LEAD}${word}`)
     // ```
     if let Some(word) = retire(group, systemctl, RETIRE_BOUND) {
         eprintln!("{WARNING_LEAD}{word}");

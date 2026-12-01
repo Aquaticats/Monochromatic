@@ -1,5 +1,5 @@
 //! What:
-//! Unit tests of the ripgrep walk policy in `policy.rs`.
+//! Unit tests of the ripgrep walk reader (`walk_reader.rs`) and the ripgrep refusals (`rg_refusal.rs`).
 //! Why:
 //! The parser reads another tool's argument grammar,
 //! so each flag family needs a case that proves the boundary:
@@ -913,21 +913,65 @@ fn reads_a_ripgrep_configuration_files_words_before_the_command_line() {
         .is_some(),
         "a path list from the file is a search path"
     );
-    // A file the shadow could not read may hold anything, so both refusals decline and ripgrep decides.
-    let unreadable = RipgrepConfig::Unknown {
+    // A file that cannot be read adds no word, because ripgrep warns about it and searches without it, so the
+    // `--hidden` a person typed beside the pattern is still the wide walk both refusals stop.
+    let unreadable = RipgrepConfig::Unreadable {
+        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+    };
+    let refused_without_the_file = rg_refusal_with_ripgrep_config(
+        "rg",
+        &texts(&["--hidden", "needle"]),
+        &unreadable,
+        false,
+        true,
+        StdinKind::None,
+        "/repo",
+    );
+    let unreadable_text = refused_without_the_file.unwrap_or_default();
+    assert!(
+        unreadable_text.contains("refused `rg --hidden needle`"),
+        "a file the shadow cannot read must not lift the wide-walk refusal: {unreadable_text}"
+    );
+    assert!(
+        unreadable_text.contains("could not be read"),
+        "the message says what became of the file: {unreadable_text}"
+    );
+    // A pipe, a socket or a device holds words the shadow never saw, so the two decisions a word of it could turn
+    // decline: ripgrep decides, and the message a wide walk would print is one of the decisions that declines.
+    let unknowable = RipgrepConfig::WordsCannotBeKnown {
         path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
     };
     assert_eq!(
         rg_refusal_with_ripgrep_config(
             "rg",
             &texts(&["--hidden", "needle"]),
-            &unreadable,
+            &unknowable,
             false,
             true,
             StdinKind::None,
-            "/repo"
+            "/repo",
         ),
         None,
-        "a file the shadow cannot read is not grounds for refusing"
+        "a file whose words cannot be known is not grounds for refusing a walk"
+    );
+    // A `-r` a person typed is refused whatever that file holds, because no word of a configuration file turns
+    // replacement off (`rg --no-replace` answers `unrecognized flag`, measured on ripgrep 16.0.0).
+    let refused_replace = rg_refusal_with_ripgrep_config(
+        "rg",
+        &texts(&["-rl", "needle"]),
+        &unknowable,
+        false,
+        true,
+        StdinKind::None,
+        "/repo",
+    );
+    let replace_text = refused_replace.unwrap_or_default();
+    assert!(
+        replace_text.contains("refused `rg -rl needle`"),
+        "a file whose words cannot be known must not lift the `-r` refusal: {replace_text}"
+    );
+    assert!(
+        replace_text.contains("is not a regular file"),
+        "the message says why the file's words are unknown: {replace_text}"
     );
 }

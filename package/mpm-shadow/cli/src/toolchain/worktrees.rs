@@ -32,7 +32,7 @@ use std::path::{
     PathBuf,
 };
 
-/// The record of the locks a run of this tool has read,
+/// The record of the locks a run of this tool has read or written,
 /// which is the only witness for a lock whose folder it cannot reach.
 mod the_locks_this_tool_has_read;
 /// The words for a lock the run could not read,

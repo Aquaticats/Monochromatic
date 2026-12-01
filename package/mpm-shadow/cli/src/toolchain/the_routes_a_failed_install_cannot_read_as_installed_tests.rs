@@ -37,8 +37,12 @@
 //! which resolves the row's channel or answers nothing
 //!   (`a_rust_toolchain_...`).
 //! - `android-sdk`:
-//! the command-line tools' directory and every program the plan declares
-//!   (`an_android_sdk_...`).
+//! the command-line tools' directory,
+//! every program the plan declares,
+//! and the SDK's record of every package the plan names
+//!   (`an_android_sdk_...`,
+//! and `the_packages_a_failed_package_step_left_tests` for the copy a step that failed after its last program
+//! landed leaves).
 //!
 //! Every control runs against the recording fake runner and a disposable scope,
 //! so nothing reached a real program or the real home.

@@ -123,10 +123,13 @@ the first match",
         "`-maxdepth N` ignores files deeper than N, and `-limit N` quits after N paths are printed",
     ),
     // `tree --help` in that image, "Descend only level directories deep" and "Do not descend dirs with more than #
-    // files in them".
+    // files in them". Measured 2026-12-01T09:41:24Z on a fixture of ten chains of 900 folders: `--filelimit N` stops
+    // at the first folder that holds more than N entries, so on a tree whose top folder holds ten it printed 87 bytes
+    // of the 33,046,996-byte answer, and only a depth that keeps that folder out of the walk lets the rest through.
     (
         "tree",
-        "`-L LEVEL` descends fewer levels, and `--filelimit N` does not descend folders holding more than N files",
+        "`-L LEVEL` descends fewer levels, and `--filelimit N` stops at a folder holding more than N entries, which \
+only a depth that leaves that folder out of the walk keeps from being the first one",
     ),
     // `/usr/bin/du --help`, "print the total for a directory (or file, with --all) only if it is N or fewer levels
     // below the command line argument" and "display only a total for each argument".
@@ -142,18 +145,23 @@ the first match",
 less",
     ),
     // `tokei --help` in that image, "Ignore all files & directories matching the pattern", "Filters output by language
-    // type" and "Do not print statistics about embedded languages".
+    // type" and "Do not print statistics about embedded languages". Measured 2026-12-01T09:41:24Z: `--exclude vendor`
+    // printed 6,536,401 of a 26,158,303-byte JSON answer, and `--compact` printed one line per language where the same
+    // table printed an embedded language under HTML, and left a `--files` listing at 358,432 bytes both times.
     (
         "tokei",
-        "`-e/--exclude PATTERN` counts fewer files, `-t/--types LANG` counts fewer languages, and `-C/--compact` \
-prints one line per language",
+        "`-e/--exclude PATTERN` and `-t/--types LANG` count fewer files or languages in any output, and `-C/--compact` \
+shortens only the table, by one line per language",
     ),
     // `cloc --help` in that image, "Exclude the given comma separated directories", "Do not count files having the
     // given file name extensions" and "Suppress all information messages, including errors, except for the final
-    // report".
+    // report". Measured 2026-12-01T09:41:24Z: `--exclude-dir=vendor` printed 3,270,516 of a 13,037,428-byte answer,
+    // and `--quiet` left both answers byte for byte the same, because the progress lines it drops are written only to
+    // a terminal, and then on standard error.
     (
         "cloc",
-        "`--exclude-dir=D1,D2` and `--exclude-ext=EXT` count fewer files, and `--quiet` drops the progress lines",
+        "`--exclude-dir=D1,D2` and `--exclude-ext=EXT` count fewer files, and `--quiet` drops the progress lines only \
+when the output is a terminal, which the cap never sees",
     ),
 ];
 
@@ -211,3 +219,8 @@ pub fn ways_to_read_less(name: &str) -> &'static str {
 #[cfg(test)]
 #[path = "ways_to_read_less_tests.rs"]
 mod tests;
+
+/// The tests that hold the four whole-tree readers' rows against runs of the real tools under the cap.
+#[cfg(test)]
+#[path = "ways_to_read_less_measured_tests.rs"]
+mod measured_tests;

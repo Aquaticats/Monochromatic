@@ -1,5 +1,5 @@
 //! What:
-//! The test that holds the ripgrep walk reader (`policy.rs`) against what the real tool walked,
+//! The test that holds the ripgrep walk reader (`walk_reader.rs`) against what the real tool walked,
 //! for every flag of ripgrep's own help that turns an ignore source or hidden files on or off,
 //! for each such flag alone and for every ordered pair of two of them,
 //! with and without the rule file of the `--ignore-file` source and with a ripgrep configuration file.
@@ -729,9 +729,12 @@ fn describe_a_row(
     // The words ripgrep was given, without any configuration file's words in front of them.
     let words: Vec<String> = words_of_a_row(table, row);
     let configuration: RipgrepConfig = configuration_of_a_row(&words, row, configuration_file);
-    // `match` splits the record's three cases: no file, the words the reader read, or a file it could not read.
+    // `match` splits the record's four cases: no file, the words the reader read, a file it could not read, or a
+    // path whose words it must not read.
     match &configuration {
-        RipgrepConfig::Unknown { path } => panic!(
+        // Every measured row named a regular file this reader can read, so the other three cases say the row tests
+        // nothing rather than counting as a row whose walk was described.
+        RipgrepConfig::Unreadable { path } | RipgrepConfig::WordsCannotBeKnown { path } => panic!(
             "the reader could not read the configuration file it was handed ({:?}), so this row tests nothing",
             path,
         ),
@@ -755,12 +758,7 @@ fn describe_a_row(
         RipgrepConfig::NotRead => {}
     }
     // The word list ripgrep parsed for this row, which is the file's words in front of the command line's.
-    let decision_words: Option<Vec<String>> = words_ripgrep_reads(&words, &configuration);
-    // `match` splits "the words are known" from "the file was not read"; every measured row held known words.
-    return match decision_words {
-        Some(known) => describe_walk(&known),
-        None => panic!("a measured row names a configuration file the reader could not read: {}", row),
-    };
+    return describe_walk(&words_ripgrep_reads(&words, &configuration));
 }
 
 /// What:

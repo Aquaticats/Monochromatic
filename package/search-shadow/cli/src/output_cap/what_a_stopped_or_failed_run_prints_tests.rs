@@ -15,9 +15,10 @@
 //! describe('stoppedLine', () => { ... });
 //! ```
 
-/// Imports the two lines under test.
+/// Imports the three lines under test.
 use super::{
     could_not_pass_on,
+    did_not_go_line,
     stopped_line,
 };
 
@@ -208,4 +209,145 @@ fn the_failed_delivery_line_names_the_tool_and_the_system_s_cause() {
     // ```
     let line: String = could_not_pass_on(Path::new("/real/path/rg"), "No space left on device");
     assert_eq!(line, "search-shadow: could not pass /real/path/rg's output on: No space left on device");
+}
+
+/// The stopped line says where `tree --filelimit` stops the walk.
+/// Why:
+/// `--filelimit N` ends the walk at the first folder between the command line and the rest that holds more than
+/// N entries,
+/// and not at every folder that does.
+/// So on a tree whose top folder holds ten it answered with one line:
+/// measured 2026-12-01T09:41:24Z in `localhost/monochromatic/search-shadow-test:latest`,
+/// `tree /fixture/forest` printed 33,046,996 bytes,
+/// and `tree --filelimit 3 /fixture/forest` printed 87,
+/// the folders eight levels down never reached.
+/// A reader told the option "does not descend folders holding more than N files" would expect the rest of the tree
+/// and get nothing.
+#[test]
+fn the_stopped_line_says_where_the_filelimit_stops_the_walk() {
+    // What:     `line.contains("stops at a folder holding more than N entries")` asks whether `tree`'s sentence says
+    // the bound is a stop at the first such folder, and that it counts entries rather than files.
+    // Why:      The measured run above is the shape a reader meets, so the sentence must not read as a filter.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('stops at a folder holding more than N entries');
+    // ```
+    let line: String = stopped_line("tree", &words(&["."]), Path::new("/real/path/tree"));
+    assert!(
+        line.contains("stops at a folder holding more than N entries"),
+        "the line must say where --filelimit stops the walk: {line}"
+    );
+}
+
+/// The stopped line says that `tokei --compact` shortens only the table.
+/// Why:
+/// `-C` suppresses the embedded-language rows of the language table,
+/// and leaves a per-file listing alone.
+/// Measured 2026-12-01T09:41:24Z in that image:
+/// `tokei --files /fixture/forest` printed 358,432 bytes,
+/// and the same run with `--compact` printed 358,432,
+/// while a table of an HTML page with a script printed the page's JavaScript as an embedded row without `-C`,
+/// and one line per language with it.
+#[test]
+fn the_stopped_line_says_compact_shortens_only_the_table() {
+    // What:     `line.contains("shortens only the table")` asks whether `tokei`'s sentence says what `-C` does and
+    // does not claim it for a listing.
+    // Why:      A `--files` or `--output json` answer is what reaches the cap, and `-C` takes nothing off either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('shortens only the table');
+    // ```
+    let line: String = stopped_line("tokei", &words(&["."]), Path::new("/real/path/tokei"));
+    assert!(
+        line.contains("shortens only the table"),
+        "the line must say -C shortens only the table: {line}"
+    );
+}
+
+/// The stopped line says that `cloc --quiet` drops progress lines the cap never sees.
+/// Why:
+/// `cloc` writes its progress lines only when its standard output is a terminal,
+/// and there on standard error.
+/// Measured 2026-12-01T09:41:24Z in that image with `script --quiet --command`:
+/// the same `cloc --by-file /fixture/forest` run printed 13,043,364 bytes with them,
+/// and 13,041,835 without,
+/// while through a pipe both printed 13,037,428.
+/// So `--quiet` takes nothing off an answer the cap stopped.
+#[test]
+fn the_stopped_line_says_quiet_drops_lines_the_cap_never_sees() {
+    // What:     `line.contains("only when the output is a terminal")` asks whether `cloc`'s sentence says when the
+    // progress lines exist at all.
+    // Why:      Every line of this table ends by saying a terminal is never capped, so a claim that `--quiet` reads
+    // less would send a reader to an option that changes nothing about the answer they were given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('only when the output is a terminal');
+    // ```
+    let line: String = stopped_line("cloc", &words(&["."]), Path::new("/real/path/cloc"));
+    assert!(
+        line.contains("only when the output is a terminal"),
+        "the line must say when --quiet's progress lines exist: {line}"
+    );
+}
+
+/// The line a run prints when the tool it killed did not go names the tool,
+/// the program,
+/// the process number,
+/// and the bound the code waits.
+#[test]
+fn the_line_about_a_tool_that_did_not_go_names_it_its_process_and_the_shipped_bound() {
+    // What:     `did_not_go_line("rg", "/real/path/rg", 4321)` is the line a shadow that killed `rg` and did not see it
+    // go writes; `STOP_KILL_BOUND.as_millis()` is the shipped figure the sentence must state.
+    // Why:      The state this line reports is the one where a tool may still be running,
+    // so a reader has to be able to look it up by number and know how long it was given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = didNotGoLine('rg', '/real/path/rg', 4321);
+    // ```
+    let line: String = did_not_go_line("rg", Path::new("/real/path/rg"), 4321);
+    // What:     Each assertion names one fact the line must carry: the tool the person typed, the program the lookup
+    // chose, the number the signal was sent to, and the shipped bound in milliseconds.
+    // Why:      A line missing any of them leaves the reader with a tool they cannot find.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('`rg`');
+    // expect(line).toContain('/real/path/rg');
+    // expect(line).toContain('4321');
+    // expect(line).toContain(`${STOP_KILL_BOUND} ms`);
+    // ```
+    assert!(line.contains("`rg`"), "the line must name the tool the person typed: {line}");
+    assert!(line.contains("/real/path/rg"), "the line must name the program that ran: {line}");
+    assert!(line.contains("4321"), "the line must name the process number: {line}");
+    let bound_in_milliseconds: String = super::STOP_KILL_BOUND.as_millis().to_string();
+    assert!(
+        line.contains(&format!("{bound_in_milliseconds} ms")),
+        "the line must state the figure the code waits: {line}"
+    );
+    // What:     `line.contains("did not go")` is not required, but `still there` and `may still be running` are the two
+    // ways the line has to say that the tool is not gone.
+    // Why:      The point of the line is that the tool outlived the shadow, and a sentence that only named it would read
+    // as an ordinary stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('may still be running');
+    // ```
+    assert!(
+        line.contains("may still be running"),
+        "the line must say the tool may still be running: {line}"
+    );
+    // What:     `line.starts_with("search-shadow: ")` holds that the line is the shadow's own, as every other line this
+    // crate prints is.
+    // Why:      A capture of both streams mixes them, so the first words are what tells a reader who is speaking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line.startsWith('search-shadow: ')).toBe(true);
+    // ```
+    assert!(line.starts_with("search-shadow: "), "the line speaks as the shadow: {line}");
 }
