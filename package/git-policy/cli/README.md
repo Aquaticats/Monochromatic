@@ -6116,9 +6116,12 @@ none is waited out or retried on the moved head yet:
   A session that names a runtime directory and a program,
   where nothing listened and no manager answered,
   is not told that:
-  the program a service manager would start can be one that cannot load under the limit on open files it is given,
-  and that refusal leaves an address nothing listens at and no answer about any unit.
-  That message names the program,
+  a user service manager this command could not reach can have started the service and seen it fail,
+  because the program a service manager would start can be one that cannot load under the limit on open files it is
+  given,
+  and such a refusal leaves an address nothing listens at and no answer about any unit.
+  That message names the account's own way to a manager first,
+  then the program,
   says that a program which cannot open the files it needs to load never starts,
   names `ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service,
   and keeps `loginctl enable-linger` among the ways forward.

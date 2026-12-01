@@ -5,7 +5,8 @@
 //! and anything less has no route.
 
 use super::*;
-/// What a stop of the commit transaction is, so the failure this state is answered with is read out of it.
+/// What a stop of the commit transaction is,
+/// so the failure this state is answered with is read out of it.
 use crate::commit_transaction::TransactionStop;
 /// Where the landing a run serves writes the step it is inside.
 use crate::current_step_record::CurrentStepRecord;
@@ -20,7 +21,8 @@ use crate::service_instance::{
     instance_of,
     socket_for,
 };
-/// The words a person reads, and the commands and sentences the failure for this state names.
+/// The words a person reads,
+/// and the commands and sentences the failure for this state names.
 use crate::service_messages::{
     DEFAULT_OPEN_FILES_COMMAND,
     LINGER_COMMAND,
@@ -542,9 +544,9 @@ fn the_status_of_an_unreachable_git_directory_says_the_cause() {
 fn the_state_with_no_bus_and_nothing_listening_leads_with_the_manager() {
     let machine: Machine = machine("route-no-bus-leads-with-the-manager");
     add_program(&machine);
-    let reason: NoRoute = choose_route_or_reason(&inputs(&machine, None))
-        .err()
-        .expect("a session with a runtime directory, a program and nothing listening has no route");
+    let reason: NoRoute = choose_route_or_reason(&inputs(&machine, None)).expect_err(
+        "a session with a runtime directory, a program and nothing listening has no route",
+    );
     assert!(
         matches!(reason, NoRoute::NoServiceAndNoManager { .. }),
         "a runtime directory, a program and nothing listening is the state this sentence answers: {reason:?}"
