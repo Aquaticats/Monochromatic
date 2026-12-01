@@ -129,15 +129,20 @@ pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment(the_property_the_
 /// are not read:
 /// the deadline in the words is this run's own,
 /// so a program's output has to reproduce a number that only this call computed to be taken for it.
-/// What it does not decide:
+/// What it does not decide,
+/// and may not:
 /// whether the program ran.
 /// A launcher that answered either sentence never became the program,
 /// and both refusals come before the child that would run it (`src/run/run.c` at v243,
-/// lines 1392 and 1407 to 1409),
+/// lines 1392 and 1407 to 1409;
+/// at v262 the same place is line 2590,
+/// where the call's failure returns before the `execvpe` at line 2731),
 /// but the text is a statement about the launcher's output and not about the process:
-/// a program of the run's own that printed exactly these words as its whole standard error and exited non-zero would be
-/// read the same way,
-/// and the reading is not claimed to be stronger than that.
+/// a program of the run's own that printed exactly these words as its whole standard error and exited non-zero is read
+/// the same way.
+/// So this reading answers words,
+/// and whether the command ran is asked of the start's own mark (`crate::scope_start_mark`),
+/// which a command cannot write (`bounded_run_fallback`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

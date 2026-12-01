@@ -11,6 +11,13 @@
 //! a host whose scopes take no `RuntimeMaxSec=` refuses the scope instead of ignoring the property,
 //! and the refusal is read from the launcher's own words (`bounded_run_deadline_refusal`),
 //! so no run pays a question first and every run of such a host still runs its command.
+//! The words are never enough:
+//! a launcher and the command it starts write on one standard error,
+//! so a command that prints those words would be run twice,
+//! and the retry stands only where the start's own mark shows that no command was reached
+//! (`scope_start_mark`).
+//! A start that cannot be read is not repeated:
+//! it ends with the first start's status and one line saying so.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,23 +54,36 @@ use std::time::{
 };
 
 /// What:
-/// `use crate::bounded_run::{Bound, RunError, run_once, trace};` imports the bound of a call,
+/// `use crate::bounded_run::{Bound, OneAttempt, RunError, run_once};` imports the bound of a call,
+/// what one attempt leaves,
 /// the error it answers,
-/// the one attempt the run is made of,
-/// and the trace.
+/// and the one attempt the run is made of.
 /// Why:
 /// This module decides how many attempts a call makes,
-/// and each of them is `run_once`.
+/// and each of them is `run_once`;
+/// what an attempt leaves is read here before a second one is made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Bound, RunError, runOnce, trace } from 'crate/bounded_run';
+/// import { Bound, OneAttempt, RunError, runOnce } from 'crate/bounded_run';
 /// ```
 use crate::bounded_run::{
     Bound,
+    OneAttempt,
     RunError,
     run_once,
 };
+/// What:
+/// `use crate::scope_start_mark::StartVerdict;` imports what the end of a start shows about the command.
+/// Why:
+/// Only a start shown not to have reached the command may be repeated,
+/// so the decision this module makes is a comparison with that enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StartVerdict } from 'crate/scope_start_mark';
+/// ```
+use crate::scope_start_mark::StartVerdict;
 /// What:
 /// `use crate::bounded_run_containment::{Containment, contain, weaker};` imports the containment,
 /// and the two ways it is chosen:
@@ -105,8 +125,17 @@ use crate::control_group::GroupUnavailable;
 /// a host whose scopes take no `RuntimeMaxSec=` refuses the scope instead of ignoring the property,
 /// and its refusal is read here rather than asked for beforehand,
 /// so no run pays a question and every run of such a host still runs its command.
-/// The program never ran in that case:
-/// both refusals come from the launcher before it becomes the program (`bounded_run_deadline_refusal`).
+/// What the retry rests on:
+/// not the words,
+/// which a command can print too,
+/// but the start's mark,
+/// which only the program this tool puts between the launcher and the command can write
+/// (`scope_start_mark`).
+/// A start whose mark is gone with no byte is a launcher that never reached the command;
+/// a mark that arrived is the command running,
+/// whose own result then stands;
+/// and a mark that cannot be read is not told,
+/// so the command is not started again and the line says which of these happened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,45 +173,69 @@ pub(crate) fn run_bounded(
     // ```ts
     // const first = runOnce(command, input, bound, cleanEnvironment, containment)
     // ```
-    let first: Result<Output, RunError> = run_once(command, input, bound, clean_environment, &containment);
-    // What:     `refused` is the manager's refusal of the deadline read out of that run, and only a scope has a deadline to refuse.
+    let first: Result<OneAttempt, RunError> = run_once(command, input, bound, clean_environment, &containment);
+    // What:     `words` is the manager's refusal of this call's deadline read out of that run's output, and only a scope has a
+    //           deadline to refuse.
     // Why:      A run that already went on in a process group started no launcher, so there is nothing to read.
     //           The property this call gave the launcher is handed in with the output, so the launcher's own sentence is held
     //           against the deadline this call derived and not against any sentence that looks like it.
+    //           These are words and nothing more: what they mean about the command is decided by the mark (`crate::scope_start_mark`),
+    //           since the launcher and the command write on one standard error.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refused = first.ok && containment.kind === 'scope'
-    //   ? theDeadlinesRefusal(first.value.status, first.value.stderr, runtimeMaxProperty(bound.scopeRuntimeMax()))
+    // const words = first.ok && containment.kind === 'scope'
+    //   ? theDeadlinesRefusal(first.value.output.status, first.value.output.stderr, runtimeMaxProperty(bound.scopeRuntimeMax()))
     //   : undefined
     // ```
-    let refused: Option<String> = match (&containment, &first) {
-        (Containment::Scope { .. }, Ok(output)) => {
+    let words: Option<String> = match (&containment, &first) {
+        (Containment::Scope { .. }, Ok(attempt)) => {
             crate::bounded_run_deadline_refusal::the_deadlines_refusal(
-                &output.status,
-                &output.stderr,
+                &attempt.output.status,
+                &attempt.output.stderr,
                 &crate::control_group::runtime_max_property(bound.scope_runtime_max()),
             )
         }
         _ => None,
     };
-    // What:     `Some(reason)` keeps that reason for the rest of the process, prints the one line of the weaker path, and runs the
-    //           command again inside the process group that line promises.
-    // Why:      Every run after this one in the same process takes the weaker path without meeting the refusal again, and the
-    //           command that never ran is the one the caller asked for.
+    // What:     `Some(reason)` is the one case the words are taken as this call's refusal at all, and only a start the mark shows
+    //           never to have reached the command may be repeated.
+    // Why:      A command that prints the launcher's words is the case this whole reading exists for:
+    //           its start is `Ran`, so its own exit status and its own words are the run's answer, and a second start is what a
+    //           person must not get.
+    //           A start whose mark cannot be read is `Unknown`: the words may be the command's, so the command may have run, and it
+    //           is not started again.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (refused !== undefined) {
-    //   rememberTheRefusal(refused)
-    //   const fallback = weaker({ reason: refused, stopsTheCall: false })
-    //   return runOnce(command, input, bound, cleanEnvironment, fallback)
-    // }
-    // return first
+    // if (words === undefined) return first.map((attempt) => attempt.output)
+    // const attempt = first.value
+    // if (attempt.start !== StartVerdict.DidNotRun) { print the line; return attempt.output }
     // ```
-    let Some(reason) = refused else {
-        return first;
+    let Some(reason) = words else {
+        return first.map(|attempt| attempt.output);
     };
+    let attempt: OneAttempt = first?;
+    if attempt.start != StartVerdict::DidNotRun {
+        // What:     `line` is the one line that says what the words meant, what the start shows, and what a person can do.
+        // Why:      The command's own answer is the run's answer here, and the line is what keeps a person from reading the refuse
+        //           words as this tool's refusal to run their command.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const line = theLineOfAStartNotRunAgain(attempt.start, reason, bound.rerun)
+        // ```
+        let line: String = crate::scope_start_mark::the_line_of_a_start_not_run_again(
+            attempt.start,
+            &reason,
+            &bound.rerun,
+        );
+        // A test reads the very line the run prints, so a control does not format a text of its own (TAE).
+        #[cfg(test)]
+        crate::bounded_run::trace_text(format!("start not run again {line}"));
+        eprintln!("{line}");
+        return Ok(attempt.output);
+    }
     crate::bounded_run_deadline_refusal::remember_the_deadline_refusal(&reason);
     let fallback: Containment = weaker(GroupUnavailable {
         reason,
@@ -221,5 +274,6 @@ pub(crate) fn run_bounded(
         what: bound.what.clone(),
         rerun: bound.rerun.clone(),
     };
-    return run_once(command, input, &retry, clean_environment, &fallback);
+    return run_once(command, input, &retry, clean_environment, &fallback)
+        .map(|attempt| attempt.output);
 }

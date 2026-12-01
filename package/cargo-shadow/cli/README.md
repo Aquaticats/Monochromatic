@@ -1318,14 +1318,43 @@ and an HTTP 429 is retried after its `Retry-After`.
   while a service does
   (`src/core/dbus-service.c`,
   lines 104 and 308).
-  Both sentences mean the program never ran:
-  each comes from the launcher before it becomes the program,
+  Neither sentence decides anything by itself,
+  because a launcher and the command it starts write on one standard error:
+  a command that prints those words as a whole line is read as them too.
+  What a second run rests on is the start's own mark
+  (`src/scope_start_mark.rs`).
+  The launcher is given `/bin/sh` with one line in front of the command,
+  and that line writes one byte on a pipe this program made,
+  closes the pipe,
+  and replaces itself with the command.
+  The byte is written after the scope exists and before the command's first instruction,
+  and the command never holds the descriptor it is written on,
+  so no output of the command can stand where that byte does
+  (`the_command_does_not_hold_the_mark_channel` is the control of that).
+  A channel that ends without a byte is a launcher that never reached the marker:
+  the program did not run,
   so the run keeps the refusal for the rest of the process,
   prints the one line of the weaker path,
   and runs the command once more in a process group of its own.
   The runs after it in that process start no launcher at all.
+  A byte is the command starting:
+  its exit status and its words are the run's answer,
+  the run prints one line saying those words were the command's and that it ran once,
+  and nothing is started again.
+  A channel still open after the launcher ended,
+  and a channel that could not be made at all,
+  is a start that cannot be told:
+  the run ends with that first start's status and one line saying what happened and what to run again,
+  since a second run might run the command twice.
   Every other failure of a start does what it did,
   including a start that ran the program and then failed.
+  What the marker costs is measured:
+  about 1.0 ms of a program start
+  (`/bin/true` 2.284 ms against 3.294 ms by median,
+  40 interleaved rounds),
+  which is 1.1 percent of this host's 89 ms scope start,
+  and below what 25 interleaved rounds of that start can resolve
+  (`doc/the-cost-of-the-mark-a-scope-start-writes-measured-2026-12-01.md`).
   What that costs is measured:
   a discovery that asked the version read `127.0` ms against `66.0` ms for one that reads the refusal instead
   (20 interleaved rounds on this host on 2026-12-01,
