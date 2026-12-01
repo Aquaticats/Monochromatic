@@ -1322,6 +1322,10 @@ Recorded `2026-11-30T20:00:13-05:00`.
 This covers the whole-package unit run of `package/mvm/cli` being red in two files on 2026-11-30,
 which is issue 6797,
 and a third case that went red in the same run for a reason of its own.
+A time in this record stands inside a code span because the repository's Markdown fixer
+reads each colon as a break point and broke a prose `19:37 -05:00` into three lines when it
+ran over this text (`markdown/semantic-line-breaks` in `package/linter/monochromatic-lint`);
+that defect is not mended here.
 
 ### Symptom
 
