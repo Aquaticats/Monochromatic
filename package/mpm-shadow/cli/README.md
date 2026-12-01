@@ -4564,9 +4564,16 @@ and each section's "first shipped" line names a release at or before the one bei
 ## Checks
 
 ```bash
+mise run //package/mpm-shadow/cli:format:rust
 mise run //package/mpm-shadow/cli:lint
 mise run //package/mpm-shadow/cli:lint:types
 mise run //package/mpm-shadow/cli:lint:clippy
 mise run //package/mpm-shadow/cli:test
 mise run //package/mpm-shadow/cli:test:debug
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/mpm-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
