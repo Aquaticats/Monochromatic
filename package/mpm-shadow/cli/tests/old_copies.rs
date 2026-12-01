@@ -8,14 +8,23 @@
 //! so nothing here reads or writes the real `~/.config`,
 //! `~/.local` or `~/.cargo`.
 //! No cargo is on `PATH`,
-//! and the fixture has no cargo record for the copy,
+//! and the fixture has no cargo record for the copy unless a test writes one,
 //! so the removal takes the direct path (the `cargo uninstall` path is covered by the unit tests and by a run of
 //! the binary against a disposable cargo home).
+//! A test that runs the binary as a machine-wide run writes the machine's own plan and lock first,
+//! which the fixture leaves absent otherwise,
+//! so no checkout's test sees a machine's files it did not ask for.
 //! This file holds the disposable tree every test runs against;
 //! each test is a file of its own beside it:
 //! every link moving before the copy goes (`every_link_moves_and_the_old_copy_goes`),
 //! the two `--lockfile-only` modes touching nothing (`lockfile_only_touches_no_link`),
-//! and a tree git cannot list keeping the copy (`a_tree_git_cannot_list_keeps_the_copy`).
+//! a tree git cannot list keeping the copy (`a_tree_git_cannot_list_keeps_the_copy`),
+//! a machine-wide run naming the machine's lock and keeping a copy its record outranks
+//! (`a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy`),
+//! a machine-wide run moving the link when the record does not outrank it
+//! (`a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank`),
+//! and a machine-wide listing naming the same lock and changing nothing
+//! (`a_machine_wide_listing_names_the_same_lock_and_changes_nothing`).
 //! Why:
 //! One fixture means the tests cannot disagree about what the binary sees.
 //!
@@ -45,7 +54,11 @@ use std::process::{
 };
 use through_a_child_process::write_program;
 
-use mpm_shadow::toolchain::scope::ScopeKind;
+use mpm_shadow::toolchain::scope::{
+    LOCK_FILE_NAME,
+    PLAN_FILE_NAME,
+    ScopeKind,
+};
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -204,9 +217,38 @@ impl Fixture {
         &self,
         arguments: &[&str],
     ) -> Output {
+        return self.run_in(&self.work(), arguments);
+    }
+
+    /// What:
+    /// Runs the built binary as a machine-wide run:
+    /// in a directory outside every checkout,
+    /// over this fixture's own home and nothing of the account's.
+    /// Why:
+    /// A machine-wide sentence is pasted by a person whose shell is in no checkout,
+    /// so the run that prints it has to be started the same way;
+    /// a run started inside the worktree would be a repository run instead.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const installed = fixture.runGlobal(['install', '--global', '--frozen-lockfile']);
+    /// ```
+    fn run_global(
+        &self,
+        arguments: &[&str],
+    ) -> Output {
+        return self.run_in(&self.elsewhere(), arguments);
+    }
+
+    /// Runs the built binary in `directory` with only this fixture's home and the system programs in its environment.
+    fn run_in(
+        &self,
+        directory: &Path,
+        arguments: &[&str],
+    ) -> Output {
         return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
             .args(arguments)
-            .current_dir(self.work())
+            .current_dir(directory)
             .env_clear()
             .env("HOME", self.home())
             .env("PATH", "/usr/bin:/bin")
@@ -214,6 +256,75 @@ impl Fixture {
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
             .output()
             .expect("run mpm-shadow");
+    }
+
+    /// A directory outside every checkout, the way a person's shell is when they paste a machine-wide command.
+    fn elsewhere(&self) -> PathBuf {
+        let elsewhere: PathBuf = self.directory.path().join("away");
+        fs::create_dir_all(&elsewhere).expect("make the directory outside the checkout");
+        return elsewhere;
+    }
+
+    /// The machine-global config directory, `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain`.
+    fn global_config(&self) -> PathBuf {
+        return self
+            .home()
+            .join(".config")
+            .join("monochromatic-dev")
+            .join("toolchain");
+    }
+
+    /// The machine's own lock file, the one a machine-wide run moves and a checkout's run never writes.
+    fn machine_lock_file(&self) -> PathBuf {
+        return self.global_config().join(LOCK_FILE_NAME);
+    }
+
+    /// What:
+    /// Writes the machine's own plan and lock, holding the same row the checkout's lock does.
+    /// Why:
+    /// A machine-wide run reads the config directory's two files and nothing from a checkout,
+    /// so a fixture for such a run must put the row there;
+    /// the lock is signed with this crate's own `render_lock`, because `install` refuses a lock it did not write.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// fixture.writeTheMachinesPlanAndLock();
+    /// ```
+    fn write_the_machines_plan_and_lock(&self) {
+        fs::create_dir_all(self.global_config()).expect("make the machine's config directory");
+        fs::write(self.global_config().join(PLAN_FILE_NAME), PLAN).expect("write the machine's plan");
+        let parsed = parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "the machine's lock")
+            .expect("the fixture's machine-wide lock parses");
+        fs::write(
+            self.global_config().join(LOCK_FILE_NAME),
+            render_lock(&parsed.lock),
+        )
+        .expect("write the machine's lock");
+    }
+
+    /// What:
+    /// Writes cargo's record in the shared cargo home, naming the git wrapper crate at `version` for its one bin.
+    /// Why:
+    /// The record is the only file that says which version the old copy is,
+    /// and the branch under test is the one that compares it with the managed copy's version;
+    /// a record a person never wrote by hand is what cargo writes when the retired sync installed that copy.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// fixture.writeCargoRecord('0.4.6');
+    /// ```
+    fn write_cargo_record(
+        &self,
+        version: &str,
+    ) {
+        fs::create_dir_all(self.home().join(".cargo")).expect("make cargo's home");
+        fs::write(
+            self.home().join(".cargo").join(".crates.toml"),
+            format!(
+                "[v1]\n\"monochromatic-git-policy-cli {version} (registry+https://github.com/rust-lang/crates.io-index)\" = [\"cli-git-native\"]\n"
+            ),
+        )
+        .expect("write cargo's record for the old copy");
     }
 }
 
@@ -256,3 +367,15 @@ mod lockfile_only_touches_no_link;
 /// The run that shows a tree git cannot list keeps the old copy and says why.
 #[path = "old_copies/a_tree_git_cannot_list_keeps_the_copy.rs"]
 mod a_tree_git_cannot_list_keeps_the_copy;
+
+/// The machine-wide run that keeps a copy its record says is newer, naming the machine's own lock and command.
+#[path = "old_copies/a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy.rs"]
+mod a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy;
+
+/// The machine-wide run whose record does not outrank the managed copy: the link moves and no upgrade is named.
+#[path = "old_copies/a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank.rs"]
+mod a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank;
+
+/// The machine-wide listing that names the same lock and changes nothing.
+#[path = "old_copies/a_machine_wide_listing_names_the_same_lock_and_changes_nothing.rs"]
+mod a_machine_wide_listing_names_the_same_lock_and_changes_nothing;
