@@ -169,14 +169,17 @@ impl Fixture {
     }
 }
 
-
 /// What:
-/// The plan and the lock of the Android case: one row, four packages, and the programs the repository's own row
-/// declares, shrunk to the five the tools themselves and `platform-tools` hold.
+/// The plan and the lock of the Android case:
+/// one row,
+/// four packages,
+/// and the programs the repository's own row declares,
+/// shrunk to the five the tools themselves and `platform-tools` hold.
 /// Why:
 /// `platform-tools` is the last package the row names and holds `adb`,
 /// so a package step that failed after it landed leaves every declared program in the copy.
-/// The lock is written without its digest here and signed by the fixture, the way the plan's own lock is.
+/// The lock is written without its digest here,
+/// and the fixture signs it the way the plan's own lock is signed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,12 +199,15 @@ const ANDROID_PLAN: &str = r#"{
 "#;
 
 /// What:
-/// The lock `ANDROID_PLAN` projects to, without its digest.
+/// The lock `ANDROID_PLAN` projects to,
+/// without its digest.
 /// Why:
 /// `list` and `install` read the lock and not the plan,
 /// and the fixture signs the lock it is given.
 /// The archive's SHA-256 is the digest of the bytes the archive would hold.
-/// No case below reaches the archive: one case reads the copy and the other ends at the download's attempt,
+/// No case below reaches the archive:
+/// one case reads the copy,
+/// and the other ends at the download's attempt,
 /// with the archive on a host nothing may reach from a test.
 ///
 /// In TS you'd write (pseudocode):
@@ -1639,15 +1645,18 @@ fn a_failed_build_from_a_git_source_is_not_installed_and_the_next_install_builds
     );
 }
 
-
 /// What:
-/// The copy a package step that failed after `adb` landed leaves, planted in the worktree scope's toolchain root:
-/// the command-line tools, every program the row declares, and no marker.
+/// The copy a package step that failed after `adb` landed leaves,
+/// planted in the worktree scope's toolchain root:
+/// the command-line tools,
+/// every program the row declares,
+/// and no marker.
 /// Why:
 /// `sdkmanager` is a program of the tools themselves and `adb` comes from `platform-tools`,
 /// which is the last package `ANDROID_PLAN` names,
 /// so a step that failed after it landed leaves both;
-/// the packages that landed carry no record of themselves, which is what the SDK writes at the end of each one.
+/// the packages that landed carry no record of themselves,
+/// which is what the SDK writes at the end of each one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1670,9 +1679,11 @@ fn a_copy_a_failed_package_step_left(fixture: &Fixture) -> PathBuf {
 }
 
 /// What:
-/// The plan and lock of the Android case, written into the fixture's worktree.
+/// The plan and lock of the Android case,
+/// written into the fixture's worktree.
 /// Why:
-/// Both cases below read the same lock, and the lock is written without its digest and signed by the fixture.
+/// Both cases below read the same lock,
+/// and the lock is written without its digest and signed by the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1720,9 +1731,11 @@ fn the_copy_a_failed_package_step_left_reads_as_drift_to_list() {
 /// The unit control proves the sync starts the package step again;
 /// this one proves the summary a person reads,
 /// which said `0 installed, 1 unchanged, 0 failed` and exited 0 before this change.
-/// The install cannot finish here: the archive the lock names is on a host nothing may reach from a test,
+/// The install cannot finish here:
+/// the archive the lock names is on a host nothing may reach from a test,
 /// so the run ends at the download and says so.
-/// That failure is the fixture's and not the step's, and the unit control is what shows the step itself re-running.
+/// That failure is the fixture's and not the step's,
+/// and the unit control is what shows the step itself re-running.
 #[test]
 fn the_install_over_that_copy_does_not_count_it_unchanged() {
     let fixture = Fixture::new();

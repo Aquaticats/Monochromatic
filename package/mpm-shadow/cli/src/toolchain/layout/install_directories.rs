@@ -133,12 +133,15 @@ pub fn tool_install_dir(
 
 /// The file the Android SDK writes into a package's own directory once it has installed that package.
 ///
-/// It is the SDK's record of one package, and not this tool's completion marker:
-/// the marker says the whole package step ended, and this file says one package did.
+/// It is the SDK's record of one package,
+/// and not this tool's completion marker:
+/// the marker says the whole package step ended,
+/// and this file says one package did.
 pub const ANDROID_PACKAGE_RECORD: &str = "package.xml";
 
 /// What:
-/// The directory one `androidPackages` entry names, below an Android version directory,
+/// The directory one `androidPackages` entry names,
+/// below an Android version directory,
 /// or `None` when the entry is not one this tool can place there.
 /// Why:
 /// The SDK keeps a package in a directory named by the package's path,

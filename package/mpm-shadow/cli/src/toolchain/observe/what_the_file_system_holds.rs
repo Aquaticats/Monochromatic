@@ -133,7 +133,8 @@ pub(super) fn observe_android_sdk(
 /// The packages a plan names are what an install has to place,
 /// and one whose step did not end is a copy that must not read as installed.
 /// An entry that cannot be placed below the version directory is not judged by this rule,
-/// as it was not before it: a value that reaches outside the copy is one this tool has no reading for,
+/// as it was not before it:
+/// a value that reaches outside the copy is one this tool has no reading for,
 /// and the alternative would be a copy that never reads as installed.
 fn a_package_the_sdk_did_not_record(
     install: &Path,

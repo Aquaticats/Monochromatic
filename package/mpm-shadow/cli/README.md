@@ -1515,13 +1515,15 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   the packages are fetched after the archive was verified,
   so the archive's SHA-256 would not describe what the directory holds,
   and nothing publishes an Android copy the way the `archive` route publishes a marked one.
-  `list` reads the tool as installed when the `cmdline-tools` directory is there, every program the plan declares is
-  found,
+  `list` reads the tool as installed when the `cmdline-tools` directory is there,
+  every program the plan declares is found,
   and every package the plan names carries the SDK's own record of it,
   because the unpacking finishes before the package step runs,
   so neither the directory nor the marker says anything about the packages.
-  What it reads is the programs and the SDK's records, not the marker:
-  the marker stays `prune --toolchain`'s to read, as the owner's answer of 2026-11-30 keeps it.
+  What it reads is the programs and the SDK's records,
+  and not the marker:
+  the marker stays `prune --toolchain`'s to read,
+  as the owner's answer of 2026-11-30 keeps it.
   The programs alone are not enough.
   The shipped plan declares seventeen programs,
   every one of them exists in an SDK whose package step finished,
