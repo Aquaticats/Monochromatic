@@ -147,28 +147,22 @@ because what is missing below a mounted file system is missing.
 
 `src/lean_mounts/remembered_mount_points.rs` keeps the record:
 `lean-mount-points` in `$XDG_STATE_HOME/cargo-shadow`,
-one `mount <seconds> <path>` a line,
-where the seconds are when a pass last saw a file system mounted there,
+one `mount <path>` a line,
 written through the same created-and-renamed staging name the progress record uses
 (`lean_progress::save_staged`).
-A pass adds the mount points of the table it reads,
-writes a line's second down again once that second is a day old
-(`MOUNT_RECORD_STAMP_REFRESH_SECONDS`),
-and drops a line only when its own mount point folder is not there at all any more
-and no pass has seen a file system mounted there for seven days
-(`MOUNT_RECORD_STALE_SECONDS`,
-the age at which this tool removes a tree,
-so a dropped line cannot have been keeping a tree the age rule would keep).
-A line of the older shape,
-a mount point with no second,
-is taken as seen now and the record is written again in this pass's shape,
-so the record of an earlier release is one pass of a shape this rule can weigh.
-What that costs:
-a file system taken away for more than a week whose mount point folder went with it loses its line,
-and a path a ledger names below it then reads as gone;
-a mount point whose folder is there keeps its line however long its file system is away,
-and mounting such a folder and running a pass adds its line again.
+A pass adds the mount points of the table it reads and removes no line,
+so the record only grows,
+by every mount point a pass met that no earlier pass did.
+That is its stated limit:
+a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
+and dropping a line is a person's decision about a file system the tool cannot see
+(Low 4 of the second-pass read of `0.1.5-alpha.27`).
+Mounting such a folder and running a pass adds its line again.
 A pass that saw nothing new writes nothing.
+A record a build that bounded the record wrote is read as well:
+its line `mount <ten digits> <path>` names the folder after its second,
+and the pass writes the whole file again as one line a folder,
+so the file a person opens is one shape.
 A record this pass cannot read is not overwritten:
 it is named in one line,
 and every absence it would have qualified stays open.
@@ -254,6 +248,8 @@ and a base whose own folder is not there at all is a third answer of the same ki
   so a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   and a pass in that state keeps more than it removes
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
+  No pass drops a line,
+  whichever way the file system went and whether the mount point's own folder is still there.
 - A folder whose name is not valid UTF-8 is not written into the record,
   because a lossy copy would name a different folder.
   This account's pool refuses such a name (`utf8only=on`,
