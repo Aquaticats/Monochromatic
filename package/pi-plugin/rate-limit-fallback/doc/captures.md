@@ -94,12 +94,36 @@ Pi session file the summary names.
 400 "Context limit exceeded"
 ```
 
-The quoted shape comes from the provider body being a JSON string rather than an object:
-the `openai` SDK's `APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`, which puts the
-quotes there (`openai` `core/error.mjs`, `makeMessage`),
-and Pi's `normalizeProviderError` finds no plain object to unwrap and keeps the SDK's message
-(`@earendil-works/pi-ai` dist/utils/error-body.js).
+The quoted shape comes from the body's `error` field being a JSON string rather than an object:
+the `openai` SDK's `APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`,
+which puts the quotes there (`openai` `core/error.mjs`,
+`makeMessage`),
+and Pi's `normalizeProviderError` finds no plain object to unwrap,
+so it keeps the SDK's message (`@earendil-works/pi-ai` dist/utils/error-body.js).
 It is not Pi's `formatProviderError` shape.
+
+The body that produces this text was not recorded,
+so this round measured it against the installed `@earendil-works/pi-ai` 1.7.0 Completions adapter,
+on 2026-12-01,
+by driving that adapter over a loopback origin and reading the terminal text back.
+`src/size-refusal.unit.test.ts` replays the shape that reproduced it,
+under the region "The answer as the recorded member gave it":
+
+- `{"error":"Context limit exceeded"}`,
+  an object whose `error` is a string,
+  composes this text exactly.
+- `"Context limit exceeded"`,
+  a bare JSON string,
+  composes `400 status code (no body)`.
+- `Context limit exceeded`,
+  unquoted,
+  composes `400 Context limit exceeded`.
+- `{"error":{"message":"Context limit exceeded"}}` composes,
+  as the whole text,
+  `400: {"message":"Context limit exceeded"}`.
+
+So the reading is a JSON object whose `error` value is a string,
+not a body that is itself a JSON string.
 
 Pi 1.7.0's overflow list reads none of its words
 (`@earendil-works/pi-ai` dist/utils/overflow.js),

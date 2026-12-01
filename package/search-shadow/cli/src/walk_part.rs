@@ -2,10 +2,10 @@
 //! The parts of a ripgrep walk that a flag can widen,
 //! and the reading that turns the walk reader's switches into the list of them.
 //! Why:
-//! `policy.rs` keeps the switches and `describe_walk` writes them;
+//! `walk_reader.rs` keeps the switches and `describe_walk` writes them;
 //! this file says what they mean,
 //! so the derivation sits beside the names it answers with
-//! and `policy.rs` is shorter by exactly that much.
+//! and `walk_reader.rs` is shorter by exactly that much.
 //! The rules here are ripgrep's own traversal rules,
 //! each with its source line and each held by a measurement
 //! (`tests/widening_flag_pairs/table.json`,

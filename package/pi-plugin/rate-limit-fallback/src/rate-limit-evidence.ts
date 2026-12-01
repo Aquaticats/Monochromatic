@@ -63,8 +63,8 @@ const OPENAI_POLICY_OPENING = 'this content was flagged for possible ';
 
  Capture: `400 "Context limit exceeded"`, 28 characters, recorded in `doc/captures.md` under
  "Synthetic's size refusal, quoted form", from four runs that ended on it on 2026-11-29. The quoted
- shape is the `openai` SDK's `APIError.makeMessage` printing a JSON-string body
- (`openai` `core/error.mjs`), not Pi's own formatting.
+ shape is the `openai` SDK's `APIError.makeMessage` printing a body whose `error` field is a JSON
+ string (`openai` `core/error.mjs`), not Pi's own formatting.
 
  `@earendil-works/pi-ai` 1.7.0 `dist/utils/overflow.js` reads `context window exceeded`,
  `context_length_exceeded`, `too many tokens` and `token limit exceeded`, and none of them matches
