@@ -1,0 +1,65 @@
+===== ARM slow-helper at 2026-12-01T01:13:25+00:00
+root cgroup: /user.slice/user-1000.slice/session-494.scope
+subject arm=slow-helper/pi-unit pid=77681 uid=1000 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-probe-77674.service
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.reboot exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.reboot-multiple-sessions exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.power-off exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.power-off-multiple-sessions exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.suspend exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.suspend-multiple-sessions exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.hibernate exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.hibernate-multiple-sessions exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.set-reboot-parameter exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.set-reboot-to-firmware-setup exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.set-reboot-to-boot-loader-menu exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.set-reboot-to-boot-loader-entry exit=1
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.systemd1.manage-units exit=2
+pkcheck arm=slow-helper/pi-unit action=org.freedesktop.login1.inhibit-block-sleep exit=0
+subject arm=slow-helper/agent-slice pid=77686 uid=1000 cgroup=/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/zp-agentslice-77674.service
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.reboot exit=1
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.reboot-multiple-sessions exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.power-off exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.power-off-multiple-sessions exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.suspend exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.suspend-multiple-sessions exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.hibernate exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.hibernate-multiple-sessions exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.set-reboot-parameter exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.set-reboot-to-firmware-setup exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.set-reboot-to-boot-loader-menu exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.set-reboot-to-boot-loader-entry exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.systemd1.manage-units exit=127
+pkcheck arm=slow-helper/agent-slice action=org.freedesktop.login1.inhibit-block-sleep exit=127
+sed: can't read /proc/77691/stat: No such file or directory
+awk: fatal: cannot open file `/proc/77691/cgroup' for reading: No such file or directory
+subject arm=slow-helper/claude-code-bash pid=77691 uid=1000 cgroup=
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.reboot exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.reboot-multiple-sessions exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.power-off exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.power-off-multiple-sessions exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.suspend exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.suspend-multiple-sessions exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.hibernate exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.hibernate-multiple-sessions exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.set-reboot-parameter exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.set-reboot-to-firmware-setup exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.set-reboot-to-boot-loader-menu exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.set-reboot-to-boot-loader-entry exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.systemd1.manage-units exit=127
+pkcheck arm=slow-helper/claude-code-bash action=org.freedesktop.login1.inhibit-block-sleep exit=127
+subject arm=slow-helper/console-session pid=1591 uid=1000 cgroup=/user.slice/user-1000.slice/session-1.scope
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.reboot exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.reboot-multiple-sessions exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.power-off exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.power-off-multiple-sessions exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.suspend exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.suspend-multiple-sessions exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.hibernate exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.hibernate-multiple-sessions exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.set-reboot-parameter exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.set-reboot-to-firmware-setup exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.set-reboot-to-boot-loader-menu exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.set-reboot-to-boot-loader-entry exit=1
+pkcheck arm=slow-helper/console-session action=org.freedesktop.systemd1.manage-units exit=2
+pkcheck arm=slow-helper/console-session action=org.freedesktop.login1.inhibit-block-sleep exit=0
+===== ARM slow-helper done at 2026-12-01T01:22:45+00:00

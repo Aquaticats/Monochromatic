@@ -569,6 +569,7 @@ function looksLikeAGlobalVersionSixAddress({
    */
   const spellsFewGroups = written.length <= IPV6_FEWEST_INTERESTING_GROUPS;
   if (startsWithTheCompression && spellsFewGroups) return false;
+  if (everyGroupIsZero(groups,)) return false;
   /**
    The address's first group, which decides the range it stands in.
    */
@@ -578,6 +579,38 @@ function looksLikeAGlobalVersionSixAddress({
     firstGroup: firstGroup.toLowerCase(),
     secondGroup: (secondGroup ?? '').toLowerCase(),
   },);
+}
+
+/**
+ Whether every group a word spells out is zero, which is the unspecified address
+ however it is written: `::` and `0::` name the same one, and neither reaches a
+ machine.
+ 
+ A control-group path's own line begins `0::`, so a file that reads one carries
+ this shape without naming any address.
+
+ @param groups - the word's groups, empty ones included
+ 
+ @returns whether the word spells at least one group and every one of them is zero
+
+ @example
+ ```ts
+ everyGroupIsZero(['0', '', '']);                  // true
+ everyGroupIsZero(['0', '', '1']);                 // false
+ everyGroupIsZero(['2a03', 'f00d', '', '1']);      // false
+ ```
+ */
+function everyGroupIsZero(groups: readonly string[],): boolean {
+  /**
+   The groups the word spells out, which are the ones holding characters.
+   */
+  const written = groups.filter(function isWritten(group,) {
+    return group.length > 0;
+  },);
+  return (written.length > 0)
+    && written.every(function isZero(group,) {
+      return /^0+$/.test(group,);
+    },);
 }
 
 /**

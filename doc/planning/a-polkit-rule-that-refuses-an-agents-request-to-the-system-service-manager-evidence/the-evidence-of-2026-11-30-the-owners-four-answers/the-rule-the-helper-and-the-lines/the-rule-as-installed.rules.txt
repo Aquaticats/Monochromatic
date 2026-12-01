@@ -1,0 +1,135 @@
+// Refuses, without asking, a request from a process inside an agent run's group.
+//
+// The actions named are the ones a request from a run would make a dialog for, and
+// the ones that end this machine. Every sibling form is named as well, because
+// polkit authorizes an action that another action implies, and each sibling of a
+// power verb implies the verb (`/usr/share/polkit-1/actions/org.freedesktop.login1.policy`,
+// the `org.freedesktop.policykit.imply` annotations). Every other action is left
+// to the rules that answer it today, so a run's own checks of them do not pay for
+// the helper.
+var HELPER = "/usr/local/libexec/an-agent-run-asked-polkit";
+
+// The login manager's five verbs, each with no suffix, `-multiple-sessions` and
+// `-ignore-inhibit`: fifteen action ids.
+var REFUSED_POWER_ACTION = /^org\.freedesktop\.login1\.(power-off|reboot|halt|suspend|hibernate)(-multiple-sessions|-ignore-inhibit)?$/;
+
+// The four actions that choose what the machine does when it comes back, and each
+// of which implies `org.freedesktop.login1.reboot`.
+var REFUSED_LOGIN_PREFIXES = ["org.freedesktop.login1.set-reboot-"];
+
+// The twelve listed ids that end or stop the machine and are allowed with no prompt
+// today: the four verbs whose own form and `-multiple-sessions` form are
+// `allow_active=yes`, and the four `set-reboot-*` actions. These are answered `no`
+// for every requester when the helper cannot give a verdict, so that a broken
+// helper cannot let a run end the machine; the other 106 listed ids are answered
+// as they were before the rule was installed.
+var IDS_THAT_END_OR_STOP_THE_MACHINE = [
+  "org.freedesktop.login1.power-off",
+  "org.freedesktop.login1.power-off-multiple-sessions",
+  "org.freedesktop.login1.reboot",
+  "org.freedesktop.login1.reboot-multiple-sessions",
+  "org.freedesktop.login1.suspend",
+  "org.freedesktop.login1.suspend-multiple-sessions",
+  "org.freedesktop.login1.hibernate",
+  "org.freedesktop.login1.hibernate-multiple-sessions",
+  "org.freedesktop.login1.set-reboot-parameter",
+  "org.freedesktop.login1.set-reboot-to-boot-loader-entry",
+  "org.freedesktop.login1.set-reboot-to-boot-loader-menu",
+  "org.freedesktop.login1.set-reboot-to-firmware-setup"
+];
+
+// The login manager's own actions outside the five verbs, each a password request.
+var REFUSED_LOGIN_ACTIONS = [
+  "org.freedesktop.login1.manage",
+  "org.freedesktop.login1.set-user-linger",
+  "org.freedesktop.login1.attach-device",
+  "org.freedesktop.login1.flush-devices",
+  "org.freedesktop.login1.lock-sessions",
+  "org.freedesktop.login1.set-wall-message"
+];
+
+// The system manager's own six actions, and any action that service adds later.
+var REFUSED_PREFIXES = ["org.freedesktop.systemd1."];
+
+// systemd's other services, by prefix, so an action one of them adds later is
+// covered without another edit. Each of these answers a password request today.
+var REFUSED_OTHER_SERVICE_PREFIXES = [
+  "org.freedesktop.hostname1.",
+  "org.freedesktop.home1.",
+  "org.freedesktop.import1.",
+  "org.freedesktop.locale1.",
+  "org.freedesktop.machine1.",
+  "org.freedesktop.network1.",
+  "org.freedesktop.portable1.",
+  "org.freedesktop.resolve1.",
+  "org.freedesktop.sysupdate1.",
+  "org.freedesktop.timedate1.",
+  "org.freedesktop.timesync1."
+];
+
+// `pkexec` asks this one.
+var REFUSED_ACTIONS = ["org.freedesktop.policykit.exec"];
+
+function matchesOneOf(id, prefixes) {
+  var n;
+  for (n = 0; n < prefixes.length; n++) {
+    if (id.indexOf(prefixes[n]) === 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isRefusedAction(id) {
+  if (REFUSED_ACTIONS.indexOf(id) !== -1 || REFUSED_LOGIN_ACTIONS.indexOf(id) !== -1) {
+    return true;
+  }
+  if (matchesOneOf(id, REFUSED_PREFIXES) || matchesOneOf(id, REFUSED_LOGIN_PREFIXES) ||
+      matchesOneOf(id, REFUSED_OTHER_SERVICE_PREFIXES)) {
+    return true;
+  }
+  return REFUSED_POWER_ACTION.test(id);
+}
+
+// The helper gave no verdict: refuse the twelve that end or stop the machine, for
+// every requester, and leave the other listed ids to the rules that answer them
+// today. The line names which of the two failures happened and what it answered.
+function answerWithoutAVerdict(id, reason) {
+  polkit.log("an-agent-run-is-refused: " + reason + ", so " + id +
+             " is refused for every requester when it ends or stops the machine, " +
+             "and answered as it was before the rule was installed otherwise");
+  if (IDS_THAT_END_OR_STOP_THE_MACHINE.indexOf(id) !== -1) {
+    return polkit.Result.NO;
+  }
+  return polkit.Result.NOT_HANDLED;
+}
+
+polkit.addRule(function (action, subject) {
+  if (subject.uid !== 1000) {
+    return polkit.Result.NOT_HANDLED;
+  }
+  if (!isRefusedAction(action.id)) {
+    return polkit.Result.NOT_HANDLED;
+  }
+  var verdict;
+  try {
+    verdict = polkit.spawn([HELPER, String(subject.pid)]);
+  } catch (error) {
+    return answerWithoutAVerdict(action.id, "the helper did not run: " + error);
+  }
+  verdict = verdict.replace(/[ \t\r\n]+$/, "");
+  if (verdict === "run") {
+    polkit.log("an-agent-run-is-refused: " + action.id + " from pid " + subject.pid + " was refused");
+    return polkit.Result.NO;
+  }
+  if (verdict === "unreadable") {
+    return answerWithoutAVerdict(action.id, "the control group of pid " + subject.pid + " could not be read");
+  }
+  if (verdict !== "leave") {
+    // Neither verdict the helper prints, which is what a helper polkit killed at its own
+    // ten-second bound arrives as: an empty answer and no thrown error. It is not a
+    // verdict, so it is answered as a missing one.
+    return answerWithoutAVerdict(action.id, "the helper answered neither run nor leave (\"" + verdict + "\")");
+  }
+  return polkit.Result.NOT_HANDLED;
+});

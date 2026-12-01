@@ -1,0 +1,30 @@
+Running as unit: run-p2646317-i23594866.scope; invocation ID: 075692a4290c4ef7898f7cadedde5819
+rule file: package/pi-shared/subagent-driver/polkit/10-an-agent-run-is-refused.rules
+policy directory: /usr/share/polkit-1/actions
+policy files: 69
+action ids: 469
+
+refused by the rule: 118 (auth_admin 1, auth_admin_keep 96, yes 21)
+left by the rule: 351 (auth_admin 31, auth_admin_keep 110, auth_self 1, auth_self_keep 1, no 77, yes 131)
+
+=== the refused ids, by service
+  9  org.freedesktop.home1
+  6  org.freedesktop.hostname1
+  4  org.freedesktop.import1
+  2  org.freedesktop.locale1
+  25  org.freedesktop.login1
+  12  org.freedesktop.machine1
+  17  org.freedesktop.network1
+  1  org.freedesktop.policykit
+  3  org.freedesktop.portable1
+  19  org.freedesktop.resolve1
+  6  org.freedesktop.systemd1
+  9  org.freedesktop.sysupdate1
+  4  org.freedesktop.timedate1
+  1  org.freedesktop.timesync1
+
+=== the refused ids allowed with no prompt for an active session
+count: 21
+  org.freedesktop.home1.update-home-by-owner
+  org.freedesktop.login1.power-off
+  org.freedesktop.login1.power-off-multiple-sessions
