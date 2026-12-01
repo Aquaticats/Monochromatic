@@ -38,6 +38,7 @@
   "dependencies": {
     "@monochromatic-dev/search-fetch-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
     "valibot": "catalog:"
   },
   "devDependencies": {
