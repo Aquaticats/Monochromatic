@@ -838,7 +838,7 @@ fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_t
     assert!(
         target
             .as_ref()
-            .is_some_and(|path| path.to_string_lossy().starts_with("/proc/self/fd/")),
+            .is_some_and(|path| return path.to_string_lossy().starts_with("/proc/self/fd/")),
         "the start's own path is {named:?} and what it points at is {target:?}, where it must reach the descriptor \
          of the file that was checked"
     );
