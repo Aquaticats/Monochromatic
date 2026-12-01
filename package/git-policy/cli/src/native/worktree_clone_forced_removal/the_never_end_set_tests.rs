@@ -5,16 +5,31 @@
 //!  the first process and everything above the requester's own unit are spared
 //!  while another unit's tasks are not,
 //!  a number the kernel gave another process is not the caller,
-//!  and the three shapes a control-group line comes in spare what each one holds:
-//!  a line that names a unit,
-//!  a line that names none and is not the root,
-//!  and a line that is the root of its own namespace.
+//!  and the four shapes a control-group text comes in spare what each one holds:
+//!  a text that names a unit,
+//!  a text that names none and is not the root,
+//!  a text that is the root of its own namespace,
+//!  which spares every path that begins at a slash and no other,
+//!  and a text that is empty,
+//!  which is no path and spares no holder.
+//!
+//! A text that does not begin at a slash is no root either,
+//! and the comparison of components reads it as the path it spells.
 
 use crate::worktree_clone_forced_removal::process_session_record::{
     CommandWord,
     ProcessRecord,
 };
 use crate::worktree_clone_forced_removal::the_never_end_set::*;
+// What: the root test itself, named beside the glob above because no release file calls it and a reader looks for it
+//  in this file's controls alone.
+// Why:  the root of a hierarchy is one of the two functions these controls pin, and its answer is read directly here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isTheRootOfItsHierarchy } from './the_never_end_set.js';
+// ```
+use crate::worktree_clone_forced_removal::the_never_end_set::is_the_root_of_its_hierarchy;
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
     NoUnitNamesThisCommand,
     TheRequestersUnit,
@@ -405,6 +420,25 @@ fn a_line_that_names_no_unit_leaves_no_set_to_spare_from() {
 const THE_CONTAINERS_OWN_LINE: &str = "0::/";
 
 /// What:
+///  A control-group path that is the root of its hierarchy,
+///  and the same root written with two slashes beside each other.
+/// Why:
+///  The first is the text the gate's container printed of every task,
+///  and the second is one that begins at a slash and names no component either,
+///  which the root test calls the root;
+///  the doubling is made up here rather than copied,
+///  because the kernel prints one slash and a file another program wrote is what would hold two.
+///  A person meets the doubled one by writing a control-group file of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ROOT_OF_A_HIERARCHY = '/';
+/// const THE_ROOT_WRITTEN_TWICE = `${THE_ROOT_OF_A_HIERARCHY}${THE_ROOT_OF_A_HIERARCHY}`;
+/// ```
+const THE_ROOT_OF_A_HIERARCHY: &str = "/";
+const THE_ROOT_WRITTEN_TWICE: &str = "//";
+
+/// What:
 ///  A control-group line that names a unit spares the group it prints,
 ///  and every group below it,
 ///  and nothing beside it.
@@ -530,5 +564,213 @@ fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
         set.why_spared(&record(A_CHILD, 900, 950), THE_HARNESSS_OWN_PATH),
         Some(SparedBy::RequesterUnit),
         "and a group below the root is one the root holds, as the unit half already spares a group below the unit"
+    );
+}
+
+/// What:
+///  The root of a hierarchy as the gate's container printed it,
+///  taken through the reader the release reads a command's own line with.
+/// Why:
+///  The controls below state what the set makes of the root and of the empty text beside it,
+///  and they read the root from that measurement,
+///  so an assertion holds the constant these controls spell it by to that measurement,
+///  rather than trusting the constant on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRootOfAHierarchy = (): string => thePathTheLinePrints(THE_CONTAINERS_OWN_LINE)!;
+/// ```
+fn the_root_of_a_hierarchy() -> String {
+    // What: the path the container's own line printed, which is `/`, as one read the controls below share.
+    // Why:  the name carries the answer to its three assertions, and `expect` says what a line without a path is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = thePathTheLinePrints(THE_CONTAINERS_OWN_LINE)!;
+    // ```
+    let root: String = the_path_the_line_prints(THE_CONTAINERS_OWN_LINE)
+        .expect("the container's line prints a path");
+    return root;
+}
+
+/// What:
+///  The path a unified line of `0::` and nothing after it prints,
+///  which is the empty text.
+/// Why:
+///  The control below states what the set makes of an own-group path that is empty,
+///  and it takes the text from the reader the release reads a command's own line with,
+///  so the control does not spell the empty text itself.
+///  A manager-started command that meets such a line is refused before a set is built
+///  (`the_unit_the_line_names` answers `NoUnitNamesThisCommand::NoComponent`,
+///  held by `an_empty_path_names_no_component` in `the_requesters_unit_tests.rs`),
+///  which is why the text reaches this set only from a read of another shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theEmptyPath = (): string => thePathTheLinePrints(THE_CONTAINERS_OWN_LINE.slice(0, -1))!;
+/// ```
+fn the_empty_path() -> String {
+    // What: the container's own unified line with the root taken off it, which leaves the prefix and no path after it.
+    // Why:  the line a person would have to write to meet this case is that measurement minus its path, so the
+    //  fixture is derived from the measurement rather than spelled a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = THE_CONTAINERS_OWN_LINE.slice(0, -THE_ROOT_OF_A_HIERARCHY.length);
+    // ```
+    let line: &str = THE_CONTAINERS_OWN_LINE
+        .strip_suffix(THE_ROOT_OF_A_HIERARCHY)
+        .expect("the container's own line ends at the root it printed");
+    // What: what the reader answers for a line whose path is empty text, as one read the controls below share.
+    // Why:  the text is taken from the reader and never spelled, so the control holds only while the reader answers it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return thePathTheLinePrints(line)!; // ''
+    // ```
+    let empty: String = the_path_the_line_prints(line)
+        .expect("the unified line still holds a path, empty as it is");
+    return empty;
+}
+
+/// What:
+///  The root of a hierarchy is the path that begins at a slash and names no component,
+///  and a path that names a component is no root.
+/// Why:
+///  A root spares every task of its hierarchy,
+///  so a text that is read as the root without being one would spare every task of a machine.
+///  Both conjuncts are stated here:
+///  the leading slash,
+///  with `/` and a doubled `//` as the two texts that pass it,
+///  and the absence of a component,
+///  with a unit's own path as the text that fails it.
+///  The first of the two texts is what the gate's container printed of every task;
+///  the doubled one is a text no kernel line was shown to print,
+///  so a person meets it by writing a control-group file of their own.
+#[test]
+fn the_root_of_a_hierarchy_begins_at_a_slash_and_names_no_component() {
+    let root: String = the_root_of_a_hierarchy();
+    assert_eq!(
+        root, THE_ROOT_OF_A_HIERARCHY,
+        "the container's own line prints the root, which is the constant these controls spell it by"
+    );
+    assert!(
+        is_the_root_of_its_hierarchy(root.as_str()),
+        "the path of no component that begins at a slash is the root of its hierarchy"
+    );
+    assert!(
+        is_the_root_of_its_hierarchy(THE_ROOT_WRITTEN_TWICE),
+        "and so is the same root with a second slash beside the first, which names no component either"
+    );
+    assert!(
+        !is_the_root_of_its_hierarchy(THE_RUNS_OWN_PATH),
+        "a unit's own path begins at a slash and names components, so it is no root"
+    );
+}
+
+/// What:
+///  An own-group path that is empty text spares no holder,
+///  not even one standing in the root of the hierarchy.
+/// Why:
+///  An empty text is no path and is not the root,
+///  so the set has nothing to compare a holder's path with and spares nothing by the path;
+///  the same two holders are spared once the own-group path is the root,
+///  which is what shows the empty text is not read as one.
+///  A person meets it by writing `0::` and nothing after it into a control-group file,
+///  because the kernel prints the path of the group a process stands in and its own
+///  documentation shows that path beginning at a slash;
+///  a manager-started command that met it is refused before this set is built.
+#[test]
+fn an_empty_own_group_path_spares_no_holder() {
+    let empty: String = the_empty_path();
+    assert!(
+        empty.is_empty(),
+        "the reader answers a line of the prefix alone as the empty path"
+    );
+    assert!(
+        !is_the_root_of_its_hierarchy(empty.as_str()),
+        "an empty text is no path, so it is not the root of any hierarchy"
+    );
+    assert!(
+        !runs_in_the_units_cgroup(THE_RUNS_OWN_PATH, empty.as_str()),
+        "a unit's own path is no path the empty own-group path holds"
+    );
+    assert!(
+        !runs_in_the_units_cgroup(empty.as_str(), empty.as_str()),
+        "and two empty texts are still no control group, so the comparison answers nothing"
+    );
+    let set: TheNeverEndSet =
+        TheNeverEndSet::of(record(A_CALLER, 900, 900), None, Some(empty.clone()));
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), THE_RUNS_OWN_PATH),
+        None,
+        "a holder in a unit's own group is one the act may end, so nothing spared it by a path"
+    );
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), THE_ROOT_OF_A_HIERARCHY),
+        None,
+        "and a holder standing in the root is spared by nothing either, because the empty path is no root"
+    );
+    let beside_a_root: TheNeverEndSet = TheNeverEndSet::of(
+        record(A_CALLER, 900, 900),
+        None,
+        Some(the_root_of_a_hierarchy()),
+    );
+    assert_eq!(
+        beside_a_root.why_spared(&record(A_CHILD, 900, 950), THE_RUNS_OWN_PATH),
+        Some(SparedBy::RequesterUnit),
+        "the same holder is spared once the own-group path is the root, which is the answer the empty text is not given"
+    );
+    assert_eq!(
+        beside_a_root.why_spared(&record(A_CHILD, 900, 950), THE_ROOT_OF_A_HIERARCHY),
+        Some(SparedBy::RequesterUnit),
+        "and the holder in the root itself is spared there"
+    );
+}
+
+/// What:
+///  A text that does not begin at a slash is no root of a hierarchy,
+///  and the comparison of components reads it as the path it spells all the same.
+/// Why:
+///  The two functions read a path's first byte differently,
+///  and both halves are stated here:
+///  the root test asks for a leading slash,
+///  so a text without one is no root even where it names no component;
+///  the comparison splits on slashes and drops the empty part a leading one leaves,
+///  so the same components answer true with and without the slash in front.
+///  The kernel's documented format writes that slash,
+///  so the text without it is one another program wrote,
+///  and a person meets it by writing a control-group file of their own.
+#[test]
+fn a_text_without_its_leading_slash_is_no_root_and_is_compared_by_its_components() {
+    // What: the harness's own path with the one slash it begins with taken off, and so the same components.
+    // Why:  the pair is what shows which of the two functions asks for that slash.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const withoutItsSlash = THE_HARNESSS_OWN_PATH.slice(1);
+    // ```
+    let without_its_slash: &str = THE_HARNESSS_OWN_PATH
+        .strip_prefix(THE_ROOT_OF_A_HIERARCHY)
+        .expect("the harness's own path begins at a slash");
+    assert!(
+        !without_its_slash.starts_with(THE_ROOT_OF_A_HIERARCHY),
+        "the pair differs in its first byte alone"
+    );
+    assert!(
+        !is_the_root_of_its_hierarchy(without_its_slash),
+        "a text that does not begin at a slash is no path of a hierarchy, so it is no root"
+    );
+    assert!(
+        !runs_in_the_units_cgroup(without_its_slash, THE_ROOT_OF_A_HIERARCHY),
+        "and the root of a hierarchy spares no text that does not begin at a slash"
+    );
+    assert!(
+        runs_in_the_units_cgroup(without_its_slash, THE_HARNESSS_OWN_PATH),
+        "while the comparison of components reads it as the path it spells, so the group it names holds it"
+    );
+    assert!(
+        runs_in_the_units_cgroup(THE_HARNESSS_OWN_PATH, without_its_slash),
+        "and the same five components answer the same whichever of the two texts is the requester's own"
     );
 }
