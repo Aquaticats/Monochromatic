@@ -3003,7 +3003,9 @@ A line whose last component names no unit refuses only where the account's servi
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
 a command no manager started,
 such as one inside a container that reads `0::/`,
-keeps its removal.
+keeps its removal and spares the control group its own line printed,
+which that container's own cgroup namespace makes the root of the container,
+so every holder there is handed to the child rather than ended by the command's own process.
 What this caller does not reach is the structural stage of one holder namespace,
 and its unmount stage;
 the `T_release` wait the destroy is re-asked under it does reach,

@@ -498,21 +498,24 @@ fn a_line_that_names_no_unit_still_spares_the_group_it_prints() {
 }
 
 /// What:
-///  A control-group line that is the root of its own namespace spares every
-///  task of that namespace,
+///  A control-group line that is the root of its own namespace spares a task
+///  standing in that group,
 ///  which is the shape a container gives every command.
 /// Why:
 ///  A container with a cgroup namespace of its own prints `0::/` of every task,
-///  and this set's own-group half then holds the whole container:
-///  the design hands a holder of that group to the child,
-///  and a rule that answered no group would end the job that asked the removal
-///  in place,
-///  which is the defect this control was written for,
-///  measured in the gate's container on 2026-11-30.
+///  and the set's own-group half must spare the group that line names:
+///  the design hands such a holder to the child the command detaches,
+///  and a rule that answered no group there ended a holder standing where the
+///  removal itself stood,
+///  which the gate's container showed on 2026-11-30.
+///  That the root also holds every group below it is a case the design's
+///  sentence does not decide,
+///  so this control holds the answer the tree gave before this round,
+///  and the report puts the question to the project.
 ///  The line is the input, so the control holds in a container and on a machine
 ///  alike.
 #[test]
-fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
+fn a_line_that_is_the_root_of_its_namespace_spares_the_group_it_prints() {
     assert_eq!(
         the_unit_the_line_names(THE_CONTAINERS_OWN_LINE),
         Err(NoUnitNamesThisCommand::NoComponent {
@@ -522,7 +525,10 @@ fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
     );
     let printed: String = the_path_the_line_prints(THE_CONTAINERS_OWN_LINE)
         .expect("the unified line prints a path");
-    assert_eq!(printed, "/", "the root of the hierarchy is the path it prints");
+    assert_eq!(
+        printed, "/",
+        "the root of the hierarchy is the path it prints"
+    );
     let set: TheNeverEndSet = TheNeverEndSet::of(
         record(A_CALLER, 900, 900),
         None,
@@ -535,49 +541,7 @@ fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
     );
     assert_eq!(
         set.why_spared(&record(A_CHILD, 900, 950), THE_HARNESSS_OWN_PATH),
-        Some(SparedBy::RequesterUnit),
-        "and every group the root holds is the root's, so a group of the same namespace is spared too"
-    );
-}
-
-/// A probe and no control:
-///  prints the line this place prints of the test process and of a child it
-///  starts,
-///  and what this module derives from each,
-///  then fails with them so the values reach the run's log.
-#[test]
-fn the_place_this_run_stands_in_as_the_module_reads_it() {
-    use crate::test_support::spawn_owned;
-    let own: String = std::fs::read_to_string("/proc/self/cgroup").expect("this process's line");
-    let printed: Option<String> = the_path_the_line_prints(own.as_str());
-    let unit: Result<TheRequestersUnit, NoUnitNamesThisCommand> =
-        crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit();
-    let mut command: std::process::Command = std::process::Command::new("sleep");
-    command.arg("20");
-    command.stdin(std::process::Stdio::null());
-    command.stdout(std::process::Stdio::null());
-    command.stderr(std::process::Stdio::null());
-    let mut child = spawn_owned(&mut command).expect("a child of this probe");
-    let child_line: String =
-        std::fs::read_to_string(format!("/proc/{}/cgroup", child.id())).expect("the child's line");
-    let child_printed: Option<String> = the_path_the_line_prints(child_line.as_str());
-    let set: TheNeverEndSet = TheNeverEndSet::of(
-        record(A_CALLER, A_CALLER, 900),
-        unit.as_ref().ok().cloned(),
-        printed.clone(),
-    );
-    let spared: Option<SparedBy> = set.why_spared(
-        &record(child.id() as i32, 1, 1),
-        child_printed.as_deref().unwrap_or(""),
-    );
-    let _ = child.kill();
-    panic!(
-        "PROBE own_line={:?} derived_own_path={:?} derived_unit={:?} child_line={:?} derived_child_path={:?} why_spared={:?}",
-        own.trim(),
-        printed,
-        unit.map(|read| return (read.unit, read.cgroup, read.tasks)),
-        child_line.trim(),
-        child_printed,
-        spared
+        None,
+        "a group below the root is a case the design's sentence does not decide, and this answers it as it answered one before this round: no path shares itself with a path of no component"
     );
 }
