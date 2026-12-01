@@ -556,7 +556,7 @@ and make the empty-run line say that unjudged copies may remain.
 Read,
 not run.
 
-What this round did (commit `95e9270c0b`):
+What this round did (commits `95e9270c0b` and `705faba03b`):
 confirmed.
 The guard read `found.ids.iter().any(|id| return id != &name)`,
 which is true for one id as well whenever `install_dir_name` rewrites it,
@@ -625,7 +625,7 @@ or say in the README which shapes are judged without one.
 Read,
 not run.
 
-What this round did (commit `95e9270c0b`):
+What this round did (commits `95e9270c0b` and `705faba03b`):
 confirmed in both halves,
 and mended in the code,
 with the README made to say what the code does.
