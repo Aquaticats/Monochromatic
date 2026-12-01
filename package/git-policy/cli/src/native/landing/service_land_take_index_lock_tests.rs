@@ -97,6 +97,7 @@ fn request_of(
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

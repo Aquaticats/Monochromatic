@@ -6,22 +6,24 @@
 //! and prints the steps that get rid of it;
 //! this test runs those steps as printed and holds that the old copy is gone.
 //! Why:
-//! The sentence a `--global` run printed named one command,
-//! `` `mpm-shadow update -g <tool id>` ``,
-//! and that command moves nothing while the plan pins the managed version:
-//! the lock keeps a pinned entry and answers `toolchain.lock.json is already current`.
-//! It also installs nothing and removes no copy,
-//! because only `install` reaches the old copies.
-//! So the sentence has to name the edit of the plan,
-//! the update and the install that follow it.
+//! The sentence names commands only:
+//! `` `mpm-shadow update -g <tool id>@<the copy's version>` ``,
+//! which writes that request into the machine's plan and moves the row,
+//! `` `mpm-shadow install -g` ``,
+//! and the checkout's `` `mpm-shadow install` ``,
+//! which is the only run that reaches the old copies.
+//! Before the round of 2026-12-01 that gave `update` a version,
+//! the sentence named an edit of the machine's plan a person made by hand,
+//! because `` `mpm-shadow update -g <tool id>` `` moves nothing while the plan pins the managed version
+//! (the lock keeps a pinned entry and answers `toolchain.lock.json is already current`).
 //! Measured on 2026-12-01 by the round this file belongs to,
 //! over a home laid out the way this fixture lays one out:
 //! the old sentence's command exited 0 with `pinned cargo:monochromatic-git-policy-cli`
 //! and the line `toolchain update: toolchain.lock.json is already current`,
 //! and the copy and its link were where they were.
-//! The commands come from the printed text and not from this file;
-//! the edit of the plan is the one the sentence names,
-//! made here from the fixture's own paths.
+//! The commands come from the printed text and not from this file,
+//! so nothing here edits the plan by hand:
+//! the `update` the sentence prints does it.
 //! One of those commands carries no scope word,
 //! because no machine-wide command removes an old copy:
 //! a checkout's install does,
@@ -42,8 +44,6 @@
 //! makeLink(fixture.localGit(), fixture.oldCopy());
 //! const printed = text(fixture.runGlobal(['install', '--global', '--frozen-lockfile']).stdout);
 //! const sentence = theLineHolding(printed, "cargo's record says it is");
-//! expect(sentence).toContain(fixture.machinePlanFile());
-//! fixture.writeTheMachinesPlanAskingFor(NEWER);
 //! for (const command of commandsPrintedIn(sentence)) {
 //!   const machineWide = command.includes('-g') || command.includes('--global');
 //!   const where = machineWide ? fixture.elsewhere() : fixture.work();
@@ -56,6 +56,7 @@
 use std::fs;
 
 use crate::{
+    TOOL_ID,
     Fixture,
     commands_printed_in,
     make_link,
@@ -101,31 +102,18 @@ fn the_machine_wide_sentence_steps_remove_the_old_copy() {
         "the run judged the fixture's old copy and said why it stays: {printed}"
     );
 
-    // What: the two facts the sentence's first step needs: the file people edit and the version to ask for.
-    // Why: without them the step cannot be taken, and the command that follows moves nothing.
+    // What: the version the sentence's first command carries, which is what moves the pinned request.
+    // Why: the sentence names commands only, so the version has to be on the `update` it prints,
+    //  and without it the command moves nothing and neither install which follows reaches the copy.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(sentence).toContain(fixture.machinePlanFile());
-    // expect(sentence).toContain(NEWER);
+    // expect(sentence).toContain(`mpm-shadow update -g ${TOOL_ID}@${NEWER}`);
     // ```
     assert!(
-        sentence.contains(&fixture.machine_plan_file().display().to_string()),
-        "the sentence names the machine's plan, the file a person edits: {sentence}"
+        sentence.contains(&format!("mpm-shadow update -g {TOOL_ID}@{NEWER}")),
+        "the sentence's update names the version the copy is: {sentence}"
     );
-    assert!(
-        sentence.contains(NEWER),
-        "the sentence names the version the plan has to ask for: {sentence}"
-    );
-
-    // What: the edit of the plan, which is the step the sentence's own words ask for.
-    // Why: the lock keeps a pinned entry, so a command alone cannot move it past the pin.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fixture.writeTheMachinesPlanAskingFor(NEWER);
-    // ```
-    fixture.write_the_machines_plan_asking_for(NEWER);
 
     let commands: Vec<String> = commands_printed_in(&sentence);
     assert!(

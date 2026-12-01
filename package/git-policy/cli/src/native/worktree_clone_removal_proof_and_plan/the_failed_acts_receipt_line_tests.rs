@@ -315,7 +315,7 @@ fn a_failed_receipt_beside_a_standing_plan_is_one_line_naming_the_slot_the_step_
         "the line names the step the act stopped at: {line}"
     );
     assert!(
-        line.contains(&format!("git worktree remove {THE_SLOT}")),
+        line.contains(&format!("git worktree remove -- {THE_SLOT}")),
         "the line names the command that resumes the plan: {line}"
     );
     assert!(

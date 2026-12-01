@@ -170,6 +170,7 @@ fn request_for(
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

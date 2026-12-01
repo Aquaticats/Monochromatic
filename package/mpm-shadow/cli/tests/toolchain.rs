@@ -2535,3 +2535,267 @@ fn the_install_over_that_copy_does_not_count_it_unchanged() {
 }
 
 //endregion
+
+//region `update <tool id>@<version>`: the request, the lock's row, and the refusals
+
+/// What:
+/// The plan these controls rewrite:
+/// a comment above the file,
+/// a comment beside the row whose request moves,
+/// an order that no alphabetical sort would give,
+/// and trailing commas.
+/// Why:
+/// The command writes one entry's request and keeps every other byte,
+/// so the plan under it has to hold every byte a person would miss:
+/// a plan written as one dense line would pass a write that reformatted the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REWRITE_PLAN = `// The plan of this fixture ...`;
+/// ```
+const REWRITE_PLAN: &str = r#"// The plan of this fixture: people write these comments.
+{
+  "schemaVersion": 1,
+  "tools": {
+    "bin": { "request": "github:marcosnils/bin@0.29.4", "route": "archive", "bins": ["bin"] },
+    // fd finds files; the version below is the one this tree runs.
+    "cargo:fd-find": {
+      "request": "cargo:fd-find@latest",
+      "route": "cargo-binstall",
+      "packageId": "fd-find",
+      "bins": ["fd"],
+    },
+    // Nothing follows this note; it is here to be kept.
+  },
+}
+"#;
+
+/// What:
+/// A fixture whose plan is `REWRITE_PLAN` and whose lock is `OLD_LOCK` signed by this crate.
+/// Why:
+/// `OLD_LOCK` names exactly the two requests `REWRITE_PLAN` holds, so the plan and the lock agree and a
+/// named update has nothing to refuse;
+/// the lock is signed with this crate's own `render_lock` because `update` refuses a lock it did not write.
+/// No version is looked up: an exact version resolves to itself, and the row nothing selects is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rewriteFixture(): Fixture {
+///   const fixture = Fixture.new();
+///   fixture.usePlan(REWRITE_PLAN);
+///   writeFileSync(join(fixture.work(), LOCK_FILE_NAME), OLD_LOCK);
+///   fixture.signLock(fixture.work());
+///   return fixture;
+/// }
+/// ```
+fn rewrite_fixture() -> Fixture {
+    let fixture = Fixture::new();
+    fixture.use_plan(REWRITE_PLAN);
+    fs::write(fixture.work().join(LOCK_FILE_NAME), OLD_LOCK).expect("write the plan's own lock");
+    fixture.sign_lock(&fixture.work());
+    return fixture;
+}
+
+#[test]
+fn update_with_a_version_rewrites_one_request_and_keeps_every_other_byte() {
+    let fixture = rewrite_fixture();
+    let before: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_before: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let updated = fixture.run(&["update", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(
+        updated.status.code(),
+        Some(0),
+        "{}{}",
+        text(&updated.stdout),
+        text(&updated.stderr)
+    );
+    let after: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    assert_eq!(
+        after,
+        before.replace("cargo:fd-find@latest", "cargo:fd-find@12.0.0"),
+        "the plan is the person's file but for the one request"
+    );
+    let lock: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+    )
+    .expect("the lock is JSON");
+    assert_eq!(lock["tools"]["cargo:fd-find"]["version"], "12.0.0");
+    assert_eq!(
+        lock["tools"]["cargo:fd-find"]["request"],
+        "cargo:fd-find@12.0.0"
+    );
+    assert_eq!(
+        lock["tools"]["bin"]["version"], "0.29.4",
+        "the row nothing named keeps its version"
+    );
+    assert_ne!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_before,
+        "the lock's row moved with the request"
+    );
+    assert!(
+        text(&updated.stdout).contains("wrote toolchain.plan.jsonc and toolchain.lock.json"),
+        "the report says which two files moved: {}",
+        text(&updated.stdout)
+    );
+}
+
+#[test]
+fn update_with_a_version_refuses_a_tool_the_plan_does_not_hold() {
+    let fixture = rewrite_fixture();
+    let before: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_before: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let refused = fixture.run(&["update", "cargo:nope@1.0.0"]);
+
+    assert_eq!(
+        refused.status.code(),
+        Some(USAGE_EXIT_CODE),
+        "a name the plan does not hold is a command-line mistake: {}",
+        text(&refused.stderr)
+    );
+    let said = text(&refused.stderr);
+    assert!(
+        said.contains("update names no tool of the plan: cargo:nope"),
+        "the refusal names the tool: {said}"
+    );
+    assert!(
+        said.contains("cargo:fd-find"),
+        "the refusal lists the plan's ids: {said}"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        before,
+        "nothing was written"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_before,
+        "nothing was written"
+    );
+}
+
+#[test]
+fn update_with_a_version_refuses_a_range_holding_a_space() {
+    let fixture = rewrite_fixture();
+    let before: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+
+    let refused = fixture.run(&["update", "cargo:fd-find@12.0.0 beta"]);
+
+    assert_eq!(refused.status.code(), Some(USAGE_EXIT_CODE));
+    assert!(
+        text(&refused.stderr).contains("holds a space in its version"),
+        "{}",
+        text(&refused.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        before,
+        "nothing was written"
+    );
+}
+
+#[test]
+fn a_second_update_with_the_same_version_writes_nothing() {
+    let fixture = rewrite_fixture();
+    let first = fixture.run(&["update", "cargo:fd-find@12.0.0"]);
+    assert_eq!(first.status.code(), Some(0), "{}", text(&first.stderr));
+    let plan_after_first: String =
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_after_first: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let again = fixture.run(&["update", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(again.status.code(), Some(0), "{}", text(&again.stderr));
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        plan_after_first,
+        "the second run at the same version writes no byte of the plan"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_after_first,
+        "nor of the lock"
+    );
+    assert!(
+        text(&again.stdout).contains("is already current"),
+        "{}",
+        text(&again.stdout)
+    );
+}
+
+#[test]
+fn update_with_a_version_in_the_machine_wide_scope_rewrites_the_machines_plan() {
+    let fixture = rewrite_fixture();
+    let machine: PathBuf = global_config(&fixture);
+    fs::create_dir_all(&machine).expect("make the machine's config directory");
+    fs::write(machine.join(PLAN_FILE_NAME), REWRITE_PLAN).expect("write the machine's plan");
+    fs::write(machine.join(LOCK_FILE_NAME), OLD_LOCK).expect("write the machine's lock");
+    fixture.sign_lock(&machine);
+    let tree_before: String =
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+
+    let updated = fixture.run(&["update", "--global", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(
+        updated.status.code(),
+        Some(0),
+        "{}{}",
+        text(&updated.stdout),
+        text(&updated.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(machine.join(PLAN_FILE_NAME)).expect("read"),
+        REWRITE_PLAN.replace("cargo:fd-find@latest", "cargo:fd-find@12.0.0"),
+        "the machine's plan carries the new request"
+    );
+    let machine_lock: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(machine.join(LOCK_FILE_NAME)).expect("read"))
+            .expect("the machine's lock is JSON");
+    assert_eq!(machine_lock["tools"]["cargo:fd-find"]["version"], "12.0.0");
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        tree_before,
+        "the checkout's plan is not the machine's"
+    );
+}
+
+#[test]
+fn outdated_with_a_version_reports_and_writes_nothing() {
+    let fixture = rewrite_fixture();
+    let plan_before: String =
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_before: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let reported = fixture.run(&["outdated", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(
+        reported.status.code(),
+        Some(1),
+        "outdated exits 1 when the row would move: {}",
+        text(&reported.stdout)
+    );
+    assert!(
+        text(&reported.stdout).contains("would move"),
+        "{}",
+        text(&reported.stdout)
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        plan_before,
+        "outdated writes nothing"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_before,
+        "outdated writes nothing"
+    );
+}
+
+//endregion

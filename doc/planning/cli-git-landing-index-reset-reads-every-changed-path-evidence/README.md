@@ -19,6 +19,23 @@ That round mended the walk and measured it beside the walk it mends on a rented 
 The page is unapproved and not final,
 and so is every file here.
 
+The files whose names begin `measured-2026-12-01-carried-stat-` and
+`measured-2026-12-01-status-opens-`,
+with `carried-stat-measure.py`,
+`status-opens-probe.py`,
+`run-the-measurement-on-the-rented-machine.sh` and
+`build-a-release-binary-on-the-rented-machine.sh`,
+are the round of 2026-12-01 that taught a landing to carry the stat data of the index a commit was staged through.
+That round built two release binaries on one rented machine,
+the build of `11cdf582ad` and the build of its own branch,
+and ran them pass by pass in turn over the page's two shapes,
+with native Git's own commit as the third arm.
+No file here names the machine it ran on:
+the outputs hold the guest's own build and fixture paths,
+and no label,
+address or identifier of a guest.
+
+
 Every identifier of the version-4 shape in the measured outputs is masked,
 the commit service's request identities as `<request id>` and the landing's private copy directory as
 `<private copy id>`,
@@ -27,6 +44,46 @@ none of them names a machine,
 which the throwaway repositories they came from were never on.
 
 ## What each file holds
+
+- `carried-stat-measure.py`:
+  this round's measurement.
+  Two builds over one fixture,
+  one pass at a time alternating which build goes first,
+  reading from the service's own answered line the time each landing held `.git/index.lock`
+  (`lock_hold_ms`),
+  the time its index update took (`index_update_ms`) and the time the whole landing took (`landing_ms`),
+  and timing native Git's commit of the same state as the third arm.
+  It prints every pass's two command times.
+  An arm and a shape then follow:
+  the raw times,
+  the paired differences and the ratios,
+  whether each pair is inside `max(5,000 ms, 2 x native time)`,
+  and the lock holds.
+  The last block is the paired ratios of the two builds' passes.
+- `measured-2026-12-01-carried-stat-two-builds.out`:
+  that measurement's output:
+  shape `a` is one wrapped `git commit --all` of 4,096 rewritten paths nobody had staged,
+  and shape `b` one wrapped `git commit` of 4,096 paths a native `git add --all` staged first,
+  four passes each.
+- `status-opens-probe.py`:
+  what a plain `git status` opens after one landing of 4,096 changed paths,
+  counted from an `strace` trace of `openat`,
+  in both arms.
+  Its count reads both spellings of the call's first argument,
+  an absolute path and a path below a directory's descriptor,
+  and the same count answered 0 before that was fixed and 4,098 after,
+  which is the reading's own control.
+- `measured-2026-12-01-status-opens-after-a-carried-landing.out`:
+  that probe's two lines.
+- `build-a-release-binary-on-the-rented-machine.sh`:
+  one release build of the tree the machine already holds,
+  kept under the arm's name,
+  giving every source of the crate the moment of the build first:
+  a pushed tree keeps the worktree's own file times,
+  so a tree pushed after another arm's build is older than that build's outputs
+  and cargo would answer "up to date" and keep the other arm's binary.
+- `run-the-measurement-on-the-rented-machine.sh`:
+  the words this round's measurement was started with inside the machine.
 
 - `gate-read-of-2026-11-30-a-second-pass-read.md`:
   the gate read of the page,

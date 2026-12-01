@@ -193,6 +193,7 @@ fn held_batch(world: &World) -> Held {
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
         transports: Vec::new(),
+        staging_index: None,
     };
     write_intent(world.context.journal.as_path(), &intent).expect("the intent");
     write_start(

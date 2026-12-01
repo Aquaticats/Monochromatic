@@ -36,8 +36,17 @@ use serde_json::{
 /// read from the parser's positions.
 mod plan_insert_place;
 
+/// What:
 /// Reading the parser's positions of a plan's values and keys in the order it reported them.
-mod plan_insert_spans;
+/// Why:
+/// It is shared with `plan_request_rewrite`, which splices one entry's request at the span this reads,
+/// so both writes into the plan's text walk the parser's positions the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as planInsertSpans from './plan_insert_spans';
+/// ```
+pub(crate) mod plan_insert_spans;
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;

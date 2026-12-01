@@ -21,6 +21,14 @@
 //!  a command that lives may still send them,
 //!  and a command that is gone never will,
 //!  which is the case the record is claimed in as it always was.
+//!  The values are the memory of the service process that will run the push,
+//!  so only that process's own look can tell a record it already holds the values of from one they have not reached
+//!  (`reading_in_the_service`).
+//!  Every other command reads the record too,
+//!  to say why the push has not been made,
+//!  and its look answers only that the command that asked for the push lives,
+//!  because it never saw those values (`reading_in_a_command`):
+//!  the sentence it prints states the rule and never the state of the service's memory.
 //!  The field holds a process identity and no value of any environment,
 //!  so the owner's decision of 2026-11-12T11:58:45-05:00,
 //!  "Memory only",
@@ -144,29 +152,32 @@ pub(crate) fn programs_from_in(text: &str) -> Option<String> {
 }
 
 /// What:
-///  The pending push record `id` read once,
-///  with the answer the claim step and the person's words both need from it.
+///  The pending push record `id` read once by a look of the commit service,
+///  with the answer that look needs from it.
 /// Why:
 ///   The record is read before it is claimed,
 ///  and the two questions are asked of the same bytes:
-///  whether it waits for programs a live command still owes it,
+///  whether a look must leave it where it is,
 ///  and which commit,
 ///  branch and command those words name.
+///  Only the service's own look can ask the first one of the values as well as of the command,
+///  because the values a push runs with are held in the memory of the process that will run it
+///  (`service_push_programs_held_in_memory`):
+///  a record whose values are here is claimed like any other,
+///  and one whose values are not is left while the command that owes them lives.
 ///  A record this process cannot read answers nothing at all,
 ///  so nothing it holds can block the queue and the claim step's own failure to read it is what says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// readingOf(workDir, id) // { item, command, waits } | undefined
+/// readingInTheService(workDir, id) // { item, command, waits } | undefined
 /// ```
-pub(crate) fn reading_of(
+pub(crate) fn reading_in_the_service(
     work_dir: &Path,
     id: &str,
 ) -> Option<Reading> {
-    let record = state_directory(work_dir, PENDING).join(id);
-    let text: String = crate::plain_file::read_plain_text(record.as_path()).ok()?;
-    let item: WorkItem = WorkItem::decode(text.as_str()).ok()?;
-    let command: String = programs_from_in(text.as_str())?;
+    let (item, command): (WorkItem, String) = record_and_command_of(work_dir, id)?;
+    // The values are this process's own memory here, because this reading is only ever the service's look.
     let waits: bool = !proven_gone(command.as_str())
         && crate::service_push_programs_held_in_memory::held(item.git_dir.as_path(), id).is_none();
     return Some(Reading {
@@ -177,12 +188,74 @@ pub(crate) fn reading_of(
 }
 
 /// What:
-///  One pending push record as the queue and the person's words read it:
+///  The same record read by a command that is not the service.
+/// Why:
+///   A command looks at the queue to say why a push has not been made,
+///  and it cannot see a single one of the values the push will run with:
+///  they live in the memory of the service process,
+///  and the list a command reads is that of whatever process calls it,
+///  which holds nothing for its whole life (`service_push_programs_held_in_memory`).
+///  A command that asked the service's question here would therefore answer that no programs had been handed over for every record,
+///  whatever the service holds,
+///  and would say so in a sentence a person reads.
+///  So this reading answers what the queue shows a command:
+///  the record waits while the command that asked for its push lives,
+///  and no more than that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readingInACommand(workDir, id) // { item, command, waits } | undefined
+/// ```
+pub(crate) fn reading_in_a_command(
+    work_dir: &Path,
+    id: &str,
+) -> Option<Reading> {
+    let (item, command): (WorkItem, String) = record_and_command_of(work_dir, id)?;
+    // What a command can prove is the command's own existence, never what the service holds against the record.
+    let waits: bool = !proven_gone(command.as_str());
+    return Some(Reading {
+        item,
+        command,
+        waits,
+    });
+}
+
+/// What:
+///  The item one pending push record of `work_dir` states and the command it names,
+///  or nothing when the record cannot be read or names no command.
+/// Why:
+///   Both readings ask the same two questions of the same bytes,
+///  so the record is read once here and the one thing they answer differently is what they may ask of the service's memory.
+///  A record that cannot be read,
+///  and one an earlier release wrote without this field,
+///  is no record that waits for programs:
+///  `proven_gone` proves nothing about a text that names no process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordAndCommandOf(workDir, id) // [item, command] | undefined
+/// ```
+fn record_and_command_of(
+    work_dir: &Path,
+    id: &str,
+) -> Option<(WorkItem, String)> {
+    let record = state_directory(work_dir, PENDING).join(id);
+    let text: String = crate::plain_file::read_plain_text(record.as_path()).ok()?;
+    let item: WorkItem = WorkItem::decode(text.as_str()).ok()?;
+    let command: String = programs_from_in(text.as_str())?;
+    return Some((item, command));
+}
+
+/// What:
+///  One pending push record as one reader of the queue reads it:
 ///  the item it states,
 ///  the command that owes it programs,
-///  and whether it waits for them.
+///  and whether that reader proves it waits for them.
 /// Why:
-///   See `reading_of`.
+///   See `reading_in_the_service` and `reading_in_a_command`,
+///  which are the two readers and differ in the one field:
+///  the service knows whether it holds the values,
+///  and a command knows only that the command that asked for the push lives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,19 +268,25 @@ pub(crate) struct Reading {
     /// The command its programs are coming from,
     /// as `<boot>/<pid>/<birth>`.
     pub(crate) command: String,
-    /// Whether a round must leave the record where it is.
+    /// Whether the reader proves a look must leave the record where it is:
+    /// for the service,
+    /// that it holds no values and the command that owes them lives;
+    /// for a command,
+    /// only that the command lives.
     pub(crate) waits: bool,
 }
 
 /// What:
-///  The pending push records of `work_dir` that wait for the programs of a command that still lives,
+///  The pending push records of `work_dir` that a command reads as waiting for the programs of a command that still lives,
 ///  in the order the queue lists them.
 /// Why:
 ///   A command says so rather than showing the line about a push that has not been made yet:
 ///  the record waits for the programs of a command that runs,
 ///  which is the state a person meets when a wake was lost and the service's look found the record first,
 ///  and the sentence names the process that owes them and what the push does when that command ends.
-///  Asking the records themselves is what makes the sentence unable to disagree with the queue.
+///  Asking the records themselves is what makes the sentence unable to disagree with the queue,
+///  and each record is read by `reading_in_a_command`,
+///  because a command cannot see the values and must not word a record as though it could.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,7 +298,7 @@ pub(crate) fn waiting_records(work_dir: &Path) -> Vec<Reading> {
         if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
             continue;
         }
-        let Some(reading) = reading_of(work_dir, name.as_str()) else {
+        let Some(reading) = reading_in_a_command(work_dir, name.as_str()) else {
             continue;
         };
         if reading.waits {
@@ -238,6 +317,9 @@ pub(crate) fn waiting_records(work_dir: &Path) -> Vec<Reading> {
 ///  the service's own list,
 ///  or the stop that names the command which pushes when the settings of a chosen transport are gone
 ///  (`push_without_its_transport.rs`).
+///  The sentence says what the queue and the service's rule prove and never what the service's memory holds:
+///  only the service can see whether the values have arrived,
+///  so a command that said they had not would be saying something another process decides (issue 6805).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,9 +335,10 @@ pub(crate) fn waiting_push_line(reading: &Reading) -> String {
         None => String::from("of unknown number"),
     };
     return format!(
-        "the push of {commit}{from} waits for the programs of the command that asked for it (process {process}), which still runs and has not \
-         handed them over yet; no round of the commit service runs that push with its own list while that command lives, and a push whose \
-         command chose GIT_SSH, GIT_SSH_COMMAND or GIT_PROXY_COMMAND stops rather than speaking another transport once that command is gone",
+        "the push of {commit}{from} waits for the programs of the command that asked for it (process {process}), which still runs; no round of the \
+         commit service runs this push with the service's own list while that command lives, so it runs once those programs have been handed over \
+         or once that command ends, and a push whose command chose GIT_SSH, GIT_SSH_COMMAND or GIT_PROXY_COMMAND stops rather than speaking \
+         another transport once that command is gone",
         commit = reading.item.oid,
         from = from,
         process = process

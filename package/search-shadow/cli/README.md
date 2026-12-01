@@ -277,6 +277,16 @@ an execute-only program cannot be read to look for the identity,
 which is no verdict,
 so it is chosen,
 and the start checks it again while open.
+When that copy cannot read its own file,
+the stop it reaches says so in a sentence of its own:
+that the program's own file cannot be read by the account that ran it,
+that a search meeting a file it cannot read cannot see what that file is,
+and that this is one way to reach the stop,
+with the three repairs that fit.
+It never says a search chose the copy,
+because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search having
+chosen anything (issue 6766),
+and a copy whose file can be read prints the line it always printed.
 
 When every candidate is passed over,
 the search ends with exit code 127 and the line naming the missing tool.

@@ -107,6 +107,9 @@ pub use self::arrival_marker::{
 /// Re-exports the stops a marker decides,
 /// the line each prints,
 /// and the list of programs that line names.
+/// `unreadable_file_sentence` leaves the crate beside them for the same reason `path_text` does:
+/// the shared unit tests hold the sentence a copy that cannot read its own file prints,
+/// and a sentence reached only through a run of the line would be held only where such a copy can be built.
 pub use self::arrival_stops::{
     ArrivalStop,
     arrival_at_this_process,
@@ -119,6 +122,7 @@ pub use self::arrival_stops::{
     path_text,
     programs_on_path,
     programs_text,
+    unreadable_file_sentence,
 };
 /// Re-exports the reader for the identity section.
 pub use self::elf_section::identity_of_open_file;

@@ -109,6 +109,7 @@ fn resolve_before_installing(
         false,
         only.as_ref(),
         &the_command(scope.kind, "install", ""),
+        None,
     )?;
     if report.has_failures() {
         let mut message: String = String::from(

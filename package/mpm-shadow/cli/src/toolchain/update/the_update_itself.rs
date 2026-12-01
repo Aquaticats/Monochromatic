@@ -53,8 +53,12 @@ use super::super::model::{
 };
 /// Imports the probe that decides whether a failed tool is missing from the machine.
 use super::super::observe::observe_tool;
-/// Imports `publish_lock` from `super::super::publish`.
-use super::super::publish::publish_lock;
+/// Imports the two publishes: the lock this command owns, and the plan a versioned argument writes.
+use super::super::publish::{
+    publish_lock,
+    publish_plan,
+    revision_of,
+};
 /// Imports the sentence about a machine-wide lock this run left current and could not record.
 use super::super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 /// Imports `Runner` from `super::super::runner`.
@@ -98,10 +102,13 @@ use super::what_an_update_did::{
 /// with the revision check of the publish covering the gap between that read and the write,
 /// and `run_update_for` selects by pattern first.
 /// A plan entry the lock cannot hold that `only` leaves out is refused before any lookup.
+/// `new_plan_text` is the plan a versioned argument rewrote, and it is published only after every lookup
+/// answered, so a version this tool cannot resolve leaves the plan where it was;
+/// the caller passes it only when the write would change a byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function updateLoaded(loaded, scope, env, runner, http, host, check, only?: Set<string>): UpdateReport
+/// export function updateLoaded(loaded, scope, env, runner, http, host, check, only?: Set<string>, command: string, newPlanText?: string): UpdateReport
 /// ```
 pub fn update_loaded(
     loaded: &Loaded,
@@ -113,6 +120,7 @@ pub fn update_loaded(
     check: bool,
     only: Option<&BTreeSet<String>>,
     command: &str,
+    new_plan_text: Option<&str>,
 ) -> Result<UpdateReport, ToolchainError> {
     let mut old_tools: Vec<LockedTool> = Vec::new();
     if let Some(parsed) = &loaded.lock {
@@ -168,6 +176,7 @@ pub fn update_loaded(
     let mut report: UpdateReport = UpdateReport {
         outcomes,
         wrote: false,
+        rewrote_plan: false,
         synced,
     };
     if report.has_failures() || check {
@@ -190,8 +199,24 @@ pub fn update_loaded(
     let text: String = render_lock(&Lock {
         tools,
     });
+    // What: the revisions the lock's publish compares against: the plan as this run would leave it, and the lock
+    //  as it was read.
+    // Why: the plan is written first, under its own revision check, so the lock's check has to name the plan's new
+    //  bytes; passing the old revision would refuse every run that moved a request, and passing none would let a
+    //  concurrent edit of the plan slip between the two writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let revisions = loaded.revisions;
+    // ```
+    let mut revisions = loaded.revisions.clone();
+    if let Some(rewritten) = new_plan_text {
+        publish_plan(scope, &loaded.revisions.plan, rewritten)?;
+        revisions.plan = revision_of(&Some(rewritten.as_bytes().to_vec()));
+        report.rewrote_plan = true;
+    }
     if loaded.lock_text.as_deref() != Some(text.as_str()) {
-        publish_lock(scope, &loaded.revisions, &text, command)?;
+        publish_lock(scope, &revisions, &text, command)?;
         report.wrote = true;
     }
     // What: the record of the machine-wide lock this run left, written or already current.
