@@ -196,10 +196,26 @@ fn a_name_a_release_file_defines(
 /// }
 /// ```
 fn the_document(path: &str) -> String {
-    return std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
-        .unwrap_or_else(|error| {
-            return panic!("{path} could not be read: {error}");
-        });
+    // What: the file's whole path, which is this crate's own folder with the name the caller gave below it.
+    // Why:  a document is named from that folder, so no caller spells an absolute path and the two checks read the
+    //       same file the crate ships.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = join(manifestDir(), path);
+    // ```
+    let file: std::path::PathBuf = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    // What: the text, or a panic that names the file and the operating system's own answer.
+    // Why:  a document this check cannot read must fail the check rather than pass as one with no findings.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readFileSync(file, 'utf8');   // throws, naming the path
+    // ```
+    return match std::fs::read_to_string(file.as_path()) {
+        Ok(text) => text,
+        Err(error) => panic!("{path} could not be read: {error}"),
+    };
 }
 
 /// What:
