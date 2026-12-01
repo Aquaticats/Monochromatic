@@ -21,7 +21,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function theToolFoldersNoKnownLockNames(present: Map<string, PresentVersion[]>, listed: ListedVersionDirectories[], named: NamedByTheLocks, toolchainRoot: string): string[];
-//! function theLine(folder: string, dryRun: boolean): string;
+//! function theLine(folder: string): string;
 //! ```
 
 /// Imports the sorted collection the cargo namespace is scanned into.
@@ -57,43 +57,42 @@ use super::the_version_directories_under_the_toolchain_root::{
 use super::what_the_known_locks_name::NamedByTheLocks;
 
 /// What:
-/// The folders under the toolchain root that held at least one finished copy no known lock names,
+/// The folders under the toolchain root that hold a copy this command judges finished,
 /// that no known lock names at all,
 /// and that this command's walk judges,
 /// the crate folders first and then the tool folders,
 /// each of the two in name order.
 /// Why:
 /// Each of them is a folder where a copy another repository needs can sit unseen,
-/// so each earns one line before this run deletes anything.
-/// A folder holding no finished copy no lock names is left out:
-/// the line says a copy there can be lost,
-/// which is false for a folder holding only a copy an install has not finished,
-/// only an unfinished one,
-/// or one this repository's newest-finished rule keeps.
-/// The version directories the crate scan and the walk over the root listed are read,
-/// never the disk again,
+/// so each earns one line before this run deletes anything,
+/// and the line says a copy there can be lost:
+/// a folder holding no copy this run judges finished is left out,
+/// because the line would be false about it.
+/// The crate scan and the listing of the root are read,
+/// never the disk again beyond the two questions the walk itself asks of a copy's finish,
 /// so the line names the folders of the same listing the deletions are judged by,
 /// and a folder another run created after that listing is neither judged nor named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theToolFoldersNoKnownLockNames(present, listed, named, toolchainRoot): string[] {
-///   const found: string[] = [];
+///   const fromTheCrateScan: string[] = [];
+///   const fromTheListing: string[] = [];
 ///   for (const [crate, versions] of present) {
 ///     if (!versions.some((version) => version.finished) || named.crates.has(crate)) continue;
-///     found.push(join(toolchainRoot, 'cargo', crate));
+///     fromTheCrateScan.push(join(toolchainRoot, 'cargo', crate));
 ///   }
 ///   for (const tool of listed) {
 ///     const bins = named.copies.get(tool.name)?.bins ?? [];
-///     if (!tool.versions.some((version) => theCopyFinished(join(tool.directory, version.name), version.finish, bins))) continue;
-///     if (named.namesTheToolFolder(tool.name)) continue;
+///     const anyFinished = tool.versions.some((version) => theCopyIsFinished(join(tool.directory, version.name), version.finish, bins));
+///     if (!anyFinished || named.namesTheToolFolder(tool.name)) continue;
 ///     // A name this build would rewrite is no folder this walk judges.
 ///     if (installDirName(tool.name) !== tool.name) continue;
 ///     // A folder whose `current` link an install wrote is judged by the newest-finished rule, never here.
-///     if (existsSync(join(tool.directory, CURRENT_LINK_NAME))) continue;
-///     found.push(tool.directory);
+///     if (existsSync(join(tool.directory, CURRENT_LOCK_NAME))) continue;
+///     fromTheListing.push(tool.directory);
 ///   }
-///   return found.sort();
+///   return [...fromTheCrateScan.sort(), ...fromTheListing.sort()];
 /// }
 /// ```
 pub(super) fn the_tool_folders_no_known_lock_names(
@@ -161,9 +160,41 @@ pub(super) fn the_tool_folders_no_known_lock_names(
         // const name = tool.name;
         // ```
         let name: &str = &tool.name;
-        // What: the programs a known lock declares for this tool, which the question above a copy's finish reads.
+        // What: whether any known lock names this folder at all, in any version and through any row.
+        // Why: a folder a lock names is one this run may keep copies in, and the line is for the folders no lock
+        //  speaks for; asking this first also spares the two reads of a copy's finish for every named folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (named.namesTheToolFolder(name)) continue;
+        // ```
+        if named.names_the_tool_folder(name) {
+            continue;
+        }
+        // What: whether this build would spell the folder's name differently from an id it maps.
+        // Why: the walk judges no such folder, because it cannot tell which tool owns the copies in it, so nothing
+        //  is deleted from it and no line is owed for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (installDirName(name) !== name) continue;
+        // ```
+        if install_dir_name(name) != name {
+            continue;
+        }
+        // What: whether the folder holds the `current` link an install of a tool this repository publishes writes.
+        // Why: the walk judges no copy in such a folder, so nothing is deleted from it and no line is owed for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (existsSync(join(tool.directory, CURRENT_LINK_NAME))) continue;
+        // ```
+        if tool.directory.join(CURRENT_LINK_NAME).symlink_metadata().is_ok() {
+            continue;
+        }
+        // What: the programs a known lock declares for this tool, which one question above a copy's finish reads.
         // Why: the walk keeps a copy that does not hold the program a lock names, so a folder holding only such a copy
-        //  is no folder this run deletes anything from.
+        //  is no folder this run deletes anything from. It is empty here, because no lock named this folder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -173,13 +204,6 @@ pub(super) fn the_tool_folders_no_known_lock_names(
             Some(found) => found.bins.as_slice(),
             None => &[],
         };
-        // What: whether any version in this folder is a copy the walk judges finished.
-        // Why: the line says a copy there can be lost, so a folder holding no finished copy is left out.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const anyFinished = tool.versions.some((version) => theCopyFinished(join(tool.directory, version.name), version.finish, bins));
-        // ```
         // What: whether the copy showed its own finish the same way twice,
         //  once when this run listed the folder and once now.
         // Why: the walk reads a copy's finish at both moments and deletes only a copy that showed it at both, so a
@@ -202,28 +226,7 @@ pub(super) fn the_tool_folders_no_known_lock_names(
             return the_copy_finished(&path, &version.finish, bins)
                 && the_copy_finished(&path, &what_the_copy_shows(&path), bins);
         });
-        if !any_finished || named.names_the_tool_folder(name) {
-            continue;
-        }
-        // What: whether this build would spell the folder's name differently from an id it maps.
-        // Why: the walk judges no such folder, because it cannot tell which tool owns the copies in it, so nothing
-        //  is deleted from it and no line is owed for it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (installDirName(name) !== name) continue;
-        // ```
-        if install_dir_name(name) != name {
-            continue;
-        }
-        // What: whether the folder holds the `current` link an install of a tool this repository publishes writes.
-        // Why: the walk judges no copy in such a folder, so nothing is deleted from it and no line is owed for it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (existsSync(join(tool.directory, CURRENT_LINK_NAME))) continue;
-        // ```
-        if tool.directory.join(CURRENT_LINK_NAME).symlink_metadata().is_ok() {
+        if !any_finished {
             continue;
         }
         from_the_listing.push(tool.directory.clone());

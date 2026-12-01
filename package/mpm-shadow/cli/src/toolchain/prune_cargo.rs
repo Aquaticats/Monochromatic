@@ -29,6 +29,7 @@
 //! the versions on disk (`the_versions_on_disk`),
 //! the version directories the other routes install into (`the_version_directories_under_the_toolchain_root`),
 //! what a failed run says it removed (`what_a_failed_run_says_it_removed`),
+//! the tool folders no known lock names and the line about each (`the_tool_folders_no_known_lock_names`),
 //! the prune itself (`the_prune_itself`),
 //! and the command a person runs (`the_prune_command`).
 //! A caller imports from this file and never from a part.
@@ -44,6 +45,7 @@
 //! export * from './prune_cargo/the_versions_on_disk.ts';
 //! export * from './prune_cargo/the_version_directories_under_the_toolchain_root.ts';
 //! export * from './prune_cargo/what_a_failed_run_says_it_removed.ts';
+//! export * from './prune_cargo/the_tool_folders_no_known_lock_names.ts';
 //! export * from './prune_cargo/the_prune_itself.ts';
 //! export * from './prune_cargo/the_prune_command.ts';
 //! ```
