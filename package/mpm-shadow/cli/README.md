@@ -4114,8 +4114,12 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   the cap,
   and the variable the count rides in,
   `MONOCHROMATIC_SHADOW_STARTED_BY`,
-  and the two ways past it for a chain a person meant to run;
-  the tool it names is the one the marker was written for,
+  and the two ways past it for a chain a person meant to run:
+  the inner command started with that variable unset,
+  written as `env --unset=MONOCHROMATIC_SHADOW_STARTED_BY <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  The tool it names is the one the marker was written for,
   not only the one this shadow runs as
   (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A marker that names another tool and counts fewer than eight starts
@@ -4152,6 +4156,20 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   "refusing to start" and which says this mpm-shadow was started by another mpm-shadow,
   with the nesting level and the limit in it,
   and exits with status 126.
+  That line names the variable the count rides in,
+  `MPM_SHADOW_NESTING`,
+  with the count this process inherited,
+  and the limit;
+  it says a chain that deep is what this count stops,
+  and not proof of a loop;
+  and it gives the same two ways past it as the cap of starts:
+  the inner command started with that variable unset,
+  written as `env --unset=MPM_SHADOW_NESTING <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  Taking either way past the shared marker's count does not lift this one:
+  a chain whose every start leaves the marker unset still ends at this count,
+  at four starts, with status 126.
   The shared marker's count is carried through the same hand-off,
   the four starts' markers reading `hop=1` to `hop=4`,
   so this crate's own count is the tighter of the two limits.

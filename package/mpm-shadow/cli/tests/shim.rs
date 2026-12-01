@@ -87,6 +87,33 @@ fn write_fake_mpm(
 }
 
 /// What:
+/// `fn link_the_shadow_as_mpm(root: &Path) -> PathBuf` makes a folder under the fixture's root, removes the link
+/// an earlier case left there, and links the built binary as `mpm` inside it.
+/// Why:
+/// Every start here begins the same way,
+/// and a case that built its own link would let one case's link answer another's run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkTheShadowAsMpm(root: string): string {
+///   mkdirSync(join(root, 'links'), { recursive: true });
+///   tryUnlink(join(root, 'links', 'mpm'));
+///   symlinkSync(MPM_SHADOW_BINARY, join(root, 'links', 'mpm'));
+///   return join(root, 'links', 'mpm');
+/// }
+/// ```
+fn link_the_shadow_as_mpm(root: &Path) -> std::path::PathBuf {
+    let links: std::path::PathBuf = root.join("links");
+    fs::create_dir_all(&links).expect("make the link directory");
+    // What:     `env!("CARGO_BIN_EXE_mpm-shadow")` is a compile-time macro Cargo sets to the built binary's path.
+    // Why:      The link has to point at the binary the task just built from this branch.
+    let _ = fs::remove_file(links.join("mpm"));
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_mpm-shadow"), links.join("mpm"))
+        .expect("link the shadow as mpm");
+    return links.join("mpm");
+}
+
+/// What:
 /// `fn start_shadow(root: &Path, arguments: &[&str]) -> Output` declares a helper that links the built binary
 ///           as `mpm` and runs it with a PATH holding the link directory then the fake mpm's directory.
 /// Why:
@@ -111,18 +138,13 @@ fn start_shadow_with(
     arguments: &[&str],
     extra_env: &[(&str, &str)],
 ) -> Output {
-    let links: std::path::PathBuf = root.join("links");
-    fs::create_dir_all(&links).expect("make the link directory");
-    // `env!("CARGO_BIN_EXE_mpm-shadow")` is a compile-time macro Cargo sets to the built binary's path.
-    let _ = fs::remove_file(links.join("mpm"));
-    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_mpm-shadow"), links.join("mpm"))
-        .expect("link the shadow as mpm");
+    let link: std::path::PathBuf = link_the_shadow_as_mpm(root);
     let path_variable: String = format!(
         "{}:{}:/usr/bin:/bin",
-        links.display(),
+        root.join("links").display(),
         root.join("real").display()
     );
-    return Command::new(links.join("mpm"))
+    return Command::new(link)
         .args(arguments)
         .env("PATH", path_variable)
         .env("CARGO_HOME", root.join("cargo"))
@@ -133,6 +155,48 @@ fn start_shadow_with(
         .envs(extra_env.iter().copied())
         .output()
         .expect("run the shadow");
+}
+
+/// What:
+/// `fn start_shadow_with_the_variable_unset(root, arguments, variable, extra_env) -> Output` runs the same shadow
+/// through `env --unset=<variable>`,
+/// with the fixture's `PATH` and its extra variables on the `env` process itself.
+/// Why:
+/// The nesting refusal prints this very command as one of the two ways past its count,
+/// so a control runs the wrapper the line names rather than a stand-in for it,
+/// and the variable is set on the outer process so that only the unset can be what lets the start through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startShadowWithTheVariableUnset(root, args, variable, extraEnv): SpawnSyncReturns {
+///   return spawnSync('/usr/bin/env', [`--unset=${variable}`, linkTheShadowAsMpm(root), ...args], { env: fixtureEnv(root, extraEnv) });
+/// }
+/// ```
+fn start_shadow_with_the_variable_unset(
+    root: &Path,
+    arguments: &[&str],
+    variable: &str,
+    extra_env: &[(&str, &str)],
+) -> Output {
+    let link: std::path::PathBuf = link_the_shadow_as_mpm(root);
+    let path_variable: String = format!(
+        "{}:{}:/usr/bin:/bin",
+        root.join("links").display(),
+        root.join("real").display()
+    );
+    // What:     `/usr/bin/env` is named by its own path, because the fixture's `PATH` names only its own folders.
+    // Why:      `env` is the wrapper the printed way out names, and this machine answers `/usr/bin/env` for it.
+    return Command::new("/usr/bin/env")
+        .arg(format!("--unset={variable}"))
+        .arg(link)
+        .args(arguments)
+        .env("PATH", path_variable)
+        .env("CARGO_HOME", root.join("cargo"))
+        .env("HOME", root.join("home"))
+        .env("XDG_DATA_HOME", root.join("data"))
+        .envs(extra_env.iter().copied())
+        .output()
+        .expect("run the shadow through env");
 }
 
 /// What:

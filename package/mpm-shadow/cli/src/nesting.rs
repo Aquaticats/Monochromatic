@@ -30,8 +30,17 @@ pub const NESTING_ENV: &str = "MPM_SHADOW_NESTING";
 /// and that is reasoning about which programs start which and not a count of runs.
 /// What it gives up:
 /// an honest chain a fifth start deep is refused,
-/// and its message says which variable counted it,
-/// so a person can raise the depth or shorten the chain.
+/// and the refusal names the variable that counted it,
+/// the count,
+/// the limit,
+/// and the two ways past it in the words the cap on a chain of starts uses:
+/// the inner command started with that variable unset,
+/// or the real `mpm` by its own path,
+/// so a person whose chain is one they meant to run can go on.
+/// The record of what stands beside this crate's figures says the same
+/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// the section "What no measurement here stands beside,
+/// and the code now says so where the figure is").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

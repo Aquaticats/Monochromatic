@@ -30,7 +30,12 @@ use std::time::{
 };
 
 use mpm_shadow::constants::EXEC_FAILED_EXIT_CODE;
-use mpm_shadow::nesting::MAX_NESTING as NESTING_LIMIT;
+/// Imports the depth at which the shadow refuses, and the variable the count rides in,
+/// which the refusal now names beside the count and the ways past it.
+use mpm_shadow::nesting::{
+    MAX_NESTING as NESTING_LIMIT,
+    NESTING_ENV as NESTING_VARIABLE,
+};
 /// Imports the busy file's terms and budget,
 /// which the retry of a start refused for it is held to.
 use mpm_shadow::start_retry::{
@@ -47,6 +52,7 @@ use crate::{
     retry_lines,
     start_shadow,
     start_shadow_with,
+    start_shadow_with_the_variable_unset,
     through_a_child_process::{
         assert_compiled,
         copy_program,
@@ -122,7 +128,11 @@ fn the_program_it_starts_gets_a_nesting_depth_one_deeper_than_its_own() {
     assert_eq!(String::from_utf8_lossy(&deeper.stdout), "3");
 }
 
-/// At the bound the shadow starts nothing and says why.
+/// At the bound the shadow starts nothing and says why:
+/// the variable the count rides in,
+/// the count,
+/// the limit,
+/// and both ways past it.
 #[test]
 fn a_shadow_nested_to_the_limit_refuses_to_start_another_program() {
     let root = fixture_root();
@@ -145,14 +155,93 @@ fn a_shadow_nested_to_the_limit_refuses_to_start_another_program() {
         "{stderr}"
     );
     assert!(!marker.exists(), "the program must not have started");
+    // What: the four things a person acts on: what happened, which variable counted it, where the bound is, and how to go on.
+    // Why: a stop a person cannot get past is a wall, and this line is the only place the way past it is written down.
     for expected in [
-        "mpm installed",
-        "started by another mpm-shadow",
-        "itself",
-        "126",
+        "mpm installed".to_string(),
+        "started by another mpm-shadow".to_string(),
+        format!("`{NESTING_VARIABLE}`"),
+        format!("nesting level {NESTING_LIMIT}, limit {NESTING_LIMIT}"),
+        format!("env --unset={NESTING_VARIABLE}"),
+        "run the real `mpm` by its own path".to_string(),
+        "126".to_string(),
     ] {
-        assert!(stderr.contains(expected), "{expected}: {stderr}");
+        assert!(stderr.contains(&expected), "{expected}: {stderr}");
     }
+    // What:     Whether the cause still says a shadow that starts itself is what this is.
+    // Why:      A chain through programs in between reaches this count with no shadow mistaking another for the real
+    //           `mpm`, so that cause would send a person looking for a fault that is not there.
+    assert!(
+        !stderr.contains("took it for the real"),
+        "the cause assumes a loop: {stderr}"
+    );
+}
+
+/// The first way out the nesting refusal prints:
+/// the same command behind `env --unset=MPM_SHADOW_NESTING` runs the real program,
+/// with the count set on the wrapper so that only the unset can be what let it through.
+#[test]
+fn the_nesting_refusals_first_way_out_starts_the_real_program_with_the_variable_unset() {
+    let root = fixture_root();
+    write_fake_mpm(&root.path().join("real"), "#!/bin/sh\nprintf 'the real mpm ran\n'\n");
+
+    let output: Output = start_shadow_with_the_variable_unset(
+        root.path(),
+        &["installed"],
+        NESTING_VARIABLE,
+        &[("MPM_SHADOW_NESTING", &NESTING_LIMIT.to_string())],
+    );
+
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+    assert_eq!(stdout, "the real mpm ran\n", "stderr: {stderr}");
+}
+
+/// The second way out the nesting refusal prints:
+/// the real program by its own path answers while both counts are still set,
+/// because no shadow stands in front of that path,
+/// and the path the refusal names is the program this run started.
+#[test]
+fn the_nesting_refusals_second_way_out_runs_the_real_program_by_its_own_path() {
+    let root = fixture_root();
+    write_fake_mpm(&root.path().join("real"), "#!/bin/sh\nprintf 'the real mpm ran\n'\n");
+    let program: std::path::PathBuf = root.path().join("real").join("mpm");
+
+    // What:     The refusal first, which is where the path this test then runs is printed.
+    // Why:      A way out read from the line and run is the only proof that the line points at the real program
+    //           and not at the shadow in front of it.
+    let refused: Output = start_shadow_with(
+        root.path(),
+        &["installed"],
+        &[("MPM_SHADOW_NESTING", &NESTING_LIMIT.to_string())],
+    );
+    let refusal: String = String::from_utf8_lossy(&refused.stderr).to_string();
+    assert_eq!(
+        refused.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{refusal}"
+    );
+    assert!(
+        refusal.contains(&format!(
+            "refusing to start {} for `mpm installed`",
+            program.display()
+        )),
+        "the refusal does not name the real program's own path: {refusal}"
+    );
+
+    // What:     That program started by its own path, with the nesting count set on it.
+    // Why:      That is the state a person in a deep chain is in, so the run says the way out works there and not only
+    //           in a fixture that left the counts off.
+    let output: Output = std::process::Command::new(&program)
+        .arg("installed")
+        .env("MPM_SHADOW_NESTING", NESTING_LIMIT.to_string())
+        .output()
+        .expect("run the real mpm by its own path");
+
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    assert_eq!(output.status.code(), Some(0), "stdout: {stdout}");
+    assert_eq!(stdout, "the real mpm ran\n");
 }
 
 /// What:
