@@ -120,10 +120,21 @@ fn a_record_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const status = `Name:\tsleep\nUid:\t${account}\t0\t0\t${account}\n`;
+/// const status = `Name:\tsleep\nUid:\t${account}\t0\t0\t${account + 1}\n`;
 /// ```
 fn a_status_of(account: u32) -> String {
-    return format!("Name:\tsleep\nUid:\t{account}\t0\t0\t{account}\n");
+    // What: the four numbers of a row whose filesystem user is not its real one, as a setuid program leaves them.
+    // Why:  a reader that took another number of the row for the account would read this process as one of
+    //       another account's and answer no row at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `Name:\tsleep\nUid:\t${account}\t0\t0\t${account + 1}\n`;
+    // ```
+    return format!(
+        "Name:\tsleep\nUid:\t{account}\t0\t0\t{}\n",
+        account.wrapping_add(1)
+    );
 }
 
 /// The bytes of `/proc/net/unix` one control wrote,

@@ -140,14 +140,18 @@ fn an_unnamed_socket_row(inode: u64) -> String {
 ///  saved and filesystem users,
 ///  which differ from the real one for a program started through a setuid binary
 ///  (`sudo` leaves a real user of the caller and an effective user of the first process).
-///  A fixture that wrote the same number four times would pass a reader that took any of them.
+///  A fixture that wrote the same number four times would pass a reader that took any of them,
+///  so the filesystem user here is a number of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const status = `Name:\tsleep\nUid:\t${account}\t0\t0\t${account}\n`;
+/// const status = `Name:\tsleep\nUid:\t${account}\t0\t0\t${account + 1}\n`;
 /// ```
 fn a_status_file_written_by(account: u32) -> String {
-    return format!("Name:\tsleep\nUid:\t{account}\t0\t0\t{account}\n");
+    return format!(
+        "Name:\tsleep\nUid:\t{account}\t0\t0\t{}\n",
+        account.wrapping_add(1)
+    );
 }
 
 /// The table of unix sockets one control wrote stands where the read looks for it.
