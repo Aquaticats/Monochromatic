@@ -7806,6 +7806,17 @@ and a copy that ended always leaves its record.
   `one-round-the-shadow-tools-lookup-can-say-it-could-not-read-a-candidates-identity.py`,
   and start the unit again with the script of its name,
   since the round still waits for issue 6754's merge.
+  A fourth unit,
+  `start-the-round-on-issue-6831-once-the-landings-stat-data-round-has-merged-2026-12-01`
+  (started 2026-12-01 at about 09:36,
+  the same bound),
+  waits for the round that carries the staging index's stat data,
+  and then starts the round on issue 6831 with the prefix `wc-`:
+  a landing matches every index entry against every changed name,
+  the second scan issue 6744 named beside its tree walk.
+  Issue 6744 is closed for the walk,
+  which merge `d9d3599ea8` mended,
+  with a comment that gives the measurements and names issue 6831.
   If a unit reaches its bound first,
   start it again with the script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`.
 - **The plugin rebuild units are installed** since 19:22:52,
@@ -8070,8 +8081,9 @@ and a copy that ended always leaves its record.
   (its page goes to `package/git-policy/cli/doc/`);
   rounds on the issues it files follow its merge.
   The prefixes `xa-` to `xz-`,
-  `wa-` and `wb-` are all taken;
-  the next free one is `wc-`,
+  `wa-`,
+  `wb-` and `wc-` are all taken;
+  the next free one is `wd-`,
   which the brief scripts' own scan finds.
   The count of standing machines against running rounds is one script,
   `~/temp/agent/records-script-of-2026-12-01/list-rented-machines-by-prefix-against-running-rounds.py`
