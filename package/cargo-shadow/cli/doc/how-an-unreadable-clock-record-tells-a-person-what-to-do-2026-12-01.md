@@ -6,7 +6,9 @@ written by the round on branch
 `fix/cargo-shadow-cli-an-unreadable-clock-record-tells-a-person-what-to-do-and-the-record-is-synced-to-disk-before-it-takes-its-name`.
 The owner declares completion.
 The worktree was made from `main` at `4ecdb362c1`,
-and the round merged `origin/main` at `483083e2d6` before it started.
+the round merged `origin/main` at `483083e2d6` before it started,
+and it merged `origin/main` again at `7052521042` before it ended,
+in merge commits `cf991352a6` and `e8b35a5183`.
 
 ## The state this page is about
 
@@ -237,5 +239,21 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
 
 ## The commits of this round
 
-Named in the report the round leaves with its logs,
-because a commit cannot hold its own hash.
+- `3b0717c70e`:
+  the staging write is synced to disk before the rename,
+  with its syscall control.
+- `db138f61cc`:
+  the line's remedy,
+  the three sentences,
+  the owner's stated limits,
+  and the two sentences that hold whatever the owner answers.
+- `c1bc40b521`:
+  this page and the two timing tables.
+- `4d6d3b41fb`:
+  the README's clause about the synced write stands as its own sentence.
+- `cf991352a6` and `e8b35a5183`:
+  the two merges of `origin/main`.
+
+The round's own report,
+with its logs,
+says what each pass printed.
