@@ -10,6 +10,7 @@
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -46,7 +47,10 @@ use crate::shadow_identity::{
     is_same_file,
     own_identity,
     parse_arrival,
+    path_text,
     process_birth,
+    programs_on_path,
+    programs_text,
     shadow_behind,
     vet,
 };
@@ -1059,6 +1063,117 @@ fn the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
     assert_ne!(other, older);
     assert_ne!(ARRIVAL_EXIT_CODE, 0);
     assert!(ARRIVAL_VARIABLE.starts_with("MONOCHROMATIC_SHADOW_"));
+}
+
+#[test]
+fn a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped() {
+    // Every case is a path a person can make on this machine, and each one would end the one line or change how the
+    // rest of it reads if it were printed as it is.
+    let cases: [(&str, &str); 5] = [
+        ("/tmp/a b/pnpm", "\"/tmp/a b/pnpm\""),
+        ("/tmp/one\ntwo", "\"/tmp/one\\ntwo\""),
+        ("/tmp/pn\"q", "\"/tmp/pn\\\"q\""),
+        // A backtick is not a delimiter of the quoted path, which the double quotes are, so it stays as it is.
+        ("/tmp/back`tick", "\"/tmp/back`tick\""),
+        ("/tmp/esc\u{1b}[31mred", "\"/tmp/esc\\u{1b}[31mred\""),
+    ];
+    for (path, expected) in cases {
+        let text: String = path_text(Path::new(path));
+
+        assert_eq!(text, expected, "{path:?}");
+        assert_eq!(text.lines().count(), 1, "one line, whatever the path holds: {path:?}");
+    }
+    // A byte that is no text at all is named rather than replaced, so two paths that differ by it cannot read alike.
+    let no_text: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(b"/tmp/bad\xffbyte"));
+    assert_eq!(path_text(&no_text), "\"/tmp/bad\\xFFbyte\"");
+}
+
+#[test]
+fn the_arrival_line_is_one_line_naming_the_stopped_programs_own_path_and_the_programs_on_its_path() {
+    let arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-example-shadow 0.2.1".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(2),
+    };
+
+    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+
+    assert_eq!(line.lines().count(), 1, "{line}");
+    // The program that was stopped is named by its own path, which is what `/proc/self/exe` answers with.
+    let own: PathBuf = std::env::current_exe().expect("the test program's own path");
+    assert!(
+        line.contains(&path_text(&own)),
+        "the stopped program's own path is not on the line: {line}"
+    );
+    // And a person is told what the PATH it was given holds beneath the file this line names.
+    assert!(
+        line.contains("on the PATH it was given"),
+        "the line does not name the programs of the tool on the PATH the shadow was given: {line}"
+    );
+}
+
+#[test]
+fn the_arrival_line_names_the_programs_of_the_tool_that_the_path_it_was_given_holds() {
+    let folder = scratch();
+    let (first, second) = (folder.path().join("first"), folder.path().join("second"));
+    fs::create_dir_all(&first).expect("make the first folder");
+    fs::create_dir_all(&second).expect("make the second folder");
+    // Three files of the tool's name: two a shell would run, and one without an execute bit, which it would not.
+    write_a_program(&first.join("grep"), b"#!/bin/sh\nexit 0\n");
+    fs::write(second.join("grep"), b"#!/bin/sh\nexit 0\n").expect("write the file");
+    let mut path_variable: std::ffi::OsString = first.clone().into_os_string();
+    path_variable.push(":");
+    path_variable.push(second.as_os_str());
+    // An empty entry is the current directory to a shell, and this shadow's lookup refuses it.
+    path_variable.push(":");
+
+    let found: Vec<PathBuf> = programs_on_path(&path_variable, "grep");
+
+    assert_eq!(found, vec![first.join("grep")], "{found:?}");
+    assert_eq!(
+        programs_text("grep", &found),
+        format!(
+            "The programs called `grep` on the PATH it was given are {}.",
+            path_text(&first.join("grep"))
+        )
+    );
+    // A PATH with no program of that name is said as well, and it says so without a list.
+    assert_eq!(
+        programs_text("grep", &Vec::new()),
+        "No program called `grep` is on the PATH it was given."
+    );
+}
+
+#[test]
+fn the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is_and_the_others_do_not() {
+    let arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-example-shadow 0.2.1".to_string(),
+        tool: None,
+        hops: None,
+    };
+
+    let older: String = arrival_line("grep", &arrival, ArrivalStop::NoToolName);
+    let same: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+
+    // A marker with no tool name has two sources, and only one of them is repaired on PATH (finding 4 of the second
+    // pass read of `0.1.3-alpha.3`).
+    assert!(
+        older.contains("updating that shadow to a release that names the tool it looked up"),
+        "{older}"
+    );
+    assert!(
+        !same.contains("updating that shadow"),
+        "the repair for a same-name loop is on PATH alone: {same}"
+    );
+    // The sentence about the older release's own reason is still there, and the two repairs are both named.
+    assert!(older.contains("older release"), "{older}");
+    assert!(older.contains("Put the real `grep` before the shadows"), "{older}");
 }
 
 #[test]

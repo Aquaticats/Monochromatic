@@ -78,6 +78,9 @@ use super::super::manager_installs::{
 /// Imports `LockedTool` from `super::super::model`,
 /// whose declaration names the channel and the parts.
 use super::super::model::LockedTool;
+/// Imports the builder of the command a remedy prints,
+/// so the sentence names the install of the scope the run belongs to.
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports what a question is asked with and what came back,
 /// from `super::super::runner`.
 use super::super::runner::{
@@ -258,6 +261,9 @@ pub(super) fn read_a_components_row(
         // so nothing it could add exists to add to;
         // a person has to install the toolchain first,
         // and the sentence says so rather than counting the row absent with no explanation.
+        // The install it names is the run's own scope's,
+        // because `mpm-shadow install` pasted outside a checkout exits 2 instead of installing the row
+        // (M-2 of the second-pass read of `0.2.7-alpha.31`).
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -268,7 +274,8 @@ pub(super) fn read_a_components_row(
             missing_parts: vec![format!(
                 "the toolchain its channel names is not installed, so the parts the row asks for could not be \
                  read: `rustup toolchain list` names no toolchain for that channel; run `rustup toolchain install \
-                 {channel}`, then `mpm-shadow install` again"
+                 {channel}`, then `{}` again",
+                the_command(ctx.scope.kind, "install", "")
             )],
         });
     }
