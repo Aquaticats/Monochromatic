@@ -352,11 +352,20 @@ each made against the committed tree in
   That control is its own commit,
   whose message says what the plant showed.
 
-The plant that was not made:
-the keeper's second read of a copy's finish cannot be taken out of a static case,
-because the state it answers about is one a concurrent install reaches between two reads.
-No control exercises that branch,
-and the paragraph above says so.
+- Plant four,
+  the second read of a copy's finish taken out
+  (the keeper asks again whether the marker is there now):
+  `a_copy_whose_marker_arrived_after_the_listing_is_not_named` failed,
+  its message being "the copy carries the marker now,
+  so no line may say it carries none",
+  and the eight beside it stayed green.
+  The log is `keep/plant-four-marker-arrived-after-the-listing.log`.
+  The case is a copy the listing found unmarked,
+  which another install marked before this run reached its line,
+  and which no longer holds the program the known lock declares,
+  so the lock's own finish question alone would have let the line through.
+- No control exercises a copy whose finish changes between the two reads of the *deletion*,
+  which §8 says.
 
 ## 7. The tasks run
 
@@ -385,8 +394,9 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   the whole suite,
   and again after the merge:
   `Summary [  47.157s] 1366 tests run: 1366 passed, 6 skipped` before it,
-  and `Summary [  46.944s] 1371 tests run: 1371 passed, 6 skipped` after,
-  the five more being the tests `main` gained in between.
+  `Summary [  46.944s] 1371 tests run: 1371 passed, 6 skipped` after it,
+  and `Summary [  46.934s] 1372 tests run: 1372 passed, 6 skipped` as the last one,
+  the six more being the five tests `main` gained in between and the control the plant below added.
   The suite and test names below are read from that output,
   and `keep/tests-full-suite.log` and `keep/tests-full-suite-after-merge.log` hold it whole.
   The tests this round adds are in two places:
@@ -395,10 +405,11 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
     `the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_nothing` and
     `the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names`;
   - `toolchain::prune_cargo::kept_copies_no_known_lock_names_tests`,
-    as a module of eight:
+    as a module of nine:
     `a_copy_that_carries_the_completion_marker_is_not_named`,
     `a_go_shaped_copy_is_not_named_because_its_route_writes_no_marker`,
     `a_marked_copy_missing_a_program_its_lock_declares_is_not_named`,
+    `a_copy_whose_marker_arrived_after_the_listing_is_not_named`,
     `an_unmarked_copy_a_known_lock_names_is_not_named`,
     `an_unmarked_copy_in_a_folder_a_known_lock_names_at_another_version_is_named`,
     `an_unmarked_copy_no_known_lock_names_is_named`,
@@ -445,9 +456,13 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   not on a run of `install` over the fixture:
   an install of that plan would reach for the network for its other steps.
   The gate read that found the sentence false reasoned it the same way and said so.
-- The keeper's second read of a copy's finish is exercised by no control,
-  because the state it answers about is one a concurrent install reaches between two reads.
-  §6 says so.
+- The marker a concurrent install writes between the listing and the line is exercised by a control,
+  `a_copy_whose_marker_arrived_after_the_listing_is_not_named`,
+  which states the two snapshots itself rather than racing a real install.
+  A copy whose finish changes between the deletion's own two reads is exercised by no control,
+  because nothing here can hold a copy still between two reads;
+  that branch is read and not run,
+  and §6 says so.
 - The order in which `android sdk` writes `package.xml` was not measured by this round.
   The copy the line names is the one that holds every one of those records,
   which is what `cc957b238e`'s observer asks before it reads a copy as installed.
@@ -476,6 +491,21 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   and which costs two places that can drift apart about which copies exist.
   This way costs a change to the deletion's own shape in a round that deletes nothing new,
   paid for by leaving the two-read finish check and the removal word for word where they were.
+- The keeper asks again whether the marker is there now,
+  before it asks whether the copy's finish shows.
+  A second-pass review of this change,
+  run through the advisor tool with three questions about the moved loop,
+  the keeper's guards and the line's place before the first deletion,
+  showed that the one finish question alone let the line through for a copy another install had marked after the
+  listing and could still keep,
+  because that question reads the marker through the program this run's lock declares.
+  That review is labelled a second pass and never an independent one:
+  this round did not establish the vendor of the model that answered.
+  The way not taken is the one finish question alone,
+  which costs a line that says a marked copy carries no marker.
+  What this costs is a second read of the directory per kept copy,
+  and no deletion changes for it:
+  the copy is kept either way.
 - The keeper asks `holds_only_the_go_bin`,
   the walk's own question,
   rather than comparing a copy's folder name against the routes that write a marker:
