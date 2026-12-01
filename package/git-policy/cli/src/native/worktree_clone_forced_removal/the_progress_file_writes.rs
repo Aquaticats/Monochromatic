@@ -20,14 +20,27 @@
 //! ```ts
 //! const writing = file.begin();                  // first stage + a moving counter
 //! writing.stage(Stage.Signals);                  // one word per stage
-//! writing.finish();                              // the last word, and the thread stops
+//! writing.finish();                              // the heartbeat joined, then the last word
 //! ```
+//! The last word is published after the heartbeat is joined,
+//! so no write it had already begun can land after that word,
+//! and the counter the word carries is taken after the join,
+//! so the count a reader sees never goes back (issue 6850).
 
 use super::removal_progress_file::{
     FIRST_STAGE,
     ProgressFile,
     ProgressRefusal,
 };
+// What: the hold a control plants between one publish's staged write and its rename, which a test build only has.
+// Why:  the meeting of it below names the value it takes, and a release build imports nothing here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { type PublishHeld } from './removalProgressFile.js';   // a test build only
+// ```
+#[cfg(test)]
+use super::removal_progress_file::APublishAControlHolds;
 use super::the_progress_file_lines::progress_text;
 use crate::worktree_clone_forced_removal::descriptor_calls::{
     create_at,
@@ -52,6 +65,20 @@ use std::time::Duration;
 /// so no publish ever shares another's sibling.
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 
+/// What:
+///  `impl ProgressFile` holds the writer's own calls:
+///  the staging name one publish takes,
+///  the first publish with the heartbeat it starts,
+///  the staged write renamed over the file,
+///  and the seam a control plants between that write and its rename.
+/// Why:
+///  Every one of them belongs to a publish rather than to the file's shape,
+///  which `removal_progress_file.rs` owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ProgressFile.prototype.publish = function () { /* stage, hold, rename */ };
+/// ```
 impl ProgressFile {
     /// The sibling one publish is staged under before its rename.
     /// Why:
@@ -131,6 +158,154 @@ impl ProgressFile {
     }
 
     /// What:
+    ///  Hold this file's next publish until a control lets it go,
+    ///  and have that publish say so first.
+    /// Why:
+    ///  A hold can be planted after the heartbeat's thread started,
+    ///  and that thread must still meet it,
+    ///  so the value lives in the copy of the file the thread holds,
+    ///  and one publish meets the hold,
+    ///  which is the heartbeat's,
+    ///  because the act publishes nothing between its last stage and its end.
+    /// Gotcha:
+    ///  The hold closes neither descriptor,
+    ///  because the control made both pipes and keeps them alive.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// file.holdTheNextPublish({ said, release, span });
+    /// ```
+    #[cfg(test)]
+    pub(super) fn hold_the_next_publish(
+        &self,
+        hold: APublishAControlHolds,
+    ) {
+        // What: a lock poisoned by a control that panicked still holds the value it was given, and a control's panic
+        //       must not turn into a publish that waits forever.
+        // Why:  the hold is taken and put back on the same lock, so the poison is the only way in and is stepped over
+        //       here rather than panicking the heartbeat's thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // file.hold.value = planted;
+        // ```
+        return match self.hold.lock() {
+            // What: the hold this publish meets, stored on the file whose next publish it stops.
+            // Why:  one publish meets it, and the file is what the heartbeat's own copy reads.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // planted = Some(hold);
+            // ```
+            Ok(mut planted) => *planted = Some(hold),
+            Err(poisoned) => *poisoned.into_inner() = Some(hold),
+        };
+    }
+
+    /// What:
+    ///  Stop this publish before its rename for a control's hold,
+    ///  after saying to that control that it is under way.
+    /// Why:
+    ///  The crossing issue 6850 names is one publish landing after the last word,
+    ///  which the heartbeat had already begun,
+    ///  and a control can only make it on purpose,
+    ///  if a publish can be stopped in this one place.
+    /// Gotcha:
+    ///  The last word is never held,
+    ///  because the hold stands for a stage the act has already passed,
+    ///  and holding the act's own end would deadlock the act.
+    ///  The wait is bounded by the hold's span,
+    ///  so a control that has gone lets the publish go on,
+    ///  rather than stopping the heartbeat for good.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const held = takeHold(); if (held === undefined || stage === 'done') return;
+    /// writeOneByte(held.said); waitForOneByte(held.release, held.span);
+    /// ```
+    #[cfg(test)]
+    fn meet_the_hold_a_control_planted(
+        &self,
+        stage: Stage,
+    ) {
+        // What: nothing is done to the act's own last word, which no hold may stop.
+        // Why:  holding the act's end would deadlock the act,
+        //       so the hold is left planted for a later publish of an earlier stage,
+        //       and the last word goes straight on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (stage === Stage.Done) return;
+        // ```
+        if stage == Stage::Done {
+            return;
+        }
+        // What: the hold this file was given, taken out so one publish meets it and the next one runs on.
+        // Why:  a hold that stayed would stop every later publish of this file, and the control waits for exactly one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const taken = takeHold(file.hold);
+        // ```
+        let taken: Option<APublishAControlHolds> = match self.hold.lock() {
+            // What: the hold this publish meets, taken out of the file it was planted on.
+            // Why:  the next publish of this file is not the one the control waits for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // taken = planted.take();
+            // ```
+            Ok(mut planted) => planted.take(),
+            Err(poisoned) => poisoned.into_inner().take(),
+        };
+        // What: nothing planted, so this publish is one the control did not hold.
+        // Why:  every publish of a release build, and every publish of a control that planted nothing, goes on at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (taken === undefined) return;
+        // ```
+        let Some(hold) = taken else {
+            return;
+        };
+        // What: one byte written into the control's `said` pipe, which tells it a publish is under way here.
+        // Why:  the control runs the act's end only after it has seen this, so the crossing is the control's to make and
+        //       never a race it hopes to meet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const one = new Uint8Array([1]); write(hold.said, one);
+        // ```
+        let one: [u8; 1] = [1];
+        // SAFETY: `one` is one byte this call reads, and `hold.said` is a descriptor the control's pipe keeps open.
+        let _said: isize = unsafe { libc::write(hold.said, one.as_ptr().cast(), one.len()) };
+        // What: one byte read back from the control's `release` pipe, waited for with `poll` under the hold's own span.
+        // Why:  the publish must go on once the control lets it, and must also go on when the control never does, because
+        //       nothing here may wait forever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ready = poll(hold.release, hold.span); if (ready) read(hold.release, 1);
+        // ```
+        let mut watched: libc::pollfd = libc::pollfd {
+            fd: hold.release,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let milliseconds: libc::c_int =
+            libc::c_int::try_from(hold.span.as_millis()).unwrap_or(libc::c_int::MAX);
+        // SAFETY: `watched` is one live entry naming a descriptor the control keeps open for the hold's whole life.
+        let ready: libc::c_int = unsafe { libc::poll(&raw mut watched, 1, milliseconds) };
+        if ready > 0 {
+            let mut byte: [u8; 1] = [0];
+            // SAFETY: `byte` is one byte this call writes, and `hold.release` is the descriptor `poll` just reported.
+            let _let_go: isize =
+                unsafe { libc::read(hold.release, byte.as_mut_ptr().cast(), byte.len()) };
+        }
+        return;
+    }
+
+    /// What:
     ///  Write one whole file at the dataset's name,
     ///  through a staging sibling.
     /// Why:
@@ -170,6 +345,18 @@ impl ProgressFile {
                 };
             })?;
             drop(file);
+            // What: the seam a control plants over this file's next publish, which is where a write the act's end
+            //       must not be overtaken by is held; a build without tests carries no hold and meets nothing here.
+            // Why:  issue 6850 is one publish the heartbeat had already begun landing after the last word, and a control
+            //       can only make that crossing on purpose if it can stop a publish between its staging write and its
+            //       rename.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // meetTheHoldAControlPlanted(stage);   // a test build only; nothing in a release build
+            // ```
+            #[cfg(test)]
+            self.meet_the_hold_a_control_planted(stage);
             rename_at(folder, staging.as_str(), name.as_str()).map_err(|error| {
                 return ProgressRefusal {
                     calling: "staging",
@@ -240,10 +427,25 @@ impl ProgressWriting {
     }
 
     /// What:
-    ///  Publish the last stage and stop the heartbeat.
+    ///  Publish the last stage,
+    ///  with the heartbeat stopped and joined before it.
     /// Why:
-    ///  A counter that kept moving after the act ended would tell the wrapper a
-    ///  handler that is gone still lives.
+    ///  A counter that kept moving after the act ended,
+    ///  would tell the wrapper a handler that is gone still lives,
+    ///  and a publish the heartbeat had already begun,
+    ///  would otherwise land after this one,
+    ///  so the file would say an earlier stage for a removal that finished
+    ///  (issue 6850).
+    ///  Joining the thread first is what makes the last word the last write,
+    ///  and the counter is then taken after the join,
+    ///  so it sits above every counter the heartbeat published,
+    ///  and the count a reader sees never goes back either.
+    /// Gotcha:
+    ///  This waits for the one publish the heartbeat may have under way,
+    ///  which costs one staged write of a 512-byte file,
+    ///  with its syncs and its rename,
+    ///  at the act's end alone,
+    ///  and nothing at any other moment.
     ///
     /// # Errors
     /// The last write answered an error,
@@ -257,14 +459,35 @@ impl ProgressWriting {
             heartbeat,
             stage_word,
         } = self;
-        let next: u64 = counter.fetch_add(1, Ordering::SeqCst) + 1;
-        stage_word.store(Stage::Done.order() as u64, Ordering::SeqCst);
-        let folder: std::fs::File = file.open_the_folder()?;
-        let published: Result<(), ProgressRefusal> = file.publish(&folder, Stage::Done, next);
-        // Closing the channel ends the heartbeat's wait, and joining it here means the act's own end is not read as a
-        // live handler.
+        // What: the channel's sender is dropped, which ends the heartbeat's wait, and the thread is joined here.
+        // Why:  a publish that thread had already begun has landed by the time this returns, so no write of it can land
+        //       after the last word below, and the act's own end is not read as a live handler.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stop.close(); await heartbeat.join();
+        // ```
         drop(stop);
         let _joined: Result<(), Box<dyn std::any::Any + Send>> = heartbeat.join();
-        return published;
+        // What: the counter the last word carries, taken after the join.
+        // Why:  the heartbeat adds to the same counter before it publishes, and a number taken before the join could be
+        //       the lower one, so a reader that read the drawn word first would then read a held write's higher number
+        //       and see the count go back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next = counter.add(1);
+        // ```
+        let next: u64 = counter.fetch_add(1, Ordering::SeqCst) + 1;
+        // What: the shared stage word set to the last stage, once no thread reads it any more.
+        // Why:  the word is this act's own state, and it names what the file says after the join.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stageWord.set(Stage.Done.order());
+        // ```
+        stage_word.store(Stage::Done.order() as u64, Ordering::SeqCst);
+        let folder: std::fs::File = file.open_the_folder()?;
+        return file.publish(&folder, Stage::Done, next);
     }
 }
