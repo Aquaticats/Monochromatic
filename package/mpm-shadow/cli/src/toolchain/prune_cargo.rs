@@ -27,7 +27,9 @@
 //! the rule that decides what goes (`the_rule_that_decides_what_goes`),
 //! what the known locks name (`what_the_known_locks_name`),
 //! the versions on disk (`the_versions_on_disk`),
-//! the version directories the other routes install into (`the_version_directories_under_the_toolchain_root`),
+//! the version directories the other routes install into,
+//! and the copies among them kept for want of a completion marker, with the line about each
+//! (`the_version_directories_under_the_toolchain_root`),
 //! what a failed run says it removed (`what_a_failed_run_says_it_removed`),
 //! the tool folders no known lock names and the line about each (`the_tool_folders_no_known_lock_names`),
 //! the prune itself (`the_prune_itself`),
@@ -59,6 +61,9 @@ mod the_version_directories_under_the_toolchain_root;
 /// The tool folders no known lock names,
 /// and the line this command says about each before it deletes anything.
 mod the_tool_folders_no_known_lock_names;
+/// Unit tests of the line about a copy this command keeps for want of a completion marker.
+#[cfg(test)]
+mod kept_copies_no_known_lock_names_tests;
 /// Unit tests of the folders that line names,
 /// against a listing and a crate scan,
 /// plus the locks a test writes itself.
