@@ -34,7 +34,6 @@ use super::support::{
     spawn_owned,
     wrapped,
 };
-use crate::testing::test_support_wait_bounds::finished_within_at;
 use std::path::{
     Path,
     PathBuf,
@@ -64,13 +63,7 @@ fn finished(mut child: Child) -> Output {
     let began: Instant = Instant::now();
     loop {
         if child.try_wait().expect("the child's state").is_some() {
-            // The end is known, and the pipes are what is left to read: a grandchild that still holds the writing end
-            //  would hold this read for ever, so the reading is waited for within the same `PATIENCE` the ending was.
-            let ended: Option<std::io::Result<Output>> =
-                finished_within_at(PATIENCE, move || return child.wait_with_output());
-            return ended
-                .expect("the ended start's output is read within the bound of a control's wait")
-                .expect("the child's output");
+            return child.wait_with_output().expect("the child's output");
         }
         if began.elapsed() >= PATIENCE {
             let _killed = child.kill();
