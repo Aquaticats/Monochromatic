@@ -170,7 +170,8 @@ mod test_scratch;
 #[cfg(test)]
 mod program_bytes;
 
-/// The control that every limit this crate ships states a measurement, an owner
-/// decision or that it has neither, beside its value.
+/// The control that every limit this crate ships states a measurement,
+/// an owner decision or that it has neither,
+/// beside its value.
 #[cfg(test)]
 mod the_limits_this_crate_ships_tests;

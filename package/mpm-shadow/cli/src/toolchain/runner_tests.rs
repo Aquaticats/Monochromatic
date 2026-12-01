@@ -1078,13 +1078,14 @@ fn a_program_the_stop_ends_is_reported_stopped_within_the_bound() {
 /// This is M-2's state:
 /// `SIGKILL` to a program in an uninterruptible wait is pending until the call returns,
 /// so the old `wait()` waited for as long as the kernel took and printed nothing.
-/// The state is stated by the clock, not by the program:
+/// The state is stated by the clock,
+/// not by the program:
 /// the wait reads the bound before it asks the system about the program,
-/// so a clock that has already spent the bound makes the answer `StillRunningAfterTheStop`
-/// whatever the kernel has done with the program meanwhile.
+/// so a clock that has already spent the bound makes the answer `StillRunningAfterTheStop` whatever the kernel has done with the program meanwhile.
 /// That is what the earlier control lacked (L-11 of the second pass):
 /// it relied on the first ask still answering "not yet",
-/// which a descheduled test thread, or a kernel that reaped the program before the ask,
+/// which a descheduled test thread,
+/// or a kernel that reaped the program before the ask,
 /// turns into a failure on a correct build.
 #[test]
 fn a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for() {
@@ -1502,7 +1503,8 @@ fn the_readme_quotes_the_sentence_the_deadline_really_prints() {
 /// the README and the constant said about 915 asks a second and 0.37 ms of CPU per second,
 /// the record and the control said a thousand asks a second and 0.405 ms,
 /// and the record's own 458 asks stood beside a 0.203 ms that only the nominal count gives.
-/// The figures are the measurement's, so only a control that reads both texts can keep them together.
+/// The figures are the measurement's,
+/// so only a control that reads both texts can keep them together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

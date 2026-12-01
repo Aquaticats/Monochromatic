@@ -324,9 +324,9 @@ fn a_check_the_stop_ends_is_reported_as_a_check_that_did_not_answer() {
 /// which takes no timeout,
 /// so a check the kernel was holding inside an uninterruptible call held the launcher too,
 /// printing nothing and never starting the person's program.
-/// No control on this machine can put a program in that state
-/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// section "What was not reproduced, and why"),
+/// No control on this machine can put a program in that state (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "What was not reproduced,
+/// and why"),
 /// so this control moves the clock instead and reads the two facts the bound buys:
 /// the wait returns at its bound,
 /// and the sentence says the program may still be there.

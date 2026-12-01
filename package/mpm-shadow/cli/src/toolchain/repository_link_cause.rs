@@ -88,8 +88,7 @@ const CHECK_POLL: Duration = Duration::from_millis(10);
 /// before it stops asking and answers that the check did not answer.
 /// Why:
 /// A stop is a request and not a fact:
-/// a program inside an uninterruptible call the kernel put it in acts on `SIGKILL` only when that call returns
-/// (`signal(7)`,
+/// a program inside an uninterruptible call the kernel put it in acts on `SIGKILL` only when that call returns (`signal(7)`,
 /// section "Execution of signal handlers",
 /// and `proc_pid_stat(5)` field 3,
 /// `D`,
@@ -101,15 +100,17 @@ const CHECK_POLL: Duration = Duration::from_millis(10);
 /// Where the figure comes from:
 /// it is `THE_BOUND_ON_ENDING_A_PROGRAM`,
 /// the runner's bound on the same wait after the same kind of stop,
-/// which rests on 1,200 stops of ordinary programs measured on this machine on 2026-11-30
-/// (0.1830 ms and 0.1903 ms at the medians and 4.5965 ms and 5.8619 ms at the slowest,
+/// which rests on 1,200 stops of ordinary programs measured on this machine on 2026-11-30 (0.1830 ms and 0.1903 ms at the medians and 4.5965 ms and 5.8619 ms at the slowest,
 /// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// section "The wait after a stop, 1,200 waits"),
+/// section "The wait after a stop,
+/// 1,200 waits"),
 /// and 100 ms is 17 times the slowest of them.
-/// What it gives up, and what no bound can do:
+/// What it gives up,
+/// and what no bound can do:
 /// a stop the kernel answers after 200 ms is reported as unanswered,
 /// and a check the kernel is holding does not end in any bound;
-/// this is the point at which this check stops asking, and the sentence says the program may still be there.
+/// this is the point at which this check stops asking,
+/// and the sentence says the program may still be there.
 /// The measurement was taken of `sh` and `sleep` stand-ins and not of this check program,
 /// whose stop no run here timed.
 ///
@@ -266,9 +267,11 @@ fn home_is_known_ready(home: &Path) -> bool {
 /// type TheChecksAnswer = { kind: 'answered'; status: ExitStatus } | { kind: 'did-not-answer'; stillThere: boolean };
 /// ```
 enum TheChecksAnswer {
-    /// The check ended inside the deadline,
-    /// with the status it gave.
-    Answered(std::process::ExitStatus),
+    /// The check ended inside the deadline.
+    Answered(
+        /// The status the check exited with.
+        std::process::ExitStatus,
+    ),
     /// The deadline passed and the stop was sent;
     /// `still_there` says whether the system had still not reported the program gone
     /// `THE_BOUND_ON_ENDING_THE_CHECK` after that stop.
@@ -425,8 +428,10 @@ pub fn repository_link_verdict(
 /// The same verdict,
 /// with the clock the wait reads handed in rather than read from the process.
 /// Why:
-/// The wait's last state, a check the system does not report gone,
-/// needs a program the kernel is holding, which no control on this machine can produce,
+/// The wait's last state,
+/// a check the system does not report gone,
+/// needs a program the kernel is holding,
+/// which no control on this machine can produce,
 /// so a control moves the clock instead and reads the sentence this function prints.
 ///
 /// In TS you'd write (pseudocode):

@@ -63,31 +63,31 @@ Mend: replace the `child.wait()` with a bounded `try_wait` loop like `runner.rs:
 
 Read, not run (no stalled program can be produced on this machine, as the bounds record itself says).
 
-This round (2026-11-30, the round of branch
-`fix/mpm-shadow-cli-alpha-31-read-no-wait-after-a-kill-is-unbounded-anywhere-and-each-bound-says-where-it-comes-from`):
-**confirmed**, and mended at `ad36cd14a7`.
+This round (2026-11-30,
+the round of branch `fix/mpm-shadow-cli-alpha-31-read-no-wait-after-a-kill-is-unbounded-anywhere-and-each-bound-says-where-it-comes-from`):
+**confirmed**,
+and mended at `ad36cd14a7`.
 The wait after the stop now asks the system whether the program has gone,
 for at most `THE_BOUND_ON_ENDING_THE_CHECK`,
-which is the runner's own `THE_BOUND_ON_ENDING_A_PROGRAM` (100 ms, 17 times the slowest of
-the 1,200 stops measured on 2026-11-30),
-and when that bound runs out the sentence says the check may still be in the process
-table ("so it may still be in the process table and ends when that call does").
+which is the runner's own `THE_BOUND_ON_ENDING_A_PROGRAM` (100 ms,
+17 times the slowest of the 1,200 stops measured on 2026-11-30),
+and when that bound runs out the sentence says the check may still be in the process table ("so it may still be in the process table and ends when that call does").
 `wait_for_check` reads its clock from a parameter,
 and `repository_link_verdict_with_the_clock_given` hands it the process clock,
 so the one state this machine cannot produce is a control instead.
 Control `a_check_the_system_does_not_report_gone_is_not_waited_for`:
-with the released `child.wait()` put back in place of the bound it fails with
-"the sentence says the check program may still be running: the repository link check
- did not answer within 0.1 s, so the state of the repository is unknown",
+with the released `child.wait()` put back in place of the bound it fails with "the sentence says the check program may still be running:
+the repository link check did not answer within 0.1 s,
+so the state of the repository is unknown",
 and it passes with the bound in place.
-A second control, `a_check_the_stop_ends_is_reported_as_a_check_that_did_not_answer`,
-holds the other direction: a check the stop ends says nothing about a program that is
-still there.
-Every `kill` followed by a `wait` in the crate was found with `rg` over `\bkill\b` and
-`\.wait\(\)|try_wait`,
+A second control,
+`a_check_the_stop_ends_is_reported_as_a_check_that_did_not_answer`,
+holds the other direction:
+a check the stop ends says nothing about a program that is still there.
+Every `kill` followed by a `wait` in the crate was found with `rg` over `\bkill\b` and `\.wait\(\)|try_wait`,
 and the rest are named in the round's report:
-the shim's wait for the real `mpm`, which is not after a kill and has no bound by the
-owner's choice,
+the shim's wait for the real `mpm`,
+which is not after a kill and has no bound by the owner's choice,
 and the reaps a control makes of its own stand-in.
 
 #### M-2: five printed sentences still name a command with no scope word, or the wrong repair, in a machine-wide run, and the control cannot see them
@@ -237,28 +237,28 @@ Mend: say the count is two shadow processes in the recorded chain and drop the c
 Read, not run.
 
 This round (2026-11-30):
-**confirmed**, and mended at `78908b7076`.
-`git show monochromatic-search-shadow-v0.2.3-alpha.2:package/search-shadow/cli/src/shadow_identity/arrival_marker.rs`
-answers no `hop` at all,
+**confirmed**,
+and mended at `78908b7076`.
+`git show monochromatic-search-shadow-v0.2.3-alpha.2:package/search-shadow/cli/src/shadow_identity/arrival_marker.rs` answers no `hop` at all,
 so the release that ran could not write the marker the comment quoted,
 and what the record prints is the second start's refusal by the same-name rule,
 which is reached before the real tool starts:
-the stand-in `grep` printed nothing, so no marker of the real tool exists in that run.
-The sentence now says what the run shows (two shadow starts, one under `egrep` and one
-under `grep` the system's script handed it, the count read from that refusal line),
+the stand-in `grep` printed nothing,
+so no marker of the real tool exists in that run.
+The sentence now says what the run shows (two shadow starts,
+one under `egrep` and one under `grep` the system's script handed it,
+the count read from that refusal line),
 naming the release's missing count field,
-and the record's section is worded the same way and says the multiplier four is the
-delegated pick and not a second measurement.
+and the record's section is worded the same way and says the multiplier four is the delegated pick and not a second measurement.
 Eight keeps its value.
 Control `the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed`,
 in the four crates' copies of `src/shadow_identity_tests.rs`,
-reads `src/shadow_identity/arrival_marker.rs` and the record from disk and holds the
-bounds' own sentences to the run's text:
-**red** with the old sentence put back
-("the bounds cite the two starts the recorded run made, and no marker naming a count"),
+reads `src/shadow_identity/arrival_marker.rs` and the record from disk and holds the bounds' own sentences to the run's text:
+**red** with the old sentence put back ("the bounds cite the two starts the recorded run made,
+and no marker naming a count"),
 **green** with the new one.
-The four copies stay byte-identical, which
-`cargo nextest run --test shadow_identity_copies` answered `PASS` for.
+The four copies stay byte-identical,
+which `cargo nextest run --test shadow_identity_copies` answered `PASS` for.
 
 #### L-9: shipped limits elsewhere in the crate still have no measurement or owner decision beside the value
 
@@ -272,46 +272,42 @@ Read, not run.
 
 This round (2026-11-30):
 **confirmed** for six of them and **refuted** for the two launcher-chain figures.
-`.agents/skills/dum-dum-non-ts` and the record's own sections were the sources for what
-could be measured here,
-and the round measured three figures with a harness of its own
-(`doc/the-measurement-harness-of-the-limits-the-second-pass-named.rs`,
+`.agents/skills/dum-dum-non-ts` and the record's own sections were the sources for what could be measured here,
+and the round measured three figures with a harness of its own (`doc/the-measurement-harness-of-the-limits-the-second-pass-named.rs`,
 run in a capped scope on 2026-11-30;
-the sample sizes and the spread are in the record's section "The figures a later round
-took for the limits L-9 named"):
+the sample sizes and the spread are in the record's section "The figures a later round took for the limits L-9 named"):
 a 10 ms pause took 10.055 ms at the median and 10.064 ms at the slowest of 100,
 a 500 ms pause 500.061 ms,
-one ask of the system about a running program cost 0.45 to 0.56 microseconds over three
-samples of 2,000 asks,
-and `node --eval ''` started and answered in 16.907 ms at the median and 24.528 ms at the
-slowest of 40.
+one ask of the system about a running program cost 0.45 to 0.56 microseconds over three samples of 2,000 asks,
+and `node --eval ''` started and answered in 16.907 ms at the median and 24.528 ms at the slowest of 40.
 So `CHECK_POLL` cites the ask's cost and the pause's own overshoot,
 `CHECK_DEADLINE` cites the check's own five seconds plus that measured Node start,
 and `FIRST_PAUSE` and `LONGEST_PAUSE` cite the pause sizes that were taken.
-`START_RETRY_BUDGET` (5 s), `MAX_NESTING` (4), the four HTTP timeouts and the redirect
-count keep their values and now say in one sentence beside the value that neither a
-measurement nor an owner decision stands beside them,
+`START_RETRY_BUDGET` (5 s),
+`MAX_NESTING` (4),
+the four HTTP timeouts and the redirect count keep their values and now say in one sentence beside the value that neither a measurement nor an owner decision stands beside them,
 with what does and why none could be taken here:
 the budget needs a host at its process limit,
 the nesting limit is reasoning about which programs start which,
-and a program built in a worktree on this machine cannot reach an outside host, so no
-run of the HTTP client met a registry.
+and a program built in a worktree on this machine cannot reach an outside host,
+so no run of the HTTP client met a registry.
 The two launcher-chain figures were not a defect of this kind:
-both already say "Delegated pick under the owner's rule that nothing waits without end"
-and then "not a measurement",
+both already say "Delegated pick under the owner's rule that nothing waits without end" and then "not a measurement",
 which names the decision the rule asks for,
 so nothing about them changed.
-Control `every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_has_neither`
-reads each declaring file with `include_str!`,
+Control `every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_has_neither` reads each declaring file with `include_str!`,
 takes the doc block directly above the declaration,
-and requires a record under `doc/`, the owner's rule, or the sentence that says neither
-stands there.
-**Red** against the release's own blocks ("start_retry.rs: START_RETRY_BUDGET states no
- record, no owner's rule and no sentence that neither stands beside it: /// How long
- refused starts may pause in total."),
+and requires a record under `doc/`,
+the owner's rule,
+or the sentence that says neither stands there.
+**Red** against the release's own blocks ("start_retry.rs:
+START_RETRY_BUDGET states no record,
+no owner's rule and no sentence that neither stands beside it:
+/// How long refused starts may pause in total."),
 **green** with the mends.
-The control reads a written list, which is the read's list plus the bounds this crate had
-already cited, and not every constant of the crate;
+The control reads a written list,
+which is the read's list plus the bounds this crate had already cited,
+and not every constant of the crate;
 that limit is stated in its own file.
 
 #### L-10: the release's own texts disagree about what the 1 ms grain costs
@@ -327,23 +323,22 @@ Mend: state both (nominal and measured) in one place and have the control name w
 Read, not run.
 
 This round (2026-11-30):
-**confirmed**, and mended at `eb4fc62453`.
+**confirmed**,
+and mended at `eb4fc62453`.
 Both counts are now stated and named in all three texts:
-the grain's own thousand asks a second, 0.405 ms of CPU per second and 500 asks and
-0.203 ms in the whole 0.5 s deadline;
-and the measured rate, 911 to 925 asks a second, about 0.37 ms of CPU per second and 458
-asks and 0.185 ms in that deadline,
+the grain's own thousand asks a second,
+0.405 ms of CPU per second and 500 asks and 0.203 ms in the whole 0.5 s deadline;
+and the measured rate,
+911 to 925 asks a second,
+about 0.37 ms of CPU per second and 458 asks and 0.185 ms in that deadline,
 which is what a pause of a millisecond really costs.
 The control says it holds the nominal pair and now derives the measured pair as well,
-and the constant's doc block no longer repeats a clause or leaves a sentence without its
-stop.
-New control `the_readme_and_the_record_state_the_same_two_figures_of_the_grain` reads
-`README.md` and the record from disk and holds both to both pairs and to the measured
-rate as a range.
-**Red** with the README's old sentence put back ("the README states the grain's figure
- 0.405"),
+and the constant's doc block no longer repeats a clause or leaves a sentence without its stop.
+New control `the_readme_and_the_record_state_the_same_two_figures_of_the_grain` reads `README.md` and the record from disk and holds both to both pairs and to the measured rate as a range.
+**Red** with the README's old sentence put back ("the README states the grain's figure 0.405"),
 **green** with the two counts stated apart.
-No shipped value changed: 1 ms stays the grain for the reasons the record gives.
+No shipped value changed:
+1 ms stays the grain for the reasons the record gives.
 
 #### L-11: two of the release's new runner controls cannot fail on the behaviour they are named for
 
@@ -361,22 +356,23 @@ New in this release.
 Read, not run.
 
 This round (2026-11-30):
-**confirmed**, both controls, and mended at `8f9db7f9ab`.
-The first control now hands the wait a clock that counts its own readings and holds the
-count under ten:
-the blocking wait reads the clock twice, and the asking loop reads it once a pass, which
-for a half-second wait is hundreds.
-**Red** with `None => child.wait()` put back to the loop ("the blocking wait read the
-clock 463 times in 503.239631ms; the asking loop reads it once a millisecond, which is
-hundreds"),
+**confirmed**,
+both controls,
+and mended at `8f9db7f9ab`.
+The first control now hands the wait a clock that counts its own readings and holds the count under ten:
+the blocking wait reads the clock twice,
+and the asking loop reads it once a pass,
+which for a half-second wait is hundreds.
+**Red** with `None => child.wait()` put back to the loop ("the blocking wait read the clock 463 times in 503.239631ms;
+the asking loop reads it once a millisecond,
+which is hundreds"),
 **green** with the blocking wait.
 The second control no longer depends on the race:
 the wait reads its bound before it asks the system about the program,
-so a clock that has spent the bound answers `StillRunningAfterTheStop` whatever the kernel
-has done with the program meanwhile.
-**Red** with the ask put back before the bound and a planted 20 ms deschedule between the
-stop and the first ask, which is the shape this finding names ("a program the system never
- reports gone is answered as still there: StoppedAtTheDeadline(199.99669ms)"),
+so a clock that has spent the bound answers `StillRunningAfterTheStop` whatever the kernel has done with the program meanwhile.
+**Red** with the ask put back before the bound and a planted 20 ms deschedule between the stop and the first ask,
+which is the shape this finding names ("a program the system never reports gone is answered as still there:
+StoppedAtTheDeadline(199.99669ms)"),
 **green** as shipped.
 The trait the finding suggests was not needed:
 reordering two statements made the state the control's own.

@@ -115,8 +115,8 @@ pub const CONNECT_AND_HEADERS_TIMEOUT_SECONDS: u64 = 30;
 /// no run here timed a registry GET on a slow link,
 /// and no owner answer names two minutes.
 /// It is the figure the seam shipped with,
-/// and what stands beside it is the size the body is already held to (`DEFAULT_MAX_GET_BYTES`)
-/// and the relation to the connect's own bound, four times this one.
+/// and what stands beside it is the size the body is already held to (`DEFAULT_MAX_GET_BYTES`) and the relation to the connect's own bound,
+/// four times this one.
 /// What it gives up:
 /// a manifest that needs longer than two minutes fails,
 /// and the failure names the URL.

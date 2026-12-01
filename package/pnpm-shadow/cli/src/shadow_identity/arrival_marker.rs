@@ -53,32 +53,34 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 
 /// What:
 /// `pub const MAX_ARRIVAL_HOPS: u32 = 8;` is how many shadow starts one chain of starts may make,
-/// counted as `u32`
-/// (the sibling widths a reader might expect are `u16` and `u64` for counting,
+/// counted as `u32` (the sibling widths a reader might expect are `u16` and `u64` for counting,
 /// and `i32` for a signed count).
 /// Why:
 /// A chain whose programs keep leading to one another under other names never reaches a program that runs no shadow,
 /// so a count of starts is what ends it;
 /// it is `u32` because it is written into the marker as decimal text and parsed back,
 /// and a narrower width would need a conversion at each side while a wider one buys nothing.
-/// Where eight comes from, and what it does not rest on:
+/// Where eight comes from,
+/// and what it does not rest on:
 /// a chain of this tool's own name mapping was run on 2026-11-30,
-/// by running the installed `search-shadow` under its `egrep` name with `PATH` holding its own `grep` shadow
-/// and the system's `/usr/bin/egrep`,
+/// by running the installed `search-shadow` under its `egrep` name with `PATH` holding its own `grep` shadow and the system's `/usr/bin/egrep`,
 /// a script whose work ends in `exec grep`,
 /// and it made two shadow starts:
-/// one under `egrep`, and one under `grep` that the system's own script handed it.
+/// one under `egrep`,
+/// and one under `grep` that the system's own script handed it.
 /// What the run printed is the second start's refusal by the same-name rule,
-/// "it was started by ... as the real `grep`",
+/// "it was started by ...
+/// as the real `grep`",
 /// so the real tool was never started and no marker naming the real tool exists in that run;
 /// the count of two is read from that line and not from a marker,
-/// and the release that ran it predates the marker field that counts starts
-/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// the section "The longest honest chain, two starts").
+/// and the release that ran it predates the marker field that counts starts (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// the section "The longest honest chain,
+/// two starts").
 /// Eight is four times that,
 /// which leaves room for two more hand-overs of the same shape before a stop that would have been a loop.
 /// It is not a measurement of a longer chain nobody has written:
-/// no record of one was found in `package/search-shadow`, this package's `doc/` or its README,
+/// no record of one was found in `package/search-shadow`,
+/// this package's `doc/` or its README,
 /// and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
 /// written there as a delegated pick under the owner's rule that nothing waits without end.
 ///
@@ -95,11 +97,12 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// Why:
 /// `MAX_ARRIVAL_HOPS` is a limit someone has to be able to judge against what real chains do,
 /// and the figure is what one run printed rather than a reading of the code:
-/// the run, and the line its count is read from, are in
-/// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// the run,
+/// and the line its count is read from,
+/// are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and that line is a refusal and not a marker naming the real tool.
-/// A control holds the shipped bound above four times this, so a bound that shrank toward a real
-/// chain would fail the suite rather than only the sentence beside it.
+/// A control holds the shipped bound above four times this,
+/// so a bound that shrank toward a real chain would fail the suite rather than only the sentence beside it.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_LONGEST_HONEST_CHAIN_MEASURED = 2;
