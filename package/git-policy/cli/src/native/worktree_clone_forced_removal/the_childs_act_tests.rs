@@ -1,13 +1,18 @@
 //! What:
 //!  The controls of the one line a command prints when its removal went on in a child:
+//!  the reason the weighing found,
 //!  what the child is,
 //!  what this command had already changed,
+//!  what a person can do about the holder,
 //!  and the status it ends with.
 //! Why:
 //!  A person reads this line instead of a removal's report,
 //!  and a line that said the command changed nothing was false of a slot whose clone was already
 //!  unmounted and whose plan already stood
 //!  (the alpha.58 read's Finding 10).
+//!  A line that gave one reason for both of the act's reasons sent a person to look for an ancestor
+//!  that was not there (the gate read of 2026-12-01,
+//!  item 1).
 //!  The line is built from values alone,
 //!  so no child,
 //!  no removal and no plan is started here.
