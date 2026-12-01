@@ -388,8 +388,28 @@ fn the_arm_these_words_are_about(
     fault: Point,
     arm: TheArm,
 ) -> String {
-    let _ = arm;
-    return format!("{fault:?}");
+    return match arm {
+        // What:     `TheArm::WithoutAFault` is the run of the iteration with nothing armed, and its words say so and name the
+        //           fault this iteration arms, so a reader knows the line is not about that fault.
+        // Why:      This run's own failures are the ones three readers took for the fault arm's, and naming the arm is what
+        //           tells the two lines apart.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `the run with nothing armed, whose iteration arm${fault}`
+        // ```
+        TheArm::WithoutAFault => format!("the run with nothing armed (this iteration arm{fault:?})"),
+        // What:     `TheArm::WithTheArmedFault` is the run that armed the iteration's fault, and its words say that the fault was
+        //           armed.
+        // Why:      A refusal of this run is the fault's own answer, and a reader has to know that before reading it as a
+        //           failure of the run beside it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `the run that armed ${fault}`
+        // ```
+        TheArm::WithTheArmedFault => format!("the run that armed {fault:?}"),
+    };
 }
 
 /// Acceptance row "A2,
