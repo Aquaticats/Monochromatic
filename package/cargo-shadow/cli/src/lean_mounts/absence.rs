@@ -63,8 +63,8 @@ use super::declared_and_mounted::DeclaredMounts;
 /// import { sameFolder } from './one_folder_in_two_spellings.ts'
 /// ```
 /// Imports the question every folder at or above a path stands at,
-/// under the spelling the path was given and under the
-/// spelling its symbolic links lead to.
+/// under the spelling the path was given,
+/// and under the spelling its symbolic links lead to.
 /// Why:
 /// A mount point above the folder a link leads to stands in no folder the path spells,
 /// so a walk of the spelled folders alone never meets it and reads the absence below it as a deletion.
