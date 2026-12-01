@@ -3112,7 +3112,8 @@ What a person needs from this section:
   The owner accepted them on 2026-12-01,
   as they accepted the mount-point state,
   and nothing about the rule changes.
-  What they can cost, in the owner's own words:
+  What they can cost,
+  in the owner's own words:
   "a clock set forward by days before the tool's first pass,
   before a reboot,
   or on a machine with no state folder can make a pass delete things that look old only because of the step,
@@ -3246,7 +3247,8 @@ and each of the two long passes continues where it stopped:
   two clocks cannot be compared across a boot,
   so the pass trusts the clock the machine booted with and drops the step the last pass was counting,
   and it prints one line saying so whenever there was a step to drop
-  (`src/lean_clock.rs`, the arm that reads a boot clock smaller than the record's,
+  (`src/lean_clock.rs`,
+  the arm that reads a boot clock smaller than the record's,
   which is silent only when the record counted no step).
   A record that is there and cannot be read,
   or was read and is not one this version writes,

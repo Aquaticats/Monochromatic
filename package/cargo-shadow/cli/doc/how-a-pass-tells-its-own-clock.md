@@ -82,10 +82,10 @@ The tolerance is 60 s (`CLOCK_STEP_TOLERANCE_SECONDS` in `src/lean_policy.rs`).
 It was measured on this machine on 2026-12-01 at under 0.01 s of drift between the two clocks in 600 s,
 in eleven readings a minute apart between 14:38:46 and 14:48:46,
 `date +%s.%N` beside the first field of `/proc/uptime`,
-with every reading in
-[the-drift-of-the-two-clocks-2026-12-01.tsv](the-drift-of-the-two-clocks-2026-12-01.tsv).
+with every reading in [the-drift-of-the-two-clocks-2026-12-01.tsv](the-drift-of-the-two-clocks-2026-12-01.tsv).
 That reading replaces one of 2026-11-30 that gave two spans for one measurement and reconciled with neither
-(the Low 4 of the second-pass read of `0.1.5-alpha.29`, and the sentence 8 of issue 6846).
+(the Low 4 of the second-pass read of `0.1.5-alpha.29`,
+and the sentence 8 of issue 6846).
 It is at least six thousand times that drift,
 and 2880 times smaller than the two days of the bar it protects.
 
@@ -99,9 +99,12 @@ and the dated nightlies' seven-day grace.
 So one step of the wall clock cannot reach one mechanism and miss another,
 and `lean run` and `lean records` both print the one line when there is one.
 No lean source but three may name the wall clock's reader:
-`src/lean_clock.rs`, which reads it once to judge it against the machine's own boot clock;
-`src/lean_identity.rs`, which defines the accessor the pass's clock is built on;
-and `src/lean_removal/claim_into_trash.rs`, which stamps the name of a claim in the trash and weighs no age against it.
+`src/lean_clock.rs`,
+which reads it once to judge it against the machine's own boot clock;
+`src/lean_identity.rs`,
+which defines the accessor the pass's clock is built on;
+and `src/lean_removal/claim_into_trash.rs`,
+which stamps the name of a claim in the trash and weighs no age against it.
 The control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails when a fourth does,
 and its allowance list names each of the three files with the reader it may name.
 
