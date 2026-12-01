@@ -229,9 +229,10 @@ so a person is told the act filed no lines while 611,328 bytes of them stand.
 - `LINES_LIMIT`,
   256 KiB:
   nothing.
-  The measurement above says a full act files 2.33 times it,
-  so the value is not what a measurement gives;
-  no record decides it either.
+  The endings alone of a full act file 2.33 times it,
+  as measured above,
+  and a removal's report adds to that,
+  so the value is neither what a measurement gives nor what a record decides.
 - `MOST_BLOCKERS_ONE_ACT_HOLDS`,
   1,024:
   the holder scan's own bound,
@@ -253,7 +254,9 @@ so a person is told the act filed no lines while 611,328 bytes of them stand.
 - What a forced act's own lines file really holds.
   The lengths here are the formats' and this account's slot path;
   a slot path longer than 163 bytes makes the file larger,
-  and a step sentence longer than the ones measured makes it larger again.
+  a step sentence longer than the ones measured makes it larger again,
+  and a finished removal's report makes it larger still,
+  which no figure here counts.
 
 ## For the owner
 
