@@ -5,8 +5,12 @@
 //! The real tool inherits the priority through the process replacement,
 //! so a broad search yields the disk to the desktop.
 //! Keeping this `unsafe` call in one tiny function means nothing else in the crate has to think about it;
-//! the crate's only other `unsafe` call asks whether this user may execute a candidate program,
-//! in `real_binary.rs`.
+//! the crate's other `unsafe` calls ask whether this user may execute a candidate program,
+//! in `real_binary.rs`,
+//! replace this process with the program,
+//! in `exec_directly.rs`,
+//! and carry a stop signal to the tool the cap started,
+//! in `output_cap/carrying_a_stop_signal.rs`.
 //! Gotcha:
 //! This is FFI (calling a C function from Rust).
 //! TypeScript has no analogue:
