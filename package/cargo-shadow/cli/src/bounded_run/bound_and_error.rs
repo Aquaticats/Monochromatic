@@ -152,6 +152,21 @@ pub enum RunError {
         /// in the discovery's own words.
         reason: String,
     },
+    /// One attempt at a run met a host whose scopes take no `RuntimeMaxSec=`,
+    /// which is every systemd before 244:
+    /// the launcher answered that refusal instead of becoming the program,
+    /// so nothing of that attempt is the run's output.
+    /// What answers it:
+    /// the run itself,
+    /// which keeps the refusal for the rest of the process and runs the command once more in a process group of its own,
+    /// with one line naming the missing capability (`crate::bounded_run_deadline_refusal`).
+    /// So this value says which attempt failed,
+    /// and a caller of `output_within` sees it only if it asks one attempt by itself.
+    TheDeadlineWasRefused {
+        /// The missing capability,
+        /// in words that name the property and quote the host's own answer.
+        reason: String,
+    },
 }
 
 /// The opening of the words a refused route leaves.
@@ -218,6 +233,21 @@ impl std::fmt::Display for RunError {
             } => write!(
                 formatter,
                 "{ROUTE_REFUSED_OPENING}{reason}; this call ran none of your command and left the lockfiles as it found them"
+            ),
+            // What:     `RunError::TheDeadlineWasRefused { reason }` writes the missing capability and the one fact a person needs
+            //           about their command: it did not run.
+            // Why:      The words are read only where one attempt is reported by itself, and a person reading them must not think
+            //           a program of theirs ran inside a scope that was refused.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'TheDeadlineWasRefused': return `${reason}; none of your command ran in that scope`
+            // ```
+            RunError::TheDeadlineWasRefused {
+                reason,
+            } => write!(
+                formatter,
+                "a scope carrying this run's deadline was refused, so none of the command ran in it: {reason}"
             ),
         };
     }

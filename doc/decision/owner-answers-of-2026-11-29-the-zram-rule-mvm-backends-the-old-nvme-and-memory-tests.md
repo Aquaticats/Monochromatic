@@ -4878,3 +4878,30 @@ and each option's text is what its yes covers.
   which nobody had run.
   Not chosen:
   no notification.
+
+### What `prune --toolchain` does about another repository's copies: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T07:19:35-05:00.
+The read of the shadow tools' questions of the night of 2026-11-30 wrote this as a question for the owner,
+and tied its ranking to a dry run on this account's own root:
+if that run lists nothing but old versions of tools this repository's locks name,
+the line alone is enough today,
+and a record of every repository's lock waits until a second repository exists.
+The dry run of 2026-12-01T04:53:33-05:00 listed nothing to delete.
+So this is not put to the owner as a question:
+the session takes the line,
+which merge `dc1a48106a` built,
+and builds no record of locks now.
+Not chosen:
+a refusal until `--lock` names the folder,
+which refuses the cleanup the verb exists for;
+and a toolchain root for each checkout,
+which multiplies every tool by the number of checkouts.
+Limits:
+the dry run used the installed `0.2.7-alpha.28` and not the newest release;
+the line says nothing of a copy in a folder this repository's lock names at another version;
+whether another repository installs into this account's root was not measured.
+The ways are written whole,
+with how to veto,
+in `doc/handover/questions-for-the-owner.md`,
+under its heading on `prune --toolchain`.
