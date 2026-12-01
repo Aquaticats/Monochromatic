@@ -126,6 +126,12 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and a wrong guess refuses a search that runs.
   The flag vocabulary is in `src/rg_flags.rs`,
   and `src/rg_flags_tests.rs` holds it against the installed ripgrep's own `rg --generate man`.
+  Those three tests need a real ripgrep on `PATH`,
+  and one that is not found fails the suite with the line saying which install it wants,
+  rather than passing without the check.
+  The manual they read is the installed ripgrep's own,
+  so a ripgrep whose flags differ is a mismatch to mend in the lists,
+  not a check that may be skipped.
 - Refuses a recursive `grep` / `egrep` / `fgrep`
   (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
   that names no path or names a wide one.
@@ -148,8 +154,11 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Scripts that relied on plain GNU or ripgrep behavior for a wide walk will stop.
   That is deliberate.
 - Adds one line after a lone `--version` and one section after a lone `--help` (see "Version and help").
-- Never starts a shadow as the real tool,
-  of any version (see "Never starts a shadow").
+- Never starts a shadow as the real tool
+  (see "Never starts a shadow").
+  That holds for every release from `0.2.3-alpha.1` on,
+  which carries the identity text;
+  a copy of an older release on `PATH` ends the search with status 2 instead.
 - Passes arguments through byte for byte,
   including ones that are not valid UTF-8.
 
@@ -193,15 +202,20 @@ and the start checks it again while open.
 
 When every candidate is passed over,
 the search ends with exit code 127 and the line naming the missing tool.
-When a candidate is chosen and the system will not start it,
-which happens when its interpreter or its loader is gone,
+When a candidate is chosen and the system will not start it because its interpreter or its loader is gone,
 the search ends with exit code 126 and one line on standard error.
 That case is not retried at the next program of that name:
-asking whether a program starts costs starting it,
-`bash` ends at such a candidate too,
+asking whether a program starts costs starting it.
+A script whose interpreter is gone and a program whose loader is gone
+are not the same to the two programs a person would compare with:
+`bash` stops at the first with status 126 and at the second with status 127,
 and `execvp`,
 which `env` uses,
-goes on only when the interpreter is missing and stops when the file cannot be loaded.
+runs the next program of that name in both cases.
+The shadow ends at the candidate with 126 either way.
+Measured 2026-11-30 with bash 5.3.20 and coreutils 9.12,
+against a four-line script whose first line names an interpreter no machine has
+and a copy of `/usr/bin/true` whose `PT_INTERP` names a path that does not exist.
 
 ## Never starts a shadow
 
@@ -224,8 +238,24 @@ so the rule has three parts that do not depend on either:
   `.monochromatic_shadow_identity`:
   `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>`.
   The lookup of the real tool skips a candidate that carries it,
-  of any version and under any name,
+  whatever its version and whatever name it sits under,
   without starting it.
+  Every release from `0.2.3-alpha.1` on carries that section;
+  `0.2.2` and the releases before it carry no section at all,
+  so a copy of one on `PATH` is taken for the real tool and started.
+  That copy looks the same name up again and finds this shadow,
+  which stops at the arrival stop below with status 2,
+  so the search does not run.
+  A lone `--version` or `--help` reads worse,
+  because the older copy writes no marker,
+  so the count of starts never reaches the shadow it starts,
+  and each of the two starts the other as a child until the system refuses another process.
+  Measured 2026-11-30 with the released `0.2.2` program under the name `rg`,
+  ahead of this release's link and behind it:
+  a search ended with status 2 and the stop line either way,
+  and `rg --version` ended with status 126 and `Resource temporarily unavailable`
+  once the scope it ran in refused another process,
+  where the same `0.2.2` program alone printed the match.
   A candidate with a launcher record beside it (`<launcher>.launch`,
   written by `mpm-shadow`)
   is judged by the program the record names,
@@ -260,7 +290,14 @@ so the rule has three parts that do not depend on either:
   prints one line naming both shadows and the tool,
   and exits with status 2.
   A chain that keeps changing names stops the same way once it has made eight shadow starts,
-  which is what ends a ring of programs that hand the search to one another.
+  which is what ends a ring of programs that hand the search to one another with an `exec`.
+  The marker names the process the start began or that process's direct child and nothing else,
+  so a hand-off that runs the next program as a child of its own is a third process:
+  the marker is not meant for it,
+  the count it continues is its own,
+  and the ring it makes is ended by nothing here.
+  Measured 2026-11-30 with two stand-in tools that hand `egrep` to `fgrep`:
+  the second start's marker reads `hop=2` through an `exec` and `hop=1` through a child start.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
   A script the real tool runs is further down and passes,
@@ -462,7 +499,8 @@ and `search-shadow --help` opens by saying it is a shadow and not a tool of its 
 search-shadow link .cache/search-shadow-bin
 ```
 
-`link` links a name only when a real tool of that name is found on PATH (not counting a shadow of any version),
+`link` links a name only when a real tool of that name is found on PATH,
+where a candidate that carries the identity text is not counted (see "Never starts a shadow"),
 repairs a link whose program an upgrade removed,
 removes a shadow link whose real tool has gone,
 and reports what it linked,
@@ -471,8 +509,13 @@ removed,
 skipped,
 and left alone.
 It deletes or replaces only its own links:
-one that resolves to a shadow of any version,
-including the older release an upgrade takes over.
+one that resolves to this program,
+one whose spelled target is a file named `search-shadow`,
+and one that leads to a shadow.
+The middle one is how a link a release before `0.2.3-alpha.1` wrote is taken over,
+because that release's link names `<version folder>/search-shadow`
+and its program carries no identity text to recognize.
+A link whose target is another program is left where it is.
 An entry of a shadowed name that is anything else
 (a regular file,
 a directory,

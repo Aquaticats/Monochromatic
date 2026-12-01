@@ -604,6 +604,32 @@ Mend:
 say "a ring whose every hand-off is an `exec`",
 or end such a ring another way.
 
+What a round did about it,
+2026-11-30T19:08:40-05:00.
+Confirmed by run,
+not by reading alone.
+With two stand-in tools in one scratch folder of that round's own,
+the real `egrep` script handing the search to this shadow's `fgrep` wrote `hop=2`
+when its last line was `exec <shadow>/fgrep`,
+and `hop=1`
+when that line was `<shadow>/fgrep` without `exec`,
+and a ring of `exec` hand-offs ended at the eighth start with status 2 and the "changed names" line.
+So the sentence promised more than the mechanism holds.
+Mended in `README.md`,
+"Never starts a shadow",
+the Arrival bullet:
+the count now says it ends a ring whose every hand-off replaces the process with the next program,
+and the sentences after it say what a child hand-off does instead,
+with the two measured counts named beside the date.
+Control:
+a checker that round wrote runs both fixtures against the built tool and reads the sentence,
+fails on the README as this read found it (two claims of L3) and passes on the one that round wrote;
+its log is kept with that round's report.
+This round added no test for a ring of child hand-offs:
+a ring whose count restarts never ends,
+and a test of it would spawn processes without a bound.
+Unapproved and non-final.
+
 ### L4 (low): no test holds that a marker not meant for this process adds nothing to the count
 
 `arrival_marker.rs:468-472` (`mark_start`) comments that a marker left for someone else "would limit an unrelated run",
@@ -617,6 +643,31 @@ The effect of that mutation would be a nested `find -exec rg` chain stopping at 
 Mend:
 one test that starts the shadow under `exec <other pid> <birth> … hop=7 tool=egrep` and has the real tool print
 the marker it receives (expect `hop=1`).
+
+What a round did about it,
+2026-11-30T19:08:40-05:00.
+Confirmed:
+no test held it,
+and the source holds the rule (`arrival_marker.rs`,
+`mark_start`,
+reads the inherited count through `arrival_at_this_process()`).
+One test now does,
+`tests/never_start_another_shadow/the_arrival_marker.rs`,
+`a_marker_left_for_another_process_adds_nothing_to_the_count`:
+the shadow is started with `MONOCHROMATIC_SHADOW_STARTED_BY` naming process 1 with birth identity 1
+and `hop=7 tool=egrep`,
+and the stand-in real tool prints the marker it was started with.
+It passes on that code,
+and the run with the same chain was also seen by hand:
+the marker the start wrote read `hop=1 tool=grep`,
+the same as a start with no marker at all.
+Guard:
+the same test fails when `mark_start` reads the variable directly instead of through `arrival_at_this_process()`:
+it then reports `hop=8 tool=grep`,
+the foreign count carried one below the limit.
+The mutation was put in and taken out again in the same round,
+and no commit holds it.
+Unapproved and non-final.
 
 ### L5 (low): tests that pass without testing, and one malformed line
 
@@ -641,6 +692,41 @@ the marker it receives (expect `hop=1`).
 Each is small;
   the first two are the ones worth a line in the test's own doc.
 
+What a round did about it,
+2026-11-30T19:08:40-05:00.
+All four points confirmed by run.
+- `manual_or_skip` is now `manual_or_fail` (`src/rg_flags_tests.rs`):
+nothing on `PATH`,
+a ripgrep that cannot be started and a `rg --generate man` that fails
+all fail the test with one sentence naming the two repairs,
+and the three manual tests read that text without an `if` to return through.
+Control:
+the suite as this read found it,
+run with a `PATH` holding no `ripgrep`,
+printed the line `skipping: no real ripgrep on PATH, so no manual to compare the flag lists with`
+and passed all three tests;
+the suite this round wrote,
+in the same `PATH`,
+fails all three with the sentence naming the install,
+and passes them with the repository's ripgrep on `PATH`.
+- The three root returns now `panic!` with a sentence that names the repair,
+"run the suite as a user that is not root",
+so a container's green run cannot report a rule nothing tested.
+Control:
+with `the_caller_is_root()` answering as root does (a planted guard,
+taken out again in the same round),
+the three tests fail with that sentence;
+the suite as this read found it printed the line `skipped: root may execute a file with any execute bit, …`
+and passed them.
+- `tests/shim.rs:642` is one line again.
+`rustfmt --check` on that file still reports two other places this read did not name,
+at the `let output = run_rg_with_piped_stdin(` call and one assertion in the same test;
+they are older than this release and no task of the package runs `rustfmt`,
+so they were left alone.
+- The assertion that could not fail alone is gone from `ends_at_a_candidate_whose_interpreter_is_missing`.
+The `stdout.is_empty()` above it holds the same fact and fails on its own.
+Unapproved and non-final.
+
 ### L6 (low): the README's paragraph on a candidate that will not start is right for a script and wrong for a missing ELF loader
 
 `README.md:162-170`:
@@ -664,6 +750,42 @@ Mend:
 name the missing-loader case in that sentence.
 The shadow's own status for both is 126 (`EXEC_FAILED_EXIT_CODE`),
 by reading `shim.rs`.
+
+What a round did about it,
+2026-11-30T19:08:40-05:00.
+Confirmed for the missing loader,
+and wrong in one more case than the paragraph names.
+Run with bash 5.3.20,
+coreutils 9.12's `env`,
+and a copy of `/usr/bin/true` whose `PT_INTERP` names a path that does not exist:
+`env` runs the next program of that name and exits 0,
+`bash` stops with `cannot execute: required file not found` and status 127,
+and this shadow ends at the candidate with status 126 and its own line.
+For a four-line script whose first line names a missing interpreter:
+`env` runs the next program,
+`bash` stops with 126,
+and the shadow stops with 126.
+So this read's sentence that `execvp` goes on only for a missing interpreter is refuted,
+by the same run that confirms the rest.
+Mended in `README.md`,
+"Which program runs":
+the paragraph now says the shadow ends at the candidate with 126 for both,
+that `bash` answers 126 for the interpreter and 127 for the loader,
+and that `execvp` runs the next program in both cases,
+with the versions and the two fixtures named beside the date.
+The case this read got wrong is a corrupt ELF:
+an ELF cut off at 120 bytes ends at status 127 with the line
+`/bin/sh: /proc/self/fd/3: No such file or directory` from `/bin/sh`,
+and not at 126 with the shadow's own line,
+because the start is made through `/proc/self/fd/<n>`
+and the loader's fallback to `/bin/sh` finds the descriptor closed.
+So `shim.rs`'s 126 is not what a corrupt program gets,
+and the "Exit codes" section's 127 line does not cover it either.
+That is a defect of the start and not of this paragraph,
+and this round left it to the round that owns the start:
+it is reported with its transcript and not mended here.
+The paragraph names only the two cases it holds for.
+Unapproved and non-final.
 
 ### L7 (low): the release's evidence for the container check is a run of an earlier commit that failed and did not end
 

@@ -4309,7 +4309,7 @@ It does not show that NetworkManager starts from the copies.
 Written by the coordinating session at 2026-11-30T19:21:45-05:00.
 Unapproved and non-final.
 The fifth gate read of the page
-(`doc/troubleshooting/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
+(`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
 a second pass by a reader of the page's writers' vendor,
 never an independent review)
 ended with the verdict "RUN IT WITH THESE CHANGES":
