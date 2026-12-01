@@ -1,7 +1,8 @@
 //! What:
 //! The installed version of a tool whose record is a file the installer left:
 //! cargo's own `.crates.toml` in the crate's version directory,
-//! the Android command-line tools' directory with the programs the plan declares,
+//! the Android command-line tools' directory with the programs the plan declares and the SDK's record of every
+//! package the plan names,
 //! the version directory an archive install left,
 //! the finished build a `git` install left,
 //! and the executables a Go install wrote.
@@ -40,6 +41,8 @@ use super::super::cargo_installs::observed_cargo_version;
 use super::super::context::Context;
 /// Imports what this module uses from `super::super::layout`.
 use super::super::layout::{
+    ANDROID_PACKAGE_RECORD,
+    android_package_directory,
     find_tool_bin,
     go_bin_dir_of,
     is_executable,
@@ -65,21 +68,32 @@ pub(super) fn observe_cargo_binstall(
 
 /// What:
 /// The Android command-line tools directory for the locked version,
-/// together with every program the plan declares,
+/// every program the plan declares,
+/// and the SDK's own record of every package the plan names,
 /// for the android-sdk route.
 /// Why:
 /// The unpacking of the command-line tools finishes before `android sdk install` runs the packages,
-/// so a directory named for the version proves that the tools were unpacked and not that the packages are there:
-/// a package step that failed left no `adb` and nothing that reads the directory would say so.
+/// so a directory named for the version proves that the tools were unpacked and not that the packages are there.
 /// The declared programs are what the exposure folder links,
-/// so they are what an install has to hold,
 /// and the search is the same one the farm makes.
+/// They are not enough on their own:
+/// the programs are what the packages write,
+/// the last package a row names can hold the last program it declares,
+/// and `platform-tools` does (it holds `adb`),
+/// so a package step that failed after that program landed left a copy every declared program is in.
+/// The SDK writes a `package.xml` into a package's directory once it has installed that package,
+/// after the files,
+/// so a package the step did not finish has its directory and no record.
+/// That record is the SDK's own and not this tool's completion marker:
+/// the marker says the whole step ended and stays `prune`'s to read,
+/// while this one says one package did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function observeAndroidSdk(ctx: Context, tool: LockedTool): string | undefined {
 ///   const install = toolInstallDir(ctx.scope.toolchainRoot, tool.id, tool.version);
 ///   if (!exists(join(install, 'cmdline-tools', tool.version))) return undefined;
+///   if (!everyPackageHoldsItsRecord(install, tool.options.androidPackages)) return undefined;
 ///   for (const name of tool.bins) if (!findToolBin(tool, name, ctx.scope, ctx.env, [], undefined)) return undefined;
 ///   return tool.version;
 /// }
@@ -99,12 +113,48 @@ pub(super) fn observe_android_sdk(
     if !install.join("cmdline-tools").join(&tool.version).exists() {
         return None;
     }
+    // What: a package the row names that holds no record of its own installation.
+    // Why: such a package's step did not end, so the copy is not an install however many programs are in it.
+    if a_package_the_sdk_did_not_record(&install, tool).is_some() {
+        return None;
+    }
     for name in &tool.declaration.bins {
         // What: the same search the farm makes for that program, whose answer is discarded.
         // Why: the question is whether it is there; a `None` is the answer that the package step did not run.
         find_tool_bin(tool, name, ctx.scope, ctx.env, &[], None)?;
     }
     return Some(tool.version.clone());
+}
+
+/// What:
+/// The directory of a package the plan names that holds no record of its own installation,
+/// or `None` when every package the plan names carries one.
+/// Why:
+/// The packages a plan names are what an install has to place,
+/// and one whose step did not end is a copy that must not read as installed.
+/// An entry that cannot be placed below the version directory is not judged by this rule,
+/// as it was not before it: a value that reaches outside the copy is one this tool has no reading for,
+/// and the alternative would be a copy that never reads as installed.
+fn a_package_the_sdk_did_not_record(
+    install: &Path,
+    tool: &LockedTool,
+) -> Option<PathBuf> {
+    let declared: &Option<Vec<String>> = &tool.declaration.options.android_packages;
+    let Some(packages) = declared else {
+        return None;
+    };
+    for package in packages {
+        let Some(directory) = android_package_directory(install, package) else {
+            // What: an entry this tool cannot place below the version directory, which it does not judge.
+            // Why: the alternative is a copy that never reads as installed, and this route writes no such package
+            //  either, so nothing about the copy follows from the entry.
+            continue;
+        };
+        if !directory.join(ANDROID_PACKAGE_RECORD).is_file() {
+            return Some(directory);
+        }
+    }
+    return None;
 }
 
 /// What:

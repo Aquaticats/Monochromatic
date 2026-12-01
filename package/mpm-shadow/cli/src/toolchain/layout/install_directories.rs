@@ -131,6 +131,53 @@ pub fn tool_install_dir(
     return Ok(tool_dir.join(version));
 }
 
+/// The file the Android SDK writes into a package's own directory once it has installed that package.
+///
+/// It is the SDK's record of one package, and not this tool's completion marker:
+/// the marker says the whole package step ended, and this file says one package did.
+pub const ANDROID_PACKAGE_RECORD: &str = "package.xml";
+
+/// What:
+/// The directory one `androidPackages` entry names, below an Android version directory,
+/// or `None` when the entry is not one this tool can place there.
+/// Why:
+/// The SDK keeps a package in a directory named by the package's path,
+/// and a plan may spell that path the long way (`platforms/android-37.0`) or the way `sdkmanager` writes it
+/// (`platforms;android-37.0`),
+/// so both separators name the same directory.
+/// An entry that is absolute or carries a `..` segment is refused,
+/// because the value is joined onto a path on disk and would otherwise reach outside the version directory;
+/// the caller that gets `None` reads the copy without judging it by its packages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function androidPackageDirectory(versionDir: string, packageName: string): string | undefined
+/// ```
+pub fn android_package_directory(
+    version_dir: &Path,
+    package: &str,
+) -> Option<PathBuf> {
+    if package.starts_with('/') {
+        return None;
+    }
+    let mut directory: PathBuf = version_dir.to_path_buf();
+    let mut segments: usize = 0;
+    for segment in package.split([';', '/']) {
+        if segment.is_empty() {
+            continue;
+        }
+        if segment == ".." {
+            return None;
+        }
+        directory.push(segment);
+        segments += 1;
+    }
+    if segments == 0 {
+        return None;
+    }
+    return Some(directory);
+}
+
 /// The directory name below a Go-installed tool's version directory that `go install` writes its executables into.
 pub const GO_BIN_DIRECTORY_NAME: &str = "bin";
 

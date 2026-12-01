@@ -169,6 +169,60 @@ impl Fixture {
     }
 }
 
+
+/// What:
+/// The plan and the lock of the Android case: one row, four packages, and the programs the repository's own row
+/// declares, shrunk to the five the tools themselves and `platform-tools` hold.
+/// Why:
+/// `platform-tools` is the last package the row names and holds `adb`,
+/// so a package step that failed after it landed leaves every declared program in the copy.
+/// The lock is written without its digest here and signed by the fixture, the way the plan's own lock is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANDROID_PLAN = `{ "schemaVersion": 1, "tools": { "android-sdk": { "request": "android-sdk@23.0", "route": "android-sdk", "bins": [...], "options": { "androidPackages": [...] } } } }`;
+/// ```
+const ANDROID_PLAN: &str = r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "android-sdk": {
+      "request": "android-sdk@23.0",
+      "route": "android-sdk",
+      "bins": ["android", "sdkmanager", "avdmanager", "adb", "fastboot"],
+      "options": { "androidPackages": ["platforms/android-37.0", "build-tools/37.0.0", "ndk/29.0.13846066", "platform-tools"] },
+    },
+  },
+}
+"#;
+
+/// What:
+/// The lock `ANDROID_PLAN` projects to, without its digest.
+/// Why:
+/// `list` and `install` read the lock and not the plan,
+/// and the fixture signs the lock it is given.
+/// The archive's SHA-256 is the digest of the bytes the archive would hold.
+/// No case below reaches the archive: one case reads the copy and the other ends at the download's attempt,
+/// with the archive on a host nothing may reach from a test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANDROID_LOCK = `{ "schemaVersion": 1, "generatedFrom": "toolchain.plan.jsonc", "tools": { "android-sdk": { ... } } }`;
+/// ```
+const ANDROID_LOCK: &str = r#"{
+  "schemaVersion": 1,
+  "generatedFrom": "toolchain.plan.jsonc",
+  "tools": {
+    "android-sdk": {
+      "request": "android-sdk@23.0", "version": "23.0", "route": "android-sdk",
+      "bins": ["android", "sdkmanager", "avdmanager", "adb", "fastboot"],
+      "env": {}, "options": { "androidPackages": ["platforms/android-37.0", "build-tools/37.0.0", "ndk/29.0.13846066", "platform-tools"] },
+      "artifacts": { "linux-x64": { "url": "https://dl.google.example/commandlinetools-linux.zip", "sha256": "4f5d3982733ad4702136fa350f12589034acdb495f7634c3ed26799f48757acc" } }
+    }
+  }
+}
+"#;
+
+
 fn text(bytes: &[u8]) -> String {
     return String::from_utf8_lossy(bytes).to_string();
 }
@@ -1582,6 +1636,111 @@ fn a_failed_build_from_a_git_source_is_not_installed_and_the_next_install_builds
             .iter()
             .all(|line| return line.starts_with("install --git")),
         "{calls:?}"
+    );
+}
+
+
+/// What:
+/// The copy a package step that failed after `adb` landed leaves, planted in the worktree scope's toolchain root:
+/// the command-line tools, every program the row declares, and no marker.
+/// Why:
+/// `sdkmanager` is a program of the tools themselves and `adb` comes from `platform-tools`,
+/// which is the last package `ANDROID_PLAN` names,
+/// so a step that failed after it landed leaves both;
+/// the packages that landed carry no record of themselves, which is what the SDK writes at the end of each one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCopyAFailedPackageStepLeft(fixture: Fixture): string {
+///   const dir = join(worktreeToolchainRoot(fixture), 'android-sdk', '23.0');
+///   for (const name of ['android', 'sdkmanager', 'avdmanager']) writeProgram(join(dir, 'cmdline-tools', '23.0', 'bin', name));
+///   for (const name of ['adb', 'fastboot']) writeProgram(join(dir, 'platform-tools', name));
+///   return dir;
+/// }
+/// ```
+fn a_copy_a_failed_package_step_left(fixture: &Fixture) -> PathBuf {
+    let version_dir: PathBuf = worktree_toolchain_root(fixture).join("android-sdk").join("23.0");
+    for name in ["android", "sdkmanager", "avdmanager"] {
+        write_program(&version_dir.join("cmdline-tools").join("23.0").join("bin").join(name));
+    }
+    for name in ["adb", "fastboot"] {
+        write_program(&version_dir.join("platform-tools").join(name));
+    }
+    return version_dir;
+}
+
+/// What:
+/// The plan and lock of the Android case, written into the fixture's worktree.
+/// Why:
+/// Both cases below read the same lock, and the lock is written without its digest and signed by the fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theAndroidCase(fixture: Fixture): void { fixture.usePlan(ANDROID_PLAN); writeFileSync(join(work, LOCK_FILE_NAME), ANDROID_LOCK); fixture.signLock(work); }
+/// ```
+fn the_android_case(fixture: &Fixture) {
+    fixture.use_plan(ANDROID_PLAN);
+    fs::write(fixture.work().join(LOCK_FILE_NAME), ANDROID_LOCK)
+        .expect("write the lock the plan projects to");
+    fixture.sign_lock(&fixture.work());
+}
+
+/// What:
+/// The copy a package step that failed after `adb` landed leaves reads as drift to `list`,
+/// with the real binary.
+/// Why:
+/// The unit controls prove the observer;
+/// this one proves the line a person reads,
+/// and it is the state the earlier round said `list` printed `ok` for.
+#[test]
+fn the_copy_a_failed_package_step_left_reads_as_drift_to_list() {
+    let fixture = Fixture::new();
+    the_android_case(&fixture);
+    let version_dir: PathBuf = a_copy_a_failed_package_step_left(&fixture);
+
+    let drift = fixture.run(&["list"]);
+
+    assert_eq!(drift.status.code(), Some(1), "{}", text(&drift.stdout));
+    let reported = text(&drift.stdout);
+    assert!(
+        reported.contains("drift   android-sdk  locked=23.0  observed=(absent)"),
+        "every declared program is there and no package the plan names carries the SDK's record, so the copy is not \
+         an install: {reported}"
+    );
+    assert!(
+        !version_dir.join(COMPLETE_MARKER).exists(),
+        "the copy a failed step leaves carries no marker"
+    );
+}
+
+/// What:
+/// The install that follows that copy does not count it as unchanged,
+/// with the real binary.
+/// Why:
+/// The unit control proves the sync starts the package step again;
+/// this one proves the summary a person reads,
+/// which said `0 installed, 1 unchanged, 0 failed` and exited 0 before this change.
+/// The install cannot finish here: the archive the lock names is on a host nothing may reach from a test,
+/// so the run ends at the download and says so.
+/// That failure is the fixture's and not the step's, and the unit control is what shows the step itself re-running.
+#[test]
+fn the_install_over_that_copy_does_not_count_it_unchanged() {
+    let fixture = Fixture::new();
+    the_android_case(&fixture);
+    a_copy_a_failed_package_step_left(&fixture);
+
+    let attempted = fixture.run(&["install"]);
+
+    let summary = text(&attempted.stdout);
+    assert!(
+        summary.contains("0 unchanged"),
+        "the copy no package record vouches for is not an unchanged install: {summary}"
+    );
+    assert_eq!(
+        attempted.status.code(),
+        Some(1),
+        "the run ends with a failure rather than reporting a broken SDK as healthy: {summary}{}",
+        text(&attempted.stderr)
     );
 }
 
