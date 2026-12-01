@@ -14,9 +14,9 @@ Status:
 Written by one Pi run,
 branch
 `fix/cargo-shadow-cli-issue-6804-the-quiescence-controls-capture-that-names-another-iterations-injection-is-explained`,
-from `main` at `bf4c11e678`.
+from `main` at `023d805db5`.
 The owner declares completion.
-Recorded 2026-12-01T10:14:59-05:00.
+Recorded 2026-12-01T10:49:56-05:00.
 
 ## What the capture was
 
@@ -343,14 +343,19 @@ not of its own group only.
 
 - `mise run //package/cargo-shadow/cli:lint`,
   exit 0,
-  on the merged tree
-  (`Checking monochromatic-cargo-shadow` finished,
-  `Finished dev profile`).
+  three times:
+  on the merged tree,
+  on the merged tree after the read was mended,
+  and on the tree of the last merge of `main`.
 - `mise run //package/cargo-shadow/cli:lint:clippy`,
-  exit 101 first and exit 0 after:
-  the first attempt was refused by `clippy::shadow_unrelated` for one reused name
+  exit 0 at the end,
+  after three red runs that are kept:
+  `clippy::shadow_unrelated` for one reused name
   (`keep/the-clippy-run-that-was-red-on-a-shadowed-name-2026-11-30.log`),
-  and the names were made apart.
+  a guard field nothing read and an implicit return in the fixture this round added
+  (`keep/the-clippy-run-that-was-red-on-a-guard-field-2026-11-30.log`),
+  and the second `dead-code` finding that one of those two names left
+  (`keep/the-clippy-run-that-was-red-on-the-guard-field-again-2026-11-30.log`).
 - `cargo nextest run -E 'test(quiescence_failure_tests)'`,
   9 of 9 passed after the last mend,
   with the module's own names read from its output:
@@ -363,8 +368,15 @@ not of its own group only.
   `the_read_of_a_scope_that_still_holds_a_member_names_it_and_the_group_below_the_scope`,
   `the_read_that_judges_a_returned_run_answers_a_member_of_a_group_below_the_scope`,
   `two_starts_and_an_unrelated_spawn_overlap_inside_startup_without_sharing_a_boundary`.
-- The package's whole `test` task once at the end:
-  TO BE FILLED FROM THE RUN.
+- The package's whole `test` task,
+  `mise run //package/cargo-shadow/cli:test`,
+  twice on a merged tree and once after the last merge of `main`:
+  1365 of 1365 with 27 skipped,
+  1369 of 1369 with 28 skipped on the tree of the first merge,
+  and 1369 of 1369 with 28 skipped on the tree of the last merge,
+  every one of the nine names of this module among the passes
+  (`keep/the-whole-suite-of-the-final-merged-tree-1369-of-1369-2026-11-30.log`
+  and `keep/the-whole-suite-after-the-last-merge-1369-of-1369-2026-11-30.log`).
 
 ## What this does not cover
 
