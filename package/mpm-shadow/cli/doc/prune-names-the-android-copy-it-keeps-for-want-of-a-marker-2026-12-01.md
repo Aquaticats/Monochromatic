@@ -215,9 +215,11 @@ and the Cleanup bullet that lists what the walk judges holds the line's words,
 what earns it,
 and that it changes no decision.
 
-Not run:
+Not run by this round:
 the re-install itself,
 because it downloads from the network and this round runs no install.
+Another round measured it while this one worked,
+and §8 names where.
 
 ## 4. The attribution's two places
 
@@ -410,6 +412,10 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   `Summary [  47.030s] 1381 tests run: 1381 passed, 6 skipped`,
   with clippy finding nothing.
   `keep/tests-full-suite-after-fourth-merge.log` and `keep/clippy-after-fourth-merge.log`.
+  A fifth merge,
+  when `origin/main` was `118ef396f7`,
+  added one document to this crate and no code,
+  so those runs still stand for it.
   `keep/tests-full-suite.log`,
   `keep/tests-full-suite-after-merge.log`,
   `keep/tests-full-suite-final.log`,
@@ -467,7 +473,15 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   read at `src/toolchain/install_rust_android.rs:190` for the download,
   `:227` for the removal of `cmdline-tools/<version>` and `:274` for the marker,
   and on `observe_android_sdk` at `src/toolchain/observe/what_the_file_system_holds.rs:113-115`.
-  No run shows them end to end.
+  Another round measured that re-install while this one worked,
+  so the passage is no longer reasoned alone:
+  `doc/an-android-install-measured-for-convergence-a-second-installs-price-and-the-package-records-order-2026-12-01.md`
+  forced the re-run exactly that way,
+  by removing the copy's `cmdline-tools/<version>` directory and running the install,
+  on a rented machine,
+  and measured it at 0.1425 to 0.1767 of a cold install's time and 0.1526 to 0.1532 of its bytes.
+  That record is another round's and unapproved too,
+  and this round did not repeat it.
 - That no install runs over an unmarked copy unasked rests on the same two reads and on the `continue` in
   `sync/the_sync_itself.rs`,
   not on a run of `install` over the fixture:
