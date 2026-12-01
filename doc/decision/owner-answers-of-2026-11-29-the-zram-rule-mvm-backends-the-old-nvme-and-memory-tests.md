@@ -6037,3 +6037,45 @@ a reader of another model reads its page,
 and the question goes back to the owner with the service in it.
 Until then rounds C4 and C7 of the unmount build are not briefed,
 and the seat round C3 merged (`4453edce4b`) serves every way.
+
+### The rule text after the question that left the commit service out: `YKZ` tightened again
+
+Unapproved and non-final as a record;
+the owner's choice is theirs.
+Written at 2026-12-01T16:09:09-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T16:07:42-05:00.
+
+The owner had answered the question on how a removal's rest is started with "Don't we already have the service?".
+The repository's rule for a gap the owner spots asks the session to do what was expected and to propose an edit to `AGENTS.md`,
+tightening an existing rule first.
+The session offered three ways:
+a new rule of its own,
+rule `YKZ` tightened,
+and no edit,
+and ranked the new rule first.
+The owner chose,
+against that rank:
+
+> Tighten YKZ
+
+with the text the option showed,
+which is what was written into `AGENTS.md`,
+with `CLAUDE.md` generated from it:
+
+"Before ranking options:
+widen to alternatives (their libraries,
+each program and service the repository already runs,
+an unconstrained resource);
+design each until disqualifying problems surface."
+
+What the rule lost to stay under the length every rule keeps:
+the words "plausible" and "the owner called",
+which the option's text named,
+and the words "more of" before the unconstrained resource,
+which it did not name;
+with those two words kept the rule is 203 characters against a limit of 200.
+The earlier tightening of 2026-11-29 had written "more of a resource the owner called unconstrained".
+The session did not ask the owner for a reason:
+the pick keeps one rule where the session wanted two,
+and the option's text said what it gives up.
+No new rule was written.

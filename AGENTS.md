@@ -497,10 +497,10 @@ QBP:
 
 YKZ:
  Before ranking options:
- widen to plausible alternatives
+ widen to alternatives
  (their libraries,
- repo incumbents,
- more of a resource the owner called unconstrained);
+ each program and service the repository already runs,
+ an unconstrained resource);
  design each until disqualifying problems surface.
 
 ODM:
