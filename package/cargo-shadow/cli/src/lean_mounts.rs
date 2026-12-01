@@ -71,6 +71,16 @@ mod absence;
 mod declared_and_mounted;
 /// This tool's own record of the mount points a pass has seen a file system mounted at.
 mod remembered_mount_points;
+/// The question whether a mount point's line and the path a pass asks about name one folder when they are spelled differently.
+/// Why:
+/// A person reaches a mount point through a link, and the table keeps the spelling the kernel gave it,
+/// so the two spellings have to be matched as folders rather than as bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { sameFolder } from './lean_mounts/one_folder_in_two_spellings.ts'
+/// ```
+mod one_folder_in_two_spellings;
 /// Imports the three answers a path's absence has,
 /// and the rule itself.
 ///
