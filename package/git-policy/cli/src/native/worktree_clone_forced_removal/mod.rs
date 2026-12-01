@@ -206,7 +206,7 @@
 //!   the hang-up signal it ignores,
 //!   the session leader and ancestors the request records,
 //!   the plan it rereads,
-//!   and the receipt and progress file a person reads afterwards.
+//!   and the receipt and the lines it files where the account that typed the command can write them.
 //! - `the_tasks_a_holder_namespace_has.rs`:
 //!   the tasks of one holder namespace,
 //!   and which of them something shows to hold the clone through its working
