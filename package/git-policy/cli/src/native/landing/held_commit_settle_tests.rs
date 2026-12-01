@@ -155,6 +155,7 @@ fn held_batch(
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
         transports: Vec::new(),
+        staging_index: None,
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
     // The landing records the index file it saw under its lock before it writes the branch;
@@ -529,6 +530,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
         transports: Vec::new(),
+        staging_index: None,
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
     write_start(

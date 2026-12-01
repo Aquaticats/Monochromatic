@@ -1,0 +1,69 @@
+=== process 73335
+--- exec events
+  2026-12-01 18:20:27 pid 73334 stored /usr/sbin/bpftool args [bpftool --json map list]
+  2026-12-01 18:20:27 pid 73334 stored /usr/sbin/bpftool args [bpftool --json map list]
+  2026-12-01 18:20:27 pid 73334 stored /usr/sbin/bpftool args [bpftool --json map list]
+  2026-12-01 18:20:27 pid 73335 stored /root/threadtable/probe/bin/leader-exits args [/root/threadtable/probe/bin/leader-exits /root/threadtable/gates/master-stock-leader-4 18080]
+  2026-12-01 18:20:29 pid 73337 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73335]
+  2026-12-01 18:20:29 pid 73338 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:29 pid 73338 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:29 pid 73338 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:29 pid 73339 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:29 pid 73339 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:29 pid 73339 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:30 pid 73342 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73335]
+  2026-12-01 18:20:30 pid 73343 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:30 pid 73343 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:30 pid 73343 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:30 pid 73344 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:30 pid 73344 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:30 pid 73344 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:31 pid 73345 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73335]
+  2026-12-01 18:20:31 pid 73346 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:31 pid 73346 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:31 pid 73346 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:31 pid 73347 stored /usr/bin/python3.14 args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:31 pid 73347 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:31 pid 73347 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:32 pid 73348 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73335]
+  2026-12-01 18:20:32 pid 73349 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:32 pid 73349 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:32 pid 73349 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:32 pid 73350 stored /usr/bin/python3.14 args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:32 pid 73350 stored /usr/bin/python3.14 args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:32 pid 73350 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:33 pid 73351 stored /usr/bin/python3.14 args [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73335]
+  2026-12-01 18:20:33 pid 73352 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:33 pid 73352 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:33 pid 73352 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:33 pid 73353 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:33 pid 73353 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+  2026-12-01 18:20:33 pid 73353 stored /usr/sbin/bpftool args [bpftool --json map dump name execMap]
+--- exit events
+  2026-12-01 18:20:27 pid 73334 ppid 73235
+  2026-12-01 18:20:29 pid 73338 ppid 73337
+  2026-12-01 18:20:29 pid 73337 ppid 73235
+  2026-12-01 18:20:29 pid 73339 ppid 73235
+  2026-12-01 18:20:29 pid 73335 ppid 73235
+  2026-12-01 18:20:30 pid 73343 ppid 73342
+  2026-12-01 18:20:30 pid 73342 ppid 73235
+  2026-12-01 18:20:30 pid 73344 ppid 73235
+  2026-12-01 18:20:31 pid 73346 ppid 73345
+  2026-12-01 18:20:31 pid 73345 ppid 73235
+  2026-12-01 18:20:31 pid 73347 ppid 73235
+  2026-12-01 18:20:32 pid 73349 ppid 73348
+  2026-12-01 18:20:32 pid 73348 ppid 73235
+  2026-12-01 18:20:32 pid 73350 ppid 73235
+  2026-12-01 18:20:33 pid 73352 ppid 73351
+  2026-12-01 18:20:33 pid 73351 ppid 73235
+  2026-12-01 18:20:33 pid 73353 ppid 73235
+--- verdicts
+  2026-12-01 18:20:30 ✘ /root/threadtable/probe/bin/leader-exits (rule 11-leader-exits)
+  2026-12-01 18:20:31 ✘ /root/threadtable/probe/bin/leader-exits (rule 11-leader-exits)
+--- the daemon reading its own store
+  2026-12-01 18:20:30 pid 73335
+  2026-12-01 18:20:31 pid 73335
+--- what it comes to
+  exit events for this process: 1
+  the last connection was judged as /root/threadtable/probe/bin/leader-exits, by rule 11-leader-exits, at 2026-12-01 18:20:31
+  exit events at or before that verdict: 1; after it: 0

@@ -275,6 +275,23 @@ pub struct CommitRequest {
     /// The service removes it with the scratch tree once this request's landing is over,
     /// because nothing but that landing says when the commit is done with it.
     pub shadow: Option<PathBuf>,
+    /// What:
+    ///  The index this commit was staged through,
+    ///  inside the scratch tree this request names.
+    /// Why:
+    ///   That index already holds,
+    ///  for every path the commit staged,
+    ///  the object name and the stat data of the file whose bytes it hashed,
+    ///  so a landing that finds the landed commit's object name and the same file still standing
+    ///  writes that record without opening,
+    ///  reading and hashing the file inside its index lock
+    ///  (`index_reset_worktree_stat_carried.rs`).
+    ///  Nothing means the request of a release before this field,
+    ///  and every path then keeps the proof the landing made before it.
+    ///  The file is read and never written or removed here,
+    ///  and the request is checked to name it inside its own scratch tree,
+    ///  so a request cannot make the service read a file of the account.
+    pub staging: Option<PathBuf>,
     /// When the client finished capturing the worktree's bytes:
     /// nanoseconds of `CLOCK_MONOTONIC`,
     /// which one clock gives every

@@ -132,9 +132,19 @@ pub struct Request {
     pub range: String,
 }
 
+/// What:
 /// The byte index of the range separator in `text`:
 /// the last `@` that does not follow `:` or `/` (those belong to an npm scope or a git URL).
-fn separator_index(text: &str) -> Option<usize> {
+/// Why:
+/// A request and an `update` argument are split the same way,
+/// so `npm:@scope/name@1.2` keeps its scope and takes only the version,
+/// and one function owns where the range begins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function separatorIndex(text: string): number | undefined
+/// ```
+pub(crate) fn separator_index(text: &str) -> Option<usize> {
     let bytes: &[u8] = text.as_bytes();
     let mut index: usize = bytes.len();
     while index > 0 {
