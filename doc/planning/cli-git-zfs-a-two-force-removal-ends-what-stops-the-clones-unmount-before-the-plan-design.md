@@ -1,35 +1,33 @@
 # A two-force removal ends what stops the clone's own unmount, before the plan: the order, and the one question left
 
-## Status
 
 Unapproved and non-final:
 the owner declares completion.
-This is the fourth revision,
-written from commit `16d092fc5e5a49513b4e73bcb8fc3da59c15add9` of `origin/main`,
-and its text stands at the tree this branch has after `origin/main`'s `337eb409fc` was merged into it
-as `c901df983c`,
-by a Pi run on a second-vendor model,
+This is the fifth revision,
+written at this branch's tree after `origin/main`'s `9e6ecf5793` was merged into it as `90d6a3bfec`,
+by a Pi run on a model of another vendor than the fourth revision's writer,
 not by the project.
-It changes no source file and no test:
-it revises this page and its evidence folder,
-and corrects one passage of
+It changes no source file and no test.
+It revises this page alone,
+and it leaves standing the correction the fourth revision made in
 `doc/troubleshooting/the-forced-removals-order-unmounts-before-the-scan-the-accepted-design-puts-first.md`.
 
 What it does:
-it opens every finding of a gate read of the third revision at the source that finding cites,
-and says for each whether it holds and what the page now says;
-it states what the build does today from the build and from a recorded run of it,
-not from a sentence found near it;
-it adopts the two questions the project's records already decide,
-in the records' own words,
-as adoptions the project can still veto;
-and it rebuilds the one question still owed,
-with two options that are each one answer to one decision,
-each with its order,
-its death states,
-what a second run finds,
-what the person sees,
-and what cannot be undone.
+it opens every finding of the second gate read of 2026-11-30 at the source that finding cites,
+says for each whether it holds and what the page now says,
+and answers each by the number that read gave it.
+It replaces the page's question with that read's own draft,
+checked statement by statement against the files the draft's `Backing:` lines name,
+on this branch:
+a statement the source does not carry was corrected from the source or cut,
+and a statement that was reasoned and not read keeps the words that say so.
+It states each of the three things that read found in the build,
+which this round does not mend because it changes no code,
+with the file and the lines.
+It carries the three points the session took from that draft under the owner's standing word,
+with the owner's veto open,
+as the project's own adoptions and never as the reader's proposals,
+and it records the one place where an adopted point and one option cannot both hold.
 
 What it does not establish:
 nothing here was built,
@@ -41,14 +39,13 @@ or an inference from reading.
 
 The evidence beside it is
 `cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-evidence/`:
-the gate read this revision answers,
-kept whole because the scratch folder it was written in expires;
+the gate reads this page answers,
+kept whole because the scratch folder each was written in expires;
 the probe's script and its arms,
 from the guest passes run 4,
 run 5,
 run 6 and the one arm run on its own;
 and the quotation checker with its run.
-
 ## What a person meets today
 
 A worktree of this repository lives on a ZFS clone,
@@ -1679,8 +1676,8 @@ Its order,
 its death states,
 what a second run finds and what the person sees are under "Option A" in the question.
 What it delivers:
-the accepted design's read-first order,
-one handler turn,
+the shape of the accepted design's read-first order for the namespace this read covers,
+the handler turns today's removal makes,
 a clone that never moves while a holder stands,
 and no `unmount` request standing while holders are ended.
 What it costs:
@@ -1697,7 +1694,7 @@ and the kernel's own refusal as the proof that a holder is there.
 What it costs:
 a departure from the accepted design's read-first order,
 the clone moved out and back on every removal that has a holder,
-two more handler turns than today,
+three handler turns where today's blocked removal makes two and a removal nothing holds makes one,
 and a first `unmount` request that must be replaced before the first signal,
 because a sweep would otherwise act on it.
 
@@ -1855,10 +1852,10 @@ and leaves the person a second command to run.
 ### The ways side by side, in one sentence each
 
 - Reading before the first unmount ends the holder before the clone moves,
-  in one handler turn,
+  in the handler turns today's removal makes,
   and pays a read on every two-force removal.
 - Reading after the first refusal ends the holder after the clone has moved out and back,
-  in three handler turns,
+  in three handler turns where today's removal makes one or two,
   and pays nothing for a removal nothing holds.
 - Ending inside the handler's turn is the decided later stage for the holders the account cannot read,
   and needs a read in root that no code makes.
@@ -2484,7 +2481,7 @@ one more handler turn than today,
 whose length no arm measured,
 and the session's adopted placement for a person's lock:
 the build answers that lock before the unmount this option's read waits for,
-so a refusal at this option's read leaves the lock deleted.
+so a refusal at this option's read leaves the lock deleted:
 [read `removal_entry.rs:443-461`,
 where the lock is answered before the unmount and before the proof].
 
@@ -2580,11 +2577,20 @@ and a removal handed on before its plan has none
   handler or clone was exercised.
   What was measured is the kernel's and the pool's answers,
   in a guest.
-- The gate read was not re-read by another vendor.
-  It is a same-vendor second pass,
-  and this revision is by the same vendor again,
-  so rule `RRG` is not satisfied by either.
-  A cross-vendor read of this revision is owed before the question is put to the owner.
+- The second gate read is a same-vendor second pass,
+  and this revision is by a model of another vendor than that reader,
+  which is what the project asks of a design before it goes to the owner.
+  No reviewer of another vendor than this revision's writer has read this text,
+  so a further cross-vendor read of it is owed if the owner wants one,
+  under rules `RRG` and `IRW`.
+- The second read's own figures and outputs were not repeated:
+  its 0.045 s pass over one account was one pass with no control arm,
+  and this round ran none.
+- Each statement of the read's draft was checked against the file its `Backing:` line names,
+  on this branch.
+  What that check could not do is prove any order by running it:
+  the read made the same choice,
+  and every step order and death state here is still read or reasoned.
 - No sweep was run,
   and none was made to act on a standing request.
   That an `unmount` intent is acted on again,
@@ -2603,9 +2609,10 @@ and a removal handed on before its plan has none
   What it does before the bind,
   and whether it accepts a second turn for one dataset,
   were read at its documentation and its first calls.
-- No timing is claimed.
-  No arm compares an arm with a control in one round,
-  so this page reports no duration anywhere.
+- No timing is claimed as a finding.
+  The two durations this page repeats are context,
+  each with the file it came from,
+  and neither is this question's own read.
 - No other account,
   system unit,
   user namespace or locked copy was measured.
@@ -2662,6 +2669,56 @@ and a removal handed on before its plan has none
   and it names this page and the decision record's correction.
   Way not taken:
   a second troubleshooting record for the same tool.
+- Whether the command waits for the new program's first line before it exits.
+  This revision chose that it does,
+  which is what the build's own detach does.
+  Way not taken:
+  exiting at once,
+  which leaves the claim naming a process that has gone and gives the person no refusal when the new program cannot
+  start.
+  Cost:
+  the command's own exit waits for a line,
+  so a new program that never writes one leaves the command waiting until its own deadline.
+- What stands after the endings when a second unmount is refused.
+  This revision left it as today's cancellation leaves it,
+  which is a refused `unmount` request standing on a clone at its slot with no plan.
+  Way not taken:
+  writing another `mount` request after that refusal,
+  which would close the window at the price of a third handler turn and a state no record names.
+  Cost:
+  the window is as wide as today's,
+  and nothing has been ended in it.
+- The second option cannot carry the session's adopted placement for a person's lock.
+  Way not taken:
+  placing that option's read before the lock,
+  which would move it before the unmount it waits for and so make it the first option.
+  Cost:
+  the owner is told that the two adopted points and the second option cannot all hold,
+  and one of them gives way.
+- The read's own 0.045 s figure.
+  It stays in the question as context,
+  named as one pass with no control arm.
+  Way not taken:
+  copying that reader's probe output into this page's evidence folder so the figure had a kept path,
+  which would put another round's scratch artifact in the branch for one context number.
+  Cost:
+  the figure's own output expires with that round's scratch folder,
+  and this page rests no claim on it.
+- The question keeps its citations.
+  The read's draft carries a `Backing:` line after each paragraph and says to strip those when pasting.
+  This page keeps each fact's file and line,
+  in this page's own bracket form inside the prose,
+  because the question is a record and not a message.
+  Way not taken:
+  stripping them,
+  which would leave the owner's answer resting on facts no reader of the page could check.
+- Two ways this round did not design.
+  The read's minor findings name both.
+  One is starting the new program through the account's own service manager,
+  which the build's own reading of a manager-started command makes possible.
+  The other is the first option's steps followed by the second option's second request on a late refusal.
+  Neither changes what the owner is asked,
+  and each costs a build a shape of its own.
 
 ## What this page did not run, and that nothing of it is left
 
@@ -2669,26 +2726,24 @@ and a removal handed on before its plan has none
 `cargo`,
 `cargo nextest`,
 `pnpm`,
-and every container were not run:
-the round compiled nothing and changed no source.
-What ran was `git`,
+every container and every guest were not run by the round that wrote this revision:
+it compiled nothing,
+changed no source,
+rented no machine,
+and ran no wrapper command against a real repository.
+The guest runs this page reports are the fourth revision's,
+and their output is kept beside it.
+What this round ran was `git` with reading and committing verbs,
 `rg`,
 `awk`,
 `sed`,
 `wc`,
+`head`,
+`grep`,
 `date`,
-`mkdir`,
-`cp`,
-`rm`,
-`systemd-run --user` for every command that was not a read,
-`mise exec -- mvm` for the machine,
-one push into it and the two runs of the probe there,
-`sudo apt-get` inside the guest for the distribution's own ZFS packages,
-`python3` in the guest for the probe and on this workstation for the quotation checker,
+`python3` on the quotation checker and on two read-only line checks,
 the repository's linter,
-and `pandoc`.
-
-Every command that was not a read ran in a transient
+and every command that was not a read inside a transient
 `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
@@ -2696,11 +2751,9 @@ Every command that was not a read ran in a transient
 and `--expand-environment=no`,
 so each ended with its command and left no unit behind.
 
-The machine was destroyed by this round,
-and the listing for this round's prefix read `no VM begins this round's prefix`
-after it
-(`the-listing-after-the-round.txt` in the round's scratch folder,
-whose own time is in the report).
+No process,
+no unit and no container of this round was left running,
+and this round destroyed no guest because it started none.
 
 ## Revisions
 
@@ -2728,3 +2781,19 @@ whose own time is in the report).
   and four arms' controls are added;
   the quotation checker compares every marker;
   and one passage of the order record is corrected.
+- Fifth revision,
+  written at 2026-11-30T20:51:44-05:00,
+  after the second gate read of 2026-11-30,
+  at this branch's tree with `origin/main`'s `9e6ecf5793` merged into it as `90d6a3bfec`:
+  the question is that read's own draft,
+  checked statement by statement against every file its `Backing:` lines name,
+  with ten statements corrected from the source and none cut;
+  its three blocking findings,
+  its twelve before-asking findings and its six minor ones are answered by their numbers;
+  what the build tells a person about a handed-on removal is stated from the code,
+  with the status the code answers and the status its sentence still says;
+  the trigger that sends a holder to a new process is the build's own;
+  the session's three adoptions are stated with the owner's veto open,
+  and the one option that cannot carry them all says so;
+  the quoted run's citation and the guest's facts are corrected;
+  and the checker and the linter ran again at the tree this text stands in.
