@@ -6,11 +6,16 @@
 //! how far `std::thread::sleep` overshoots the pause it is asked for,
 //! and what one such ask costs on its own.
 //! Why:
-//! A record that quotes a figure has to name the command that measured it, and
-//! this file is that command: `rustc -O` builds it and one argument picks the
+//! A record that quotes a figure has to name the command that measured it,
+//! and
+//! this file is that command:
+//! `rustc -O` builds it and one argument picks the
 //! measurement.
-//! It is not part of the crate, nothing in the crate depends on it, and no build
-//! reads it: it is here so the figures in
+//! It is not part of the crate,
+//! nothing in the crate depends on it,
+//! and no build
+//! reads it:
+//! it is here so the figures in
 //! `the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md` can be
 //! taken again on another machine.
 //!
@@ -23,7 +28,8 @@
 //! "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" end-of-a-killed-program 600
 //! ```
 //!
-//! Run it in a capped scope, as this repository's rules ask:
+//! Run it in a capped scope,
+//! as this repository's rules ask:
 //!
 //! ```sh
 //! systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
@@ -43,10 +49,13 @@
 
 /// Imports `ExitStatus` and the process types from the standard library.
 /// What:
-/// `Child`, `Command`, `ExitStatus` and `Stdio` are the standard library's
+/// `Child`,
+/// `Command`,
+/// `ExitStatus` and `Stdio` are the standard library's
 /// types for starting another program and reading what became of it.
 /// Why:
-/// The measurement has to start real programs and kill them, which is exactly
+/// The measurement has to start real programs and kill them,
+/// which is exactly
 /// what the code under measurement does.
 ///
 /// In TS you'd write (pseudocode):
@@ -59,7 +68,10 @@ use std::process::{
     ExitStatus,
     Stdio,
 };
-/// Imports `Instant`, the monotonic clock reading, and `Duration`, a length of
+/// Imports `Instant`,
+/// the monotonic clock reading,
+/// and `Duration`,
+/// a length of
 /// time.
 /// Why:
 /// Every figure here is a length of time measured from one reading to another.
@@ -78,7 +90,8 @@ use std::time::{
 /// `fn main()` reads the measurement's name and its round count from the
 /// command line and prints that measurement's lines.
 /// Why:
-/// One binary with four verbs keeps the figures comparable: they are printed by
+/// One binary with four verbs keeps the figures comparable:
+/// they are printed by
 /// the same clock and the same parser.
 ///
 /// In TS you'd write (pseudocode):
@@ -194,7 +207,8 @@ fn the_reading(
 /// then each arm's median and slowest.
 /// Why:
 /// That pair is the wait `end_the_program_at_its_deadline` used to make with no
-/// bound, so its spread is what a bound on that wait has to sit above.
+/// bound,
+/// so its spread is what a bound on that wait has to sit above.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,10 +276,12 @@ fn print_the_end_of_a_killed_program(rounds: usize) {
 
 /// What:
 /// `fn cpu_ticks() -> u64` is this process's own user plus system time in
-/// clock ticks of 10 ms, read from `/proc/self/stat` fields 14 and 15.
+/// clock ticks of 10 ms,
+/// read from `/proc/self/stat` fields 14 and 15.
 /// Why:
 /// The cost of asking whether a program has ended is CPU burned in this
-/// process, and that is where the kernel reports it.
+/// process,
+/// and that is where the kernel reports it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,7 +313,8 @@ fn cpu_ticks() -> u64 {
 /// and how much of this process's CPU the asking cost.
 /// Why:
 /// The grain is the pause between two asks while a program that closed its
-/// pipes keeps running, so these are the two sides of the trade it makes:
+/// pipes keeps running,
+/// so these are the two sides of the trade it makes:
 /// the asks it costs and the delay it adds to learning the program ended.
 ///
 /// In TS you'd write (pseudocode):
@@ -368,7 +385,8 @@ fn print_the_poll_grain(rounds: usize) {
 /// for each pause the busy-file retry asks for,
 /// the median and slowest pause it really took.
 /// Why:
-/// The retry's tally adds up the pauses it asked for, so a record that says
+/// The retry's tally adds up the pauses it asked for,
+/// so a record that says
 /// what a person waited has to know how far the asking is from the taking.
 ///
 /// In TS you'd write (pseudocode):
@@ -413,11 +431,13 @@ fn print_the_sleep_overshoot(rounds: usize) {
 
 /// What:
 /// `fn print_the_cost_of_an_ask(rounds)` prints how long one
-/// `Child::try_wait()` takes, over `rounds` asks against a program that is still
+/// `Child::try_wait()` takes,
+/// over `rounds` asks against a program that is still
 /// running.
 /// Why:
 /// The whole cost of the grain is how often the loop asks times what one ask
-/// costs, so this is the second factor of that figure.
+/// costs,
+/// so this is the second factor of that figure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
