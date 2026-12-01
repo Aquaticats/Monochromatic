@@ -31,6 +31,7 @@
 //!  both readers answer the same and the only difference the control measures is what the read holds.
 
 use super::the_named_index_holds_conflicts;
+use crate::conflict_side_state::conflicted_paths;
 use crate::forwarded_command::{
     ResolvedCommand,
     Route,
@@ -42,7 +43,6 @@ use crate::helper_process_test_support::{
     wait_for_file_while_a_helper_runs,
 };
 use crate::index_writer_forward::CoordinatedForward;
-use crate::conflict_side_state::conflicted_paths;
 use crate::merge_second_pass_worktree_watch_index::{
     INDEX_LIMIT_BYTES,
     index_holds_conflict_stages,
@@ -135,8 +135,10 @@ const THE_MOST_THE_CALL_MAY_HOLD: u64 = THE_FILES_BYTES / 16;
 
 /// What:
 ///  Where the kernel lists this process's peak resident size.
-///  Its siblings are `/proc/self/stat` (the scheduler's own record of the process)
-///  and `/proc/self/status`'s `VmSize`, which `foundation/runtime_limits.rs` reads for the mappings' size.
+///  Its siblings are `/proc/self/stat`,
+///  the scheduler's own record of the process,
+///  and `/proc/self/status`'s `VmSize`,
+///  which `foundation/runtime_limits.rs` reads for the mappings' size.
 /// Why:
 ///  The peak is the figure a read of a large file moves,
 ///  and the kernel keeps it for the process that read.
@@ -164,7 +166,8 @@ const PEAK_RESIDENT_FIELD: &str = "VmHWM:";
 ///  The bytes of an index file's header:
 ///  the signature,
 ///  the version and the entry count.
-///  Its siblings are the fields of one entry, which the writer below writes one at a time.
+///  Its siblings are the fields of one entry,
+///  which the writer below writes one at a time.
 /// Why:
 ///  The signature says the file is an index at all,
 ///  and the count says how many entries follow it.
@@ -190,7 +193,8 @@ const SIGNATURE: &[u8; 4] = b"DIRC";
 /// What:
 ///  The bytes of one entry's stat fields,
 ///  the mode standing at byte 24 of them.
-///  Its sibling is the flags word, which follows the object name.
+///  Its sibling is the flags word,
+///  which follows the object name.
 /// Why:
 ///  Git writes the ten stat fields before every entry's object name,
 ///  and `parse_index` refuses a mode that is not one of the four it canonicalizes to.
@@ -203,10 +207,14 @@ const STAT_BYTES: usize = 40;
 
 /// What:
 ///  The bytes of one object name in the fixture's SHA-1 repository.
-///  Its siblings are 32 bytes, for a SHA-256 repository, which this fixture is not.
+///  Its siblings are 32 bytes,
+///  for a SHA-256 repository,
+///  which this fixture is not.
 /// Why:
 ///  The name stands between the stat fields and the flags word,
-///  so the entry's length is its stat fields, its name, its flags and its path.
+///  so the entry's length is its stat fields,
+///  its name,
+///  its flags and its path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,7 +224,8 @@ const NAME_BYTES: usize = 20;
 
 /// What:
 ///  The mode Git stores for a file a person may write.
-///  Its siblings are 0o100_755 for an executable file, 0o120_000 for a symbolic link and 0o160_000 for a gitlink.
+///  Its siblings are 0o100_755 for an executable file,
+///  0o120_000 for a symbolic link and 0o160_000 for a gitlink.
 /// Why:
 ///  It is one of the four modes `parse_index` takes,
 ///  and a directory cannot stand in an index.
@@ -231,7 +240,8 @@ const FILE_MODE: u32 = 0o100_644;
 ///  The length of the hash that ends an index file,
 ///  in bytes.
 /// Why:
-///  The fixture writes one, and the two readers take the file's end to be its length less these bytes.
+///  The fixture writes one,
+///  and the two readers take the file's end to be its length less these bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -275,7 +285,8 @@ fn peak_resident_bytes() -> Option<u64> {
 ///  The path one entry of the fixture states,
 ///  `f/<six digits>`,
 ///  so the entries stand in the order Git writes them.
-///  Its sibling is a path of the same length in another folder, which would order differently.
+///  Its sibling is a path of the same length in another folder,
+///  which would order differently.
 /// Why:
 ///  An index's entries are sorted by path,
 ///  and both readers refuse a file whose entries are not,
@@ -293,7 +304,8 @@ fn a_path_of(entry: u64) -> String {
 ///  The bytes one entry of the fixture takes:
 ///  the stat fields,
 ///  the object name,
-///  the flags word and the path with its null, padded to eight bytes.
+///  the flags word and the path with its null,
+///  padded to eight bytes.
 /// Why:
 ///  The fixture's size is fixed by how many of these the file holds,
 ///  so the control asks for the file's size and gets the entry count from this one sum.
@@ -316,8 +328,10 @@ fn an_entry_bytes(entry: u64) -> u64 {
 ///  its entries in path order with no conflict stage,
 ///  and the file's own hash,
 ///  which neither reader checks and Git writes all the same.
-///  Its siblings are `git update-index --index-info`, which writes the same file by another route,
-///  and the whole-file reader, which is what this control measures against.
+///  Its siblings are `git update-index --index-info`,
+///  which writes the same file by another route,
+///  and the whole-file reader,
+///  which is what this control measures against.
 /// Why:
 ///  The call must be handed a file both readers take,
 ///  so the only thing this control measures is what the read holds,
@@ -380,7 +394,9 @@ fn an_index_of_about(
             .expect("an entry count the header can hold")
             .to_be_bytes(),
     );
-    writer.write_all(&header).expect("the header of the index file");
+    writer
+        .write_all(&header)
+        .expect("the header of the index file");
     for number in 0..count {
         // What: the words this entry states, written after its stat fields.
         // Why:  only the mode and the path are judged, and every other field of the stat is one Git fills and both readers ignore.
@@ -403,7 +419,9 @@ fn an_index_of_about(
         let path_at: usize = name_at + 2;
         entry[path_at..].fill(0);
         entry[path_at..path_at + stated.len()].copy_from_slice(stated.as_bytes());
-        writer.write_all(&entry).expect("an entry of the index file");
+        writer
+            .write_all(&entry)
+            .expect("an entry of the index file");
     }
     // What: the hash that ends the file, which neither reader checks and Git writes.
     // Why:  the file's end is its length less this hash, and a file without one is not an index.
@@ -412,7 +430,9 @@ fn an_index_of_about(
     // ```ts
     // writer.write(Buffer.alloc(HASH_BYTES));
     // ```
-    writer.write_all(&[0; HASH_BYTES]).expect("the hash of the index file");
+    writer
+        .write_all(&[0; HASH_BYTES])
+        .expect("the hash of the index file");
     // What: the page and the file, closed before anything reads them.
     // Why:  a buffered entry not yet written would make the file shorter than the count its header names.
     //
@@ -428,8 +448,9 @@ fn an_index_of_about(
 /// What:
 ///  The forward the wrapper makes for the merge `merge` behind `-C <repository>`,
 ///  whose invocation environment names `index` as `GIT_INDEX_FILE`.
-///  Its sibling is the forward a person's own command line makes, in
-///  `merge_second_pass_worktree_a_named_repository_tests.rs`, whose prefix also names the repository.
+///  Its sibling is the forward a person's own command line makes,
+///  in `merge_second_pass_worktree_a_named_repository_tests.rs`,
+///  whose prefix also names the repository.
 /// Why:
 ///  `the_named_index_holds_conflicts` reads the variable from the invocation's environment
 ///  and the repository from the identity the invocation located,
@@ -444,10 +465,7 @@ fn forward_naming_the_index(
     index: &Path,
 ) -> CoordinatedForward {
     // The global options: the directory the command starts in.
-    let prefix: Vec<OsString> = vec![
-        OsString::from("-C"),
-        repo.as_os_str().to_os_string(),
-    ];
+    let prefix: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_os_string()];
     // What: the variable the read takes the file's name from, as the invocation inherited it.
     // Why:  the call asks the invocation's environment and not this process's, which a threaded run shares.
     //
@@ -671,18 +689,28 @@ fn the_index_the_pass_reads_is_answered_without_holding_it() {
             // ```ts
             // process.stdout.write('');
             // ```
-            std::io::stdout().flush().expect("the figures reach the run's output");
+            std::io::stdout()
+                .flush()
+                .expect("the figures reach the run's output");
         },
     );
     assert!(failures.is_empty(), "{failures:?}");
 }
 
 /// What:
-///  The answer the windowed read gives, beside the one the whole-file parser gives,
-///  over six indexes: a clean one, a conflicted one, a version 4 one, a split one,
-///  a truncated one and a file that is no index at all.
-///  Its siblings are the end-to-end controls of
-///  `merge_second_pass_worktree_a_named_repository_tests.rs`, which ask what a person reads.
+///  The answer the windowed read gives,
+///  beside the one the whole-file parser gives,
+///  over eight indexes:
+///  a clean one,
+///  a conflicted one,
+///  a version 4 one,
+///  a split one,
+///  one whose entry carries the extended flags,
+///  one of a SHA-256 repository,
+///  a truncated one,
+///  and a file that is no index at all:
+///  Its siblings are the end-to-end controls of `merge_second_pass_worktree_a_named_repository_tests.rs`,
+///  which ask what a person reads rather than what the call holds.
 /// Why:
 ///   The windowed read is a second reading of Git's index format,
 ///  and the whole-file parser is the one every other path of the wrapper trusts,
@@ -730,10 +758,16 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
     // A branch whose own line differs, so the merge stops with conflict stages in the index.
     git(repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
     std::fs::write(tracked.as_path(), "theirs\n").expect("their line");
-    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=theirs"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=theirs"],
+    );
     git(repo.as_path(), &["switch", "--quiet", "main"]);
     std::fs::write(tracked.as_path(), "ours\n").expect("our line");
-    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=ours"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=ours"],
+    );
     // What: the merge that stops on the conflict, whose index holds the three stages of one path.
     // Why:  it is the one shape that answers "yes", and the sentence the pass is owed is said for it.
     //
@@ -741,7 +775,8 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
     // ```ts
     // const merged = gitOutput(repo, ['merge', 'topic']); expect(merged.status).toBe(1);
     // ```
-    let merged: std::process::Output = crate::test_support::git_output(repo.as_path(), &["merge", "topic"]);
+    let merged: std::process::Output =
+        crate::test_support::git_output(repo.as_path(), &["merge", "topic"]);
     assert_eq!(
         merged.status.code(),
         Some(1),

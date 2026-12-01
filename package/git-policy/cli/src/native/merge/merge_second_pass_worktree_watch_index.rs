@@ -15,12 +15,19 @@
 //!  because a file that does not read as Git writes it is one this pass never guesses about.
 //! Gotcha:
 //!  This is a second reading of Git's index format beside `repo_read_index::parse_index`,
-//!  and the two are held to one answer by the control
-//!  `the_answer_is_the_one_the_whole_file_parse_gives`,
-//!  over indexes real Git wrote: a clean one, a conflicted one, a version 4 one,
-//!  a split one, a truncated one and one that is no index at all.
+//!  and the control `the_answer_is_the_one_the_whole_file_parse_gives` holds the two to one answer
+//!  over indexes real Git wrote:
+//!  a clean one,
+//!  a conflicted one,
+//!  a version 4 one,
+//!  a split one,
+//!  a truncated one and one that is no index at all.
 //!  What this reading does not do is read an extension's body:
-//!  none of `TREE`, `REUC`, `FSMN`, `UNTR`, `EOIE` or `IEOT` can hold a conflict stage,
+//!  none of `TREE`,
+//!  `REUC`,
+//!  `FSMN`,
+//!  `UNTR`,
+//!  `EOIE` or `IEOT` can hold a conflict stage,
 //!  so their bytes are skipped,
 //!  and Git itself answers three of those bodies it cannot read.
 //!
@@ -35,8 +42,8 @@ use crate::repo_read_layout::ObjectFormat;
 use crate::repo_read_object::name_length;
 use std::fs::File;
 use std::io::{
-    BufReader,
     BufRead,
+    BufReader,
     Read,
 };
 use std::path::Path;
@@ -45,7 +52,8 @@ use std::path::Path;
 ///  The bytes of an index file's header:
 ///  the signature,
 ///  the version and the entry count.
-///  Its siblings are the fields of one entry, which are read one entry at a time.
+///  Its siblings are the fields of one entry,
+///  which are read one entry at a time.
 /// Why:
 ///  The signature says the file is an index at all,
 ///  and the count says how many entries follow it.
@@ -59,9 +67,16 @@ const HEADER_BYTES: usize = 12;
 /// What:
 ///  The bytes of one entry before its object name:
 ///  the ten stat fields Git keeps for a path
-///  (the two change times, the two modification times, the device, the inode, the mode, the user, the group and the size),
+///  (the two change times,
+///  the two modification times,
+///  the device,
+///  the inode,
+///  the mode,
+///  the user,
+///  the group and the size),
 ///  40 bytes of them.
-///  Its sibling is the flags word, which follows the object name.
+///  Its sibling is the flags word,
+///  which follows the object name.
 /// Why:
 ///  The mode is the field at byte 24 that this reading judges,
 ///  so the fixed part of an entry has to be taken whole before it can be judged.
@@ -75,10 +90,13 @@ const STAT_BYTES: usize = 40;
 /// What:
 ///  The longest fixed part of one entry this reading holds:
 ///  the stat fields,
-///  the longest object name Git writes (32 bytes, for a SHA-256 repository),
+///  the longest object name Git writes (32 bytes,
+///  for a SHA-256 repository),
 ///  the flags word and the extended flags word.
-///  Its siblings are the 20-byte name of a SHA-1 repository, which needs less room,
-///  and `HEADER_BYTES`, which is not an entry.
+///  Its siblings are the 20-byte name of a SHA-1 repository,
+///  which needs less room,
+///  and `HEADER_BYTES`,
+///  which is not an entry.
 /// Why:
 ///  The head is held in one array of this size,
 ///  so the buffer is a constant and never grows with the file.
@@ -92,9 +110,12 @@ const LONGEST_HEAD: usize = STAT_BYTES + 32 + 2 + 2;
 /// What:
 ///  The longest path one entry may state,
 ///  as Git's own 12-bit name length allows it:
-///  4,095 bytes, the null terminator included.
-///  Its siblings are the path length a version-4 entry states, which is a prefix of an earlier path,
-///  and `LONGEST_HEAD`, which is the fixed part.
+///  4,095 bytes,
+///  the null terminator included.
+///  Its siblings are the path length a version-4 entry states,
+///  which is a prefix of an earlier path,
+///  and `LONGEST_HEAD`,
+///  which is the fixed part.
 /// Why:
 ///  A file of zeros that never ends its name must not be read to its end,
 ///  so the name is read to this bound and the file is refused past it.
@@ -108,7 +129,8 @@ const LONGEST_NAME: usize = 4095;
 /// What:
 ///  The bytes of one extension's header:
 ///  its four-letter signature and its body's length.
-///  Its sibling is `HEADER_BYTES`, which is the file's own header.
+///  Its sibling is `HEADER_BYTES`,
+///  which is the file's own header.
 /// Why:
 ///  An extension's body cannot hold a conflict stage,
 ///  so its length is what lets this reading step over it without holding it.
@@ -121,9 +143,12 @@ const EXTENSION_HEADER_BYTES: usize = 8;
 
 /// What:
 ///  The signatures of the extensions this reading steps over.
-///  Its sibling is `link` and `sdir`, which name an index held in two files, and which are refused.
+///  Its sibling is `link` and `sdir`,
+///  which name an index held in two files,
+///  and which are refused.
 /// Why:
-///  `parse_index` refuses an extension it does not know, and a file it refuses is one this pass does not answer,
+///  `parse_index` refuses an extension it does not know,
+///  and a file it refuses is one this pass does not answer,
 ///  so the same six signatures are the ones this reading takes.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,8 +159,10 @@ const EXTENSIONS_TAKEN: &[&[u8]] = &[b"TREE", b"REUC", b"FSMN", b"UNTR", b"EOIE"
 
 /// What:
 ///  The two signatures that name an index held in pieces:
-///  `link`, a split index's pointer at its shared file,
-///  and `sdir`, a sparse index's directory entries.
+///  `link`,
+///  a split index's pointer at its shared file,
+///  and `sdir`,
+///  a sparse index's directory entries.
 /// Why:
 ///  Neither file alone lists the paths of the index,
 ///  so a conflict stage may stand in the part this reading does not have.
@@ -166,14 +193,18 @@ const EXTENSIONS_REFUSED: &[&[u8]] = &[b"link", b"sdir"];
 pub(super) const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 
 /// What:
-///  The bytes of one index file, read forward as far as the answer needs them and held only in a window.
-///  Its siblings are `parse_index`, which takes the whole file in one slice, and `read_regular_file`,
+///  The bytes of one index file,
+///  read forward as far as the answer needs them and held only in a window.
+///  Its siblings are `parse_index`,
+///  which takes the whole file in one slice,
+///  and `read_regular_file`,
 ///  which holds the whole file in one buffer.
 /// Why:
 ///  The window is what keeps the memory of one answer a constant,
 ///  however large the file is.
 /// Gotcha:
-///  Every read is counted, and every count is checked against the offset the entries and extensions end at,
+///  Every read is counted,
+///  and every count is checked against the offset the entries and extensions end at,
 ///  because the file's trailing hash is not part of what is read here
 ///  and a read past that offset would take a byte of it for an entry's.
 ///
@@ -182,7 +213,8 @@ pub(super) const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 /// class Window { constructor(private reader: BufReader<File>, private taken = 0, private end: number) {} }
 /// ```
 struct Window {
-    /// The file's bytes, read forward and buffered by a page or so and never held whole.
+    /// The file's bytes,
+    /// read forward and buffered by a page or so and never held whole.
     reader: BufReader<File>,
     /// How many bytes of the file this has taken so far.
     taken: u64,
@@ -265,11 +297,8 @@ impl Window {
         // ```ts
         // const stepped = copy(this.reader.take(count), sink());
         // ```
-        let stepped: u64 = std::io::copy(
-            &mut self.reader.by_ref().take(count),
-            &mut std::io::sink(),
-        )
-        .ok()?;
+        let stepped: u64 =
+            std::io::copy(&mut self.reader.by_ref().take(count), &mut std::io::sink()).ok()?;
         if stepped != count {
             return None;
         }
@@ -312,7 +341,8 @@ impl Window {
                 return None;
             }
             // How much of that page is inside what may be read.
-            let inside: usize = usize::try_from(room.min(u64::try_from(buffer.len()).ok()?)).ok()?;
+            let inside: usize =
+                usize::try_from(room.min(u64::try_from(buffer.len()).ok()?)).ok()?;
             // Where the null stands among those bytes, when it stands there at all.
             let terminator: Option<usize> = buffer[..inside].iter().position(|byte| {
                 return *byte == 0;
@@ -329,9 +359,9 @@ impl Window {
                     into.extend_from_slice(&buffer[..at]);
                     // The page goes on from the null; the null itself is taken with it.
                     self.reader.consume(at + 1);
-                    self.taken = self.taken.checked_add(
-                        u64::try_from(at).ok()?.checked_add(1)?,
-                    )?;
+                    self.taken = self
+                        .taken
+                        .checked_add(u64::try_from(at).ok()?.checked_add(1)?)?;
                     if into.len() > LONGEST_NAME {
                         return None;
                     }
@@ -357,11 +387,14 @@ impl Window {
     }
 
     /// What:
-    ///  One number Git writes as a run of seven-bit groups, each byte saying whether another follows.
-    ///  Its siblings are the big-endian words of the header, `be32` and `be16`,
+    ///  One number Git writes as a run of seven-bit groups,
+    ///  each byte saying whether another follows.
+    ///  Its siblings are the big-endian words of the header,
+    ///  `be32` and `be16`,
     ///  which are a fixed width and need no such rule.
     /// Why:
-    ///  A version-4 entry states how much of the path before it this one strips, in that form.
+    ///  A version-4 entry states how much of the path before it this one strips,
+    ///  in that form.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -398,7 +431,8 @@ impl Window {
 
 /// What:
 ///  A big-endian 32-bit word at `at` of `bytes`.
-///  Its sibling is `be16`, which is the flags word's width.
+///  Its sibling is `be16`,
+///  which is the flags word's width.
 /// Why:
 ///  Git writes the version and the entry count as such words,
 ///  and so does each extension's length.
@@ -417,9 +451,12 @@ fn be32(
 
 /// What:
 ///  A big-endian 16-bit word at `at` of `bytes`.
-///  Its sibling is `be32`, which is the version's width.
+///  Its sibling is `be32`,
+///  which is the version's width.
 /// Why:
-///  The flags word of an entry, and the extended flags after it, are such words,
+///  The flags word of an entry,
+///  and the extended flags after it,
+///  are such words,
 ///  and the stage is two of the flags word's bits.
 ///
 /// In TS you'd write (pseudocode):
@@ -437,7 +474,9 @@ fn be16(
 /// What:
 ///  Whether the index at `path` holds a path with conflict stages,
 ///  read from a window of the file.
-///  Its siblings are `parse_index`, which answers the same of the whole file, and `read_regular_file`,
+///  Its siblings are `parse_index`,
+///  which answers the same of the whole file,
+///  and `read_regular_file`,
 ///  which takes the whole file first.
 /// Why:
 ///  The pass asks this one question of a file a person named,
@@ -477,7 +516,8 @@ pub(super) fn index_holds_conflict_stages(
         return false;
     }
     // How many bytes one object name takes in this repository's format.
-    let hash_length: u64 = u64::try_from(name_length(format)).expect("an object name's length fits a u64");
+    let hash_length: u64 =
+        u64::try_from(name_length(format)).expect("an object name's length fits a u64");
     // What: the offset the entries and the extensions must end at, which is the file's length less its trailing hash.
     // Why:  the hash is the file's checksum and holds no entry, so a reading that ran into it would see bytes that are not one.
     //
@@ -514,7 +554,8 @@ pub(super) fn index_holds_conflict_stages(
 ///  The walk of one index file's header,
 ///  entries and extensions,
 ///  answering whether any entry carries a stage other than zero.
-///  Its sibling is `parse_index_with_tree`, which walks the same bytes out of one slice and keeps every entry.
+///  Its sibling is `parse_index_with_tree`,
+///  which walks the same bytes out of one slice and keeps every entry.
 /// Why:
 ///  The answer is one bit,
 ///  so the entries are judged as they are read and nothing of them is kept but the path before the last one.
@@ -599,7 +640,10 @@ fn read_the_index(
         // The file's mode for the path, which Git writes as one of four canonical values.
         let mode: u32 = be32(&head, 24)?;
         // The flags word: the name's length in its low twelve bits, the stage in the next two, and the extended bit.
-        let flags: u16 = be16(&head, STAT_BYTES.checked_add(usize::try_from(hash_length).ok()?)?)?;
+        let flags: u16 = be16(
+            &head,
+            STAT_BYTES.checked_add(usize::try_from(hash_length).ok()?)?,
+        )?;
         // What: the extended flags word, read when the flags say one follows.
         // Why:  a version 3 or 4 entry may carry it, and a version 2 entry may not.
         //
@@ -635,31 +679,39 @@ fn read_the_index(
             // ```
             let strip: u64 = window.base_128()?;
             // How much of the earlier path this entry keeps.
-            let keep: u64 = u64::try_from(previous.len()).ok()?.checked_sub(strip)?;
+            let kept_bytes: u64 = u64::try_from(previous.len()).ok()?.checked_sub(strip)?;
             // What: this entry's path: the kept prefix and then the bytes up to the null.
             // Why:  the order of the entries is over these whole paths, and a shortened one is only half of it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const suffix = window.nullTerminated(); path = [...previous.slice(0, keep), ...suffix];
+            // const suffix = window.nullTerminated(); path = [...previous.slice(0, keptBytes), ...suffix];
             // ```
-            let keep: usize = usize::try_from(keep).ok()?;
+            let kept: usize = usize::try_from(kept_bytes).ok()?;
             shortened.clear();
-            shortened.extend_from_slice(&previous[..keep]);
+            shortened.extend_from_slice(&previous[..kept]);
             window.null_terminated(&mut path)?;
             shortened.extend_from_slice(path.as_slice());
             path.clone_from(&shortened);
         } else {
             window.null_terminated(&mut path)?;
-            // What: how many bytes of padding follow the name, which take the entry to a multiple of eight.
-            // Why:  Git aligns every version 2 and 3 entry on eight bytes counted from the entry's own start.
+            // What: how many bytes of the entry stand before its padding: the fixed part, the name and its null.
+            // Why:  the padding is what takes that many bytes to the next multiple of eight.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const padding = (8 - ((beforeTheName + path.length + 1) % 8)) % 8;
+            // const used = beforeTheName + path.length + 1;
             // ```
             let used: u64 =
-                u64::try_from(before_the_name.checked_add(path.len().checked_add(1)?).ok()?)?;
+                u64::try_from(before_the_name.checked_add(path.len().checked_add(1)?)?).ok()?;
+            // What: that count rounded up to the next multiple of eight, and the difference.
+            // Why:  Git aligns every version 2 and 3 entry on eight bytes counted from the entry's own start,
+            //       and those bytes are read past rather than parsed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const padding = (8 - (used % 8)) % 8;
+            // ```
             let rounded: u64 = used.checked_add(7)?.checked_div(8)?.checked_mul(8)?;
             let padding: u64 = rounded.checked_sub(used)?;
             window.skip(padding)?;
@@ -709,11 +761,13 @@ fn read_the_index(
         let taken: bool = EXTENSIONS_TAKEN.iter().any(|name| {
             return *name == signature;
         });
-        if !taken || EXTENSIONS_REFUSED.iter().any(|name| {
-            return *name == signature;
-        }) {
+        if !taken
+            || EXTENSIONS_REFUSED.iter().any(|name| {
+                return *name == signature;
+            })
+        {
             return None;
-        }        // How many bytes its body takes.
+        } // How many bytes its body takes.
         let body: u64 = u64::from(be32(&extension, 4)?);
         window.skip(body)?;
     }

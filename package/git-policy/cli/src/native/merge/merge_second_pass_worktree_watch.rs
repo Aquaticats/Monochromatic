@@ -24,8 +24,6 @@ use crate::merge_second_pass::{
     Conflict,
     Stage,
 };
-/// The sentence a command with an index of its own is told.
-use crate::merge_second_pass_worktree_words::an_index_of_its_own_words;
 /// The bound every index read here takes,
 ///  and the windowed read that answers the one question this file asks of a named index,
 ///  whose own file carries the value's reason and the measurement behind it.
@@ -33,6 +31,8 @@ use crate::merge_second_pass_worktree_watch_index::{
     INDEX_LIMIT_BYTES,
     index_holds_conflict_stages,
 };
+/// The sentence a command with an index of its own is told.
+use crate::merge_second_pass_worktree_words::an_index_of_its_own_words;
 use crate::private_storage::read_regular_file;
 use crate::repo_read_index::{
     IndexEntry,
