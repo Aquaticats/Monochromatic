@@ -742,6 +742,14 @@ The count a real tool's own children inherit bounds them the same way:
 a chain of programs that keep handing the call on,
 whether by an `exec` or by a child start,
 reaches no ninth shadow.
+The quote is what `0.1.5-alpha.28` printed;
+the line has changed since,
+and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+lists the programs of both names,
+and says that a count of starts reached the cap,
+that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+and what a chain a person meant to run does about it
+(`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
 
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
 and the shim's own start goes through that open file:

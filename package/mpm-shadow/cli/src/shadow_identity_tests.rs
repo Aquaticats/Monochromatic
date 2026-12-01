@@ -36,6 +36,7 @@ use crate::shadow_identity::{
     MAX_ARRIVAL_HOPS,
     MAX_LAUNCHER_HOPS,
     StartMode,
+    THE_DEEPEST_NESTING_MEASURED,
     THE_LONGEST_HONEST_CHAIN_MEASURED,
     VetRefusal,
     arrival_line,
@@ -893,8 +894,8 @@ fn a_stop_at_the_cap_names_the_tool_the_marker_was_written_for_and_the_programs_
             "the programs of the name the marker holds are not listed: {line}"
         );
         assert!(
-            !line.contains("the real `pnpm`"),
-            "the line names this shadow's own name where the marker's tool belongs: {line}"
+            !line.contains("as the real `pnpm`") && !line.contains("for the real `pnpm`"),
+            "the opening names this shadow's own name where the marker's tool belongs: {line}"
         );
         // The repair is on PATH for this shadow's own name, which the line names as well, so a reader has both ends.
         assert!(
@@ -999,6 +1000,27 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 const _: () = assert!(
     MAX_ARRIVAL_HOPS >= THE_LONGEST_HONEST_CHAIN_MEASURED * 4,
     "the limit on a chain of starts must stay at least four times the longest honest chain measured"
+);
+
+/// What:
+/// The same check against the deepest nesting this repository's own tasks were measured to make,
+/// which is the quantity the count bounds since a hand-off through a child carries it.
+/// Why:
+/// Findings M2 of the second pass read of `0.1.3-alpha.4`:
+/// the count now measures nesting across the four tools,
+/// and the only figure beside it was of a rename chain.
+/// The measurement is one shadow start,
+/// from the runs recorded in
+/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// and the room past it is what the figure leaves.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a check no test can skip: the relation is between two constants of the shipped code
+/// if (!(MAX_ARRIVAL_HOPS >= THE_DEEPEST_NESTING_MEASURED * 8)) throw new Error('a bound that shrank toward a nesting that really happens');
+/// ```
+const _: () = assert!(
+    MAX_ARRIVAL_HOPS >= THE_DEEPEST_NESTING_MEASURED * 8,
+    "the limit on a chain of starts must stay at least eight times the deepest nesting measured"
 );
 
 /// What:
@@ -1317,7 +1339,10 @@ fn the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
     // Each reason has its own sentence, so a reader can tell a loop of one name from a chain that keeps changing names.
     let other = arrival_line("grep", &arrival, ArrivalStop::TooManyHops);
     let older = arrival_line("grep", &arrival, ArrivalStop::NoToolName);
-    assert!(other.contains("changed names"), "{other}");
+    assert!(
+        other.contains("has made as many shadow starts as one chain of starts may"),
+        "a chain that reached the cap says so: {other}"
+    );
     assert!(older.contains("older release"), "{older}");
     assert_ne!(other, older);
     assert_ne!(ARRIVAL_EXIT_CODE, 0);
@@ -1349,14 +1374,6 @@ fn a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped()
 
 #[test]
 fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_a_backtick_arrives_escaped() {
-    let arrival = Arrival {
-        mode: StartMode::Exec,
-        pid: 4242,
-        birth: "1".to_string(),
-        starter: "monochromatic-example-shadow 0.2.1".to_string(),
-        tool: Some("grep".to_string()),
-        hops: Some(1),
-    };
     // Each name is one a person can put on `PATH`: a right-to-left override and a zero-width space, which reorder or
     // hide the words beside them, a line break, which ends the one line, and the two characters an escape of this
     // line is made of, the backslash and the backtick the name is shown between.
@@ -1368,6 +1385,17 @@ fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_
         ("gre\\p", "gre\\\\p"),
     ];
     for (name, escaped) in cases {
+        // What:     the marker a same-name stop arrives with, whose tool is the name this shadow runs as.
+        // Why:      A same-name stop is one the marker names this shadow's own name for, so the marker and the shadow's
+        // name are the one text here; a marker naming another tool is the case the two cap controls hold.
+        let arrival = Arrival {
+            mode: StartMode::Exec,
+            pid: 4242,
+            birth: "1".to_string(),
+            starter: "monochromatic-example-shadow 0.2.1".to_string(),
+            tool: Some(name.to_string()),
+            hops: Some(1),
+        };
         let line: String = arrival_line(name, &arrival, ArrivalStop::SameTool);
         // Every message below shows the line with a raw character named by its number, never as itself: the terminal
         // reading this failure message would act on a character that reached the line, and `{line:?}` would render a raw
@@ -1391,7 +1419,15 @@ fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_
     }
     // A name of ordinary characters is shown as it is, so every stop of a tool this repository shadows reads as it
     // always did.
-    let ordinary: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+    let ordinary_arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-example-shadow 0.2.1".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(1),
+    };
+    let ordinary: String = arrival_line("grep", &ordinary_arrival, ArrivalStop::SameTool);
     assert!(ordinary.contains("as the real `grep`"), "{ordinary}");
 }
 

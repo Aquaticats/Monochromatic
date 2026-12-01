@@ -254,6 +254,15 @@ and a program between its shadows handed the marker on."
 The count a marker holds is continued by every start that inherits it,
 whoever it was written for,
 so a chain that hands itself on through the programs it starts reaches no ninth shadow.
+That quote is what `0.1.3-alpha.3` printed;
+the line has changed since,
+and a stop at the cap now says more:
+it names the tool the marker was written for as well as the name this shadow runs as,
+it lists the programs of both names,
+and it says that a count of starts reached the cap,
+that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+and what a chain a person meant to run does about it
+(`doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
 Two states read alike in the first part of that line
 (issue 6766):
 an execute-only copy of this shadow that came second on `PATH`,
