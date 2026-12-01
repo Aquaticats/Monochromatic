@@ -133,7 +133,8 @@ and the asserting step makes the try with a full table ten times and one try aft
   after `/usr/bin/sleep 3600` programs were started in batches of 25 until the table was full.
   The try is made ten times over the same full table because the fault is a race:
   on the hosted runner three of seven single tries showed it,
-  and of the first two runs of ten tries one showed it on three tries and one on none.
+  and of six runs of ten tries four showed it,
+  on 14 of 60 tries.
   A green `stock` job is therefore no refutation.
   Both jobs make the same ten tries,
   and the step prints how many of them were judged as something else.
@@ -288,7 +289,7 @@ and on what:
 What was run on GitHub,
 and what was not:
 
-- twelve runs of this workflow on the `ubuntu-26.04` runner,
+- sixteen runs of this workflow on the `ubuntu-26.04` runner,
   which has four processors and whose kernel printed `7.0.0-1020-azure`.
   The first three count nothing.
   [The first][run-1] went red in both jobs on the setup step:
@@ -338,11 +339,20 @@ and what was not:
   and the tries of one run are not independent:
   the eleventh run's three misjudged tries were the fifth,
   the sixth and the seventh.
-  In both of these runs the asserting step printed an exec event of the daemon's for fewer than half of the tries,
-  and the tries began in the second the table became full.
-  The step now waits before the tries until the daemon's log has stood still for three seconds,
-  bounded at two minutes.
-  Whether that changes how often the fault shows is not yet measured.
+- four more runs made the same ten tries after a wait of two minutes,
+  which the step held for one commit to see whether a daemon still busy with the sleeping programs explains the misses.
+  Their `stock` jobs misjudged none ([the thirteenth][run-13]),
+  six ([the fourteenth][run-14]),
+  four ([the fifteenth][run-15]),
+  and one ([the sixteenth][run-16]) of the ten tries,
+  and their `patched` jobs none of forty.
+  Against the two runs before them,
+  three and none of ten,
+  that is no clear change,
+  so the wait was taken out again.
+- counted over the six runs of ten tries,
+  the `stock` job showed the fault in four runs and on 14 of 60 tries,
+  and the `patched` job on none of 60.
 - no run on any release other than `v1.8.0`.
 
 The runs of this workflow that reproduce the fault,
@@ -350,8 +360,11 @@ each with the `stock` job failing on the asserting step and the `patched` job pa
 [the fifth][run-5],
 [the sixth][run-6],
 [the seventh][run-7],
-and [the eleventh][run-11],
-which is the one made with the scripts as they now stand.
+[the eleventh][run-11],
+[the fourteenth][run-14],
+[the fifteenth][run-15],
+and [the sixteenth][run-16].
+The eleventh ran the steps as they now stand.
 
 [run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
 [run-2]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548278051
@@ -365,6 +378,10 @@ which is the one made with the scripts as they now stand.
 [run-10]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551671025
 [run-11]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46552786754
 [run-12]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46553510759
+[run-13]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555460852
+[run-14]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555485841
+[run-15]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555493385
+[run-16]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555500640
 [record]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
 
 ## Disclosure

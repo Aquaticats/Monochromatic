@@ -7839,9 +7839,19 @@ and a copy that ended always leaves its record.
   so a green `stock` job is no refutation and the tries of one run are not independent.
   The copy's ninth commit,
   pushed at about 20:42:29,
-  makes the step wait until the daemon's log stands still before the tries;
-  four runs of it are being read,
-  and if the count does not clearly move the wait comes out again.
+  made the step wait before the tries.
+  Its four runs misjudged none,
+  six,
+  four and one of ten tries in the `stock` job and none of forty in the `patched` job,
+  which is no clear change,
+  so the tenth commit,
+  pushed at about 20:51:33,
+  takes the wait out again.
+  Counted over the six runs of ten tries,
+  the `stock` job showed the fault in four runs and on 14 of 60 tries,
+  and the `patched` job on none of 60;
+  the folder's README holds every run with its link.
+  The run the tenth commit's push started is not yet read.
   Owed:
   the link and every run into the OpenSnitch record,
   the staging repository's commit service stopped when nothing is ahead,
@@ -7862,7 +7872,8 @@ and a copy that ended always leaves its record.
   and a whole gate started at 20:12:01 on `main` at `2f1b2d1dad`
   (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-2f1b2d1dad-20261130T201201-0500.log`,
   scratch).
-  It ended red at about 20:33:
+  Its log was last written at 20:32:11,
+  and it ended red:
   13,326 tests ran and two failed,
   with the package's TypeScript unit tests,
   type check and oxlint passing beside it.
