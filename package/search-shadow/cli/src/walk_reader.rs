@@ -2,7 +2,8 @@
 //! The reader of one ripgrep invocation:
 //! which words ripgrep parses at all (`words_ripgrep_reads`),
 //! and what those words say about the walk
-//! (`describe_walk`, and the record `WalkDescription` it answers with):
+//! (`describe_walk`,
+//! and the record `WalkDescription` it answers with):
 //! which parts of the walk a flag left wide,
 //! how many search paths the invocation names,
 //! whether the short flag `-r` (ripgrep's `--replace`) appears,

@@ -1,7 +1,8 @@
 //! What:
 //! The record a refusal is asked about (`Invocation`)
 //! and the rule that answers which tool's refusal a run gets (`refusal_for`):
-//! ripgrep's, the `grep` family's,
+//! ripgrep's,
+//! the `grep` family's,
 //! `find` and its clone `bfs`'s,
 //! or none at all.
 //! Why:

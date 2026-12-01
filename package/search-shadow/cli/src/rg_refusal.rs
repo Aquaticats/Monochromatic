@@ -1,5 +1,6 @@
 //! What:
-//! The three ripgrep invocations this crate refuses, and the line each one prints.
+//! The three ripgrep invocations this crate refuses,
+//! and the line each one prints.
 //! First is the short flag `-r` anywhere (including in clusters like `-rl`):
 //! in ripgrep it means `--replace`,
 //! not grep's "recursive".
@@ -30,8 +31,8 @@
 //! and stalls the NVMe for every session on the machine.
 //! Naming a path makes the walk bounded.
 //!
-//! What the command line says about the walk is one answer
-//! (`walk_reader.rs`), read by all three rules here,
+//! What the command line says about the walk is one answer (`walk_reader.rs`),
+//! read by all three rules here,
 //! and a word this reader could not place is a case it declines on,
 //! so no message below is built on a guess.
 //!
