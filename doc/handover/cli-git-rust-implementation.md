@@ -8082,8 +8082,9 @@ and a copy that ended always leaves its record.
   rounds on the issues it files follow its merge.
   The prefixes `xa-` to `xz-`,
   `wa-`,
-  `wb-` and `wc-` are all taken;
-  the next free one is `wd-`,
+  `wb-`,
+  `wc-` and `wd-` are all taken;
+  the next free one is `we-`,
   which the brief scripts' own scan finds.
   The count of standing machines against running rounds is one script,
   `~/temp/agent/records-script-of-2026-12-01/list-rented-machines-by-prefix-against-running-rounds.py`
@@ -8274,6 +8275,14 @@ and a copy that ended always leaves its record.
   open to the owner's veto in `doc/handover/questions-for-the-owner.md`,
   that the single read is sent again by the rule the waits use,
   inside a bound the round can cite a reason for.
+  Merge `bf4c11e678` quoted the operand in the four removal commands a foreign volume's report prints,
+  and measured what quoting does not reach:
+  an operand that begins with a dash is read by Git as options,
+  eleven printed commands still name an operand bare,
+  and no guard holds the class.
+  That is issue 6832,
+  whose round was started at 2026-12-01T09:41:47-05:00 with the prefix `wd-`;
+  it leaves the forced-removal folder's places to issue 6818 and to the rounds building there.
   One more name failed once with no issue yet,
   `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`;
   the wrapper's merge owner keeps the log if it shows again.
