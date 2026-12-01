@@ -461,6 +461,9 @@ What the machines needed that the workflow does not:
   It was seen on this line twice on one machine and never on `v1.7.2` or `v1.8.0`;
   the cause was not read out of the daemon's source,
   and a hosted runner may not meet it at all.
+  That second start now waits for the daemon it stopped to end.
+  What that wait is for is measured in this text's passage on what was run on GitHub:
+  a daemon keeps its queue for up to five seconds after it has been asked to stop.
 
 What was run on GitHub,
 and what was not:
@@ -571,15 +574,45 @@ and what was not:
   The other job of each run reached the asserting step and judged the child as itself on all ten tries:
   the `stock` job of the twentieth,
   and the `patched` job of the twenty-first and of the twenty-second.
-  So three of the six `v1.8.0` jobs run since the setup step began to wait for such a rule stopped there.
+  So three of the six `v1.8.0` jobs run since the setup step began to wait for such a rule stopped there,
+  and what the step printed did not say what the machine held.
   None of the jobs of the second to the seventeenth run was in that state:
-  every one of them that made a try printed the daemon's own verdict for it.
-  Why the daemon is left without such a rule in those three jobs is not found yet.
-  Until it is,
-  a run of `v1.8.0` can stop in the setup of either job,
-  and such a stop says nothing about the fault.
-  Neither `v1.7.2` nor `master` stopped there,
-  in the one run each has.
+  every one of them that made a try printed the daemon's own verdict for it,
+  and neither `v1.7.2` nor `master` stopped there in the one run each has.
+  Two things were measured on rented machines on 2026-12-01.
+  A start of this line's daemon on a machine that has nothing of it has the rule
+  that queues in place within a quarter of a second:
+  that was watched on ten starts.
+  Forty starts were made in all,
+  thirty of them before this step was changed and ten after,
+  and none of the forty ended without the rule.
+  So on these machines the wait does not miss a start that queues,
+  and the state is not one a plain start reaches here.
+  A daemon asked to stop holds its queue while it deletes its rules,
+  and the ten stops measured ended between none and six seconds after the signal.
+  The start the step made two seconds after stopping one therefore began while the first daemon was still there.
+  That second daemon died with `Error creating queue #0: Error binding to queue: operation not permitted`,
+  after it had added its three queue rules,
+  and those rules stayed in the kernel with no daemon behind them for the 24 s they were watched.
+  A rule that queues with no daemon behind it answers nothing,
+  which is the one thing this step exists to prevent.
+  So the step now waits for the daemon it stopped to end and for its table to go,
+  before it starts another,
+  and it reads a rule that queues as ready only while the daemon that made it is still running.
+  Before it stops it also prints the whole ruleset as `nft` prints it,
+  the tables the machine holds,
+  and the daemon's own lines about its firewall.
+  Those lines were not in the file the step printed:
+  the release's own `default-config.json` sets `Server.LogFile` to `/var/log/opensnitchd.log`,
+  and the daemon moves to that file while it reads the configuration,
+  so `-log-file` held the first five lines of a start and nothing about the firewall.
+  Why the daemon is left without such a rule in those three jobs is therefore still not found:
+  no run of this workflow has been made since the step began to print what it found,
+  and no rented machine met the state in the forty starts above.
+  A run of `v1.8.0` that stops in the setup now says what the machine held,
+  and that is what the next run of this workflow has to show.
+  Until one does,
+  a stop in the setup of either job says nothing about the fault.
 
 The runs of this workflow that reproduce the fault,
 each with the `stock` job failing on the asserting step with status 1 and the `patched` job passing:
