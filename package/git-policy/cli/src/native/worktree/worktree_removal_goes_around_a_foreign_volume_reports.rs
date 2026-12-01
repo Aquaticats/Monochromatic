@@ -180,8 +180,8 @@ pub struct BesideAVolume<'a> {
 /// and it never says
 ///  nothing was removed when the tree shows otherwise,
 /// nor that entries are missing when none is.
-/// Every command it prints takes the operand the person typed through
-/// `crate::shell_quote`,
+/// Every command it prints takes the operand the person typed,
+///  through `crate::shell_quote`,
 ///  so a worktree whose name holds a space,
 ///  a quote or a line break pastes as the one removal the sentence promises.
 ///

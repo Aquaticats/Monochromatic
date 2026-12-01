@@ -26,12 +26,11 @@ The mending rule is the repository's:
 ## Step 1: how `f8b4133855` quoted, and which guard lists the places
 
 That merge is `0acec2725e` (2026-11-30T06:05:50-05:00,
-`git log --format=%cI`)
-landed beside the earlier read's F4,
-and it mended 34 source files through 75 calls to
-`crate::shell_quote::shell_quote(&[u8])`
+`git log --format=%cI`) landed beside the earlier read's F4,
+and it mended 34 source files through 75 calls to `crate::shell_quote::shell_quote(&[u8])`
 (`package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`,
-"The alpha.58 second pass: the commands a printed line tells a person to paste").
+"The alpha.58 second pass:
+the commands a printed line tells a person to paste").
 That one function decides the quoting for the whole crate:
 a value whose every byte a shell leaves alone stays bare;
 anything else goes in single quotes with each single quote spelled `'\''`;
@@ -42,14 +41,13 @@ takes each backtick-delimited segment whose first word is a program ...,
 and keeps the segments that interpolate a value".
 
 No guard lists the places.
-That is measured, not recalled:
+That is measured,
+not recalled:
 `rg -l shell_quote src/native/source_guard` finds the name in two files,
-`items_nameable_from_outside_release.txt` and
-`test_waits_not_yet_bounded.txt`,
+`items_nameable_from_outside_release.txt` and `test_waits_not_yet_bounded.txt`,
 both bare lists of names,
 and in no test;
-`rg -l commands_a_line_prints src/native` names only
-`testing/a_printed_command_and_its_words.rs`,
+`rg -l commands_a_line_prints src/native` names only `testing/a_printed_command_and_its_words.rs`,
 its own controls,
 and `worktree_copying/a_worktrees_cleanliness_sentence_tests.rs`.
 So the class was enumerated once by a scratch script,
@@ -58,7 +56,9 @@ and nothing in the repository rechecks the class today.
 That is why this file could stand in neither of the two groups the round reported:
 the 66 it quoted,
 and the 34 it listed as bare behind the layout rule
-(`release-pass-findings-2026-11-27.md`, "The eight folders the layout rule closes, which is what is left").
+(`release-pass-findings-2026-11-27.md`,
+"The eight folders the layout rule closes,
+which is what is left").
 
 Why this file escaped,
 as far as the sources still let anyone say it:
@@ -74,8 +74,8 @@ a `Path` passed along,
 or a `shell_quote` call),
 so a search keyed on a path expression inside a backticked command matches this file nowhere.
 The round's file list in that record reaches 31 files
-(`grep -oE '`[A-Za-z_/]+\.rs`'` over its own list, sorted and counted)
-and none of them is this one.
+(`grep -oE '`[A-Za-z_/]+\.rs`'` over its own list,
+sorted and counted) and none of them is this one.
 The file is not one of the eight the layout rule closes either,
 so it was never in the group the round said it could not mend.
 This paragraph is a reconstruction from the sources:
@@ -85,8 +85,9 @@ or never matched it.
 
 What is not in doubt:
 the four lines stood in the file the round read.
-`git show 0acec2725e^:` with that file's path after it
-prints them at lines 205, 213, 225 and 232,
+`git show 0acec2725e^:` with that file's path after it prints them at lines 205,
+213,
+225 and 232,
 the same lines the second-pass read names,
 and the file was created by `d9c96d2b06` (2026-11-26T20:57:30-05:00),
 four days before the quoting round.
@@ -100,7 +101,8 @@ which is a path,
 so the report takes it as one rather than as text:
 
 - `refused_beside_a_volume_report` takes `operand: &Path` instead of `operand: &str`;
-- the function quotes it once, at the top,
+- the function quotes it once,
+  at the top,
   through the file's own helper,
   `quoted(path)`,
   which is `crate::shell_quote::shell_quote(path.as_os_str().as_encoded_bytes())`;
@@ -141,7 +143,8 @@ The control proves which words reach the program,
 not what the program does with them,
 so it passes for `-rf` while the pasted command still does something other than the sentence says.
 
-Measured, not reasoned,
+Measured,
+not reasoned,
 in a throwaway repository under this run's scratch folder
 (`keep/leading-dash-operand-probe.txt`):
 
@@ -165,25 +168,33 @@ so it is left open and named in "What is open".
 The earlier round's script expired with its scratch folder,
 so this round wrote its own,
 and its numbers are what follow,
-not a reproduction of the round's (609 segments, 212 interpolating, 66 quoted, 34 bare).
+not a reproduction of the round's (609 segments,
+212 interpolating,
+66 quoted,
+34 bare).
 
 `find-bare-command-operands.ts` reads every `.rs` file under `src/native` that is not `*_tests.rs`,
 takes each segment between two backticks on one line,
 keeps those whose first word is a program from a named list of 35,
 and prints those that interpolate a `{...}` value.
-Its counts, before this round's mend:
+Two runs are reported,
+because the merge in "Step 5" changed the tree.
 
-- 2,620 files read;
-- 72,241 backticked segments;
-- 3,120 of those open with a program word;
-- 234 of those interpolate a value;
-- 146 of the 234 do not name the value `quoted...` or `quoted_...`, so each one is read by hand.
-
-Seven of the 146 sit in a doc comment,
-which is a pseudocode illustration and never text this crate prints.
-Fifty are in the eight folders the layout rule closes
-(`rust/folder-uses-links`; `release-pass-findings-2026-11-27.md`,
-"The eight folders the layout rule closes, which is what is left"),
+Before the mend,
+on the tree this branch started from (`dd54fefee7`),
+the script printed 2,620 files,
+72,241 backticked segments,
+3,120 that open with a program word,
+234 of those interpolating a value,
+and 146 of the 234 whose value is not named `quoted...` or `quoted_...`.
+Of those 146,
+seven sit in a doc comment,
+which is a pseudocode illustration and never text this crate prints,
+and fifty are in the eight folders the layout rule closes
+(`rust/folder-uses-links`;
+`release-pass-findings-2026-11-27.md`,
+"The eight folders the layout rule closes,
+which is what is left"),
 which this round leaves bare as the earlier one did:
 a folder with no `uses` link cannot reach `crate::shell_quote`,
 and the allow list may only lose entries.
@@ -191,10 +202,31 @@ The 89 that remain were each read at its call site,
 and `classify-rows.ts` counts them from the list of places I read:
 33 are already quoted,
 41 interpolate a value that is no path and no operand a shell could split,
-and 15 print a path or an operand bare.
+and 15 print a path or an operand bare,
+four of which are this round's own.
 
-Already quoted, by the quoter or by a helper that calls it
-(33 segments):
+After the mend and the merge,
+on the tree at `a6df40f639`
+(which merges `origin/main` at `23265e2b06`),
+the same script printed 2,626 files,
+72,351 segments,
+3,123 that open with a program word,
+237 interpolating a value,
+and 145 whose value is not named quoted.
+Of those,
+seven sit in a doc comment,
+fifty-two in the eight folders,
+and the 93 that remain read as 34 already quoted,
+41 with a value that is no path,
+and 11 bare,
+none of them this round's.
+Later merges move these places:
+the four this round mended left the list because their value is now named `quoted_operand`,
+and the merge moved two of the bare ones from line 417 to 443 and from 188 to 201.
+
+Already quoted,
+by the quoter or by a helper that calls it,
+the 34 of the merged tree:
 `invocation/entry.rs:794`,
 `:939`,
 `invocation/entry_run_forwarded_actions.rs:71`,
@@ -219,6 +251,7 @@ Already quoted, by the quoter or by a helper that calls it
 `add_route_run_record.rs:113`,
 `worktree_clone_link_repair/repair_report.rs:289`,
 `worktree_clone_forced_removal/the_refusal_sentences.rs:269`,
+`:341`,
 `worktree_copying/worktree_copy_interrupted_add_settlement.rs:213`,
 `:318`,
 `:537`,
@@ -229,7 +262,7 @@ Already quoted, by the quoter or by a helper that calls it
 `worktree/worktree_slow_route_unclean.rs:56`.
 
 A value that is no path and no operand a shell could split into two words,
-each with the reason read from its own source (41 segments):
+each with the reason read from its own source:
 a commit id
 (`landing/service_messages.rs:350`,
 `merge/merge_isolation_apply_findings.rs:214`,
@@ -273,9 +306,11 @@ a property name from a list the crate declares
 (`worktree_clone_mount_protocol/local_user_property.rs:90`);
 a user name
 (`checkout_underlay_entry/underlay_entry_verdict.rs:81`);
-a host name, with every byte a host name cannot hold dropped before it is printed
+a host name,
+with every byte a host name cannot hold dropped before it is printed
 (`lfs/lfs_pre_push_host_key_refusal.rs:317`);
-the words after `ssh`, which are several on purpose
+the words after `ssh`,
+which are several on purpose
 (`invocation/typed_network_command_relay/the_sentence_after_the_refusal.rs:156`,
 `:161`).
 
@@ -283,19 +318,14 @@ Where one of those reasons was itself a reading rather than a lookup,
 the reading is written beside it in `keep/not-a-bare-site-that-looks-like-one.txt`,
 with the line of source each rests on.
 
-Bare, and found by this round:
-15 printed commands at 12 places,
-four of which are this round's own and are mended.
+Bare,
+in the merged tree:
+11 printed commands at 7 places,
+none of them this round's,
+all of which this round leaves open.
 
-- `worktree/worktree_removal_goes_around_a_foreign_volume_reports.rs:205`,
-  `:213`,
-  `:225`,
-  `:232`:
-  `git worktree remove --force {operand}`.
-  Mended, as "The mend" above says.
-- `worktree_clone_forced_removal/the_acts_shapes_and_endings.rs:417`:
-  `git worktree remove {slot}` and
-  `git monochromatic-git-policy-cli cancel-worktree-removal {slot}`,
+- `worktree_clone_forced_removal/the_acts_shapes_and_endings.rs:443`:
+  `git worktree remove {slot}` and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}`,
   with `slot = request.slot`,
   a `&str`
   (`worktree_clone_removal_proof_and_plan/removal_entry.rs:126`,
@@ -304,20 +334,26 @@ four of which are this round's own and are mended.
   "the slot's name is the key of the add's binding").
   That folder already reaches the quoter,
   so the mend is one call at each format argument.
-- `worktree_clone_forced_removal/the_childs_act.rs:188`:
-  `git worktree remove {slot}`, the same value and the same mend.
+- `worktree_clone_forced_removal/the_childs_act.rs:201`:
+  `git worktree remove {slot}`,
+  the same value and the same mend.
 - `worktree_removal_deferred_origin_check/origin_refusal_words.rs:167`,
   `:174`,
   `:184`:
   five `zfs` reads whose dataset or snapshot name is printed bare,
   `zfs get -H -o value defer_destroy {origin_snapshot}`,
   `zfs holds {origin_snapshot}`,
-  `zfs list -H -o name,guid,createtxg {name}` and
-  `zfs get -H -o origin {other}`.
+  `zfs list -H -o name,guid,createtxg {name}` and `zfs get -H -o origin {other}`.
 - `worktree_clone_add_route/add_preflight.rs:309`:
   `zfs get mountpoint,canmount,setuid,devices {container}`.
 - `worktree_clone_add_route/add_route_steps.rs:219`:
   `zfs get mountpoint {container_dataset}` and `zfs inherit mountpoint {name}`.
+
+Two more bare rows arrived with the merge inside a folder the layout rule closes,
+`worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs:68`
+and `:100`,
+each a `cancel-worktree-removal {slot}`;
+they are in the group this round does not touch for the reason above.
 
 The three `git worktree remove` sentences are the same defect as the four this round mends,
 and are what a later round should take first:
@@ -326,7 +362,8 @@ and the control this round wrote works for them with `request.slot` in place of 
 That a slot's name can hold a space is not measured here;
 it follows from the slot naming the worktree's folder
 and from a person being able to add a worktree at any path,
-and it is a reading of the sources, not a probe.
+and it is a reading of the sources,
+not a probe.
 Left unmended because the brief names four places and says to list what else is found,
 and a change to those files would be mine to justify beyond this task.
 
@@ -335,39 +372,41 @@ a dataset or a snapshot name is a name in the pool's namespace,
 and whether such a name may hold a space is settled by neither this crate's sources nor anything this round read,
 so they are named as places whose quoting is unverified rather than as proven defects.
 No probe of them is possible here:
-they need a pool, and this round runs none.
+they need a pool,
+and this round runs none.
 
 ## Step 3: the control, red first
 
 The control is `every_way_on_a_refusal_offers_keeps_the_operand_as_one_word`
 in `worktree/worktree_removal_goes_around_a_foreign_volume_tests.rs`,
-added in `8e9446e8bd`, before any line of the mend.
+added in `8e9446e8bd`,
+before any line of the mend.
 
-What it does, for each value and each of the four states of the tree that word such a sentence:
+What it does,
+for each value and each of the four states of the tree that word such a sentence:
 
 - calls `refused_beside_a_volume_report` with the value as the operand;
-- takes the command out of the printed line with
-  `command_of(line, "git worktree remove --force")`,
+- takes the command out of the printed line with `command_of(line, "git worktree remove --force")`,
   so it judges the bytes a person copies rather than a command the control composed;
-- parses that text with
-  `expect_words`,
+- parses that text with `expect_words`,
   which is `the_words` of `testing/a_printed_command_and_its_words.rs`:
   a parser of the shell's own word rules,
   proved against a real `bash` by that module's own control
-  (`printf '%s\0' <quoted>`, so the value is never run),
+  (`printf '%s\0' <quoted>`,
+  so the value is never run),
   and made to refuse an unquoted `$(`,
   a backquote,
   `;`,
   `|`,
   `&` and `$`;
-- compares the words with `git`, `worktree`, `remove`, `--force`
-  and the operand as one word of exactly the value's bytes.
+- compares the words with `git`,
+  `worktree`,
+  `remove`,
+  `--force` and the operand as one word of exactly the value's bytes.
 
-The four states are
-`(true, Reported::Something)`,
+The four states are `(true, Reported::Something)`,
 `(false, Reported::OnlyDeletions)`,
-`(false, Reported::Nothing)` and
-`(false, Reported::Something)`,
+`(false, Reported::Nothing)` and `(false, Reported::Something)`,
 which are the four sentences that print the command;
 the fifth,
 `(true, Reported::OnlyDeletions)`,
@@ -376,8 +415,9 @@ so a control over it would pass without reading anything.
 
 The values are `every_value()`,
 which is the four this brief names
-(a space, a single quote, a double quote and a line break)
-and every other value the crate's printed commands are tried with:
+(a space,
+a single quote,
+a double quote and a line break) and every other value the crate's printed commands are tried with:
 `a path with a space`,
 `it's`,
 `a "double" quote`,
@@ -387,14 +427,12 @@ and every other value the crate's printed commands are tried with:
 `half; id`,
 `star * and ? glob`,
 `work-\xff`,
-`it's \xff` and
-`a space \xc3\x28 not utf8`.
+`it's \xff` and `a space \xc3\x28 not utf8`.
 
 ### Red, before the mend
 
 `8e9446e8bd` was pushed and its control run on the rented machine with the mend not yet written.
-The call printed
-`Summary [   0.024s] 1 test run: 0 passed, 1 failed, 11937 skipped`,
+The call printed `Summary [   0.024s] 1 test run: 0 passed, 1 failed, 11937 skipped`,
 and the failure's own words
 (`keep/control-red-before-the-mend.txt`):
 
@@ -404,14 +442,16 @@ the line for begun=true reported=Something and operand "a path with a space": th
 ```
 
 so the line promised one operand and pasted as five words,
-the last four of which are `a`, `path`, `with`, `a` and `space`,
+the last four of which are `a`,
+`path`,
+`with`,
+`a` and `space`,
 which Git reads as a worktree named `a`.
 
 ### Green, after the mend
 
 `ac7dc5c1fd` carries the mend and the control over the same values read as paths.
-The same filter on the same machine printed
-`Summary [   0.041s] 14 tests run: 14 passed, 11924 skipped`
+The same filter on the same machine printed `Summary [   0.041s] 14 tests run: 14 passed, 11924 skipped`
 (`keep/control-green-after-the-mend.txt`),
 which is the whole module,
 so the four controls the file already had read the lines the same way as before.
@@ -423,18 +463,251 @@ so `work-\xff` proves the printed `$'work-\xff'` is the path on disk.
 
 ## Step 4: the check, clippy and tests on a rented machine
 
-Not yet written.
+The crate's check,
+clippy and tests ran on one machine rented on OVHcloud,
+`xn-r1`,
+made by the first call and destroyed by the last one.
+Every call ran in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax` at 6G or 12G,
+`CPUQuota=200%`,
+`TasksMax=1024`,
+`IOWeight=1` and `RuntimeMaxSec=2400`,
+and named `MVM_BACKEND=ovh` and `MVM_OVH_FLAVOR=c3-16-flex`,
+the backend and the size the owner's decision fixes.
+No crate of this round compiled on this workstation.
+
+Each line below is one call:
+the tree it ran on,
+its exit status,
+the wall time the process tool reported for it when it ended,
+and the highest memory the machine printed as its own last line.
+
+- `native:rented:check` on `8e9446e8bd`:
+  exit 0 in 380 s,
+  5,727 MiB,
+  `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 50s`.
+- `native:rented:test` with the filter `every_way_on_a_refusal_offers_keeps_the_operand_as_one_word` on `8e9446e8bd`:
+  exit 100 in 228 s,
+  7,939 MiB,
+  `Summary [   0.024s] 1 test run: 0 passed, 1 failed, 11937 skipped`.
+  This is the red run "Step 3" quotes.
+- `native:rented:test` with the filter `worktree_removal_goes_around_a_foreign_volume::` on `ac7dc5c1fd`:
+  exit 0 in 145 s,
+  5,586 MiB,
+  `Summary [   0.041s] 14 tests run: 14 passed, 11924 skipped`.
+- `native:rented:clippy` on `ac7dc5c1fd`:
+  exit 0 in 167 s,
+  6,062 MiB,
+  `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 02s`.
+- `native:rented:check` on `a6df40f639`,
+  the merge:
+  exit 0 in 156 s,
+  6,485 MiB,
+  `Finished dev profile ... in 41.27s`.
+- `native:rented:clippy` on `a6df40f639`:
+  exit 0 in 184 s,
+  7,305 MiB,
+  `Finished dev profile ... in 57.37s`.
+- `native:rented:test` with the filters `worktree_removal_goes_around_a_foreign_volume::`,
+  `source_guard::` and `a_printed_command_and_its_words::` on `a6df40f639`:
+  exit 0 in 211 s,
+  `Summary [  18.535s] 271 tests run: 271 passed, 11673 skipped`.
+  That is the module,
+  the whole `source_guard` module the package's guide asks a round that changes Rust to run,
+  and the parser's own controls.
+- `native:rented:test:binary` with the filter `worktree_removal_around_a_volume` on `a6df40f639`:
+  exit 0 in 124 s,
+  `Summary [   2.119s] 11 tests run: 11 passed, 1442 skipped`.
+  These start the built executable against real Git,
+  so they are the ones that exercise the changed caller of the report rather than the report alone,
+  and one of them reads the printed `git worktree remove --force ../topic`.
+
+Five calls failed for reasons that were not this round's code,
+and what each cost and how it ended:
+
+- one `native:rented:test:binary`,
+  first with the filter `binary_worktree_removal_around_a_volume::`
+  and then with `binary::tests::worktree_removal_around_a_volume::`:
+  each ran no test
+  (`Summary [   0.001s] 0 tests run: 0 passed, 1453 skipped`,
+  `error: no tests to run`,
+  exit 4) because the `native_binary` target's module path starts at its own root,
+  `binary_tests.rs`,
+  so the module is `worktree_removal_around_a_volume` with no folder before it.
+  The target refuses a filter that names nothing rather than answering green,
+  which is the guard the package's guide asks for.
+- one `native:rented:clippy` after 29 s:
+  `mvm --backend ovh push ... exited 1`,
+  and the push log the driver names read
+  `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`.
+- one `native:rented:test:binary` that could not reach the machine at all:
+  `mvm --backend ovh list exited 1` on the same 500,
+  so the driver treated `xn-r1` as absent and tried to make it.
+  A listing a minute later answered,
+  and it still named `xn-r1` active,
+  so nothing of this round was lost with that call.
+- one `native:rented:test` at its launcher:
+  `mvm --backend ovh exec xn-r1 -- sh ...launch.sh exited 1:`
+  `the launcher was refused, so 'xn-r1' started none of rented-action.log.step.sh`.
+  A `mvm --backend ovh exec xn-r1 -- hostname` probe answered `mvm-xn-r1`,
+  which is the name that launcher's own check compares with,
+  so the guest was reachable and the refusal was the call's alone.
+- each of the 500s was retried once,
+  after the minute the brief names,
+  and the retry was green.
+
+Each failure is in the report because a retry that works does not erase it:
+two provider 500s in an hour are the provider's,
+and the launcher refusal is not explained by anything this round read.
+
+### What could not run on the machine, and was not run
+
+The package's guide names two library controls and twelve executable ones that a rented machine cannot run,
+and this round ran neither group:
+
+- the two library controls ask for a ZFS fixture root and a kernel that lists namespaces,
+  and the round does not touch either subject;
+- the eight executable ZFS controls need the guest whose datasets may change,
+  and the four terminal controls need this workstation's OpenSSH.
 
 ## Step 5: `origin/main` merged, the linter, and the rendered Markdown
 
-Not yet written.
+`origin/main` stood at `23265e2b06` (2026-12-01T07:06:03-05:00) when this round merged it,
+as `a6df40f639`,
+with no conflict and no file this round wrote touched by it.
+The check,
+the clippy and the tests above were then run again on the merged tree.
+
+The repository's linter was run on each of the four changed files
+(three Rust and one Markdown):
+
+- the Markdown record has no finding at all,
+  which took two passes:
+  `--fix` repaired the 38 findings whose break belongs and no boundary finding,
+  and joining the 19 breaks the linter named repaired those;
+- `worktree_removal_goes_around_a_foreign_volume_reports.rs` keeps 15 findings,
+  all `markdown/semantic-line-breaks-at-no-boundary` warnings in doc comments this round did not write,
+  and `git diff -U0 dd54fefee7` names this round's hunks as new lines 183 to 186,
+  line 194,
+  new lines 198 to 207,
+  and single lines 219,
+  222,
+  227,
+  231,
+  239,
+  243,
+  246 and 251,
+  which hold none of the 15;
+- `worktree_removal_goes_around_a_foreign_volume_tests.rs` keeps 9 of the same warnings,
+  and this round's hunks are new lines 28 to 33,
+  123,
+  184,
+  230,
+  new lines 255 to 327,
+  and 613,
+  which hold none of them;
+- `worktree_remove_around.rs` keeps 13 of the same warnings on doc lines it did not touch.
+  The linter also reports 13 `rust/folder-uses-links` errors in files this round did not change,
+  and one `rust/avoidable-closure` step that could not run at all:
+  `cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
+  so that reading is incomplete and this record says so rather than calling the run clean.
+  The same two findings were true of the earlier quoting round's own lint run.
+
+`pandoc --from=gfm --to=html5` rendered the record once,
+and the render was read:
+its headings are the sections above,
+no table was built,
+and the only backtick and asterisks left in the output stand inside rendered code.
+
+## What this round did not verify, and why
+
+- That a slot's name may hold a space (Step 2).
+  It is a reading of `worktree_clone_removal_proof_and_plan/removal_entry.rs`,
+  not a probe,
+  and the probe would need a real managed clone on a ZFS pool.
+- That a dataset or a snapshot name may hold a space (Step 2).
+  This round has no pool.
+- What the `$'...'` form does in the login shell,
+  fish,
+  which the second-pass read of `0.6.1-alpha.59` calls its L4 and could not run either.
+  This round's control proves the words a POSIX shell reads,
+  through the parser that module proved against a real `bash`.
+- That the four lines reach a person at all:
+  the report function was called directly in every control,
+  and the one route that prints it from a real removal was exercised only through the executable target's controls,
+  which print it for a refusal the test builds rather than for a real mount point.
+
+## The choices this round made that the brief did not decide
+
+Each is a choice with a way not taken beside it.
+
+1. The operand is a `&Path` and not the `&str` it was.
+   Way not taken:
+   keep `&str` and quote its text,
+   which is one line fewer and needs no caller change.
+   What that costs:
+   an operand holding a byte that is not UTF-8 keeps printing U+FFFD,
+   so the line names a path that is not on disk,
+   and the control cannot cover `HOSTILE_BYTES`.
+   What this costs:
+   one signature,
+   one caller,
+   and four test call sites.
+2. Only the four places are mended,
+   and the other 11 bare commands this round found are listed.
+   Way not taken:
+   mend the three `git worktree remove {slot}` sentences too,
+   which are the same defect.
+   What that costs:
+   three more files and their controls,
+   which is work outside the four the brief names,
+   and the brief's own second step says to list what else is found.
+3. The sentence still prints no `--` before the operand,
+   so a leading dash stays an option.
+   Way not taken:
+   `-- {quoted_operand}`,
+   which the probe above shows Git accepts.
+   What that costs:
+   every such sentence of this crate changes,
+   here and at the 66 sites the earlier round quoted,
+   and that is a decision about the release's printed text,
+   not about this file.
+4. The control reads every value the crate's printed commands are tried with rather than the four the brief names.
+   Way not taken:
+   the four only.
+   What that costs:
+   nothing but run time,
+   and what it buys is the `$`,
+   the `;`,
+   the glob and the bytes that are not UTF-8,
+   which is the boundary rule the brief quotes.
+
+## No process, unit, container or guest is left
+
+The machine,
+`xn-r1`,
+was destroyed by `mise run //package/git-policy/cli:native:rented:destroy -- xn-r1`,
+which answered in 73 s `git-policy rented machine: 'xn-r1' is destroyed and nothing of it is left`,
+and a listing a minute later answered `no VM begins this round's prefix`
+(`keep/machine-listing-at-the-end.txt`).
+
+`ps` over this account's processes finds no `native-rented-machine`,
+`mvm`,
+`podman` or `systemd-run` of this round,
+and `systemctl --user list-units --all "run-p*.scope"` holds 132 scopes of earlier rounds,
+every one of them `failed` or `inactive` and none `running`;
+the 17 this round started are gone from that list entirely,
+searched by the process numbers their own starts reported.
+`agent-work.slice` is active and holds no unit of this round.
+This round started no container and no guest other than `xn-r1`.
 
 ## What is open
 
 - The three other `git worktree remove` sentences the search found
-  (`worktree_clone_forced_removal/the_acts_shapes_and_endings.rs:417`,
-  `the_childs_act.rs:188`).
+  (`worktree_clone_forced_removal/the_acts_shapes_and_endings.rs:443`
+  and `the_childs_act.rs:201`),
+  and the two `cancel-worktree-removal` rows the merge added inside a layout-closed folder.
 - The six `zfs` reads whose dataset or snapshot name is printed bare.
-- A leading-dash operand, for these four lines and the 66 the earlier round quoted.
+- A leading-dash operand,
+  for these four lines and the 66 the earlier round quoted.
 - No guard rechecks the class:
   the 34 sites the earlier round left bare and any new one are found only by a round that searches again.
