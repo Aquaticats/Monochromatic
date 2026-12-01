@@ -1,28 +1,161 @@
-# The signals a shadowed run keeps, and the signal that ends it
+# The signal behaviour of a shadowed run, against the direct run
 
-Status: work in progress, unapproved and non-final.
-The owner declares completion (`AGENTS.md` rule `SGO`).
+Unapproved and non-final:
+the owner declares completion (`AGENTS.md` rule `SGO`).
 
-Branch `fix/search-shadow-cli-a-shadowed-search-keeps-the-signal-dispositions-of-a-direct-run-and-dies-of-the-signal-that-ended-it`,
-made from `main` at `44ceb5511f`.
+Recorded on branch
+`fix/search-shadow-cli-a-shadowed-search-keeps-the-signal-dispositions-of-a-direct-run-and-dies-of-the-signal-that-ended-it`,
+made from `main` at `44ceb5511f`,
+on 2026-12-01.
+It answers findings M2,
+M3 and M4 of the second-pass read.
+That read is `doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md`,
+and it ran nothing and said so.
+Every measurement below is a run of this branch's release build,
+compared arm by arm against the same program run directly.
 
-From `package/search-shadow/cli/doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md`,
-findings M2, M3 and M4.
-That read ran nothing and said so;
-every claim below is from a run of this branch's build unless the line names its source.
+The controls are process-level tests in `tests/the_signals_a_shadowed_run_keeps.rs`;
+each runs both arms and compares them,
+and each was red against the build before the mends and green after them.
+The command that ran them is:
 
-## 1. What the direct run does, and what the shadow did
+```sh
+# in package/search-shadow/cli
+mise exec -- cargo nextest run --release --test the_signals_a_shadowed_run_keeps --no-fail-fast
+```
 
-(to be measured)
+## M2: the pipe signal a start that replaces the process hands the tool
 
-## 2. The three mends
+Rust's start-up code sets `SIGPIPE` to ignore for every Rust program,
+and the standard library's own start resets it before the program it runs
+(`std::sys::process::unix`,
+"reset SIGPIPE to SIG_DFL for backward compatibility").
+`Command::exec` also did that;
+the `execve` in `src/exec_directly.rs` did not,
+and an ignored disposition survives `execve`.
 
-(to be written)
+Measured before the mend,
+with a stand-in real tool that prints the `SigIgn` line of its own `/proc/self/status`:
 
-## 3. The three controls
+- a direct start:
+  `SigIgn: 0000000000000000`;
+- the capped start (a child through `Command`):
+  `0000000000000000`,
+  because the standard library resets it there too;
+- a start that replaces the process,
+  reached the way `egrep PATTERN FILE | head -1` reaches it
+  (the family script that ends in `exec grep`):
+  `0000000000001000`,
+  the `SIGPIPE` bit;
+- the same behind a pseudo-terminal:
+  `0000000000001000`.
 
-(to be written)
+What a person met:
+the direct arm ended `signal: 13 (SIGPIPE)` with an empty standard error,
+and the shadowed arm printed `yes: standard output: Broken pipe` and exited with status 1
+(the stand-in real `grep` there is coreutils `yes`,
+so that error line is `yes`'s own).
 
-## What was not verified
+The mend is `reset_the_pipe_signal` in `src/exec_directly.rs`:
+it sets `SIGPIPE` to `SIG_DFL` immediately before the `execve`,
+with the same call the standard library makes,
+and reports the system's error if the call is refused.
 
-(to be written)
+After it,
+every arm reads `SigIgn: 0000000000000000`,
+and both arms of the broken-pipe shape end with status 141:
+the shell's number for a death by `SIGPIPE`,
+with an empty standard error.
+
+## M3: a signal the caller had already ignored
+
+`listen_for_stop_signals` installed its recording handler for the four signals it carries
+(`SIGINT`,
+`SIGTERM`,
+`SIGHUP`,
+`SIGQUIT`).
+It read no disposition before replacing one,
+so a signal the caller had set to ignore became a handler,
+and a handler is reset to the default action by the tool's own start.
+
+Measured before the mend,
+both arms started with `SIGHUP` ignored and both sent one `SIGHUP` to the whole group
+(what a closing terminal does),
+the stand-in printing its `SigIgn` line first:
+
+- a direct start:
+  `SigIgn: 0000000000000001`,
+  the tool survived and exited 0;
+- through the cap:
+  `SigIgn: 0000000000000000`,
+  and the run ended with status 129,
+  because the tool died of the hangup.
+
+The mend is `the_caller_had_it_ignored`:
+it reads the inherited disposition with `sigaction(signal, null, &previous)`,
+and the loop leaves that signal alone when the answer is `SIG_IGN`,
+so the tool inherits "ignore" exactly as it does from the caller.
+
+After it,
+both arms read `SigIgn: 0000000000000001` and both exit 0.
+
+## M4: how a parent sees the end of a stopped search
+
+The cap makes the search a child of the shadow,
+and the shadow ended with the status `128 + signal` as an ordinary exit.
+
+Measured before the mend,
+three rounds of each arm:
+
+- one `SIGINT` to the search's own process number:
+  the direct arm was `killed by signal 2`,
+  and the shadowed arm `exited with status 130`;
+  a shell prints 130 for both,
+  and a parent that reads `WIFSIGNALED` tells them apart.
+- one `SIGINT` to the whole foreground group around a bash script that runs the search
+  and then writes a marker of its own:
+  the direct arm's script stopped,
+  and the shadowed arm's script wrote its marker and went on.
+
+The bash half is a measurement,
+not the read's account.
+The read said a shell stops a script at a child a `SIGINT` ended.
+This bash does that only when the shell itself received the `SIGINT` too
+(one `SIGINT` to the child alone leaves the direct arm's script running as well,
+measured three rounds).
+The group shape is the Ctrl-C shape,
+and there the difference the read described is real.
+
+The mend is `end_by_the_signal` in `src/output_cap/ending_by_the_callers_signal.rs`:
+it puts the signal's default action back and raises it on the shadow,
+so the run dies of it.
+The `Complete` ending calls it in two cases:
+a tool the kernel says a signal ended,
+and a signal the handler recorded that no carry took because the tool had already ended.
+
+What stays a status:
+a run the cap itself stopped keeps `124`,
+because there the shadow ended the tool and no signal of the caller's ended the run.
+A run whose reader left (`rg PATTERN | head`) keeps reporting the tool's own status,
+because that corner ends the tool by closing its pipe inside `stop`,
+which cannot tell a tool that died of a signal from one the shadow killed.
+
+After the mend,
+all three rounds of both shapes read `killed by signal 2` on both arms,
+and neither arm's script wrote its marker.
+
+## What a listener should not read into this
+
+- Nothing here is a release:
+  the crate's version is unchanged,
+  and the behaviour it changes is the behaviour a caller of a search sees,
+  so a release note has to carry it.
+- The measurement host is one Linux kernel and one bash;
+  the case compares the kernel's `/proc/self/status` and `sigaction` values,
+  not a tool's own reading of them.
+- The stand-in real tools are written for these cases
+  (`yes`,
+  a shell script that waits,
+  a shell script that writes a marker);
+  what they prove is what an `execve` handed them and how a parent reaped them,
+  not what any real tool does with a signal it handles itself.

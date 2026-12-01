@@ -13,6 +13,10 @@
 //! `execve` makes no such retry,
 //! so the kernel's own answer comes back to the caller,
 //! which prints the one line about it.
+//! What replacing the process gave up besides `execvp`:
+//! the standard library resets the pipe signal before the program it starts,
+//! and this file does the same, because an ignored disposition survives the start
+//! (`reset_the_pipe_signal`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -186,6 +190,22 @@ pub fn exec_directly(start: DirectStart<'_>) -> Error {
     }
     environment_pointers.push(std::ptr::null());
 
+    // What:     `reset_the_pipe_signal()` puts `SIGPIPE` back to the action a program started by a shell starts with,
+    // and answers the system's reason when the kernel refuses.
+    // Why:      An ignored disposition survives `execve`, and this process started with the pipe signal ignored
+    // because Rust's start-up code sets it that way: the tool would print a broken-pipe error where a direct run
+    // dies quietly of the signal.
+    // Gotcha:   The reset must be the last thing done to the process, because it changes this process rather than
+    // the environment the call takes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusedReset: Error | undefined = resetThePipeSignal();
+    // if (refusedReset !== undefined) return refusedReset;
+    // ```
+    if let Err(error) = reset_the_pipe_signal() {
+        return error;
+    }
     // What:     `libc::execve` is the system call itself: it gives the kernel the path, the argument list and the
     // environment, and the kernel replaces this process with the program.
     // Why:      It is the only call that starts a program without a shell between the file and the kernel.
@@ -212,6 +232,61 @@ pub fn exec_directly(start: DirectStart<'_>) -> Error {
     // Why:      The call never reports a success this way, so this line is reachable only if the system call breaks
     // its own contract, and a caller still gets a failure rather than a silent return.
     return Error::other("the system call to start the program returned without starting it");
+}
+
+/// What:
+/// `fn reset_the_pipe_signal() -> Result<(), Error>` sets the `SIGPIPE` disposition to the default action,
+/// which ends the process.
+/// Why:
+/// Rust's start-up code sets `SIGPIPE` to "ignore" for every Rust program,
+/// and the standard library's own start resets it before the program it starts;
+/// an ignored disposition survives `execve`,
+/// so a start that replaces the process directly hands the tool a disposition no direct run gives it.
+/// The cost a person saw: `egrep PATTERN FILE | head -1` printed `grep: write error: Broken pipe` and ended with
+/// status 2, where the same pipe ended the real tool quietly with `SIGPIPE`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resetThePipeSignal(): Error | undefined {
+///   if (signal('SIGPIPE', 'SIG_DFL') === SIG_ERR) return osError();
+///   return undefined;
+/// }
+/// ```
+fn reset_the_pipe_signal() -> Result<(), Error> {
+    // What:     `libc::signal(libc::SIGPIPE, libc::SIG_DFL)` sets one signal's disposition in one call:
+    // the first argument names the signal (`SIGPIPE`, the one a write to a pipe nobody reads sends),
+    // the second is the action (`SIG_DFL`, the action the signal has by default, which ends the process),
+    // and the answer is the disposition it replaced.
+    // Why:      This is the same call the standard library makes before it starts a program, and it is the only place
+    // the disposition can be undone for the tool, because the tool is started by this very process.
+    // Gotcha:   The call is `unsafe` because a wrong action would make the kernel jump to a bad address;
+    // `SIG_DFL` is a number, so no address is involved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const previous = signal(SIGPIPE, SIG_DFL);
+    // ```
+    let previous: libc::sighandler_t = unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    // What:     `libc::SIG_ERR` is the one answer that says the call did not happen, and
+    // `Error::last_os_error()` is the system's own reason for it.
+    // Why:      A start that cannot restore the disposition must not go on and hand the tool a state no direct run
+    // gives it; the caller prints this error as its own failed start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (previous === SIG_ERR) return osError();
+    // ```
+    if previous == libc::SIG_ERR {
+        return Err(Error::last_os_error());
+    }
+    // What:     `Ok(())` is the success case of `Result`, carrying nothing.
+    // Why:      The disposition is set, and the start below may go on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return Ok(());
 }
 
 /// What:
