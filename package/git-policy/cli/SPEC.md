@@ -4416,6 +4416,11 @@ the folder,
 what it holds,
 the record of the writer when this wrapper keeps one,
 and the command that takes it once nothing writes there.
+That look belongs to a removal that promised a folder that is gone,
+which is the destroy and Git's own walk;
+a removal that went around a volume someone else put inside the worktree reported that folder standing there,
+so the folder is what its own report said and nothing reads it again as one a program outside wrote into
+(`src/native/worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
 A line that names no record says that no record this wrapper keeps names the folder,
 so a program outside it wrote there,
 and never guesses which one.
