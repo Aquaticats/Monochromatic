@@ -1609,9 +1609,17 @@ Since that day the crate's check,
 its clippy and its tests run on a machine rented on OVHcloud,
 and one task per action is all a round types.
 `bin/native-rented-machine.ts` is that script,
-and the four tasks beside the local ones are `native:rented:check`,
+and the five tasks beside the local ones are `native:rented:check`,
 `native:rented:clippy`,
-`native:rented:test` and `native:rented:destroy`.
+`native:rented:test`,
+`native:rented:test:binary`
+and `native:rented:destroy`.
+The crate has two test targets and a local task for each,
+so each has its own action:
+`test` runs the words of `native:test:host`,
+the library's controls,
+and `test:binary` the words of `native:test:binary:host`,
+the ones that start the built executable as a program.
 
 A round types these,
 in this order,
@@ -1629,6 +1637,7 @@ export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
 mise run //package/git-policy/cli:native:rented:check -- zh-r1
 mise run //package/git-policy/cli:native:rented:clippy -- zh-r1
 mise run //package/git-policy/cli:native:rented:test -- zh-r1 '<test name filter>'
+mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 '<test name filter>'
 # package/git-policy/cli: and this takes the machine away
 mise run //package/git-policy/cli:native:rented:destroy -- zh-r1
 ```
@@ -1655,7 +1664,7 @@ which refuses a name a listing holds,
 and removes a machine its own create could not finish).
 It then prepares the machine,
 pushes this worktree's snapshot and runs the action's cargo line.
-The three cargo lines are the local tasks' own,
+The four cargo lines are the local tasks' own,
 word for word,
 and `bin/native-rented-machine-command.unit.test.ts` holds each of them to its `mise.toml` task:
 
@@ -1663,7 +1672,9 @@ and `bin/native-rented-machine-command.unit.test.ts` holds each of them to its `
 - `clippy` runs `cargo clippy --locked --offline --all-targets -- -D warnings`;
 - `test` runs `cargo nextest run --locked --offline --lib --features test-only-switches`,
   and then whatever filter words the call gave,
-  each of which reaches `cargo` as one word whatever it holds.
+  each of which reaches `cargo` as one word whatever it holds;
+- `test:binary` runs `cargo nextest run --locked --offline --test native_binary --features test-only-switches`,
+  and then whatever filter words the call gave.
 
 The output is the machine's own,
 streamed to the call's output while it is written,
@@ -1714,6 +1725,27 @@ which every call prints as its own last line:
   7,711 MiB,
   and 684 MiB on the second.
 
+Measured on 2026-11-30 on one `c3-16-flex` machine the same round made for the executable's own target,
+after those four calls above had left their build folder there,
+with nothing added to `mise.toml` since:
+
+- `check`,
+  122 seconds,
+  whose `cargo` line took 1m 02s,
+  and 5,710 MiB at its highest;
+- `clippy`,
+  144 seconds,
+  whose `cargo` line took 1m 06s,
+  and 5,934 MiB;
+- `test` with the filters `fondschaft_absent_placeholder` and `foundation::iso_time`,
+  163 seconds,
+  whose test build took 1m 38s and whose run started 7 tests in 0.026 seconds with 11,877 skipped,
+  and 7,828 MiB;
+- `test:binary` with the filter `abort_during_an_operation`,
+  90 seconds,
+  whose build was already up to date and whose run started 32 tests in 2.867 seconds with 1,408 skipped,
+  and 775 MiB.
+
 A call that changes one line pays nearly all of its time before the build:
 those 55 seconds hold the machine check,
 the preparation,
@@ -1738,8 +1770,9 @@ by its name.
 
 ### What a rented machine is prepared with
 
-The preparation installs the packages this crate's build and its library controls use,
-and the two releases `toolchain.lock.json` already pins,
+The preparation installs the packages both test targets' controls use,
+the SSH programs a real SSH question needs,
+and the releases `toolchain.lock.json` already pins,
 which it reads out of that file rather than typing them into the script:
 
 - `build-essential`,
@@ -1757,8 +1790,12 @@ which it reads out of that file rather than typing them into the script:
   for the `man --where` the same guard runs;
 - `btrfs-progs`,
   for the fixture filesystem below;
+- `openssh-client` and `openssh-server`,
+  because four terminal controls ask a real SSH question of a throwaway `sshd`;
 - `tools.rust.version`'s toolchain with its `clippy` component,
-  and `tools.cargo:cargo-nextest`'s release.
+  `tools.cargo:cargo-nextest`'s release,
+  and `tools.pnpm`'s release,
+  which the repair control starts.
 
 Every call asks whether each piece is there and installs only what is missing,
 so the first call installs and a later call costs a few answers.
@@ -1823,16 +1860,49 @@ and each fact below removed its own share of them:
   The action raises its soft limit to the machine's own hard limit,
   so no number is typed here.
 
+A whole run of the executable's own target found three more facts the same way,
+and each is now installed from its own release rather than from the image's packages.
+Measured on a `c3-16-flex` machine this round made for the proof,
+that first run started 1,434 controls,
+ran them all with `--no-fail-fast`,
+and failed 33 of them,
+so each count below is the controls one fact removed from that figure:
+
+- **Git's path holds the release itself.**
+  A control reads `/proc/<pid>/exe` of the process it started and compares it with `/usr/bin/git`,
+  and a link leaves that read naming `/opt/git/bin/git`,
+  so the path now holds the built release as one file.
+  One control answered `process <n> never became /usr/bin/git`.
+- **a `git-lfs` as new as the crate's own expected bytes.**
+  Ubuntu ships 3.4.1,
+  whose `git lfs install` writes the older `echo` hook,
+  and the crate's `lfs_shim_text` holds the text 3.8.0 writes;
+  the words a refused batch prints differ too.
+  Three controls failed on the distribution's program,
+  and the machine installs 3.8.1 from its own release tarball,
+  checked against the digest that release publishes.
+- **a `pnpm` the repair control can start.**
+  One control starts a real `pnpm` in a fixture and fails,
+  naming `CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED`,
+  where the image has none;
+  the machine installs the release `toolchain.lock.json` names,
+  from the tarball and digest that lock records,
+  so no version is typed here.
+  No Node is installed beside it,
+  because that tarball carries the runtime it needs.
+
+A fourth was not solved and is recorded under "What cannot run there":
+the image's `sshd` refuses a keyword four terminal controls write.
+
 What the ZFS guest recipe's own preparation does is left out,
 because no action here opens `/dev/zfs`:
 the OpenZFS userspace and module build,
 `pahole` and the kernel headers under it,
 the autotools and development packages that build OpenZFS,
 and the fixture root and kernel-release assert the recipe makes.
-Node and pnpm,
+Node is left out too,
 which the container gate's image carries,
-are left out too,
-because no library test of this crate starts either.
+because no test of either target of this crate starts it.
 
 A read of the provider that fails once is not the machine's answer,
 and a call that meets one refuses with `mvm`'s own words,
@@ -1842,7 +1912,7 @@ and the machine's work is kept.
 
 ### What cannot run there
 
-A machine rented for these three actions has no ZFS pool,
+A machine rented for these four actions has no ZFS pool,
 and a kernel that answers no namespace listing,
 so two controls cannot do their work there and fail rather than skip:
 
@@ -1860,6 +1930,49 @@ where they belong:
 mise run //package/git-policy/cli:native:test:host -- subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind
 mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id
 ```
+
+The executable's own target has twelve such controls on the same machine,
+in two groups:
+
+- eight ask for a ZFS fixture root,
+  which a machine with no pool cannot give them,
+  and each fails with the directory it found and the variable that would acknowledge the absence:
+  `worktree_clone_zfs::a_dataset_without_block_cloning_ends_in_gits_checkout_not_a_byte_copy`,
+  `worktree_clone_zfs::a_destination_on_the_second_dataset_is_refused_and_git_fills_the_worktree`,
+  `worktree_clone_zfs::a_different_key_cross_dataset_pair_does_not_qualify`,
+  `worktree_clone_zfs::a_mounted_clone_is_no_source_for_a_checkout_dataset_slot`,
+  `worktree_clone_zfs::a_same_dataset_add_is_served_by_clones_that_share_blocks`,
+  `worktree_clone_zfs::a_same_key_cross_dataset_pair_does_not_qualify`,
+  `worktree_clone_zfs::a_slot_a_mounted_clone_occupies_is_refused`,
+  and `worktree_clone_zfs_measurement::a_clean_same_dataset_add_saves_disk_against_gits_checkout`;
+- four ask a real SSH question of a throwaway `sshd`,
+  and the image's OpenSSH is 9.6p1,
+  whose `sshd` refuses the `PerSourcePenalties` keyword those controls write as a bad configuration option,
+  so the server never listens:
+  `ssh_terminal::a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command`,
+  `ssh_terminal::a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent`,
+  `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
+  and `ssh_terminal::an_unknown_host_key_is_refused_at_a_terminal_and_never_asked`.
+
+The ZFS eight cannot run on this workstation either,
+and the guard that stops them there is `on_zfs_or_acknowledged`
+(`src/native/binary/binary_support_zfs_controls.rs`):
+it panics unless `CLI_GIT_ZFS_FIXTURE_GUEST` names the throwaway guest whose datasets may change,
+so the controls belong to the ZFS guest recipe's arms,
+which is where the recipe sets it.
+The terminal four belong here,
+where this workstation's OpenSSH is 10.6p2 and reads that keyword.
+A round names each group by its own filter:
+
+```sh
+# package/git-policy/cli: the executable's two groups of controls, where each belongs
+mise run //package/git-policy/cli:native:test:binary:host -- worktree_clone_zfs:: worktree_clone_zfs_measurement::
+mise run //package/git-policy/cli:native:test:binary:host -- ssh_terminal::
+```
+
+The first of those two lines is the command a guest with a ZFS fixture root runs;
+on this workstation each of the eight stops at the guard,
+naming the guest variable it needs.
 
 A whole-library run on the machine is the command a round types with no filter at all.
 Measured on 2026-11-30 on a machine this round made for it,
@@ -1896,3 +2009,64 @@ Both passed in the run this section's numbers come from.
 Reading those was reading their own text and history.
 A run of the container gate on `main` is what confirms it,
 and the round that opens one sees the same lines.
+
+### A whole run of the executable's target
+
+`native:rented:test:binary` with no filter at all is a whole run of that target,
+and a round types that when it changed something every control there touches.
+Measured on 2026-11-30 on one `c3-16-flex` machine this round made for it,
+with this branch's snapshot,
+the call took 622 seconds,
+of which the test build took 1m 55s and the run 313.0 seconds,
+and its highest memory in use was 4,628 MiB.
+It started 1,434 controls:
+1,407 passed,
+6 were skipped,
+and 27 failed,
+the twelve above that cannot do their work on that machine and fifteen that fail for the code's own reason.
+The same call on the same machine prepared without the three programs recorded above failed 33 of the same 1,434,
+so those programs removed six controls there
+(three on `git-lfs`,
+one on the path `/usr/bin/git` answers with,
+one on the absence of `pnpm`,
+and one that alternates under a suite this size).
+
+Beware of one thing nextest does not tell you in a summary alone:
+without `--no-fail-fast` the run ends at the first failures,
+so a whole run that must show every refusal takes that word after the machine's name:
+
+```sh
+# package/git-policy/cli: every control of the executable's target, and every refusal
+mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 --no-fail-fast
+```
+
+Fifteen of those twenty-seven are faults of the code under test,
+and two facts of the fixture root decide which of them a run reaches:
+
+- ten in `worktree_removal_around_a_volume`.
+  Each makes a volume or a mount point inside a worktree and expects the removal to end with status 0
+  after printing the report that names what it left;
+  the removal prints that report,
+  then exits 2 and names the path again as one it cannot take.
+  Two of the ten are the pair about a mount point,
+  `a_mount_point_inside_a_worktree_is_left_and_what_is_mounted_there_is_untouched` and
+  `a_read_only_mount_point_is_left_standingly_untouched`,
+  and the other eight make subvolumes,
+  which they can only do on a root that makes them.
+- five where the add takes the filesystem's own route instead of Git's checkout:
+  `worktree_add_source_proof::a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
+  `worktree_add_source_proof::a_worktree_add_proves_its_source_under_the_object_store_a_command_names`,
+  `worktree_add_source_proof::a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`,
+  `worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand`,
+  and `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned`.
+  Each compares the route an add takes with a variable held against the route the same add takes with nothing held,
+  so a root that can reflink a file or snapshot a subvolume reaches a route a root that cannot never takes.
+
+One control beside those alternates under a suite this size,
+as the library's two do:
+`fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository` failed in the whole run above,
+passed alone in a run of its own,
+and passed in the whole run after it,
+where the machine's own load is what a kill at one of two ioctls races.
+Reading those was reading their own text and their own history;
+the rounds that mend them are not this section's subject.

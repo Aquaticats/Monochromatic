@@ -185,33 +185,6 @@ export const RENTED_GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885f
  release `toolchain.lock.json` names rather than one a distribution ships.
  */
 export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
-
-/**
- The OpenSSH release a rented machine installs, whose `sshd` reads the configuration a terminal control writes.
-
- Ubuntu 24.04 ships 9.6p1, whose `sshd` refuses a configuration holding `PerSourcePenalties`, a keyword that arrived in
- 9.8; the four terminal controls write it, so their throwaway server never listened there. The listener is linked over
- `/usr/sbin/sshd` and its own helpers stay under the prefix, which is where the release expects them.
- */
-export const RENTED_OPENSSH_RELEASE = '10.6p2';
-
-/**
- Where the OpenSSH release is built and installed, beside the distribution's own programs.
- */
-export const RENTED_OPENSSH_PREFIX = '/opt/openssh';
-
-/**
- The address that release's portable tarball is downloaded from.
- */
-export const RENTED_OPENSSH_TARBALL_URL: string =
-  `https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-${RENTED_OPENSSH_RELEASE}.tar.gz`;
-
-/**
- sha256 of that tarball, measured here on 2026-11-30 by downloading the release the project's own `portable/` listing
- publishes newest and hashing it; the release signs it with `openssh-${RENTED_OPENSSH_RELEASE}.tar.gz.asc`.
- */
-export const RENTED_OPENSSH_TARBALL_SHA256 = '9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b';
-
 /**
  The Debian packages this crate's build, its library controls and the Git build below need, in one list.
 
@@ -387,30 +360,11 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `chmod 0755 ${RENTED_PNPM_PREFIX}/pnpm`,
     `ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
     'pnpm --version',
-    // Four terminal controls write `PerSourcePenalties` into a throwaway `sshd`'s configuration, which Ubuntu 24.04's 9.6
-    // refuses as a bad option, so the server never listened. Measured on 2026-11-30: each of the four answered `the
-    // throwaway sshd never accepted a connection on port <n>`. The build has no PAM and no X.509, which those controls
-    // turn off in their own configuration.
-    `if test ! -x ${RENTED_OPENSSH_PREFIX}/sbin/sshd; then`,
-    `  echo "RENTED-MACHINE: building OpenSSH ${RENTED_OPENSSH_RELEASE}"`,
-    `  curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz ${RENTED_OPENSSH_TARBALL_URL}`,
-    `  printf '%s  %s\\n' ${RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -`,
-    '  tar --extract --gzip --file /root/openssh.tar.gz --directory /root',
-    `  cd /root/openssh-${RENTED_OPENSSH_RELEASE}`,
-    `  ./configure --prefix=${RENTED_OPENSSH_PREFIX} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth > /root/openssh-configure.log 2>&1`,
-    '  make --jobs="$(nproc)" > /root/openssh-make.log 2>&1',
-    `  make install > /root/openssh-install.log 2>&1`,
-    '  cd /',
-    '  rm --force /root/openssh.tar.gz',
-    `  rm --recursive --force /root/openssh-${RENTED_OPENSSH_RELEASE}`,
-    'fi',
-    // The control finds the program at the path a distribution puts it, and the release under the prefix is what that
-    // path must answer; the distribution's own `sshd` keeps serving this machine's connections until it is restarted, and
-    // nothing here restarts it.
-    `if ! test /usr/sbin/sshd -ef ${RENTED_OPENSSH_PREFIX}/sbin/sshd; then`,
-    `  ln --force --symbolic ${RENTED_OPENSSH_PREFIX}/sbin/sshd /usr/sbin/sshd`,
-    'fi',
-    `${RENTED_OPENSSH_PREFIX}/sbin/sshd -V`,
+    // The four terminal controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s
+    // configuration, which this image's own release (9.6p1) refuses as a bad option, so that server never listens here.
+    // Building a newer OpenSSH was tried and withdrawn: on the two machines whose preparation built it, the machine
+    // stopped answering SSH at that step. Those four controls run on the workstation, whose OpenSSH reads the keyword
+    // (`doc/how-to-write-this-packages-code-and-tests.md`, "One round's check, clippy and tests run on a rented machine").
     '/usr/sbin/sshd -V',
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,
     `  echo "RENTED-MACHINE: installing the rustup install program ${RUSTUP_INIT_RELEASE}"`,

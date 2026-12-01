@@ -50,10 +50,6 @@ import {
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
   RENTED_MACHINE_PACKAGES,
-  RENTED_OPENSSH_PREFIX,
-  RENTED_OPENSSH_RELEASE,
-  RENTED_OPENSSH_TARBALL_SHA256,
-  RENTED_OPENSSH_TARBALL_URL,
   RENTED_PNPM_PREFIX,
   RUSTUP_INIT_RELEASE,
   RUSTUP_INIT_SHA256,
@@ -523,19 +519,16 @@ await describe({
           },
         },),
         it({
-          name: 'builds the OpenSSH release whose sshd reads the configuration the terminal controls write',
+          name: 'names the sshd the image carries, whose configuration the terminal controls outgrow',
           fn: async () => {
             /**
              The preparation's whole text.
              */
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
-            expect(script,).toContain(RENTED_OPENSSH_TARBALL_URL,);
-            expect(RENTED_OPENSSH_TARBALL_URL.endsWith(`${RENTED_OPENSSH_RELEASE}.tar.gz`,),).toBe(true,);
-            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -`,);
-            expect(script,).toContain(`--prefix=${RENTED_OPENSSH_PREFIX}`,);
-            expect(script,).toContain(`if ! test /usr/sbin/sshd -ef ${RENTED_OPENSSH_PREFIX}/sbin/sshd; then`,);
-            expect(script,).toContain(`  ln --force --symbolic ${RENTED_OPENSSH_PREFIX}/sbin/sshd /usr/sbin/sshd`,);
-            expect(script,).toContain(`${RENTED_OPENSSH_PREFIX}/sbin/sshd -V`,);
+            // The image's own release refuses `PerSourcePenalties`, so those four controls run on the workstation, whose
+            // OpenSSH reads it; the preparation says which release it left in place rather than building another.
+            expect(script,).toContain('/usr/sbin/sshd -V',);
+            expect(script,).not.toContain('openssh.tar.gz',);
           },
         },),
         it({
