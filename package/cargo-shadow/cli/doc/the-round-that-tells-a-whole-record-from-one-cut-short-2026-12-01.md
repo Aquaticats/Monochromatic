@@ -27,6 +27,13 @@ The commits of the round:
   the mark of a whole record,
   the fixtures,
   and the frozen readers of both releases.
+- `7704effa32` the three sentences,
+  the README's list of the ways a clock record is unreadable,
+  and the paragraph about the mount record.
+- `952204eb1d` and `5b94fd4600` the two merges of `origin/main`,
+  the second on 2026-12-01T15:36:48-05:00,
+  and the resolution that merge needed is in the section "The second merge".
+- `1b20ad9920` the numbers the first merged tree answered.
 
 ## 1. What each writer ends its text with, and what a prefix of it parses as today
 
@@ -542,14 +549,72 @@ and none of them against this account's build folders.
   The lines it did report are ones that were there before it,
   and the rule reads one clause to a line,
   so this page was reformatted by `monochromatic-lint --fix-content` before it was committed.
-- The same three after `origin/main` was merged into the branch,
-  which is the tree the round ended on:
+- The same three after the first merge of `origin/main`:
   `1380 tests run: 1380 passed, 28 skipped`,
   `cargo check` with no output and `Finished` twice in 4 and 11 seconds,
   and `cargo clippy --release --all-targets -- --deny warnings` with no warning.
+- The same three after the second merge of `origin/main`,
+  which is the tree the round ended on:
+  `1382 tests run: 1382 passed, 28 skipped`,
+  `cargo check` answering `Finished` `dev` in under a second,
+  and `cargo clippy --release --all-targets -- --deny warnings` answering `Finished` `release` in 4 seconds.
+  The per-test lines of that run name
+  `lean_clock::lean_clock_tests::a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record`,
+  `lean_clock::lean_clock_tests::the_releases_that_are_out_read_every_line_of_the_clock_record_this_writer_writes`,
+  `lean_clock::lean_clock_tests::the_documents_that_state_the_accepted_clock_states_name_the_one_the_remedy_leads_to`,
+  `lean_age_record::lean_age_record_tests::a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record`,
+  `lean_age_record::lean_age_record_tests::the_releases_that_are_out_read_every_line_of_the_access_record_this_writer_writes`,
+  `lean_mounts::remembered_mount_points::remembered_mount_points_tests::a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record`,
+  `lean_mounts::remembered_mount_points::remembered_mount_points_tests::a_record_cut_between_its_lines_is_read_once_and_the_pass_writes_the_mark_into_it`
+  and `lean_mounts::remembered_mount_points::remembered_mount_points_tests::the_parser_of_0_1_5_alpha_30_reads_every_folder_this_writer_wrote_and_ignores_the_mark`.
+- `mise exec -- monochromatic-lint` over `src/lean_clock_tests.rs` after the second merge:
+  one finding,
+  on a doc line of this round's own `mod the_parser_of_the_last_two_releases`,
+  and none after that line was rewritten.
 - `pandoc --from=gfm --to=html5` over the same three files:
   all three render,
   and this page was read after the render.
+
+## The second merge
+
+The branch could not be merged into `main` as it stood:
+`package/cargo-shadow/cli/src/lean_clock_tests.rs` held what `main` built and what this round built,
+and both sides had added text at the same place.
+
+What stood in the way:
+`main`'s commits `8b1c6581a8`,
+`a9f6d503a1`,
+`5f8c99d7f4`,
+`db138f61cc` and `c389f7356c` grew that file by 107 lines,
+and this round grew it by 151.
+Neither side removed a line,
+so every hunk of both is kept and no function body was chosen over another's.
+
+What each side is about,
+and what was kept:
+
+- `main` added `fn paragraphs`,
+  two constants (`THE_STATE_A_PERSON_IS_LED_INTO`,
+  `WHAT_THE_THREE_STATES_COST`)
+  and `the_documents_that_state_the_accepted_clock_states_name_the_one_the_remedy_leads_to`,
+  which is issue 6846's control over the README and the clock page.
+- This round added `mod the_parser_of_the_last_two_releases`
+  and `the_releases_that_are_out_read_every_line_of_the_clock_record_this_writer_writes`,
+  which is issue 6844's frozen reader of the two releases.
+- Both are about different things,
+  so both are kept,
+  this round's block first and `main`'s after it.
+  The one line the two sides shared was the opening `/// What:` of their first doc block,
+  and each block now has its own.
+
+The one function this round rewrote in the resolution is `mod the_parser_of_the_last_two_releases`'s doc block,
+whose `Why:` said in one line that `git diff` between the tags changes the doc blocks and adds `ClockReading`,
+with the command in a parenthetical.
+`monochromatic-lint` read that line as a break at no semantic boundary,
+which is a finding on this round's own text,
+so the command moved into a fenced block of its own and the sentence was split after its commas.
+No other function,
+constant or test of either side was changed by the resolution.
 
 ## What this round did not verify, and why
 
