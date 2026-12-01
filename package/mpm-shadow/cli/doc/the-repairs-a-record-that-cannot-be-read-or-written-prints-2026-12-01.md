@@ -17,8 +17,8 @@ one agent of the coordinating session's own vendor,
 never an independent review.
 
 The work rests on `main` at `44ceb5511faf6c532a123b82f485c9446de7c8bd`,
-and the branch merged `origin/main` twice,
-the second time at `19f9c00ee0`.
+and the branch merged `origin/main` three times,
+the last of them `245e8d789e`.
 Everything below ran in a worktree of this repository,
 in throwaway accounts under this round's scratch folder,
 with no `mpm`,
@@ -38,7 +38,9 @@ and `DBUS_SESSION_BUS_ADDRESS` unset.
 The account holds a machine-wide plan and lock of one pinned tool,
 a finished copy no lock names in the shape a Go install leaves,
 and the record line `install --global --lockfile-only` wrote when it published that lock.
-`<account>` stands for that folder and `<record>` for `<record> for `<account>/data/monochromatic-dev/mpm-shadow/read-locks``.
+`<account>` stands for that folder.
+`<record>` stands for the file,
+which is `<account>` with `/data/monochromatic-dev/mpm-shadow/read-locks` under it.
 
 Two builds were run:
 the one this branch started from,
@@ -50,8 +52,9 @@ and only the sentences moved.
   and the whole output is one sentence.
   The lock step is where the run stops:
   that run installs nothing.
-  With the plan one row ahead of the lock the lock is written first,
-  and the lock then names the new row while the toolchain root holds no exposure folder and no `toolchain install:` line was printed.
+  With the plan one row ahead of the lock the lock is written first.
+  That lock then names the new row,
+  while the toolchain root holds no exposure folder and the run printed no `toolchain install:` line.
 - `update --global` in the same state ends with status 1,
   prints the same sentence,
   and says nothing about the tools.
@@ -66,8 +69,10 @@ and only the sentences moved.
   is the same state in all three verbs.
 - A record whose folder this account may not write into,
   with one line still to write,
-  ends the two writing verbs with status 1 and a sentence naming the temporary file it could not publish (`cannot write …/.read-locks.<pid>.tmp: Permission denied (os error 13)`),
-  and `prune --global --toolchain` with status 0 and that sentence as a notice.
+  ends the two writing verbs with status 1.
+  The sentence names the temporary file it could not publish:
+  `cannot write …/.read-locks.<pid>.tmp: Permission denied (os error 13)`.
+  `prune --global --toolchain` ends 0 with that sentence as a notice.
 - A record whose folder cannot be made is the same,
   with `cannot create <account>/data/monochromatic-dev/mpm-shadow for the record … (Permission denied (os error 13))`.
 - With the record readable and writable the same runs install,
@@ -128,8 +133,8 @@ and only then the command to run again.
   which are a record that cannot be read,
   a folder that cannot be made,
   and a write that failed.
-- `src/toolchain/worktrees/the_records_a_machine_wide_run_leaves.rs` holds the sentence for a machine-wide lock this run could not read,
-  and its three recorders take the command that run was.
+- `src/toolchain/worktrees/the_records_a_machine_wide_run_leaves.rs` holds the sentence for a machine-wide lock this run could not read.
+  Its three recorders take that run's command.
 - `src/toolchain/worktrees/the_machine_wide_lock_that_is_not_there.rs` holds the keep line whose record cannot be read,
   and the plan a person writes first in the empty-folder and mounted-above mends,
   because `mpm-shadow install --global` refuses a folder that holds no plan.
@@ -235,7 +240,8 @@ found by `rg 'the_command\(|the_command_in_a_checkout\('` over `src` without `*_
 - Both controls failed on the sources this round started from:
   `red-before-the-mend-of-2026-12-01T07-00.log` holds 2 tests run,
   0 passed and 2 failed,
-  the first with `the sentence names no command a person can run` and the second with `the sentence names no mend of "write the machine-wide plan at …"`.
+  the first with `the sentence names no command a person can run`,
+  and the second with `the sentence names no mend of "write the machine-wide plan at …"`.
 - `src/toolchain/worktrees/the_locks_this_tool_has_read_tests.rs` reads the three sentences `record` answers with,
   and asserts that each names its file and then the command.
 - `src/toolchain/worktrees/the_machine_wide_lock_that_is_not_there_tests.rs` reads the record-unreadable keep line,
@@ -256,10 +262,16 @@ found by `rg 'the_command\(|the_command_in_a_checkout\('` over `src` without `*_
   both exit 0 on the tree after the merge of `origin/main`,
   with no warning.
 - `mise run //package/mpm-shadow/cli:test` runs `cargo nextest run --release`,
-  and its own output reads `Summary [46.444s] 1350 tests run: 1350 passed, 6 skipped`,
-  on the tree after the merge of `origin/main` (the log is `green-the-whole-suite-after-the-merge-of-2026-12-01T07-45.log`).
-- The suite names that run include `monochromatic-mpm-shadow::printed_remedy` with `the_record_repairs_run_as_printed_where_they_are_pasted::the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before` and `…::the_keep_line_names_the_plan_before_the_command_that_needs_it`,
-  and `monochromatic-mpm-shadow toolchain::worktrees::the_locks_this_tool_has_read::the_locks_this_tool_has_read_tests` with `…::the_machine_wide_lock_that_is_not_there_tests`.
+  and its own output reads `Summary [46.367s] 1350 tests run: 1350 passed, 6 skipped`,
+  on the tree after the last merge of `origin/main`.
+  That run's log is `green-the-whole-suite-after-the-second-merge-of-2026-12-01T07-55.log`.
+  An earlier run of the same suite,
+  before that merge,
+  read `Summary [46.444s] 1350 tests run: 1350 passed, 6 skipped`.
+- The suite names that run include `monochromatic-mpm-shadow::printed_remedy` with both new controls:
+  `the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before` and `the_keep_line_names_the_plan_before_the_command_that_needs_it`.
+  They also include `toolchain::worktrees::the_locks_this_tool_has_read` with `the_locks_this_tool_has_read_tests`,
+  and `toolchain::worktrees::the_machine_wide_lock_that_is_not_there_tests`.
 - `mise exec -- monochromatic-lint` was run on both Markdown files this round touched.
   `package/mpm-shadow/cli/README.md` carries 53 warnings,
   every one of them on a line this round did not write,
