@@ -3074,7 +3074,7 @@ and each of the two long passes continues where it stopped:
   and the step of the wall clock the pass is counting.
   It is written the same way,
   into a staging name the pass makes for itself and creates,
-  whose bytes are forced to the disk before the rename gives them the record's name,
+  and the staging file's bytes are forced to the disk before the rename gives them the record's name,
   so a power cut between the two cannot leave a record cut short there,
   and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
   A pass whose record is not there,
