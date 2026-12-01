@@ -154,7 +154,8 @@ use std::path::{
 ///  so three looks cost under a millisecond at the median in either of those states,
 ///  and the slowest of those four hundred looks was 469.063 us,
 ///  which is under half a millisecond.
-///  The third state, a folder a record of this program names,
+///  The third state,
+///  a folder a record of this program names,
 ///  pays the walk of that folder and is not timed by those samples.
 ///  The count itself is a choice and not a measurement,
 ///  because the frequency it covers has no recorded measurement:
