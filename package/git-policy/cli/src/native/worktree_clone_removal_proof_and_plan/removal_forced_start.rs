@@ -90,6 +90,8 @@ pub(crate) fn the_forced_start_past_a_plan(
             staging: request.staging,
             force: request.force,
             forced_before: forced_past_a_plan(plan_path),
+            holders: request.holders,
+            forced_arm: request.forced_arm,
         })?,
     });
 }

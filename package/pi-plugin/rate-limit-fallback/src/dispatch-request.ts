@@ -12,6 +12,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { attemptOf, } from './member-attempt.ts';
+import { noMemberCompletedMessage, } from './completion-failure-message.ts';
 import {
   poolMembers,
   type Member,
@@ -121,6 +122,7 @@ export async function* dispatchRequest({
   const unavailable: PoolObservations = {
     admissionStops: [],
     retryWindows: [],
+    completionFailures: [],
     everyStopTooLarge: true,
   };
   /**
@@ -179,6 +181,7 @@ export async function* dispatchRequest({
     observations: unavailable,
     requestTokens,
     poolId: id,
+    attempts: progress.attempts,
   },)) {
     yield settled;
     return;
@@ -231,6 +234,7 @@ export async function* dispatchRequest({
         observations: unavailable,
         requestTokens,
         poolId: id,
+        attempts: progress.attempts,
       },)) {
         yield settled;
         return;
@@ -266,19 +270,28 @@ export async function* dispatchRequest({
  Yields the one terminal event this request owes, if it owes one, so a caller reads the absence as an
  empty stream: `AGENTS.md` rule `no-nullish-union` keeps absence out of this package's types.
 
+ A request every asked member answered with the same completion failure is told in one failure naming
+ each of them and what it said: that sentence matches no phrase of Pi's own retry classifier, so
+ handing up the last one alone would end the run with nothing a reader can act on.
+
  @param observations - what this request has recorded so far
 
  @param requestTokens - input tokens this request is estimated to carry
 
  @param poolId - selected pool, so a raised failure names it
 
+ @param attempts - how many members this request dispatched, which decides whether every one of them
+ answered the same completion failure
+
  @returns whether the request ends on an event yielded here
 
  @throws RequestTooLargeError when the request's size is the only thing that stood in its way
 
+ @throws PoolDispatchError when every member this request asked could not complete it
+
  @example
  ```ts
- for (const settled of answerOf({ observations, requestTokens: 1_000, poolId: 'writer-pool' })) {
+ for (const settled of answerOf({ observations, requestTokens: 1_000, poolId: 'writer-pool', attempts: 1 })) {
    yield settled;
    return;
  }
@@ -288,10 +301,12 @@ function* answerOf({
   observations,
   requestTokens,
   poolId,
+  attempts,
 }: {
   readonly observations: PoolObservations;
   readonly requestTokens: number;
   readonly poolId: string;
+  readonly attempts: number;
 },): Generator<TerminalError, boolean> {
   // A stop the pool set aside ends the run here, so Pi's own retry cannot restart at the member that
   // produced it.
@@ -315,6 +330,19 @@ function* answerOf({
       poolId,
       admissionStops: observations.admissionStops,
       ...(observations.sizeRefusal === undefined ? {} : { sizeRefusal: observations.sizeRefusal, }),
+    },),);
+  // Every member this request asked said it could not complete it, in a sentence Pi's own retry
+  // classifier reads as nothing it may repeat: handing up the last one would end the run with nothing
+  // a reader can act on, so the failure names each member and what it answered.
+  /**
+   How many members answered that they could not complete this request.
+   */
+  const completionFailures = observations.completionFailures
+    .length;
+  if ((completionFailures === attempts) && (completionFailures > 0))
+    throw new PoolDispatchError(noMemberCompletedMessage({
+      poolId,
+      answers: observations.completionFailures,
     },),);
   if (observations.lastRefusal === undefined)
     return false;
