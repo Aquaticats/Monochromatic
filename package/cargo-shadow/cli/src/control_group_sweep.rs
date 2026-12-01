@@ -81,6 +81,10 @@
 //! A subtraction across the two spends the grace of every active,
 //! empty scope after a suspend of D seconds,
 //! because each such unit then reads D seconds older than it is.
+//! A stamp of `0` is not a moment on that clock:
+//! it is what the manager answers where it has no stamp,
+//! so a unit carrying one has no age this sweep can place and is left
+//! (`doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
 
 /// What:
 /// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
@@ -672,15 +676,15 @@ fn listed_from(
     since: Option<u64>,
     monotonic: Duration,
 ) -> Listed {
-    // What: `began` is the moment the unit became active, as a span since boot;
-    // `checked_sub` answers `None` when that moment is later than this reading of the clock (a unit whose stamp was
-    // never set reads `18446744073709551615` microseconds, which is far past every reading).
-    // Why: a unit without an age this machine can place is one no grace can decide about.
+    // What: `began` is the moment the unit became active, as a span since boot, and the `if` hands `None` on for the
+    // one value the manager answers where it has no stamp: it writes `0` for a unit that never became active
+    // (measured on `systemd 262 (262.2-1-arch)`, `doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
+    // `checked_sub` then answers `None` when that moment is later than this reading of the clock.
+    // Why: a unit without an age this machine can place is one no grace can decide about, and a zero read as an age
+    // would be the machine's whole uptime, which is past every grace.
     let active_for: Option<Duration> = since
-        .map(Duration::from_micros)
-        .and_then(|began| {
-            return monotonic.checked_sub(began);
-        });
+        .filter(|stamp| return *stamp > 0)
+        .and_then(|stamp| return monotonic.checked_sub(Duration::from_micros(stamp)));
     return Listed {
         unit,
         active,
