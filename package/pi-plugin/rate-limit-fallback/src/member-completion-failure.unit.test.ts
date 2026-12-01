@@ -214,8 +214,8 @@ await describe({
     //region After output
 
     ...([
-      ['a tool call alone, as two rounds recorded', 'toolCall',],
-      ['thinking alone, as the third round recorded', 'thinking',],
+      ['a tool call alone, as two of the five rounds recorded', 'toolCall',],
+      ['thinking alone, as three of the five rounds recorded', 'thinking',],
       ['prose the writer began with', 'text',],
     ] as const).map(function afterOutput([name, exposed,],) {
       return it({

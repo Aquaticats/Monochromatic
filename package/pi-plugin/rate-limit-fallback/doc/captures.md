@@ -143,6 +143,72 @@ The suite replays it from `src/server-error-fixture.ts` as `SERVER_ERROR_500_QUO
 and the command-line verifier from its own copy,
 which is the same 61 characters.
 
+## A member's completion failure, quoted form
+
+Five rounds ended on this text on 2026-11-30,
+each with the field `modelError` in `summary.json`
+and the same 46 characters on the assistant record that failed:
+
+- `pi-runs/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again-1/summary.json`,
+  2026-11-30T12:11:22-05:00,
+  316 turns;
+the failing record holds thinking alone.
+- `pi-runs/search-shadow-link-keeps-the-bytes-of-its-directory-argument-1/summary.json`,
+  2026-11-30T13:34:10-05:00,
+  67 turns;
+thinking alone.
+- `pi-runs/mpm-shadow-cli-the-readme-says-what-0-2-7-alpha-30-does-with-a-shadow-a-shadow-started-and-with-prune-toolchain-1/summary.json`,
+  2026-11-30T19:02:50-05:00,
+  240 turns;
+a tool call with its arguments.
+- `pi-runs/git-policy-cli-the-packages-typescript-unit-tests-and-oxlint-are-clean-on-main-again-1/summary.json`,
+  2026-11-30T19:05:48-05:00,
+  270 turns;
+a tool call beginning.
+- `pi-runs/pi-shared-subagent-driver-the-rebuild-unit-task-finds-the-main-checkout-whatever-folder-it-is-started-in-1/summary.json`,
+  2026-11-30T20:00:47-05:00,
+  139 turns;
+thinking alone.
+
+```text
+"Completion request failed. Please try again."
+```
+
+Every one came from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
+and no other error text appears in those sessions.
+The two quotation marks are the `openai` SDK's:
+a `data.error` whose value is a bare JSON string is thrown as `APIError` with no status
+(`openai` 7.59.0 `core/streaming.mjs:123`),
+and `APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`,
+so a string body keeps its quotes while an object body's `message` prints bare
+(`openai` 7.59.0 `core/error.mjs:16`).
+Pi's `normalizeProviderError` finds no plain object to unwrap and keeps the SDK's message
+(`@earendil-works/pi-ai` dist/utils/error-body.js),
+so the pool reads a sentence with no status in it.
+None of `RETRYABLE_PROVIDER_ERROR_PATTERN`'s phrases is in that sentence
+(`@earendil-works/pi-ai` dist/utils/retry.js),
+which is why Pi ended those five rounds instead of repeating them.
+
+Driven through the installed Completions adapter over an in-memory body,
+both a named SSE frame `event: error` carrying that string and a plain `data:` frame whose `error`
+member is that string report the text byte for byte,
+while an `error` object with a `message` reports the same sentence without the marks.
+The suite therefore builds its body from the recorded text with the marks removed,
+in `src/completion-failure-fixture.ts` as `COMPLETION_FAILURE_TEXT`.
+What the sentence means beyond "this request failed" is not documented by the provider,
+and the adapter reports no status for it.
+
+The suite's four arms of exposed output are its own construction,
+not captures:
+the two rounds recorded a tool call and thinking,
+and no round on this machine recorded a member failing after prose or before any output at all.
+So `SHOWN_TEXT_DELTA`,
+`THINKING_DELTA` and the two tool-call frames in
+`src/completion-failure-fixture.ts` say in that file that they are stand-ins,
+and each bounds one branch of the rule:
+what the member had already written decides whether the request moves on,
+or whether the turn is left to Pi's own retry.
+
 ## Transport failures the installed adapters report
 
 Captured on 2026-11-26 on this machine,

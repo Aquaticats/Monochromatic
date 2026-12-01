@@ -14,9 +14,9 @@ import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/op
 import { MEMBER_KEY, } from './stand-in-pi-fixture.ts';
 
 /**
- What the three rounds of 2026-11-30 recorded, quoted, in 46 characters.
+ What five rounds of 2026-11-30 recorded, quoted, in 46 characters.
 
- Capture: `doc/captures.md` under "A member's completion failure, quoted form". Each of the three runs
+ Capture: `doc/captures.md` under "A member's completion failure, quoted form". Each of the five runs
  reports it in `summary.json`'s `modelError` and on the assistant record that failed, every one from
  `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`, and no other error text appears with it.
 
@@ -46,10 +46,10 @@ const RECORDED_SENTENCE = COMPLETION_FAILURE_TEXT.slice(
 );
 
 /**
- What a member streamed before it failed, in the shapes the three rounds recorded.
+ What a member streamed before it failed.
 
- Two rounds hold a tool call alone and one holds thinking alone; the text arm is here because a
- writer's answer can also begin with prose.
+ Two of the five rounds hold a tool call alone and three hold thinking alone; the text arm is here
+ because a writer's answer can also begin with prose.
  */
 export type Exposed = 'toolCall' | 'thinking' | 'text' | 'none';
 
@@ -121,7 +121,10 @@ const OPENING_DELTA = {
 const OPENING_FRAME = chunk({ delta: OPENING_DELTA, },);
 
 /**
- Thinking the member streamed in the round whose record holds thinking alone.
+ Thinking a member streams, in the shape one round's record holds.
+
+ Stand-in, not a capture: the record holds the thinking that reached Pi, not the frames that carried
+ it.
  */
 const THINKING_DELTA = {
   role: 'assistant',
@@ -129,12 +132,17 @@ const THINKING_DELTA = {
 } as const;
 
 /**
- Prose a writer could stream before the failure, in the arm the rounds did not record.
+ Prose a writer could stream before the failure.
+
+ Stand-in, not a capture: no run on this machine recorded a member failing after prose.
  */
 const SHOWN_TEXT_DELTA = { content: 'The failing test names the record, so I will read it first', } as const;
 
 /**
  The first frame of the tool call two rounds recorded before their member failed.
+
+ Stand-in, not a capture: the records hold the tool call that reached Pi, not the frames that carried
+ it.
  */
 const TOOL_CALL_OPENING_DELTA = {
   tool_calls: [
