@@ -394,12 +394,16 @@ fn a_wall_clock_put_back_by_less_than_the_step_still_hides_the_rest_of_it() {
         "every age is weighed against the clock the files were written on, which is the hour of ordinary time past the wall second"
     );
     assert!(
-        answer.lines.iter().any(|line| line.contains("moved back")),
+        answer.lines.iter().any(|line| {
+            return line.contains("moved back");
+        }),
         "the line says the clock was put back: {:?}",
         answer.lines
     );
     assert!(
-        answer.lines.iter().any(|line| line.contains("still counted")),
+        answer.lines.iter().any(|line| {
+            return line.contains("still counted");
+        }),
         "the line says what is left of the step is still counted: {:?}",
         answer.lines
     );
