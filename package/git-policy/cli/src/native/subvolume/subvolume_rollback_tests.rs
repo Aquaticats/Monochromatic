@@ -1446,9 +1446,73 @@ fn a_file_the_carry_left_out_holds_back_the_deletion_and_is_named() {
 }
 
 /// What:
-///  The list of entries the carry left out is written beside the checkout by replacing the name,
-///  never through it:
-///  a symbolic link planted at that name leaves the file it points at untouched.
+///  The record this program writes about the processes it starts holds no deletion of the old tree back:
+///  it is the program's own bookkeeping,
+///  and the checkout lacking it is its own sweep's work.
+/// Why:
+///   Every start writes one record per process under `<common git dir>/cli-git-lock-holders/`,
+///  and the next start in that repository removes the records of the processes that have ended
+///  (`lock_holder_record_reads.rs`,
+///  `RecordedHolders::sweep`).
+///  The old tree keeps the record of the migration,
+///  and the checkout loses its copy,
+///  so the carry reads the pair as a file the person deleted from the checkout on purpose and refuses
+///  (issue 6827).
+///  A record is never the person's file,
+///  so the deletion goes on and the old tree's copy goes with the tree it belongs to.
+///  The control plants the record with the writer's own text
+///  (`record_text`,
+///  `SELF_KIND`) and puts its second before the catch-up's,
+///  which is the second a migration that crossed one leaves it in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = plant(oldTree, '.git/cli-git-lock-holders', recordText([['self', 4242, identity]]), 1_000_000_000);
+/// expect(runCommand(removeOld).code).toBe(0);
+/// expect(existsSync(oldTree)).toBe(false);
+/// ```
+#[test]
+fn the_lock_holder_record_of_the_migration_holds_no_deletion_back() {
+    let platform: PlainPlatform = PlainPlatform::new();
+    let (parent, root) = migrated("remove-old-lock-holder-record", &platform);
+    let layout = layout_of(root.as_path()).expect("layout");
+    let folder: PathBuf = crate::lock_holder_records::folder_of(&layout.old_path.join(".git"));
+    std::fs::create_dir_all(folder.as_path()).expect("the record folder");
+    let identity: String = crate::lock_holder_records::identity_of_birth("linux:4242");
+    // The name the writer gives a record: its process number and a digest, which this control writes out
+    //  rather than computing, because nothing reads it.
+    let record: PathBuf = folder.join(format!(
+        "{}.0123456789abcdef0123456789abcdef",
+        std::process::id()
+    ));
+    std::fs::write(
+        record.as_path(),
+        crate::lock_holder_records::record_text(&[(
+            crate::lock_holder_records::SELF_KIND,
+            4242,
+            identity,
+        )]),
+    )
+    .expect("the record");
+    // Unpacking a backup carries old times, and a migration that crossed a second leaves its record in the
+    //  earlier one; either way this second is before any catch-up a run of this control records.
+    set_seconds(record.as_path(), 1_000_000_000);
+    let (code, lines) = run_command(
+        &platform,
+        &remove_old_arguments(false),
+        root.as_path(),
+        &Interrupt::never(),
+    );
+    assert_eq!(code, DONE, "{}", lines.join("\n"));
+    assert!(
+        !layout.old_path.exists()
+            && !layout.left_out_path.exists()
+            && root.join("README.md").exists(),
+        "the old tree and its list are gone and the checkout keeps its files"
+    );
+    remove(parent.as_path());
+}
+
 /// Why:
 ///   A plain write follows the link and truncates the person's file before any refusal can be read.
 #[test]

@@ -477,6 +477,32 @@ pins the other half:
 `attempt` builds the environment its scope and its cache place are read from with `environment_with_overlay`,
 so a name the caller's overlay sets wins over this process's own.
 
+## A control of a migrated tree expects the program's own record folder to change
+
+Every start of this program writes one record per process under
+`<common git dir>/cli-git-lock-holders/<pid>.<digest>`,
+and the next start of any command in that repository removes the records of the processes that have ended
+(`lock_holder_record_reads.rs`,
+`RecordedHolders::sweep`).
+So a control that migrates a checkout and then runs another command in it sees that folder change
+without any program of its own writing there:
+the migration's record is in both trees after the last copy,
+the next command removes the checkout's copy,
+and the old tree keeps its own.
+Measured 2026-12-01 on one `c3-16-flex` rented machine:
+the record of migration process 27412 was written in second 1796137060,
+the migration's catch-up was recorded at 1796137061,
+one wrapped command removed the checkout's copy of it,
+and the carry of `--remove-old` then named it as an entry absent from the checkout,
+older than the catch-up,
+and refused (issue 6827).
+A control of a migrated tree therefore does not assert that the checkout's `.git` is untouched,
+and does not treat that folder as a person's entry:
+the carry leaves it alone whole,
+and the record's text names a birth identity,
+a boot and a machine,
+so no control quotes it.
+
 ## A fixture commits through the standing Git, in an environment that names no session place
 
 On this machine the `git` a run's own `PATH` finds is the wrapper,
