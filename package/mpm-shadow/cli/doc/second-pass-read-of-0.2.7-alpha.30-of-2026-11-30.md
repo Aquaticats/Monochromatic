@@ -358,13 +358,13 @@ so the control is not satisfied by prose that only looks right.
 What changed in `README.md` (the numbers are the file's own after this round,
 and this round's commit is the exact text):
 
-- `README.md:3612` and the lines after it,
+- `README.md:3651` and the lines after it,
   the passage this read cites at `3596` to `3599`:
   it now says the shadow stops in three states,
   names which tool the marker holds and how many starts its chain has made,
   names the script that hands another name through and the real program that then runs,
   and says what an installed older release does with the new marker.
-- `README.md:3645` and the lines after it,
+- `README.md:3684` and the lines after it,
   the passage this read cites at `3608` to `3610`:
   it now says the arrival rule stops the same name at once,
   and that the nesting count bounds what that rule lets through,
