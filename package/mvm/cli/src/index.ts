@@ -659,18 +659,7 @@ export { spawn, } from './spawn.ts';
 
  @internal
  */
-export {
-  linuxTemplateDefinition,
-  windowsInstallTemplateDefinition,
-  windowsVirtioVerifyTemplateDefinition,
-} from './template-definition.ts';
-/**
- The bake a registry image needs, exposed for built-artifact verification: its only
- argument is the image's spec, so no network word reaches a bake.
-
- @internal
- */
-export { ensureTemplate, } from './template.ts';
+export * from './template-definition.ts';
 export * from './update.ts';
 /**
  Guest agent readiness and shutdown waits, exposed for built-artifact verification.

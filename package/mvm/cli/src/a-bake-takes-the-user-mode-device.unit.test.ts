@@ -26,9 +26,8 @@ import {
 
 import {
   domainXml,
-  ensureTemplate,
   linuxTemplateDefinition,
-  type ImageSpec,
+  update,
   windowsInstallTemplateDefinition,
   windowsVirtioVerifyTemplateDefinition,
 } from '../dist/final/node/index.mjs';
@@ -92,6 +91,12 @@ const BAKE_DEFINITIONS = [
     name: 'the Windows VirtIO verification pass',
   },
 ] as const;
+
+/**
+ Parameters a function declares, when it takes none: the count `Function.length` reads for a
+ function whose declaration asks for nothing.
+ */
+const NO_PARAMETERS = 0;
 
 /**
  Counts the non-overlapping occurrences of one text inside another.
@@ -166,10 +171,14 @@ await describe({
           },
         },),
         it({
-          name: 'is no argument of the bake itself, which takes the image spec alone',
+          name: 'is no argument of the command that bakes the templates, which declares none at all',
           fn: async () => {
-            expectTypeOf<typeof ensureTemplate>().parameter(0,).toEqualTypeOf<ImageSpec>();
-            expectTypeOf<Parameters<typeof ensureTemplate>>().toEqualTypeOf<[ImageSpec]>();
+            // `update` takes the template list from the registry alone, so the number of
+            // parameters it declares is the count of words a caller can give a bake.
+            expect(update.length,).toBe(NO_PARAMETERS,);
+            // The number above counts a required parameter only, so the declaration is read
+            // too: a mode an update took optionally would leave that count at none.
+            expectTypeOf<typeof update>().toEqualTypeOf<() => Promise<void>>();
           },
         },),
       ],

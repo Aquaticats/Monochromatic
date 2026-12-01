@@ -438,13 +438,15 @@ What holds those sentences is `src/a-bake-takes-the-user-mode-device.unit.test.t
 it reads each of the three definitions from the built entry,
 and it fails if one stops carrying exactly one `<interface type="user">` element;
 it carries the control that the same counter reads none when a definition is built with `none`;
-and it fails if any of the three builders,
-or `ensureTemplate`,
-takes a `network` argument.
+it fails if any of the three builders takes a `network` argument;
+and it fails if `update` starts declaring a parameter,
+required or optional,
+since a parameter is what a mode would have to arrive as.
 `src/cli.unit.test.ts` fails if `mvm update --network none` stops being refused as an unexpected option.
-That `mvm update` and a first create of an unbaked image call the bake with the spec alone
-is a reading of the lines above,
-and what the last two cases hold is the argument surface a mode would have to come through.
+That `ensureTemplate` takes the image's spec alone,
+and that a create of an unbaked image calls the bake with the spec before it builds the definition that carries the mode,
+are readings of the lines above,
+and no test holds them.
 
 ## The one fact still unmeasured
 
