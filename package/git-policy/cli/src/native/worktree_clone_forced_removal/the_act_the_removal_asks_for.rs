@@ -1,5 +1,6 @@
 //! What:
 //!  The act's own caller:
+//!  the refusal a holder no arm of this removal ends asks for before any child is forked,
 //!  the never-end set a two-force removal spares,
 //!  the blind reads a scan could not make,
 //!  the requester it records,
@@ -27,6 +28,16 @@
 //!  The decision and the reason the line gives are one read
 //!  (`the_reasons_the_weighing_gave`),
 //!  so a line can never name a reason the weighing did not find.
+//!  One class of holder is refused by the command itself before it forks:
+//!  the halves of the never-end set that no arm of this removal ends,
+//!  which are the command's own process,
+//!  the machine's first process and every process above the requester's unit
+//!  (`refuse_the_holders_no_arm_ends`).
+//!  The child refuses the same holders,
+//!  so a command that forked for one would print the hand-over line,
+//!  end with status 1,
+//!  and leave a child that ends nothing
+//!  (the release read's finding M4).
 //!  A requester the kernel no longer answers for ends nothing:
 //!  the request's authority is the requester's own pin.
 //!
@@ -38,6 +49,10 @@
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     WhereTheActWasMade,
+};
+use crate::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
 };
 use crate::worktree_clone_forced_removal::caller_chain_walk::{
     CallerChain,
@@ -52,10 +67,14 @@ use crate::worktree_clone_forced_removal::process_session_record::read_process_r
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
 use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
 use crate::worktree_clone_forced_removal::the_childs_act::the_reasons_the_weighing_gave;
-use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
+use crate::worktree_clone_forced_removal::the_never_end_set::{
+    SparedBy,
+    TheNeverEndSet,
+};
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
+    why_no_count_ends_it,
 };
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
@@ -69,6 +88,138 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     TheActTheArmMakes,
 };
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+
+/// What:
+///  Refuse the act before it forks when one holder is spared by a half of the never-end set
+///  that no arm of this removal ends,
+///  in the sentence that names the holder and the state the removal is in.
+/// Why:
+///  The child the command detaches refuses such a holder before any signal
+///  (`the_acts_shapes_and_endings.rs`,
+///  `end_here`),
+///  so a command that forked for it would print the hand-over line,
+///  end with status 1,
+///  and leave a child that ends nothing,
+///  whose answer a person reads only at a later command
+///  (the release read's finding M4).
+///  The weighing already holds the half that spared each holder,
+///  so the refusal costs one pass over a list the act has made,
+///  and the owner's "Refuse first" of 2026-11-30 asks for this class of refusal before anything else
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "The order of a two-force removal (issue 6793)").
+///  The requester's own unit is the one half the detached child does end,
+///  so it is no refusal here,
+///  and the command's own process is one the child refuses too,
+///  which is why it is one of the three.
+///  The state the sentence names is the caller's:
+///  the act makes this refusal after the plan,
+///  and the arm that reads the holders before the unmount makes it with nothing changed yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = refuseTheHoldersNoArmEnds(slot, weighed, WhatTheRemovalHasChanged.TheCloneLeftItsSlotAndAPlanStands);
+/// if (refusal) throw refusal;
+/// ```
+pub(super) fn refuse_the_holders_no_arm_ends(
+    slot: &str,
+    weighed: &[AHolderTheActWeighed],
+    changed: WhatTheRemovalHasChanged,
+) -> Option<AHolderItCannotEnd> {
+    for holder in weighed {
+        let Some(half) = holder.spared else {
+            continue;
+        };
+        if !no_arm_ends(half) {
+            continue;
+        }
+        return Some(AHolderItCannotEnd {
+            said: the_refusal_of_a_holder_no_arm_ends(slot, holder, half, changed),
+        });
+    }
+    return None;
+}
+
+/// What:
+///  Whether a half of the never-end set spares a holder in both arms of this removal,
+///  which are the command and the child it detaches.
+/// Why:
+///  `end_here` spares the requester's own unit in the child alone,
+///  because the child sits beneath neither the recorded session nor the recorded ancestry,
+///  and it refuses every other half in both arms.
+///  So the halves that are a refusal here are exactly the halves no child could end,
+///  and a rule that named one of them twice would let the two files disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noArmEnds = (half) => half !== SparedBy.RequesterUnit;
+/// ```
+fn no_arm_ends(half: SparedBy) -> bool {
+    return match half {
+        SparedBy::RequesterUnit => false,
+        SparedBy::Caller | SparedBy::AboveTheRequesterUnit | SparedBy::TheFirstProcess => true,
+    };
+}
+
+/// What:
+///  The sentence a person reads when this command refuses the act,
+///  for a holder that no arm of this removal ends.
+/// Why:
+///  It names the process by its number and its command word,
+///  the namespace it stands in,
+///  where that namespace keeps the clone,
+///  the read that showed it holds the clone,
+///  why no force count ends it,
+///  that nothing was ended,
+///  and the state the removal is in,
+///  which is what the owner's "Refuse first" asks a refusal to leave behind.
+///  The command word is another program's text,
+///  and it enters this line through the escape for the parenthesis the sentence puts around it
+///  (`AGENTS.md` rule `SYB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `two forces were given, and process ${pid} (${shownCommand}) in mount namespace ${ns} holds the clone at ${points} through ${how}, and ${why}: this removal cannot end that process, so nothing was ended.\n${changed}`;
+/// ```
+fn the_refusal_of_a_holder_no_arm_ends(
+    slot: &str,
+    holder: &AHolderTheActWeighed,
+    half: SparedBy,
+    changed: WhatTheRemovalHasChanged,
+) -> String {
+    return format!(
+        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: this removal cannot end that process, so nothing was ended.\n{}",
+        holder.proved.pid,
+        shown_so_it_cannot_rewrite_the_line(
+            holder.command.as_str(),
+            TheWrappingAroundTheName::Parentheses,
+        ),
+        holder.namespace,
+        the_points_of(holder),
+        holder.how.said(),
+        why_no_count_ends_it(half, holder.spared_by_group.as_str()),
+        what_the_removal_has_changed(slot, changed)
+    );
+}
+
+/// What:
+///  Where one holder namespace keeps the clone,
+///  as that namespace spells it,
+///  for the sentence that names the holder.
+/// Why:
+///  A person reads where the copy stands rather than a namespace's number alone,
+///  and a namespace with several mounts needs every path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const points = holder.mounts.map((mount) => mount.mountPoint).join(', ');
+/// ```
+fn the_points_of(holder: &AHolderTheActWeighed) -> String {
+    let mut points: Vec<String> = Vec::with_capacity(holder.mounts.len());
+    for mount in &holder.mounts {
+        points.push(mount.mount_point.display().to_string());
+    }
+    return points.join(", ");
+}
 
 /// What:
 ///  Make the act once:
@@ -212,6 +363,27 @@ where
     let set: TheNeverEndSet = TheNeverEndSet::of(caller, unit, read_the_command_own_cgroup_path());
     let weighed: Vec<AHolderTheActWeighed> =
         the_weighing_the_act_makes(request, &read, &chain, &set, request.namespaces)?;
+    // What: the refusal a holder no arm of this removal ends asks for, made before any child is forked.
+    // Why:  the child refuses the same holder before any signal, so a fork here would print the hand-over line and
+    //  leave a child that ends nothing (the release read's finding M4). The child keeps its own refusal, because a
+    //  holder it is handed is still one it may not end, so this read is the command's alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!request.detached) {
+    //   const refusal = refuseTheHoldersNoArmEnds(request.slot, weighed, WhatTheRemovalHasChanged.TheCloneLeftItsSlotAndAPlanStands);
+    //   if (refusal) return Err(refusal);
+    // }
+    // ```
+    if !request.detached
+        && let Some(refusal) = refuse_the_holders_no_arm_ends(
+            request.slot,
+            &weighed,
+            WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+        )
+    {
+        return Err(refusal);
+    }
     // What: the two states one holder asks the detach for, and the only route either of them is ended by.
     // Why:  a command cannot end the session it prints into, and it cannot end a task of the group it runs in
     //  without ending the job that asked; the child the fifth answer describes is beneath neither, and the sixth
