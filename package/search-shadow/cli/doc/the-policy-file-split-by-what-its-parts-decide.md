@@ -372,17 +372,31 @@ so a formatted tree is not a gate it can claim.
 
 ## Nothing of this round is left running
 
-- No process:
-  `ps` shows no build,
-  test,
-  `mise` or linter process of this round.
-- No `systemd-run` unit:
-  `systemctl --user --no-ask-password list-units --all 'run-*'` names none
-  whose description mentions this worktree or this scratch folder.
-- No container,
-  because `podman ps` was never needed,
-  and no guest,
-  because `mvm` was never invoked.
+`keep/processes-and-units-at-the-end.txt` holds the listings below,
+taken at 2026-12-01T05:07:01-05:00.
+
+- No process of the round:
+  the only process whose working folder is this round's worktree is `pi`,
+  which is the agent writing this record,
+  and every other entry the scan printed was the shell of the scan itself.
+- No `systemd-run` scope or service of the round:
+  `systemctl --user --no-ask-password list-units --all --no-legend --plain 'run-*'`
+  names none whose words mention this worktree or this scratch folder.
+  The one unit it lists for this round is the driver's own:
+  `pi-search-shadow-cli-the-policy-file-...-decide.service`,
+  started to run `pi` itself,
+  and it ends with the round.
+- No container of the round:
+  no command of this round ran `podman`.
+  `podman ps --all` lists one container that is up,
+  `search-shadow-remedies-2026-12-01T0430-0500`,
+  which another round made half an hour before this one and which is not this round's,
+  and four that have exited.
+- No guest:
+  `mvm` was never invoked.
+- Other rounds were working on this machine throughout,
+  which is what the listings show:
+  several `pi-*` units and their `mise run` children belong to them.
 
 ## What the scratch folder keeps
 
@@ -419,6 +433,8 @@ so a formatted tree is not a gate it can claim.
   the two runs that could not check closures,
   one with no toolchain installed and one whose `dylint-link` found no `RUSTUP_TOOLCHAIN`,
   and the `mise` run that an empty home stopped,
+- `processes-and-units-at-the-end.txt`,
+  the scan for anything this round left running,
 - `check-the-moved-bytes-output.txt`,
   `compare-the-two-linter-runs-output.txt` and `check-the-quotations-output.txt`,
   what the three scripts printed last,
