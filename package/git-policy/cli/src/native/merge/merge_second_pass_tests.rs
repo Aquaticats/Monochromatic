@@ -45,6 +45,50 @@ pub(crate) fn corpus(
     .expect("a corpus file");
 }
 
+/// The corpus input whose two sides edit one line and insert another right after it:
+/// Git conflicts,
+/// the word pass resolves it.
+pub(crate) const ADJACENT: &str = "md1b";
+
+/// The path a corpus input is tracked under.
+pub(crate) fn tracked(name: &str) -> String {
+    return format!("{name}.md");
+}
+
+/// What:
+///  Write the history that stops a merge of `topic` into `main` on one word-resolvable conflict,
+///  the checkout left on `main`,
+///  through `run` as the repository's own Git.
+/// Why:
+///   A control that measures what a person's merge gets needs a conflict the pass settles and nothing else,
+///  and the repository may be one the command line names rather than the one a directory holds,
+///  so every commit of the history is made by the caller's own line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWordConflictBetweenMainAndTopic(root, run) { write('base'); run(['add','--all']); ... }
+/// ```
+pub(crate) fn a_word_conflict_between_main_and_topic(
+    root: &Path,
+    run: &dyn Fn(&[&str]),
+) {
+    let write = |extension: &str| {
+        std::fs::write(root.join(tracked(ADJACENT)), corpus(ADJACENT, extension))
+            .expect("an input");
+    };
+    write("base");
+    run(&["add", "--all"]);
+    run(&["commit", "--quiet", "--message=base"]);
+    run(&["switch", "--quiet", "--create", "topic"]);
+    write("theirs");
+    run(&["add", "--all"]);
+    run(&["commit", "--quiet", "--message=theirs"]);
+    run(&["switch", "--quiet", "main"]);
+    write("ours");
+    run(&["add", "--all"]);
+    run(&["commit", "--quiet", "--message=ours"]);
+}
+
 /// A repository with a base commit and the branches `ours` and `theirs` on top of it,
 /// for the files given.
 pub(crate) struct World {

@@ -275,10 +275,10 @@ fn resolved_rustc(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter);
+    // if (outcome.end.theDeadlineEndedIt()) throw theDeadlineFailure(request, outcome.end);
     // ```
-    if let Some(waited) = outcome.ended_at_the_deadline_after {
-        return Err(the_deadline_failure(&request, waited));
+    if outcome.end.the_deadline_ended_it() {
+        return Err(the_deadline_failure(&request, &outcome.end));
     }
     if !outcome.succeeded() {
         return Ok(None);

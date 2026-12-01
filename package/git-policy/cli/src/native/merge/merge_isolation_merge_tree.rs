@@ -76,13 +76,14 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function mergeTree({ session, shape, ends, places, stagedWork, carrying }): Promise<{ tree: string; merged: Merged[] }>;
+/// async function mergeTree({ session, shape, ends, places, repository, stagedWork, carrying }): Promise<{ tree: string; merged: Merged[] }>;
 /// ```
 pub fn merge_tree(
     session: &Session,
     shape: &MergeShape,
     ends: (&str, &str, &str),
     places: (&Path, &Path, &[(OsString, OsString)]),
+    repository: &[OsString],
     staged_work: bool,
     carrying: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
@@ -91,6 +92,7 @@ pub fn merge_tree(
         shape,
         ends,
         places,
+        repository,
         staged_work,
         carrying,
     )) {
@@ -113,13 +115,14 @@ pub fn merge_tree(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, stagedWork });
+/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, stagedWork });
 /// ```
 pub async fn merge_tree_awaiting(
     session: &Session,
     shape: &MergeShape,
     ends: (&str, &str, &str),
     places: (&Path, &Path, &[(OsString, OsString)]),
+    repository: &[OsString],
     staged_work: bool,
     carrying: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
@@ -171,9 +174,18 @@ pub async fn merge_tree_awaiting(
                 global_prefix: config_options(&session.context.global_prefix),
                 ..session.context.clone()
             };
+            // What: the pass runs at the top of the worktree, so it carries the repository the invocation named.
+            // Why:  a Git directory beside its work tree is found from the top of the work tree only when it is named,
+            //       and the invocation's own `--git-dir` and `-C` do not reach a start that keeps configuration options alone.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const topRunner = { ...runner, context: topContext, cwd: root, repository };
+            // ```
             let top_runner: ContextRunner<'_> = ContextRunner {
                 context: &top_context,
                 cwd: root,
+                repository: repository.to_vec(),
                 ..runner
             };
             if let Some(resolved) = resolve_tree(

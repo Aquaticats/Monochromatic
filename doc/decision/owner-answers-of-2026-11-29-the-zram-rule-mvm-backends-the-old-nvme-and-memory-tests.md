@@ -4210,6 +4210,56 @@ At 2026-11-30T17:35:58-05:00 the owner answered both questions:
   how the removal gets there is a design still owed,
   and it comes back to the owner.
 
+### A correction to what the second question said the build does today
+
+Written by the coordinating session at 2026-11-30T18:48:43-05:00.
+The second question of 2026-11-30T17:35:58-05:00 told the owner that,
+for a shell standing in the clone,
+"the removal stops at the unmount and prints
+'no read of this release names one,
+and no force count ends one'".
+That is not what the build does for this holder.
+The sentence stands in the build
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs`),
+and it belongs to a different stop.
+A recorded run in a guest shows what a person meets
+(`package/git-policy/cli/e2e/README.md`,
+"The typed command against a held clone,
+three shapes",
+arm `7a`,
+a `sleep` whose working directory is the slot,
+two forces given):
+the command exits 1 and prints
+"removal of `fix-flaky-test` cancelled itself:
+the clone's unmount was blocked by a holder in another session,
+so nothing was destroyed and every snapshot survives.
+The clone is mounted at its slot."
+The session had taken the wrong sentence from a gate read's replacement text and did not check it against the recorded run;
+a later gate read,
+of the design page that followed,
+found it.
+
+What the answer rests on is unchanged:
+with two forces the build does not end a process that stands in the clone,
+the removal does not finish,
+and the clone stays mounted at its slot with nothing destroyed.
+The second option's example was wrong in the same way:
+what a person reads there is the cancellation's sentence,
+with its two ways forward
+(end that job and run the removal again,
+or `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`),
+not a sentence about what frees the unmount.
+The owner is told of the correction in the session's report of that evening,
+and the answer "End it before the plan (Recommended)" stands unless the owner says otherwise.
+
+The design page that the answer asked for merged as `6fbc5bf651` with three questions.
+Its gate read found the second and the third already decided by the records
+(the root handler ends the holders only it can read,
+later;
+the plan's first write stays after the unmount and the proof),
+and the first not ready to ask.
+A round corrects the page so that it ends in the one question still owed.
+
 ### Two questions that are not asked
 
 - The page on holders the scan cannot see asked one question in its third revision.
@@ -4253,6 +4303,157 @@ the unit that refreshes the copies also prepares the way back's whole package tr
 which resolves dependencies and conflicts and installs nothing,
 and writes a line the owner sees when it fails.
 It does not show that NetworkManager starts from the copies.
+
+### How a refused dry run reaches the owner: taken by the session, with the owner's veto open
+
+Written by the coordinating session at 2026-11-30T19:21:45-05:00.
+Unapproved and non-final.
+The fifth gate read of the page
+(`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
+a second pass by a reader of the page's writers' vendor,
+never an independent review)
+ended with the verdict "RUN IT WITH THESE CHANGES":
+nothing that blocks the switch,
+six things to fix before it,
+eight before the second moment,
+and nine minor.
+The one that decides the correction round:
+the switch's list keeps an existing `/etc/iwd/main.conf`,
+so after a first boot that fails on that file the corrected file is never installed,
+and the recovery the owner chose
+("first boot fails,
+guard fires,
+correct the file,
+run the list again")
+does not work as the list stands.
+
+The read left one question no recorded answer covers:
+how a refused dry run reaches the owner.
+The answer of 2026-11-30T17:39:50-05:00 is recorded here as a line "the owner sees",
+and the page writes it to a file only root can read,
+to the journal,
+and to a failed service,
+which nobody sees who does not look.
+The read's options were:
+both of pacman's own output and a desktop notification (its recommendation);
+pacman's output alone;
+a notification alone;
+as written.
+
+The session took the first,
+under the owner's standing word of this session
+("Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."),
+because it is the one that makes the recorded word "sees" true,
+and it changes nothing on the workstation until the owner runs the switch.
+How it works:
+the hook's marker program,
+which runs at the end of every `pacman` transaction,
+also prints the refusal file's contents when it is not empty,
+so every later transaction ends with the line until the cause is mended;
+and the refresh sends one notification to each logged-in user through the notification service,
+the way `/usr/share/libalpm/scripts/cachyos-reboot-required` does after a kernel upgrade.
+What it gives up:
+the pacman line appears one transaction late,
+because the refresh runs after the transaction ends;
+the notification is gone once dismissed and reaches only a logged-in graphical session.
+The owner can strike it;
+the page then goes back to one of the other three.
+
+A round corrects the page against this read,
+and the switch is put to the owner as a boot they choose after that round's page has been read once more.
+
+### Eight saved questions that are not asked, and what stands in their place
+
+Written by the coordinating session at 2026-11-30T19:54:51-05:00.
+Unapproved and non-final.
+Two gate reads of 2026-11-30,
+each a second pass by a reader of the writers' vendor and never an independent review,
+went through eight questions that merged rounds had left for the owner.
+None is asked.
+Five have an answer the records already determine,
+taken here with the owner's veto open;
+three are not ready or rest on something untrue.
+The reads are scratch that expires
+(`~/temp/agent/gate-read-of-six-wrapper-questions-2026-11-30/keep/review.md`,
+`~/temp/agent/gate-read-of-two-mvm-network-questions-2026-11-30/keep/review.md`),
+so what decides each is restated here.
+
+Taken with the veto open:
+
+- **A two-force removal run as root is not refused by its act.**
+  The round merged as `ea0a741cd1` asked whether the forced act should refuse an effective user of 0.
+  The owner's words decide it:
+  "Two force does everything",
+  and "root and the account are not a security boundary here";
+  the refusals the owner kept are named one by one,
+  and a refusal on the caller's account is none of them.
+  The never-end set still spares the first process,
+  the account's manager,
+  the requester's own unit and every group above it.
+  A veto would add a refusal no force count passes,
+  and would stop the guest arms,
+  which run as root.
+  Owed in the wrapper's `SPEC.md` and `README.md`:
+  a sentence on what a removal run as root does.
+- **The guard on a process the manager started stays its own read**,
+  apart from the never-end set,
+  because it is one of the refusals kept "named with its reason so the owner can lift any one by name".
+- **Git's own summary still prints for a commit the service then refuses**,
+  and the wrapper's refusal after it says what stands.
+  The owner's words of 2026-11-03T04:50:41-05:00:
+  "never append --quiet ... letting native git emit whatever it wants to is expected".
+- **A refusal of a built commit names the `git update-ref` remedy.**
+  The other remedy that was offered,
+  naming the kept reference by its number,
+  cannot be built as posed:
+  the failure the client receives carries no such number,
+  and three of the refusals come before any batch exists.
+  Naming the kept reference would be a decision about a protocol field,
+  with a question of its own.
+- **`mvm create` and `mvm run` keep the networked default,
+  and `--network none` stays a switch the caller sets.**
+  The owner asked on 2026-11-18 for a built-in way to disable the network,
+  not for networking to be off;
+  a flipped default would stop the guest recipes that download packages inside the guest.
+  Nothing about the default was built.
+
+Already answered:
+what becomes of a scratch folder whose launcher never reached its end,
+by "Let the expiry take it (Recommended)" earlier on 2026-11-30.
+The driver README's sentence that this "waits for the owner" is stale.
+
+Not asked,
+and why:
+
+- **Whether Windows templates are built with networking and run without.**
+  Its premise is false:
+  `--network none` exists only on `create` and `run`,
+  and a template bake always takes the user-mode device,
+  so building with a network and running without is what the code already does.
+  The same false sentence stands in `package/mvm/cli/doc/the-network-switch-and-what-it-leaves-the-guest.md` and is to be corrected.
+  It was corrected there by the round merged as `debcd4875f` at 2026-11-30T20:25:18-05:00.
+  What is unknown is a measurement,
+  and the owner's "Ignore Win and mac until I say so."
+  holds it.
+- **What a landing writes for a path the commit staged.**
+  The recommended option rests on whether the staging index's stat data equals the files',
+  which the page calls open and which can be measured;
+  the page also contradicts itself on whether real Git's routes carry.
+  A round measures it and corrects the page first.
+
+One finding outside the eight,
+a defect and not a question:
+the rule that scratch expires a day after its last change is not taking old scratch.
+Of 912 folders named `*-scratch`,
+190 held an entry beside `keep/` at about 19:35,
+162 of them older than a day and the oldest 313 hours.
+The rule that exists is the account's own `e %h/temp - - - 24h -`
+in `~/.config/user-tmpfiles.d/temp.conf`
+(file time 2026-11-26),
+where two records still quote a file under `/etc/tmpfiles.d/` that is gone
+(moved before 2026-11-30;
+the current value is the line quoted here).
+The cause is not known.
 
 ### A polkit rule beside the driver's guard, and four points of it
 
@@ -4327,3 +4528,138 @@ Nothing is installed on the workstation yet.
 A round writes the rule,
 its helper and the install's commands to these four answers and shows them on a rented machine;
 the session then places the three files and reloads the profile.
+
+### Points of the unmount question's draft taken by the session, with the owner's veto open
+
+The second gate read of the page
+`doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md`
+(2026-11-30,
+a second pass by a reader of the session's own vendor,
+kept in the session's scratch folder)
+returned "ask with these changes" and wrote the page's question out again.
+Its draft adds points that no record had adopted,
+and it says the session or the owner adopts or rejects them before the question is asked.
+The session takes them under the owner's standing word for this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself
+from now on for this session.",
+and each stays open to the owner's veto:
+
+- In both options of the question,
+  no process is ended until every refusal the removal can make from reads has been made.
+  This follows the owner's answer of 2026-11-30,
+  "Refuse first (Recommended)".
+- The read of this account's holders sits before the deletion of a lock a person put on the worktree,
+  so a refusal at the read leaves that lock where it is.
+  In the build as it stands,
+  two forces delete that lock before the unmount,
+  and the deletion cannot be undone.
+- The read sits at both places the removal asks for an unmount:
+  a fresh removal,
+  and one that resumes over a plan an earlier run left.
+
+This section builds nothing.
+The question goes to the owner once a reviewer of another vendor has checked the reader's draft against the source,
+with these points named in it as the session's.
+
+### How `mpm-shadow` closes the state of a mounted config folder that is away: the owner's answer
+
+Recorded at 2026-11-30T20:22:26-05:00,
+minutes after the owner answered through the question tool.
+The question came from the gate read of the saved shadow-tool questions
+(a second pass by a reader of the session's own vendor),
+which returned "ask with these changes" for this one and wrote it out.
+
+The state the question is about:
+the config folder,
+or a folder above it,
+is a mount point whose file system is away;
+something wrote into the bare mount point,
+so the folder holds entries;
+and no run ever recorded the machine-wide lock there.
+The rule then answers that the lock names nothing,
+and `install`,
+`prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+with nothing in the output saying so.
+
+The owner chose the option labelled `A: record at install (Recommended)`.
+What that option's text said it does:
+when `install --global` writes the machine-wide lock,
+it also adds one line `lock <path>` to the existing `read-locks` file.
+With the file system away and the folder written into,
+the rule then finds a recorded lock below the folder and keeps every install that lock may name,
+printing the keep line the tool already has.
+What it stores for good:
+one line in an existing file,
+written at a moment that already writes the lock.
+What it gives up,
+as the option said:
+an account is covered only after an `install --global`,
+or a removal step that read the lock,
+has run following the change;
+a lock written earlier and never read stays uncovered until then;
+a lock put there by hand is never covered;
+and the keep line says the tool "has read" a lock,
+so for a lock it wrote those words need changing.
+
+Not chosen:
+a record of seen mounts in a file of its own,
+as `cargo-shadow` keeps for its build folder;
+and leaving the state open.
+The answer does not decide the words of the keep line for a lock the tool wrote and has not read:
+the round that builds this proposes them,
+and they stay open to the owner's veto.
+
+### The nightly scratch clean is mended, knowing what its next run removes: the owner's answer
+
+Recorded at 2026-11-30T20:39:12-05:00.
+The owner's rule `e %h/temp - - - 24h -` had removed nothing for about two weeks:
+the AppArmor profile of `systemd-tmpfiles` gave the scratch tree read and write and no lock,
+and the tool skips a folder it cannot lock
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+the batch of 2026-11-30T20:38:24-05:00).
+The owner was asked through the question tool whether to mend it that night,
+with the dry run's count of what the next run would then remove:
+2,659,044 files and 195,077 folders,
+a deletion that cannot be undone.
+The owner chose the option labelled `Mend it tonight (Recommended)`.
+Not chosen:
+listing first what the repository's files cite in old scratch and mending after;
+and leaving it as it is.
+The mend was made at 20:38 that evening.
+
+### The shadow tools' later questions: what the session takes, with the owner's veto open
+
+Recorded at 2026-11-30T20:54:38-05:00.
+A gate read of that evening,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged eleven questions the shadow tools' rounds had left.
+The session takes these from the records and the measurements the read names,
+and each stays open to the owner's veto:
+
+- `search-shadow` reads an absent `PATH` as empty and adds no default path,
+  as the other shadow tools do.
+- `search-shadow`'s two limits on what it can tell from ripgrep's configuration files stay as documented limits,
+  because the crate declines where it cannot tell.
+- `cargo-shadow` keeps its grace of 10 s before a run stops empty scopes of its own kind,
+  on the measurement beside the constant.
+- `search-shadow`'s output cap stays at 8 MiB,
+  on the measurement beside the constant;
+  the owner's answer of 2026-11-10 chose the cap and named no size.
+- The cap's grace of five seconds stays.
+- `mpm-shadow`'s Android route gets a completion marker that `prune` alone reads,
+  so that the route is cleaned as the others are;
+  copies installed before the marker stay kept.
+
+Four of the eleven are not decisions and go to rounds as corrections or measurements:
+the sweep's residual risk,
+a killed capped search,
+the stop line's words,
+and an issue that is already closed.
+
+One is the owner's and waits for a measurement:
+whether the output cap also stops a search whose standard error runs away.
+The read's own ranking rests on a fact nobody has measured,
+whether lines reach a file in another order when both streams are forwarded,
+so a round measures it first and the question follows with the result.
+Until then standard error stays unbounded,
+as it is.

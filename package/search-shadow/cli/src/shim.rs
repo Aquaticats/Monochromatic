@@ -7,6 +7,10 @@
 //! and replaces itself with the real tool (which inherits that priority).
 //! A lone version or help flag instead runs the real tool as a child
 //! and then adds the shadow's own line or section (`announce.rs`).
+//! A run whose standard output is not a terminal runs the real tool as a child too,
+//! and passes its output on up to a cap (`output_cap.rs`);
+//! a terminal's output is never capped,
+//! so there the process is still replaced.
 //! Why:
 //! Every search an agent or a script starts goes through here,
 //! so a broad search yields the disk to the desktop instead of stalling it.
@@ -23,6 +27,8 @@
 /// Why:
 /// We read PATH,
 /// the escape-hatch variable and the working directory.
+/// `env::var_os` is the reader that answers the variable as operating-system text,
+/// so a value that is not valid UTF-8 is still a value (issue 6775).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,7 +36,8 @@
 /// ```
 use std::env;
 
-/// Imports the owned operating-system text type (see `launch.rs`).
+/// Imports the owned operating-system text type (see `launch.rs`),
+/// which holds a value such as `PATH` whatever bytes it carries.
 use std::ffi::OsString;
 
 /// Imports the file-system module for the symlink resolution and the stdin check.
@@ -43,6 +50,14 @@ use std::path::PathBuf;
 use crate::announce::{
     announcement_for,
     run_announced,
+};
+
+/// Imports the output cap:
+/// the decision that turns it on and the runner that passes the tool's output on up to it.
+use crate::output_cap::{
+    cap_applies,
+    run_capped,
+    standard_output_is_terminal,
 };
 
 /// Imports the escape-hatch variable name and the exit codes the shim returns.
@@ -65,6 +80,19 @@ use crate::policy::{
 /// Imports the kind of standard input a tool would read.
 use crate::stdin_kind::StdinKind;
 
+/// What:
+/// The next `use` imports the reader of ripgrep's configuration file and the record it answers with.
+/// Why:
+/// ripgrep prepends that file's words to the command line,
+/// so the policy has to see them before it decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fromEnvironment, RipgrepConfig } from './rg-config.ts';
+/// ```
+use crate::rg_config;
+use crate::rg_config::RipgrepConfig;
+
 /// Imports the arrival rules:
 /// the marker a shadow leaves for the program it starts,
 /// whether that arrival stops this run and why,
@@ -80,8 +108,9 @@ use crate::shadow_identity::{
 /// Imports the function that lowers the disk priority.
 use crate::priority::lower_disk_priority;
 
-/// Imports the line a refused start prints.
-use crate::refused_start::describe_refused_start;
+/// Imports the line a refused start prints,
+/// and the reason it describes.
+use crate::refused_start::RefusedStart;
 
 /// Imports the PATH lookup that finds the real tool.
 use crate::real_binary::find_in_path;
@@ -193,15 +222,19 @@ pub fn run_shim(
         return ARRIVAL_EXIT_CODE;
     }
 
-    // What:     `env::var("PATH").unwrap_or_default()` reads the PATH variable. `env::var` returns a `Result`;
-    // `.unwrap_or_default()` takes the success value or, on error, the empty text (the default for `String`).
-    // Why:      A missing PATH simply means nothing will be found.
+    // What:     `env::var_os("PATH")` reads the PATH variable as operating-system text (an `OsString`, whose
+    // borrowed sibling is `OsStr` and whose text-only cousin is `String`) and answers `Option`: `Some(value)` when
+    // the variable is there, whatever its bytes, and `None` when it is not there at all.
+    // Why:      `env::var` refuses a value that is not valid UTF-8 and answers the same error a missing variable
+    // gives, so it cannot tell the two apart and reads a list that is not text as an empty list (issue 6775).
+    // Gotcha:   `Some("")` and `None` are different states: an empty value is one empty entry, while `None` is no
+    // list at all, and the lookup's line below says which one it is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pathVariable = process.env.PATH ?? '';
+    // const pathVariable: Buffer | undefined = process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
     // ```
-    let path_variable: String = env::var("PATH").unwrap_or_default();
+    let path_variable: Option<OsString> = env::var_os("PATH");
     let own_path: PathBuf = own_real_path();
 
     // The policy sees lossy text copies of the arguments; the launch below uses the original bytes.
@@ -211,6 +244,19 @@ pub fn run_shim(
         readable_arguments.push(argument.to_string_lossy().to_string());
     }
 
+    // What:     `if name == "rg"` runs the configuration read only for the tool that has one.
+    // Why:      `RIPGREP_CONFIG_PATH` names ripgrep's own file, and the other shadowed tools would pay a read for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ripgrepConfig: RipgrepConfig = name === 'rg' ? fromEnvironment(readableArguments) : { kind: 'not-read' };
+    // ```
+    let ripgrep_config: RipgrepConfig = if name == "rg" {
+        rg_config::from_environment(&readable_arguments)
+    } else {
+        RipgrepConfig::NotRead
+    };
+
     // What:     `Invocation { ... }` builds the record every policy reads. `.to_string()` makes an owned copy of the tool name;
     // `env::var("HOME").unwrap_or_default()` reads HOME as text (empty when unset) and `PathBuf::from(...)` turns
     // text into an owned path.
@@ -219,7 +265,7 @@ pub fn run_shim(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const invocation = { name, arguments: readableArguments, allowWide, stdin: stdinKind(), workingDirectory: process.cwd(), home: process.env.HOME ?? '' };
+    // const invocation = { name, arguments: readableArguments, allowWide, stdin: stdinKind(), workingDirectory: process.cwd(), home: process.env.HOME ?? '', ripgrepConfig };
     // ```
     let invocation: Invocation = Invocation {
         name: name.to_string(),
@@ -228,6 +274,7 @@ pub fn run_shim(
         stdin: stdin_kind(),
         working_directory: env::current_dir().unwrap_or_default(),
         home: PathBuf::from(env::var("HOME").unwrap_or_default()),
+        ripgrep_config,
     };
 
     // What:     `if let Some(message) = refusal_for(&invocation)` runs the block when a policy returned a refusal message.
@@ -244,24 +291,55 @@ pub fn run_shim(
         return REFUSED_EXIT_CODE;
     }
 
-    // What:     `find_in_path(...)` returns `Option<PathBuf>`; `&own_path` lends the shadow's own path to skip.
-    // `.is_none()` asks whether it is the absent case; `.unwrap_or_default()` then takes the path out, and
-    // substitutes an empty path only in the absent case, which the check above already returned from.
-    // Why:      Report a missing real tool once, clearly, before going on.
+    // What:     `let mut found: Option<PathBuf> = None;` starts the answer as the absent case (`None`, the sibling of
+    // `Some`); the `if let Some(value) = &path_variable` block below replaces it when the variable is there, and
+    // `value.as_os_str()` lends the owned value in the borrowed form the lookup reads.
+    // Why:      With no PATH there is no list of folders to search, and the shadow keeps no default path of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found = findInPath(name, pathVariable, ownPath);
-    // if (found === undefined) { console.error('...'); return 127; }
-    // const real = found;
+    // let found: string | undefined = undefined;
+    // if (pathVariable !== undefined) found = findInPath(name, pathVariable, ownPath);
     // ```
-    let found: Option<PathBuf> = find_in_path(name, &path_variable, &own_path);
+    let mut found: Option<PathBuf> = None;
+    if let Some(value) = &path_variable {
+        found = find_in_path(name, value, &own_path);
+    }
+
+    // What:     `if found.is_none()` runs for a lookup that answered the absent case; the `if path_variable.is_none()`
+    // inside chooses between the two states that produce it.
+    // Why:      A person whose search found nothing has to be told which state they are in: no `PATH` at all, or a
+    // `PATH` that was read and holds no real tool.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (found === undefined) {
+    //   if (pathVariable === undefined) console.error('PATH is not set ...');
+    //   else console.error('no real tool found on PATH ...');
+    //   return 127;
+    // }
+    // ```
     if found.is_none() {
-        eprintln!(
-            "search-shadow: no real `{name}` found on PATH (the shadow links themselves are skipped). Install `{name}` or fix PATH."
-        );
+        if path_variable.is_none() {
+            eprintln!(
+                "search-shadow: PATH is not set, so there is no list of folders to look for the real `{name}` on (the shadow links themselves are skipped). The shadow keeps no default path of its own; set PATH and run the search again."
+            );
+        } else {
+            eprintln!(
+                "search-shadow: no real `{name}` found on PATH (the shadow links themselves are skipped). Install `{name}` or fix PATH."
+            );
+        }
         return NOT_FOUND_EXIT_CODE;
     }
+
+    // What:     `.unwrap_or_default()` takes the path out of `Some`, and substitutes an empty path only in the absent
+    // case, which the block above already returned from.
+    // Why:      `real` holds the program this run replaces itself with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real: string = found ?? '';
+    // ```
     let real: PathBuf = found.unwrap_or_default();
 
     // What:     `lower_disk_priority();` lowers this process's disk priority and ignores whether the kernel accepted it.
@@ -291,10 +369,36 @@ pub fn run_shim(
         return run_announced(name, &real, &arguments, announcement);
     }
 
+    // What:     `cap_applies(standard_output_is_terminal())` asks whether this run's standard output goes somewhere a
+    // person is not watching, and runs the real tool through the cap when it does;
+    // `!in_a_chain` keeps a shadow that a script of the family reached from capping a second time.
+    // Why:      An output nothing is watching is what filled a 16 GiB tmpfs with 13,328,044,032 bytes of `rg` output
+    // (issue 3474, answered by the owner "Cap its output" on 2026-11-10).
+    // A terminal is left alone, because capping there would cost the real tool its terminal
+    // (colors, and a full-screen tool such as `ncdu`).
+    // A shadow inside a chain writes into the pipe of the shadow that started it, so the outer cap already bounds those
+    // bytes, and a second process there would add a pipe copy and a second stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!inAChain && capApplies(standardOutputIsTerminal())) return runCapped(name, real, args);
+    // ```
+    if !in_a_chain && cap_applies(standard_output_is_terminal()) {
+        return run_capped(name, &real, &arguments);
+    }
+
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the
     // path and the argument list without giving them away, and `name` is the tool the arrival marker of that start
     // names.
-    let error = replace_process(&real, &arguments, name);
-    eprintln!("{}", describe_refused_start(&real, &error.to_string()));
+    let fault = replace_process(&real, &arguments, name);
+    // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the reason
+    // together, and `.line()` is the one text this crate prints for a start that did not happen.
+    // Why:      The exec path and the spawn path must read the same for the same fault.
+    let refused: RefusedStart = RefusedStart {
+        tool: name.to_string(),
+        program: real,
+        fault,
+    };
+    eprintln!("{}", refused.line());
     return EXEC_FAILED_EXIT_CODE;
 }

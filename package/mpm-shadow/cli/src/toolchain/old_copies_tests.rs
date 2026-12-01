@@ -112,7 +112,7 @@ impl Scene {
     /// A scene with the plan and lock on disk and `cargo binstall` faked.
     fn new() -> Scene {
         let rig = Rig::new();
-        let plan = parse_plan(GIT_PLAN, "git plan").expect("the plan parses");
+        let plan = parse_plan(ScopeKind::Repo, GIT_PLAN, "git plan").expect("the plan parses");
         let mut tools: Vec<LockedTool> = Vec::new();
         for declaration in plan.tools {
             tools.push(LockedTool {

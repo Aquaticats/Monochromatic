@@ -94,6 +94,18 @@ and the tests use one per wait inside a polling loop.
   so a promise per folder would open every folder of a build at once,
   and the walk is a stack rather than a recursion because nothing bounds that depth.
 
+- The wait for the manager to let go of a unit it holds
+  (`src/a-manager-command-of-the-pi-plugins-rebuild-unit.ts`):
+  a look at the units the manager lists,
+  then one wait,
+  then the next look.
+  Whether another look is made turns on what the last one answered,
+  and a promise per look would ask the manager several times over while it is busy with one answer,
+  which is the state the bound exists for.
+  The loop stops at the first look that lists neither unit,
+  and the bound is the five seconds the measurements in
+  `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md` size.
+
 - The passes of the rebuild on a move of `main`
   (`src/refreshing-the-built-files-while-main-moves.ts`):
   one pass over the built files,

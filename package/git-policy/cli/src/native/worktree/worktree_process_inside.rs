@@ -610,6 +610,15 @@ fn ticks_per_second() -> f64 {
 ///  and this is the one reader of it (`/proc/<pid>/stat`,
 /// field 22,
 /// counted from this machine's boot).
+///  The machine's uptime is read before the walk's own loop,
+///  and a process that started after that read makes the subtraction go below zero,
+///  which a clock cannot report:
+///  such a process is answered as young as the clock can say,
+///  and nothing then proves it older than the folder.
+///  That is the safe answer for a removal,
+///  and it is the case a control that reads the machine's whole table met
+///  (`worktree_process_inside_tests.rs`,
+///  `a_hidden_process_that_started_after_the_tables_uptime_may_be_inside`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -28,10 +28,13 @@ use std::path::{
 
 /// Imports the error a refused name is reported as.
 use super::super::error::ToolchainError;
-/// Imports the name checks that keep every segment one plain directory name.
+/// Imports the name checks that keep every segment one plain directory name,
+/// and the sentence that names the plan file and the repair.
 use super::super::segment::{
-    check_tool_id,
+    A_PLAN_NAME_REMEDY,
     check_version,
+    refusal,
+    tool_id_problem,
 };
 
 /// What:
@@ -87,8 +90,13 @@ pub fn tool_directory(
     toolchain_root: &Path,
     id: &str,
 ) -> Result<PathBuf, ToolchainError> {
-    if let Err(message) = check_tool_id(id) {
-        return Err(ToolchainError::failure(message));
+    if let Some(problem) = tool_id_problem(id) {
+        return Err(ToolchainError::failure(refusal(
+            "the tool id",
+            id,
+            &problem,
+            A_PLAN_NAME_REMEDY,
+        )));
     }
     return Ok(toolchain_root.join(install_dir_name(id)));
 }

@@ -82,11 +82,16 @@ fn main() {
         std::process::exit(exit_code);
     }
 
-    // The command-line tool wants plain text; clap would otherwise report invalid UTF-8 itself.
-    let mut text_arguments: Vec<String> = Vec::new();
-    for argument in all_arguments {
-        text_arguments.push(argument.to_string_lossy().to_string());
-    }
-    let exit_code: i32 = run_cli(text_arguments);
+    // What:     `run_cli(all_arguments)` hands the whole argument list, argv[0] included, to the command-line tool
+    // as the operating-system text the shell passed; the tool reads its own grammar out of those same values.
+    // Why:      Converting the arguments to text here would replace every byte that is not valid UTF-8 with the
+    // replacement character, and `link` would then create and fill a directory the person never named (issue 6783).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const exitCode: number = runCli(allArguments);
+    // process.exit(exitCode);
+    // ```
+    let exit_code: i32 = run_cli(all_arguments);
     std::process::exit(exit_code);
 }

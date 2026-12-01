@@ -469,7 +469,7 @@ pub fn record_an_install(
         return Ok(());
     };
     let file: PathBuf = record_file(ctx);
-    let (mut record, unreadable): (Record, Option<String>) = read_record(&file);
+    let (mut record, unreadable): (Record, Option<String>) = read_record(ctx.scope.kind, &file);
     if let Some(warning) = unreadable {
         return Err(ToolchainError::failure(warning));
     }

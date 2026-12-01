@@ -4,6 +4,7 @@
 
 use serde_json::Value;
 
+use super::scope::ScopeKind;
 use super::agree::{
     compare,
     project,
@@ -130,7 +131,7 @@ fn the_digest_is_the_last_field() {
 fn render_then_parse_gives_the_same_lock_and_the_recorded_digest() {
     let lock = sample_lock();
     let parsed =
-        parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("the rendered lock parses");
+        parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("the rendered lock parses");
     assert_eq!(parsed.lock, lock);
     assert_eq!(parsed.recorded_digest, Some(lock_digest(&lock)));
 }
@@ -145,7 +146,7 @@ fn reformatting_the_file_keeps_the_digest_valid() {
     let lock = sample_lock();
     let value: Value = serde_json::from_str(&render_lock(&lock)).expect("JSON");
     let compact = value.to_string();
-    let parsed = parse_lock(&compact, "toolchain.lock.json").expect("compact JSON parses");
+    let parsed = parse_lock(ScopeKind::Repo, &compact, "toolchain.lock.json").expect("compact JSON parses");
     assert!(compare(&sample_plan(), &parsed).is_empty());
 }
 
@@ -153,7 +154,7 @@ fn reformatting_the_file_keeps_the_digest_valid() {
 fn a_hand_edited_version_fails_the_digest() {
     let text =
         render_lock(&sample_lock()).replace("\"version\": \"1.2.3\"", "\"version\": \"9.9.9\"");
-    let parsed = parse_lock(&text, "toolchain.lock.json").expect("still parses");
+    let parsed = parse_lock(ScopeKind::Repo, &text, "toolchain.lock.json").expect("still parses");
     let verdict = compare(&sample_plan(), &parsed);
     let problem = verdict
         .digest_problem
@@ -165,7 +166,7 @@ fn a_hand_edited_version_fails_the_digest() {
 fn a_hand_edited_artifact_hash_fails_the_digest() {
     let other = "0".repeat(64);
     let text = render_lock(&sample_lock()).replace(SAMPLE_SHA256, &other);
-    let parsed = parse_lock(&text, "toolchain.lock.json").expect("still parses");
+    let parsed = parse_lock(ScopeKind::Repo, &text, "toolchain.lock.json").expect("still parses");
     assert!(compare(&sample_plan(), &parsed).digest_problem.is_some());
 }
 
@@ -174,7 +175,7 @@ fn a_lock_without_a_digest_is_reported_as_not_written_by_mpm_shadow() {
     let mut value = rendered_value();
     value.as_object_mut().expect("an object").remove("digest");
     let parsed =
-        parse_lock(&value.to_string(), "toolchain.lock.json").expect("parses without a digest");
+        parse_lock(ScopeKind::Repo, &value.to_string(), "toolchain.lock.json").expect("parses without a digest");
     let problem = compare(&sample_plan(), &parsed)
         .digest_problem
         .expect("no digest is a problem");
@@ -183,7 +184,7 @@ fn a_lock_without_a_digest_is_reported_as_not_written_by_mpm_shadow() {
 
 #[test]
 fn a_current_lock_agrees_with_its_plan() {
-    let parsed = parse_lock(&render_lock(&sample_lock()), "toolchain.lock.json").expect("parses");
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&sample_lock()), "toolchain.lock.json").expect("parses");
     assert!(compare(&sample_plan(), &parsed).is_empty());
 }
 
@@ -192,7 +193,7 @@ fn a_tool_added_to_the_plan_needs_update() {
     let mut lock = sample_lock();
     lock.tools
         .retain(|tool| return tool.declaration.id != "npm:wrangler");
-    let parsed = parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("parses");
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("parses");
     let verdict = compare(&sample_plan(), &parsed);
     assert_eq!(verdict.added, vec!["npm:wrangler".to_string()]);
     assert!(verdict.needs_update());
@@ -205,11 +206,11 @@ fn a_tool_dropped_from_the_plan_is_fixed_offline() {
     extra.declaration.id = "gone".to_string();
     extra.declaration.bins = vec!["gone".to_string()];
     lock.tools.push(extra);
-    let parsed = parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("parses");
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("parses");
     let verdict = compare(&sample_plan(), &parsed);
     assert_eq!(verdict.removed, vec!["gone".to_string()]);
     assert!(!verdict.needs_update());
-    let projected = project(&sample_plan(), &parsed.lock).expect("a removal projects offline");
+    let projected = project(ScopeKind::Repo, &sample_plan(), &parsed.lock).expect("a removal projects offline");
     assert!(projected.tool("gone").is_none());
 }
 
@@ -218,7 +219,7 @@ fn a_changed_pin_is_a_resolution_edit_and_offline_lock_refuses_it() {
     let mut lock = sample_lock();
     lock.tools[0].declaration.request =
         Request::parse("github:marcosnils/bin@0.1.0").expect("parses");
-    let parsed = parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("parses");
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("parses");
     let verdict = compare(&sample_plan(), &parsed);
     assert_eq!(verdict.resolution_edits.len(), 1);
     assert_eq!(verdict.resolution_edits[0].0, "bin");
@@ -228,7 +229,7 @@ fn a_changed_pin_is_a_resolution_edit_and_offline_lock_refuses_it() {
             .iter()
             .any(|name| return name == "request")
     );
-    let error = project(&sample_plan(), &parsed.lock).expect_err("a pin change needs update");
+    let error = project(ScopeKind::Repo, &sample_plan(), &parsed.lock).expect_err("a pin change needs update");
     assert_eq!(error.kind, ErrorKind::Drift);
     assert!(error.message.contains("mpm-shadow update"), "{error}");
 }
@@ -257,7 +258,7 @@ fn every_resolution_affecting_field_is_rejected_offline() {
     for (field, edit) in edits {
         let mut lock = sample_lock();
         edit(&mut lock);
-        let parsed = parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("parses");
+        let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("parses");
         let verdict = compare(&plan, &parsed);
         assert_eq!(verdict.resolution_edits.len(), 1, "{field}");
         assert!(
@@ -267,7 +268,7 @@ fn every_resolution_affecting_field_is_rejected_offline() {
                 .any(|name| return name == field),
             "{field}"
         );
-        assert!(project(&plan, &parsed.lock).is_err(), "{field}");
+        assert!(project(ScopeKind::Repo, &plan, &parsed.lock).is_err(), "{field}");
     }
 }
 
@@ -283,7 +284,7 @@ fn a_changed_bin_list_is_a_projection_edit_that_offline_lock_repairs_keeping_the
             sha256: SAMPLE_SHA256.to_string(),
         },
     ));
-    let parsed = parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("parses");
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("parses");
     let verdict = compare(&sample_plan(), &parsed);
     assert_eq!(
         verdict.projection_edits,
@@ -291,7 +292,7 @@ fn a_changed_bin_list_is_a_projection_edit_that_offline_lock_repairs_keeping_the
     );
     assert!(!verdict.needs_update());
     let projected =
-        project(&sample_plan(), &parsed.lock).expect("projection edits project offline");
+        project(ScopeKind::Repo, &sample_plan(), &parsed.lock).expect("projection edits project offline");
     let node = projected.tool("node").expect("node is kept");
     assert_eq!(
         node.declaration.bins,
@@ -305,10 +306,10 @@ fn a_changed_bin_list_is_a_projection_edit_that_offline_lock_repairs_keeping_the
 fn a_different_tool_order_is_reported_and_repaired_by_projection() {
     let mut lock = sample_lock();
     lock.tools.swap(0, 1);
-    let parsed = parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("parses");
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("parses");
     let verdict = compare(&sample_plan(), &parsed);
     assert!(verdict.order_differs);
-    let projected = project(&sample_plan(), &parsed.lock).expect("order projects offline");
+    let projected = project(ScopeKind::Repo, &sample_plan(), &parsed.lock).expect("order projects offline");
     assert_eq!(projected.tools[0].declaration.id, "bin");
 }
 
@@ -316,8 +317,8 @@ fn a_different_tool_order_is_reported_and_repaired_by_projection() {
 fn the_refusal_names_lock_for_offline_fixes_and_update_for_network_ones() {
     let mut lock = sample_lock();
     lock.tools[3].declaration.bins = vec!["node".to_string()];
-    let parsed = parse_lock(&render_lock(&lock), "toolchain.lock.json").expect("parses");
-    let offline = refusal(&compare(&sample_plan(), &parsed));
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json").expect("parses");
+    let offline = refusal(ScopeKind::Repo, &compare(&sample_plan(), &parsed));
     assert_eq!(offline.kind, ErrorKind::Drift);
     assert!(
         offline
@@ -334,8 +335,8 @@ fn the_refusal_names_lock_for_offline_fixes_and_update_for_network_ones() {
 
     let mut missing = sample_lock();
     missing.tools.pop();
-    let parsed_missing = parse_lock(&render_lock(&missing), "toolchain.lock.json").expect("parses");
-    let online = refusal(&compare(&sample_plan(), &parsed_missing));
+    let parsed_missing = parse_lock(ScopeKind::Repo, &render_lock(&missing), "toolchain.lock.json").expect("parses");
+    let online = refusal(ScopeKind::Repo, &compare(&sample_plan(), &parsed_missing));
     assert!(online.message.contains("mpm-shadow update"), "{online}");
 }
 
@@ -343,8 +344,8 @@ fn the_refusal_names_lock_for_offline_fixes_and_update_for_network_ones() {
 fn a_digest_problem_points_at_restoring_the_file() {
     let text =
         render_lock(&sample_lock()).replace("\"version\": \"1.2.3\"", "\"version\": \"9.9.9\"");
-    let parsed = parse_lock(&text, "toolchain.lock.json").expect("parses");
-    let error = refusal(&compare(&sample_plan(), &parsed));
+    let parsed = parse_lock(ScopeKind::Repo, &text, "toolchain.lock.json").expect("parses");
+    let error = refusal(ScopeKind::Repo, &compare(&sample_plan(), &parsed));
     assert!(
         error
             .message
@@ -357,7 +358,7 @@ fn a_digest_problem_points_at_restoring_the_file() {
 fn an_unknown_lock_field_and_a_bad_hash_are_config_errors_naming_the_path() {
     let mut value = rendered_value();
     value["tools"]["node"]["artifacts"]["linux-x64"]["sha256"] = Value::String("abc".to_string());
-    let error = parse_lock(&value.to_string(), "toolchain.lock.json")
+    let error = parse_lock(ScopeKind::Repo, &value.to_string(), "toolchain.lock.json")
         .expect_err("a short hash is rejected");
     assert_eq!(error.kind, ErrorKind::Config);
     assert!(
@@ -372,11 +373,11 @@ fn an_unknown_lock_field_and_a_bad_hash_are_config_errors_naming_the_path() {
         .as_object_mut()
         .expect("an object")
         .insert("surprise".to_string(), Value::Bool(true));
-    let unknown = parse_lock(&extra.to_string(), "toolchain.lock.json")
+    let unknown = parse_lock(ScopeKind::Repo, &extra.to_string(), "toolchain.lock.json")
         .expect_err("an unknown top-level field is rejected");
     assert!(unknown.message.contains("$.surprise"), "{unknown}");
 
-    let truncated = parse_lock("{", "toolchain.lock.json").expect_err("not JSON");
+    let truncated = parse_lock(ScopeKind::Repo, "{", "toolchain.lock.json").expect_err("not JSON");
     assert!(
         truncated.message.contains("is not valid JSON"),
         "{truncated}"
@@ -394,7 +395,7 @@ fn a_lock_artifact_row_for_an_unknown_platform_is_refused_with_the_platform_name
         .expect("artifact rows");
     let row = artifacts.remove("linux-x64").expect("the row under test");
     artifacts.insert("linux-64x".to_string(), row);
-    let error = parse_lock(&value.to_string(), "toolchain.lock.json")
+    let error = parse_lock(ScopeKind::Repo, &value.to_string(), "toolchain.lock.json")
         .expect_err("linux-64x is not a platform id");
     assert!(
         error.message.contains("linux-64x"),

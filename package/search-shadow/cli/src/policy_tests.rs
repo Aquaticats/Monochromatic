@@ -25,7 +25,11 @@ use crate::policy::{
     WalkDescription,
     describe_walk,
     rg_refusal,
+    rg_refusal_with_ripgrep_config,
 };
+
+/// Imports the record of ripgrep's configuration file the cases below hand the refusal.
+use crate::rg_config::RipgrepConfig;
 
 /// Imports the kind of standard input an invocation carries.
 use crate::stdin_kind::StdinKind;
@@ -116,6 +120,7 @@ fn a_plain_search_is_not_wide_and_names_no_path() {
         walk(&["foo"]),
         WalkDescription {
             widened: false,
+            widened_parts: Vec::new(),
             informational: false,
             path_count: 0,
             short_replace: false,
@@ -486,6 +491,47 @@ fn refuses_a_wide_rg_walk_with_no_path_at_a_repository_root() {
     assert!(text.contains("narrower path"));
 }
 
+/// What:
+/// A flag of the `--ignore-file` source widens nothing when no rule file is named for that source to govern.
+/// Why:
+/// ripgrep adds only the files `--ignore-file` names (`hiargs.rs`:
+/// `if !no_ignore_files { for path in ignore_file }`),
+/// so `rg --no-ignore-files needle` walks exactly what `rg needle` walks and must not be refused,
+/// while the same flag beside a named rule file does stop that file's rules and is refused.
+/// The measurement behind both sentences is the table of `src/widening_flag_pair_tests.rs`:
+/// its arm that names no rule file shows the flag changing no part of the walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('widens nothing without a rule file', () => {
+///   expect(rgRefusal('rg', ['--no-ignore-files', 'needle'], ...)).toBeUndefined();
+///   expect(rgRefusal('rg', ['--no-ignore-files', '--ignore-file=r.txt', 'needle'], ...)).toBeDefined();
+/// });
+/// ```
+#[test]
+fn a_files_flag_widens_nothing_without_a_named_rule_file() {
+    // What:     `texts(&[...])` builds the argument list; `false` is no escape hatch, `true` a repository root.
+    // Why:      The refusal fires at a repository root only, so the case is asked there, where a wide walk is refused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = (words: string[]) => rgRefusal('rg', words, false, true, StdinKind::None, '/repo');
+    // ```
+    let refusal = |words: &[&str]| {
+        return rg_refusal("rg", &texts(words), false, true, StdinKind::None, "/repo");
+    };
+    // No rule file named: ripgrep's walk is the plain bounded one, so there is nothing to refuse.
+    assert_eq!(refusal(&["--no-ignore-files", "needle"]), None);
+    assert_eq!(refusal(&["--ignore-files", "needle"]), None);
+    // A rule file named: the flag now governs that file's rules, so the walk reads what they kept out.
+    assert!(refusal(&["--no-ignore-files", "--ignore-file=rules.txt", "needle"]).is_some());
+    // The last flag of the pair still decides: naming the file back narrows the walk again.
+    assert_eq!(
+        refusal(&["--no-ignore-files", "--ignore-file=rules.txt", "--ignore-files", "needle"]),
+        None,
+    );
+}
+
 /// A pipe on standard input with a named search path loses the piped lines:
 /// ripgrep reads the paths and never the pipe.
 /// It is refused wherever it runs,
@@ -667,5 +713,221 @@ fn lets_through_everything_that_is_not_a_wide_unbounded_rg_walk() {
     assert_eq!(
         rg_refusal("rg", &wide, false, true, StdinKind::Pipe, "/repo"),
         None
+    );
+}
+
+/// A `--files` listing reads no standard input,
+/// so a pipe or a redirected file does not bounded the walk it would make.
+/// ripgrep 16.0.0 run at a repository root:
+/// `printf 'x\n' | rg --hidden --files` and `rg --hidden --files < a.txt` both listed every hidden file,
+/// while `rg --hidden --files < /dev/null` (a character device,
+/// so no input at all) is refused either way.
+#[test]
+fn refuses_a_wide_files_listing_beside_readable_standard_input() {
+    for kind in [StdinKind::Pipe, StdinKind::File, StdinKind::Socket] {
+        let message = rg_refusal(
+            "rg",
+            &texts(&["--hidden", "--files"]),
+            false,
+            true,
+            kind,
+            "/repo",
+        );
+        assert!(
+            message.is_some(),
+            "{kind:?} beside --files must not bound the listing"
+        );
+        // Without any readable input the same listing was already refused before this change.
+        assert!(
+            rg_refusal(
+                "rg",
+                &texts(&["--hidden", "--files"]),
+                false,
+                true,
+                StdinKind::None,
+                "/repo"
+            )
+            .is_some()
+        );
+    }
+    // A named path bounds the listing, and no widening flag means no wide walk.
+    assert_eq!(
+        rg_refusal(
+            "rg",
+            &texts(&["--hidden", "--files", "."]),
+            false,
+            true,
+            StdinKind::Pipe,
+            "/repo"
+        ),
+        None
+    );
+    assert_eq!(
+        rg_refusal(
+            "rg",
+            &texts(&["--files"]),
+            false,
+            true,
+            StdinKind::Pipe,
+            "/repo"
+        ),
+        None
+    );
+    // The same reading holds when `--files` comes from a configuration file's words: with no command-line word the
+    // listing names no path, so the pipe bounds nothing.
+    let configuration = RipgrepConfig::Words {
+        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        words: texts(&["--files", "--hidden"]),
+    };
+    assert!(
+        rg_refusal_with_ripgrep_config(
+            "rg",
+            &texts(&[]),
+            &configuration,
+            false,
+            true,
+            StdinKind::Pipe,
+            "/repo"
+        )
+        .is_some(),
+        "a configuration file's --files reads no input either"
+    );
+}
+
+/// ripgrep reads a one-letter flag's value from the rest of the same word and strips one `=` after the letter.
+/// Measured with ripgrep 16.0.0:
+/// `printf 'alpha\n' | rg -f=- a.txt`,
+/// `-f-`,
+/// `-f -`,
+/// `--file=-` and `--file -` all printed `alpha needle`.
+#[test]
+fn reads_the_patterns_from_a_pipe_named_with_an_equals_sign() {
+    for arguments in [&["-f=-", "a.txt"][..], &["-uf=-", "a.txt"]] {
+        assert!(
+            walk(arguments).stdin_marker_named,
+            "{arguments:?} names the pipe"
+        );
+        assert_eq!(
+            piped_rg(arguments),
+            None,
+            "{arguments:?} reads the patterns from the pipe"
+        );
+    }
+    // A named file after the `=` is a file, not the pipe, so the pipe is still dropped.
+    assert!(piped_rg(&["-f=patterns.txt", "a.txt"]).is_some());
+    // The plain spellings keep working.
+    for arguments in [
+        &["-f-", "a.txt"][..],
+        &["-f", "-", "a.txt"],
+        &["--file=-", "a.txt"],
+    ] {
+        assert_eq!(
+            piped_rg(arguments),
+            None,
+            "{arguments:?} reads the patterns from the pipe"
+        );
+    }
+}
+
+/// ripgrep reads the last flag for a part of the walk,
+/// so a later narrowing flag takes back an earlier widening one.
+/// Measured with ripgrep 16.0.0 in a repository root holding `a.txt`,
+/// `.dotfile` and an ignored `ignored.txt`:
+/// `rg --hidden --no-hidden needle` and `rg -u --ignore needle` printed `a.txt` only,
+/// while `rg -uu --ignore needle` still printed `.dotfile`,
+/// `rg --hidden --no-ignore --no-hidden needle` still printed `ignored.txt`,
+/// and `rg -u --ignore -u needle` printed `.dotfile` without `ignored.txt`.
+#[test]
+fn a_later_flag_that_turns_a_widening_off_narrows_the_walk() {
+    assert!(!walk(&["--hidden", "--no-hidden", "needle"]).widened);
+    assert!(!walk(&["--no-ignore", "--ignore", "needle"]).widened);
+    assert!(!walk(&["--no-ignore-vcs", "--ignore-vcs", "needle"]).widened);
+    assert!(!walk(&["--no-ignore-files", "--ignore-files", "needle"]).widened);
+    assert!(!walk(&["-u", "--ignore", "needle"]).widened);
+    // One part is still widened: hidden from `-uu`, ignore from `--no-ignore`.
+    assert!(walk(&["-uu", "--ignore", "needle"]).widened);
+    assert!(walk(&["--hidden", "--no-ignore", "--no-hidden", "needle"]).widened);
+    // The switches are kept per ignore source: `--ignore-vcs` does not turn the dot source back on.
+    assert!(walk(&["--no-ignore-dot", "--ignore-vcs", "needle"]).widened);
+    // The second `-u` adds hidden files and does not turn ignoring back off.
+    assert!(walk(&["-u", "--ignore", "-u", "needle"]).widened);
+    // A command line that narrows its own widening is not refused.
+    assert_eq!(unbounded_rg(&["--hidden", "--no-hidden", "needle"]), None);
+    assert_eq!(unbounded_rg(&["-u", "--ignore", "needle"]), None);
+    assert_eq!(
+        unbounded_rg(&["--no-ignore-vcs", "--ignore-vcs", "needle"]),
+        None
+    );
+}
+
+/// The words a ripgrep configuration file holds stand in front of the command line,
+/// exactly as ripgrep reads them,
+/// so a widening flag or a path list on one of its lines decides both refusals.
+#[test]
+fn reads_a_ripgrep_configuration_files_words_before_the_command_line() {
+    let widening = RipgrepConfig::Words {
+        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        words: texts(&["--hidden", "--no-ignore"]),
+    };
+    let message = rg_refusal_with_ripgrep_config(
+        "rg",
+        &texts(&["needle"]),
+        &widening,
+        false,
+        true,
+        StdinKind::None,
+        "/repo",
+    );
+    assert!(
+        message.is_some(),
+        "a file that widens the walk must not pass the refusal"
+    );
+    let text = message.unwrap_or_default();
+    assert!(
+        text.contains("refused `rg needle`"),
+        "the message names the command line: {text}"
+    );
+    assert!(
+        text.contains("RIPGREP_CONFIG_PATH"),
+        "the message names the variable: {text}"
+    );
+    assert!(
+        text.contains("/home/someone/.ripgreprc"),
+        "the message names the file: {text}"
+    );
+    // A path list named on a line of the file is a named search path, so a pipe beside it is dropped.
+    let path_list = RipgrepConfig::Words {
+        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        words: texts(&["--in", "paths.txt"]),
+    };
+    assert!(
+        rg_refusal_with_ripgrep_config(
+            "rg",
+            &texts(&["needle"]),
+            &path_list,
+            false,
+            false,
+            StdinKind::Pipe,
+            "/anywhere"
+        )
+        .is_some(),
+        "a path list from the file is a search path"
+    );
+    // A file the shadow could not read may hold anything, so both refusals decline and ripgrep decides.
+    let unreadable = RipgrepConfig::Unknown {
+        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+    };
+    assert_eq!(
+        rg_refusal_with_ripgrep_config(
+            "rg",
+            &texts(&["--hidden", "needle"]),
+            &unreadable,
+            false,
+            true,
+            StdinKind::None,
+            "/repo"
+        ),
+        None,
+        "a file the shadow cannot read is not grounds for refusing"
     );
 }

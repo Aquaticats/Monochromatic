@@ -604,6 +604,7 @@ export * from './list.ts';
 export * from './machines-of-round.ts';
 export * from './meta.ts';
 export * from './meta-errors.ts';
+export * from './network-mode.ts';
 /**
  The move of the images an earlier mvm left in the data folder into the account's
  cache folder, exposed for built-artifact verification.
@@ -651,6 +652,14 @@ export * from './spawn-errors.ts';
  @internal
  */
 export { spawn, } from './spawn.ts';
+/**
+ The definition each template bake writes for the machine that bakes it, exposed for
+ built-artifact verification: each builder takes the bake's own arguments and no network
+ word, so a test of what a bake defines runs no machine.
+
+ @internal
+ */
+export * from './template-definition.ts';
 export * from './update.ts';
 /**
  Guest agent readiness and shutdown waits, exposed for built-artifact verification.

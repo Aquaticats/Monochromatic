@@ -59,7 +59,7 @@ use super::{
 /// ```
 pub fn held_records(ctx: &Context) -> Result<Vec<HeldRecord>, ToolchainError> {
     let own: PathBuf = record_file(ctx);
-    let (record, unreadable): (Record, Option<String>) = read_record(&own);
+    let (record, unreadable): (Record, Option<String>) = read_record(ctx.scope.kind, &own);
     if let Some(warning) = unreadable {
         return Err(ToolchainError::failure(warning));
     }
@@ -91,7 +91,7 @@ pub fn held_records(ctx: &Context) -> Result<Vec<HeldRecord>, ToolchainError> {
         if !seen.insert(physical) {
             continue;
         }
-        let (from_it, warning): (Record, Option<String>) = read_record(&file);
+        let (from_it, warning): (Record, Option<String>) = read_record(ctx.scope.kind, &file);
         if warning.is_some() {
             // Another worktree's record is not this tree's to repair: a run that stopped for it would keep the
             // daily update from installing anything until someone edited that tree, so it is left out and the

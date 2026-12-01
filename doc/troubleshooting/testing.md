@@ -1315,3 +1315,281 @@ and that is a decision about the build.
 mise run //package/mvm/cli:test:unit -- src/cli-file-transfer.unit.test.ts
 mise run //package/mvm/cli:lint
 ```
+
+## A stand-in `virsh` that answers only the definitions it holds: eight cases that read a machine libvirt did not hold
+
+Recorded `2026-11-30T20:00:13-05:00`.
+This covers the whole-package unit run of `package/mvm/cli` being red in two files on 2026-11-30,
+which is issue 6797,
+and a third case that went red in the same run for a reason of its own.
+A time in this record stands inside a code span because the repository's Markdown fixer
+reads each colon as a break point and broke a prose `19:37 -05:00` into three lines when it
+ran over this text (`markdown/semantic-line-breaks` in `package/linter/monochromatic-lint`);
+that defect is not mended here.
+
+### Symptom
+
+`mise run //package/mvm/cli:test:unit`,
+in a scope of 500% CPU and 10 GiB,
+exited 1 on `main` at `42cce17a64`,
+at `2026-11-30T19:37:09-05:00`,
+with 13 error lines from three files:
+
+- `src/guest-exec.unit.test.ts`,
+  cases "returns the command result when one status poll times out while the command still runs",
+  "stops when the domain shut off while the command ran" and "gives up with the process ID once status requests stay unanswered past the limit";
+- `src/cli-file-transfer.unit.test.ts`,
+  the five "without virtiofsd" cases whose guest agent goes unanswered:
+  "push repeats a write that got no answer although the guest applied it,
+  without shifting the data",
+  "pull repeats a read that got no answer although the guest advanced,
+  without skipping data",
+  "push keeps asking while the guest agent stays silent for several commands,
+  then finishes without shifting the data",
+  "push stops at once when the domain shut off while the guest agent was silent",
+  and "push gives up when the guest agent stays silent for the limit,
+  and says for how long";
+- `src/scan-a-branch.unit.test.ts`,
+  case "finds an added line,
+  a new file named after a live machine,
+  and a commit message line,
+  with each place named",
+  which expected status 1 and read 2.
+
+### What each failing line read
+
+Every one of the eight cases reached a branch of the source that the stand-in had put there.
+The source asks libvirt for the machine's state after a guest-agent request goes unanswered:
+`domainPresence` in `package/mvm/cli/src/guest-exec-status.ts:321`,
+called from the status loop at `:415` and from the file-transfer retry at `package/mvm/cli/src/guest-file-retry.ts:179`.
+That answer becomes the message the case asserts on.
+A state of `shut off` gives `the domain is now shut off` (`src/guest-exec.ts:273`) or `The domain mvm-dev is now shut off` (`src/guest-file-retry.ts:292`).
+Libvirt not answering the state query at all gives `unknown to libvirt` (`src/guest-exec-status.ts:269`),
+and `STATE_UNKNOWN_TO_LIBVIRT` counts as gone (`:330`),
+so the loop stops at once with the machine named as unknown:
+
+```text
+AssertionError: expected 'The command started in mvm-powered-of…' to include 'the domain is now shut off'
+AssertionError: expected 'Pushing /home/user/.cache/monochromat…' to include 'has not answered a file command for 0…'
+```
+
+The stand-in answers `domstate` only for a domain its scenario declares in `domains`,
+or for one a `define` wrote,
+and fails for any other name the way libvirt answers for a definition it does not hold.
+That arrived with `eb54fdd6f4` (`2026-11-30T10:08:10-05:00`),
+whose old dispatch answered the state without asking whether libvirt held the domain.
+None of the eight cases declared the machine it talks about,
+so all eight read a machine that had gone away.
+Read from the source diff of that commit and of the eight cases,
+not from a run at its parent.
+
+### Both files failed alone too
+
+The two files alone,
+each in a scope of 500% CPU and 6 GiB,
+produced the same failures as the whole run:
+
+```text
+mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/guest-exec.unit.test.ts        exit 1, 3 cases
+mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/cli-file-transfer.unit.test.ts exit 1, 5 cases
+```
+
+Each case also ran alone,
+outside the harness,
+through a probe that replays its body from the built `dist` against the same stand-in:
+all three `exec` cases and all five file-transfer cases failed with the same message,
+each in under a second.
+So no neighbour's load,
+no order between cases and no wall-clock bound was involved:
+the eight read a value the case should have injected and did not.
+
+### What was changed
+
+The eight cases now declare the machine they act on.
+`src/guest-exec.unit.test.ts` derives the domain name from the name the case already gives it (`mvm-` and that name),
+and its `installFakeVirsh` doc says why the declaration is needed.
+`src/cli-file-transfer.unit.test.ts` holds two constants,
+`A_DOMAIN_LIBVIRT_HOLDS` and `A_STOPPED_DOMAIN_LIBVIRT_HOLDS`,
+which the five cases pass as their scenario's `domains`.
+The state a case wants is now the one its `domains` entry carries,
+so the stand-in's `domstate` answers the machine's declared state and no longer takes a second key beside the list:
+`scenario.domstate` keeps only its documented failure form,
+and the `Scenario` doc says where a state comes from.
+No case name,
+assertion or source line changed.
+
+### Shown to fail and shown to hold
+
+The probes take the declaration back out with `PROBE_WITHOUT_THE_DECLARED_MACHINE=1`,
+which empties every scenario's `domains`,
+and put it back by leaving the variable unset.
+Both arms ran once over all eight cases on 2026-11-30.
+With the declaration taken out,
+all eight printed `FAIL`;
+the three `exec` ones read:
+
+```text
+CASE slow-poll: FAIL -- threw GuestExecStatusUnavailableError: The command started in mvm-slow-poll as guest process 1000, but the domain is now unknown to libvirt.
+CASE powered-off: FAIL -- The command started in mvm-powered-off as guest process 1000, but the domain is now unknown to libvirt.
+CASE silent: FAIL -- The command started in mvm-silent as guest process 77, but the domain is now unknown to libvirt.
+```
+
+and the five file-transfer ones read the same refusal or the exit status it produces.
+With the declaration in place the same eight printed `PASS`,
+and their messages became the ones their cases assert on:
+the probe prints `the domain is now shut off`,
+`has not answered a status request for 0 seconds` and `has not answered a file command for 0 seconds, while the domain is running`,
+and its `push-stops-shut-off` verdict asks the push's own standard error for `The domain mvm-dev is now shut off`,
+which is why that arm passes.
+Both files then pass alone with the change:
+`guest-exec.unit.test.ts` exited 0 with its 16 cases named,
+and `cli-file-transfer.unit.test.ts` exited 0 with its 23 cases named,
+counted as the per-test `[PASS]` lines of a verbose run of each file.
+
+### The whole run after
+
+`mise run //package/mvm/cli:test:unit` over the package,
+on this branch with `origin/main` merged at `d3e792c8c4` (`2026-11-30T19:53:51-05:00`),
+in a scope of 500% CPU and 12 GiB,
+exited 0,
+its last line written at `2026-11-30T19:55:15-05:00`,
+and printed 116 `[PASS]` records with no `FAIL` line.
+Each of the eight cases is named in one of those records.
+The run's own tree differs from the tree this record was committed on by one later commit of `main`,
+`aab12aaf6d` (`2026-11-30T19:54:51-05:00`),
+which changes `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` and nothing under `package/`;
+the two files the eight cases live in and the scan file were run again on the merged tree and exited 0.
+
+### The ninth case: two cases that shared one listing path
+
+`src/scan-a-branch.unit.test.ts` writes the listing a case hands the scan with `writeListing`,
+and that function put the file in the folder above the throwaway repository,
+which is the harness's scratch root,
+named for the live label alone.
+Three cases of the file use the same live label,
+so all three wrote and removed one path:
+whichever case ended first removed the file another case's scan was still to read.
+The scan then refused,
+and the refusal is status 2,
+which the case read as a scan that found something (`expect(started.status).toBe(1)`).
+The window opens only when the cases are far apart in time,
+which is why the file passes alone in 0.9 s and the case took 14.3 s in the whole run.
+Shown with the scan started by hand in a throwaway repository,
+once alone and once with the file removed before the start.
+The two arms printed,
+with the round's scratch folder standing in for its own path:
+
+```text
+arm one-case-alone status=1
+arm-sharing-one-path status=2
+arm-sharing-one-path stderr: mvm-scan-a-branch: no listing could be read at <the round's scratch folder>/zz-live-one-listing.txt: ENOENT: no such file or directory, open '<the round's scratch folder>/zz-live-one-listing.txt'
+```
+
+`writeListing` now writes into a folder of its own,
+made with `mkdtemp` beside the repository,
+and removes that folder when the case ends,
+so no two cases of the file can name one path.
+
+### Issue 6720's part in this
+
+None,
+for these eight.
+Its premise is measured here:
+in a scope of `CPUQuota=100%`,
+`nproc` printed 1 while `node -e 'console.log(require("node:os").availableParallelism())'` printed 32,
+so the runner starts 32 test files at once whatever quota it runs under.
+What 6720 predicts is a case that passes alone and fails beside its neighbours.
+These eight failed alone,
+and `src/cli-file-transfer.unit.test.ts` already runs two cases at once on `main` (`6a5edaa706`,
+`2026-11-30T11:04:51-05:00`),
+so its measured spawn cost was not what these eight read either.
+The ninth case is the shape 6720 describes,
+a case that passes alone and fails in the suite,
+and its cause is the shared path and not the fanout:
+the reveal is that its two cases name one file,
+and the fix removes the sharing.
+
+### What is left open
+
+The runner still starts 32 files at once under a 5-CPU quota,
+which is issue 6720's own subject and is not mended here.
+A case that fails once in a whole run and passes alone is what a reader should keep suspecting other test files of,
+and the shape to look for is one fixture path two cases name.
+
+### Verification
+
+```sh
+# from the worktree root
+mise run //package/mvm/cli:test:unit
+mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/guest-exec.unit.test.ts
+mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/cli-file-transfer.unit.test.ts
+mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/scan-a-branch.unit.test.ts
+mise run //package/mvm/cli:lint
+```
+
+A case alone cannot be asked of the harness,
+which runs a whole file and has no filter,
+so one case alone is replayed by a probe against the built `dist` and the same stand-in.
+
+## A fixture that looks for a line starting `unit ` while the runner glues the helper's output onto its own status line
+
+Recorded `2026-11-30T20:53:34-05:00`.
+This covers one red test of `package/cargo-shadow/cli` on `main`,
+found while a round read the crate's own suite:
+
+`bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error`.
+
+### Symptom
+
+The crate's own test task,
+`mise run //package/cargo-shadow/cli:test`,
+exited 1 twice in a row on this host's clock (`2026-12-01T01:25:31-05:00` and `2026-12-01T01:52:48-05:00`,
+the day after this record's own date because the runs crossed midnight),
+with 1,260 of 1,261 tests passed and that one failed.
+The same test failed alone in three of three runs,
+so it is not the shared-path or load shape of the record above:
+
+```sh
+# from `package/cargo-shadow/cli`
+cargo nextest run --release -E "test(a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"
+```
+
+### What the failing line read
+
+```text
+refused: the helper printed no unit:
+running 1 test
+test bounded_run_end::retire_tests::retire_warning_fixture ... unit cargo-shadow-2919647732c3f653e44e936fb8de607f.scope
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1219 filtered out; finished in 0.20s
+```
+
+The `unit <name>` text the test wanted is in that output.
+`retire_warning_fixture` (`src/bounded_run_retire_tests.rs`) starts an inner `cargo nextest run`
+of one test of the same binary and reads the unit's name with `line.strip_prefix("unit ")`,
+which finds nothing here because the runner writes its own status words on the same line
+(`test <name> ... ` before the test's output and `ok` after it),
+so the helper's line does not begin with `unit `.
+The fixture passed when the runner wrote its status differently,
+and the reading is what broke,
+not the crate.
+
+### What is left open
+
+Nothing here mends it:
+the test names a shape of the runner's output rather than of the crate,
+and the repair is the fixture's own (read the line that holds `unit ` wherever it sits,
+or have the helper print a line of its own).
+The crate's suite is red until that is done,
+so every round of the crate reads one failure it did not cause.
+The round that wrote this record left the file and its fixture untouched.
+
+### Verification
+
+```sh
+# from the worktree root
+mise run //package/cargo-shadow/cli:test
+# from `package/cargo-shadow/cli`, for the one test
+cargo nextest run --release -E "test(a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"
+```

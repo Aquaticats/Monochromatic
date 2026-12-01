@@ -28,6 +28,7 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
+import { aWaitACaseStopsWaitingFor, } from './a-wait-a-case-stops-waiting-for.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -382,12 +383,12 @@ async function driveTheStart({
     },);
   },);
   /**
-   The signal that ends this case's wait at its bound, which is cleared whichever way the wait ended.
+   The wait this case stops waiting for at its bound, whose timer goes when the case's own scope ends.
 
    A timer kept past the wait holds this file's process open after its suites have passed, so the bound would spend a
    minute of the suite's time even when the driver program ended at once.
    */
-  const gaveUp = new AbortController();
+  using theWait = aWaitACaseStopsWaitingFor();
   /**
    The driver program's own end, which these cases wait for so the stand-in has been asked everything it will be, or the
    kernel's refusal to start it at all.
@@ -404,44 +405,41 @@ async function driveTheStart({
         readonly code: number;
         readonly signal: string;
       }
-      | {
-        readonly kind: 'refused';
-        readonly cause: unknown;
-      }
-    >(function waitForTheEnd(resolve) {
-      child.once(
-        'exit',
-        function exited(
-          code,
-          signal,
-        ) {
+        | {
+          readonly kind: 'refused';
+          readonly cause: unknown;
+        }
+      >(function waitForTheEnd(resolve) {
+        child.once(
+          'exit',
+          function exited(
+            code,
+            signal,
+          ) {
+            resolve({
+              kind: 'ended',
+              code: code ?? NO_STATUS,
+              signal: signal ?? '',
+            },);
+          },
+        );
+        child.once('error', function refused(cause: unknown) {
           resolve({
-            kind: 'ended',
-            code: code ?? NO_STATUS,
-            signal: signal ?? '',
+            kind: 'refused',
+            cause,
           },);
-        },
-      );
-      child.once('error', function refused(cause: unknown) {
-        resolve({
-          kind: 'refused',
-          cause,
         },);
-      },);
-    },),
+      },),
     sleep(
       driverEndWaitMilliseconds,
       undefined,
-      { signal: gaveUp.signal, },
+      { signal: theWait.signal, },
     )
       .then(function gaveUpAtTheBound(): never {
         child.kill('SIGKILL',);
         throw new Error(`this case waited ${String(driverEndWaitMilliseconds,)} ms for the driver program to end`,);
       },),
-  ],)
-    .finally(function theBoundIsDone() {
-      gaveUp.abort();
-    },);
+  ],);
   await streamsEnded;
   if (ended.kind === 'refused') {
     throw new Error(`the driver program was never started: ${caughtValueText(ended.cause,)}`);

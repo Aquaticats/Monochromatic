@@ -1,9 +1,10 @@
 /**
  Unit tests for the backend-neutral ephemeral run against recording stand-ins for
  its backend operations: both numbers a caller asks for reach the create that
- makes the machine, a clone carries no number because it boots its source's size,
- and a call naming a source machine beside a floor is refused before any
- operation runs rather than quietly dropping the floors.
+ makes the machine, the network mode reaches it too, a clone carries no number
+ and no network choice because it boots its source's size and definition, and a
+ call naming a source machine beside a floor or beside `none` is refused before
+ any operation runs rather than quietly dropping what it cannot honour.
 
  The cases that interrupt a run start a child of their own and send it one
  signal each, by the process number the start answered: a run in the middle of
@@ -12,7 +13,7 @@
 
  No machine is made and no command runs: the four operations are stand-ins that
  record their arguments and answer as a backend would.
-
+ 
  @module
  */
 
@@ -83,7 +84,12 @@ type Recorded = {
   /**
    Arguments of every create call, in order.
    */
-  readonly creates: { readonly name: string; readonly memoryGiB?: number; readonly vcpus?: number; }[];
+  readonly creates: {
+    readonly name: string;
+    readonly memoryGiB?: number;
+    readonly network?: string;
+    readonly vcpus?: number;
+  }[];
   /**
    Arguments of every clone call, in order.
    */
@@ -890,6 +896,67 @@ await describe({
         expect(message,).toContain('at least 4 vCPUs',);
         expect(message,).toContain('at least 8 GiB of memory',);
         expect(message,).toContain('base-01',);
+        // Nothing was created, cloned, run or destroyed: the refusal comes before the
+        // first operation.
+        expect(recorded.creates,).toHaveLength(0,);
+        expect(recorded.clones,).toHaveLength(0,);
+        expect(recorded.execs,).toHaveLength(0,);
+        expect(recorded.destroys,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'hands the network mode to the create that makes a fresh machine',
+      fn: async () => {
+        const { ops, recorded, } = recordingOps();
+        await ephemeralRun({
+          command: GUEST_COMMAND,
+          network: 'none',
+          ops,
+        },);
+        const [created,] = recorded.creates;
+        expect(created?.network,).toBe('none',);
+      },
+    },),
+    it({
+      name: 'hands a create no network mode when the caller asked for none',
+      fn: async () => {
+        const { ops, recorded, } = recordingOps();
+        await ephemeralRun({
+          command: GUEST_COMMAND,
+          ops,
+        },);
+        const [created,] = recorded.creates;
+        // Absence travels as a missing key, so a backend that names no mode gives
+        // the guest exactly the device it gave before the switch existed.
+        expect(Object.hasOwn(created ?? {}, 'network',),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses no network device beside a source machine instead of dropping it',
+      fn: async () => {
+        const { ops, recorded, } = recordingOps();
+        /**
+         The refusal this call threw, when it threw one.
+         */
+        let caught: unknown;
+        try {
+          await ephemeralRun({
+            command: GUEST_COMMAND,
+            from: 'base-01',
+            network: 'none',
+            ops,
+          },);
+        }
+        catch (thrown: unknown) {
+          caught = thrown;
+        }
+        /**
+         What the refusal says: the source machine whose definition the clone takes,
+         and both ways on.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('base-01',);
+        expect(message,).toContain('network device',);
         // Nothing was created, cloned, run or destroyed: the refusal comes before the
         // first operation.
         expect(recorded.creates,).toHaveLength(0,);

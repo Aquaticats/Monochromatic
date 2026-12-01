@@ -44,6 +44,7 @@ use mpm_shadow::toolchain::lock::{
 use mpm_shadow::toolchain::scope::{
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
+    ScopeKind,
 };
 
 use crate::{
@@ -259,7 +260,44 @@ impl Machine {
         let plan: String = format!(
             "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{TOOL_ID}\": {{\n      \"request\": \"cargo:{DEMO_CRATE}@{request}\",\n      \"route\": \"cargo-binstall\",\n      \"manager\": \"cargo\",\n      \"packageId\": \"{DEMO_CRATE}\",\n      \"bins\": [\"{DEMO_BIN}\"]\n    }}\n  }}\n}}\n"
         );
+        self.write_global_plan_text(&plan);
+    }
+
+    /// What:
+    /// The machine-global plan as this text,
+    /// which a control writes when the state it builds is the text itself:
+    /// a plan that declares no tool,
+    /// or one whose row lost a bin its lock still holds.
+    /// Why:
+    /// The sentence a plan ahead of its lock prints is chosen by what differs,
+    /// and a plan with no tool resolves nothing,
+    /// so both states are cheap and neither reaches the network.
+    pub(super) fn write_global_plan_text(
+        &self,
+        plan: &str,
+    ) {
         fs::write(self.global_config().join(PLAN_FILE_NAME), plan).expect("write the global plan");
+    }
+
+    /// What:
+    /// The machine-global plan with the demo tool's `bins` given as `bins`,
+    /// keeping the pin the fixture's lock holds.
+    /// Why:
+    /// A row that lost a bin its lock still declares is the plan-ahead-of-lock state
+    /// whose remedy is offline `install --lockfile-only`.
+    pub(super) fn write_a_global_plan_with_bins(
+        &self,
+        bins: &[&str],
+    ) {
+        let declared: Vec<String> = bins
+            .iter()
+            .map(|bin| return format!("\"{bin}\""))
+            .collect();
+        let plan: String = format!(
+            "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{TOOL_ID}\": {{\n      \"request\": \"cargo:{DEMO_CRATE}@{LOCKED}\",\n      \"route\": \"cargo-binstall\",\n      \"manager\": \"cargo\",\n      \"packageId\": \"{DEMO_CRATE}\",\n      \"bins\": [{}]\n    }}\n  }}\n}}\n",
+            declared.join(", ")
+        );
+        self.write_global_plan_text(&plan);
     }
 
     /// The repository worktree's plan and lock:
@@ -370,7 +408,7 @@ impl Machine {
 /// so the fixture's files must be the real thing.
 fn lock_with(row: &str) -> String {
     let text: String = format!("{{\"schemaVersion\":1,\"tools\":{{{row}}}}}");
-    let parsed = parse_lock(&text, "fixture").expect("the fixture lock parses");
+    let parsed = parse_lock(ScopeKind::Repo, &text, "fixture").expect("the fixture lock parses");
     return render_lock(&parsed.lock);
 }
 

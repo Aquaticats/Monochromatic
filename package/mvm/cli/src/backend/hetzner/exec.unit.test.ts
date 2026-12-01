@@ -584,6 +584,35 @@ await describe({
       },
     },),
     it({
+      name: 'a run asking for no network device is refused before anything is read',
+      fn: async () => {
+        await using _dataDir = await installDataDir();
+        using _token = withEnv({
+          name: 'HCLOUD_TOKEN',
+          value: 'tok-test',
+        },);
+        using standIn = installStandIn();
+        /**
+         The refusal this call threw, when it threw one.
+         */
+        const caught = await thrownBy(
+          () => hetznerRun({
+            command: GUEST_COMMAND,
+            network: 'none',
+          },),
+        );
+        /**
+         What the refusal says: the backend whose machine always has an interface,
+         and the backend whose domain is written here.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('machine on the hetzner backend is an instance the provider starts with a network interface',);
+        expect(message,).toContain('--backend libvirt',);
+        // Refused before a server request, so nothing was created or billed.
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'a run that no type fits refuses with the one way a run can name a type',
       fn: async () => {
         await using _dataDir = await installDataDir();

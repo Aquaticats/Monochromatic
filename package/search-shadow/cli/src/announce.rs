@@ -29,11 +29,6 @@ use std::io::{
     Write,
 };
 
-/// Imports the Unix-only trait that adds `.signal()` to an exit status,
-/// so a tool killed by a signal gets the shell's
-/// `128 + signal` exit code.
-use std::os::unix::process::ExitStatusExt;
-
 /// Imports `Path` (a borrowed read-only path).
 use std::path::{
     self,
@@ -46,8 +41,16 @@ use std::process::{
     ExitStatus,
 };
 
-/// Imports the line a refused start prints.
-use crate::refused_start::describe_refused_start;
+/// Imports the shell's exit code for a child that ended,
+/// which the announcement reports after adding its own line or section.
+use crate::child_exit::shell_exit_code;
+
+/// Imports the line a refused start prints,
+/// and the reason it describes.
+use crate::refused_start::{
+    RefusedStart,
+    StartFault,
+};
 /// Imports the check of the chosen program and the arrival marker of its start.
 use crate::shadow_identity::{
     StartMode,
@@ -56,10 +59,14 @@ use crate::shadow_identity::{
     vet,
 };
 
-/// Imports the escape-hatch variable name (printed in the help section) and the exit code for a real tool that cannot start.
+/// Imports the escape-hatch variable name (printed in the help section),
+/// the cap and the status a capped run ends with (printed there too),
+/// and the exit code for a real tool that cannot start.
 use crate::constants::{
     ALLOW_WIDE_VARIABLE,
+    CAPPED_EXIT_CODE,
     EXEC_FAILED_EXIT_CODE,
+    MAX_OUTPUT_BYTES,
 };
 
 /// What:
@@ -268,8 +275,9 @@ pub fn version_line(
 /// Why:
 /// The help section must be honest per tool:
 /// a `tree` user is not told about `rg -r`.
-/// The groups mirror
-/// `refusal_for` in `policy.rs`.
+/// The refusal groups mirror `refusal_for` in `policy.rs`,
+/// and the cap line closes every section,
+/// since the cap belongs to the shadow and not to one tool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,7 +285,15 @@ pub fn version_line(
 /// ```
 fn behaviour_lines(name: &str) -> String {
     let escape: String = format!("unless {ALLOW_WIDE_VARIABLE}=1 is set for one deliberate walk");
-    return match name {
+    // What:     `refusals` is the part that differs per tool: one bullet line (or two) naming what this shadow refuses
+    // of that tool's walks, or the one line saying it refuses nothing.
+    // Why:      The match is the per-tool half of the section, and naming it keeps the cap line below out of every arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusals: string = refusalsFor(name);
+    // ```
+    let refusals: String = match name {
         "rg" => format!(
             "- refuses the short flag -r anywhere (in ripgrep it is --replace, not grep's recursive flag)\n\
              - refuses a pipe on standard input beside a named search path (ripgrep reads the path and never the pipe, so the piped lines would be dropped)\n\
@@ -298,6 +314,27 @@ fn behaviour_lines(name: &str) -> String {
         ),
         _ => String::from("- never refuses a run; it only lowers the disk priority\n"),
     };
+    // What:     `cap` is the bullet every section ends with: the cap in bytes, the fact that only an output which is not
+    // a terminal is capped, and the status a stopped run ends with;
+    // the figures come from the shipped constants, so the text cannot drift from the code.
+    // Why:      A person reading `rg --help` learns that a run nothing is watching is cut, at what size, and with which
+    // status, before they meet it in a script.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cap = `- caps its standard output at ${MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status ${CAPPED_EXIT_CODE}\n`;
+    // ```
+    let cap: String = format!(
+        "- caps its standard output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {CAPPED_EXIT_CODE}\n"
+    );
+    // What:     This tail joins the two halves: what this shadow refuses of the tool, then the cap every tool shares.
+    // Why:      The section is one list, and the cap applies to all of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return refusals + cap;
+    // ```
+    return format!("{refusals}{cap}");
 }
 
 /// What:
@@ -327,30 +364,6 @@ pub fn help_section(
         version_line(name, real),
         behaviour_lines(name),
     );
-}
-
-/// What:
-/// `fn exit_code_of(status: ExitStatus) -> i32` declares a private function turning how a process ended into
-/// the shell's exit code.
-/// Why:
-/// The shadow must report the real tool's status:
-/// its own code,
-/// or `128 + signal` when a signal ended it (the
-/// shell convention,
-/// and what a shell reports for the same process).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const exitCodeOf = (r: SpawnSyncReturns<Buffer>) => r.status ?? 128 + signalNumber(r.signal);
-/// ```
-fn exit_code_of(status: ExitStatus) -> i32 {
-    if let Some(code) = status.code() {
-        return code;
-    }
-    if let Some(signal) = status.signal() {
-        return 128 + signal;
-    }
-    return 1;
 }
 
 /// What:
@@ -391,14 +404,22 @@ pub fn run_announced(
     // ```ts
     // try { status = spawnSync(real, args, { stdio: 'inherit' }); } catch (error) { console.error(...); return 126; }
     // ```
-    // The program is checked while open and started through that file, and the child carries the arrival marker with
-    // this tool's name (`shadow_identity.rs`).
-    let vetted: Vetted = match vet(real) {
+    // The program is checked while open and started through that file, under the name the caller used,
+    // and the child carries the arrival marker with this tool's name (`shadow_identity.rs`).
+    let vetted: Vetted = match vet(real, std::ffi::OsStr::new(name)) {
         Ok(checked) => checked,
         // What:     `Err(refusal)` is the start check's refusal, printed as the one line this crate prints for it.
         // Why:      The announcement needs a child, so this instance is still here to say what it found.
         Err(refusal) => {
-            eprintln!("{}", describe_refused_start(real, &refusal.to_string()));
+            // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the
+            // reason together, and `.line()` is the one text both start paths print.
+            // Why:      The spawn path and the exec path must read the same for the same fault.
+            let refused: RefusedStart = RefusedStart {
+                tool: name.to_string(),
+                program: real.to_path_buf(),
+                fault: StartFault::from(refusal),
+            };
+            eprintln!("{}", refused.line());
             return EXEC_FAILED_EXIT_CODE;
         }
     };
@@ -408,7 +429,16 @@ pub fn run_announced(
     let status: ExitStatus = match command.status() {
         Ok(status) => status,
         Err(error) => {
-            eprintln!("{}", describe_refused_start(real, &error.to_string()));
+            // What:     `StartFault::System { error }` is the system's own answer to the child start.
+            // Why:      The same fault as a failed `execve` reads the same way here.
+            let refused: RefusedStart = RefusedStart {
+                tool: name.to_string(),
+                program: real.to_path_buf(),
+                fault: StartFault::System {
+                    error,
+                },
+            };
+            eprintln!("{}", refused.line());
             return EXEC_FAILED_EXIT_CODE;
         }
     };
@@ -429,5 +459,5 @@ pub fn run_announced(
     let mut standard_output = io::stdout().lock();
     let _ = standard_output.write_all(added.as_bytes());
     let _ = standard_output.flush();
-    return exit_code_of(status);
+    return shell_exit_code(status);
 }
