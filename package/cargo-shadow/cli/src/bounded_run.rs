@@ -502,6 +502,14 @@ fn run_bounded(
     // const containment: Containment = contain()  // throws RunError
     // ```
     let containment: Containment = contain()?;
+    // What:     `began` is the moment this call started, and the retry below is given what is left of the bound because of it.
+    // Why:      A call's bound is the whole call's, so a second attempt inside it may not spend a second bound as well.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const began = Date.now()
+    // ```
+    let began: Instant = Instant::now();
     // What:     `first` is the run inside that containment, and `?` is not used on it: a refusal of the deadline has to be read
     //           before it is reported as the run's result.
     // Why:      A launcher that refused the deadline left no program behind, so its output is not the run's output.
@@ -549,7 +557,22 @@ fn run_bounded(
         reason,
         stops_the_call: false,
     });
-    return run_once(command, input, bound, clean_environment, &fallback);
+    // What:     `left` is the span the first attempt did not use, and `retry` is that span with the same words as the call's bound.
+    // Why:      The second attempt is inside the same call, so the caller's bound covers both:
+    //           a span already spent is not given again, and a call whose bound is gone ends at once as timed out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = Math.max(0, bound.limit - (Date.now() - began))
+    // const retry = { ...bound, limit: left }
+    // ```
+    let left: Duration = bound.limit.saturating_sub(began.elapsed());
+    let retry: Bound = Bound {
+        limit: left,
+        what: bound.what.clone(),
+        rerun: bound.rerun.clone(),
+    };
+    return run_once(command, input, &retry, clean_environment, &fallback);
 }
 
 /// What:
