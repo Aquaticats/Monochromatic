@@ -16,6 +16,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
+import {
   floorsInEffect,
   memoryGiBArgument,
   overrideWords,
@@ -225,6 +229,9 @@ export async function createWithFallback(
  
  @param name - VM name without the mvm- prefix
  
+ @param network - whether the guest gets a network device; a Hetzner server is an
+ instance the provider starts with a network interface, so `none` is refused here
+ 
  @param overrideFlag - the option the calling command parses to name a size
  outright, or omitted when it parses none
  
@@ -232,7 +239,8 @@ export async function createWithFallback(
  
  @returns the line naming the size the server was made with
  
- @throws Error on invalid name, unsupported image, or exhausted locations
+ @throws Error on invalid name, unsupported image, exhausted locations, or a call
+ that asked for a guest with no network device, which a Hetzner server cannot be
  
  @example
  ```ts
@@ -246,6 +254,7 @@ export async function hetznerCreate(
     location,
     memoryGiB,
     name,
+    network,
     overrideFlag,
     serverType,
     vcpus,
@@ -253,12 +262,19 @@ export async function hetznerCreate(
     readonly name: string;
     readonly image?: string;
     readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
     readonly serverType?: string;
     readonly location?: string;
     readonly overrideFlag?: string;
     readonly vcpus?: number;
   },
 ): Promise<CreatedMachine> {
+  // Refused before the name is read or a token is used, so a call that cannot be
+  // honoured makes nothing that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'hetzner',
+    ...(network === undefined ? {} : { network, }),
+  },);
   validateHetznerName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -500,6 +516,9 @@ async function provisionFromSnapshot(
  
  @param destination - destination VM name without the mvm- prefix
  
+ @param network - whether the guest gets a network device; a Hetzner server is an
+ instance the provider starts with a network interface, so `none` is refused here
+ 
  @param serverType - size a caller named outright for the clone, which a clone
  cannot be made at
  
@@ -515,16 +534,22 @@ async function provisionFromSnapshot(
 export async function hetznerClone(
   {
     destination,
+    network,
     serverType,
     source,
   }: {
     readonly destination: string;
+    readonly network?: NetworkMode;
     readonly serverType?: string;
     readonly source: string;
   },
 ): Promise<void> {
-  // Refused before the source is read, so a clone that cannot honour a size never
-  // snapshots anything that would bill for it.
+  // Refused before the source is read, so a clone that cannot honour either the size
+  // or the network choice never snapshots anything that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'hetzner',
+    ...(network === undefined ? {} : { network, }),
+  },);
   refuseNamedSizeOnClone({
     words: HETZNER_CLONE_OVERRIDE_OPTIONS,
     ...((serverType === undefined) ? {} : { serverType, }),

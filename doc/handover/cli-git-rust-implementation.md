@@ -7753,7 +7753,12 @@ and a copy that ended always leaves its record.
   and of 678 open issues marked ready for an agent,
   16 named one of the seven packages rounds work in,
   none of them carrying a `blockedBy` label.
-  Rounds were started on 9 of those 16 on the reading that an issue with no `blockedBy` label is not held;
+  Rounds were started on 8 of those 16
+  (2 more wait on one of the 8,
+  3 were dropped as reaching past the seven packages,
+  1 had its round already,
+  1 is the session's own deletion of a branch,
+  and 1 asks for a decision) on the reading that an issue with no `blockedBy` label is not held;
   the owner has not confirmed that reading.
 - **Batches that wait on a merge**,
   each a file under `~/temp/agent/pi-runs/` (scratch):

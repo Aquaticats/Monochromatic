@@ -58,9 +58,16 @@ Files beside this record:
   the five programs,
   the arm runner,
   the table counter and the leak measurement that produced every count here,
-  kept in the repository so a reader can make them again,
-  with [its patch for the release](opensnitch-program-table-probe/patches/on-v1.8.0.patch)
-  and [a script that runs the draft's steps end to end](opensnitch-program-table-probe/scripts/reproduce-on-a-clean-machine.sh).
+  kept in the repository so a reader can make them again.
+- [the reproduction](opensnitch-forked-child-judged-as-its-parent-reproduction/README.md),
+  the workflow,
+  the scripts,
+  the two programs and the patch for `v1.8.0` that a reader can run,
+  and which is file for file what the public repository of that name will hold.
+- [the runs of it from a fresh machine image](opensnitch-forked-child-judged-as-its-parent-reproduction-runs-2026-11-30/README.md),
+  the whole output of both arms,
+  of the checks a reading of the workflow claimed,
+  and of the earlier iterations that found a mend.
 
 ## Symptom
 
@@ -873,6 +880,31 @@ and a `README.md` that says what each needs and how a run goes.
 The arms and the leak above were run from that copy,
 unpacked on the machine at `/root/osprobe`,
 so the counts and the scripts that made them are the same files.
+
+The reproduction the readiness check asks for lives beside it,
+at `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`,
+and that folder is,
+file for file,
+what the public repository `opensnitch-forked-child-judged-as-its-parent-reproduction` holds:
+its workflow at `.github/workflows/reproduce-the-fault.yml`,
+the scripts a run needs,
+the two probe programs it compiles,
+the patch for the release `v1.8.0`,
+a `README.md` written for a reader who has not seen this repository,
+and its licence texts.
+No file in it names a path of this repository,
+and no file in it refers to another file of it by a path that leaves the folder.
+
+The two folders hold one copy of each file both need.
+`parent.c`,
+`child.c` and `listener.py`,
+`kernel-program.sh` and `build-kernel-programs.sh`,
+are kept with the reproduction,
+and the probe's `install-probe.sh` copies them from there.
+The probe's other runners stay in the probe's folder,
+with its arms,
+its leak measurement and its analysis,
+because a reproduction repository needs none of them.
 
 ### The probe
 
@@ -2035,7 +2067,11 @@ and what the draft says now:
 
 The corrected steps are one script,
 `doc/troubleshooting/opensnitch-program-table-probe/scripts/reproduce-on-a-clean-machine.sh`,
-and were run again from it on the same machine:
+and were run again from it on the same machine.
+It has since moved,
+on 2026-11-30,
+to `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/scripts/reproduce-on-a-clean-machine.sh`,
+where it runs `build.sh` and then `assert.sh`:
 
 - against the commit's stock kernel program,
   at 21:01:26Z:
@@ -2141,17 +2177,68 @@ an item that did not run says so.
     stock and patched:
     the stock kernel program reproduces the fault and the patched one does not.
 7.  A reproduction repository with a CI workflow.
-    Not run,
-    in part.
-    The reproduction that repository would hold is runnable and is kept beside this record:
-    `doc/troubleshooting/opensnitch-program-table-probe/scripts/reproduce-on-a-clean-machine.sh` runs the draft's
-    five steps end to end and exits 1 when the fault is there,
-    and it was run on 2026-11-30 with both kernel programs.
-    A workflow that pins the version and calls it is kept beside it.
-    What is not done is creating the repository:
-    it would be a public repository in the poster's account,
-    which the skill allows only with a permission this round has no record of,
-    and publishing it is the poster's act.
+    Run from a fresh machine image on 2026-11-30,
+    and open in two parts.
+    The folder the repository will hold is
+    `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`,
+    and it is what a public repository is copied from:
+    the workflow at `.github/workflows/reproduce-the-fault.yml`,
+    the scripts a run needs,
+    the two probe programs,
+    the patch for `v1.8.0`,
+    a `README.md` for a reader who has not seen this repository,
+    and its licence texts.
+    It holds nothing else,
+    and no file in it names a path of this repository.
+    The workflow pins the release `v1.8.0`,
+    checks the SHA-256 of `ebpf_prog/opensnitch-procs.c`,
+    and runs two jobs,
+    `stock` and `patched`,
+    each on a runner of the label `ubuntu-26.04`.
+    Every step but the last is the setup:
+    the last is "Assert that the child is judged as itself",
+    so a red run there and nowhere else is the fault reproduced.
+
+    Run on 2026-11-30 on two machines,
+    each created fresh from the OVHcloud image `Ubuntu 26.04`,
+    kernel `7.0.0-28-generic`,
+    of the size `b3-8-flex`,
+    with the account and the passwordless `sudo` a runner gives its job,
+    and each step in a session of its own as a workflow step is:
+    the `stock` arm failed on the asserting step with status 1,
+    and the `patched` arm passed with status 0.
+    The `stock` arm's asserting step printed `the table holds 1024 entries (hash max_entries=1024)`,
+    the child's own `connect failed: errno 103 (Software caused connection abort)`,
+    the daemon's `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child 18080]`,
+    and its verdict `(10-reject-parent)`;
+    the `patched` arm's printed `the table holds 851 entries (lru_hash max_entries=1024)`,
+    `connect ok`,
+    the exec event naming `/tmp/probe/child`,
+    and the verdict `(20-allow-child)`.
+    Every setup step passed in both arms.
+    The whole output of each arm is kept in this repository at
+    `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction-runs-2026-11-30/`,
+    with what each run's log shows.
+
+    What mending the workflow turned on,
+    each point found by reading it and confirmed by a run:
+    the daemon's protocol messages (`ui.pb.go`) are generated by a step of their own,
+    the release's own `default-config.json` is installed under `/etc/opensnitchd`
+    instead of being read from a path nothing wrote,
+    the folder `/usr/lib/opensnitchd/ebpf/` is created before the objects go in,
+    `bpftool`,
+    `nftables` and `linux-headers-$(uname -r)` are installed by those names,
+    `/usr/sbin` is on the `PATH` a step runs with,
+    and the daemon and the listener are started with `nohup` and checked in the setup step,
+    so a machine that cannot show an allowed connection fails the setup and not the assertion.
+
+    What is still open,
+    and is the coordinating session's:
+    creating the public repository `opensnitch-forked-child-judged-as-its-parent-reproduction`
+    in the account that would post,
+    and the two runs of that workflow on GitHub itself,
+    whose links replace the sentence the README carries in place of them.
+    No run on a GitHub runner has been made.
 8.  Verdict.
     No recommendation to file.
     Item 7 is not closed,

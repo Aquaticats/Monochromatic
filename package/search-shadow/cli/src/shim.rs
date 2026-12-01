@@ -80,6 +80,19 @@ use crate::policy::{
 /// Imports the kind of standard input a tool would read.
 use crate::stdin_kind::StdinKind;
 
+/// What:
+/// The next `use` imports the reader of ripgrep's configuration file and the record it answers with.
+/// Why:
+/// ripgrep prepends that file's words to the command line,
+/// so the policy has to see them before it decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fromEnvironment, RipgrepConfig } from './rg-config.ts';
+/// ```
+use crate::rg_config;
+use crate::rg_config::RipgrepConfig;
+
 /// Imports the arrival rules:
 /// the marker a shadow leaves for the program it starts,
 /// whether that arrival stops this run and why,
@@ -231,6 +244,19 @@ pub fn run_shim(
         readable_arguments.push(argument.to_string_lossy().to_string());
     }
 
+    // What:     `if name == "rg"` runs the configuration read only for the tool that has one.
+    // Why:      `RIPGREP_CONFIG_PATH` names ripgrep's own file, and the other shadowed tools would pay a read for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ripgrepConfig: RipgrepConfig = name === 'rg' ? fromEnvironment(readableArguments) : { kind: 'not-read' };
+    // ```
+    let ripgrep_config: RipgrepConfig = if name == "rg" {
+        rg_config::from_environment(&readable_arguments)
+    } else {
+        RipgrepConfig::NotRead
+    };
+
     // What:     `Invocation { ... }` builds the record every policy reads. `.to_string()` makes an owned copy of the tool name;
     // `env::var("HOME").unwrap_or_default()` reads HOME as text (empty when unset) and `PathBuf::from(...)` turns
     // text into an owned path.
@@ -239,7 +265,7 @@ pub fn run_shim(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const invocation = { name, arguments: readableArguments, allowWide, stdin: stdinKind(), workingDirectory: process.cwd(), home: process.env.HOME ?? '' };
+    // const invocation = { name, arguments: readableArguments, allowWide, stdin: stdinKind(), workingDirectory: process.cwd(), home: process.env.HOME ?? '', ripgrepConfig };
     // ```
     let invocation: Invocation = Invocation {
         name: name.to_string(),
@@ -248,6 +274,7 @@ pub fn run_shim(
         stdin: stdin_kind(),
         working_directory: env::current_dir().unwrap_or_default(),
         home: PathBuf::from(env::var("HOME").unwrap_or_default()),
+        ripgrep_config,
     };
 
     // What:     `if let Some(message) = refusal_for(&invocation)` runs the block when a policy returned a refusal message.
