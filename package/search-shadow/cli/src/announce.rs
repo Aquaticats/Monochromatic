@@ -314,18 +314,19 @@ fn behaviour_lines(name: &str) -> String {
         ),
         _ => String::from("- never refuses a run; it only lowers the disk priority\n"),
     };
-    // What:     `cap` is the bullet every section ends with: the cap in bytes, the fact that only an output which is not
-    // a terminal is capped, and the status a stopped run ends with;
+    // What:     `cap` is the bullet every section ends with: one cap of that many bytes on each of the two streams, the
+    // fact that only a stream which is not a terminal is capped, which stream the line names, and the status a stopped
+    // run ends with;
     // the figures come from the shipped constants, so the text cannot drift from the code.
-    // Why:      A person reading `rg --help` learns that a run nothing is watching is cut, at what size, and with which
-    // status, before they meet it in a script.
+    // Why:      A person reading `rg --help` learns that a run nothing is watching is cut, at what size, on which
+    // stream, and with which status, before they meet it in a script.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const cap = `- caps its standard output at ${MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status ${CAPPED_EXIT_CODE}\n`;
+    // const cap = `- caps its standard output and its standard error at ${MAX_OUTPUT_BYTES} bytes each when that stream is not a terminal: past the cap the real tool is stopped, one line says which stream passed, and the run ends with status ${CAPPED_EXIT_CODE}\n`;
     // ```
     let cap: String = format!(
-        "- caps its standard output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {CAPPED_EXIT_CODE}\n"
+        "- caps its standard output and its standard error at {MAX_OUTPUT_BYTES} bytes each when that stream is not a terminal: past the cap the real tool is stopped, one line says which stream passed, and the run ends with status {CAPPED_EXIT_CODE}\n"
     );
     // What:     This tail joins the two halves: what this shadow refuses of the tool, then the cap every tool shares.
     // Why:      The section is one list, and the cap applies to all of it.

@@ -1,0 +1,8 @@
+# what each cell's two arms ended with, and how many bytes each merged file holds
+# run in /home/user/temp/agent/search-shadow-cli-standard-error-gets-a-pipe-and-a-bound-of-its-own-and-the-stop-line-says-which-stream-passed-scratch/runs/order-measurement/fixtures/<tree> on 2026-12-01, one round of each arm; the shipped arm ran PATH=<shadow link folder>:/usr/bin:/bin, the typed arm PATH=/usr/bin:/bin
+cell=rg/small-tree shipped_status=2 shipped_bytes=1128 typed_status=2 typed_bytes=1128
+cell=grep/small-tree shipped_status=2 shipped_bytes=906 typed_status=2 typed_bytes=906
+cell=find/small-tree shipped_status=1 shipped_bytes=870 typed_status=1 typed_bytes=870
+cell=rg/wide-tree shipped_status=124 shipped_bytes=8389544 typed_status=2 typed_bytes=10216400
+cell=grep/wide-tree shipped_status=124 shipped_bytes=8394710 typed_status=2 typed_bytes=10770800
+cell=find/wide-tree shipped_status=1 shipped_bytes=87200 typed_status=1 typed_bytes=87200

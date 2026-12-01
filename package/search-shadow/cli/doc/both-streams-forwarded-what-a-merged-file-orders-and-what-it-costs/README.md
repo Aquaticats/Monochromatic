@@ -307,6 +307,77 @@ of which 7,581 were the tool's standard error,
 and the separate files held 8,388,608 bytes of standard output and 7,581 bytes of standard error (`readings/issue-3474-capped-run-through-the-shadow.txt`).
 The stop line is part of those standard-error bytes and reached the merged file.
 
+### The shipped shape after standard error got its own pipe, measured again
+
+Added 2026-12-01T10:57:41-05:00,
+after the owner's answer of the same day that standard error gets a pipe and a bound of its own.
+The shipped `search-shadow` now pipes both streams and counts each by itself,
+which is the shape of this page's `--both` arm,
+so the order measurement was run again through the built binary.
+Its driver grew one arm for that (`probes/the-driver-that-counts-order-and-times-the-arms.rs.txt`,
+`--shadow <link folder>`),
+and every arm of the run ran under the same `PATH=/usr/bin:/bin` and a `HOME` and `TMPDIR` of its own.
+The whole log is `readings/order-of-ten-rounds-through-the-shipped-shadow-2026-12-01.txt`;
+each shipped round is one `order-shipped` line,
+and the counts below are its `identical=`,
+`spliced=` and `broken_pairs=` fields over ten rounds.
+
+What one change of method was needed for:
+the shadow gives the real tool its own name as `argv[0]`,
+so its messages name the program `find` where a run by `/usr/bin/find` names `/usr/bin/find`.
+The shipped arm is therefore compared with a direct run of the same tool by its own name on the same `PATH`
+(`order-shipped ... against=typed-direct`),
+which writes the same words.
+Compared with the absolute-path direct run instead,
+every one of `find`'s and `grep`'s error lines counts as a line neither stream wrote,
+which is a fact about the program's name and not about the copy.
+
+Under both caps:
+
+- `grep -rn needle .` on `small-tree`:
+  the merged file was identical to the direct run's in 10 of 10 rounds.
+- `find -type f` on `small-tree`:
+  10 of 10.
+- `rg --no-config --sort path --threads 1 needle .` on `small-tree`:
+  10 of 10.
+- `find -type f` on `wide-tree` (4,000 paths and 200 refused folders,
+  87,200 bytes):
+  identical in 8 of 10 rounds,
+  0 lines neither stream wrote in any round,
+  and up to 438 positions and 10 meeting points moved in the other two,
+  which is the copy's chunk boundary moving an error line past a path.
+- `rg` as it is normally invoked on `small-tree`:
+  8 of 10 rounds,
+  0 to 4 lines neither stream wrote,
+  which is `rg`'s own walk varying in the same rounds (this page's "The control that must not differ").
+
+Over a cap,
+the two runs are no longer the same amount of material,
+so a line-by-line comparison says only what the cut left:
+
+- `rg --sort path --threads 1` on `wide-tree`:
+  the direct run ended `2` with 10,216,400 bytes;
+  the shipped run ended `124` with 8,389,544 bytes,
+  1 line neither stream wrote (the stop line),
+  and 2 meeting points broken,
+  in 10 of 10 rounds.
+- `grep -rn needle .` on `wide-tree`:
+  the direct run ended `2` with 10,770,800 bytes;
+  the shipped run ended `124` with 8,394,710 bytes,
+  1 line neither stream wrote,
+  and 21 to 23 meeting points broken,
+  in 10 of 10 rounds.
+- `find -type f` on `wide-tree` ends `1` in both shapes and never reaches either cap,
+  so it is the under-the-cap row above.
+
+So the shipped shape differs from a caller's own merge under both caps,
+and the difference is now the one this page's `--both` arm measured:
+a line cut at the copy's 64 KiB chunk boundary and glued to a line of the other stream,
+at 0 to 65 such lines per run on the `wide-tree` cells,
+and at most 4 on the `small-tree` ones.
+What the cap adds is the stop line itself,
+which is one line in the merged file and is written there by the shadow.
+
 ## The positive control
 
 A probe that cannot show a difference shows nothing,
@@ -497,7 +568,13 @@ At those counts a bound of 8,388,608 bytes is passed by:
   and 89,240 and 95,325 at the 60-digit names' 94 and 88.
 - 107,546 for `rg` with 4-digit names and 44,150 with 60-digit names.
 
-A flood of refusals therefore needs a tree of more than a hundred thousand unreadable folders.
+A flood of refusals therefore needs a tree of more than a hundred thousand unreadable folders for `find` and
+`grep` at the 4-digit names' 38 and 32 bytes,
+and 44,150 of them for `rg` at the 60-character names' 190 bytes,
+which is the fewest of the counts above.
+Corrected 2026-12-01:
+this sentence said "more than a hundred thousand" for every tool,
+which its own counts two lines above contradict for `rg` with long names.
 
 The other flood is a flag:
 
@@ -635,7 +712,10 @@ is the session's to write.
   and only wall-clock time was taken.
 - A cap's byte counter.
   The forwarder has none,
-  so a capped forwarder's cost is the measured copy plus an addition in memory that was not measured.
+  so a capped forwarder's cost is the measured copy plus an addition in memory that was not measured;
+  the shipped shape's copy now carries that counter and a wait on both pipes,
+  and the order measurement of 2026-12-01 reran the order through it without timing it,
+  so its cost against the probe is still not measured.
 - The order a terminal sees,
   and the order a harness sees when it reads both pipes itself and merges them in its own process.
   Both differ from a file both streams are sent to.
@@ -690,6 +770,16 @@ is the session's to write.
 - `readings/issue-3474-shape-refused-by-the-shadow.txt`:
   the incident's own command shape,
   refused by the built shadow and run by the real `rg`.
+- `readings/order-of-ten-rounds-through-the-shipped-shadow-2026-12-01.txt`:
+  the order measurement run again after standard error got its pipe,
+  8 cells,
+  10 rounds,
+  with the shipped arm's `order-shipped` lines,
+  the typed direct arm it is compared with,
+  and the forwarder's arms beside them.
+- `readings/status-of-the-shipped-and-typed-arms-per-cell-2026-12-01.txt`:
+  what each cell's shipped arm and typed direct arm ended with,
+  and the bytes of each merged file.
 
 Each reading is a raw capture of a command's output.
 Its first line,
@@ -719,7 +809,20 @@ Run also:
 `mise run //package/search-shadow/cli:lint`,
 `:lint:clippy` and `:test`,
 the last reporting 238 tests run and 238 passed with 0 skipped.
+Run again on 2026-12-01T10:57:41-05:00,
+after standard error got a pipe and a bound of its own:
+the order measurement through the built shadow (8 cells,
+10 rounds,
+and one arm for the shipped shape and one for the typed direct run in each round).
+Checked in that run:
+the content equality of each stream in every cell,
+the two positive controls,
+and the direct arm's own repeat.
 Not run:
+the cost measurement again,
+so what the shipped shape costs over the probe's `--both` arm,
+whose counter and wait it adds,
+is not measured;
 the package's container check,
 which builds a `podman` image,
 and any release step.

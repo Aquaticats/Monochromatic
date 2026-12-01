@@ -659,6 +659,92 @@ fn an_output_a_terminal_shows_is_never_capped() {
     assert_eq!(output.status.code(), Some(0), "the real tool's own status is kept");
 }
 
+/// A terminal on standard output keeps that stream whole while standard error, which is not a terminal, is capped:
+/// the choice this crate makes for a run whose two streams reach two different destinations.
+#[test]
+fn a_terminal_on_standard_output_keeps_that_stream_and_caps_the_messages() {
+    // What:     `Command::new("script").arg("--version")` asks whether util-linux `script` is on this machine; without
+    // it the case cannot be shown at all, and it says so by returning.
+    // Why:      Only a pseudo-terminal shows that a stream a person watches is left alone, and a test that skipped
+    // silently would look green while proving nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (spawnSync('script', ['--version']).error) return;
+    // ```
+    if Command::new("script")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_err()
+    {
+        return;
+    }
+    let (root, path_variable) = make_world();
+    let past_the_cap: u64 = MAX_OUTPUT_BYTES + 4096;
+    // What:     The stand-in writes past the cap on standard output and past it on standard error, with the answer
+    // first so the flood follows it.
+    // Why:      One run then shows both decisions at once: the terminal's stream uncapped and the file's stream cut.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeScript(realDirectory, 'rg', `${printing(pastTheCap)}\n${floodingStandardError(pastTheCap)}`);
+    // ```
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &format!("{}\n{}\nexit 0", printing(past_the_cap), flooding_standard_error(past_the_cap)),
+    );
+    // What:     `script --quiet --return --command ... /dev/null` runs the shadow on a pseudo-terminal; the command
+    // redirects the shadow's standard error to a file first, so standard output is the terminal and standard error is
+    // a file.
+    // Why:      That is the mixed shape the record does not decide: a terminal on one stream and a file on the other.
+    // `script` gives the command a terminal on all three of its streams, so the redirection inside the command is what
+    // makes one stream a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawnSync('script', ['--quiet', '--return', '--command', `exec "$SHADOW_RG" X . 2>"$SHADOW_ERR"`, '/dev/null'], env);
+    // ```
+    let messages_path: PathBuf = root.path().join("messages.txt");
+    let mut command: Command = Command::new("script");
+    command
+        .arg("--quiet")
+        .arg("--return")
+        .arg("--command")
+        .arg("exec \"$SHADOW_RG\" X . 2>\"$SHADOW_ERR\"")
+        .arg("/dev/null");
+    command.current_dir(root.path());
+    command.env_clear();
+    // The shadow's own directories first, then this machine's PATH so `script` itself is found.
+    command.env("PATH", format!("{path_variable}:{}", host_path()));
+    command.env("HOME", root.path().join("home"));
+    command.env("SHADOW_RG", root.path().join("shadow").join("rg"));
+    command.env("SHADOW_ERR", messages_path.display().to_string());
+    command.stdin(Stdio::null());
+    let output: Output = command.output().expect("run the shadow behind a terminal on standard output");
+    let messages: Vec<u8> = fs::read(&messages_path).expect("read the messages the run wrote to its file");
+    let line: String = String::from_utf8_lossy(&messages[(MAX_OUTPUT_BYTES as usize).min(messages.len())..]).to_string();
+
+    assert_eq!(
+        output.stdout.len() as u64,
+        past_the_cap,
+        "a stream on a terminal is never capped, and the terminal's stream held {} bytes: {line}",
+        output.stdout.len()
+    );
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{line}");
+    assert!(
+        line.contains("bytes of standard error"),
+        "the line must name the stream that was capped: {line}"
+    );
+    assert_eq!(
+        messages[..(MAX_OUTPUT_BYTES as usize).min(messages.len())].len() as u64,
+        MAX_OUTPUT_BYTES,
+        "standard error must keep exactly its first bytes before the line: {line}"
+    );
+}
+
 /// What:
 /// `fn host_path() -> String` answers this test process's own `PATH`.
 /// Why:
