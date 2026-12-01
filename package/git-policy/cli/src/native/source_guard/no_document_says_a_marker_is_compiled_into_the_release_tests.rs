@@ -99,19 +99,17 @@ const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
 
 /// What:
 ///  The TypeScript fixture that says what a fault point of the service is,
-///  pasted into the test binary when it compiles,
+///  named as a reader of the suite opens it,
 ///  and the one place in it that says what the build does.
 /// Why:
 ///  The fixture hands a real service a test-only variable,
-///  so its comment is where a reader of the suite learns what the executable holds;
-///  `include_str!` is what makes the document the one beside this crate's sources,
-///  and a file that moves fails to compile rather than passing quietly.
+///  so its comment is where a reader of the suite learns what the executable holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import theServiceLaunchFixture from '../../../e2e/service-launch-fixture.ts?raw';
+/// const theServiceLaunchFixture = 'e2e/service-launch-fixture.ts';
 /// ```
-const THE_TYPESCRIPT_FIXTURE: &str = include_str!("../../../e2e/service-launch-fixture.ts");
+const THE_TYPESCRIPT_FIXTURE: &str = "e2e/service-launch-fixture.ts";
 
 /// The one file that writes the wording this control bans,
 /// with why:
@@ -283,29 +281,41 @@ fn files_below(folder: &Path) -> Vec<PathBuf> {
 
 /// What:
 ///  The `e2e/<path>:line` of every TypeScript file below `e2e/` that writes the old wording.
+/// What:
+///  The `e2e/` folder beside this crate's sources.
 /// Why:
-///  One of the seven places was a TypeScript fixture,
-///  so the suite's own scripts are where the sentence could come back next.
+///  The end-to-end suite's own scripts and its `README.md` say what an instrument of the service is,
+///  and one of the seven places this control holds was a comment of a script there;
+///  a rented machine's snapshot carries the folder for this reading
+///  (`bin/native-wrapper-snapshot.ts`,
+///  the entry list of this crate),
+///  so a tree that lost it fails here rather than passing quietly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findingsInTheTypescriptFixtures(): string[]
+/// function theEndToEndFolder(): string { return join(manifestDir, 'e2e'); }
 /// ```
-fn findings_in_the_typescript_fixtures() -> Vec<String> {
-    let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("e2e");
+fn the_end_to_end_folder() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("e2e");
+}
+
+/// What:
+///  The `e2e/<path>:line` of every file below `e2e/` that writes the old wording.
+/// Why:
+///  One of the seven places was a TypeScript fixture's comment,
+///  so the suite's own scripts are where the sentence could come back next,
+///  and its `README.md` describes the same instruments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findingsInTheFilesBelowTheEndToEndFolder(): string[]
+/// ```
+fn findings_in_the_files_below_the_end_to_end_folder() -> Vec<String> {
+    let folder: PathBuf = the_end_to_end_folder();
     let mut found: Vec<String> = Vec::new();
     for path in files_below(folder.as_path()) {
-        // What:     `extension()` answers the part of the name after its last dot as borrowed operating-system text.
-        // Why:      A JSON or a markdown file beside a script is no TypeScript file, and only those are read here.
-        let extension: Option<&str> = match path.extension() {
-            Some(held) => held.to_str(),
-            None => None,
-        };
-        if extension != Some("ts") {
-            continue;
-        }
         let text: String =
-            std::fs::read_to_string(path.as_path()).expect("a script this crate ships");
+            std::fs::read_to_string(path.as_path()).expect("a file this crate ships");
         // What:     `strip_prefix` answers the path below `e2e/`, which is what a reader opens after the folder's name.
         // Why:      The finding must read `e2e/<path>:line`, never a place on the machine this control ran on.
         let below: &Path = path
@@ -321,7 +331,7 @@ fn findings_in_the_typescript_fixtures() -> Vec<String> {
 ///  The findings of the ban over everything its reading covers:
 ///  the crate's sources,
 ///  the two release documents,
-///  and the TypeScript fixtures.
+///  and the files below `e2e/`.
 /// Why:
 ///  One question,
 ///  one list:
@@ -330,7 +340,7 @@ fn findings_in_the_typescript_fixtures() -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findings(): string[] { return [...ofTheSources(), ...ofTheDocs(), ...ofTheScripts()]; }
+/// function findings(): string[] { return [...ofTheSources(), ...ofTheDocs(), ...ofTheFilesBelowE2e()]; }
 /// ```
 fn findings() -> Vec<String> {
     let mut found: Vec<String> =
@@ -339,7 +349,7 @@ fn findings() -> Vec<String> {
     found.extend(findings_in_a_text("README.md", readme));
     let spec: &str = include_str!("../../../SPEC.md");
     found.extend(findings_in_a_text("SPEC.md", spec));
-    found.extend(findings_in_the_typescript_fixtures());
+    found.extend(findings_in_the_files_below_the_end_to_end_folder());
     return found;
 }
 
@@ -386,11 +396,17 @@ fn every_place_that_says_what_the_build_does_says_both_halves_of_it() {
              places that say what the build does are {places}"
         ));
     }
-    let stands: usize = times_written(THE_TYPESCRIPT_FIXTURE, THE_CALL_STANDS);
-    let read_absent: usize = times_written(THE_TYPESCRIPT_FIXTURE, THE_READ_IS_ABSENT);
+    // What:     the fixture's own text, read when the control runs rather than pasted into the test binary when it
+    //           compiled, because `e2e/` is this crate's snapshot entry rather than a folder below the sources.
+    // Why:      A control that read nothing would pass, so a tree without the fixture fails at this line.
+    let fixture_text: String =
+        std::fs::read_to_string(the_end_to_end_folder().join(THE_TYPESCRIPT_FIXTURE))
+            .expect("the end-to-end fixture this crate ships");
+    let stands: usize = times_written(fixture_text.as_str(), THE_CALL_STANDS);
+    let read_absent: usize = times_written(fixture_text.as_str(), THE_READ_IS_ABSENT);
     if stands != 1 || read_absent != 1 {
         quiet.push(format!(
-            "e2e/service-launch-fixture.ts: {stands} of {THE_CALL_STANDS:?} and {read_absent} of \
+            "{THE_TYPESCRIPT_FIXTURE}: {stands} of {THE_CALL_STANDS:?} and {read_absent} of \
              {THE_READ_IS_ABSENT:?}, where its own place that says what the build does is one"
         ));
     }
