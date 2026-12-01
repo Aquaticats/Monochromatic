@@ -1608,7 +1608,16 @@ and an HTTP 429 is retried after its `Retry-After`.
   and only its age decides that:
   a sweep stops it once it has been active for `SWEEP_GRACE`,
   which is 10 s,
-  and the measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
+  and its age is read on `CLOCK_MONOTONIC`,
+  which is the clock the manager's own `ActiveEnterTimestampMonotonic` is on
+  (`man 5 org.freedesktop.systemd1`),
+  and never from `/proc/uptime`,
+  whose first number counts the time the machine spent suspended
+  (`man 5 proc_uptime`,
+  `man 2 clock_gettime`):
+  a sweep that subtracted one clock's stamp from the other's reading would spend the grace of every active, empty
+  unit after any suspend.
+  The measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
   the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight
   (median 1.03 ms,
   9 in 10 under 10.1 ms,

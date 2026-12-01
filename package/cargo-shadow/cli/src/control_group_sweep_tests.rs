@@ -106,7 +106,7 @@ use std::path::{
 use std::time::Duration;
 
 /// What:
-/// `use super::{SCOPE_GLOB, SWEEP_BOUND, SWEEP_GRACE, SweepReport, SweepSettings, sweep, sweep_once, uptime_now};`
+/// `use super::{SCOPE_GLOB, SWEEP_BOUND, SWEEP_GRACE, SweepReport, SweepSettings, sweep, sweep_once};`
 /// imports the step under test and the constants it decides with.
 /// Why:
 /// Every control drives the very `sweep` the run calls,
@@ -124,7 +124,6 @@ use super::{
     SweepSettings,
     sweep,
     sweep_once,
-    uptime_now,
 };
 /// The crate's own scratch directory,
 /// under the build directory and never `/tmp`.
@@ -294,8 +293,8 @@ pub(crate) fn settings(
 }
 
 /// What:
-/// `pub(crate) fn settings_at(manager: &StandInManager, slice: &Path, uptime: Duration) -> SweepSettings`
-/// is one sweep's whole input with the clock this machine is read on handed in as `uptime`.
+/// `pub(crate) fn settings_at(manager: &StandInManager, slice: &Path, monotonic: Duration) -> SweepSettings`
+/// is one sweep's whole input with the clock this machine is read on handed in as `monotonic`.
 /// Why:
 /// A control of the clock gives the sweep the very reading its binary takes,
 /// so the age it computes is the one the shipping code computes,
@@ -303,17 +302,17 @@ pub(crate) fn settings(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function settingsAt(manager: StandInManager, slice: string, uptimeMs: number): SweepSettings
+/// function settingsAt(manager: StandInManager, slice: string, monotonicMs: number): SweepSettings
 /// ```
 pub(crate) fn settings_at(
     manager: &StandInManager,
     slice: &Path,
-    uptime: Duration,
+    monotonic: Duration,
 ) -> SweepSettings {
     return SweepSettings {
         systemctl: manager.program.clone(),
         slice_dir: slice.to_path_buf(),
-        uptime,
+        monotonic,
         grace: SWEEP_GRACE,
         bound: SWEEP_BOUND,
     };
@@ -659,17 +658,30 @@ fn the_sweep_asks_the_manager_once_per_process() {
 }
 
 /// A twelfth control:
-/// the clock the ages are read on is the machine's own,
-/// and a file that holds something else is no answer.
+/// the reading the sweep takes is `CLOCK_MONOTONIC`,
+/// and a file that holds something else is no reading of that clock.
 #[test]
 fn the_age_of_a_unit_is_read_on_the_clock_this_machine_reports() {
-    // A real capture of this host's `/proc/uptime`, taken 2026-11-30:
-    // `95452.50 2221820.89`, seconds since boot and seconds of idle time.
-    let read: Option<Duration> = super::uptime_from("95452.50 2221820.89\n");
-    assert_eq!(read, Some(Duration::from_millis(95_452_500)));
-    assert_eq!(super::uptime_from("not a number\n"), None);
-    assert_eq!(super::uptime_from(""), None);
-    assert!(uptime_now() > Duration::ZERO, "this machine's uptime read as zero");
+    // The reading the binary takes, beside the same clock read here: they are one clock, so they agree to within a second.
+    let taken: Duration = super::monotonic_now();
+    let beside: Duration = monotonic_now_in_the_test();
+    assert!(taken > Duration::ZERO, "this machine's clock read as zero");
+    let apart: Duration = if taken > beside {
+        taken - beside
+    } else {
+        beside - taken
+    };
+    assert!(
+        apart < Duration::from_secs(1),
+        "the reading the sweep takes ({taken:?}) is not CLOCK_MONOTONIC ({beside:?}), which is the clock the manager \
+         stamps a unit on"
+    );
+    // A real capture of this host's `/proc/uptime`, taken 2026-11-30: `95452.50 2221820.89`, the boot-time clock and
+    // the time spent idle.
+    let boottime: Option<Duration> = super::boottime_from_uptime_text("95452.50 2221820.89\n");
+    assert_eq!(boottime, Some(Duration::from_millis(95_452_500)));
+    assert_eq!(super::boottime_from_uptime_text("not a number\n"), None);
+    assert_eq!(super::boottime_from_uptime_text(""), None);
 }
 
 /// A thirteenth control:
@@ -907,7 +919,7 @@ fn the_clock_fixture_inside_a_time_namespace() {
     a_unit(&production, unit, "active", became_active);
     a_group(&production_slice, unit, 0, 0);
     let production_report: SweepReport =
-        sweep(&settings_at(&production, &production_slice, super::uptime_now()));
+        sweep(&settings_at(&production, &production_slice, super::monotonic_now()));
 
     // What: arm two, the boot-time reading, which is what a suspend puts ahead of the monotonic clock.
     // Why: it must stop the same unit, which proves the fixture can show the difference at all.

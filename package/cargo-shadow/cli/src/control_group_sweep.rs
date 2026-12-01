@@ -118,17 +118,6 @@ use crate::control_group_stop::{
     populated_at,
 };
 /// What:
-/// `use std::fs;` imports the standard library's file-system module so this file can name it unqualified.
-/// Why:
-/// The machine's uptime is read from `/proc/uptime`,
-/// which is the clock the manager's own timestamps are on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFileSync } from 'node:fs';
-/// ```
-use std::fs;
-/// What:
 /// `use std::path::PathBuf;` imports the owned path type (its sibling `&Path` is a borrowed view that owns nothing,
 /// and a path is a plain string in TS,
 /// which neither owns nor borrows).
@@ -160,7 +149,7 @@ use std::sync::atomic::{
 /// `use std::time::Duration;` imports a span of time (its sibling `Instant` is a point on the clock).
 /// Why:
 /// The grace,
-/// the bound and the uptime are spans.
+/// the bound and the reading of the clock are spans.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,12 +205,16 @@ pub(crate) const SWEEP_BOUND: Duration = Duration::from_secs(5);
 /// so a unit of another name is never listed to the sweep.
 pub(crate) const SCOPE_GLOB: &str = "cargo-shadow-*.scope";
 
-/// The file this machine's uptime is read from.
-/// Why:
-/// its first field is the time since boot in seconds with two decimals,
-/// on the same clock the manager's own timestamps are on;
-/// the second field is idle time and is not an age.
-const UPTIME_FILE: &str = "/proc/uptime";
+/// The clock every age of the sweep is read on is the kernel's `CLOCK_MONOTONIC`,
+/// and its reading is the system call `monotonic_now` makes.
+/// Why that clock and not the file beside it:
+/// the manager's `ActiveEnterTimestampMonotonic` is `CLOCK_MONOTONIC` in microseconds
+/// (`man 5 org.freedesktop.systemd1`, the paragraph naming the eight `...TimestampMonotonic` properties),
+/// and `man 2 clock_gettime` says that clock "does not count time that the system is suspended",
+/// where `man 5 proc_uptime` says `/proc/uptime`'s first number is "the uptime of the system (including time spent in
+/// suspend)".
+/// A subtraction across the two spends the grace of every active, empty scope after a suspend of D seconds,
+/// because each such unit then reads D seconds older than it is.
 
 /// Why a sweep judged a scope abandoned when its group once held a process:
 /// the sentence a person reads beside the unit's name.
@@ -234,11 +227,12 @@ pub(crate) struct SweepSettings {
     pub(crate) systemctl: String,
     /// The directory of the slice the scopes are made in.
     pub(crate) slice_dir: PathBuf,
-    /// How long this machine has been up,
-    /// as `/proc/uptime` reports it.
+    /// How long this machine's `CLOCK_MONOTONIC` clock has run,
+    /// which is the clock the manager's `ActiveEnterTimestampMonotonic` is on.
     /// It is handed in rather than read here,
-    /// so a control can put a unit any age it likes without waiting for that age.
-    pub(crate) uptime: Duration,
+    /// so a control can put a unit any age it likes without waiting for that age,
+    /// and so a control can inject the difference a suspend makes between this clock and the boot-time one.
+    pub(crate) monotonic: Duration,
     /// How old an empty scope whose group never held a process must be before it is stopped.
     pub(crate) grace: Duration,
     /// How long the one question to the manager may take.
@@ -381,7 +375,7 @@ fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, Stri
             // Why: a unit is judged from what the manager said about it and from nothing else.
             Ok(parse_listing(
                 &String::from_utf8_lossy(&answered.out),
-                settings.uptime,
+                settings.monotonic,
             ))
         }
         // What: a manager that answered something other than success leaves its own first line as the reason.
@@ -402,7 +396,7 @@ fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, Stri
 }
 
 /// What:
-/// `fn parse_listing(text: &str, uptime: Duration) -> Vec<Listed>` turns the manager's answer into one record per
+/// `fn parse_listing(text: &str, monotonic: Duration) -> Vec<Listed>` turns the manager's answer into one record per
 /// unit.
 /// Why:
 /// The answer is the three properties written one after another for each unit,
@@ -410,11 +404,11 @@ fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, Stri
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function parseListing(text: string, uptimeMs: number): Listed[]
+/// function parseListing(text: string, monotonicMs: number): Listed[]
 /// ```
 fn parse_listing(
     text: &str,
-    uptime: Duration,
+    monotonic: Duration,
 ) -> Vec<Listed> {
     // What: `found` holds the units read so far.
     // Why: a unit is complete when the next one starts, so the record being read is kept beside the list.
@@ -426,14 +420,14 @@ fn parse_listing(
     // Why: a unit that is not active is a scope this manager has not finished making.
     let mut active: bool = false;
     // What: `since` is the manager's `ActiveEnterTimestampMonotonic` in microseconds.
-    // Why: it is the unit's age on the clock the uptime is on.
+    // Why: it is the unit's age on the clock the manager stamps it on.
     let mut since: Option<u64> = None;
     for line in text.lines() {
         // What: `strip_prefix("Id=")` matches the line that opens a unit's record.
         // Why: every property this sweep asked for starts with its own name.
         if let Some(name) = line.strip_prefix("Id=") {
             if let Some(previous) = unit.take() {
-                found.push(listed_from(previous, active, since, uptime));
+                found.push(listed_from(previous, active, since, monotonic));
             }
             unit = Some(name.trim().to_string());
             active = false;
@@ -451,35 +445,35 @@ fn parse_listing(
         }
     }
     if let Some(last) = unit.take() {
-        found.push(listed_from(last, active, since, uptime));
+        found.push(listed_from(last, active, since, monotonic));
     }
     return found;
 }
 
 /// What:
-/// `fn listed_from(unit, active, since, uptime) -> Listed` completes one unit's record,
-/// with its age on the uptime's clock.
+/// `fn listed_from(unit, active, since, monotonic) -> Listed` completes one unit's record,
+/// with its age on the clock the manager stamped it on.
 /// Why:
 /// Both exits of the walk above need the same three fields turned into one record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function listedFrom(unit: string, active: boolean, since: number | undefined, uptimeMs: number): Listed
+/// function listedFrom(unit: string, active: boolean, since: number | undefined, monotonicMs: number): Listed
 /// ```
 fn listed_from(
     unit: String,
     active: bool,
     since: Option<u64>,
-    uptime: Duration,
+    monotonic: Duration,
 ) -> Listed {
     // What: `began` is the moment the unit became active, as a span since boot;
-    // `checked_sub` answers `None` when that moment is later than the uptime read (a unit whose stamp was never set
-    // reads `18446744073709551615` microseconds, which is far past every uptime).
+    // `checked_sub` answers `None` when that moment is later than this reading of the clock (a unit whose stamp was
+    // never set reads `18446744073709551615` microseconds, which is far past every reading).
     // Why: a unit without an age this machine can place is one no grace can decide about.
     let active_for: Option<Duration> = since
         .map(Duration::from_micros)
         .and_then(|began| {
-            return uptime.checked_sub(began);
+            return monotonic.checked_sub(began);
         });
     return Listed {
         unit,
@@ -556,40 +550,54 @@ fn stop_and_report(
 }
 
 /// What:
-/// `pub(crate) fn uptime_now() -> Duration` is how long this machine has been up.
+/// `pub(crate) fn monotonic_now() -> Duration` is how far this machine's `CLOCK_MONOTONIC` clock has run.
 /// Why:
-/// The manager's `ActiveEnterTimestampMonotonic` is microseconds since boot,
-/// so the age of a unit is the uptime minus that stamp,
-/// and no wall clock that can jump is part of it.
-/// A machine whose uptime cannot be read answers zero,
+/// The manager's `ActiveEnterTimestampMonotonic` is microseconds of that clock,
+/// so the age of a unit is this reading minus that stamp,
+/// and no clock that counts a suspend and no wall clock that can jump is part of it.
+/// A reading that cannot be placed answers zero,
 /// which makes no unit ever old enough:
 /// the sweep then stops only the groups the kernel proves have run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function uptimeNow(): number
+/// export function monotonicNow(): number
 /// ```
-pub(crate) fn uptime_now() -> Duration {
-    let text: String = match fs::read_to_string(UPTIME_FILE) {
+pub(crate) fn monotonic_now() -> Duration {
+    // What: `rustix::time::clock_gettime` is the kernel's `clock_gettime`, `ClockId::Monotonic` is `CLOCK_MONOTONIC`,
+    //  and `Timespec` is the pair of whole seconds and nanoseconds it answers.
+    // Why: the clock the manager stamps a unit on is this one, and the reading never fails for it.
+    let read: rustix::time::Timespec =
+        rustix::time::clock_gettime(rustix::time::ClockId::Monotonic);
+    // What: `u64::try_from(read.tv_sec)` is the whole seconds as an unsigned count and `u32::try_from(read.tv_nsec)`
+    //  the nanoseconds, each answering `None` where the value does not fit.
+    // Why: a reading before boot is no age, and this step must never fail a run.
+    let seconds: u64 = match u64::try_from(read.tv_sec) {
         Ok(found) => found,
-        Err(_unreadable) => return Duration::ZERO,
+        Err(_before_boot) => return Duration::ZERO,
     };
-    // What: `unwrap_or(Duration::ZERO)` substitutes zero for an uptime that could not be read.
-    // Why: the fallback above is one line deep, and this step must never fail a run.
-    return uptime_from(&text).unwrap_or(Duration::ZERO);
+    let nanoseconds: u32 = match u32::try_from(read.tv_nsec) {
+        Ok(found) => found,
+        Err(_not_a_fraction_of_a_second) => return Duration::ZERO,
+    };
+    return Duration::new(seconds, nanoseconds);
 }
 
 /// What:
-/// `fn uptime_from(text: &str) -> Option<Duration>` reads the first field of `/proc/uptime`.
+/// `fn boottime_from_uptime_text(text: &str) -> Option<Duration>` reads the first field of `/proc/uptime`,
+/// which is `CLOCK_BOOTTIME` in seconds with two decimals.
 /// Why:
-/// The file's first field is seconds since boot with two decimals and its second is idle time,
-/// and only the first is an age.
+/// It is kept beside the clock the ages are read on because it is the wrong one:
+/// the control of this module uses it as the arm that must stop a unit,
+/// which proves the injected suspend stands between the two clocks.
+/// No production call reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function uptimeFrom(text: string): number | undefined
+/// function boottimeFromUptimeText(text: string): number | undefined
 /// ```
-fn uptime_from(text: &str) -> Option<Duration> {
+#[cfg(test)]
+fn boottime_from_uptime_text(text: &str) -> Option<Duration> {
     // What: `split(' ').next()?` is the first field, and `parse::<f64>().ok()?` reads it as a number.
     // Why: a file that holds something else is no answer at all.
     let seconds: f64 = text.split(' ').next()?.trim().parse::<f64>().ok()?;
@@ -650,7 +658,7 @@ static SWEPT: AtomicBool = AtomicBool::new(false);
 /// What:
 /// `fn settings_for(route: &Route) -> Option<SweepSettings>` is what the binary sweeps with:
 /// the route the run already found,
-/// this machine's uptime,
+/// this machine's reading of `CLOCK_MONOTONIC`,
 /// and the two constants above.
 /// Why:
 /// The route names the very manager and slice the run's own scope will live in,
@@ -665,7 +673,7 @@ fn settings_for(route: &Route) -> Option<SweepSettings> {
     return Some(SweepSettings {
         systemctl: route.systemctl.clone(),
         slice_dir: route.slice_dir.clone(),
-        uptime: uptime_now(),
+        monotonic: monotonic_now(),
         grace: SWEEP_GRACE,
         bound: SWEEP_BOUND,
     });
