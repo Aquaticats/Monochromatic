@@ -192,7 +192,13 @@ const PORT_TEXT_VERDICTS: readonly {
 ];
 
 /**
- Tells whether a value is a port text: a string naming a whole number.
+ Tells whether a value is a port text: a string of one or more ASCII digits.
+
+ The pattern this replaces, `/^127\.0\.0\.1:\d+$/u`, took `\d` to be the ASCII
+ digit range alone and its `$`, with no `m` flag, to be the end of the input, so a
+ port text is all of `0` to `9` after its first character and no line terminator
+ ends it. A numeric conversion is no substitute: it accepts an empty text, a
+ padded one, `1e3`, `0x10` and a signed one.
 
  `value` is `unknown` because the address assertion hands this straight to a
  matcher whose predicate takes an unknown value, and the narrow happens here.
@@ -208,8 +214,13 @@ const PORT_TEXT_VERDICTS: readonly {
  ```
  */
 function isDecimalDigitRun(value: unknown,): boolean {
-  return ((typeof value) === 'string')
-    && Number.isInteger(Number(value,),);
+  if (((typeof value) !== 'string') || (value.length === 0))
+    return false;
+  for (const character of value) {
+    if ((character < '0') || (character > '9'))
+      return false;
+  }
+  return true;
 }
 
 /**
