@@ -18,7 +18,13 @@ import {
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { extractAdvisorText, } from './advisor-client.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
-import type { AdvisorDispatchMetadata, } from './operation-types.ts';
+import type {
+  AdvisorAttemptRecord,
+  AdvisorAttemptState,
+  AdvisorDispatchMetadata,
+  AdvisorRequestOutcome,
+  AdvisorRequestRecord,
+} from './operation-types.ts';
 
 /**
  Provider-attempt logger root.
@@ -44,6 +50,51 @@ export type AdvisorOperationCandidate = AdvisorCandidateIdentity & {
 };
 
 /**
+ Attempt fields one write settles.
+ 
+ The request history, its usage, and whether that usage may still grow are
+ derived from the requests themselves, so no write may set them here.
+ */
+type AdvisorAttemptChanges = {
+  /**
+   Where this attempt now stands.
+   */
+  readonly state?: AdvisorAttemptState;
+  /**
+   Local time of the latest request's dispatch.
+   */
+  readonly dispatchedAtMs?: number;
+  /**
+   Local finalization time, not proof of remote settlement.
+   */
+  readonly endedAtMs?: number;
+  /**
+   Requested reasoning level of the latest request, absent for non-reasoning models.
+   */
+  readonly reasoning?: string;
+  /**
+   Serialized evidence characters of the latest request.
+   */
+  readonly contextChars?: number;
+  /**
+   Host estimator's count for the latest request.
+   */
+  readonly estimatedInputTokens?: number;
+  /**
+   Whether the latest request's evidence was cut to fit its budget.
+   */
+  readonly truncated?: boolean;
+  /**
+   Provider terminal state, when one actually arrived.
+   */
+  readonly stopReason?: string;
+  /**
+   Provider error text or the thrown failure's text.
+   */
+  readonly diagnostic?: string;
+};
+
+/**
  Provider invocation boundary, including streaming observations.
  */
 export type AdvisorDispatch = (options: {
@@ -59,6 +110,10 @@ export type AdvisorDispatch = (options: {
    Called synchronously immediately before actual provider invocation.
    */
   readonly onDispatch: (metadata: AdvisorDispatchMetadata) => void;
+  /**
+   Called at each request's own boundary, before another may be sent.
+   */
+  readonly onRequestSettled: (outcome: AdvisorRequestOutcome) => void;
   /**
    Latest available detached usage counters.
    */
@@ -123,6 +178,61 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
     tag: observeAdvisorAttempt.name,
     l,
   },);
+  /**
+   Requests this attempt has sent, in dispatch order, each finalized at its own boundary.
+   */
+  const requests: AdvisorRequestRecord[] = [];
+
+  /**
+   Publish this attempt with every request it has sent.
+   
+   The attempt's usage is derived from its request entries when the ledger
+   publishes a snapshot, so one request's usage is counted exactly once.
+   
+   @param changes - attempt fields this write settles
+   
+   @returns the attempt as published, which the ledger now holds
+   */
+  function publish(changes: AdvisorAttemptChanges,): AdvisorAttemptRecord {
+    /**
+     Attempt as the ledger last published it, which this write builds on.
+     */
+    const current = ledger.attempt(id,);
+    /**
+     Attempt state after this write, which decides whether its accounting is still open.
+     */
+    const state = changes.state ?? current.state;
+    /**
+     Whether any request this attempt sent may still add to its usage.
+     */
+    const requestOpen = requests.some(function incomplete(entry: AdvisorRequestRecord,): boolean {
+      return entry.usageIncomplete;
+    },);
+    /**
+     Attempt carrying its own request history, written as one replacement.
+     */
+    const value: AdvisorAttemptRecord = {
+      ...current,
+      ...changes,
+      requests: [...requests,],
+      usageIncomplete: requestOpen
+        || (state === 'preparing')
+        || (state === 'running'),
+    };
+    ledger.record(value,);
+    return value;
+  }
+
+  /**
+   Replace the request that is still open, which is always the last one sent.
+   
+   @param entry - settled or updated request entry
+   */
+  function replaceOpenRequest(entry: AdvisorRequestRecord,): void {
+    requests[requests.length - 1] = entry;
+    ledger.recordRequest(entry,);
+  }
+
   innerL.debug(`observing ${candidate.model}; attemptId=${String(id,)}`,);
   try {
     /**
@@ -143,23 +253,85 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
           provider: candidate.provider,
           blockedProviders: current.blockedProviders,
         },);
-        ledger.record({
-          ...ledger.attempt(id,),
-          ...(metadata.reasoning === undefined ? {} : { reasoning: metadata.reasoning, }),
-          ...(metadata.contextChars === undefined ? {} : { contextChars: metadata.contextChars, }),
-          ...(metadata.estimatedInputTokens === undefined ? {} : { estimatedInputTokens: metadata.estimatedInputTokens, }),
-          ...(metadata.truncated === undefined ? {} : { truncated: metadata.truncated, }),
-          state: 'running',
+        /**
+         This attempt's latest snapshot, which names the attempt number this request belongs to.
+         */
+        const attemptRecord = ledger.attempt(id,);
+        /**
+         Evidence characters the request boundary reported, or the candidate's own.
+         */
+        const contextChars = metadata.contextChars ?? candidate.contextChars;
+        /**
+         Input estimate the request boundary reported, or the candidate's own.
+         */
+        const estimatedInputTokens = metadata.estimatedInputTokens ?? candidate.estimatedInputTokens;
+        /**
+         Whether the request boundary reported truncated evidence, or the candidate's own.
+         */
+        const truncated = metadata.truncated ?? candidate.truncated;
+        /**
+         One request entry, opened before its provider is invoked.
+         */
+        const entry: AdvisorRequestRecord = {
+          request: requests.length + 1,
+          attemptId: id,
+          attempt: attemptRecord.attempt,
+          model: candidate.model,
           dispatchedAtMs: now(),
+          contextChars,
+          estimatedInputTokens,
+          truncated,
+          state: 'running',
+          usageIncomplete: true,
+          ...(metadata.reasoning === undefined ? {} : { reasoning: metadata.reasoning, }),
+        };
+        requests.push(entry,);
+        ledger.recordRequest(entry,);
+        publish({
+          ...(metadata.reasoning === undefined ? {} : { reasoning: metadata.reasoning, }),
+          contextChars,
+          estimatedInputTokens,
+          truncated,
+          state: 'running',
+          dispatchedAtMs: entry.dispatchedAtMs,
         },);
         notify();
       },
+      onRequestSettled(outcome): void {
+        /**
+         Request this report belongs to, absent once the operation sealed it.
+         */
+        const open = requests.at(-1,);
+        if ((open === undefined) || (open.state !== 'running'))
+          return;
+        replaceOpenRequest({
+          ...open,
+          state: outcome.stopReason === undefined ? 'failed' : 'answered',
+          endedAtMs: now(),
+          ...(outcome.stopReason === undefined ? {} : { stopReason: outcome.stopReason, }),
+          ...(outcome.diagnostic === undefined ? {} : { diagnostic: outcome.diagnostic, }),
+          ...(outcome.usage === undefined ? {} : { usage: outcome.usage, }),
+          usageIncomplete: (outcome.stopReason !== 'stop') && (outcome.stopReason !== 'length'),
+        },);
+        // The entry is written here, and the next dispatch or the terminal write
+        // publishes it: a settlement on its own adds no state a reader can act on.
+        publish({},);
+      },
       onUsage(usage): void {
-        ledger.record({
-          ...ledger.attempt(id,),
+        /**
+         Request currently awaiting its terminal message.
+         */
+        const open = requests.at(-1,);
+        if ((open === undefined) || (open.state !== 'running'))
+          return;
+        replaceOpenRequest({
+          ...open,
           usage: copyAdvisorUsage(usage,),
           usageIncomplete: true,
         },);
+        // Usage arrives per stream event, so it never publishes progress: the
+        // request's settlement does, which is one update per transition.
+        publish({},);
       },
     },);
     /**
@@ -188,13 +360,10 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
      Diagnostic remains distinct from successful review content.
      */
     const diagnostic = response.errorMessage ?? `stopReason=${response.stopReason}`;
-    ledger.record({
-      ...ledger.attempt(id,),
+    publish({
       endedAtMs: now(),
       stopReason: response.stopReason,
       state: successful ? empty ? 'empty' : 'succeeded' : 'failed',
-      usage: copyAdvisorUsage(response.usage,),
-      usageIncomplete: !successful,
       ...(successful ? empty ? { diagnostic: 'successful response contained no visible text', } : {} : { diagnostic, }),
     },);
     if ((response.stopReason === 'error') && isAdvisorCreditExhaustion(diagnostic,))
@@ -228,8 +397,7 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
     const current = ledger.snapshot();
     if ((current.end === undefined) && (!signal.aborted)
       && (now() < (current.collectionEndsAtMs ?? current.deadlineAtMs))) {
-      ledger.record({
-        ...ledger.attempt(id,),
+      publish({
         state: 'failed',
         endedAtMs: now(),
         diagnostic,

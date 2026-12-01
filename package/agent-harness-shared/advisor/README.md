@@ -310,6 +310,64 @@ stands in [the planning page's evidence][advisor-budget-evidence].
 
 [advisor-budget-evidence]: ../../../doc/planning/every-typed-limit-someone-else-owns-in-the-pi-packages-and-how-each-would-be-read-from-its-owner-evidence/evidence-room-before-and-after-2026-11-30.md
 
+## Attempt and request accounting
+
+An operation publishes two records for every provider call it makes.
+One is the attempt,
+ and one is the request.
+What separates them is the recovery policy,
+ not the ledger:
+
+- An attempt,
+  one `AdvisorAttemptRecord`,
+  is one scheduling unit:
+  a model chosen for a slot,
+  the preparation before its first request,
+  and the recovery decisions taken about it.
+  The scheduler decides what happens next from attempt state alone.
+- A request,
+  one `AdvisorRequestRecord`,
+  is one actual provider dispatch.
+  It carries the endpoint,
+  the attempt number it belongs to and its own ordinal there,
+  the evidence sizes that request carried,
+  its dispatch and end times,
+  its terminal state,
+  the provider's stop reason or the thrown failure's text,
+  and the usage it reported.
+
+An attempt holds the requests it sent,
+and `AdvisorOperationSnapshot.requests` publishes all of them across attempts
+in dispatch order,
+so one durable entry exists for every provider call.
+Two recovery paths re-ask a model,
+and they group their requests differently on purpose:
+
+- A successful answer with no visible text starts a fresh attempt,
+  so the re-ask is attempt 2 of that endpoint.
+- A refusal for size asks the same model again inside the same attempt,
+  because the evidence,
+  not the policy,
+  is what changed.
+  Both requests stay in that attempt's history.
+
+Accounting follows the requests rather than the attempts:
+one request's latest available usage is counted once,
+an attempt's usage is the sum of its own requests,
+and the operation's aggregate is the sum of its attempts.
+Reasoning tokens and one-hour cache writes are subsets of counters already
+summed,
+so they are reported beside the totals and never added to them.
+A request that has not settled when the operation seals is finalized as
+cancelled with the usage observed so far,
+and the snapshot says its accounting may be incomplete.
+
+`src/operation-types.ts` owns these records and their states,
+`src/operation-ledger.ts` owns their publication,
+`src/operation-attempt.ts` files each request at its own boundary,
+and `src/advisor-client.ts` reports a request's settlement before anything
+decides whether to send another one.
+
 ## Config policy
 
 `defaultReviewerModel` stays user config only,

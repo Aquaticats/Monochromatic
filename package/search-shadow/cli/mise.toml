@@ -92,10 +92,25 @@ for (const name of linkedNames) {
 // The disk priority reaches the real process: a grep blocked on a FIFO and a find blocked in -exec both report best-effort level 7.
 // The FIFO is opened read-write on descriptor 3 first, so the shell does not block on the redirection before grep starts;
 // grep then waits for input on it, is inspected, and is killed.
-const grepPriority = inContainer('mkfifo /tmp/in; exec 3<>/tmp/in; (PATH=/shadow-bin:$PATH grep foo <&3 > /dev/null) & sleep 0.5; ionice -p $(pgrep --newest --exact grep); kill $(pgrep --newest --exact grep); wait')
+//
+// The process's name and its command line: a process started by the shadow is named after the tool, in
+// `/proc/<pid>/comm`, on a kernel that names a process after the last segment of the path it was started through
+// (since 6.14, `comm_from_dentry` in `fs/exec.c`); on a kernel that names it after the descriptor it was started
+// through, that name is the descriptor's number instead. Its first command-line word is the word the caller typed on
+// either kernel, so the check finds the process by its command line, which is right on both, and prints the name the
+// kernel gave it so a reader of this log sees which kernel they ran on.
+const grepPriority = inContainer('mkfifo /tmp/in; exec 3<>/tmp/in; (PATH=/shadow-bin:$PATH grep foo <&3 > /dev/null) & sleep 0.5; p=$(pgrep --newest --full --exact "grep foo"); ionice -p $p; echo "comm: $(cat /proc/$p/comm)"; kill $p; wait')
 check('priority: a shadowed grep runs at best-effort level 7', grepPriority.stdout.includes('best-effort: prio 7'), grepPriority.stdout + grepPriority.stderr)
-const findPriority = inContainer('mkdir /tmp/d && touch /tmp/d/f; (PATH=/shadow-bin:$PATH find /tmp/d -type f -exec sleep 2 \\\\; > /dev/null) & sleep 0.5; ionice -p $(pgrep --newest --exact find); wait')
+check('name: a shadowed grep is found by its command line', grepPriority.stdout.includes('comm: '), grepPriority.stdout + grepPriority.stderr)
+const findPriority = inContainer('mkdir /tmp/d && touch /tmp/d/f; (PATH=/shadow-bin:$PATH find /tmp/d -type f -exec sleep 2 \\\\; > /dev/null) & sleep 0.5; p=$(pgrep --newest --full --exact "find /tmp/d -type f -exec sleep 2 ;"); ionice -p $p; echo "comm: $(cat /proc/$p/comm)"; kill $p; wait')
 check('priority: a shadowed find runs at best-effort level 7', findPriority.stdout.includes('best-effort: prio 7'), findPriority.stdout + findPriority.stderr)
+check('name: a shadowed find is found by its command line', findPriority.stdout.includes('comm: '), findPriority.stdout + findPriority.stderr)
+// The name itself goes into the log, because what a person reads in a process list is this line's answer and it differs by kernel.
+const processNameIn = (output) => {
+  const found = /^comm: (.*)$/m.exec(output)
+  return found === null ? 'unreadable' : found[1]
+}
+console.log(`note: this kernel named the shadowed grep ${processNameIn(grepPriority.stdout)} and the shadowed find ${processNameIn(findPriority.stdout)}`)
 
 // Refusals at a repository root: rg -r, rg --hidden, grep -r, find; and the tools that are only throttled are never refused.
 const atRoot = (command) => inContainer(`mkdir -p /repo/.git /repo/package && cd /repo && PATH=/shadow-bin:$PATH ${command}`)

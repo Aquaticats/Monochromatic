@@ -284,8 +284,9 @@ pub fn start_and_wait(
     arguments: &[OsString],
     child_depth: u32,
 ) -> ProgramRun {
-    // The program is checked while open and started through that file, and the child carries the arrival marker (`shadow_identity.rs`).
-    let vetted: Vetted = match vet(program) {
+    // The program is checked while open and started through that file, under the name the caller used,
+    // and the child carries the arrival marker (`shadow_identity.rs`).
+    let vetted: Vetted = match vet(program, std::ffi::OsStr::new(SHADOWED_NAME)) {
         Ok(checked) => checked,
         // What:     The system's own error is handed on with its kind, so the message is chosen by what happened.
         // Why:      A program that is no longer there has to reach the missing-program arm: wrapped in a
