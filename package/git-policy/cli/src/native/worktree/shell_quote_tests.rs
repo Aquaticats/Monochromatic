@@ -482,7 +482,19 @@ fn version_of(shell: &str) -> Option<String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
         Err(error) => return Some(format!("(no version line: {error})")),
     };
-    // What: the first line either stream holds, because `dash` has no `--version` and answers with a complaint.
+    // What: whether the shell took `--version` at all, which `dash` does not: it answers with its own complaint and a
+    //       status that is not zero.
+    // Why:  a complaint is no version, and the release of a shell without a version word is read from the machine's
+    //       own package records instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!output.status.success()) return '(no version line of its own)';
+    // ```
+    if !output.status.success() {
+        return Some(String::from("(no version line of its own)"));
+    }
+    // What: the first line either stream holds.
     // Why:  a version line is for a reader, and every shell here prints one somewhere.
     //
     // In TS you'd write (pseudocode):
