@@ -18,6 +18,66 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: a shadow copy that cannot be read still stops, and now says why (recorded 2026-12-01T09:56:16-05:00)
+
+The four shadow tools look along `PATH` for the real tool.
+A file they cannot open to read gives them nothing to judge by,
+so they start it,
+as a shell would.
+If that file is a copy of a shadow,
+the copy stops with status 2 and one line,
+and the real tool behind it does not run.
+A gate read found that the tools' own READMEs and tests promise exactly this,
+and that you chose the stop for the nearest case on 2026-11-04.
+The session keeps the behaviour and has the stop line say that the file cannot be read and how to mend it.
+The one other way:
+pass such a file over when a readable real tool stands later on `PATH`.
+Example:
+with `/usr/local/bin/cargo` at mode 711 before `~/.cargo/bin/cargo`,
+you type `cargo build`.
+Today the first runs,
+as a shell would run it.
+Under the other way the second runs and no line says so;
+in return,
+an unreadable shadow copy second on `PATH` no longer stops the call.
+To veto,
+write under this heading "pass it over when a readable one stands later",
+or say so in the session.
+
+## Veto open: `cargo-shadow`'s record of mount points keeps every line again (recorded 2026-12-01T09:50:33-05:00)
+
+A merge of this morning made a cleanup pass forget a mount point,
+once its folder was gone and no pass had seen it mounted for seven days.
+Build folders on a drive that is away for longer than a week could then be removed.
+A gate read found that your bar for the cleanup service counts that as a wrong removal,
+and that the change was not needed for the speed fix it came with.
+The session takes it back before any release carries it:
+the record keeps every line,
+as the last release does.
+What that gives up:
+a line for a folder that will never hold a file system again stays until a person removes it.
+The decision record has the whole of it under its heading on the mount record's seven-day drop.
+To veto,
+write under this heading "bound the record" and how long,
+or say so in the session.
+
+## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
+
+The wrapper prints commands for you to paste.
+A word with a control character or a byte that is not UTF-8 is printed in a form bash,
+zsh and ksh read,
+and fish does not.
+Measured on fish 4.9.3:
+the pasted word ends with "Expected a variable name after this $" and status 127.
+A round's page left this as your choice because nobody had run the word in fish.
+The session ran it and filed issue 6833,
+whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
+each measured,
+or that the line says which shells it is for where no one form can carry a word.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
 ## Veto open: a single read of the machine listing is sent again when the provider gives no usable answer (recorded 2026-12-01T09:30:50-05:00)
 
 `mvm push`,
