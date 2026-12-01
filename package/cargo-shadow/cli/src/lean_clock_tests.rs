@@ -20,7 +20,10 @@ use super::{
     uptime_seconds,
 };
 use crate::lean_policy::CLOCK_STEP_TOLERANCE_SECONDS;
-use rustix::process::Rlimit;
+use crate::lean_test_support::{
+    DescriptorLimit,
+    a_descriptor_limit_nothing_may_open_past,
+};
 use crate::test_scratch::scratch;
 
 /// The clock's own second in this fixture,
@@ -314,7 +317,7 @@ fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_
     fs::remove_file(&path).expect("the record the first pass wrote");
     fs::create_dir(&path).expect("a folder at the record's name");
     assert!(
-        matches!(read_record(root.path()), ClockReading::Unreadable(_)),
+        matches!(read_record(root.path()), ClockReading::Unreadable { .. }),
         "a name the read fails at is told apart from a name nothing is at: {:?}",
         read_record(root.path())
     );
@@ -374,7 +377,7 @@ fn a_record_of_another_kind_is_not_a_record() {
     let path: PathBuf = root.path().join(super::CLOCK_RECORD_FILE_NAME);
     fs::write(&path, "wall 1\nuptime 2\nskew 3\n").expect("a file without the header");
     assert!(
-        matches!(read_record(root.path()), ClockReading::Unreadable(_)),
+        matches!(read_record(root.path()), ClockReading::Unreadable { .. }),
         "a file this version does not read is told apart from a name nothing is at"
     );
     assert_eq!(
@@ -772,88 +775,6 @@ fn the_documents_that_state_the_accepted_clock_states_name_the_one_the_remedy_le
     );
 }
 
-/// What:
-/// `fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit` lowers this process's limit on open files to zero,
-/// and puts the limit back when the value is dropped.
-/// Why:
-/// A read that fails because the process is out of descriptors is a failure of the moment and not of the file:
-/// the next pass opens the same record and reads it.
-/// No other way of making `open` answer that failure exists in a control,
-/// and a recorder of the limit that is a value rather than a stored number cannot forget to put it back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withNoDescriptorLeft = <T>(work: () => T): T => { const saved = getrlimit(RLIMIT_NOFILE); setrlimit(RLIMIT_NOFILE, 0); try { return work() } finally { setrlimit(RLIMIT_NOFILE, saved) } }
-/// ```
-struct DescriptorLimit {
-    /// The limit this process had before the control took it away.
-    saved: Rlimit,
-}
-
-/// What:
-/// `impl Drop for DescriptorLimit` puts this process's limit on open files back.
-/// Why:
-/// The test binary starts other work after this control,
-/// and a limit of zero would fail every one of those opens.
-impl Drop for DescriptorLimit {
-    fn drop(&mut self) {
-        // What: `rustix::process::setrlimit` asks the kernel for the saved limit and answers an error when it refuses.
-        // Why: a limit that could not be put back would leave every later open of this test binary failing, so its failure must
-        // not pass silently.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // setrlimit(RLIMIT_NOFILE, this.saved)
-        // ```
-        rustix::process::setrlimit(rustix::process::Resource::Nofile, self.saved)
-            .expect("put this process's limit on open files back");
-    }
-}
-
-/// What:
-/// `fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit` is the guard above: it takes the limit away and answers
-/// the value that puts it back.
-/// Why:
-/// A read of one file needs one descriptor, and a limit of zero refuses it whatever else the process holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const aDescriptorLimitNothingMayOpenPast = (): DescriptorLimit => { const saved = getrlimit(RLIMIT_NOFILE); setrlimit(RLIMIT_NOFILE, 0); return { saved } }
-/// ```
-fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit {
-    // What: `saved` is the limit this process has now, which is what the value puts back.
-    // Why: a control may not leave the test binary unable to open a file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const saved = getrlimit(RLIMIT_NOFILE)
-    // ```
-    let saved: Rlimit = rustix::process::getrlimit(rustix::process::Resource::Nofile);
-    // What: `setrlimit` sets both numbers of the limit at once, so the hard maximum is given back unchanged and the working
-    // limit is set to zero.
-    // Why: only the working limit is this control's to take away, and zero is a number no open can be had past.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // setrlimit(RLIMIT_NOFILE, { current: 0, maximum: saved.maximum })
-    // ```
-    rustix::process::setrlimit(rustix::process::Resource::Nofile, Rlimit {
-        current: Some(0),
-        maximum: saved.maximum,
-    })
-    .expect("take this process's limit on open files away");
-    // What: the guard is the tail expression, so it is the answer.
-    // Why: the caller holds it for as long as the read that has to fail.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { saved }
-    // ```
-    return DescriptorLimit {
-        saved,
-    };
-}
-
 /// A record cut short, a record a mode refuses and a name a folder is at are states no later pass reads differently:
 /// the file is the same at the next pass,
 /// so the line may send a person to remove it.
@@ -1032,7 +953,10 @@ fn a_read_that_failed_for_a_reason_that_passes_says_a_later_pass_reads_it_again(
     // const why = reading.kind === 'unreadable' ? reading.why : ''
     // ```
     let why: String = match &reading {
-        ClockReading::Unreadable(found) => found.clone(),
+        ClockReading::Unreadable {
+            why,
+            whether: _,
+        } => why.clone(),
         other => panic!("a read with no descriptor left is not a first pass: {other:?}"),
     };
     assert!(

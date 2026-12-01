@@ -90,6 +90,92 @@ pub fn make_pipe(path: &Path) {
 }
 
 /// What:
+/// `pub struct DescriptorLimit` holds the limit on open files this test process had before a control took it away,
+/// and puts it back when the value is dropped.
+/// Why:
+/// A read that fails because the process is out of descriptors is a failure of the moment and not of the file,
+/// and no other way of making `open` answer that failure exists in a control.
+/// A value that is dropped cannot forget to put the limit back,
+/// and a limit of zero left behind would fail every later open of the test binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class DescriptorLimit { constructor(readonly saved: Rlimit) {} [Symbol.dispose]() { setrlimit(RLIMIT_NOFILE, this.saved) } }
+/// ```
+pub struct DescriptorLimit {
+    /// What:
+    /// `saved` is the limit this process had before the control took it away.
+    /// Why:
+    /// The value that puts the limit back needs the two numbers the kernel answered at the start.
+    saved: rustix::process::Rlimit,
+}
+
+/// What:
+/// `impl Drop for DescriptorLimit` puts this process's limit on open files back.
+/// Why:
+/// The test binary starts other work after the control that used this value,
+/// and one failing open of that work would be a failure of a control that never ran.
+impl Drop for DescriptorLimit {
+    fn drop(&mut self) {
+        // What: `rustix::process::setrlimit` asks the kernel for the saved limit, and `.expect` panics with the kernel's reason
+        // when it refuses.
+        // Why: a limit that cannot be put back leaves every later open of this test binary failing, which must not pass silently.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // setrlimit(RLIMIT_NOFILE, this.saved)
+        // ```
+        rustix::process::setrlimit(rustix::process::Resource::Nofile, self.saved)
+            .expect("put this process's limit on open files back");
+    }
+}
+
+/// What:
+/// `pub fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit` sets this process's working limit on open files to zero,
+/// and answers the value that puts it back.
+/// Why:
+/// One read of one file needs one descriptor,
+/// and a working limit of zero refuses that read whatever else the process holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aDescriptorLimitNothingMayOpenPast = (): DescriptorLimit => { const saved = getrlimit(RLIMIT_NOFILE); setrlimit(RLIMIT_NOFILE, { current: 0, maximum: saved.maximum }); return new DescriptorLimit(saved) }
+/// ```
+pub fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit {
+    // What: `saved` is the limit this process has now, which is what the value puts back.
+    // Why: a control may not leave the test binary unable to open a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const saved = getrlimit(RLIMIT_NOFILE)
+    // ```
+    let saved: rustix::process::Rlimit = rustix::process::getrlimit(rustix::process::Resource::Nofile);
+    // What: `setrlimit` gives the kernel both numbers of the limit at once, so the hard maximum is handed back unchanged and
+    // the working limit is set to zero.
+    // Why: only the working limit is a control's to take away, and zero is a number no open can be had past.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // setrlimit(RLIMIT_NOFILE, { current: 0, maximum: saved.maximum })
+    // ```
+    rustix::process::setrlimit(rustix::process::Resource::Nofile, rustix::process::Rlimit {
+        current: Some(0),
+        maximum: saved.maximum,
+    })
+    .expect("take this process's limit on open files away");
+    // What: the value is the tail expression, so it is the answer, and the caller holds it while its read has to fail.
+    // Why: the limit is put back when that value is dropped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new DescriptorLimit(saved)
+    // ```
+    return DescriptorLimit {
+        saved,
+    };
+}
+
+/// What:
 /// `pub fn set_time(path: &Path, seconds: i64)` sets the modification time of a file or directory.
 /// Why:
 /// Age rules read it.

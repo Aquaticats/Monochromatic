@@ -90,11 +90,6 @@ const UPTIME_TAG: &str = "uptime";
 /// The tag of the line that keeps the step this tool is counting.
 const SKEW_TAG: &str = "skew";
 
-/// How many bytes of the record are read:
-/// three tags and three numbers fit far inside this,
-/// and a file of another kind at the name is not read past it.
-const CLOCK_RECORD_BYTES: usize = 4 * 1024;
-
 /// What:
 /// `pub struct ClockRecord` is what the pass before this one watched:
 /// the wall clock's second,
@@ -422,87 +417,23 @@ fn record_text(record: &ClockRecord) -> String {
 }
 
 /// What:
-/// `pub enum ClockReading` is what a pass found at the record's name:
-/// the record the last pass wrote,
-/// nothing there,
-/// or something there that it could not read as the record.
+/// `pub use crate::lean_clock_record_reading::{ClockReading, read_record};` is the three answers the record's name gives a pass,
+/// and the reader that gives them.
 /// Why:
-/// The three are not one answer.
-/// A name with nothing at it is a first pass,
-/// which trusts the clock and says nothing;
-/// a name with a record the pass cannot read may hold a step this tool was counting,
-/// and taking it for a first pass drops the step in the direction that removes
-/// (High 4 of the second-pass read of `0.1.5-alpha.29`).
-/// The mount record's rule is the one a fault is answered by:
-/// a record that cannot be read keeps everything it would have qualified.
+/// The rule that weighs ages against an earlier clock lives in this file,
+/// and what the name holds is a subject of its own:
+/// it is read there, beside the two kinds of read failure and the line each leaves
+/// (`src/lean_clock_record_reading.rs`),
+/// and it is named from here because a reader of this rule looks for it here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ClockReading = { kind: 'record'; record: ClockRecord } | { kind: 'not-there' } | { kind: 'unreadable'; why: string };
+/// export { ClockReading, read_record } from './lean_clock_record_reading.ts'
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ClockReading {
-    /// The record the last pass left.
-    Record(
-        /// The wall second,
-        /// the boot second,
-        /// and the step it counted,
-        /// as the last pass wrote them.
-        ClockRecord,
-    ),
-    /// Nothing is at the name,
-    /// so this pass is the first one this account runs and it trusts the wall clock.
-    NotThere,
-    /// Something is at the name and this pass could not read it as the record.
-    Unreadable(
-        /// The reason the read or the parse gave,
-        /// which the line a person reads repeats in its own brackets.
-        String,
-    ),
-}
-
-/// What:
-/// `pub fn read_record(directory: &Path) -> ClockReading` is what the last pass left in this tool's state directory,
-/// told apart from a name nothing is at.
-/// Why:
-/// The two moves can only be compared with a moment something kept,
-/// and the difference between "no record" and "a record that cannot be read" is the difference between an ordinary first pass
-/// and a state in which a removal may not rest on any age.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readRecord = (directory: string): ClockReading => { let text; try { text = readFileSync(join(directory, NAME), 'utf8'); } catch (error) { return error.code === 'ENOENT' ? { kind: 'not-there' } : { kind: 'unreadable', why: String(error) }; } const record = parseRecord(text); return record === undefined ? { kind: 'unreadable', why: 'it is not the record this version writes' } : { kind: 'record', record }; };
-/// ```
-pub fn read_record(directory: &Path) -> ClockReading {
-    // What: `read_unlinked_small_text` is the small read of this tool's own records, which refuses a link, a pipe or a folder at
-    // the name, and its answer is the text or the error the operating system gave.
-    // Why: the error is what tells a name nothing is at from a name whose file is there and could not be read.
-    let text: String = match crate::lean_text::read_unlinked_small_text(
-        &directory.join(CLOCK_RECORD_FILE_NAME),
-        CLOCK_RECORD_BYTES,
-    ) {
-        Ok(found) => found,
-        // What: `NotFound` is the operating system's own answer that nothing is at the name, and every other error is a file that is
-        // there and could not be read.
-        // Why: only the first is a first pass; the second may hold a step, and a guess about it is the direction that removes.
-        Err(error) => {
-            return match error.kind() {
-                std::io::ErrorKind::NotFound => ClockReading::NotThere,
-                _ => ClockReading::Unreadable(error.to_string()),
-            };
-        }
-    };
-    return match parse_record(&text) {
-        // What: `Some(found)` is the record this version reads.
-        Some(found) => ClockReading::Record(found),
-        // What: `None` is a file that was read whole and is not this record: one cut short by a power loss, or one another version
-        // wrote.
-        // Why: a step such a file holds is not readable either, so the pass may not take it for a first pass.
-        None => ClockReading::Unreadable(String::from(
-            "it was read and is not the record this version of the tool writes",
-        )),
-    };
-}
+pub use crate::lean_clock_record_reading::{
+    ClockReading,
+    read_record,
+};
 
 /// What:
 /// `pub fn save_record(directory: &Path, record: &ClockRecord) -> Result<(), String>` writes the record through the staging name
@@ -610,27 +541,34 @@ fn judge_this_pass(
     // mount record's rule for a file it cannot read is to keep everything that file would have qualified (High 4 of the second-pass
     // read of `0.1.5-alpha.29`). Nothing is removed on any age, and the record is left as it was, with the bytes that stopped this
     // pass, so the line's person sees the state itself rather than a record a later pass wrote over it.
-    if let ClockReading::Unreadable(why) = &reading {
-        // What: `record_path` names the file that could not be read, which is this tool's record inside the state directory.
-        // Why: a person who has to repair the file is told which one, and "the record" alone is a name they would have to guess.
-        let record_path: String = match state {
-            Some(directory) => directory.join(CLOCK_RECORD_FILE_NAME).display().to_string(),
-            None => String::from(CLOCK_RECORD_FILE_NAME),
-        };
+    if let ClockReading::Unreadable {
+        why,
+        whether,
+    } = &reading
+    {
+        // What: `note` is the one line this pass prints, built from the kind of failure the reader answered.
+        // Why: the two kinds differ in what a person can do about the file, and only a record no later pass reads is theirs to
+        // remove.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const note = theLineAPassPrints(state, why, whether)
+        // ```
+        let note: String = crate::lean_clock_record_reading::the_line_a_pass_prints(
+            state, why, *whether,
+        );
         return Judgement {
             now: wall,
             skew: 0,
             keeps_everything: true,
-            lines: vec![format!(
-                "the clock: `{record_path}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing; every pass after it keeps the same until the file is gone, because nothing repairs a record cut short: check the machine's date against a clock you trust, put the clock right if it is wrong, then remove that file; the pass after that finds no record, and a pass with no record trusts the clock the machine reports, so a step the file held is not recovered"
-            )],
+            lines: vec![note],
         };
     }
     // What: `previous` is the record's own record when the name holds one, and nothing for a name nothing is at.
     // Why: `judge` is the rule over two passes' readings, and its first-pass arm is the ordinary pass of an account that has none.
     let previous: Option<ClockRecord> = match reading {
         ClockReading::Record(found) => Some(found),
-        ClockReading::NotThere | ClockReading::Unreadable(_) => None,
+        ClockReading::NotThere | ClockReading::Unreadable { .. } => None,
     };
     let mut answer: Judgement = judge(previous.as_ref(), wall, boot);
     let Some(directory): Option<&Path> = state else {

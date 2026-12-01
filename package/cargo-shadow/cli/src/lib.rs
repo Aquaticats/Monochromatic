@@ -595,6 +595,10 @@ pub mod lean_age_record;
 /// and the one state in which the wall clock is not the clock its files were written on.
 pub mod lean_clock;
 
+/// What the record of the two clocks answers a pass,
+/// and the line a person reads when the answer is that it could not be read.
+pub mod lean_clock_record_reading;
+
 /// Fixtures of the lean-folder tests.
 #[cfg(test)]
 mod lean_test_support;
