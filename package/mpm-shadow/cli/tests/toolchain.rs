@@ -1246,8 +1246,8 @@ fn the_prune_says_no_run_removes_a_copy_it_moved_aside_whose_name_carries_no_pla
         "the line says no run removes it and what deleting it by hand costs: {stderr}"
     );
     assert!(
-        !stderr.contains("after a reboot, removes it"),
-        "no run after a reboot judges a name that carries no boot: {stderr}"
+        !stderr.contains("a prune after a reboot"),
+        "no run after a reboot judges a name that carries no boot, and the line promises none: {stderr}"
     );
     assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
 }
@@ -1286,7 +1286,7 @@ fn the_prune_says_only_a_run_after_a_reboot_removes_a_copy_whose_name_carries_no
             "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
              no `prune --toolchain` in this boot removes it, \
              because the name carries no start time to judge the run that moved it aside by, \
-             and the next prune that reads its own boot identifier after a reboot removes it; \
+             and a prune after a reboot that can read its own boot and process namespace removes it; \
              deleting it by hand loses nothing a prune would keep, \
              because the run that moved it aside chose to delete this copy whatever the known locks say",
             taken_aside.display()
@@ -1328,9 +1328,10 @@ fn the_prune_says_a_run_in_that_namespace_removes_a_copy_another_namespace_wrote
     assert!(
         stderr.contains(&format!(
             "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
-             a `prune --toolchain` in the process namespace that wrote it removes it once that run has ended, \
-             a prune that reads its own boot identifier after a reboot removes it too, \
-             and no run in this process namespace judges it; \
+             no `prune --toolchain` of this process namespace judges it before a reboot, \
+             a prune in the namespace that wrote it removes it once that run has ended \
+             when its reads of that run and of its own boot and process namespace answer, \
+             and a prune after a reboot that can read its own boot and process namespace removes it; \
              deleting it by hand loses nothing a prune would keep, \
              because the run that moved it aside chose to delete this copy whatever the known locks say",
             taken_aside.display()
@@ -1338,8 +1339,8 @@ fn the_prune_says_a_run_in_that_namespace_removes_a_copy_another_namespace_wrote
         "the line names the namespace that removes it and this one that does not: {stderr}"
     );
     assert!(
-        !stderr.contains("the next `prune --toolchain` in this process namespace"),
-        "no run of this namespace judges a name another namespace wrote: {stderr}"
+        !stderr.contains("`prune --toolchain` of this process namespace removes it"),
+        "no run of this namespace judges a name another namespace wrote before a reboot: {stderr}"
     );
     assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
 }

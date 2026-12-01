@@ -175,13 +175,13 @@ pub(crate) fn what_a_later_prune_does_with_a_copy_it_moved_aside(judged: Livenes
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function whoRemovesIt(judged: Liveness): string {
-///   if (judged === 'running' || judged === 'gone') return THE_NEXT_PRUNE_IN_THIS_NAMESPACE_REMOVES_IT;
+///   if (judged === 'running' || judged === 'gone') return A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT;
 ///   return whoRemovesACopyWhoseRunCannotBeJudged(judged.unknown);
 /// }
 /// ```
 fn who_removes_it(judged: Liveness) -> &'static str {
     return match judged {
-        Liveness::Running | Liveness::Gone => THE_NEXT_PRUNE_IN_THIS_NAMESPACE_REMOVES_IT,
+        Liveness::Running | Liveness::Gone => A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT,
         Liveness::Unknown(why) => who_removes_a_copy_whose_run_cannot_be_judged(why),
     };
 }
@@ -198,7 +198,7 @@ fn who_removes_it(judged: Liveness) -> &'static str {
 /// ```ts
 /// function whoRemovesACopyWhoseRunCannotBeJudged(why: WhyItCannotBeJudged): string {
 ///   const answers: Record<WhyItCannotBeJudged, string> = {
-///     'this-run-cannot-place-itself': A_PRUNE_THAT_CAN_PLACE_ITSELF_REMOVES_IT,
+///     'this-run-cannot-place-itself': A_PRUNE_THAT_READS_BOTH_FACTS_JUDGES_IT,
 ///     'the-name-carries-no-boot-or-namespace': NO_RUN_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_PLACE,
 ///     'the-name-carries-no-start-time': ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIME,
 ///     'the-name-is-of-another-process-namespace': A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE,
@@ -209,7 +209,7 @@ fn who_removes_it(judged: Liveness) -> &'static str {
 /// ```
 fn who_removes_a_copy_whose_run_cannot_be_judged(why: WhyItCannotBeJudged) -> &'static str {
     return match why {
-        WhyItCannotBeJudged::ThisRunCannotPlaceItself => A_PRUNE_THAT_CAN_PLACE_ITSELF_REMOVES_IT,
+        WhyItCannotBeJudged::ThisRunCannotPlaceItself => A_PRUNE_THAT_READS_BOTH_FACTS_JUDGES_IT,
         WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace => {
             NO_RUN_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_PLACE
         }
@@ -226,35 +226,46 @@ fn who_removes_a_copy_whose_run_cannot_be_judged(why: WhyItCannotBeJudged) -> &'
 }
 
 /// What:
-/// Which run removes a copy a prune moved aside whose remover this run holds,
-/// as the failure that left the copy and the line about it say.
+/// Which run removes a copy a prune moved aside whose remover this run holds.
 /// Why:
-/// The run that moved the copy aside is the one reading these words,
-/// so the copy waits for the next run of this process namespace,
-/// and a reboot ends the run that holds it whatever the copy's start time says.
+/// Such a copy goes when a run of this process namespace reads that run as ended,
+/// which needs three reads to answer:
+/// this run's record,
+/// the boot of the name,
+/// and the reader's own boot and process namespace;
+/// and any run after a reboot removes it,
+/// because no process survives one and the boot of the name is another boot by then,
+/// although that run still has to read both of its own facts to say so.
+/// A sentence that named a run and left the reads out promised a removal a `hidepid` mount keeps from coming.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NEXT_PRUNE_IN_THIS_NAMESPACE_REMOVES_IT = 'the next prune --toolchain in this process namespace removes it once the run that moved it aside has ended, and a prune that reads its own boot identifier after a reboot removes it too';
+/// const A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT = 'a prune --toolchain of this process namespace removes it once the run that moved it aside has ended, when its read of that run record and of its own boot and process namespace answer, and any prune after a reboot that can read its own boot and process namespace removes it';
 /// ```
-const THE_NEXT_PRUNE_IN_THIS_NAMESPACE_REMOVES_IT: &str = "the next `prune --toolchain` in this process namespace removes it \
+const A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT: &str =
+    "a `prune --toolchain` of this process namespace removes it \
      once the run that moved it aside has ended, \
-     and a prune that reads its own boot identifier after a reboot removes it too";
+     when its read of that run's record and of its own boot and process namespace answer, \
+     and any prune after a reboot that can read its own boot and process namespace removes it";
 
 /// What:
 /// Which run removes a copy a prune moved aside when this run cannot read its own boot or its own process namespace.
 /// Why:
 /// This run judges no name at all,
-/// so the sentence names a reader that can read both and promises nothing of a run after a reboot:
-/// the facts this reader misses are missing for a run after a reboot too, unless that run can read them.
+/// and the facts it cannot read are the reader's,
+/// so the reason says nothing about whether a run that reads them judges this name:
+/// such a run judges it by the facts its name carries,
+/// which may be another namespace's or a zero start time,
+/// and the sentence promises no removal it cannot know of.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_PRUNE_THAT_CAN_PLACE_ITSELF_REMOVES_IT = 'a prune --toolchain that can read its own boot and process namespace removes it once the run that moved it aside has ended, and this run cannot read one of the two, so it judges no name at all';
+/// const A_PRUNE_THAT_READS_BOTH_FACTS_JUDGES_IT = 'this run cannot read its own boot or its own process namespace, so it judges no name at all, and a prune that can read both judges this one by the facts its name carries';
 /// ```
-const A_PRUNE_THAT_CAN_PLACE_ITSELF_REMOVES_IT: &str = "a `prune --toolchain` that can read its own boot and process namespace \
-     removes it once the run that moved it aside has ended, \
-     and this run cannot read one of the two, so it judges no name at all";
+const A_PRUNE_THAT_READS_BOTH_FACTS_JUDGES_IT: &str =
+    "this run cannot read its own boot or its own process namespace, \
+     so it judges no name at all, \
+     and a prune that can read both judges this one by the facts its name carries";
 
 /// What:
 /// Which run removes a copy whose name carries no boot and no process namespace.
@@ -276,33 +287,38 @@ const NO_RUN_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_PLACE: &str = "no `prune --too
 /// Why:
 /// A run of this boot reads the zero in the name as a moment nobody reported and concludes nothing,
 /// while a run after a reboot judges the name by the boot alone,
-/// which is another one by then.
+/// which is another one by then,
+/// once it has read its own boot and its own process namespace,
+/// which every comparison of this kind needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIME = 'no prune --toolchain in this boot removes it, because the name carries no start time to judge the run that moved it aside by, and the next prune that reads its own boot identifier after a reboot removes it';
+/// const ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIME = 'no prune --toolchain in this boot removes it, because the name carries no start time to judge the run that moved it aside by, and a prune after a reboot that can read its own boot and process namespace removes it';
 /// ```
 const ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIME: &str =
     "no `prune --toolchain` in this boot removes it, \
      because the name carries no start time to judge the run that moved it aside by, \
-     and the next prune that reads its own boot identifier after a reboot removes it";
+     and a prune after a reboot that can read its own boot and process namespace removes it";
 
 /// What:
 /// Which run removes a copy another process namespace wrote.
 /// Why:
 /// The process numbers of one namespace mean nothing in another,
-/// so a run inside the namespace that wrote the name judges it and this run cannot,
-/// and a reboot removes it because no process survives one.
+/// so only a run inside the namespace that wrote the name judges it before a reboot,
+/// and that run needs its own facts and the name's record to answer;
+/// a reboot ends the run that holds the copy whatever the namespace says,
+/// because the boot is compared before it.
+/// A clause that said no run of this namespace ever judges the name was false after a reboot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE = 'a prune --toolchain in the process namespace that wrote it removes it once that run has ended, a prune that reads its own boot identifier after a reboot removes it too, and no run in this process namespace judges it';
+/// const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE = 'no prune --toolchain of this process namespace judges it before a reboot, a prune in the namespace that wrote it removes it once that run has ended when its reads of that run and of its own boot and process namespace answer, and a prune after a reboot that can read its own boot and process namespace removes it';
 /// ```
 const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE: &str =
-    "a `prune --toolchain` in the process namespace that wrote it removes it \
-     once that run has ended, \
-     a prune that reads its own boot identifier after a reboot removes it too, \
-     and no run in this process namespace judges it";
+    "no `prune --toolchain` of this process namespace judges it before a reboot, \
+     a prune in the namespace that wrote it removes it once that run has ended \
+     when its reads of that run and of its own boot and process namespace answer, \
+     and a prune after a reboot that can read its own boot and process namespace removes it";
 
 /// What:
 /// Which run removes a copy whose remover's record this run could not read.
@@ -311,15 +327,18 @@ const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE: &str =
 /// so this run concludes nothing;
 /// a run whose read answers judges the name,
 /// and a reboot removes it because no process survives one.
+/// Both promises rest on the reading run's own boot and process namespace,
+/// which every comparison of this kind reads first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const A_PRUNE_THAT_READS_THE_RECORD_REMOVES_A_COPY_WHOSE_RECORD_WAS_UNREADABLE = 'a prune --toolchain whose read of that process record answers removes it once the run that moved it aside has ended, a prune that reads its own boot identifier after a reboot removes it too, and this run read of the record said nothing';
+/// const A_PRUNE_THAT_READS_THE_RECORD_REMOVES_A_COPY_WHOSE_RECORD_WAS_UNREADABLE = 'a prune --toolchain whose read of that process record answers removes it once the run that moved it aside has ended, when it can read its own boot and process namespace, and a prune after a reboot that can read both removes it too, and this run read of the record said nothing';
 /// ```
 const A_PRUNE_THAT_READS_THE_RECORD_REMOVES_A_COPY_WHOSE_RECORD_WAS_UNREADABLE: &str =
     "a `prune --toolchain` whose read of that process's record answers removes it \
      once the run that moved it aside has ended, \
-     a prune that reads its own boot identifier after a reboot removes it too, \
+     when it can read its own boot and process namespace, \
+     and a prune after a reboot that can read both removes it too, \
      and this run's read of the record said nothing";
 
 /// What:

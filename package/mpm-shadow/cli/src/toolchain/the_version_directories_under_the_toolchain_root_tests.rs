@@ -1229,16 +1229,20 @@ fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
 /// a version directory part of whose tree is gone is a state no later run judges.
 /// The name carries this run's own boot,
 /// namespace and start time,
-/// so the failure names the next run of this process namespace as the one that removes it.
+/// so the failure names a run of this process namespace as the one that removes it,
+/// and the three reads that run makes before it does.
 #[test]
 fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges() {
     let message: String = the_failure_of_a_removal_that_stops_partway(ReaderView::default());
     assert!(
         message.contains(
-            "the next `prune --toolchain` in this process namespace removes it \
-             once the run that moved it aside has ended"
+            "of this process namespace removes it once the run that moved it aside has ended"
         ),
         "the failure says which run removes the copy: {message}"
+    );
+    assert!(
+        message.contains("when its read of that run's record and of its own boot and process namespace answer"),
+        "and the failure names the reads that run makes first: {message}"
     );
 }
 
