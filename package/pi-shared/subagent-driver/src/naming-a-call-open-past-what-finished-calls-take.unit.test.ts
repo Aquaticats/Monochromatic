@@ -16,7 +16,10 @@ import {
   mkdir,
   readFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  basename,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
@@ -110,6 +113,11 @@ type RunUnderTest = {
   readonly problems: string[];
 
   /**
+   Every line the naming said, which is what the run's unit journal would hold.
+   */
+  readonly said: string[];
+
+  /**
    Every notification the naming started, in the order it started them.
    */
   readonly notifications: NamedCallNotification[];
@@ -194,6 +202,7 @@ async function runOf(): Promise<RunUnderTest> {
     time: { elapsedMilliseconds: 0, now: NOW, },
     reads: { count: 0, },
     problems: [],
+    said: [],
     notifications: [],
     async [Symbol.asyncDispose](): Promise<void> {
       await runs[Symbol.asyncDispose]();
@@ -267,6 +276,10 @@ function namingOf(
     noteProblem: function noteProblem(problem,) {
       run.problems.push(problem,);
     },
+    // The lines this test's run would say belong to the test's own record: the suite's output is for the suite.
+    sayNamed: async function sayNamed(line,) {
+      run.said.push(line,);
+    },
     notifyOfNamedCall: function notifyOfNamedCall(notification,) {
       run.notifications.push(notification,);
     },
@@ -297,6 +310,8 @@ await describe({
         expect(lines[0],).toContain('STUCK? bash open 12 min',);
         expect(lines[0],).toContain('99.9% of 1 finished calls ended within 10 min',);
         expect(lines[0],).toContain('started 2 min into the run',);
+        // The same line, with the run's own name in front of it, is what the run's unit journal holds.
+        expect(run.said,).toEqual([`${basename(run.runFolder,)}: ${lines[0]}`,],);
       },
     },),
     it({
@@ -332,6 +347,8 @@ await describe({
         await naming.look();
         await naming.look();
         expect(await linesOf(run.runFolder,),).toHaveLength(1,);
+        // The journal is told once for the same reason: a call named once is a call said once.
+        expect(run.said,).toHaveLength(1,);
       },
     },),
     it({
@@ -651,6 +668,53 @@ await describe({
         expect(refusals,).toHaveLength(1,);
         expect(refusals[0],).toContain('the channel is gone',);
         expect(run.problems,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'keeps the line the run folder holds, and says why, when the journal will not take it',
+      fn: async () => {
+        await using run = await runOf();
+        run.calls.push(callOf({
+          tool: 'bash',
+          startedMilliseconds: 0,
+        },),);
+        run.time.elapsedMilliseconds = 11 * MILLISECONDS_PER_MINUTE;
+        /**
+         A journal that refuses every line, which is the driver's own standard error gone wrong.
+         */
+        const refusal = 'the journal will not take a line';
+        /**
+         The naming of this run, whose own line writer fails.
+         */
+        const naming = startNamingOverdueCalls({
+          runsFolder: run.runs.path,
+          runFolder: run.runFolder,
+          openCalls: function openCalls() {
+            return run.calls;
+          },
+          elapsedMilliseconds: function elapsedMilliseconds() {
+            return run.time.elapsedMilliseconds;
+          },
+          now: function now() {
+            return run.time.now;
+          },
+          noteProblem: function noteProblem(problem,) {
+            run.problems.push(problem,);
+          },
+          sayNamed: async function sayNamed() {
+            throw new Error(refusal,);
+          },
+        },);
+        // A journal that fails is no reason for the look to fail: a naming ends, signals and steers nothing.
+        await naming.look();
+        expect(run.problems,).toHaveLength(1,);
+        expect(run.problems[0],).toContain(refusal,);
+        // The folder keeps the finding, because the folder is where the call was named, and a call named once is not named again.
+        expect(await linesOf(run.runFolder,),).toHaveLength(1,);
+        run.time.elapsedMilliseconds = 12 * MILLISECONDS_PER_MINUTE;
+        await naming.look();
+        expect(run.problems,).toHaveLength(1,);
+        expect(await linesOf(run.runFolder,),).toHaveLength(1,);
       },
     },),
   ],
