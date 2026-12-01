@@ -2,9 +2,11 @@
 
 **Unapproved and non-final.**
 The owner declares completion.
-This record states what one round did and what it checked, and what is open.
+This record states what one round did and what it checked,
+and what is open.
 
-The round is the plan's "Round B4: the three refusals after the plan say what stands (finding M2)",
+The round is the plan's "Round B4:
+the three refusals after the plan say what stands (finding M2)",
 in `doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`.
 The finding it mends is M2 of
 `package/git-policy/cli/doc/second-pass-read-of-0.6.1-alpha.59-of-2026-12-01-the-removal-and-what-ends-processes.md`.
@@ -19,7 +21,8 @@ and `main`'s `49b27b2e4b` (2026-12-01T17:49:57-05:00) is merged into it.
 
 The plan was written from the tree at `e348b80d20`.
 This branch's base is `main` at `4453edce4b`.
-Where the two differ the source decides, and the differences are these.
+Where the two differ the source decides,
+and the differences are these.
 
 ### Holds at this base
 
@@ -31,28 +34,40 @@ Where the two differ the source decides, and the differences are these.
   with the state's clause as the sixth argument and the reason as the seventh
   (`the_acts_shapes_and_endings.rs:116-134`;
   the section's `:104-116` is the alpha.59 numbering).
-- The three sites are one sentence each, raised by release code, and each reaches a person raw.
+- The three sites are one sentence each,
+  raised by release code,
+  and each reaches a person raw.
 - `removal_stop_sentences.rs` hands the act's sentence on unchanged
-  (`TheForcedArmMadeNoEnding { said }`, `:216-218`).
+  (`TheForcedArmMadeNoEnding { said }`,
+  `:216-218`).
 - The section's guard on the act's file holds:
-  round B1 merged as `bc3b81cba6`, and `4453edce4b` carries that merge.
+  round B1 merged as `bc3b81cba6`,
+  and `4453edce4b` carries that merge.
 
 ### No longer holds at this base
 
 - **The first site is not in `the_weighing_the_act_makes.rs`.**
-  The read's `cannot_end` sentence moved to `the_tasks_the_act_weighs.rs:488-497`
-  in `bda0ba34c6`, which `main` took in `ce324ea0a9`.
+  The read's `cannot_end` sentence moved,
+  to `the_tasks_the_act_weighs.rs:488-497`,
+  in `bda0ba34c6`,
+  which `main` took in `ce324ea0a9`.
   `the_weighing_the_act_makes.rs` is 244 lines and holds the half of the weighing that needs the plan:
   it asks the read and returns its refusal.
   So the sentence is the read's,
   and the state clause belongs to the caller that knows the plan stands,
   which is `the_weighing_the_act_makes.rs`.
-  The section's file list needed that path as well, and this round changed both.
+  The section's file list needed that path as well,
+  and this round changed both.
 - **The second site has no refusal for a blind scan.**
-  Round 6820 (`bdd8f498d2`, merged in `1510f6efe3`) took the stop for an unfinished read of the holder scan
-  out of the act, as the owner answered on 2026-12-01.
-  `the_act_the_removal_asks_for.rs`'s own doc says so at `:30-39`, and no such refusal is left in the file.
-  What is left at that site, for a cause that is no read of the scan, is the refusal of the command's own record
+  Round 6820 (`bdd8f498d2`,
+  merged in `1510f6efe3`),
+  took the stop for an unfinished read of the holder scan out of the act,
+  as the owner answered on 2026-12-01.
+  `the_act_the_removal_asks_for.rs`'s own doc says so at `:30-39`,
+  and no such refusal is left in the file.
+  What is left at that site,
+  for a cause that is no read of the scan,
+  is the refusal of the command's own record
   (`the_act_the_removal_asks_for.rs:352-361`).
   It was the one refusal of that file which named neither the state of the slot nor a way forward,
   so by the section's own rule for that site its sentence is this round's.
@@ -63,12 +78,15 @@ Where the two differ the source decides, and the differences are these.
   `removal_stop_sentences.rs:217-219` is `:216-220`.
   The finding's substance holds at every site.
 - **The clause the section says this round adds already stands.**
-  The section's change to `the_refusal_sentences.rs` is "a clause for this state, beside the two it holds".
-  The file holds both clauses already, at this base and at the plan's own base `e348b80d20`:
+  The section's change to `the_refusal_sentences.rs` is "a clause for this state,
+  beside the two it holds".
+  The file holds both clauses already,
+  at this base and at the plan's own base `e348b80d20`:
   `what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)`
   and the same call with `WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands`
   (`the_refusal_sentences.rs:306-352`).
-  The second names the unmounted clone, the standing plan and `cancel-worktree-removal` in one clause.
+  The second names the unmounted clone,
+  the standing plan and `cancel-worktree-removal` in one clause.
   So this round added no clause and changed neither that file nor its controls:
   it made the three sites say the clause that stands.
 - **`main`'s own tree does not compile `--all-targets`.**
@@ -82,7 +100,8 @@ Where the two differ the source decides, and the differences are these.
      --> src/native/worktree_clone_removal_proof_and_plan/removal_command_path_tests.rs:207:9
   ```
 
-  This round mended the two stale lines, because its own check cannot run on a tree that does not compile.
+  This round mended the two stale lines,
+  because its own check cannot run on a tree that does not compile.
 
 ### The answer of 2026-12-01, and what of the section it touched
 
@@ -92,7 +111,8 @@ The owner decided that no unfinished read of the holder scan stops a two-force r
 such a removal ends the holders it saw and goes on.
 It touched two things of this round's section:
 
-- the section's "Builds" names its second site as "a blind scan", and there is no such refusal to rewrite.
+- the section's "Builds" names its second site as "a blind scan",
+  and there is no such refusal to rewrite.
   The site's only remaining refusal for a cause that is no read of the scan is the command's own record,
   and that is the sentence this round rewrote there;
 - the section's first control bullet for that site ("the act's site says nothing else was changed")
@@ -113,11 +133,13 @@ with the round's own controls committed and the release untouched
 Summary [   0.024s] 3 tests run: 0 passed, 3 failed, 12066 skipped
 ```
 
-Each control failed for its own reason, and each failure is the defect:
+Each control failed for its own reason,
+and each failure is the defect:
 
 - the weighing's site printed
   `the clone stands at /srv/slot and no task of that namespace is shown to hold it ... Nothing was ended and nothing else was changed`,
-  with no slot, no plan and no command after it;
+  with no slot,
+  no plan and no command after it;
 - the act's own caller-record read printed
   `the record of the process that asked for the removal of fix-flaky-test could not be read ... nothing was ended`,
   with nothing about the state of the slot;
@@ -127,20 +149,30 @@ Each control failed for its own reason, and each failure is the defect:
 ## Step 3: what was built, file by file
 
 - `src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`
-  (`cannot_end`): the sentence now says what the read proved, which namespace it is about,
-  that nothing was ended, and nothing at all about the slot.
+  (`cannot_end`):
+  the sentence now says what the read proved,
+  which namespace it is about,
+  that nothing was ended,
+  and nothing at all about the slot.
   Its doc says why:
-  this read answers twice in one removal, and the two answers leave different states.
+  this read answers twice in one removal,
+  and the two answers leave different states.
 - `src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`
-  (`the_refusal_after_the_plan`): the caller that runs only after the entry unmounted the clone and wrote the plan
-  adds the one clause true of that moment, so a person reads the unmounted clone, the standing plan,
+  (`the_refusal_after_the_plan`):
+  the caller that runs only after the entry unmounted the clone and wrote the plan
+  adds the one clause true of that moment,
+  so a person reads the unmounted clone,
+  the standing plan,
   and `cancel-worktree-removal`.
   The module doc and the function's `# Errors` name it.
 - `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`
-  (the command's own record read): the same clause is added to that refusal.
+  (the command's own record read):
+  the same clause is added to that refusal.
 - `src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`
-  (the refusal of a half no force count ends): the reason is the format string's sixth argument
-  and the state the seventh, which is where the sentence says each belongs,
+  (the refusal of a half no force count ends):
+  the reason is the format string's sixth argument
+  and the state the seventh,
+  which is where the sentence says each belongs,
   and the tail that claimed nothing else was changed is gone.
 - `src/native/worktree_clone_forced_removal/the_weighing_the_act_makes_tests.rs`,
   `the_act_the_removal_asks_for_tests.rs` and `the_acts_shapes_and_endings_tests.rs`:
@@ -152,37 +184,56 @@ Each control failed for its own reason, and each failure is the defect:
 
 ### The plan's choices, and which of them this round took
 
-- The section says the state's clause is added to `the_refusal_sentences.rs`, beside the two it holds.
-  Both clauses stand there and the enum has both variants, so this round took the section's intent
+- The section says the state's clause is added to `the_refusal_sentences.rs`,
+  beside the two it holds.
+  Both clauses stand there and the enum has both variants,
+  so this round took the section's intent
   and added nothing to that file.
-  Way not taken: a third clause or a third variant, which costs a control of its own for a state no read produces.
+  Way not taken:
+  a third clause or a third variant,
+  which costs a control of its own for a state no read produces.
 - The section puts the first site's sentence in `the_weighing_the_act_makes.rs`.
-  At this base that file no longer holds the sentence, and the read that raises it answers twice in one removal.
+  At this base that file no longer holds the sentence,
+  and the read that raises it answers twice in one removal.
   So the read says what it proved and each caller states the state it leaves.
-  Way not taken: a `slot` and state field on `TheHoldersAReadWeighs`, which I built first.
-  It forced an edit to `removal_completion_forced_arm_tests.rs`, a file the plan gives to rounds B5 and E3,
+  Way not taken:
+  a `slot` and state field on `TheHoldersAReadWeighs`,
+  which I built first.
+  It forced an edit to `removal_completion_forced_arm_tests.rs`,
+  a file the plan gives to rounds B5 and E3,
   so I reverted it and kept its patch at the round's scratch folder.
-  Cost of the shape taken: one small function in the weighing, and a reader follows two files to see a whole sentence.
+  Cost of the shape taken:
+  one small function in the weighing,
+  and a reader follows two files to see a whole sentence.
 - The section says a control written against today's text is red before the change.
   I took that literally at the ending's site:
   the control asserts the place of each clause by the words that clause alone has,
   so a swap of the two arguments fails it even though both clauses are present.
-  Way not taken: asserting only that each clause is present, which the swapped sentence would pass.
-- The section says the act's site is "a blind scan", which no longer exists.
+  Way not taken:
+  asserting only that each clause is present,
+  which the swapped sentence would pass.
+- The section says the act's site is "a blind scan",
+  which no longer exists.
   I applied the section's own rule to the refusal that is left for a cause that is no read of the scan.
 
 ### The four open points
 
 None of the four was touched.
-The second point's channel, which C2 and C4 build, is untouched:
-this round changed sentences a refusal prints and their controls, and no line of the order's channel.
+The second point's channel,
+which C2 and C4 build,
+is untouched:
+this round changed sentences a refusal prints and their controls,
+and no line of the order's channel.
 The plan's note that round C2 publishes `the_points` and `the_line_of_one_ending` stands as written.
 
 ## Step 4: each control, red then green
 
-The three controls, then the modules they live in, were run on `vf-r1`.
+The three controls,
+then the modules they live in,
+were run on `vf-r1`.
 
-- Red, before the release changed (`test-RED-the-three-controls-on-the-unchanged-release-2026-12-01T16-30-00.txt`):
+- Red,
+  before the release changed (`test-RED-the-three-controls-on-the-unchanged-release-2026-12-01T16-30-00.txt`):
 
   ```text
   Summary [   0.024s] 3 tests run: 0 passed, 3 failed, 12066 skipped
@@ -191,53 +242,104 @@ The three controls, then the modules they live in, were run on `vf-r1`.
       FAIL ... the_weighing_the_act_makes::tests::a_namespace_nothing_holds_refuses_with_the_slot_the_standing_plan_and_the_way_back
   ```
 
-- Green, after it
-  (`test-GREEN-second-try-the-three-controls-2026-12-01T17-08-00.txt`):
+- Green,
+  after it (`test-GREEN-second-try-the-three-controls-2026-12-01T17-08-00.txt`):
 
   ```text
   Summary [   0.025s] 3 tests run: 3 passed, 12066 skipped
   ```
 
-- The modules these three live in, with their neighbours, with `--no-fail-fast`
-  (`test-GREEN-the-modules-no-fail-fast-2026-12-01T17-22-00.txt`):
+- The modules these three live in,
+  with their neighbours,
+  with `--no-fail-fast` (`test-GREEN-the-modules-no-fail-fast-2026-12-01T17-22-00.txt`):
 
   ```text
   Summary [   4.293s] 86 tests run: 85 passed, 1 failed, 11983 skipped
   ```
 
-  The one failure is another round's stale expectation, named under "What is not this round's" below.
+  The one failure is another round's stale expectation,
+  named under "What is not this round's" below.
 
 ## Step 5: the merges, and what each brought into this round's files
 
 `origin/main` was fetched and merged with plain `git merge origin/main` twice.
 
-- The first merge, `main`'s `49b27b2e4b`, merged as `c5525f66cc`.
+- The first merge,
+  `main`'s `49b27b2e4b`,
+  merged as `c5525f66cc`.
   It brought no conflict and no edit of the sentences this round rewrote.
   It brought into this round's neighbours:
   issue 6825's rule for a control-group path that climbs out of the command's own namespace
-  (`the_never_end_set.rs`, its tests, and one more reason clause in `why_no_count_ends_it`),
+  (`the_never_end_set.rs`,
+  its tests,
+  and one more reason clause in `why_no_count_ends_it`),
   the mend of the 6818 stale expectation in `the_childs_act_tests.rs`,
   and a new `source_guard` control that a printed command ends its options first.
   The one reason clause it changed belongs to the half `AboveTheRequesterUnit`,
-  whose text the existing controls of the ending's site read as a prefix, so they still hold.
-- A second fetch and merge follows this record's own commit, and its `main` and what it brought
-  are named in that commit's message and in the report this round leaves.
+  whose text the existing controls of the ending's site read as a prefix,
+  so they still hold.
+- The second merge,
+  `main`'s `54839e8ab2` (2026-12-01T18:12:31-05:00),
+  merged as `77e380cf2a`.
+  It brought three paths and no source file:
+  a planning page on which process carries the rest of a two-force removal,
+  `doc/handover/questions-for-the-owner.md`,
+  and a handover line.
+  Nothing of this round's files changed,
+  and its own report says `main`'s tree compiled nothing new.
 
 ## Step 6: the checks on the merged tree
 
-Every call ran on `vf-r1` in its own `systemd-run --user --scope --slice=agent-work.slice`
-with `MemoryMax`, `CPUQuota`, `TasksMax`, `IOWeight=1` and `RuntimeMaxSec`.
+Every call ran on `vf-r1`,
+in its own `systemd-run --user --scope --slice=agent-work.slice`,
+with `MemoryMax`,
+`CPUQuota`,
+`TasksMax`,
+`IOWeight=1` and `RuntimeMaxSec`.
 
-- `native:rented:check`, exit 0, `Finished dev profile` after a compile of the crate;
+- `native:rented:check`,
+  exit 0,
+  `Finished dev profile` after a compile of the crate;
   its log names the sources the merge changed (`check-after-the-first-merge-2026-12-01T17-55-00.txt`).
-- `native:rented:clippy`, exit 0, `Finished dev profile in 26.66s`
+- `native:rented:clippy`,
+  exit 0,
+  `Finished dev profile in 26.66s`
   (`clippy-after-the-first-merge-2026-12-01T17-59-00.txt`).
 - `native:rented:test` over this round's modules with the whole `source_guard` module,
-  `--no-fail-fast`, 349 run, 348 passed, 1 failed
-  (`test-after-the-first-merge-modules-and-source-guard-2026-12-01T18-04-00.txt`).
-- `format:rust -- --check`, exit 0 and no file printed
+  `--no-fail-fast`,
+  349 run,
+  348 passed,
+  1 failed (`test-after-the-first-merge-modules-and-source-guard-2026-12-01T18-04-00.txt`).
+- `format:rust -- --check`,
+  exit 0 and no file printed
   (`format-check-2026-12-01T18-15-00.txt`).
-- the repository's linter on every file this round changed, with no finding on a line it wrote.
+
+After the second merge the same four were run once more,
+on the tree this branch ends on:
+
+- `native:rented:check`,
+  exit 0,
+  `Finished dev profile in 0.13s`,
+  and its own line says,
+  `sources changed since the last unpack: none`,
+  because the merge brought no Rust
+  (`check-after-the-second-merge-2026-12-01T18-30-00.txt`);
+- `native:rented:clippy`,
+  exit 0,
+  `Finished dev profile in 0.17s`
+  (`clippy-after-the-second-merge-2026-12-01T18-34-00.txt`);
+- `native:rented:test` over the same modules and `source_guard`,
+  `--no-fail-fast`,
+  349 run,
+  348 passed,
+  1 failed,
+  which is the same control named below
+  (`test-after-the-second-merge-2026-12-01T18-38-00.txt`);
+- `format:rust -- --check`,
+  exit 0 and no file printed
+  (`format-check-after-the-second-merge-2026-12-01T18-43-00.txt`).
+- the repository's linter on every file this round changed,
+  with no finding on a line it wrote.
   The linter's own run of this tree reports findings that stand on lines other rounds wrote,
   among them a `rust/folder-uses-links` error on `the_acts_shapes_and_endings.rs:477`
   and a `markdown/semantic-line-breaks` error on `the_weighing_the_act_makes_tests.rs:85`.
@@ -249,52 +351,84 @@ with `MemoryMax`, `CPUQuota`, `TasksMax`, `IOWeight=1` and `RuntimeMaxSec`.
   `worktree/worktree_process_mount_namespace_tests.rs:379` is an unbounded `.wait(` in
   `a_real_process_in_a_copied_mount_namespace_is_not_outside`,
   and the ledger names that wait in `a_real_process_in_another_mount_namespace_is_outside`.
-  Two merges crossed there, and neither this round's files nor its branch touch that file.
-- The `blind` field that `main`'s tree no longer has, described under Step 1, is the same kind of crossing.
-  This round mended it, and no further line of it belongs to this round.
+  Two merges crossed there,
+  and neither this round's files nor its branch touch that file.
+- The `blind` field that `main`'s tree no longer has,
+  described under Step 1,
+  is the same kind of crossing.
+  This round mended it,
+  and no further line of it belongs to this round.
 - The stale standing-in sample in
   `src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs:862` is now out of date:
-  it quotes the refusal this round rewrote, and its doc says it is "in the same words a run of the third arm printed".
-  The control still holds, because it asks only that the search answers `none` for a refusal.
-  That file is round B3's, which merged, and this round's rule is to change only the files its own section names,
+  it quotes the refusal this round rewrote,
+  and its doc says it is "in the same words a run of the third arm printed".
+  The control still holds,
+  because it asks only that the search answers `none` for a refusal.
+  That file is round B3's,
+  which merged,
+  and this round's rule is to change only the files its own section names,
   so the sample is left and named here:
   its refusal sentence ends `... Nothing was ended.` and then a new line with the state's clause.
 
 ## Step 7: the rented machine
 
-`vf-r1` was the only machine this round made, and it was destroyed through
-`mise run //package/git-policy/cli:native:rented:destroy`.
-The listing after the destroy answered no machine of the round's prefix,
-which was checked with `mise exec -- mvm --backend ovh list --prefix vf-` and is kept as a count alone.
+`vf-r1` was the only machine this round made,
+and it was destroyed through `mise run //package/git-policy/cli:native:rented:destroy`,
+which answered `'vf-r1' is destroyed and nothing of it is left` (`destroy-of-vf-r1-2026-12-01T18-45-00.txt`).
+The listing after the destroy answered `no VM begins this round's prefix`,
+with no line naming `vf-`,
+from `mise exec -- mvm --backend ovh list --prefix vf-`,
+and only that count is kept (`machines-of-this-rounds-prefix-after-the-destroy.txt`).
+The branch was scanned before its last push with
+`mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`,
+which read 677 added lines,
+1 new file name and 97 commit message lines,
+saw 8 machines alive in the listing,
+named none of them,
+answering `nothing of a refusing class` (`branch-scan-2026-12-01T18-52-00.txt`).
 
 ## Step 8: what was not verified, what was chosen outside the brief, and what was not run
 
 Not verified:
 
-- the sentences as a person reads them at a live terminal, because no guest of this round ran a real
-  two-force removal against a real pool;
+- the sentences as a person reads them at a live terminal,
+  because no guest of this round ran a real two-force removal against a real pool;
   every control of this round drives the release's own format strings through the act's own builders;
-- the guest arms, which return at once outside a guest;
-- the executable's own target, which this round did not run whole:
-  it changed no line of a binary control, and the sample named above is the only place there that reads these words.
+- the guest arms,
+  which return at once outside a guest;
+- the executable's own target,
+  which this round did not run whole:
+  it changed no line of a binary control,
+  and the sample named above is the only place there that reads these words.
 
 Chosen outside the brief:
 
-- to mend `removal_command_path_tests.rs`, two lines of another round's file,
+- to mend `removal_command_path_tests.rs`,
+  two lines of another round's file,
   because the crate does not compile without it and no round owns that file now.
-  Way not taken: leaving it and reporting a tree that cannot be built.
-  Cost: one file outside the section's list, two lines, and this paragraph.
+  Way not taken:
+  leaving it and reporting a tree that cannot be built.
+  Cost:
+  one file outside the section's list,
+  two lines,
+  and this paragraph.
 - to state the state in each caller of the read of the holders rather than in the read.
-  The way taken and the way not taken are under Step 3, with what each costs.
+  The way taken and the way not taken are under Step 3,
+  with what each costs.
 
-Not run, and why:
+Not run,
+and why:
 
-- `native:rented:test:binary`, because this round changed no line of that target's release code;
-- a whole-library run, because the plan gives a round the modules it touched and no whole container gate;
+- `native:rented:test:binary`,
+  because this round changed no line of that target's release code;
+- a whole-library run,
+  because the plan gives a round the modules it touched and no whole container gate;
 - the two controls a rented machine cannot run (`subvolume::fs_kind` and `taskless_namespace_walk`),
   which are this workstation's and are outside this round's subject.
 
 Nothing of this round is left running:
-no process, no `systemd-run` unit, no container and no guest.
+no process,
+no `systemd-run` unit,
+no container and no guest.
 The workstation's own pool was opened by nothing of this round,
 no mount was made and no service manager was asked.
