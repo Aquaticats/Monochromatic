@@ -421,14 +421,14 @@ pub(super) fn the_reasons_the_weighing_gave(
     let Some(named) = group else {
         return beneath.then_some(TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd);
     };
-    let group: String = String::from(named);
+    let the_group: String = String::from(named);
     return Some(if beneath {
         TheReasonTheChildIsAsked::Both {
-            group,
+            group: the_group,
         }
     } else {
         TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
-            group,
+            group: the_group,
         }
     });
 }
