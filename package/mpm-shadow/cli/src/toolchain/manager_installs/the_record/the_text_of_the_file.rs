@@ -57,6 +57,10 @@ use super::{
     record_file,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The recorded installs,
 /// and a warning when the record exists but cannot be read,
@@ -86,7 +90,7 @@ pub fn read_record(
                 Some(format!(
                     "cannot read {}, so no manager install is retired: {error}; \
                      make the file readable, or delete it to start the record again",
-                    file.display()
+                    shown_in_a_sentence(file)
                 )),
             );
         }
@@ -161,7 +165,7 @@ pub fn the_unreadable_record_sentence(
     return format!(
         "{} is not a record of manager installs, so no manager install is retired: restore it from a copy, \
          or delete it and run `{}` again to record what that install makes",
-        file.display(),
+        shown_in_a_sentence(file),
         the_command(scope, "install", "")
     );
 }
@@ -318,7 +322,7 @@ pub fn write_record_at(
     {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            parent.display()
+            shown_in_a_sentence(parent)
         )));
     }
     return write_atomically(file, &text);

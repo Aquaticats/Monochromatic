@@ -15,15 +15,16 @@
 //!  what stands there is removed by the same walk the trash uses,
 //!  which refuses a
 //!  volume this program did not make and follows no link,
-//!  so a folder that came back once goes and a folder the removal may not touch is
-//!  named instead.
-//!  The records are read only for the words:
+//!  so a folder this program's own writer left goes,
+//!  a folder the removal may not touch is named instead,
+//!  and a folder no record of this program shows to be its writer's leftovers is kept.
+//!  The records are read for the words and for the decision:
 //!  the copy of a worktree's ignored state writes a journal under the repository's
-//!  common directory,
-//!  and the package state a new worktree still has relinked or filled is a work item
-//!  there,
-//!  so the one line names what wrote into the folder instead of saying that
-//!  something did.
+//!  common directory that names the ignored roots it copies,
+//!  the package state a new worktree still has relinked or filled is a work item there,
+//!  and only a filling's record names the paths it fills,
+//!  so a folder at the name goes only when every name in it is one a record names,
+//!  and a folder no record accounts for stays and is said to be kept.
 //!  Who owes the look:
 //!  a removal Git performed owes it after the walk ends,
 //!  and a removal this program performed answers for the name itself,
@@ -58,6 +59,8 @@ use crate::fs_beneath::identity_at;
 // ```
 use crate::worktree_remove_reports::{
     AWriterOfOurs,
+    NAMED_NAMES,
+    WhyItStayed,
     a_folder_that_came_back_report,
 };
 // What:     `use crate::worktree_trash_remove::{Removal, remove_tree_beneath};` imports the walk that
@@ -82,6 +85,16 @@ use crate::worktree_trash_remove::{
 // // No 1:1 equivalent — the name type of a path segment, which need not be text.
 // ```
 use std::ffi::OsStr;
+// What:     `use std::ffi::OsString;` imports the owned sibling of `OsStr`: a name that owns its bytes.
+//           The UTF-8 pair is `String`/`&str`, which cannot hold every name a filesystem accepts.
+// Why:      The names a record says its writer writes are held beside that record while the folder at
+//           the name is measured against them, so they are owned and outlive the read of the record.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No 1:1 equivalent — `string` there always holds text.
+// ```
+use std::ffi::OsString;
 // What:     `use std::fs::File;` imports the owned descriptor of a directory.
 // Why:      The parent directory is only borrowed by the removal, and every call here asks it, not a
 //           path.
@@ -91,6 +104,15 @@ use std::ffi::OsStr;
 // // No 1:1 equivalent — an owned handle.
 // ```
 use std::fs::File;
+// What:     `use std::os::unix::ffi::OsStrExt;` imports the method that reads a byte slice as an
+//           operating-system string, which is how the bytes of a record's path become a name.
+// Why:      A repository path a record holds is bytes, so the name at the top of it is the same bytes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No 1:1 equivalent — Buffer.toString() always decodes.
+// ```
+use std::os::unix::ffi::OsStrExt;
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
 // Why:      The folder's path is built from the parent the removal holds, which makes an owned path.
 //
@@ -110,24 +132,27 @@ use std::path::{
 ///   a writer whose write lands between a look and the removal's own `rmdir` leaves it at the
 ///   second;
 ///  a third look is what makes the two ends of that window (a look that finds nothing and
-///   a write that arrives after it) rare enough that the words for a folder that stays are true
-///   when they are printed.
-///  A look is one `statx` through the held parent,
-///  and a look that finds a folder pays the one walk of that folder,
-///  so a look holds no command up,
-///  and neither do three of them
+///   a write that arrives after it) rare enough that the words below are true when they are printed.
+///   A look costs one `rmdir`-shaped attempt and waits for nothing,
+///  so three of them hold no command
+///   up,
+///  and a look that finds a folder no record of this program accounts for ends them at once,
+///  because the writer it would wait for is then not one of ours.
+///  A look is one `statx` through the held parent
 ///  (`subvolume/fs_beneath_identity.rs`,
-///  `identity_at`;
-///  `worktree_trash_remove.rs`,
+///  `identity_at`),
+///  and a look that finds a folder a record of this program names pays the one walk of that folder
+///  (`worktree_trash_remove.rs`,
 ///  `remove_tree_beneath`).
 ///  What the looks cost is measured,
 ///  on one `c3-16-flex` machine on 2026-12-01,
-///  by `measure_what_a_look_costs_where_nothing_stands_and_where_the_folder_does`
+///  by `measure_what_a_look_costs_where_nothing_stands_and_where_a_folder_no_record_names_does`
 ///  over its `LOOK_COST_SAMPLES` samples:
-///  a look at a name nothing holds took 1.173 us at the median and 85.968 us at the slowest,
-///  and a look that finds the folder a writer left and takes it took 283.485 us at the median
-///  and 589.011 us at the slowest,
-///  so three looks cost under a millisecond at the median even when each finds a writer's work.
+///  a look at a name nothing holds took MEASURED_EMPTY,
+///  and a look that finds a folder no record of this program names took MEASURED_STANDING,
+///  so three looks cost under a millisecond at the median in either of those states.
+///  The third state, a folder a record of this program names,
+///  pays the walk of that folder and is not timed by those samples.
 ///  The count itself is a choice and not a measurement,
 ///  because the frequency it covers has no recorded measurement:
 ///  a control cannot time a real writer against a real destroy,
@@ -182,15 +207,16 @@ fn first_entries(folder: &Path) -> (Vec<String>, bool) {
         Err(_unreadable) => return (names, false),
     };
     // What:     the count of names the words name before they say "and more".
-    // Why:      one line stays one line, whatever a writer left behind.
+    // Why:      one line stays one line, whatever a writer left behind, and the line a folder that
+    //           stays answers with reads the same count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const NAMED = 3;
+    // const NAMED = NAMED_NAMES;
     // ```
-    const NAMED: usize = 3;
+    let named: usize = NAMED_NAMES;
     for entry in listing.flatten() {
-        if names.len() == NAMED {
+        if names.len() == named {
             return (names, true);
         }
         names.push(entry.file_name().to_string_lossy().into_owned());
@@ -239,13 +265,17 @@ pub(crate) struct TheRecordsPresent<'a> {
 impl TheRecordsPresent<'_> {
     /// What:
     ///  The copy of a worktree's ignored state,
-    ///  when a pending journal names that worktree.
+    ///  when a pending journal names that worktree,
+    ///  with the names that journal says the copy writes there.
     /// Why:
     ///  A copy that is staging,
     ///  or that was cut short,
     ///  has a journal under the common directory
     ///  naming the worktree it fills,
-    ///  and no later command finishes it while that record stands.
+    ///  and no later command finishes it while that record stands;
+    ///  the journal also holds the ignored roots it represents and every path it created,
+    ///  which is the whole of what it writes at the top of the worktree,
+    ///  so a folder there can be held against those names.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -260,10 +290,31 @@ impl TheRecordsPresent<'_> {
             if found.journal.destination_root != target {
                 continue;
             }
+            // What:     the names the journal says the copy writes at the top of the worktree.
+            // Why:      the ignored roots and every path the copy recorded belong to one worktree, and
+            //           the first name of each is what can stand at its root.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const writes = namesOfTheTopOf([...found.journal.selectedRoots, ...found.journal.intendedEntries, ...found.journal.createdEntries.map((entry) => entry.relativePath)]);
+            // ```
+            let writes: Vec<OsString> = the_first_names_of(
+                found
+                    .journal
+                    .selected_roots
+                    .iter()
+                    .chain(found.journal.intended_entries.iter())
+                    .chain(found.journal.created_entries.iter().map(
+                        |entry: &crate::worktree_copy_install_entry::InstalledPath| {
+                            return &entry.relative_path;
+                        },
+                    )),
+            );
             return Some(AWriterOfOurs {
                 record: found.path,
                 what: "the copy of this worktree's ignored state",
                 ends: "that copy ends on its own when the command making it ends, and nothing copies into the worktree after it",
+                writes: Some(writes),
             });
         }
         return None;
@@ -271,11 +322,15 @@ impl TheRecordsPresent<'_> {
 
     /// What:
     ///  The package state of a worktree,
-    ///  when the queue still holds work for it.
+    ///  when the queue still holds work for it,
+    ///  with the names that work says it fills there when its record names any.
     /// Why:
     ///  The relink and the Cargo build directory of a new worktree are the service's work after the
     ///  add returned,
-    ///  so an item naming this worktree among the queue's states is a writer that may still run.
+    ///  so an item naming this worktree among the queue's states is a writer that may still run;
+    ///  a filling's record names the build directory of every workspace it fills,
+    ///  while a relink's record names the tools it runs and no path,
+    ///  so the first can be held to the names it writes and the second cannot.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -307,20 +362,24 @@ impl TheRecordsPresent<'_> {
                     continue;
                 }
                 // Only the two kinds that write into a worktree after its add returned: a removal's own
-                //  queue item, a push and a review write nothing there.
-                let what: &'static str = match item.kind {
-                    crate::work_item::WorkKind::Relink => {
-                        "the package state of this worktree, which is still to be relinked"
-                    }
-                    crate::work_item::WorkKind::Prewarm => {
-                        "the Cargo build directory of this worktree, which is still to be filled"
-                    }
+                //  queue item, a push and a review write nothing there. A filling says which build
+                //  directories it fills; a relink says which tools it runs, and no name of its own.
+                let (what, writes): (&'static str, Option<Vec<OsString>>) = match item.kind {
+                    crate::work_item::WorkKind::Prewarm => (
+                        "the package state of this worktree, which is still to be filled",
+                        crate::work_item::the_names_a_writer_writes(&item),
+                    ),
+                    crate::work_item::WorkKind::Relink => (
+                        "the package state of this worktree, which is still to be relinked",
+                        None,
+                    ),
                     _ => continue,
                 };
                 return Some(AWriterOfOurs {
                     record,
                     what,
                     ends: "that command ends on its own, or the commit service's own stop ends it, and it writes nothing into the worktree after that",
+                    writes,
                 });
             }
         }
@@ -341,17 +400,119 @@ impl TheRecordsThatNameAWorktree for TheRecordsPresent<'_> {
 }
 
 /// What:
+///  The first names of a list of repository paths:
+///  the bytes of each path before its first separator,
+///  each name once.
+/// Why:
+///  A record names paths below the worktree root,
+///  and what can stand at the root is the folder or file named by the first of those paths,
+///  so the two are compared as names and never as whole paths;
+///  one copy of a name is enough for that comparison and keeps the line short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFirstNamesOf(paths: Iterable<Uint8Array>): string[] { return [...new Set([...paths].map((path) => path.toString().split('/')[0]))]; }
+/// ```
+fn the_first_names_of<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<OsString> {
+    // What:     the names kept, in the order the record lists them.
+    // Why:      the line prints them, so the record's own order tells a person which came first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names: string[] = [];
+    // ```
+    let mut names: Vec<OsString> = Vec::new();
+    for path in paths {
+        let end: usize = path
+            .iter()
+            .position(crate::worktree_copy_repository_path::is_separator_byte)
+            .unwrap_or(path.len());
+        // What:     the name as the operating system spells it, which keeps every byte of the path.
+        // Why:      a repository path is bytes and not text, so the name is bytes too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = Buffer.from(path).subarray(0, end);
+        // ```
+        let first: OsString = OsStr::from_bytes(&path[..end]).to_os_string();
+        if !names.iter().any(|known: &OsString| {
+            return known == &first;
+        }) {
+            names.push(first);
+        }
+    }
+    return names;
+}
+
+/// What:
+///  Whether every name standing in the folder is one a record of this program says its own writer
+///  writes at the top of this worktree.
+/// Why:
+///  This is the whole of what the look may take:
+///  a folder whose every name the record holds is the leftovers of one of this program's writers,
+///  and any other folder is somebody else's,
+///  because this program exists to stop commands that discard what nobody recorded writing.
+///  A folder that cannot be listed and a record that names no name both leave it where it stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRecordShowsOurWriterLeftThis(folder: string, writer?: AWriterOfOurs): boolean;
+/// ```
+fn a_record_shows_our_writer_left_this(
+    folder: &Path,
+    writer: Option<&AWriterOfOurs>,
+) -> bool {
+    let Some(found) = writer else {
+        return false;
+    };
+    let Some(writes) = found.writes.as_ref() else {
+        return false;
+    };
+    // What:     the names standing in the folder.
+    // Why:      a folder this command may not read proves nothing about its names, so it is kept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let listing: fs.Dir; try { listing = fs.readdirSync(folder, { withFileTypes: true }); } catch { return false; }
+    // ```
+    let listing = match std::fs::read_dir(folder) {
+        Ok(listing) => listing,
+        Err(_unreadable) => return false,
+    };
+    // What:     how many names stand in the folder.
+    // Why:      a folder holding nothing is no evidence of a write this program made, so it is kept
+    //           even where a record names the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let standing = 0;
+    // ```
+    let mut standing: usize = 0;
+    for entry in listing.flatten() {
+        standing = standing.saturating_add(1);
+        if !writes.iter().any(|known: &OsString| {
+            return known == &entry.file_name();
+        }) {
+            return false;
+        }
+    }
+    return standing > 0;
+}
+
+/// What:
 ///  Whether the name a removal removed is free of the folder a writer put back,
-///  taking what stands there and saying what it met when it cannot.
+///  taking what a record of this program shows its own writer left
+///  and keeping everything else,
+///  and saying what it met.
 /// Why:
 ///  The removal promises a folder that is gone,
 ///  and this is the one place that answer is checked and
 ///  made true:
-///  a folder that came back after the destroy or after Git's walk is taken by the walk above,
-///  and a folder that a writer keeps putting back,
-///  or that this walk may not touch,
-///  is answered with
-///  the reason the words need.
+///  a folder that came back after the destroy or after Git's walk and that a record of this program
+///  accounts for is taken by the walk above,
+///  a folder no record accounts for stays because this program's own reason to exist is that a command
+///  never discards what nothing proves it wrote,
+///  and the words say which of the two happened and why.
 ///  Nothing here changes the registration,
 ///  the volumes below the worktree or the trash's records:
 ///  it acts on one name in the directory the removal already holds,
@@ -360,7 +521,7 @@ impl TheRecordsThatNameAWorktree for TheRecordsPresent<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const left = theFolderALeftLookFinds({ parent, parentPath, name, records }); // undefined when the name is free
+/// const left = theFolderALookFinds({ parent, parentPath, name, records }); // undefined when the name is free
 /// ```
 pub(crate) fn the_folder_a_look_finds(
     parent: &File,
@@ -369,24 +530,65 @@ pub(crate) fn the_folder_a_look_finds(
     records: &dyn TheRecordsThatNameAWorktree,
 ) -> Option<String> {
     let folder: PathBuf = native_parent_path.join(name);
-    // What:     the last reason the walk gave, which the words quote when the folder stays.
-    // Why:      a walk that refuses says what it met (a link, a volume of its own, a name that leads to
-    //           another object), and that answer is what the person has to act on.
+    // What:     why the folder stood when the looks were over, which the words say.
+    // Why:      a folder this program's own writer left and the walk refused is one thing to report,
+    //           and a folder no record accounts for is another, and the person acts differently on
+    //           each of them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let refused: string | undefined;
+    // let stayed: WhyItStayed = { kind: 'not-shown-to-be-ours' };
     // ```
-    let mut refused: Option<String> = None;
+    let mut stayed: WhyItStayed = WhyItStayed::NotShownToBeOurs;
+    // What:     the writer this program's records name for the worktree, read once and once only.
+    // Why:      the words and the decision have to rest on the same reading, and a record that ends
+    //           between them would otherwise leave a line saying no record names what this command
+    //           kept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let writer: AWriterOfOurs | undefined;
+    // let read = false;
+    // ```
+    let mut writer: Option<AWriterOfOurs> = None;
+    let mut read: bool = false;
     for _look in 0..LOOKS {
         // The name is asked through the held parent: a `NotFound` here is the promise kept.
         match identity_at(parent, name) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
             Err(error) => {
-                refused = Some(format!("{} cannot be examined ({error})", folder.display()));
+                stayed = WhyItStayed::TheLookCouldNotTakeIt(format!(
+                    "{} cannot be examined ({error})",
+                    folder.display()
+                ));
                 continue;
             }
             Ok(_identity) => {}
+        }
+        // What:     the record of this program's own writer there, read the first time a look finds
+        //           something standing.
+        // Why:      a removal that ends with the name free pays for no record read at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!read) { writer = records.writerFor(folder); read = true; }
+        // ```
+        if !read {
+            writer = records.writer_for(folder.as_path());
+            read = true;
+        }
+        // What:     whether that record shows the folder to be what its writer left there.
+        // Why:      a folder no record accounts for belongs to somebody else, and the look takes only what
+        //           this program can show that it wrote.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shown = aRecordShowsOurWriterLeftThis(folder, writer);
+        // ```
+        let shown: bool = a_record_shows_our_writer_left_this(folder.as_path(), writer.as_ref());
+        if !shown {
+            stayed = WhyItStayed::NotShownToBeOurs;
+            break;
         }
         // What:     the walk's answer for the name that stands there.
         // Why:      the answer is one of removed or absent, or the reason it may not be removed.
@@ -396,8 +598,8 @@ pub(crate) fn the_folder_a_look_finds(
         // const removal = removeTreeBeneath(nativeParentPath, parent, name, undefined);
         // ```
         match remove_tree_beneath(native_parent_path, parent, name, None) {
-            Ok(Removal::Removed | Removal::Absent) => refused = None,
-            Err(reason) => refused = Some(reason),
+            Ok(Removal::Removed | Removal::Absent) => stayed = WhyItStayed::NotShownToBeOurs,
+            Err(reason) => stayed = WhyItStayed::TheLookCouldNotTakeIt(reason),
         }
     }
     // One look more, so the words are only printed when the folder is really still there.
@@ -413,8 +615,8 @@ pub(crate) fn the_folder_a_look_finds(
         folder.as_path(),
         names.as_slice(),
         more,
-        records.writer_for(folder.as_path()),
-        refused.as_deref(),
+        writer,
+        &stayed,
     ));
 }
 

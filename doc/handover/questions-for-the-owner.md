@@ -18,6 +18,56 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
+
+A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
+ends or destroys.
+One became the question you answered on 2026-12-01,
+that no unfinished read of the holder scan stops a two-force removal.
+The session takes the other four as follows,
+and a round builds each.
+The reader's whole text is in the package's docs
+(`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`),
+and the takings are in the decision record of 2026-11-29,
+under "Four Low findings of the forced removal".
+
+- **A command that cannot read its own control group** (issue 6816).
+  A two-force removal started outside any service manager,
+  whose own control-group line cannot be read,
+  stops before it ends anything.
+  Without that line it cannot tell which processes sit above it,
+  and the README promises it never ends your account's manager.
+  Today it goes on.
+- **A holder outside a container's control groups** (issue 6825).
+  Run inside a container that shares the host's processes,
+  a two-force removal refuses a holder whose control group lies outside the container,
+  with a sentence,
+  and does not end it.
+  Today it would end such a holder,
+  and by its printed path alone that holder cannot be told from your account's manager.
+- **A hidden process in a copy of the mount namespace** (issue 6824).
+  When a merge removes a landed worktree,
+  a process that hides its working folder and stands in a copy of your mount namespace now keeps the worktree,
+  with the notice the cleanup already prints.
+  Today the worktree is removed under it.
+  Nothing forced is involved.
+- **A process of a holder's namespace that cannot be read** (issue 6821).
+  The reader asked for a question here and recommended stopping the removal.
+  The session took the other way instead,
+  because it changes nothing that is ended or destroyed compared with today and matches your answer of the same day:
+  the removal goes on,
+  that process is left alone,
+  and the report names it with the file the kernel refused.
+  If it was the one keeping the clone,
+  the last destroy fails after the snapshots are gone,
+  as it would today,
+  and now a line says which process to look at.
+  The other way is that the removal stops before it touches anything.
+
+To veto any of the four,
+write under this heading what you want,
+or say so in the session.
+
 ## Veto open: the writer keeps its members while two of them are held, and ended rounds are started again (recorded 2026-12-01T10:04:54-05:00)
 
 Rounds write through four providers in turn.
@@ -104,6 +154,13 @@ The session ran it and filed issue 6833,
 whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
 each measured,
 or that the line says which shells it is for where no one form can carry a word.
+Added at 2026-12-01T11:33:45-05:00:
+a round on `mpm-shadow` found that `dash` does not read the form either (merge `32cd9e2520`),
+so a person whose `/bin/sh` is `dash` reads a literal dollar sign.
+The round on issue 6833 now measures `dash` beside the four shells and builds nothing for it:
+it reports what `dash` reads of today's forms and of the new ones.
+Whether printed commands are also meant for `dash` is not decided,
+and that table is what a question on it would rest on.
 To veto,
 write under this heading what you want,
 or say so in the session.

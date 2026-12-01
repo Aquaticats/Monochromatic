@@ -8,16 +8,68 @@
 //! not only the first,
 //! because a
 //! repository directory and a global directory can both hold a link to it.
+//! The list itself is read as operating-system text and split at this platform's separator,
+//! so an entry whose bytes are not valid UTF-8 is an entry like any other
+//! and never costs the rest of the list (issue 6802).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // real-binary.ts
-//! export function findInPath(name: string, pathVariable: string, skip: string): string | undefined { ... }
+//! export function findInPath(name: string, pathVariable: Buffer, skip: string): string | undefined { ... }
 //! ```
 
 /// Error text built only on failure,
 /// from a `format_args!` value.
 use crate::lazy_error_text::ExplainedError;
+/// What:
+/// `use crate::constants::{PATH_VARIABLE, SHADOWED_NAME};` imports two fixed values of this crate:
+/// the name of the environment variable that holds the list of folders to search,
+/// and the name the shadow is started under.
+/// Why:
+/// The read of the list and the sentence about a list with no real tool in it name both,
+/// and one spelling each keeps the variable's name and the tool's name in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PATH_VARIABLE, SHADOWED_NAME } from 'crate/constants';
+/// ```
+use crate::constants::{
+    PATH_VARIABLE,
+    SHADOWED_NAME,
+};
+/// What:
+/// `use std::env;` imports the process-environment module for the two functions this file needs:
+/// `var_os`,
+/// which reads a variable as operating-system text,
+/// and `split_paths`,
+/// which splits a path list at this platform's own separator.
+/// Why:
+/// The list is the platform's to spell,
+/// and a value whose bytes are not valid UTF-8 is still a value (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { delimiter } from 'node:path';
+/// ```
+use std::env;
+/// What:
+/// `use std::ffi::{OsStr, OsString};` imports the borrowed and the owned form of operating-system text:
+/// a value whose bytes need not be valid UTF-8.
+/// The sibling a reader might expect is `String`,
+/// which holds valid text only,
+/// and `&str` is its borrowed form.
+/// Why:
+/// The list is taken in that shape and never converted to `String`:
+/// the conversion is what refused a list holding bytes that are not text (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
+/// ```
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 /// Imports the file-system module (resolves symlinks,
 /// reads permissions).
 use std::fs;
@@ -81,7 +133,7 @@ fn is_executable_file(path: &Path) -> bool {
 }
 
 /// What:
-/// `pub fn find_in_path(name: &str, path_variable: &str, skip: &[PathBuf]) -> Option<PathBuf>` takes three borrowed
+/// `pub fn find_in_path(name: &str, path_variable: impl AsRef<OsStr>, skip: &[PathBuf]) -> Option<PathBuf>` takes three borrowed
 /// inputs and returns `Some(path)` when found,
 /// `None` when not.
 /// `Option` is Rust's "value or nothing" (a TS
@@ -89,6 +141,11 @@ fn is_executable_file(path: &Path) -> bool {
 /// `&[PathBuf]` is a borrowed view of a list of owned paths (siblings:
 /// `Vec<PathBuf>`,
 /// the owned list).
+/// `impl AsRef<OsStr>` is a promise about the argument's type:
+/// the list may arrive as `&OsStr`,
+/// `&OsString`,
+/// `&str` or `&String`,
+/// and every one of them can lend itself as operating-system text.
 /// Why:
 /// `skip` holds resolved paths the loop must never return:
 /// the shadow's own executable,
@@ -98,14 +155,17 @@ fn is_executable_file(path: &Path) -> bool {
 /// a path that is not the shadow's own.
 /// `PathBuf` (owned) and not `&Path` (borrowed) because the result outlives the
 /// borrowed inputs.
+/// The list is not `&str` because a value the caller's environment holds may carry bytes that are not valid text,
+/// and `&str` cannot carry them (issue 6802);
+/// a bound rather than `&OsStr` alone so a caller holding text or an owned value calls it directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findInPath(name: string, pathVariable: string, skip: string[]): string | undefined
+/// export function findInPath(name: string, pathVariable: Buffer, skip: string[]): string | undefined
 /// ```
 pub fn find_in_path(
     name: &str,
-    path_variable: &str,
+    path_variable: impl AsRef<OsStr>,
     skip: &[PathBuf],
 ) -> Option<PathBuf> {
     return find_in_path_with_image(name, path_variable, skip, running_image_identity());
@@ -122,14 +182,15 @@ pub fn find_in_path(
 /// after which the path names another file (or reads with a ` (deleted)` suffix) and a hard link of the
 /// image still on PATH would not be recognized.
 /// A test gives the identity it took before such a replacement.
+/// The list is taken as operating-system text for the reason `find_in_path` gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findInPathWithImage(name: string, pathVariable: string, skip: string[], image: [bigint, bigint] | undefined): string | undefined
+/// export function findInPathWithImage(name: string, pathVariable: Buffer, skip: string[], image: [bigint, bigint] | undefined): string | undefined
 /// ```
 pub fn find_in_path_with_image(
     name: &str,
-    path_variable: &str,
+    path_variable: impl AsRef<OsStr>,
     skip: &[PathBuf],
     image: Option<(u64, u64)>,
 ) -> Option<PathBuf> {
@@ -142,12 +203,36 @@ pub fn find_in_path_with_image(
         }
     }
     skipped.extend(image);
-    for directory in path_variable.split(':') {
-        // An empty PATH entry means the current directory in a shell; the shadow ignores it on purpose.
-        if directory.is_empty() {
+    // What: `env::split_paths(path_variable.as_ref())` takes the loan the bound promises, reads it as `&OsStr`,
+    // and splits it at
+    // this platform's own separator (`:` on Linux). Each entry's bytes are handed over untouched, one entry at a time,
+    // as an
+    // owned `PathBuf`.
+    // Why: The separator is the platform's rule,
+    // and its reading is the standard library's rather than a second rule of ours;
+    // a value that is not valid text splits into the same entries a shell would read (issue 6802).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of pathVariable.split(delimiter)) {
+    // ```
+    for directory in env::split_paths(path_variable.as_ref()) {
+        // What: `directory.as_os_str().is_empty()` asks whether this entry holds no bytes at all.
+        // Why: An empty PATH entry means the current directory in a shell; the shadow ignores it on purpose,
+        // because that folder
+        // is the one the cargo command was pointed at,
+        // and a plain file named `cargo` there would become the program that runs it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (directory.length === 0) continue;
+        // ```
+        if directory.as_os_str().is_empty() {
             continue;
         }
-        let candidate: PathBuf = Path::new(directory).join(name);
+        // What: `directory.join(name)` appends the file name to the entry, giving an owned `PathBuf`.
+        // Why: This is the full path of the candidate tool.
+        let candidate: PathBuf = directory.join(name);
         if !is_executable_file(&candidate) {
             continue;
         }
@@ -610,6 +695,88 @@ pub fn own_real_path() -> PathBuf {
 }
 
 /// What:
+/// `pub fn path_variable() -> Option<OsString>` is the list of folders this program searches,
+/// as the operating system holds it:
+/// `Some(value)` when the variable is set,
+/// whatever bytes the value holds,
+/// and `None` when it is not set at all.
+/// Why:
+/// This is the one read of the variable in the crate's shipped code,
+/// so every other place takes the list from here and the guard `src/path_read_as_text_guard_tests.rs` has one subject.
+/// `std::env::var` answers the same error for a value that is not valid text as for an absent variable,
+/// so a read through it cannot tell the two apart and reads a list that is not text as an empty list (issue 6802).
+/// `OsString` (sibling:
+/// `String`,
+/// which holds valid text only) because an entry need not be text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function pathVariable(): Buffer | undefined { return process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH); }
+/// ```
+pub fn path_variable() -> Option<OsString> {
+    // What: `std::env::var_os(PATH_VARIABLE)` reads the variable as operating-system text and answers `Option`:
+    // `Some(value)` when it is there, whatever its bytes, and `None` when it is not there at all.
+    // Why: `Some("")` and `None` are different states: an empty value is one empty entry,
+    // while `None` is no list at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
+    // ```
+    return std::env::var_os(PATH_VARIABLE);
+}
+
+/// What:
+/// `pub fn no_real_cargo_line(purpose: &str) -> String` is the one sentence the shadow prints when the list it read holds no real
+/// `cargo`,
+/// and the different sentence it prints when there is no list at all.
+/// `purpose` is the phrase that says what needed the tool,
+/// with the space that separates it from the sentence before it (`""` for the shadow's own run,
+/// `" for the install step"` for the step).
+/// Why:
+/// A person whose search found nothing has to be told which state they are in:
+/// a list that was read and holds no real tool,
+/// or no list at all.
+/// Asking them to fix a `PATH` that is not there sends them to a variable that does not exist,
+/// and the sentence about a readable list stays true for every list the shadow can read,
+/// including one whose entries are not text (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function noRealCargoLine(purpose: string): string {
+///   if (pathVariable() === undefined) return `cargo-shadow: PATH is not set, so there is no list of folders to search for the real cargo${purpose}, and the shadow keeps no default path of its own; set PATH and run the command again`;
+///   return `cargo-shadow: no real cargo found on PATH${purpose}`;
+/// }
+/// ```
+pub fn no_real_cargo_line(purpose: &str) -> String {
+    // What: `format!(...)` builds an owned `String` from a template (a TS template literal), and `{PATH_VARIABLE}` and
+    // `{SHADOWED_NAME}` paste the two constants in.
+    // Why: The sentence names the variable and the tool, and both names are typed once in `constants.rs`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cargo-shadow: PATH is not set, ...`;
+    // ```
+    if path_variable().is_none() {
+        // What: `format!(...)` fills three named arguments into the template: `variable` is the variable's name,
+        // `tool` is the name the shadow is started under, and `purpose` is the phrase the caller passes.
+        // Why: `concat!` pastes the pieces into one literal, and a template a macro expanded captures no variable by its name,
+        // so every filled value is named here; the pieces stay short enough that no line of this file is a long one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return format('cargo-shadow: {variable} is not set, ...', { variable: PATH_VARIABLE, tool: SHADOWED_NAME, purpose });
+        // ```
+        return format!(concat!(
+            "cargo-shadow: {variable} is not set, so there is no list of folders to search for the real ",
+            "{tool}{purpose}, and the shadow keeps no default path of its own; set {variable} ",
+            "and run the command again"
+        ), variable = PATH_VARIABLE, tool = SHADOWED_NAME, purpose = purpose);
+    }
+    return format!("cargo-shadow: no real {SHADOWED_NAME} found on {PATH_VARIABLE}{purpose}");
+}
+
+/// What:
 /// `pub fn find_real_cargo() -> Option<PathBuf>` is the first `cargo` on PATH that is not this binary.
 /// Why:
 /// The install step and the catalog commands run cargo themselves,
@@ -619,18 +786,25 @@ pub fn own_real_path() -> PathBuf {
 /// `~/.cargo/bin/cargo` is a rustup proxy that picks the toolchain from
 /// the name it was started under,
 /// so only the skip test uses resolved paths.
+/// `None` answers both states that give no program,
+/// and the caller tells them apart with `no_real_cargo_line`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findRealCargo(): string | undefined { return findInPath('cargo', process.env.PATH ?? '', [ownRealPath()]); }
+/// export function findRealCargo(): string | undefined { const list = pathVariable(); return list === undefined ? undefined : findInPath('cargo', list, [ownRealPath()]); }
 /// ```
 pub fn find_real_cargo() -> Option<PathBuf> {
-    let path_variable: String = std::env::var("PATH").unwrap_or_default();
-    return find_in_path(
-        crate::constants::SHADOWED_NAME,
-        &path_variable,
-        &[own_real_path()],
-    );
+    // What: `path_variable()` is this crate's one read of the list, as operating-system text.
+    // Why: A value that is not valid text is a list like any other,
+    // so the search below reads it instead of an empty text.
+    let list: Option<OsString> = path_variable();
+    // What: `list.as_deref()` lends the owned value as a borrowed `&OsStr`,
+    // and `and_then(...)` answers `None` at once when the variable is not set,
+    // so no folder is searched then.
+    // Why: With no list there is no search, and the shadow keeps no default path of its own.
+    return list.as_deref().and_then(|value| {
+        return find_in_path(SHADOWED_NAME, value, &[own_real_path()]);
+    });
 }
 
 /// What:

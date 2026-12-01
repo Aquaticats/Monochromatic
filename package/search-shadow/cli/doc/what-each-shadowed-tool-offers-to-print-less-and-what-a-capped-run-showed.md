@@ -9,7 +9,7 @@ that tool print less
 This file is that table's backing,
 in two kinds:
 
-- for every shadowed name,
+- for every shadowed name a capped run can stop,
   the lines of the tool's own `--help` the sentence was read from,
   quoted as printed,
   beside the version that printed them;
@@ -19,6 +19,13 @@ in two kinds:
   `tokei` and `cloc`,
   what a run of the real tool under the shadow's cap printed,
   and what each option the row names took off that answer.
+
+`ncdu` has no row and no section of that first kind here:
+the cap never stops a run of it,
+so the stopped line never asks the table for its sentence
+(`src/output_cap/what_the_cap_applies_to.rs`).
+What that tool offers to print less is measured in its own section below,
+as the evidence the exemption rests on.
 
 The quotations were taken from a run of the real tool on 2026-11-30,
 between 20:59 and 21:25 -05:00,
@@ -344,8 +351,7 @@ The row reads:
 ## `ncdu`
 
 `ncdu --version` printed `ncdu 2.9.2`.
-In its default mode it is a full-screen browser and prints no answer,
-and that is the mode measured here.
+In its default mode it is a full-screen browser and prints no answer.
 With standard input not on a terminal it ends 1 with its own line and prints nothing:
 
 ```text
@@ -360,20 +366,35 @@ because it cannot set up its terminal:
 ```
 
 Its export mode does print,
-and that is where the cap meets it.
+and that is the one way it works without a terminal.
 `-o FILE` writes the tree as JSON and `-O FILE` writes it in the binary format,
 and the manual says of both that a `FILE` of `-` writes the data to standard output
 (`https://dev.yorhel.nl/ncdu/man`,
 fetched 2026-12-01).
-So `ncdu -o -` and `ncdu -O -` with a standard output that is not a terminal are exports,
-and one past 8 MiB is cut at the cap:
+So `ncdu -o -` and `ncdu -O -` are exports,
+and the owner decided on 2026-12-01 at 08:32:17 -05:00 that a run of this name is never capped
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-12-01T08:32:17-05:00:
+`ncdu` and the output cap,
+an acting `find` at the cap,
+and a handed-on removal that finished"):
+when the name is `ncdu`,
+the shadow takes the start it already takes for a terminal.
+A cut export is not a valid export,
+so the whole of one arrives,
+and what bounds an export is the number of entries the scan visits:
+the byte bound is given up for this one tool.
+These numbers are why the decision was needed,
+and they were measured before it,
+with the cap still on:
 measured 2026-12-01T08:33:30-05:00 in that image,
 `ncdu -o -` over a fixture of 310,501 entries wrote 9,633,087 bytes when run directly,
 and 8,388,608 bytes through the shadow,
 which ended 124 on a document no reader can parse.
-A cut export is not a valid export,
-and the whole of one comes from the real tool by its own path,
-which is the path the line already names.
+After the decision,
+the run measured for this section,
+9,489,018 bytes of an export past the cap,
+arrives whole through the shadow and parses as JSON.
 Its help has no option that limits an export by size;
 it offers `-x`,
 `--exclude PATTERN`,
@@ -384,6 +405,37 @@ which narrow or divert the scan:
   -x, --one-file-system      Stay on the same filesystem
   --exclude PATTERN          Exclude files that match PATTERN
 ```
+
+What the exemption gives a caller was run in the crate's own test image,
+`localhost/monochromatic/search-shadow-test:latest`
+(`ncdu 2.9.2`,
+the image's own copy of the tool),
+with the release binary of this crate linked in,
+measured 2026-12-01T09:49:30-05:00:
+over a fixture of 300,000 entries,
+`ncdu -o - /tree` wrote 9,489,018 bytes through the shadow and 9,489,018 bytes when run directly,
+both runs ended 0,
+the shadow wrote nothing of its own to standard error,
+and the export parsed as JSON.
+That export is past the cap's 8,388,608 bytes,
+which is the size at which the run was cut before this answer.
+The two exports held the same tree,
+record for record;
+only the header's scan clock differed,
+because `ncdu` writes the second it scanned in.
+Its standard error holds one escape sequence in both runs,
+`ESC [ J`,
+which the tool writes whether or not a shadow starts it.
+
+The `ncdu` section of `ncdu --help` says the same in one line:
+that the run is never capped,
+that a cut export would not be a valid one,
+and that the number of entries it scans bounds an export instead.
+
+The `ncdu` section of `ncdu --help` says the same in one line:
+that the run is never capped,
+that a cut export would not be a valid one,
+and that the number of entries it scans bounds an export instead.
 
 ## `tokei`
 

@@ -17,6 +17,25 @@ nothing a number here rests on is only there,
 because every run of both arms is in `the-cost-of-the-mount-match-measured-2026-12-01.tsv` and the
 page beside it.
 
+## What became of the two changes this round made
+
+The bound and the line shape this round built were withdrawn before any release carried them.
+A Claude Sonnet reader read the merge against the owner's bar for turning the cleanup service on and
+found that dropping a line is a removal the bar counts,
+that the reason written beside the figure was inverted,
+that the seven-day figure carried no measurement of its own,
+and that `0.1.5-alpha.27` to `0.1.5-alpha.29` take the second of the new line shape as part of the path,
+so a line the newer copy wrote names nothing to an older copy on the same state directory.
+The session took the drop and the shape back and kept the lookup mend
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The mount record's seven-day drop in `cargo-shadow`:
+what the session takes,
+with the owner's veto open").
+So sections 4 and 10 below describe what this round built and why,
+and each carries a note of what stands today;
+the measurement in sections 2 and 3 is what the lookup mend is kept for,
+and nothing in it changed.
+
 ## 1. What was read, and what the read claims
 
 Read whole in the worktree:
@@ -336,7 +355,21 @@ with the reason beside them.
 
 ## 4. What removes an entry from the record, and the control that holds it
 
-A line of `lean-mount-points` now carries the second a pass last saw a file system mounted at it:
+**This section describes what this round built,
+and the code no longer holds it.**
+The bound was withdrawn with the line shape it wrote,
+before any release carried either,
+by the decision record named at the head of this page;
+what stands today is the next section's own reading of it:
+`remember` removes nothing,
+a line is `mount <path>`,
+and a record a build of the withdrawn shape wrote is read and written back plain.
+The controls this section names are gone with the rule they held,
+and the controls that replaced them are named in the measurement page's section "What the record holds".
+
+What this round built was this.
+
+A line of `lean-mount-points` then carried the second a pass last saw a file system mounted at it:
 `mount 1795348800 /home/user/.cargo/build`.
 
 A pass drops a line when **both** hold:
@@ -400,9 +433,10 @@ The README (2185 to 2300,
 2855 to 2875) and
 `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md` said "a pass adds the mount points it
 reads and drops none" and "the record drops nothing";
-both now say what removes a line,
-what that costs,
-and that a person may still remove a line by hand.
+this round made both say what removed a line and what that cost,
+and the round that withdrew the bound put both back to what is true:
+the record only grows,
+and a person removes a line when nothing will be mounted there again.
 
 ### The one fault the second merge brought, and its mending
 
@@ -634,6 +668,9 @@ and both were kept:
 
 ## 10. What I chose that the brief did not decide
 
+Both choices below were withdrawn with the rule they were about,
+and they stand here as what this round chose.
+
 - **The bound's length is seven days** (`GRACE_SECONDS`),
   not a new number:
   the record cannot be
@@ -648,11 +685,16 @@ and both were kept:
   look alike),
   and a shorter grace would drop a line while the trees under it are still kept;
   both cost removal the crate forbids.
+  Nothing stands beside the seven days today:
+  a reader of the merge found the reason inverted,
+  because a line keeps exactly the trees the age rule would otherwise remove,
+  and `MOUNT_RECORD_STALE_SECONDS` is gone from `src/lean_policy.rs`.
 - **A line's second is rewritten at most once a day**,
   so a pass that saw nothing new still writes
   nothing (the property the package already held),
-  at the price of dropping a line between seven and
-  eight days after the last pass that saw it.
+  at the price of dropping a line six to seven days after the last pass that saw it.
+  No line carries a second today,
+  and `MOUNT_RECORD_STAMP_REFRESH_SECONDS` is gone with the rule.
 - **The record keeps `Names(Vec<PathBuf>)`** rather than carrying the prepared spellings,
   so the module's public surface is unchanged;
   the preparation lives in `MountTable`.
