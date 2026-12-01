@@ -19,6 +19,7 @@
 use super::{
     AHolderNamespacesTasks,
     HowItHolds,
+    MAPPINGS_LIMIT,
     MOUNT_NAMESPACE_LINK,
     NAMESPACES_FOLDER,
     TaskHolds,
@@ -383,5 +384,57 @@ fn a_tasks_control_group_line_is_read_whole() {
     assert!(
         table.the_control_group_line_of(task.as_path()).is_err(),
         "a file with no unified line names no group"
+    );
+}
+
+/// What:
+///  A mappings table past `MAPPINGS_LIMIT` is a read the act could not make,
+///  and its reason names the bound, says what cannot be told, and says what to do about it.
+/// Why:
+///  A person whose removal refused here has to know which file was too long,
+///  how long this command reads,
+///  and the one thing that shortens the table,
+///  or the refusal is a wall
+///  (the second-pass read's finding L5 of `0.6.1-alpha.59`,
+///  "A table past the mappings bound is either read or refused by a sentence a person can act on").
+#[test]
+fn a_mappings_table_past_the_bound_says_which_bound_and_what_to_do() {
+    let (task, mount) = a_task_of_the_control("a-tasks-mappings-past-the-bound");
+    std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
+    std::fs::create_dir_all(task.join("fd").as_path()).expect("the task's descriptors");
+    link(Path::new("/"), task.join("cwd").as_path());
+    link(Path::new("/"), task.join("root").as_path());
+    // What: a table one byte past the bound, written as the kernel writes one, so the read stops on the size alone.
+    // Why:  the control must show the bound and not a table whose lines name nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(`${task}/maps`, '00400000-00401000 r-xp 00000000 00:20 1234 /usr/bin/sleep\n'.repeat(n));
+    // ```
+    let one_line: &str = "00400000-00401000 r-xp 00000000 00:20 1234 /usr/bin/sleep\n";
+    let lines: usize = usize::try_from(MAPPINGS_LIMIT / (one_line.len() as u64) + 1)
+        .expect("a bound that fits this machine's addresses");
+    std::fs::write(task.join("maps").as_path(), one_line.repeat(lines))
+        .expect("the control's mappings");
+    let holds: TaskHolds = TheLiveProcessTable {
+        records_root: Path::new("/proc"),
+    }
+    .why_this_task_holds(task.as_path(), &[mount]);
+    let reason: String = match holds {
+        TaskHolds::Unreadable(reason) => reason,
+        other => panic!("a table past the bound is a read the act could not make, not {other:?}"),
+    };
+    let bound: String = MAPPINGS_LIMIT.to_string();
+    assert!(
+        reason.contains(bound.as_str()),
+        "the reason names the bound of {bound} bytes: {reason}"
+    );
+    assert!(
+        reason.contains("maps"),
+        "the reason names the file the read stopped on: {reason}"
+    );
+    assert!(
+        reason.contains("run the removal again"),
+        "the reason says what a person can do about it: {reason}"
     );
 }
