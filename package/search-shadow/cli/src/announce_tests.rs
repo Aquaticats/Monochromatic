@@ -265,7 +265,7 @@ fn the_help_section_starts_with_the_version_line_and_describes_the_tools_policy(
 
     // The cap is the shadow's own and applies to every tool, so every section states it in the same words and figures.
     let cap_line: String = format!(
-        "- caps its standard output at {} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {}",
+        "- caps its standard output and its standard error at {} bytes each when that stream is not a terminal: past the cap the real tool is stopped, one line says which stream passed, and the run ends with status {}",
         MAX_OUTPUT_BYTES, CAPPED_EXIT_CODE
     );
     for section in [&rg, &grep, &plain_grep, &find, &tree] {
