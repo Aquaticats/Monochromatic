@@ -18,6 +18,36 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: the writer keeps its members while two of them are held, and ended rounds are started again (recorded 2026-12-01T10:04:54-05:00)
+
+Rounds write through four providers in turn.
+Two of the four are held by the provider's own answer for longer than a round lasts,
+one of them since 2026-11-30,
+so every round shares the other two.
+When both of those are full at the same moment for one request,
+the round ends,
+and the loop starts it again with its conversation kept.
+Measured from 09:50 on 2026-12-01,
+with 43 to 46 rounds running:
+4 rounds ended that way in 15 minutes,
+and the ones started again waited 135 to 291 seconds.
+That is about one part in fifty of the rounds' running time.
+From 09:00 to 09:50,
+with 28 to 34 rounds running,
+none ended that way.
+The session's pick:
+add no provider,
+keep handing rounds out,
+and let the loop start again what ends.
+Standard Neuralwatt stays closed for writers,
+as you asked on 2026-11-11 and again on 2026-11-23.
+What that gives up:
+those minutes,
+and more of them if more rounds run at once.
+To veto,
+write under this heading which provider and model to add and where in the order,
+or say so in the session.
+
 ## Veto open: a shadow copy that cannot be read still stops, and now says why (recorded 2026-12-01T09:56:16-05:00)
 
 The four shadow tools look along `PATH` for the real tool.
