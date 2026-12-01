@@ -78,6 +78,10 @@ use super::old_copy_places::{
 /// and the steps the sentence names when it is newer than the managed one.
 mod why_the_copy_stays;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// A link the cleanup re-points at the managed copy.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Repoint {
@@ -214,7 +218,7 @@ fn scan_reasons(
     for directory in &scan.unreadable {
         reasons.push(format!(
             "{} could not be listed, so links in it are unseen",
-            directory.display()
+            shown_in_a_sentence(directory)
         ));
     }
     return reasons;

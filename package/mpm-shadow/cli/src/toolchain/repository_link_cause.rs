@@ -32,6 +32,10 @@ use std::time::{
     Instant,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The identity file the cut-over writes,
 /// below the home directory.
 pub const IDENTITY_RELATIVE_PATH: &str = ".config/monochromatic-dev/repository-link.json";
@@ -481,7 +485,7 @@ fn repository_link_verdict_with_the_clock_given(
         Ok(started) => started,
         Err(error) => {
             return LinkVerdict::CheckUnavailable {
-                why: format!("{} could not be started: {error}", program.display()),
+                why: format!("{} could not be started: {error}", shown_in_a_sentence(&program)),
             };
         }
     };

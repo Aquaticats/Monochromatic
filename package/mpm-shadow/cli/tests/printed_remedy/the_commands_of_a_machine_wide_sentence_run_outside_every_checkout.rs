@@ -14,6 +14,18 @@
 //! a run that judged a recorded `rustup` install and could not read the host tuple,
 //! a `rustup-components` row whose channel this host does not hold,
 //! and a machine-global launcher whose record leads back to itself.
+//! These three are the machine-wide sentences whose every command runs outside every checkout,
+//! which is what the two assertions below hold:
+//! a sentence here may not name a command without the scope word.
+//! The fourth machine-wide sentence,
+//! the one printed for an old copy whose cargo record outranks the managed version,
+//! is held in `tests/old_copies/the_printed_steps_remove_the_old_copy_machine_wide.rs` and not here,
+//! because it names one command a person runs inside a checkout,
+//! which is the stated exception the README's "The scope word of a printed command" gives:
+//! a machine-wide sentence may name a checkout's command when it says "inside a checkout"
+//! and no machine-wide command does that work.
+//! That file holds the words so placed and runs each command where they say it belongs,
+//! and this file's `assert_they_run_as_printed` would refuse the same sentence by design.
 //! The program a sentence names for a `rustup` question is a stand-in that refuses every call,
 //! so no claim here rests on the real `rustup`'s output and no control downloads a toolchain.
 //! Nothing here reads or writes the real `~/.config` or `~/.local` or `~/.cargo` or `~/.rustup`.

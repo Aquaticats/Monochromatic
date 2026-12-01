@@ -373,6 +373,33 @@ pub trait TheRestOfTheRemoval {
     /// const cameTo: TheRestOfTheAct = { kind: 'done' };
     /// ```
     fn make_the_rest(&self) -> TheRestOfTheAct;
+
+    /// What:
+    ///  The report a rest that finished left,
+    ///  in the lines a removal prints for what it destroyed and what it left behind.
+    /// Why:
+    ///  The report is the only trace of a destruction that outlives the removal beyond its records,
+    ///  and a child of the removal's own session ends the terminal a report is printed into,
+    ///  so the child files it beside the lines of the act's own endings
+    ///  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+    ///  A rest that did not finish answers nothing filled,
+    ///  and a stand-in a control or another round states answers nothing without saying so,
+    ///  which is why this method carries the default rather than a field of the value above.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const report: string[] = rest.theReportOfTheRest();
+    /// ```
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        // What: a `Vec` of owned `String`s and nothing filled, so the child files no report line.
+        // Why:  a stand-in's rest destroys nothing, so it has no report, and no line says otherwise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [];
+        // ```
+        return Vec::new();
+    }
 }
 
 /// What:

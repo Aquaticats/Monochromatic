@@ -18,6 +18,123 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: two open points of the freed-name round stay as merged, and XFS is measured (recorded 2026-12-01T11:50:07-05:00)
+
+Two rounds that merged on 2026-12-01 left points for you in their reports.
+The session searched the decision records for an earlier answer to each,
+with a search that must hit,
+and takes these.
+
+- **A filling's leftovers at the name Git freed** (merge `ac490be730`).
+  When a worktree is removed and a folder still stands at its old path,
+  the wrapper now takes that folder away only when its own record names every file in it.
+  A copy's leftovers are taken that way.
+  A filling's leftovers are not,
+  so that folder is kept and the removal says what it kept.
+  It stays so:
+  taking them needs a change to which part of the code may read a filling's record,
+  and keeping a folder loses nothing.
+- **One status for "kept" and for "the registration could not be removed"**.
+  Both end with status 2,
+  and the printed line tells them apart.
+  It stays so:
+  no record asks for two statuses,
+  and a script that tests for a status other than zero reads both as "look at this".
+- **XFS takes the limits measured on ZFS**.
+  The round asked whether that is meant.
+  It is,
+  by your answer in the decision record on the clone rung
+  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`):
+  "Clone as main does on btrfs;
+  keep the rule on ZFS and on filesystems nobody measured."
+  What was missing is the measurement,
+  so issue 6837 has a round measure the clone against Git's own checkout on XFS,
+  changing no limit.
+
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
+
+A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
+ends or destroys.
+One became the question you answered on 2026-12-01,
+that no unfinished read of the holder scan stops a two-force removal.
+The session takes the other four as follows,
+and a round builds each.
+The reader's whole text is in the package's docs
+(`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`),
+and the takings are in the decision record of 2026-11-29,
+under "Four Low findings of the forced removal".
+
+- **A command that cannot read its own control group** (issue 6816).
+  A two-force removal started outside any service manager,
+  whose own control-group line cannot be read,
+  stops before it ends anything.
+  Without that line it cannot tell which processes sit above it,
+  and the README promises it never ends your account's manager.
+  Today it goes on.
+- **A holder outside a container's control groups** (issue 6825).
+  Run inside a container that shares the host's processes,
+  a two-force removal refuses a holder whose control group lies outside the container,
+  with a sentence,
+  and does not end it.
+  Today it would end such a holder,
+  and by its printed path alone that holder cannot be told from your account's manager.
+- **A hidden process in a copy of the mount namespace** (issue 6824).
+  When a merge removes a landed worktree,
+  a process that hides its working folder and stands in a copy of your mount namespace now keeps the worktree,
+  with the notice the cleanup already prints.
+  Today the worktree is removed under it.
+  Nothing forced is involved.
+- **A process of a holder's namespace that cannot be read** (issue 6821).
+  The reader asked for a question here and recommended stopping the removal.
+  The session took the other way instead,
+  because it changes nothing that is ended or destroyed compared with today and matches your answer of the same day:
+  the removal goes on,
+  that process is left alone,
+  and the report names it with the file the kernel refused.
+  If it was the one keeping the clone,
+  the last destroy fails after the snapshots are gone,
+  as it would today,
+  and now a line says which process to look at.
+  The other way is that the removal stops before it touches anything.
+
+To veto any of the four,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: the writer keeps its members while two of them are held, and ended rounds are started again (recorded 2026-12-01T10:04:54-05:00)
+
+Rounds write through four providers in turn.
+Two of the four are held by the provider's own answer for longer than a round lasts,
+one of them since 2026-11-30,
+so every round shares the other two.
+When both of those are full at the same moment for one request,
+the round ends,
+and the loop starts it again with its conversation kept.
+Measured from 09:50 on 2026-12-01,
+with 43 to 46 rounds running:
+4 rounds ended that way in 15 minutes,
+and the ones started again waited 135 to 291 seconds.
+That is about one part in fifty of the rounds' running time.
+From 09:00 to 09:50,
+with 28 to 34 rounds running,
+none ended that way.
+The session's pick:
+add no provider,
+keep handing rounds out,
+and let the loop start again what ends.
+Standard Neuralwatt stays closed for writers,
+as you asked on 2026-11-11 and again on 2026-11-23.
+What that gives up:
+those minutes,
+and more of them if more rounds run at once.
+To veto,
+write under this heading which provider and model to add and where in the order,
+or say so in the session.
+
 ## Veto open: a shadow copy that cannot be read still stops, and now says why (recorded 2026-12-01T09:56:16-05:00)
 
 The four shadow tools look along `PATH` for the real tool.
@@ -74,6 +191,13 @@ The session ran it and filed issue 6833,
 whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
 each measured,
 or that the line says which shells it is for where no one form can carry a word.
+Added at 2026-12-01T11:33:45-05:00:
+a round on `mpm-shadow` found that `dash` does not read the form either (merge `32cd9e2520`),
+so a person whose `/bin/sh` is `dash` reads a literal dollar sign.
+The round on issue 6833 now measures `dash` beside the four shells and builds nothing for it:
+it reports what `dash` reads of today's forms and of the new ones.
+Whether printed commands are also meant for `dash` is not decided,
+and that table is what a question on it would rest on.
 To veto,
 write under this heading what you want,
 or say so in the session.

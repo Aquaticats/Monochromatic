@@ -11,7 +11,9 @@
  {@link runRequiredStepCommand}. A command that prints nothing a run reads is started through
  {@link runQuietStepCommand}, one whose output belongs on the driver's own terminal through
  {@link runVisibleStepCommand}, and one whose status is a question the driver asks rather than a refusal it reports
- through {@link statusOf}.
+ through {@link statusOf}. A command whose whole answer a driver judges is started through
+ {@link answerOfHostCommand}, which hands back both streams and the status; {@link captureHostCommand} is the older
+ answer-only shape, and it reads a command that failed as one that printed nothing.
 
  The command runs in a process group of its own, and its bound stops that group and everything it started, which is the
  answer of the three sets of guest helpers that survived: `mvm` starts a guest's command on the far side of a connection,
@@ -23,6 +25,7 @@ import { spawn, } from 'node:child_process';
 import {
   open,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   join,
@@ -41,7 +44,11 @@ import {
   holdTheLiveStep,
   keepTheWatchWhileAStepStarts,
 } from './mvm-guest-live-steps.ts';
-import { runGateCommand, } from './native-gate-run.ts';
+import {
+  type GateCommandOutcome,
+  runGateCommand,
+} from './native-gate-run.ts';
+import { lastLines, } from './native-release-host-control-requirements.ts';
 
 /**
  The status a command that ended without exiting reports: minus one, the value the gate commands use for the same case.
@@ -55,6 +62,15 @@ const NO_EXIT_STATUS = -1;
 const STOPPED_BY_THE_DEADLINE: unique symbol = Symbol(
   'its bound elapsed before the command exited',
 );
+
+/**
+ What a failed step's output is kept under, beside the log the step wrote.
+
+ The step's own log holds one call's output and every call of a task opens it again, so it cannot be the place a reason
+ outlives the call that met it. A failure's whole output is copied here, one file per log name, and a later call
+ replaces it only by failing at the same step: a call that succeeds leaves it as it stands.
+ */
+const FAILED_STEP_LOG_SUFFIX = '.failed';
 
 /**
  One command's own end: its exit status, or minus one when a signal ended it, and that signal's name.
@@ -260,6 +276,10 @@ async function awaitStepCommand({
  Both streams go to the one file, which is truncated first: a step's standard error has always been kept beside its
  standard output in that step's own log, so a failure is read from the same place as a success.
 
+ The file is this call's alone: every call opens it again at its start, and a task's log folder is the same folder
+ every later call of that task writes to. A call that has to keep what a failed command said therefore copies it out
+ of here; {@link runRequiredStepCommand} does, and nothing else reads this file after its own call.
+
  @param logDirectory - the directory the step's logs live in
 
  @param program - the program to run, found on `PATH`
@@ -340,7 +360,124 @@ export async function runStepCommand({
 }
 
 /**
- Run one step command that has to succeed, and refuse with the command and its status when it did not.
+ What a failed step's own log is kept as, and the last lines it wrote.
+ */
+type FailedStepRecord = {
+  /**
+   The path the failed call's whole output was kept under.
+   */
+  readonly kept: string;
+  /**
+   The last lines the failed command wrote, empty when it wrote none.
+   */
+  readonly tail: readonly string[];
+};
+
+/**
+ Keep one failed step's whole output beside the log it wrote, and answer the last lines it holds.
+
+ A person who has the refusal needs the reason in the refusal, and a person who reads the run's logs a day later needs
+ it after the next call has opened the step's own log again. Both read the same copy: the copy is written once, here,
+ and a call that succeeds never writes it.
+
+ @param logDirectory - the directory the step's logs live in
+
+ @param log - the log's name inside the log directory
+
+ @returns the path the output was kept under, and the last lines the failed command wrote
+
+ @example
+ ```ts
+ const record = await keepTheFailedStepsOutput({ logDirectory: '/logs', log: 'guest-push.log' });
+ ```
+ */
+async function keepTheFailedStepsOutput({
+  logDirectory,
+  log,
+}: {
+  readonly logDirectory: string;
+  readonly log: string;
+},): Promise<FailedStepRecord> {
+  /**
+   Everything the failed command wrote, which this call's log alone holds until the next call opens it again.
+   */
+  const written = await readFile(
+    join(
+      logDirectory,
+      log,
+    ),
+    'utf8',
+  );
+  /**
+   Where the failed call's output is kept, one file per log name.
+   */
+  const kept = join(
+    logDirectory,
+    `${log}${FAILED_STEP_LOG_SUFFIX}`,
+  );
+  await writeFile(
+    kept,
+    written,
+    { mode: LOG_FILE_MODE, },
+  );
+  return {
+    kept,
+    tail: lastLines(written,),
+  };
+}
+
+/**
+ The refusal one failed step command is reported with: what ran, the status it ended with, and what it said.
+
+ @param step - the command, as a person would type it
+
+ @param status - the status it exited with, or minus one when a signal ended it
+
+ @param log - the log's name inside the log directory, which the refusal names as replaced on every call
+
+ @param failed - where the failed call's output was kept, and the last lines it wrote
+
+ @returns the sentence a person reads
+
+ @example
+ ```ts
+ failedStepRefusal({ step: 'mvm push', status: 1, log: 'guest-push.log', failed: { kept: '/logs/guest-push.log.failed', tail: ['answered 500'] } });
+ ```
+ */
+function failedStepRefusal({
+  step,
+  status,
+  log,
+  failed,
+}: {
+  readonly step: string;
+  readonly status: number;
+  readonly log: string;
+  readonly failed: FailedStepRecord;
+},): string {
+  /**
+   Where the failed call's output was kept, and the last lines it wrote, which are the reason a person reads.
+   */
+  const {
+    kept,
+    tail,
+  } = failed;
+  if (tail.length === 0)
+    return `${step} exited ${String(status,)} and wrote nothing; what it wrote is kept in ${kept}`;
+  return [
+    `${step} exited ${String(status,)}, and the last lines it wrote are:`,
+    ...tail,
+    `its whole output is kept in ${kept}, which a later call cannot write over;`,
+    `${log} holds this call's output alone, and the next call of this task opens it again`,
+  ].join('\n',);
+}
+
+/**
+ Run one step command that has to succeed, and refuse with the command, its status and what it said when it did not.
+
+ The refusal repeats the last lines the failed command wrote, because that is what a person needs and the step's own log
+ is written over by the next call of the same task; the failed call's whole output is kept beside that log as well, for
+ a person who reads the run's logs afterwards.
 
  @param logDirectory - the directory the step's logs live in
 
@@ -389,10 +526,18 @@ export async function runRequiredStepCommand({
     timeoutMilliseconds,
   },);
   if (status !== 0) {
-    throw new GuestDriverError(`${stepTextOf({
-      program,
-      argumentWords,
-    },)} exited ${String(status,)}; see ${log}`,);
+    throw new GuestDriverError(failedStepRefusal({
+      step: stepTextOf({
+        program,
+        argumentWords,
+      },),
+      status,
+      log,
+      failed: await keepTheFailedStepsOutput({
+        logDirectory,
+        log,
+      },),
+    },),);
   }
 }
 
@@ -579,11 +724,50 @@ export async function statusOf({
 }
 
 /**
+ Everything one command on this host printed, both streams, and how it ended.
+
+ A caller that has to tell an answer from a failure cannot read the standard output alone: a command that never ran and
+ one that ran and printed nothing both answer empty text. `mvm list` is such a question, and the record of issue 6829
+ is what the answer-only shape cost there, where a listing the provider answered 500 read as a listing that names no
+ machine.
+
+ @param command - the program to run, found on `PATH`
+
+ @param args - its arguments, each passed whole
+
+ @param timeoutMilliseconds - how long it may run before it and everything it started are stopped
+
+ @returns its status, both streams, whether its bound stopped it, and why it never ran when it did not
+
+ @example
+ ```ts
+ const answer = await answerOfHostCommand({ command: 'mvm', args: ['list'], timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS });
+ if (answer.status !== 0) throw new GuestDriverError(`mvm list said: ${answer.stderr}`);
+ ```
+ */
+export async function answerOfHostCommand({
+  command,
+  args,
+  timeoutMilliseconds,
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly timeoutMilliseconds: number;
+},): Promise<GateCommandOutcome> {
+  return await runGateCommand({
+    program: command,
+    args,
+    deadlineMilliseconds: timeoutMilliseconds,
+  },);
+}
+
+/**
  Everything one command on this host wrote to its standard output, and no log of it.
 
  The doctor driver asks `mvm list` which guest names are held before it creates one. That question is answered by
  whatever the listing printed, and by nothing else: a listing that could not run answers empty text, as the capture the
- drivers used to make did, because it never read the status either.
+ drivers used to make did, because it never read the status either. A caller that has to tell the two apart takes
+ {@link answerOfHostCommand} instead, which is what the rented-machine driver does.
 
  @param command - the program to run, found on `PATH`
 
@@ -610,10 +794,10 @@ export async function captureHostCommand({
   /**
    How the command ended, whose standard output is the answer.
    */
-  const outcome = await runGateCommand({
-    program: command,
+  const outcome = await answerOfHostCommand({
+    command,
     args,
-    deadlineMilliseconds: timeoutMilliseconds,
+    timeoutMilliseconds,
   },);
   return outcome.stdout;
 }

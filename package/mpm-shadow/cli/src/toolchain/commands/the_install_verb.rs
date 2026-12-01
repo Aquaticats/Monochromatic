@@ -7,6 +7,10 @@
 //! pnpm's `install` is the verb this mirrors,
 //! and it is the only way a new tool is declared here (`pnpm i -g <package>`):
 //! an id the plan already holds is installed as it is and the plan is not written at all.
+//! A named tool selects nothing in the install that follows:
+//! this verb runs the same sync a bare `install` runs,
+//! so every row this host applies to is converged,
+//! and a row that fails makes the command exit 1 whether or not it was named.
 //! Freezing follows pnpm's rules,
 //! frozen when asked or by default in CI,
 //! and `--lockfile-only` never installs a tool,
@@ -68,6 +72,10 @@ use super::what_every_verb_prints::{
     warn_older_locks,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// Runs `install` with the arguments `matches` in `scope` and returns the exit code.
 /// Why:
@@ -128,7 +136,7 @@ pub(super) fn install_verb(
             crate::notices::report_line(&format!(
                 "toolchain install: added {} to {}: request {}, route {}, bins {}",
                 declaration.id,
-                scope.plan_file.display(),
+                shown_in_a_sentence(&scope.plan_file),
                 declaration.request.text(),
                 declaration.route.as_str(),
                 declaration.bins.join(", ")
@@ -136,7 +144,7 @@ pub(super) fn install_verb(
             crate::notices::report_line(&format!(
                 "toolchain install: no comment says why {} is there; write one beside its entry in {}",
                 declaration.id,
-                scope.plan_file.display()
+                shown_in_a_sentence(&scope.plan_file)
             ));
         }
         named = additions.added_ids();
@@ -160,12 +168,12 @@ pub(super) fn install_verb(
                 if prepared.resolved.is_empty() && prepared.rewritten.is_empty() {
                     crate::notices::report_line(&format!(
                         "toolchain lock already current: {}",
-                        scope.lock_file.display()
+                        shown_in_a_sentence(&scope.lock_file)
                     ));
                 } else {
                     crate::notices::report_line(&format!(
                         "toolchain install: wrote {}; nothing was installed",
-                        scope.lock_file.display()
+                        shown_in_a_sentence(&scope.lock_file)
                     ));
                 }
                 warn_older_locks("install", scope);
@@ -187,8 +195,8 @@ pub(super) fn install_verb(
             crate::notices::report_line(&format!(
                 "toolchain install: platform {}, root {}, exposure {}",
                 host.platform,
-                scope.toolchain_root.display(),
-                scope.exposure_dir.display()
+                shown_in_a_sentence(&scope.toolchain_root),
+                shown_in_a_sentence(&scope.exposure_dir)
             ));
             crate::notices::report(&format_sync_report(&sync_report));
             i32::from(!sync_report.failed.is_empty())

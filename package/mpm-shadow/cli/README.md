@@ -970,6 +970,16 @@ The scope word follows the verb,
 so `mpm-shadow update -g <tool id>` and `mpm-shadow install -g --lockfile-only --offline` are one command each,
 and every sentence still names the same repair it named before.
 
+A machine-wide sentence may name a checkout's command when it says "inside a checkout",
+and no machine-wide command does that work:
+the sentence printed for an old copy,
+in `src/toolchain/old_copies/why_the_copy_stays.rs`,
+names `mpm-shadow install` that way,
+because a machine-wide install searches no checkout and keeps the copy,
+and the note a machine-wide install records when it searched no checkout,
+in `src/toolchain/old_copy_places.rs`,
+names the same command for the checkouts it did not read.
+
 Issue 6402 reported what the missing word cost.
 In a disposable home that held a machine-global plan and lock,
 `mpm-shadow install --global --lockfile-only --offline` printed
@@ -1257,11 +1267,18 @@ the way `pnpm install` after adding one dependency resolves only that dependency
 
 ### Adding a tool with install
 
-`mpm-shadow install <tool>...` (alias `i`) declares a tool and installs it in one command,
-the way `pnpm i -g <package>` adds a global package
+`mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock
+that applies to this host,
+the way `pnpm add <package>` writes a package into a project and the install that follows brings in
+every package the manifest and lockfile name.
+That is what pnpm says of its own install,
+"pnpm install is used to install all dependencies for a project",
+at <https://pnpm.io/cli/install>,
+read 2026-12-01.
+There is no separate `add` verb,
+and an argument adds a tool the way pnpm's does
 (read with pnpm 12.18.0 on 2026-11-13 in a disposable home:
 `pnpm i -g is-odd` printed `+ is-odd 3.0.1` and `pnpm ls -g` then listed it).
-There is no separate `add` verb.
 With `--global` the command writes the machine's plan and lock;
 without it,
 this repository's.
@@ -1271,6 +1288,23 @@ which is what keeps a checkout from reading that lock's absence as a lock that n
 under the machine-wide lock's questions).
 With no tool the command keeps its meaning:
 it brings everything the plan holds to its lock.
+
+A tool on the command line does not narrow that reach:
+the command runs the same sync a bare `install` runs,
+so every locked tool that is not at its locked version is installed,
+the postinstall links and commands of every row run,
+the exposure folder is rebuilt,
+and the old copies of this repository's tools are retired.
+A row that fails is printed as one line,
+`toolchain install: <id> failed: <message>`,
+whether or not the command line named that row,
+and a failure on any row ends the command with exit code 1,
+the rows that did install left installed.
+The frozen switch changes only whether a plan ahead of the lock is resolved or refused,
+never what is installed.
+No verb of this tool installs a tool on request and nothing else:
+`update <tool>` writes and locks only what it names but installs only to retry a failed lookup,
+and `--lockfile-only` installs nothing.
 
 - An argument is a tool id the plan already holds (`mpm i -g tokei`),
   or a request the command adds to the plan first (`mpm i -g cargo:fastmod`).
@@ -2947,6 +2981,13 @@ from one list in the code.
   A run whose command line is not this tool's own keeps the older words,
   `then run the command again`,
   because no command it never ran may be printed for a person to paste.
+  A path in such a sentence is shown with every character nobody can see escaped,
+  so a folder named with a line break or a terminal escape cannot end the line the sentence is on,
+  and a path inside one of these commands is quoted as one word a shell reads back,
+  so a folder named with a space or a quote still reaches the program as one path
+  (`src/a_path_in_a_printed_line.rs`,
+  and `tests/printed_remedy/a_path_in_a_printed_line_is_quoted_for_a_shell_or_shown_on_one_line.rs`
+  reads the words a shell makes of each printed command).
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
@@ -3016,7 +3057,8 @@ from one list in the code.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
   and a name whose run cannot be judged is printed and left,
-  with words that name which run judges it, or that no run does.
+  with words that name which run judges it,
+  or that no run does.
   Such a run reads three facts before it removes anything:
   its own boot,
   its own process namespace,
@@ -3281,8 +3323,9 @@ and removes a recorded link the lock no longer declares.
 - A repository scope no longer retires a link whose plan `linkDir` is an absolute path outside the checkout;
   the plan uses only relative ones,
   and such a link is left where it is.
-- A partial `install` (named tools,
-  or the `update` that installs a few) keeps the recorded links of the other tools.
+- A partial run (the `update` that installs a few) keeps the recorded links of the other tools;
+  a named `install` is not partial,
+  since it converges every row of the lock.
 - An unreadable record retires nothing and says so.
 - Each removal is one line of the install report (`retired the postinstall link ...`).
 - Where the link is a hard link instead of a symlink (a platform without symlinks),
@@ -4180,8 +4223,12 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   the cap,
   and the variable the count rides in,
   `MONOCHROMATIC_SHADOW_STARTED_BY`,
-  and the two ways past it for a chain a person meant to run;
-  the tool it names is the one the marker was written for,
+  and the two ways past it for a chain a person meant to run:
+  the inner command started with that variable unset,
+  written as `env --unset=MONOCHROMATIC_SHADOW_STARTED_BY <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  The tool it names is the one the marker was written for,
   not only the one this shadow runs as
   (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A marker that names another tool and counts fewer than eight starts
@@ -4218,6 +4265,21 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   "refusing to start" and which says this mpm-shadow was started by another mpm-shadow,
   with the nesting level and the limit in it,
   and exits with status 126.
+  That line names the variable the count rides in,
+  `MPM_SHADOW_NESTING`,
+  with the count this process inherited,
+  and the limit;
+  it says a chain that deep is what this count stops,
+  and not proof of a loop;
+  and it gives the same two ways past it as the cap of starts:
+  the inner command started with that variable unset,
+  written as `env --unset=MPM_SHADOW_NESTING <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  Taking either way past the shared marker's count does not lift this one:
+  a chain whose every start leaves the marker unset still ends at this count,
+  at four starts,
+  with status 126.
   The shared marker's count is carried through the same hand-off,
   the four starts' markers reading `hop=1` to `hop=4`,
   so this crate's own count is the tighter of the two limits.
@@ -4554,9 +4616,16 @@ and each section's "first shipped" line names a release at or before the one bei
 ## Checks
 
 ```bash
+mise run //package/mpm-shadow/cli:format:rust
 mise run //package/mpm-shadow/cli:lint
 mise run //package/mpm-shadow/cli:lint:types
 mise run //package/mpm-shadow/cli:lint:clippy
 mise run //package/mpm-shadow/cli:test
 mise run //package/mpm-shadow/cli:test:debug
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/mpm-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
