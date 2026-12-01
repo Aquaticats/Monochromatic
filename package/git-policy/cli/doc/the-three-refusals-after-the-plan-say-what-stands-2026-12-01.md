@@ -392,6 +392,13 @@ answering `nothing of a refusing class` (`branch-scan-after-the-final-commit-202
 The scan before it read 677 added lines and 97 commit message lines of 8 machines alive,
 and answered the same (`branch-scan-2026-12-01T18-52-00.txt`).
 
+The times written into the kept logs' names are labels this round typed as it went,
+not the clock's:
+the three scans' own modification times are 2026-12-01T18:14:15-05:00,
+2026-12-01T18:25:11-05:00 and 2026-12-01T18:27:32-05:00.
+Every time this record states is a commit's own,
+through `git log --format=%cI`.
+
 ## Step 8: what was not verified, what was chosen outside the brief, and what was not run
 
 Not verified:
