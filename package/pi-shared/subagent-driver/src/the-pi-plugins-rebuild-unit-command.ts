@@ -1,6 +1,12 @@
 /**
- The command a person runs for the two units: `--install`, `--remove` or `--check`, with the account and the checkout named.
+ The command a person runs for the two units: `--install`, `--remove` or `--check`, with the account and, when they are not the ones
+ the command's own code belongs to, the checkout named.
  `install-the-pi-plugins-rebuild-unit.ts` is the entry that calls {@link main}.
+
+ The checkout is found from the folder this command's own code lies in, never from the folder it was started in: `mise` starts a
+ package task in the package's own folder, several folders below the root of the checkout, and this repository's Git wrapper refuses
+ every question asked below that root (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`). On 2026-11-30
+ that refusal ended the task with "`<package folder>` is not a Git checkout" (issue 6796).
 
  @module
  */
@@ -11,8 +17,11 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { homedir, } from 'node:os';
-import { cwd, } from 'node:process';
 import { parseArgs, } from 'node:util';
+import {
+  CheckoutNotFoundError,
+  checkoutFolderOf,
+} from './checkout-of-a-command.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   runCommandWithChildProcess,
@@ -90,6 +99,44 @@ async function isThere({ path, }: { readonly path: string },): Promise<boolean> 
 }
 
 /**
+ The main checkout a folder belongs to, which is the folder holding the Git directory every worktree of it shares.
+
+ `mise` runs a package task in the package's own folder, several folders below the root of the checkout, and this repository's Git
+ wrapper refuses every Git question asked below that root (`require-root`). So the checkout is read the way the rest of this
+ package reads it: by walking up to the nearest folder a checkout marks, which needs no Git at all, and then by reading the Git
+ directory every worktree shares (`checkout-of-a-command.ts`). A worktree this command's code lies in therefore answers the
+ checkout that outlives it, which is the one the units may name.
+
+ @param folder - the folder this command's own code lies in
+
+ @returns the main checkout's folder
+
+ @throws Error when no folder from there up to the filesystem root is a checkout, naming the option that settles it
+
+ @example
+ ```ts
+ const mainCheckout = await mainCheckoutAround({ folder: '/repo/package/pi-shared/subagent-driver/src', },);
+ ```
+ */
+async function mainCheckoutAround({ folder, }: { readonly folder: string },): Promise<string> {
+  try {
+    return await checkoutFolderOf({ from: folder, },);
+  }
+  catch (error) {
+    if (!(error instanceof CheckoutNotFoundError)) {
+      throw error;
+    }
+    // `checkout-of-a-command.ts` names the launcher's own `--checkout-folder`, which this command does not have: the option that
+    // settles the same question here is the one that names the checkout.
+    throw new Error(
+      `no folder from ${folder} up to the filesystem root is a checkout, so the main checkout the units name cannot be found:`
+        + ' name it with --repository=<the main checkout>',
+      { cause: error, },
+    );
+  }
+}
+
+/**
  Runs the three steps from a command line.
 
  @param argv - the words after the program's name
@@ -100,12 +147,13 @@ async function isThere({ path, }: { readonly path: string },): Promise<boolean> 
 
  @param homeOf - the account's home when none is named, which a test gives a folder of its own
 
- @param folderOf - the folder the command was started in, which a test gives
+ @param codeFolderOf - the folder this command's own code lies in, which the main checkout is found from when none is named, and
+ which a test gives a folder of its own
 
  @returns the process exit code
 
- @throws Error when the words name no step or more than one, when the checkout is a linked worktree, and when the reflog the path
- unit would watch is not there
+ @throws Error when the words name no step or more than one, when no folder holding this command's code is a checkout and none was
+ named, when the checkout is a linked worktree, and when the reflog the path unit would watch is not there
 
  @example
  ```ts
@@ -117,13 +165,15 @@ export async function main({
   run = runCommandWithChildProcess,
   report = writeToStandardError,
   homeOf = homedir,
-  folderOf = cwd,
+  codeFolderOf = function theFolderOfThisCode() {
+    return import.meta.dirname;
+  },
 }: {
   readonly argv: readonly string[];
   readonly run?: RunCommand;
   readonly report?: UnitReport;
   readonly homeOf?: () => string;
-  readonly folderOf?: () => string;
+  readonly codeFolderOf?: () => string;
 },): Promise<number> {
   /**
    The words of the command line.
@@ -160,9 +210,11 @@ export async function main({
    */
   const home = await realpath(values.home ?? homeOf(),);
   /**
-   The main checkout the units name.
+   The main checkout the units name, which is the one this command's own code belongs to unless another was named.
    */
-  const repository = await realpath(values.repository ?? folderOf(),);
+  const repository = await realpath(
+    values.repository ?? await mainCheckoutAround({ folder: codeFolderOf(), },),
+  );
   await requireMainCheckout({
     repository,
     run,

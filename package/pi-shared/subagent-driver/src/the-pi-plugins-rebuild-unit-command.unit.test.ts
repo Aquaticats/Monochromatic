@@ -679,7 +679,16 @@ await describe({
             // The units name the checkout the command's own code belongs to, never the folder mise started it in.
             const installed = await installedUnitTextOf({ fixture, unitName: SERVICE_UNIT_NAME, },);
             expect(installed,).toContain(`WorkingDirectory=${fixture.repository}\n`,);
-            expect(installed,).not.toContain(fixture.packageFolder,);
+            expect(installed,).toContain(
+              `ExecStart=${NODE} ${join(
+                fixture.repository,
+                'package',
+                'pi-shared',
+                'subagent-driver',
+                'src',
+                'refresh-the-built-files-while-main-moves.ts',
+              )} --repository ${fixture.repository}\n`,
+            );
           },
         },),
         it({
