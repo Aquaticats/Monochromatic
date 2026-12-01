@@ -1530,3 +1530,66 @@ mise run //package/mvm/cli:lint
 A case alone cannot be asked of the harness,
 which runs a whole file and has no filter,
 so one case alone is replayed by a probe against the built `dist` and the same stand-in.
+
+## A fixture that looks for a line starting `unit ` while the runner glues the helper's output onto its own status line
+
+Recorded `2026-11-30T20:53:34-05:00`.
+This covers one red test of `package/cargo-shadow/cli` on `main`,
+found while a round read the crate's own suite:
+
+`bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error`.
+
+### Symptom
+
+The crate's own test task,
+`mise run //package/cargo-shadow/cli:test`,
+exited 1 twice in a row on this host's clock (`2026-12-01T01:25:31-05:00` and `2026-12-01T01:52:48-05:00`,
+the day after this record's own date because the runs crossed midnight),
+with 1,260 of 1,261 tests passed and that one failed.
+The same test failed alone in three of three runs,
+so it is not the shared-path or load shape of the record above:
+
+```sh
+# from `package/cargo-shadow/cli`
+cargo nextest run --release -E "test(a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"
+```
+
+### What the failing line read
+
+```text
+refused: the helper printed no unit:
+running 1 test
+test bounded_run_end::retire_tests::retire_warning_fixture ... unit cargo-shadow-2919647732c3f653e44e936fb8de607f.scope
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1219 filtered out; finished in 0.20s
+```
+
+The `unit <name>` text the test wanted is in that output.
+`retire_warning_fixture` (`src/bounded_run_retire_tests.rs`) starts an inner `cargo nextest run`
+of one test of the same binary and reads the unit's name with `line.strip_prefix("unit ")`,
+which finds nothing here because the runner writes its own status words on the same line
+(`test <name> ... ` before the test's output and `ok` after it),
+so the helper's line does not begin with `unit `.
+The fixture passed when the runner wrote its status differently,
+and the reading is what broke,
+not the crate.
+
+### What is left open
+
+Nothing here mends it:
+the test names a shape of the runner's output rather than of the crate,
+and the repair is the fixture's own (read the line that holds `unit ` wherever it sits,
+or have the helper print a line of its own).
+The crate's suite is red until that is done,
+so every round of the crate reads one failure it did not cause.
+The round that wrote this record left the file and its fixture untouched.
+
+### Verification
+
+```sh
+# from the worktree root
+mise run //package/cargo-shadow/cli:test
+# from `package/cargo-shadow/cli`, for the one test
+cargo nextest run --release -E "test(a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"
+```

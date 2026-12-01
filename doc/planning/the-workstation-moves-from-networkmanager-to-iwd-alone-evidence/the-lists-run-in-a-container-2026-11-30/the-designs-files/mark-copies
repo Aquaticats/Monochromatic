@@ -17,3 +17,12 @@ install -d -m 0700 /var/lib/iwd-alone
 	printf 'marked %s\n' "$(date --iso-8601=seconds)"
 	sed -e 's/^/touched /'
 } >/var/lib/iwd-alone/copies-wanted
+
+# And the refusal that still stands, if there is one.  pacman prints what a hook's program prints, so every
+# transaction from here on ends with the line, until a refresh has finished ready and emptied the file.  This is
+# the half of the answer that needs no session and no notification service: it is what makes the line something
+# the owner meets without going to look for it.
+if [ -s /var/lib/iwd-alone/copies-refused ]; then
+	echo "the way back's copies were refused at the last refresh, and the cause is not mended yet:"
+	sed -e 's/^/  /' /var/lib/iwd-alone/copies-refused
+fi
