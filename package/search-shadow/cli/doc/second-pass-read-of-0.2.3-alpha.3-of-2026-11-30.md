@@ -1258,3 +1258,105 @@ It carries no `Closes #6780` line,
 because this round's rules forbid a `Closes` line in a commit;
 the issue's own reproduction was run and is mended,
 so the owner may close it.
+
+### Every ordered pair of the widening flags (measured on 2026-12-01)
+
+Written by the round that measured it,
+not by the second-pass reader.
+Unapproved and non-final.
+
+What the last-flag-wins reading rested on until now:
+a set of combinations run by hand,
+plus the manual's "This flag can be disabled with ..." sentence for each source.
+It is now measured on every flag of ripgrep's own help that turns an ignore source or hidden files on or off,
+for each such flag alone and for every ordered pair of two of them,
+in both orders.
+
+The flags,
+taken from `rg --help` of ripgrep 16.0.0 and never from memory:
+
+- `-., --hidden` and `--no-hidden`;
+- `--no-ignore` / `--ignore`;
+- `--no-ignore-dot` / `--ignore-dot`,
+  `--no-ignore-exclude` / `--ignore-exclude`,
+  `--no-ignore-files` / `--ignore-files`,
+  `--no-ignore-global` / `--ignore-global`,
+  `--no-ignore-parent` / `--ignore-parent`,
+  `--no-ignore-vcs` / `--ignore-vcs`;
+- `-u`,
+  `-uu`,
+  `-uuu` and `--unrestricted`;
+- `--no-config`.
+
+`--ignore-file` is not in that list:
+it names the rule file of a source rather than turning the source on or off,
+so the measurement names one in its first arm and leaves it out in its second.
+
+What was measured:
+ripgrep 16.0.0 at commit `669cb4c755db20b26c3af3d923c042ae224c7496`,
+by `tests/widening_flag_pairs/measure_the_widening_flag_pairs.ts`,
+into `tests/widening_flag_pairs/table.json`
+(631 rows and 6 refused rows,
+the version and the revision in the table's header).
+One row is one `rg --files` run over a fixture that hides one file per place ripgrep reads rules from
+and one hidden file,
+so the names a run printed say which parts of the walk were not respected.
+484 rows name the rule file of the `files` source,
+106 rows are the flag alone and the pairs that mention one of its two flags without naming it,
+and 41 rows were measured with a configuration file holding `--hidden`,
+`--no-ignore-dot` and `--no-ignore-vcs` in front of the command line.
+The 6 refused rows are `-u` repeated past three times,
+which ripgrep rejects before walking anything.
+
+`src/widening_flag_pair_tests.rs` reads the table at compile time,
+compares the parts the reader names with the marks the real tool printed,
+row by row,
+and fails when the installed ripgrep is not the version the table was measured on,
+saying the command that measures it again.
+
+Two differences the table found,
+both mended here:
+
+- `--no-ignore-files` and `--ignore-files` widened and narrowed a walk that named no rule file for them,
+  so `rg --no-ignore-files needle` at a repository root was refused although ripgrep walks what `rg needle` walks.
+  Measured:
+  with the rule file left out,
+  neither flag changes any part of the walk.
+  The reader now counts that source only when an `--ignore-file` word names a rule for it
+  (ripgrep 16.0.0,
+  `hiargs.rs`:
+  `if !no_ignore_files { for path in ignore_file { builder.add_ignore(path) } }`).
+- The reader gave each ignore source one switch,
+  and ripgrep reads three of the parts of the walk through two switches:
+  `--no-ignore-vcs` also stops a repository's `.git/info/exclude` and git's global ignore file,
+  and a parent directory's `.ignore` rules need `.ignore` files read as well.
+  `WalkDescription` now carries `widened_parts`,
+  and `widened` is derived from it,
+  so a reader of the answer sees the same parts the walk actually loses.
+
+Guard,
+measured by putting each wrong reading back and running the suite:
+
+- with the narrowing words taken out of `rg_flags.rs`,
+  which is the "any widening word widens" rule this tool had before `9ce5f17374`,
+  30 rows of the table fail;
+- with each part taken as its raw switch in `widened_parts_of`,
+  88 rows fail;
+- with the `--ignore-file` condition taken out,
+  42 rows fail.
+
+Each mutation was put in and taken out in the same round;
+no commit holds one.
+
+What the table cannot show:
+the `files` part of a row that names no rule file at all.
+That arm's marked file is listed there whether or not a flag turns the source off,
+so the arm is compared over the other six parts,
+and its rows are held as "the flag changes nothing" plus the source line above.
+The readings behind those three sentences are in
+`doc/troubleshooting/ripgrep-ignore-switches-are-not-one-per-source.md`.
+
+The commit that measures and holds this is `1c96f2f810`;
+the tasks that ran,
+and the suite and test names their output printed,
+are in that round's report.
