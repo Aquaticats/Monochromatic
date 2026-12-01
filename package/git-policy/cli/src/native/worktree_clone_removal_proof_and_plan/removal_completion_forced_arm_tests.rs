@@ -62,6 +62,7 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
     TaskHolds,
+    WhyTheTaskWasNotRead,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
     AnEmptyNamespace,
@@ -1566,14 +1567,14 @@ impl AHolderNamespacesTasks for AStatedHolderNamespace {
     fn the_namespace_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
+    ) -> Result<String, WhyTheTaskWasNotRead> {
         return Ok(String::from("mnt:[4026532001]"));
     }
 
     fn the_control_group_line_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
+    ) -> Result<String, WhyTheTaskWasNotRead> {
         return Ok(String::from(
             "0::/user.slice/user-1000.slice/session-1.scope",
         ));

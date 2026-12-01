@@ -189,13 +189,15 @@ where
     // Why:  a record this account may not read, a locked holder that is its own manager's unit, and a kind the table
     //  does not end are refusals a removal can make before it changes anything, and the act makes the same read again
     //  because a holder can appear in between.
+    //  The tasks this read could not weigh are dropped here on purpose: no report stands before the plan,
+    //  and the act's own read makes the same list again after it and names each of them there (issue 6821).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // theTasksTheActWeighs({ recordsRoot, holders }, read, namespaces, 'is-no-refusal-yet');
     // ```
     let proved: Result<
-        Vec<crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::AHolderTheTaskWeighed>,
+        crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::TheTasksTheActWeighed,
         AHolderItCannotEnd,
     > = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {

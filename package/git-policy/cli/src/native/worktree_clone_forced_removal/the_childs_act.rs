@@ -90,6 +90,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
 };
+use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
@@ -111,6 +112,10 @@ use std::path::{
 ///  The child rereads the plan the order wrote before it ends anything,
 ///  records itself as the requester,
 ///  and files the receipt a person reads once the terminal is gone.
+///  The tasks the act's own weighing could not read travel with it,
+///  because the lines file beside the receipt is the only place a person reads
+///  what was passed over once this child has ended anything
+///  (issue 6821).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,6 +124,7 @@ use std::path::{
 pub(super) fn detach_the_act<'a, Read>(
     request: &TheActTheArmMakes<'_>,
     weighed: &[AHolderTheActWeighed],
+    could_not_weigh: &[ATaskTheActCouldNotWeigh],
     reasons: &TheReasonTheChildIsAsked,
     read: &Read,
     chain: &CallerChain,
@@ -168,6 +174,15 @@ where
     // const others = weighed;
     // ```
     let others: &[AHolderTheActWeighed] = weighed;
+    // What: the tasks the act's own read could not weigh, which its lines name and which it signals nothing to.
+    // Why:  the command's terminal may be gone by the time the child ends anything, and the lines file beside the
+    //  receipt is where a person reads what was passed over (issue 6821).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unweighed = couldNotWeigh;
+    // ```
+    let unweighed: &[ATaskTheActCouldNotWeigh] = could_not_weigh;
     let child: TheDetachedChild = detach(
         &handed,
         |place: &TheChildsPlan<'_>| {
@@ -176,7 +191,7 @@ where
                 dataset_guid: place.dataset.value(),
             });
         },
-        |held| return make_the_childs_answer(request, dataset, others, held),
+        |held| return make_the_childs_answer(request, dataset, others, unweighed, held),
     )
     .map_err(|refusal| {
         return AHolderItCannotEnd {
@@ -459,12 +474,13 @@ pub(super) fn the_reasons_the_weighing_gave(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [answer, lines] = makeTheChildsAnswer(request, dataset, others, held);
+/// const [answer, lines] = makeTheChildsAnswer(request, dataset, others, couldNotWeigh, held);
 /// ```
 fn make_the_childs_answer(
     request: &TheActTheArmMakes<'_>,
     dataset: DatasetGuid,
     others: &[AHolderTheActWeighed],
+    could_not_weigh: &[ATaskTheActCouldNotWeigh],
     held: &crate::worktree_clone_forced_removal::the_detached_child::TheChildsRequest<'_, ()>,
 ) -> (TheActsAnswer, Vec<String>) {
     let requester: CallerIdentity = held.requester.clone();
@@ -483,7 +499,7 @@ fn make_the_childs_answer(
     // const lines: string[] = [];
     // ```
     let mut lines: Vec<String> = Vec::new();
-    let ended = match end_here(request, others, &requester, true) {
+    let ended = match end_here(request, others, could_not_weigh, &requester, true) {
         Ok(WhereTheActWasMade::InThisCommand {
             lines: ended,
         }) => {
@@ -501,6 +517,16 @@ fn make_the_childs_answer(
     // if (refusal) return [{ outcome: 'failed', failedStep: 'holder-unendable' }, lines];
     // ```
     if let Some(said) = ended {
+        // What: the lines of the tasks this act could not weigh, which a refused act owes a person too.
+        // Why:  a refused act's answer replaces the lines `end_here` would have answered, and a task the act could not
+        //  weigh is no part of that refusal: without this its line would be lost with the endings a refusal drops
+        //  (issue 6821).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // lines.push(...couldNotWeigh.map((task) => task.said()));
+        // ```
+        lines.extend(could_not_weigh.iter().map(|task| return task.said()));
         lines.push(said);
         return (
             TheActsAnswer {

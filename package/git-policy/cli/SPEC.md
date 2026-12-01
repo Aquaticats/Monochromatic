@@ -7251,6 +7251,15 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   where every task of it counts because its tasks are what free the copy;
   and its control-group line is read,
   because a task whose group is unknown could be one the removal spares.
+  A read of either of those two files that this account is refused is no refusal of the act:
+  the removal passes that task over and signals nothing to it,
+  and the report prints a line naming the task, the file the read was made of and the kernel's answer,
+  because a task the removal could not weigh may be the one that still holds the clone
+  (issue 6821 of the two reads of `0.6.1-alpha.59`,
+  and the answer under "Four Low findings of the forced removal" of
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  which took the option that goes on and says which process it could not read).
+  A read that answers that the task has ended is churn and is passed over with no line.
   It refuses the whole act when a record cannot be read,
   when a namespace's tasks cannot be listed,
   when no task of a namespace that is not locked is shown to hold it,
@@ -7276,6 +7285,10 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   and this build writes no journal for either
   (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
   `TheActsJournal::a_blocker_ended`).
+  A task the act could not weigh leaves one line of its own in the same two places,
+  before the lines of the endings it made
+  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+  `ATaskTheActCouldNotWeigh::said`).
 - A holder that is the command's own session leader or one of its ancestors,
   or one the never-end set spares by the unit that command's own line names
   or by the control group the removal itself runs in,

@@ -4,7 +4,9 @@
 //!  the process shown to hold it,
 //!  the never-end set's two halves,
 //!  a number the kernel gave another task after the scan,
-//!  and the shape the scan really names a holder by.
+//!  the shape the scan really names a holder by,
+//!  and the two reads of one task that this account is refused,
+//!  which the act answers as tasks it could not weigh (issue 6821).
 //! Why:
 //!  The weighing is where the act decides whom it ends,
 //!  so each answer it must never give is stated here over a fixture process
@@ -21,6 +23,7 @@
 use super::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
+    TheWeighingTheActMade,
     the_weighing_the_act_makes,
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -51,7 +54,9 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
     TaskHolds,
+    WhyTheTaskWasNotRead,
 };
+use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use rustix::process::geteuid;
 use std::path::{
     Path,
@@ -67,8 +72,29 @@ const ANOTHER_NAMESPACE: &str = "mnt:[4026532002]";
 /// The mount point every control's holder keeps the clone at.
 const A_MOUNT_POINT: &str = "/srv/slot";
 
+/// The file a control's refusal of a task's mount-namespace link names,
+/// built as `/proc` keeps it,
+/// and made up because no task of a fixture table has one.
+const A_NAMESPACE_LINK: &str = "/proc/4243/ns/mnt";
+
+/// The file a control's refusal of a task's control-group line names,
+/// built as `/proc` keeps it,
+/// and made up for the same reason.
+const A_CONTROL_GROUP_FILE: &str = "/proc/4243/cgroup";
+
+/// What the kernel's refusal of one read prints,
+/// which is `std::io::Error`'s own text for `EACCES`
+/// (`Permission denied`, then the error's number),
+/// stated here because the release builds it from the error rather than from
+/// a constant, and no read of a fixture table is refused by the kernel.
+const EACCES_PRINTS: &str = "Permission denied (os error 13)";
+
 /// The process number every control's holder has.
 const A_HOLDER_PID: i32 = 4242;
+
+/// The process number of the task a control states a refused read for,
+/// which is no process of this machine.
+const A_REFUSED_TASK_PID: i32 = 4243;
 
 /// The start time every control's holder record carries.
 const A_START: u64 = 900;
@@ -204,6 +230,13 @@ struct AStatedNamespaces {
     moved: Vec<(PathBuf, String)>,
     /// Why the namespace's tasks could not be listed.
     tasks_error: Option<String>,
+    /// The tasks whose mount-namespace link the kernel refuses,
+    /// with the answer it gives for each.
+    refused_namespace: Vec<(PathBuf, String)>,
+    /// The tasks whose control-group file the kernel refuses.
+    refused_control_group: Vec<PathBuf>,
+    /// The tasks whose own reads answer that they ended.
+    ended: Vec<PathBuf>,
 }
 
 impl AHolderNamespacesTasks for AStatedNamespaces {
@@ -233,7 +266,18 @@ impl AHolderNamespacesTasks for AStatedNamespaces {
     fn the_namespace_of(
         &self,
         task: &Path,
-    ) -> Result<String, String> {
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        if self.ended.contains(&task.to_path_buf()) {
+            return Err(WhyTheTaskWasNotRead::TheTaskEnded);
+        }
+        for (at, namespace) in &self.refused_namespace {
+            if at == task {
+                return Err(WhyTheTaskWasNotRead::Refused {
+                    at: String::from(A_NAMESPACE_LINK),
+                    answer: namespace.clone(),
+                });
+            }
+        }
         for (at, namespace) in &self.moved {
             if at == task {
                 return Ok(namespace.clone());
@@ -244,8 +288,19 @@ impl AHolderNamespacesTasks for AStatedNamespaces {
 
     fn the_control_group_line_of(
         &self,
-        _task: &Path,
-    ) -> Result<String, String> {
+        task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        if self.ended.contains(&task.to_path_buf()) {
+            return Err(WhyTheTaskWasNotRead::TheTaskEnded);
+        }
+        for at in &self.refused_control_group {
+            if at == task {
+                return Err(WhyTheTaskWasNotRead::Refused {
+                    at: String::from(A_CONTROL_GROUP_FILE),
+                    answer: String::from(EACCES_PRINTS),
+                });
+            }
+        }
         return Ok(self.cgroup_line.clone());
     }
 
@@ -348,6 +403,9 @@ fn a_namespace_whose_lowest_thread_uses_nothing_of_the_clone_ends_nothing() {
         locked: false,
         moved: Vec::new(),
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -398,6 +456,9 @@ fn a_process_with_an_open_file_under_the_clone_is_weighed() {
         locked: false,
         moved: Vec::new(),
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -412,7 +473,8 @@ fn a_process_with_an_open_file_under_the_clone_is_weighed() {
         &set,
         &namespaces,
     )
-    .expect("a task shown to hold the clone is weighed");
+    .expect("a task shown to hold the clone is weighed")
+    .weighed;
     assert_eq!(weighed.len(), 1, "one task holds the clone");
     assert_eq!(weighed[0].proved.pid, A_HOLDER_PID, "the holder's process");
     assert_eq!(
@@ -446,6 +508,9 @@ fn the_requester_s_own_control_group_is_spared_when_its_line_names_no_unit() {
         locked: false,
         moved: Vec::new(),
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -460,7 +525,8 @@ fn the_requester_s_own_control_group_is_spared_when_its_line_names_no_unit() {
         &set,
         &namespaces,
     )
-    .expect("the act weighs a holder its own group spares");
+    .expect("the act weighs a holder its own group spares")
+    .weighed;
     assert_eq!(
         weighed[0].spared,
         Some(SparedBy::RequesterUnit),
@@ -496,6 +562,9 @@ fn an_enclosing_unit_is_spared() {
         locked: true,
         moved: Vec::new(),
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let unit: TheRequestersUnit = TheRequestersUnit {
@@ -515,7 +584,8 @@ fn an_enclosing_unit_is_spared() {
         &set,
         &namespaces,
     )
-    .expect("a locked namespace's tasks are weighed even where they hold nothing");
+    .expect("a locked namespace's tasks are weighed even where they hold nothing")
+    .weighed;
     assert_eq!(
         weighed[0].spared,
         Some(SparedBy::AboveTheRequesterUnit),
@@ -556,6 +626,9 @@ fn a_number_reused_between_the_scan_and_the_signal_is_not_weighed() {
         locked: false,
         moved: vec![(task.clone(), String::from(ANOTHER_NAMESPACE))],
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -625,6 +698,9 @@ fn a_locked_holder_of_the_accounts_own_unit_refuses_the_act() {
         locked: true,
         moved: Vec::new(),
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -686,6 +762,9 @@ fn a_task_whose_hold_could_not_be_read_refuses_the_act() {
         locked: false,
         moved: Vec::new(),
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -745,6 +824,9 @@ fn a_record_that_could_not_be_read_refuses_the_act() {
         locked: false,
         moved: Vec::new(),
         tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -808,6 +890,9 @@ fn a_namespace_whose_tasks_could_not_be_listed_refuses_the_act() {
         locked: false,
         moved: Vec::new(),
         tasks_error: Some(String::from("the process table could not be listed")),
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
     };
     let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -827,5 +912,252 @@ fn a_namespace_whose_tasks_could_not_be_listed_refuses_the_act() {
         refused.said.contains("could not be listed"),
         "the sentence names the read that failed: {}",
         refused.said
+    );
+}
+
+/// What:
+///  A task whose mount-namespace link the kernel refuses is not weighed and is
+///  named, and the act goes on with the tasks of its namespace that it could
+///  weigh.
+/// Why:
+///  This is the state issue 6821 names:
+///  the scan listed the task in a namespace it named,
+///  the act's own read of that task's link was refused,
+///  and before this control the task was skipped with no sentence anywhere.
+///  The project took the option that goes on and prints the task
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "Four Low findings of the forced removal",
+///  under issue 6821),
+///  so the act answers both lists:
+///  the task it could not weigh, with the file and the kernel's answer,
+///  and the task it may end.
+///  Nothing is signalled here,
+///  and the task's number is one no process of this machine has.
+#[test]
+fn a_task_whose_namespace_link_the_kernel_refuses_is_named_and_the_act_goes_on() {
+    let table: AProcessTable = AProcessTable::under("the-weighing-link-refused");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "sleep",
+    );
+    table.holding(
+        A_REFUSED_TASK_PID,
+        1,
+        A_REFUSED_TASK_PID,
+        A_REFUSED_TASK_PID,
+        A_START,
+        "nobody",
+    );
+    let refused: PathBuf = table.task_of(A_REFUSED_TASK_PID);
+    let task: PathBuf = table.task_of(A_HOLDER_PID);
+    let namespaces = AStatedNamespaces {
+        tasks: vec![refused.clone(), task.clone()],
+        holds: vec![(task.clone(), TaskHolds::Holds(HowItHolds::WorkingDirectory))],
+        cgroup_line: String::from("0::/user.slice/user-1000.slice/run-8.scope\n"),
+        locked: false,
+        moved: Vec::new(),
+        tasks_error: None,
+        refused_namespace: vec![(refused.clone(), String::from(EACCES_PRINTS))],
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
+    };
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    let made: TheWeighingTheActMade = the_weighing_the_act_makes(
+        &the_act(&table, &namespaces, holders.as_slice()),
+        &|pid| return read_process_record(table.root.as_path(), pid),
+        &a_chain(&table),
+        &set,
+        &namespaces,
+    )
+    .expect("a link the kernel refuses is no refusal of the act");
+    assert_eq!(
+        made.weighed.len(),
+        1,
+        "the task the act could weigh is the one it may end"
+    );
+    assert_eq!(made.weighed[0].proved.pid, A_HOLDER_PID, "the weighed task");
+    assert_eq!(
+        made.could_not_weigh.len(),
+        1,
+        "the task it could not weigh is answered beside it"
+    );
+    let unweighed: &ATaskTheActCouldNotWeigh = &made.could_not_weigh[0];
+    assert_eq!(
+        unweighed.pid, A_REFUSED_TASK_PID,
+        "the task it did not weigh"
+    );
+    assert_eq!(
+        unweighed.namespace, A_HOLDER_NAMESPACE,
+        "it names the namespace the task was listed in"
+    );
+    assert_eq!(unweighed.at, A_NAMESPACE_LINK, "it names the file refused");
+    assert!(
+        unweighed.answer.contains("Permission denied"),
+        "it names the kernel's answer: {}",
+        unweighed.answer
+    );
+    for part in [
+        format!("task {A_REFUSED_TASK_PID} of mount namespace {A_HOLDER_NAMESPACE}"),
+        String::from("could not be weighed"),
+        String::from(A_NAMESPACE_LINK),
+        String::from(EACCES_PRINTS),
+        String::from("this removal did not end it, and it may still hold the clone"),
+    ] {
+        assert!(
+            unweighed.said().contains(part.as_str()),
+            "the line says {part}: {}",
+            unweighed.said()
+        );
+    }
+}
+
+/// What:
+///  A task whose control-group file the kernel refuses is named the same way.
+/// Why:
+///  The two reads are the two ways a task of a named namespace can stay
+///  unweighed, and the task's group decides whether the removal spares it,
+///  so a line that named only the link's refusal would leave this half of the
+///  finding where it was.
+#[test]
+fn a_task_whose_control_group_line_the_kernel_refuses_is_named_and_the_act_goes_on() {
+    let table: AProcessTable = AProcessTable::under("the-weighing-group-refused");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "sleep",
+    );
+    table.holding(
+        A_REFUSED_TASK_PID,
+        1,
+        A_REFUSED_TASK_PID,
+        A_REFUSED_TASK_PID,
+        A_START,
+        "nobody",
+    );
+    let refused: PathBuf = table.task_of(A_REFUSED_TASK_PID);
+    let task: PathBuf = table.task_of(A_HOLDER_PID);
+    let namespaces = AStatedNamespaces {
+        tasks: vec![refused.clone(), task.clone()],
+        holds: vec![
+            (task.clone(), TaskHolds::Holds(HowItHolds::WorkingDirectory)),
+            (
+                refused.clone(),
+                TaskHolds::Holds(HowItHolds::WorkingDirectory),
+            ),
+        ],
+        cgroup_line: String::from("0::/user.slice/user-1000.slice/run-9.scope\n"),
+        locked: false,
+        moved: Vec::new(),
+        tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: vec![refused.clone()],
+        ended: Vec::new(),
+    };
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    let made: TheWeighingTheActMade = the_weighing_the_act_makes(
+        &the_act(&table, &namespaces, holders.as_slice()),
+        &|pid| return read_process_record(table.root.as_path(), pid),
+        &a_chain(&table),
+        &set,
+        &namespaces,
+    )
+    .expect("a control-group file the kernel refuses is no refusal of the act");
+    assert_eq!(made.weighed.len(), 1, "the other task is weighed");
+    assert_eq!(made.could_not_weigh.len(), 1, "the refused one is named");
+    let unweighed: &ATaskTheActCouldNotWeigh = &made.could_not_weigh[0];
+    assert_eq!(
+        unweighed.pid, A_REFUSED_TASK_PID,
+        "the task it did not weigh"
+    );
+    assert_eq!(
+        unweighed.at, A_CONTROL_GROUP_FILE,
+        "it names the file the kernel refused"
+    );
+    assert!(
+        unweighed.said().contains("could not be weighed"),
+        "the line says the task was not weighed: {}",
+        unweighed.said()
+    );
+}
+
+/// What:
+///  A task whose own reads answer that it ended is skipped with no line at all,
+///  as it was before this round.
+/// Why:
+///  The project's answer keeps the ended case out of the line:
+///  a task that ended is churn, not a task the removal passed over,
+///  and a line about one would teach a person to read every ending holder as a
+///  hidden holder.
+#[test]
+fn a_task_that_ended_is_skipped_with_no_line() {
+    let table: AProcessTable = AProcessTable::under("the-weighing-task-ended");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "sleep",
+    );
+    table.holding(
+        A_REFUSED_TASK_PID,
+        1,
+        A_REFUSED_TASK_PID,
+        A_REFUSED_TASK_PID,
+        A_START,
+        "nobody",
+    );
+    let ended: PathBuf = table.task_of(A_REFUSED_TASK_PID);
+    let task: PathBuf = table.task_of(A_HOLDER_PID);
+    let namespaces = AStatedNamespaces {
+        tasks: vec![ended.clone(), task.clone()],
+        holds: vec![(task.clone(), TaskHolds::Holds(HowItHolds::WorkingDirectory))],
+        cgroup_line: String::from("0::/user.slice/user-1000.slice/run-10.scope\n"),
+        locked: false,
+        moved: Vec::new(),
+        tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: vec![ended],
+    };
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    let made: TheWeighingTheActMade = the_weighing_the_act_makes(
+        &the_act(&table, &namespaces, holders.as_slice()),
+        &|pid| return read_process_record(table.root.as_path(), pid),
+        &a_chain(&table),
+        &set,
+        &namespaces,
+    )
+    .expect("a task that ended is no refusal");
+    assert_eq!(made.weighed.len(), 1, "the other task is weighed");
+    assert!(
+        made.could_not_weigh.is_empty(),
+        "a task that ended is named nowhere: {:?}",
+        made.could_not_weigh
     );
 }

@@ -81,6 +81,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
 };
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
+use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
@@ -89,6 +90,7 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::the_weighi
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
+    TheWeighingTheActMade,
 };
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 
@@ -371,8 +373,10 @@ where
         }
     };
     let set: TheNeverEndSet = TheNeverEndSet::of(caller, unit, read_the_command_own_cgroup_path());
-    let weighed: Vec<AHolderTheActWeighed> =
+    let weighing: TheWeighingTheActMade =
         the_weighing_the_act_makes(request, &read, &chain, &set, request.namespaces)?;
+    let weighed: Vec<AHolderTheActWeighed> = weighing.weighed;
+    let could_not_weigh: Vec<ATaskTheActCouldNotWeigh> = weighing.could_not_weigh;
     // What: the refusal a holder no arm of this removal ends asks for, made before any child is forked.
     // Why:  the child refuses the same holder before any signal, so a fork here would print the hand-over line and
     //  leave a child that ends nothing (the release read's finding M4). The child keeps its own refusal, because a
@@ -408,9 +412,23 @@ where
     if !request.detached
         && let Some(reasons) = the_reasons_the_weighing_gave(&weighed)
     {
-        return detach_the_act(request, &weighed, &reasons, &read, &chain, &requester);
+        return detach_the_act(
+            request,
+            &weighed,
+            &could_not_weigh,
+            &reasons,
+            &read,
+            &chain,
+            &requester,
+        );
     }
-    return end_here(request, &weighed, &requester, request.detached);
+    return end_here(
+        request,
+        &weighed,
+        &could_not_weigh,
+        &requester,
+        request.detached,
+    );
 }
 
 /// Controls stay out of the release executable.

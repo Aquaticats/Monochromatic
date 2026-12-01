@@ -4,7 +4,8 @@
 //!  a kind the table does not end is refused whole,
 //!  a holder the never-end set spared refuses the act,
 //!  a holder that went on its own does not stop the removal,
-//!  and the two lines each ending leaves name the process and its command.
+//!  the two lines each ending leaves name the process and its command,
+//!  and a task the act could not weigh is named before them (issue 6821).
 //! Why:
 //!  These are the answers a person's command prints,
 //!  so each is held here over children this control started
@@ -13,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const made = endHere(request, weighed, requester, false);
+//! const made = endHere(request, weighed, couldNotWeigh, requester, false);
 //! expect(made.lines[0]).toContain('ended process 4242 (sleep)');
 //! ```
 
@@ -49,7 +50,9 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
     TaskHolds,
+    WhyTheTaskWasNotRead,
 };
+use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::path::{
     Path,
@@ -72,6 +75,10 @@ const A_HOLDER_NAMESPACE: &str = "mnt:[4026532011]";
 
 /// The mount point every control's holder keeps the clone at.
 const A_MOUNT_POINT: &str = "/srv/holder";
+
+/// The process number of the task a control states a refused read for,
+/// which is no process of this machine.
+const A_TASK_NOBODY_WEIGHED: i32 = 4243;
 
 /// The longest a control waits for its own child.
 const THE_CONTROLS_DEADLINE_SECONDS: u64 = 30;
@@ -128,19 +135,21 @@ impl AHolderNamespacesTasks for AReadThisModuleNeverAsks {
     fn the_namespace_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
-        return Err(String::from(
-            "this module's subject ends what the weighing named",
-        ));
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Err(WhyTheTaskWasNotRead::Refused {
+            at: String::from("/proc/4242/ns/mnt"),
+            answer: String::from("this module's subject ends what the weighing named"),
+        });
     }
 
     fn the_control_group_line_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
-        return Err(String::from(
-            "this module's subject ends what the weighing named",
-        ));
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Err(WhyTheTaskWasNotRead::Refused {
+            at: String::from("/proc/4242/cgroup"),
+            answer: String::from("this module's subject ends what the weighing named"),
+        });
     }
 
     fn is_locked(
@@ -306,6 +315,7 @@ fn a_requester_that_has_gone_stops_the_act_before_the_next_signal() {
     let refused: AHolderItCannotEnd = end_here(
         &the_act(common.as_path()),
         &[weighed(proved, "sleep")],
+        &[],
         &gone,
         false,
     )
@@ -342,6 +352,7 @@ fn a_request_naming_a_kind_the_table_refuses_ends_nothing() {
             },
             "sleep",
         )],
+        &[],
         &a_requester(),
         false,
     )
@@ -376,9 +387,14 @@ fn a_holder_the_never_end_set_spared_refuses_the_whole_act() {
     let (mut holder, proved) = a_holder_of_this_control();
     let mut spared: AHolderTheActWeighed = weighed(proved, "bash");
     spared.spared = Some(SparedBy::RequesterUnit);
-    let refused: AHolderItCannotEnd =
-        end_here(&the_act(common.as_path()), &[spared], &a_requester(), false)
-            .expect_err("a holder the removal never ends refuses the act");
+    let refused: AHolderItCannotEnd = end_here(
+        &the_act(common.as_path()),
+        &[spared],
+        &a_requester(),
+        &[],
+        false,
+    )
+    .expect_err("a holder the removal never ends refuses the act");
     for part in [
         "(bash)",
         "holds the clone at /srv/holder through its working directory",
@@ -418,6 +434,7 @@ fn the_child_ends_a_holder_of_the_unit_that_asked() {
     let made: WhereTheActWasMade = end_here(
         &the_detached_act(common.as_path()),
         &[spared],
+        &[],
         &a_requester(),
         true,
     )
@@ -480,6 +497,7 @@ fn the_child_refuses_the_halves_no_force_count_ends() {
         let refused: AHolderItCannotEnd = end_here(
             &the_detached_act(common.as_path()),
             &[spared],
+            &[],
             &a_requester(),
             true,
         )
@@ -520,6 +538,7 @@ fn the_command_refuses_a_holder_of_its_own_session() {
     let refused: AHolderItCannotEnd = end_here(
         &the_act(common.as_path()),
         &[protected],
+        &[],
         &a_requester(),
         false,
     )
@@ -561,6 +580,7 @@ fn the_child_ends_a_holder_of_the_session_it_was_detached_from() {
     let made: WhereTheActWasMade = end_here(
         &the_detached_act(common.as_path()),
         &[protected],
+        &[],
         &a_requester(),
         true,
     )
@@ -622,6 +642,7 @@ fn a_holder_that_went_before_its_signal_does_not_stop_the_removal() {
             },
             "sleep",
         )],
+        &[],
         &a_requester(),
         false,
     )
@@ -655,6 +676,7 @@ fn the_line_names_the_process_and_the_journal_holds_the_same() {
     let made: WhereTheActWasMade = end_here(
         &the_act(common.as_path()),
         &[weighed(proved, "sleep")],
+        &[],
         &a_requester(),
         false,
     )
@@ -700,5 +722,115 @@ fn the_line_names_the_process_and_the_journal_holds_the_same() {
     assert!(
         ended_within(&mut holder),
         "the holder the control started ended after the ask"
+    );
+}
+
+/// What:
+///  A task the act could not weigh is named in the lines the removal's report
+///  prints, before the line of the holder the act did end,
+///  and that holder is ended as it always was.
+/// Why:
+///  The project took the option that goes on and prints the task
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "Four Low findings of the forced removal",
+///  under issue 6821),
+///  so the report is where a person learns of a task the removal passed over,
+///  and a line that came after the endings would read as an afterthought of what
+///  the act did.
+///  The lines are the act's own answer, which the command's report prints and
+///  the detached child files beside its receipt.
+#[test]
+fn a_task_the_act_could_not_weigh_is_named_before_the_endings() {
+    let common: PathBuf = fixture("the-act-names-a-task-it-could-not-weigh");
+    let (mut holder, proved) = a_holder_of_this_control();
+    let pid: i32 = proved.pid;
+    let made: WhereTheActWasMade = end_here(
+        &the_act(common.as_path()),
+        &[weighed(proved, "sleep")],
+        &[ATaskTheActCouldNotWeigh {
+            pid: A_TASK_NOBODY_WEIGHED,
+            namespace: String::from("mnt:[4026532012]"),
+            at: String::from("/proc/4243/ns/mnt"),
+            answer: String::from("Permission denied (os error 13)"),
+        }],
+        &a_requester(),
+        false,
+    )
+    .expect("a task the act could not weigh does not stop the act");
+    let WhereTheActWasMade::InThisCommand {
+        lines,
+    } = made
+    else {
+        panic!("the holder is ended here, not {made:?}");
+    };
+    assert_eq!(
+        lines.len(),
+        3,
+        "one line for the task it could not weigh, one a person reads and one journal line: {lines:?}"
+    );
+    for part in [
+        format!("task {A_TASK_NOBODY_WEIGHED} of mount namespace mnt:[4026532012]"),
+        String::from("could not be weighed"),
+        String::from("/proc/4243/ns/mnt"),
+        String::from("Permission denied (os error 13)"),
+        String::from("so this removal did not end it, and it may still hold the clone"),
+    ] {
+        assert!(
+            lines[0].contains(part.as_str()),
+            "the first line says {part}: {}",
+            lines[0]
+        );
+    }
+    assert!(
+        lines[1].contains(format!("ended process {pid} (").as_str()),
+        "the second line is the ending the act made: {}",
+        lines[1]
+    );
+    assert!(
+        ended_within(&mut holder),
+        "the holder the act weighed was ended, and the task it could not weigh was not signalled"
+    );
+}
+
+/// What:
+///  A removal whose act ends nothing but could not weigh one task still prints
+///  that task's line.
+/// Why:
+///  A namespace the kernel locked has every task counted as one its copy is freed
+///  by, and a namespace whose tasks the act could not weigh is the state where
+///  nothing is endable:
+///  the report is the only place a person learns of the task,
+///  so it may not be dropped with the empty list of endings.
+#[test]
+fn a_task_the_act_could_not_weigh_is_named_when_no_holder_is_ended() {
+    let common: PathBuf = fixture("the-act-names-a-task-and-ends-nothing");
+    let made: WhereTheActWasMade = end_here(
+        &the_act(common.as_path()),
+        &[],
+        &[ATaskTheActCouldNotWeigh {
+            pid: A_TASK_NOBODY_WEIGHED,
+            namespace: String::from("mnt:[4026532012]"),
+            at: String::from("/proc/4243/cgroup"),
+            answer: String::from("it printed no unified control-group line"),
+        }],
+        &a_requester(),
+        false,
+    )
+    .expect("ending nothing is no refusal");
+    let WhereTheActWasMade::InThisCommand {
+        lines,
+    } = made
+    else {
+        panic!("no child is made for a list that ends nothing, not {made:?}");
+    };
+    assert_eq!(
+        lines.len(),
+        1,
+        "the report prints the one task's line: {lines:?}"
+    );
+    assert!(
+        lines[0].contains("it printed no unified control-group line"),
+        "the line says what the file answered: {}",
+        lines[0]
     );
 }
