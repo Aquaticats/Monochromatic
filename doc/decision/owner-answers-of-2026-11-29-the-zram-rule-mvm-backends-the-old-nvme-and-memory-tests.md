@@ -4532,7 +4532,9 @@ the session then places the three files and reloads the profile.
 
 The second gate read of the page
 `doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md`
-(2026-11-30, a second pass by a reader of the session's own vendor, kept in the session's scratch folder)
+(2026-11-30,
+a second pass by a reader of the session's own vendor,
+kept in the session's scratch folder)
 returned "ask with these changes" and wrote the page's question out again.
 Its draft adds points that no record had adopted,
 and it says the session or the owner adopts or rejects them before the question is asked.
@@ -4543,10 +4545,12 @@ and each stays open to the owner's veto:
 
 - In both options of the question,
   no process is ended until every refusal the removal can make from reads has been made.
-  This follows the owner's answer of 2026-11-30, "Refuse first (Recommended)".
+  This follows the owner's answer of 2026-11-30,
+  "Refuse first (Recommended)".
 - The read of this account's holders sits before the deletion of a lock a person put on the worktree,
   so a refusal at the read leaves that lock where it is.
-  In the build as it stands, two forces delete that lock before the unmount,
+  In the build as it stands,
+  two forces delete that lock before the unmount,
   and the deletion cannot be undone.
 - The read sits at both places the removal asks for an unmount:
   a fresh removal,
