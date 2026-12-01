@@ -234,14 +234,32 @@ After the first usable review arrives:
 A successful `stop` or `length` response with non-whitespace visible text is operationally usable.
 Length-limited output is labelled.
 This does not assess semantic review quality.
-A successful empty response can retry once on the same model,
- but only before any usable review exists.
 Provider errors,
  independent provider aborts,
  deferred responses,
  and unavailable tool-use outcomes are not usable reviews.
-Provider-internal retries are explicitly disabled through the supported `maxRetries` option;
- recovery dispatches remain visible to the operation ledger.
+A successful empty response is asked again once on the same model,
+ but only before any usable review exists,
+ and only when a lower level exists,
+ because that level is the only difference between the two requests.
+An endpoint advertising no lower level is not asked twice.
+One provider-native retry covers a transient transport failure,
+ HTTP 408,
+ HTTP 409,
+ HTTP 429,
+ and every HTTP 5xx,
+ of a single request.
+A server's stated retry delay is bounded by the time the operation has left.
+Authentication,
+ quota,
+ billing,
+ provider abort,
+ caller cancellation,
+ and unavailable tool-use outcomes are never recovered by a second request.
+Recovery dispatches remain visible to the operation ledger,
+ which names the reason,
+ the attempt,
+ and the reasoning level of each request.
 
 Explicit model requests remain exact:
  no cross-model fallback and no overlap,
@@ -345,6 +363,13 @@ Advisor never requests `max` or a later level because `max` calls frequently tim
 Non-reasoning models receive no reasoning option.
 Advisor passes the selected level through pi-ai's unified simple API,
 which maps it to each provider's request format.
+
+After a successful answer with nothing visible,
+ Advisor asks the same model again one supported level lower,
+ keeping the evidence and the deadline unchanged.
+A refusal for size re-asks at the same level,
+ because only the evidence changed.
+An endpoint advertising no level below the first one is not asked twice.
 
 ## Privacy and cost
 
@@ -455,7 +480,10 @@ It verifies actual tool results,
  top-level usage,
  metadata-only progress,
  straggler cancellation,
- and successful and failed slash-command records.
+ successful and failed slash-command records,
+ an exhausted-credit provider blocked before its sibling model dispatches,
+ a refusal for size answered with shorter evidence,
+ and an empty answer asked again one reasoning level lower.
 It supplies no ambient credentials or live conversation,
  bounds captured output,
  and rejects child stderr.

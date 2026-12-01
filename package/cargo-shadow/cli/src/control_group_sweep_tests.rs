@@ -7,8 +7,11 @@
 //! and the suite runs beside this account's own runs and its own tests,
 //! so a sweep over the real account would stop other runs' scopes and other tests' plants
 //! (the controls of `control_group_retire_tests.rs` plant loaded empty units with the same prefix).
-//! Every name below is a stand-in and no claim about a real manager rests on one;
-//! what a real manager does with the sweep is in `control_group_sweep_real_manager_tests.rs`.
+//! Every name below is a stand-in and no claim about a real manager rests on one.
+//! No arm of this suite runs a sweep over this account's manager:
+//! the state a sweep clears is made by killing a run in one window,
+//! and the one arm that was measured against a real manager was a by-hand probe of the round that released the sweep,
+//! whose record is the README's own section on it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -78,8 +81,10 @@ use super::{
     SWEEP_GRACE,
     SweepReport,
     SweepSettings,
+    settings_of,
     sweep,
     sweep_once,
+    uptime_at,
     uptime_now,
 };
 /// The crate's own scratch directory,
@@ -90,6 +95,11 @@ use crate::test_scratch::scratch;
 /// taken from the machine's own file and only ever used as a number:
 /// a unit is placed on it by its own stamp.
 const NOW: Duration = Duration::from_secs(1_000);
+
+/// The last look a fixture's sweep makes when the control is not about that read:
+/// the kernel's own read,
+/// which is what the binary passes.
+const THE_KERNEL_S_READ: super::LastLook = super::THE_KERNEL_S_READ;
 
 /// A stand-in manager and the three files it reads and writes.
 pub(crate) struct StandInManager {
@@ -108,6 +118,9 @@ pub(crate) struct StandInManager {
     /// A file whose presence makes its stop answer exit status 5,
     /// which is a unit it does not load.
     pub(crate) not_loaded: PathBuf,
+    /// A file whose presence makes its stop answer a refusal with a reason,
+    /// which is a manager that will not carry the stop out.
+    pub(crate) refuses: PathBuf,
 }
 
 /// What:
@@ -134,6 +147,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
     let stops: PathBuf = directory.join("the-units-it-was-asked-to-stop");
     let unreachable: PathBuf = directory.join("a-manager-that-cannot-be-reached");
     let not_loaded: PathBuf = directory.join("a-manager-that-loads-none-of-them");
+    let refuses: PathBuf = directory.join("a-manager-that-refuses-the-stop");
     let text: String = format!(
         "#!/bin/sh\n\
          printf '%s\\n' \"$*\" >> '{questions}'\n\
@@ -160,12 +174,14 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
          fi\n\
          if [ \"$verb\" = stop ]; then printf '%s\\n' \"$target\" >> '{stops}'; fi\n\
          if [ \"$verb\" = stop ] && [ -f '{not_loaded}' ]; then exit 5; fi\n\
+         if [ \"$verb\" = stop ] && [ -f '{refuses}' ]; then printf '%s\\n' 'Failed to stop unit: Access denied' >&2; exit 1; fi\n\
          exit 0\n",
         questions = questions.display(),
         unreachable = unreachable.display(),
         table = table.display(),
         stops = stops.display(),
         not_loaded = not_loaded.display(),
+        refuses = refuses.display(),
     );
     fs::write(&program, text).expect("write the stand-in manager");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
@@ -178,6 +194,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
         stops,
         unreachable,
         not_loaded,
+        refuses,
     };
 }
 
@@ -237,6 +254,8 @@ pub(crate) fn a_group(
 /// A control names the manager,
 /// the slice and the clock in one place,
 /// and the grace and the bound are the ones the binary ships.
+/// The uptime file holds `NOW` and the last look is the kernel's own,
+/// so a control that changes either names it here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,10 +265,14 @@ pub(crate) fn settings(
     manager: &StandInManager,
     slice: &Path,
 ) -> SweepSettings {
+    let uptime_file: PathBuf = manager.table.with_file_name("the-uptime-a-fixture-hands-in");
+    fs::write(&uptime_file, format!("{}.00 0.00\n", NOW.as_secs()))
+        .expect("write the uptime file");
     return SweepSettings {
         systemctl: manager.program.clone(),
         slice_dir: slice.to_path_buf(),
-        uptime: NOW,
+        uptime_file,
+        last_look: THE_KERNEL_S_READ,
         grace: SWEEP_GRACE,
         bound: SWEEP_BOUND,
     };
@@ -641,5 +664,353 @@ fn a_run_sweeps_before_it_asks_for_its_own_scope() {
         stopped(&manager),
         format!("{unit}\n"),
         "the run did not sweep the leftover before it asked for its own scope"
+    );
+}
+
+/// A fourteenth control:
+/// a unit whose group has no `pids.peak` is left and nothing is said about it.
+/// Why the read has no other answer:
+/// the file is a non-root group's and exists only where the group's parent enables the pids controller,
+/// so an older kernel and a parent without it leave a group the sweep cannot judge;
+/// and the end-of-run step asks the manager in that state while this one says nothing (README,
+/// the sweep bullet).
+#[test]
+fn a_unit_whose_group_has_no_peak_is_left_and_nothing_is_said() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let unit: &str = "cargo-shadow-no-peak-file.scope";
+    a_unit(&manager, unit, "active", 1);
+    // The group's directory is there with its `populated` line and no `pids.peak` at all.
+    let directory: PathBuf = slice.join(unit);
+    fs::create_dir_all(&directory).expect("make the group's directory");
+    fs::write(directory.join("cgroup.events"), "populated 0\nfrozen 0\n").expect("write events");
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(stopped(&manager), "", "a group with no peak was stopped");
+    assert_eq!(
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep said something about a group it cannot judge: {:?}",
+        report.lines
+    );
+}
+
+/// A fifteenth control:
+/// a unit whose own stamp the clock cannot place is left,
+/// whether the stamp is later than the uptime read or the value the manager writes for a stamp it never set.
+#[test]
+fn a_unit_whose_stamp_the_clock_cannot_place_is_left() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let ahead: &str = "cargo-shadow-stamped-after-now.scope";
+    let never_set: &str = "cargo-shadow-stamp-never-set.scope";
+    let micros_now: u64 = u64::try_from(NOW.as_micros()).expect("the stamp fits");
+    a_unit(&manager, ahead, "active", micros_now + 1_000_000);
+    a_unit(&manager, never_set, "active", u64::MAX);
+    a_group(&slice, ahead, 0, 0);
+    a_group(&slice, never_set, 0, 0);
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        stopped(&manager),
+        "",
+        "a unit whose stamp this machine's clock cannot place was stopped"
+    );
+    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+}
+
+/// A sixteenth control:
+/// an uptime that cannot be read from the file the settings name answers zero,
+/// which makes no unit old enough:
+/// the sweep then stops only the groups the kernel proves have run.
+#[test]
+fn an_uptime_nothing_can_be_read_from_stops_only_the_groups_the_kernel_proves_have_run() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let old_and_empty: &str = "cargo-shadow-old-and-empty.scope";
+    let held_and_empty: &str = "cargo-shadow-held-and-empty.scope";
+    let micros_now: u64 = u64::try_from(NOW.as_micros()).expect("the stamp fits");
+    a_unit(&manager, old_and_empty, "active", micros_now / 2);
+    a_unit(&manager, held_and_empty, "inactive", 0);
+    a_group(&slice, old_and_empty, 0, 0);
+    a_group(&slice, held_and_empty, 0, 1);
+    let armed: SweepSettings = settings(&manager, &slice);
+    // A file that holds no number at all, which is what a reading nothing can place looks like.
+    fs::write(&armed.uptime_file, "not an uptime\n").expect("write the file that holds no number");
+    // And a file that is not there at all, which is the other way a reading can fail.
+    let missing: PathBuf = root.path().join("a-file-that-is-not-there");
+
+    let report: SweepReport = sweep(&armed);
+
+    assert_eq!(
+        uptime_at(&armed.uptime_file),
+        Duration::ZERO,
+        "a file that holds no number was read as an uptime"
+    );
+    assert_eq!(
+        uptime_at(&missing),
+        Duration::ZERO,
+        "a file that is not there was read as an uptime"
+    );
+    assert_eq!(
+        stopped(&manager),
+        format!("{held_and_empty}\n"),
+        "with no uptime the sweep stopped something other than the group the kernel proves ran"
+    );
+    assert_eq!(report.lines.len(), 1, "the sweep said {:?}", report.lines);
+}
+
+/// A seventeenth control:
+/// a stop the manager refuses is one warning naming the unit and the exact command that ran,
+/// and it is not read as a stop.
+#[test]
+fn a_stop_the_manager_refuses_is_one_warning_naming_the_command_that_ran() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let unit: &str = "cargo-shadow-a-stop-refused.scope";
+    a_unit(&manager, unit, "inactive", 0);
+    a_group(&slice, unit, 0, 3);
+    fs::write(&manager.refuses, "").expect("make the manager refuse the stop");
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        report.lines.len(),
+        1,
+        "a refused stop is one line and no more: {:?}",
+        report.lines
+    );
+    let said: &String = &report.lines[0];
+    assert!(
+        said.contains("warning: the scope") && said.contains(unit) && said.contains("may still be loaded"),
+        "the line does not name the unit and say the stop is not shown to have happened: {said}"
+    );
+    assert!(
+        said.contains("--user") && said.contains("--no-ask-password") && said.contains("stop") && said.contains(unit),
+        "the line does not name the command that ran: {said}"
+    );
+    assert!(
+        said.contains("Access denied"),
+        "the line does not carry what the manager answered: {said}"
+    );
+}
+
+/// An eighteenth control:
+/// the look taken just before a stop is what keeps a member that arrived in that window,
+/// and it carries that decision on its own:
+/// with the look put back to the kernel's own (which reads the same text twice) the unit below is stopped.
+#[test]
+fn a_member_the_last_look_finds_is_not_stopped_over() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let unit: &str = "cargo-shadow-a-member-arrived-at-the-end.scope";
+    a_unit(&manager, unit, "inactive", 0);
+    a_group(&slice, unit, 0, 2);
+    let mut armed: SweepSettings = settings(&manager, &slice);
+    // A group whose last look answers "one process" while the two reads before it answered 0 and 2. It is a stand-in
+    // for the kernel's answer in the window the look exists for, and no claim about a real group rests on it.
+    fn a_member_arrived(_directory: &Path) -> std::io::Result<bool> {
+        return Ok(true);
+    }
+    armed.last_look = &a_member_arrived;
+
+    let report: SweepReport = sweep(&armed);
+
+    assert_eq!(
+        stopped(&manager),
+        "",
+        "a unit the last look found a member in was stopped over"
+    );
+    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+}
+
+/// A nineteenth control:
+/// the settings the binary sweeps with are the route's own manager and slice,
+/// the file this machine's uptime is read from,
+/// the kernel's own last look,
+/// and the two shipped constants,
+/// so a grace of zero or a slice the run's own scope is not in cannot pass unnoticed.
+#[test]
+fn the_settings_the_binary_sweeps_with_are_the_route_s_and_the_shipped_constants() {
+    let slice: PathBuf = PathBuf::from("/a-slice-the-route-names");
+    let route: crate::control_group::Route = crate::control_group::Route {
+        systemd_run: "a-stand-in-for-systemd-run".to_string(),
+        systemctl: "a-stand-in-for-systemctl".to_string(),
+        slice: "app.slice".to_string(),
+        slice_dir: slice.clone(),
+        namespace: 1,
+        slice_view: crate::control_group::View {
+            mount: 1,
+            inode: 2,
+        },
+        limits: std::sync::Arc::new(crate::inherited_limits::InheritedLimits::default()),
+    };
+    let uptime_file: PathBuf = PathBuf::from("/the-uptime-file");
+
+    let from_the_route: SweepSettings = settings_of(&route, &uptime_file);
+
+    assert_eq!(from_the_route.systemctl, route.systemctl, "the sweep asks another program than the route's");
+    assert_eq!(from_the_route.slice_dir, slice, "the sweep reads a slice the run's own scope is not in");
+    assert_eq!(from_the_route.uptime_file, uptime_file, "the sweep reads another file for the uptime");
+    assert_eq!(from_the_route.grace, SWEEP_GRACE, "the shipped grace is not what a run sweeps with");
+    assert_eq!(from_the_route.bound, SWEEP_BOUND, "the shipped bound is not what a run sweeps with");
+    let a_directory_that_is_not_there: PathBuf = PathBuf::from("/a-directory-that-is-not-there");
+    let from_the_binary: std::io::Result<bool> = (from_the_route.last_look)(&a_directory_that_is_not_there);
+    let from_the_kernel: std::io::Result<bool> =
+        crate::control_group_stop::populated_at(&a_directory_that_is_not_there);
+    assert!(
+        from_the_binary.is_err() && from_the_kernel.is_err(),
+        "the binary's last look is not the kernel's own read: {from_the_binary:?} and {from_the_kernel:?}"
+    );
+}
+
+/// A twentieth control:
+/// the line for a group that held a process says what the kernel showed and not whose run left the unit,
+/// because a run that has just ended is stopped by the same arm as one that ended long ago.
+/// Why a control of its own:
+/// the sentence is the whole of what a person reads,
+/// and the sweep cannot tell the two runs apart,
+/// so a wording that claimed the older one is a false line about a neighbour's run.
+#[test]
+fn the_line_for_a_group_that_held_a_process_does_not_claim_whose_run_left_it() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let unit: &str = "cargo-shadow-a-run-that-just-ended.scope";
+    a_unit(&manager, unit, "active", 1);
+    a_group(&slice, unit, 0, 2);
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(stopped(&manager), format!("{unit}\n"), "the unit was not stopped");
+    assert_eq!(report.lines.len(), 1, "the sweep said {:?}", report.lines);
+    let said: &String = &report.lines[0];
+    assert!(
+        !said.contains("earlier") && !said.contains("left"),
+        "the line claims to know which run left a unit only the kernel's files were read for: {said}"
+    );
+    assert!(
+        said.contains("stopped the scope") && said.contains("held a process and holds none now"),
+        "the line does not say what was done and what was read: {said}"
+    );
+}
+
+/// A twenty-first control:
+/// the manager's answer is read property by property inside one unit's record,
+/// and a record is opened by its own `Id=` line,
+/// which is the order `systemctl show` prints them in.
+/// Why:
+/// the parser's own sentence says which of the two it does not care about,
+/// and a property printed before the first name belongs to no unit and is dropped:
+/// that is the one order the parser does need,
+/// and it is the manager's.
+#[test]
+fn the_answer_is_read_property_by_property_and_a_record_is_opened_by_its_own_id() {
+    let micros_now: u64 = u64::try_from(NOW.as_micros()).expect("the stamp fits");
+    // The properties of the first unit come in the other order than the question named them, and the second unit's
+    // in a third order, and a state stands before the first name of all.
+    let text: String = format!(
+        "ActiveState=inactive\n\
+         Id=cargo-shadow-stamp-before-state.scope\nActiveEnterTimestampMonotonic={}\nActiveState=active\n\
+         Id=cargo-shadow-state-before-stamp.scope\nActiveState=inactive\nActiveEnterTimestampMonotonic={}\n",
+        micros_now - 1_000_000,
+        micros_now / 2
+    );
+
+    let listed: Vec<super::Listed> = super::parse_listing(&text, NOW);
+
+    assert_eq!(
+        listed.len(),
+        2,
+        "the answer was not read as two units: {listed:?}"
+    );
+    assert_eq!(listed[0].unit, "cargo-shadow-stamp-before-state.scope");
+    assert!(
+        listed[0].active,
+        "an `active` state after the stamp was not read: {listed:?}"
+    );
+    assert_eq!(
+        listed[0].active_for,
+        Some(Duration::from_secs(1)),
+        "the stamp read before the state gave the wrong age: {listed:?}"
+    );
+    assert_eq!(listed[1].unit, "cargo-shadow-state-before-stamp.scope");
+    assert!(
+        !listed[1].active,
+        "an `inactive` state before the stamp was not read: {listed:?}"
+    );
+    assert_eq!(
+        listed[1].active_for,
+        Some(NOW - Duration::from_micros(micros_now / 2)),
+        "the stamp after the state gave the wrong age: {listed:?}"
+    );
+}
+
+/// A twenty-second control:
+/// a unit of this shape is stopped whatever made it,
+/// because the manager's answer is a pattern on the name and the sweep knows nothing of who started it.
+/// Why a control of its own:
+/// the exception is "stop only what you started" widened to every unit of that name in this account,
+/// and the README now says so;
+/// a name that only this package gives its own runs would be a narrower exception than the code makes.
+#[test]
+fn a_unit_of_this_shape_is_stopped_whatever_made_it() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    // A name of the shape the sweep asks for that no run of this program writes: a person's own scope, or a plant of
+    // this crate's own suite (`plant_loaded_empty_scope` gives its units this shape on purpose).
+    let planted: &str = "cargo-shadow-test-1234-0.scope";
+    a_unit(&manager, planted, "inactive", 0);
+    a_group(&slice, planted, 0, 1);
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        stopped(&manager),
+        format!("{planted}\n"),
+        "a unit of the shape the sweep asks for was left because this package did not start it"
+    );
+    assert_eq!(report.lines.len(), 1, "the sweep said {:?}", report.lines);
+}
+
+/// A twenty-third control:
+/// a unit of this shape in another slice is listed and left,
+/// because the kernel's two files are read beside the slice this run is about to write in and nowhere else.
+/// Why a control of its own:
+/// the glob does not carry a slice,
+/// so only the missing directory keeps another slice's unit out of this step,
+/// and the README now says that it does.
+#[test]
+fn a_unit_of_this_shape_in_another_slice_is_listed_and_left() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let elsewhere: PathBuf = root.path().join("another-slice");
+    let unit: &str = "cargo-shadow-in-another-slice.scope";
+    a_unit(&manager, unit, "inactive", 0);
+    // The group is there, and one slice over from the one this run's settings name.
+    a_group(&elsewhere, unit, 0, 3);
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        stopped(&manager),
+        "",
+        "a unit whose group is in another slice was stopped"
+    );
+    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+    assert_eq!(
+        asked(&manager).lines().count(),
+        1,
+        "the manager was not asked once: {}",
+        asked(&manager)
     );
 }

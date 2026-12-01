@@ -31,7 +31,7 @@ pacman --query --info |
 			"libnma-gtk4 libnma-common networkmanager wpa_supplicant libnm lib32-libnm", removal, " ")
 		for (i in removal) removed[removal[i]] = 1
 	}
-	/^Name *:/ { name = $3; names[++count] = name; next }
+	/^Name *:/ { name = $3; names[++count] = name; installed[name] = 1; next }
 	/^Depends On *:/ { dep = $0; sub(/^Depends On *: */, "", dep); depends[name] = dep; next }
 	/^Required By *:/ { req = $0; sub(/^Required By *: */, "", req); required[name] = req; next }
 	END {
@@ -68,8 +68,10 @@ pacman --query --info |
 		print "wpa_supplicant"
 		# libnm is in the closure above; lib32-libnm is not, because no dependency of NetworkManager names
 		# it, and the stand-in that provides the two names goes when the real libraries come back, so both
-		# files are kept.
-		print "lib32-libnm"
+		# files are kept.  It is copied only where it is installed: a machine without the 32-bit library, and
+		# a container of this image among them, has no package file to copy for it, and the step would stop
+		# there with `error: package 'lib32-libnm' was not found` before anything was removed.
+		if ("lib32-libnm" in installed) print "lib32-libnm"
 		for (pkg in seen) if ((pkg in removed) && pkg != "networkmanager" && pkg != "wpa_supplicant")
 			print pkg
 	}

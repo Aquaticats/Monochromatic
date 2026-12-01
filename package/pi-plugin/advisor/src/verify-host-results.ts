@@ -323,6 +323,51 @@ export function verifyAdvisorHostEvidence({
       1,
     );
   }
+  if (mode === 'no-text-recovery') {
+    /**
+     The ledger's own account of both requests, and the level each asked at.
+     */
+    const requests = v.parse(
+      v.array(v.object({
+        recovery: v.string(),
+        reasoning: v.exactOptional(v.string(),),
+      },),),
+      operation.requests,
+    );
+    const [empty, recovered,] = requests;
+    assert.ok(
+      (empty !== undefined) && (recovered !== undefined),
+      'an empty answer must leave two request entries',
+    );
+    assert.equal(
+      empty.recovery,
+      'initial',
+    );
+    assert.equal(
+      recovered.recovery,
+      'no-text-lower-reasoning',
+    );
+    // The level the pi adapter actually handed each provider request, which is
+    // the ladder below `max` and the step below it.
+    assert.deepEqual(
+      requests.map(function levelOf(request): string { return request.reasoning ?? 'none'; },),
+      ['high', 'medium',],
+    );
+    /**
+     Reasoning level the second dispatch reported, independent of the ledger.
+     */
+    const retry = trace.find(function retried(record): boolean {
+      return record.event === 'initial-retry-dispatch';
+    },);
+    assert.ok(
+      retry,
+      'the recovery request must reach the provider',
+    );
+    assert.equal(
+      retry.reasoning,
+      'medium',
+    );
+  }
   if ((mode === 'serial-credit') || (mode === 'explicit-credit'))
     assert.deepEqual(
       operation.blockedProviders,

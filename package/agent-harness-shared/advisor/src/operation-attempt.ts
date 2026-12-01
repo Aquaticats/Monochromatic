@@ -18,12 +18,14 @@ import {
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { extractAdvisorText, } from './advisor-client.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
+import { ADVISOR_INITIAL_RECOVERY, } from './constants.ts';
 import type {
   AdvisorAttemptRecord,
   AdvisorAttemptState,
   AdvisorDispatchMetadata,
   AdvisorRequestOutcome,
   AdvisorRequestRecord,
+  AdvisorRequestRecovery,
 } from './operation-types.ts';
 
 /**
@@ -47,6 +49,14 @@ export type AdvisorOperationCandidate = AdvisorCandidateIdentity & {
    Whether this endpoint received reduced evidence.
    */
   readonly truncated: boolean;
+  /**
+   Whether an empty answer may be asked again with a request that differs.
+
+   True when the endpoint advertises a reasoning level strictly below the one
+   Advisor asks at. The scheduler reads it to decide whether a second request to
+   this endpoint could say anything the first did not.
+   */
+  readonly lowerReasoningAvailable: boolean;
 };
 
 /**
@@ -102,6 +112,10 @@ export type AdvisorDispatch = (options: {
    Candidate selected from this operation's eligible pool.
    */
   readonly candidate: AdvisorOperationCandidate;
+  /**
+   Why this attempt was started, which decides the level the client asks at.
+   */
+  readonly recovery: AdvisorRequestRecovery;
   /**
    Shared operation-owned cancellation signal.
    */
@@ -240,6 +254,9 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
      */
     const response = await complete({
       candidate,
+      recovery: ledger
+        .attempt(id,)
+        .recovery,
       signal,
       onDispatch(metadata): void {
         /**
@@ -270,6 +287,11 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
          */
         const truncated = metadata.truncated ?? candidate.truncated;
         /**
+         Why this request was sent: what the request boundary reported, and
+         otherwise the reason this attempt was started for.
+         */
+        const recovery = metadata.recovery ?? ADVISOR_INITIAL_RECOVERY;
+        /**
          One request entry, opened before its provider is invoked.
          */
         const entry: AdvisorRequestRecord = {
@@ -277,6 +299,7 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
           attemptId: id,
           attempt: attemptRecord.attempt,
           model: candidate.model,
+          recovery,
           dispatchedAtMs: now(),
           contextChars,
           estimatedInputTokens,

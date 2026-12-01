@@ -28,6 +28,19 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     ThePlanToReread,
     WhereTheActWasMade,
 };
+/// What:
+///  The status every removal that did not finish answers with,
+///  which the removal's command path hands a stop that went to a child.
+/// Why:
+///  The line below names the status this command ends with,
+///  and the command answers the one this constant holds,
+///  so a line that wrote the number out would be a second statement of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
+/// ```
+use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
@@ -156,7 +169,9 @@ where
 ///  by this call the clone is already unmounted from its slot and its destruction plan already stands,
 ///  and a line saying the command "changed nothing else" was false of the slot and sent nobody to the
 ///  receipt (the alpha.58 read's Findings 6 and 10).
-///  The status is named because it is `0` for a removal that has not finished by this command.
+///  The status is named because this command ends while the removal is unfinished,
+///  so the line carries the status every unfinished removal answers with,
+///  read from `REFUSED_EXIT_CODE` rather than written out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,13 +185,14 @@ fn the_line_naming_a_child(
     return format!(
         "two forces were given, and a holder is this command's own session leader or one of its ancestors, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its own answer in the receipts folder at {receipt}.\n\
-         This command ends here with status 0 and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove {slot}` adopts the plan and finishes the removal.\n",
+         This command ends here with status {status} and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove {slot}` adopts the plan and finishes the removal.\n",
         slot = request.slot,
         dataset = request.dataset,
         number = child.number,
         session = child.session,
         group = child.group,
-        receipt = receipt.display()
+        receipt = receipt.display(),
+        status = REFUSED_EXIT_CODE
     );
 }
 

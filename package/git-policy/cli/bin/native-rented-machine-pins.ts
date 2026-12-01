@@ -1,10 +1,10 @@
 /**
- The two tool releases a rented machine installs, read from the file that already owns them.
+ The two tool releases and one artifact a rented machine installs, read from the file that already owns them.
 
  A rented machine compiles this crate for a round, so it has to carry the compiler and the test runner this repository
  pins rather than whatever its distribution ships: the round's `check`, `clippy` and tests must mean the same thing on
- the machine as they mean here. Both releases are rows of `toolchain.lock.json`
- (`tools.rust` and `tools.cargo:cargo-nextest`), and mise hands this host exactly those, so the lock is read here and
+ the machine as they mean here. Every release is a row of `toolchain.lock.json` (`tools.rust`,
+ `tools.cargo:cargo-nextest` and `tools.pnpm`), and mise hands this host exactly those, so the lock is read here and
  no version is typed into a script (`AGENTS.md` rule `OLR`: a version someone else owns is read from its owner).
 
  Unapproved and non-final: the owner declares completion.
@@ -33,7 +33,7 @@ export const TOOLCHAIN_LOCK_PATH: string = resolve(
 );
 
 /**
- The two releases a rented machine installs.
+ The releases and one program a rented machine installs.
  */
 export type RentedMachinePins = {
   /**
@@ -44,12 +44,31 @@ export type RentedMachinePins = {
    The `cargo-nextest` release, spelled as its own releases are such as `0.9.152`.
    */
   readonly nextest: string;
+  /**
+   The `pnpm` release, its Linux tarball and that tarball's own digest, as the lock's `linux-x64` artifact row names
+   them, which a repair control's real-tool search asks for.
+   */
+  readonly pnpm: {
+    readonly release: string;
+    readonly tarballUrl: string;
+    readonly tarballSha256: string;
+  };
 };
 
 /**
  The row of `toolchain.lock.json` that names `cargo-nextest`.
  */
 const NEXTEST_ROW = 'cargo:cargo-nextest';
+
+/**
+ The row of `toolchain.lock.json` that names `pnpm`.
+ */
+const PNPM_ROW = 'pnpm';
+
+/**
+ The artifact row of `pnpm` a rented machine installs, which is the platform a `c3-16-flex` machine is.
+ */
+const PNPM_PLATFORM = 'linux-x64';
 
 /**
  One field of a parsed JSON value, which is nothing when the value cannot hold fields.
@@ -139,6 +158,67 @@ function releaseOf({
 }
 
 /**
+ One text field of a row of the lock, refusing a row that names none.
+
+ @param lock - the parsed lock
+
+ @param lockPath - the file being read, which a refusal names
+
+ @param row - the row's path inside the lock, such as `tools.pnpm.artifacts.linux-x64`
+
+ @param field - the field's name inside that row
+
+ @returns the text the field holds
+
+ @throws RentedMachineError when the row holds no text in that field
+
+ @example
+ ```ts
+ textOf({ lock, lockPath: TOOLCHAIN_LOCK_PATH, row: 'tools.pnpm.artifacts.linux-x64', field: 'url' });
+ ```
+ */
+function textOf({
+  lock,
+  lockPath,
+  row,
+  field,
+}: {
+  readonly lock: unknown;
+  readonly lockPath: string;
+  readonly row: string;
+  readonly field: string;
+},): string {
+  /**
+   Every field name the walk meets, the named one last.
+   */
+  const names: readonly string[] = [
+    ...row.split('.',),
+    field,
+  ];
+  /**
+   What the walk found, which is no text unless the last field held some.
+   */
+  const found = names.reduce<unknown>(
+    function step(
+      value: unknown,
+      name: string,
+    ): unknown {
+      return fieldOf({
+        value,
+        key: name,
+      },);
+    },
+    lock,
+  );
+  if (((typeof found) !== 'string') || (found.length === 0)) {
+    throw new RentedMachineError(
+      `${lockPath} names no ${field} for ${row}, and a rented machine installs only what this repository pins`,
+    );
+  }
+  return found;
+}
+
+/**
  The parsed lock, refusing text that is not JSON.
 
  @param text - the file's own text
@@ -212,5 +292,24 @@ export async function rentedMachinePins({
       lockPath,
       row: `tools.${NEXTEST_ROW}`,
     },),
+    pnpm: {
+      release: releaseOf({
+        lock,
+        lockPath,
+        row: `tools.${PNPM_ROW}`,
+      },),
+      tarballUrl: textOf({
+        lock,
+        lockPath,
+        row: `tools.${PNPM_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'url',
+      },),
+      tarballSha256: textOf({
+        lock,
+        lockPath,
+        row: `tools.${PNPM_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'sha256',
+      },),
+    },
   };
 }

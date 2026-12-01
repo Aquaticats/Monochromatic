@@ -5432,6 +5432,11 @@ and where:
   where its answer is filed,
   that the command ends `0`,
   and the next command.
+  The status this bullet states is `1` since `0b1f8f0121` (2026-11-30T07:52:00-05:00),
+  where the line reads `This command ends here with status {status} and says nothing further`,
+  and `{status}` is `REFUSED_EXIT_CODE`,
+  which is `1`;
+  note added 2026-11-30T21:04:34-05:00.
 - `removal_stop_sentences.rs:208` (`TheForcedActEndedTheHoldersFirst`) says the act was asked once before that scan,
   names both states the scan cannot tell apart,
   and sends the person to a removal that carries `--force --force`,

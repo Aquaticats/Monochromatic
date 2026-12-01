@@ -317,10 +317,6 @@ mod fixtures;
 #[cfg(test)]
 mod http_tests;
 
-/// The unit tests of the program-start seam.
-#[cfg(test)]
-mod runner_tests;
-
 /// The unit tests of what a question this command ended at its deadline does to each place that reads it.
 #[cfg(test)]
 mod the_two_questions_end_at_their_deadline_tests;
@@ -398,6 +394,11 @@ mod manager_installs_tests;
 /// The unit tests of the Rust component and target reconciler.
 #[cfg(test)]
 mod install_rust_android_tests;
+
+/// The unit tests of the completion marker the `android-sdk` route writes last,
+/// and of what an install ended before that marker leaves behind.
+#[cfg(test)]
+mod the_android_marker_an_install_writes_last_tests;
 
 /// The unit tests of `install`,
 /// the exposure directory and the postinstall steps.

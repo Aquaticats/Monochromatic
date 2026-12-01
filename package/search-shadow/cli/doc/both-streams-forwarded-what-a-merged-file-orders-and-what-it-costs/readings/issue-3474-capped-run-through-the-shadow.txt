@@ -1,0 +1,14 @@
+Running as unit: run-p2376311-i27559239.scope; invocation ID: 6489cd0a4fe544bd8257318a28a05fb8
+measured_at=2026-11-30T21:18:59-05:00
+--- shadowed rg over the 11.8 MB tree, both streams on one file
+exit_status=124 merged_bytes=8396189
+--- the same run with the two streams on two files
+exit_status=124 stdout_bytes=8388608 stderr_bytes=7581
+stderr_lines=153 stderr_refusal_lines=152
+--- the last line of standard error, where a stopped run says so
+search-shadow: stopped `rg --no-config needle .` after 8388608 bytes of output (limit=output-cap, exit status 124). Everything the real tool printed past that limit was dropped, so the output above is only its beginning, and its last line may be cut. To read all of it, run the real tool itself, whose path is /usr/bin/rg, and send its output to a file if it is long. To read less, narrow the request: a narrower path, or the tool's own limit on how much it prints (--max-count and --files-with-matches for rg, -m for grep, -maxdepth for find). An output a terminal shows is never capped.
+--- the direct tool for comparison, two files
+direct_stdout_bytes=10200000 direct_stderr_bytes=9200
+direct_stderr_lines_that_the_shadow_stderr_does_not_hold=1
+--- and the small tree, where no cap fires: the two stderr files compared
+shadow_stderr_equals_direct_stderr=yes

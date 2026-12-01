@@ -1,0 +1,103 @@
+cell c5-way-back-judge
+run at 2026-11-30T19:45:09-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the design's files are the ones under the-designs-files/, copied in unchanged; the device and the
+carrier are the fixtures the other cells use, and the stand-in nmcli is the-fixtures/stand-in-nmcli
+
+=== the container's package set-up, which is part of the record of the versions that ran
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
+Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://ca.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.zyner.org/mirror/cachyos/repo/$arch_v4/$repo
+Server = https://at.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.mergedcloud.de/cachyos/repo/$arch_v4/$repo
+Server = https://us-mnz.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.nju.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.ustc.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.allthingslinux.org/cachyos/repo/$arch_v4/$repo
+Server = https://cachyos.next-works.it/repo/$arch_v4/$repo
+Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
+Server = https://mirror.limda.net/cachy/repo/$arch_v4/$repo
+Server = https://cachyos.doridian.net/repo/$arch_v4/$repo
+Server = https://mirror.hb9hil.org/cachyos/repo/$arch_v4/$repo
+Server = https://archlinux.gay/cachy/repo/$arch_v4/$repo
+Server = https://mirror.jura12.ru/repo/$arch_v4/$repo
+Server = https://mirror.cachy-arch.ru/cachyos/repo/$arch_v4/$repo
+Server = https://wan.metrosg.ru/cachyos/repo/$arch_v4/$repo
+iwd 3.12-2.1
+networkmanager 1.58.1-3
+ell 0.83-1.1
+
+=== what this run is
+arm: judge-no-route
+the script that runs: /root/iwd-alone/way-back, copied from the-designs-files/way-back
+coreutils: mv (GNU coreutils) 9.12
+Created symlink '/etc/systemd/system/NetworkManager.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-wait-online.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-dispatcher.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/iwd.service' → '/usr/lib/systemd/system/iwd.service'.
+Created symlink '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service' → '/etc/systemd/system/iwd-wait-online.service'.
+Created symlink '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer' → '/etc/systemd/system/iwd-alone-way-back.timer'.
+0
+
+=== the state before the guard runs
+packages: networkmanager=1.58.1-3 wpa_supplicant=2:2.12-2.1 iwd=3.12-2.1
+NetworkManager.service: masked / active
+NetworkManager-wait-online.service: masked
+NetworkManager-dispatcher.service: masked
+iwd.service: enabled / inactive; enable link present; runtime mask absent
+iwd-wait-online.service: enabled / inactive
+iwd-alone-way-back.timer: enabled / inactive
+guard: boots-judged=absent reverted=absent progress=absent
+link: wlan0 carrier=0 ipv4-default-routes-on-wlan0=0
+files: main.conf=absent iwd-network-files=1 resolv.conf-is-link=yes copies=0
+iwd-alone-way-back.timer: enabled / inactive
+
+=== the guard runs, which is the same script with no word
+way-back: wlan0 has no IPv6 default route; recorded, not acted on
+way-back: wlan0 has no IPv4 default route after 90 s; putting NetworkManager back
+way-back: NetworkManager is installed, so the copies are not needed
+Removed '/etc/systemd/system/NetworkManager.service'.
+Removed '/etc/systemd/system/NetworkManager-wait-online.service'.
+Removed '/etc/systemd/system/NetworkManager-dispatcher.service'.
+Removed '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service'.
+Removed '/etc/systemd/system/multi-user.target.wants/iwd.service'.
+Created symlink '/etc/systemd/system/iwd.service' → '/dev/null'.
+Removed '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer'.
+way-back: NetworkManager is carrying the machine and iwd is masked; the way back is complete
+the guard answered 0
+
+=== the journal of the unit that ran it, when it ran as a unit elsewhere; here it ran from this shell
+=== the state after the guard
+packages: networkmanager=1.58.1-3 wpa_supplicant=2:2.12-2.1 iwd=3.12-2.1
+NetworkManager.service: enabled / active
+NetworkManager-wait-online.service: enabled
+NetworkManager-dispatcher.service: enabled
+iwd.service: masked / inactive; enable link absent; runtime mask absent
+iwd-wait-online.service: disabled / inactive
+iwd-alone-way-back.timer: disabled / inactive
+guard: boots-judged=1 reverted=reverted 2026-12-01T00:46:49+00:00; wlan0 has no IPv4 default route after 90 s progress=absent
+link: wlan0 carrier=0 ipv4-default-routes-on-wlan0=0
+files: main.conf=absent iwd-network-files=1 resolv.conf-is-link=yes copies=0
+
+=== the files the guard wrote
+total 10
+-rw-r--r-- 1 root root   2 Dec  1 00:45 boots-judged
+-rw-r--r-- 1 root root 200 Dec  1 00:46 first-boot
+-rw-r--r-- 1 root root  31 Dec  1 00:45 moved-file
+-rw-r--r-- 1 root root  79 Dec  1 00:46 reverted
+recorded 2026-12-01T00:46:48+00:00
+device wlan0
+ipv4-default-route-after-s none
+ipv4-default-route wlan0 has no IPv4 default route after 90 s
+ipv6-default-route none
+iwd enabled
+networkmanager masked
+reverted 2026-12-01T00:46:49+00:00; wlan0 has no IPv4 default route after 90 s
+
+the cell ended with status 0

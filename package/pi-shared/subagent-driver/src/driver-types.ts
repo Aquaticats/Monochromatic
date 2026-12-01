@@ -9,6 +9,7 @@ import type {
 } from './asking-a-session-to-go-on-after-a-refusal.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import type { ModelErrorKind, } from './retries-of-a-model-error.ts';
+import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 
 /**
  One JSON object of Pi's RPC protocol, in either direction.
@@ -506,6 +507,18 @@ export type RecordOfPiRun = {
   readonly isRunning: () => boolean;
   readonly settledCount: () => number;
   readonly turnCount: () => number;
+
+  /**
+   How long the run has lasted, on the clock the feed records each tool call's start with, which is what the age of an open call
+   is read from.
+   */
+  readonly millisecondsSoFar: () => number;
+
+  /**
+   The tool calls Pi started and has not ended, oldest first: the call a reader waits on, and the one a run names when it passes the
+   limit the finished runs give.
+   */
+  readonly openCalls: () => readonly OpenToolCall[];
 
   /**
    How long nothing has been heard or noted.

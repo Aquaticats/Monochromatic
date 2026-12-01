@@ -56,6 +56,9 @@ use super::super::update::{
 };
 /// Imports the builder of the command a remedy prints.
 use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the record of the machine-wide lock a writing run leaves,
+/// which a checkout's later run reads a lock's absence against.
+use super::super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 
 /// Imports the lock policy this file obeys,
 /// and the refusal a frozen run prints.
@@ -244,6 +247,17 @@ pub fn prepare_lock(
             }
         }
     }
+    // What: the record of the machine-wide lock this lock step left, written or already current.
+    // Why: every way `install` brings the lock up to date ends here,
+    //  and a global run whose lock needed no change is the one that writes no lock at all,
+    //  so a record written only where the lock is published would leave the account uncovered in exactly the state a
+    //  kill between the lock's write and its record line, or a record this account could not write, leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // recordTheMachineWideLockAWritingRunLeft(scope);  // throws a ToolchainError
+    // ```
+    record_the_machine_wide_lock_a_writing_run_left(scope)?;
     return Ok(LockPreparation {
         resolved,
         rewritten,

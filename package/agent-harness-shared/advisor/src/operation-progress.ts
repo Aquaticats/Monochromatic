@@ -5,6 +5,20 @@ import type {
   AdvisorAttemptRecord,
   AdvisorOperationSnapshot,
 } from './operation-types.ts';
+import { ADVISOR_INITIAL_RECOVERY, } from './constants.ts';
+
+/**
+ Recovery note one attempt line carries, empty for a newly tried endpoint.
+
+ @param attempt - attempt record to describe
+
+ @returns the reason this attempt was sent, when it is a recovery
+ */
+function recoveryNote(attempt: AdvisorAttemptRecord,): string {
+  return attempt.recovery === ADVISOR_INITIAL_RECOVERY
+    ? ''
+    : `; recovery=${attempt.recovery}`;
+}
 
 /**
  Describe current attempt states without exposing serialized evidence or provider payloads.
@@ -32,7 +46,7 @@ export function formatAdvisorProgress({
    */
   const attempts = operation.attempts
     .map(function formatAttempt(attempt: AdvisorAttemptRecord,): string {
-      return `${attempt.model} attempt ${String(attempt.attempt,)}: ${attempt.state}; ${String(attempt.contextChars,)} chars; reasoning=${attempt.reasoning ?? 'off'}`;
+      return `${attempt.model} attempt ${String(attempt.attempt,)}: ${attempt.state}; ${String(attempt.contextChars,)} chars; reasoning=${attempt.reasoning ?? 'off'}${recoveryNote(attempt,)}`;
     },)
     .join('\n',);
   /**

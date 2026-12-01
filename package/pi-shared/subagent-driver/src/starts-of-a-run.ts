@@ -7,11 +7,13 @@
  @module
  */
 
+import { dirname, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import {
   type ConnectionToPi,
   startConnectionToPi,
 } from './connection-to-pi.ts';
+import { startNamingOverdueCalls, } from './naming-a-call-open-past-what-finished-calls-take.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import { startThatEndedWithoutARunOf, } from './notes-of-a-start-that-ended-without-a-run.ts';
 import {
@@ -364,6 +366,20 @@ export async function startsOfARun({
       deadline,
       startUpAnswerMilliseconds,
       secretValuesHandedOver: secretValues.length,
+      // The runs folder is the one this run's folder belongs to, which is where a launcher writes every run's folder and where the
+      // watch reads the finished ones from.
+      overdueCalls: startNamingOverdueCalls({
+        runsFolder: dirname(options.runFolder,),
+        runFolder: options.runFolder,
+        openCalls: record.openCalls,
+        elapsedMilliseconds: record.millisecondsSoFar,
+        noteProblem: function noteProblem(problem: string,) {
+          record.note({
+            kind: 'problem',
+            problem,
+          },);
+        },
+      },),
       workLeftRunning: async function workLeftRunning() {
         return await workOutlivingTheTurnIn({
           runFolder: options.runFolder,

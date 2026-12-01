@@ -181,12 +181,13 @@ description = "Run every native test with its btrfs controls real instead of ski
 # controls really run and a host that lost the tracer fails them instead of passing without a count.
 run = "env --unset=CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_TEST_ROOT=\"${CLI_GIT_TEST_ROOT:-$HOME/temp/agent/cli-git-btrfs-fixtures}\" cargo nextest run --locked --offline --features test-only-switches --all-targets --no-fail-fast --success-output=final"
 
-# The four tasks of one round's rented machine, one command each, for the work that does not run on this workstation: a
+# The five tasks of one round's rented machine, one command each, for the work that does not run on this workstation: a
 # build of this crate holds 2.6 to 4.8 GiB and twenty of them at once kept the shared machine's memory full for hours
 # (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "Demanding
 # work goes to rented machines, the firewall is opened beforehand, and paused rounds resume by search").
-# Each task repeats the cargo line of the local task beside it, and `bin/native-rented-machine-command.unit.test.ts`
-# holds the two together. No task here names a backend, as no guest task of this package does: the run's own word
+# Each action task repeats the cargo line of the local task beside it, and `bin/native-rented-machine-command.unit.test.ts`
+# holds the two together: `test` is the library's target and `test:binary` the executable's, which are the crate's two.
+# No task here names a backend, as no guest task of this package does: the run's own word
 # decides (`--backend <kind>` after the action, or `MVM_BACKEND` in its environment), and a call that names neither is
 # refused before anything reaches a provider. A machine is deleted by the run that made it, and `native:rented:destroy`
 # is that deletion; the machine's name in every task is the round's own.
@@ -202,8 +203,12 @@ run = "node bin/native-rented-machine.ts clippy"
 description = "Run `native:test:host`'s own cargo line on a rented machine with `-- [--backend <libvirt|ovh>] <machine> [<test name filter>...]` and end with its exit status; a filter reaches nextest as one word whatever it holds (a quote, a space, a semicolon or a newline), and a test this machine cannot run fails there naming what it lacked rather than being weakened; makes, prepares and pushes as `native:rented:check` does"
 run = "node bin/native-rented-machine.ts test"
 
+[tasks."native:rented:test:binary"]
+description = "Run `native:test:binary:host`'s own cargo line on a rented machine with `-- [--backend <libvirt|ovh>] <machine> [<test name filter>...]` and end with its exit status; this is the target that starts the built executable against real Git, a filter reaches nextest as one word whatever it holds, and a test this machine cannot run fails there naming what it lacked rather than being weakened; makes, prepares and pushes as `native:rented:check` does"
+run = "node bin/native-rented-machine.ts test-binary"
+
 [tasks."native:rented:destroy"]
-description = "Take one round's rented machine away and wait until the provider's listing lets it go: `-- [--backend <libvirt|ovh>] <machine>`. Nothing a call of the other three tasks left on the machine survives it, and an interrupted call prints this same line to run"
+description = "Take one round's rented machine away and wait until the provider's listing lets it go: `-- [--backend <libvirt|ovh>] <machine>`. Nothing a call of the other four tasks left on the machine survives it, and an interrupted call prints this same line to run"
 run = "node bin/native-rented-machine.ts destroy"
 
 [tasks."test:download-control"]

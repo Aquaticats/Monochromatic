@@ -53,6 +53,37 @@ done
 
 install -d -m 0700 "$state" || echo "way-back: $state could not be created"
 
+# The copies folder is the way back, and the refresh replaces it.  A refresh that was killed in the middle of
+# that replacement by a version that moved the old folder aside and then failed leaves no folder where this
+# script reads, so that folder is put back before anything else looks at it.  This is the one state a broken
+# replacement can leave, and it is repaired here whether or not the refresh ever runs again.
+if [ ! -e "$copies" ] && [ -e /var/cache/iwd-alone-way-back.gone ]; then
+	mv /var/cache/iwd-alone-way-back.gone "$copies" &&
+		echo "way-back: the copies folder was missing, and the set a refresh had moved aside is back in its place"
+fi
+
+# pacman refuses a transaction while /var/lib/pacman/db.lck is there, and a lock a crash or a power cut left is
+# the one thing that would stop this script with no other cause.  So it waits, and it removes the lock only
+# when no pacman process runs: pacman's own manual says that is what a stale lock is.  The bound is under a
+# minute and well inside this unit's TimeoutStartSec.
+wait_for_the_lock() {
+	waited=0
+	while [ -e /var/lib/pacman/db.lck ]; do
+		if [ "$waited" -ge 30 ]; then
+			echo "way-back: /var/lib/pacman/db.lck was there for 30 s, so no package step is tried" >&2
+			return 1
+		fi
+		if ! pgrep -x pacman >/dev/null 2>&1; then
+			echo "way-back: no pacman process holds /var/lib/pacman/db.lck, so the lock a crash left is removed" >&2
+			rm -f /var/lib/pacman/db.lck || return 1
+			continue
+		fi
+		sleep 1
+		waited=$(( waited + 1 ))
+	done
+	return 0
+}
+
 # The two packages and the libraries they need, from the copies and from nothing else.  This needs no
 # network, and every path that has to put NetworkManager back runs it first, while iwd still runs, so a
 # copy that cannot be installed changes nothing else.
@@ -79,6 +110,10 @@ install_the_copies() {
 	# the copies first is accepted with the stand-in still installed, and once the two real libraries are in,
 	# the removal answers the same with the check on, because the names are then satisfied by the libraries.
 	echo "way-back: NetworkManager is not installed; installing it and the libraries it needs"
+	if ! wait_for_the_lock; then
+		echo "way-back: the package database stayed locked, so nothing was changed and iwd keeps running" >&2
+		return 3
+	fi
 	if ! pacman --upgrade --noconfirm "$copies"/*.pkg.tar.zst; then
 		echo "way-back: the copies did not install; nothing else was touched and iwd keeps running" >&2
 		return 3
@@ -211,8 +246,10 @@ if [ "$act" = false ] && [ "$force" = false ]; then
 	#
 	# The test is the count read above and not the count the file holds now: that one was already incremented,
 	# so `[ "$judged" -eq 1 ]` is true on the second boot this guard judges and never on the first, and a first
-	# boot that fails is never judged again, because the way back masks iwd and no later boot is judged.
-	if [ "$judged" -eq 0 ]; then
+	# boot that fails is never judged again, because the way back masks iwd and no later boot is judged.  The
+	# second test is there for a count that holds something other than digits: the case above reads that as zero,
+	# which re-arms the window, and a record that already exists is not overwritten by it.
+	if [ "$judged" -eq 0 ] && [ ! -e /var/lib/iwd-alone/first-boot ]; then
 		{
 			printf 'recorded %s\n' "$(date --iso-8601=seconds)"
 			printf 'device %s\n' "${device:-none}"

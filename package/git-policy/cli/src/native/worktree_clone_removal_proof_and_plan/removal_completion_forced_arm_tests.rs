@@ -24,6 +24,18 @@ use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
+/// What:
+///  The status every removal that did not finish answers with,
+///  which the detach's line states and this command's answer carries.
+/// Why:
+///  The control that holds the line to the answer reads this name,
+///  so a change of the value reaches both at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
+/// ```
+use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
@@ -435,10 +447,19 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
         .expect_err("a holder of the removal's own unit takes the detach");
     let said: String = stop.message();
+    // What: the words the sentence ends with,
+    //       which name the status this command's answer carries.
+    // Why:  a sentence naming another status told a script the worktree was gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const statusSays = `This command ends here with status ${REFUSED_EXIT_CODE}`;
+    // ```
+    let status_says: String = format!("This command ends here with status {REFUSED_EXIT_CODE}");
     for part in [
         "two forces were given",
         "child of its own session",
-        "This command ends here with status 0",
+        status_says.as_str(),
     ] {
         assert!(said.contains(part), "the sentence says {part}: {said}");
     }
