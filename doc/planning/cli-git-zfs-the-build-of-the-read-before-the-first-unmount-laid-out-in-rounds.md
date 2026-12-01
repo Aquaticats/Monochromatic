@@ -1342,6 +1342,13 @@ What a reader of the old revision looked for in A2 is now here:
   (`the_failed_acts_receipt_line.rs:18-22`);
   the finish pass's place for the line does hold,
   because it runs before every forwarded command (`pass_over_the_plans.rs:7`).
+  And the sentence has to name the state from the child's own lines,
+  or say it cannot tell:
+  the child files `holder-unendable` for every step of a detached act that did not finish,
+  so the receipt alone cannot say where a start stopped,
+  and a pre-plan start can stop before the unmount (the clone at its slot)
+  or after it and before the plan (the clone unmounted and no plan,
+  a state the design page calls one no reader recovers from).
 - Changes:
   `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`,
   `the_failed_acts_receipt_line_tests.rs`,
