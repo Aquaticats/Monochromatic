@@ -234,6 +234,17 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
             }
             let deadline: Deadline = Deadline::after(Duration::from_secs(seconds));
             let environment: GuardEnvironment = GuardEnvironment::real();
+            // What: `crate::lean_clock::lines()` says what this command weighs a record's age against, and nothing on an ordinary run.
+            // Why: the records pass removes by age alone, and a shell task that calls this command is one run a person never sees the
+            // summary of `lean run` from, so the one line that says the clock was set forward has to be printed here too.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const line of leanClock.lines()) summaryLine(line);
+            // ```
+            for line in crate::lean_clock::lines() {
+                summary_line(&line);
+            }
             for line in run_records(&given, *dry_run, &deadline, &environment) {
                 summary_line(&line);
             }

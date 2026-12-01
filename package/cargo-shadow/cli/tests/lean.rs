@@ -1006,3 +1006,171 @@ fn a_pass_keeps_the_mount_points_it_reads_and_prints_the_note_of_a_record_it_cou
 }
 
 //endregion
+
+//region A path under another spelling, and a clock set forward
+
+/// Eight days:
+/// past the seven-day idle bar of a tree, and two days short of the step the clock's own state is built with.
+const EIGHT_DAYS: u64 = 8 * 86_400;
+
+/// Two days and a minute:
+/// the step the wall clock takes forward in the clock's state, which is longer than the shortest bar of the tool.
+const TWO_DAYS_AND_A_MINUTE: u64 = 2 * 86_400 + 60;
+
+/// The record the last pass leaves about the two clocks it read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordTheClock = (world: World, wallMovedBy: number, uptimeMovedBy: number): void => { const wall = Math.floor(Date.now() / 1000); const uptime = Math.floor(Number(readFileSync('/proc/uptime', 'utf8').split(' ')[0])); writeFileSync(join(world.stateDirectory(), 'lean-clock'), `cargo-shadow lean clock 1\nwall ${wall - wallMovedBy}\nuptime ${uptime - uptimeMovedBy}\nskew 0\n`); };
+/// ```
+fn record_the_clock(
+    world: &World,
+    wall_moved_by: u64,
+    uptime_moved_by: u64,
+) {
+    // What: `wall` is the clock this machine reports now, in whole seconds, which is what a pass reads when it runs next.
+    // Why: the record is the second a pass read before this one, so the fixture states it as now less the time that passed.
+    let wall: i64 = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("a clock after the epoch")
+            .as_secs(),
+    )
+    .expect("a second the record can hold");
+    // What: `uptime` is this machine's own boot clock, read from the file the pass reads.
+    // Why: the state the fixture builds is one in which the wall clock moved and the boot clock did not, so the fixture has to
+    // state the boot clock this machine actually reports.
+    let text: String = std::fs::read_to_string("/proc/uptime").expect("this machine's own boot clock");
+    let first: &str = text.split_whitespace().next().expect("a first field");
+    let uptime: i64 = first
+        .parse::<f64>()
+        .expect("seconds of uptime")
+        .trunc() as i64;
+    std::fs::create_dir_all(world.state_directory()).expect("the state directory");
+    std::fs::write(
+        world.state_directory().join("lean-clock"),
+        format!(
+            "cargo-shadow lean clock 1\nwall {}\nuptime {}\nskew 0\n",
+            wall - i64::try_from(wall_moved_by).expect("a step a record can hold"),
+            uptime - i64::try_from(uptime_moved_by).expect("a move a record can hold")
+        ),
+    )
+    .expect("the record of the two clocks");
+}
+
+/// A path reached under a spelling the mount table does not use,
+/// one of the five states the second-pass read of `0.1.5-alpha.28` names:
+/// a mount point the record names is reached through a symbolic link,
+/// its file system is away,
+/// a build wrote a stray folder into the bare mount point,
+/// and the tree's own ledger names its workspace under the link.
+/// The first arm has no record and shows the same fixture removing.
+#[test]
+fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_symbolic_link() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    pin_the_nightly(&world.repository);
+    let mount_point: PathBuf = world.root().join("mnt");
+    std::fs::create_dir_all(mount_point.join("cargo-cache"))
+        .expect("what was written while the file system was away");
+    let link: PathBuf = world.root().join("link");
+    std::os::unix::fs::symlink(&mount_point, &link).expect("a symbolic link to the mount point");
+    let workspace: PathBuf = link.join("ws");
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    // What: no record names the mount point, so no fact says a file system belongs there and the pass removes the tree.
+    // Why: this is the arm that shows the fixture can remove at all, and it is the state the rule keeps open on purpose.
+    let without: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let removed: String = everything(&without);
+    assert_eq!(without.status.code(), Some(0), "{removed}");
+    assert!(
+        removed.contains("removed 1 (") && removed.contains("its workspace"),
+        "with no record the link is a folder the workspace was deleted from, which is the state the read measured: {removed}"
+    );
+    assert!(!tree.exists(), "the tree is gone after the real pass");
+    // What: a pass saw a file system mounted at the folder the link names, which is the record's line.
+    // Why: the folder is the fact and the spelling is not, so the line has to be found through the link.
+    let kept_tree: PathBuf = add_keyed_tree(&world, &workspace);
+    record_mount_points(&world, &[&mount_point]);
+    let recorded: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let keeping: String = everything(&recorded);
+    assert_eq!(recorded.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("removed 0 ("),
+        "the mount point a pass saw keeps the tree the link names the workspace of: {keeping}"
+    );
+    assert!(
+        keeping.contains(&format!(
+            "saw a file system mounted at {}",
+            mount_point.display()
+        )),
+        "the line names the mount point as the record spells it: {keeping}"
+    );
+    assert!(kept_tree.exists(), "the tree is still there after the real pass");
+}
+
+/// The wall clock set forward,
+/// one of the five states the second-pass read of `0.1.5-alpha.28` names:
+/// between two passes of a minute the wall clock moved two days,
+/// so every unit and every tree reads two days older than it is.
+/// The first arm is the ordinary pass and shows the same fixture removing.
+#[test]
+fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    pin_the_nightly(&world.repository);
+    let workspace: PathBuf = world.root().join("datasets").join("a-run").join("crate");
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    age_everything(&tree, EIGHT_DAYS);
+    // What: a minute of ordinary time moved both of this machine's clocks, which is the pass before every ordinary pass.
+    // Why: this arm is the account the state never happens on: the tree is eight days idle and it goes, and nothing is said about
+    // a clock.
+    record_the_clock(&world, 60, 60);
+    let ordinary: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let removed: String = everything(&ordinary);
+    assert_eq!(ordinary.status.code(), Some(0), "{removed}");
+    assert!(
+        removed.contains("removed 1 ("),
+        "a tree nothing read for eight days goes while the two clocks agree: {removed}"
+    );
+    assert!(
+        !removed.contains("the clock:"),
+        "an ordinary pass says nothing about the clock: {removed}"
+    );
+    assert!(!tree.exists(), "the tree is gone after the real pass");
+    // What: the same tree, and a wall clock two days and a minute forward of the second the last pass read while the boot clock
+    // moved the minute.
+    // Why: this is the state: six of the tree's eight days are real and two are the step, so the tree is inside its bar.
+    let stepped_tree: PathBuf = add_keyed_tree(&world, &workspace);
+    age_everything(&tree, EIGHT_DAYS);
+    record_the_clock(&world, TWO_DAYS_AND_A_MINUTE, 60);
+    let stepped: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let keeping: String = everything(&stepped);
+    assert_eq!(stepped.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("removed 0 ("),
+        "a tree only the step made idle is kept: {keeping}"
+    );
+    assert!(
+        keeping.contains("the clock:") && keeping.contains("moved forward 2.0 days"),
+        "one line says the wall clock moved forward and by how much: {keeping}"
+    );
+    assert!(stepped_tree.exists(), "the tree is still there after the real pass");
+}
+
+//endregion

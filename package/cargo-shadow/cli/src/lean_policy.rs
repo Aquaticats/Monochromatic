@@ -49,6 +49,20 @@ pub const RELATIME_WINDOW_SECONDS: i64 = DAY_SECONDS;
 /// A unit whose access and status-change times are both older than this never counts as used within the day the owner named.
 pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
 
+/// The seconds the wall clock and this machine's own boot clock may move apart without the wall clock having been set.
+/// A pass weighs ages against the wall clock less the step the two clocks show,
+/// so this is the drift below which there is no step to subtract.
+/// Measured 2026-11-30T20:41:21-05:00 to 20:43:01-05:00 on this machine
+/// (`~/temp/agent/cargo-shadow-cli-the-lean-pass-removes-nothing-in-the-fault-states-its-readme-names-as-open-scratch/keep/clock-drift-measured.tsv`):
+/// six readings twenty seconds apart,
+/// `date +%s` beside the first field of `/proc/uptime`,
+/// the wall clock moved 100 s while the boot clock moved 100.02 s,
+/// so the two drift 0.02 s in 100 s here.
+/// The tolerance is 60 s:
+/// three thousand times that drift,
+/// and 2880 times smaller than the two days the bar of the state it catches is written in.
+pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
+
 /// The grace period of units,
 /// toolchains,
 /// images and volumes:

@@ -37,7 +37,6 @@ use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
 use crate::lean_identity::{
     Deadline,
-    now_seconds,
 };
 /// Imports the names this file uses from `crate::lean_podman_cleanup`.
 use crate::lean_podman_cleanup::clean_podman;
@@ -113,7 +112,15 @@ pub fn sweep_and_cap(
     deadline: &Deadline,
     environment: &GuardEnvironment,
 ) -> UnitsPass {
-    let now: i64 = now_seconds();
+    // What: `now` is the clock this pass weighs every age against, which is the wall clock less any step it was set forward by.
+    // Why: a step of the wall clock puts every unit past the bar at once, and the units pass, the older-compiler sweep and the size
+    // caps all weigh the same one clock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const now: number = leanClock.passNow();
+    // ```
+    let now: i64 = crate::lean_clock::pass_now();
     let (mut sweep_units, mut sweep_incremental, mut sweep_bytes): (usize, usize, u64) = (0, 0, 0);
     let (mut cap_units, mut cap_incremental, mut cap_bytes): (usize, usize, u64) = (0, 0, 0);
     let (mut age_units, mut age_bytes): (usize, u64) = (0, 0);
@@ -133,7 +140,7 @@ pub fn sweep_and_cap(
     let mut rule: Option<AgeRule> = None;
     let mut standing: Option<AgeStanding> = None;
     if let Some(found) = base {
-        let (record, lines) = record_for(found, state);
+        let (record, lines) = record_for(found, state, now);
         notes.extend(lines);
         if let Some(made) = &record {
             rule = Some(AgeRule {
@@ -364,7 +371,7 @@ pub fn run_podman(
         &RealPodman::default(),
         &references,
         GRACE_SECONDS,
-        now_seconds(),
+        crate::lean_clock::pass_now(),
         dry_run,
         &mut log,
     );
