@@ -7808,7 +7808,7 @@ and a copy that ended always leaves its record.
   since the round still waits for issue 6754's merge.
   A fourth unit,
   `start-the-round-on-issue-6831-once-the-landings-stat-data-round-has-merged-2026-12-01`
-  (started 2026-12-01 at about 09:36,
+  (started 2026-12-01T09:34:00-05:00,
   the same bound),
   waits for the round that carries the staging index's stat data,
   and then starts the round on issue 6831 with the prefix `wc-`:
