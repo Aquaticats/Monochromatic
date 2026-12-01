@@ -5,7 +5,10 @@
 //!  the first process and everything above the requester's own unit are spared
 //!  while another unit's tasks are not,
 //!  a number the kernel gave another process is not the caller,
-//!  and a line that names no unit leaves no set to spare from.
+//!  and the three shapes a control-group line comes in spare what each one holds:
+//!  a line that names a unit,
+//!  a line that names none and is not the root,
+//!  and a line that is the root of its own namespace.
 
 use crate::worktree_clone_forced_removal::process_session_record::{
     CommandWord,
@@ -15,6 +18,7 @@ use crate::worktree_clone_forced_removal::the_never_end_set::*;
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
     NoUnitNamesThisCommand,
     TheRequestersUnit,
+    the_path_the_line_prints,
     the_unit_the_line_names,
 };
 
@@ -380,5 +384,151 @@ fn a_line_that_names_no_unit_leaves_no_set_to_spare_from() {
             .expect("the scope's line names a unit")
             .unit,
         "run-p498459-i546234.scope"
+    );
+}
+
+/// The line the gate's container prints of every command it runs.
+/// Why:
+///  A container its own cgroup namespace gives every task the root of that namespace as its group,
+///  which names no component and no unit,
+///  and it is the line a control of that shape has to hand in.
+///  Measured on 2026-11-30 in a container started as the gate starts its own
+///  (`podman run --rm --init --network=none --tmpfs ...`):
+///  the command,
+///  its child and the container's first process each answered `0::/`,
+///  and the container's own `/sys/fs/cgroup/cgroup.procs` listed six tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CONTAINERS_OWN_LINE = '0::/';
+/// ```
+const THE_CONTAINERS_OWN_LINE: &str = "0::/";
+
+/// What:
+///  A control-group line that names a unit spares the group it prints,
+///  and every group below it,
+///  and nothing beside it.
+/// Why:
+///  The line is the fact the design reads,
+///  so this control hands the line in and asks the set what it makes of it,
+///  and never what `/proc/self/cgroup` says of the place the control runs in:
+///  the line,
+///  its unit and the tasks a kernel would list are all its own.
+///  The holder carries no number the unit's tasks list holds,
+///  so the half that spares it is the path and not the list.
+#[test]
+fn a_line_that_names_a_unit_spares_its_group_and_every_group_below_it() {
+    let line: String = format!("0::{A_PERSONS_OWN_SCOPE_PATH}");
+    let printed: String =
+        the_path_the_line_prints(line.as_str()).expect("the unified line prints a path");
+    let set: TheNeverEndSet =
+        TheNeverEndSet::of(record(A_CALLER, 900, 900), None, Some(printed.clone()));
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), printed.as_str()),
+        Some(SparedBy::RequesterUnit),
+        "a task of the group the line printed is one the removal never ends"
+    );
+    let below: String = format!("{printed}/a_group_of_its_own");
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), below.as_str()),
+        Some(SparedBy::RequesterUnit),
+        "and a task in a group below it is still one the unit holds"
+    );
+    assert_eq!(
+        set.why_spared(
+            &record(A_JOB_OF_ANOTHER_UNIT, 902, 410),
+            A_UNIT_BESIDE_THE_REQUESTER
+        ),
+        None,
+        "a unit beside the requester's own is outside the set and is ended by decisions 1 to 4"
+    );
+}
+
+/// What:
+///  A control-group line that names no unit and is not the root still spares the group it prints.
+/// Why:
+///  That group is the shape this machine's own harness gives every command,
+///  and decision 6's refusal is narrowed to a command the service manager started,
+///  so a harness's line keeps its removal.
+///  Its own group is what that removal must spare:
+///  a removal that ended a task of it would end the job that asked.
+///  The line,
+///  the printed group and the holder's group are all handed in here,
+///  so the control holds wherever it runs.
+#[test]
+fn a_line_that_names_no_unit_still_spares_the_group_it_prints() {
+    let line: String = format!("0::{THE_HARNESSS_OWN_PATH}");
+    assert_eq!(
+        the_unit_the_line_names(line.as_str()),
+        Err(NoUnitNamesThisCommand::LastComponentIsNoUnit {
+            component: String::from("claude-code-bash")
+        }),
+        "the harness's own directory is no unit, whatever its tasks are"
+    );
+    let printed: String =
+        the_path_the_line_prints(line.as_str()).expect("the unified line prints a path");
+    let set: TheNeverEndSet =
+        TheNeverEndSet::of(record(A_CALLER, 900, 900), None, Some(printed.clone()));
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), printed.as_str()),
+        Some(SparedBy::RequesterUnit),
+        "a task of the group the line printed is spared, though that group names no unit"
+    );
+    let below: String = format!("{printed}/a_job_of_its_own");
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), below.as_str()),
+        Some(SparedBy::RequesterUnit),
+        "and a task in a group below it is spared too"
+    );
+    assert_eq!(
+        set.why_spared(
+            &record(A_JOB_OF_ANOTHER_UNIT, 902, 410),
+            A_UNIT_BESIDE_THE_REQUESTER
+        ),
+        None,
+        "a group beside it under the manager is outside it, so it is the act's to end"
+    );
+}
+
+/// What:
+///  A control-group line that is the root of its own namespace spares every task of that namespace.
+/// Why:
+///  The root is the shape a container gives every command:
+///  a container with a cgroup namespace of its own prints `0::/` of every task,
+///  and the set's own-group half must spare the group that line names.
+///  The design hands such a holder to the child the command detaches,
+///  and a rule that answered no group there ended a holder that stood where the removal itself stood,
+///  which the gate's container showed on 2026-11-30.
+///  Every group of that container sits below the root,
+///  so the control states a group below it as the container has one,
+///  which is the reading the unit half already takes of a group below a unit.
+///  The line is the input,
+///  so the control holds in a container and on a machine alike.
+#[test]
+fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
+    assert_eq!(
+        the_unit_the_line_names(THE_CONTAINERS_OWN_LINE),
+        Err(NoUnitNamesThisCommand::NoComponent {
+            line: String::from(THE_CONTAINERS_OWN_LINE)
+        }),
+        "the root names no component at all, so the line names no unit"
+    );
+    let printed: String =
+        the_path_the_line_prints(THE_CONTAINERS_OWN_LINE).expect("the unified line prints a path");
+    assert_eq!(
+        printed, "/",
+        "the root of the hierarchy is the path it prints"
+    );
+    let set: TheNeverEndSet =
+        TheNeverEndSet::of(record(A_CALLER, 900, 900), None, Some(printed.clone()));
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), printed.as_str()),
+        Some(SparedBy::RequesterUnit),
+        "a holder standing where the removal itself stands takes the detach, not the command's own signal"
+    );
+    assert_eq!(
+        set.why_spared(&record(A_CHILD, 900, 950), THE_HARNESSS_OWN_PATH),
+        Some(SparedBy::RequesterUnit),
+        "and a group below the root is one the root holds, as the unit half already spares a group below the unit"
     );
 }

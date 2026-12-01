@@ -6821,9 +6821,16 @@ What it never ends is the never-end set:
   The narrowing is what keeps a removal inside a container working:
   the gate's own image reads `0::/` as a command's whole line,
   which names no unit and was started by no service manager,
-  so such a command keeps its removal and spares only the caller's own session leader and ancestors,
-  which is what every command's act spares in this release,
-  whatever the unit its line names.
+  so such a command keeps its removal and takes no unit's tasks;
+  what it spares is the control group its own line printed,
+  which a container's own cgroup namespace makes the root of that container.
+  Every task of the container is therefore one the removal hands to the child,
+  instead of its being ended in the command's own process
+  (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
+  `runs_in_the_units_cgroup`).
+  Every other group of that container sits below its root,
+  so the removal spares those too,
+  as it spares a group below a unit's own group.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
