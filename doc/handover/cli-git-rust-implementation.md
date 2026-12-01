@@ -7862,7 +7862,8 @@ and a copy that ended always leaves its record.
   and a whole gate started at 20:12:01 on `main` at `2f1b2d1dad`
   (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-2f1b2d1dad-20261130T201201-0500.log`,
   scratch).
-  It ended red at about 20:33:
+  Its log was last written at 20:32:11,
+  and it ended red:
   13,326 tests ran and two failed,
   with the package's TypeScript unit tests,
   type check and oxlint passing beside it.
