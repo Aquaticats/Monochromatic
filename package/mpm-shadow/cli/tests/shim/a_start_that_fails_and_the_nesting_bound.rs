@@ -30,7 +30,8 @@ use std::time::{
 };
 
 use mpm_shadow::constants::EXEC_FAILED_EXIT_CODE;
-/// Imports the depth at which the shadow refuses, and the variable the count rides in,
+/// Imports the depth at which the shadow refuses,
+/// and the variable the count rides in,
 /// which the refusal now names beside the count and the ways past it.
 use mpm_shadow::nesting::{
     MAX_NESTING as NESTING_LIMIT,
@@ -168,12 +169,17 @@ fn a_shadow_nested_to_the_limit_refuses_to_start_another_program() {
     ] {
         assert!(stderr.contains(&expected), "{expected}: {stderr}");
     }
-    // What:     Whether the cause still says a shadow that starts itself is what this is.
+    // What:     Whether the cause names the route through programs in between, and whether it still says a shadow
+    //           that starts itself would go on until the host refuses new processes.
     // Why:      A chain through programs in between reaches this count with no shadow mistaking another for the real
-    //           `mpm`, so that cause would send a person looking for a fault that is not there.
+    //           `mpm`, so a cause that says only the loop sends a person looking for a fault that is not there.
     assert!(
-        !stderr.contains("took it for the real"),
-        "the cause assumes a loop: {stderr}"
+        stderr.contains("programs in between"),
+        "the cause names no route but a loop: {stderr}"
+    );
+    assert!(
+        !stderr.contains("would go on until the host refuses new processes"),
+        "the cause says the chain is a loop: {stderr}"
     );
 }
 

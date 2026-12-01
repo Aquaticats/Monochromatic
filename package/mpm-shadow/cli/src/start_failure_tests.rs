@@ -794,12 +794,18 @@ fn the_nesting_refusal_prints_the_commands_the_lookup_read_and_the_status() {
         !text.contains("command -v -a mpm"),
         "bash and zsh reject `command -v -a mpm`, so the shadow prints the list itself: {text}"
     );
-    // What:     Whether the cause still says a shadow took another for the real `mpm`, which is a loop.
-    // Why:      A chain through programs in between reaches this count without one, so the cause would name a fault that
-    //           is not there.
+    // What:     Whether the cause names the route through programs in between at all, and whether it still says a
+    //           shadow that starts itself would go on until the host refuses new processes.
+    // Why:      A chain through programs in between reaches this count with no shadow mistaking another for the real
+    //           `mpm`, so a cause that says only the loop names a fault that is not there, and that clause is the one
+    //           which claimed it.
     assert!(
-        !text.contains("took it for the real"),
-        "the cause assumes a loop: {text}"
+        text.contains("programs in between"),
+        "the cause names no route but a loop: {text}"
+    );
+    assert!(
+        !text.contains("would go on until the host refuses new processes"),
+        "the cause says the chain is a loop: {text}"
     );
 }
 

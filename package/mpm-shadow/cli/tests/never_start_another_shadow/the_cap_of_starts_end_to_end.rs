@@ -2,7 +2,8 @@
 //! The end-to-end controls of the count that caps a chain of shadow starts:
 //! a marker at the cap left for the direct parent,
 //! the same marker handed on through another process,
-//! a marker one start below the cap, where the real program runs,
+//! a marker one start below the cap,
+//! where the real program runs,
 //! a ring a program on `PATH` makes when it drops `MPM_SHADOW_NESTING`,
 //! and the way out the cap's own line prints.
 //! Why:
@@ -95,8 +96,8 @@ use super::fixtures_and_bounded_runs::{
 const STARTER_ANOTHER_TOOL: &str = "monochromatic-cargo-shadow 0.1.5-alpha.29";
 
 /// What:
-/// `const TOOL_OF_ANOTHER_SHADOW: &str = "cargo";` is the name the marker says the start before this one
-/// looked up.
+/// `const TOOL_OF_ANOTHER_SHADOW: &str = "cargo";` is the name the marker says,
+/// the name the start before this one looked up.
 /// Why:
 /// The cap is reached only by a marker whose name differs from the name this shadow runs as,
 /// so every marker below that has to reach the cap names another tool,
@@ -114,8 +115,8 @@ const TOOL_OF_ANOTHER_SHADOW: &str = "cargo";
 /// Why:
 /// The fixture's `PATH` holds only the folders it builds,
 /// so `env` is named by its own path,
-/// and this is the path this machine answers for it (`command -v env` printed `/usr/bin/env` on
-/// 2026-12-01).
+/// and this is the path this machine answers for it,
+/// which `command -v env` printed as `/usr/bin/env` on 2026-12-01.
 /// The control runs the wrapper the line names rather than a stand-in for it.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,8 +173,7 @@ fn marker_for_a_child_of_this_process(starter: &str) -> String {
 }
 
 /// What:
-/// `fn marker_naming_a_tool(starter: &str, hops: u32, tool: &str) -> String` is the marker this release
-/// writes,
+/// `fn marker_naming_a_tool(starter: &str, hops: u32, tool: &str) -> String` is the marker this release writes,
 /// with the two fields it appends:
 /// how many shadow starts the chain has made,
 /// and the name the start looked up.
@@ -448,8 +448,8 @@ fn a_marker_one_start_below_the_cap_runs_the_real_program_and_the_count_goes_on_
 }
 
 /// What:
-/// The ring an `mpm` script on `PATH` makes when it drops `MPM_SHADOW_NESTING` before it starts this shadow
-/// again:
+/// The ring an `mpm` script on `PATH` makes when it drops `MPM_SHADOW_NESTING`,
+/// before it starts this shadow again:
 /// the cap of starts is what ends it,
 /// after as many starts as the cap allows.
 /// Why:
@@ -556,7 +556,8 @@ fn a_ring_that_drops_the_nesting_count_ends_at_the_cap_of_starts() {
 /// A stop at the cap a person cannot get past is a wall,
 /// and the line is the only place the way past it is written down.
 /// The run of the printed command is what says the sentence is true,
-/// and the two arms are the same world, so the difference is the variable and nothing else.
+/// and the two arms are the same world,
+/// so the difference is the variable and nothing else.
 #[test]
 fn the_way_out_the_cap_line_prints_lets_the_chain_go_on() {
     let root: tempfile::TempDir = scratch();
@@ -690,10 +691,12 @@ fn the_way_out_the_cap_line_prints_does_not_lift_this_crates_own_count() {
 }
 
 /// What:
-/// `fn path_text(folders: &[&Path]) -> String` is the `PATH` text those folders make, in that order.
+/// `fn path_text(folders: &[&Path]) -> String` is the `PATH` text those folders make,
+/// in that order.
 /// Why:
 /// The fixture's `command_for` builds this text for a command whose program is the shadow,
-/// and the way out's command is `env`, so its `PATH` is built here from the same folders.
+/// and the way out's command is `env`,
+/// so its `PATH` is built here from the same folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

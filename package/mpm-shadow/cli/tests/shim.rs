@@ -87,8 +87,9 @@ fn write_fake_mpm(
 }
 
 /// What:
-/// `fn link_the_shadow_as_mpm(root: &Path) -> PathBuf` makes a folder under the fixture's root, removes the link
-/// an earlier case left there, and links the built binary as `mpm` inside it.
+/// `fn link_the_shadow_as_mpm(root: &Path) -> PathBuf` makes a folder under the fixture's root,
+/// removes the link an earlier case left there,
+/// and links the built binary as `mpm` inside it.
 /// Why:
 /// Every start here begins the same way,
 /// and a case that built its own link would let one case's link answer another's run.

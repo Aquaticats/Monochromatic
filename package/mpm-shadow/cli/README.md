@@ -2992,7 +2992,8 @@ from one list in the code.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
   and a name whose run cannot be judged is printed and left,
-  with words that name which run judges it, or that no run does.
+  with words that name which run judges it,
+  or that no run does.
   Such a run reads three facts before it removes anything:
   its own boot,
   its own process namespace,
@@ -4169,7 +4170,8 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   where no shadow stands in front of it.
   Taking either way past the shared marker's count does not lift this one:
   a chain whose every start leaves the marker unset still ends at this count,
-  at four starts, with status 126.
+  at four starts,
+  with status 126.
   The shared marker's count is carried through the same hand-off,
   the four starts' markers reading `hop=1` to `hop=4`,
   so this crate's own count is the tighter of the two limits.

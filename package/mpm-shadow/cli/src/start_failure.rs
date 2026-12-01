@@ -35,7 +35,8 @@ use crate::constants::{
 /// The deepest nesting of shadow starts allowed,
 /// and the variable the count rides in,
 /// both named in the message about a nested start:
-/// the figure is what the message refuses at, and the variable is what a person acts on.
+/// the figure is what the message refuses at,
+/// and the variable is what a person acts on.
 use crate::nesting::{
     MAX_NESTING,
     NESTING_ENV,
@@ -300,7 +301,8 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
 /// what the count and the limit are,
 /// and the way past it for a chain a person meant to run,
 /// in the words the cap on a chain of starts uses
-/// (`arrival_line`, `src/shadow_identity/arrival_stops.rs`):
+/// (`arrival_line`,
+/// `src/shadow_identity/arrival_stops.rs`):
 /// the inner command with that variable unset,
 /// or the real program by its own path.
 /// Why the cause names no loop:
