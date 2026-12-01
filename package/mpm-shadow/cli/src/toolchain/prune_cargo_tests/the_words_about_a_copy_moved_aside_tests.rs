@@ -5,10 +5,12 @@
 //! One sentence for all of them promised a removal no run makes in two states
 //! (M1 of the second-pass read of `0.2.7-alpha.32`):
 //! no run removes a name that carries no boot and no process namespace,
-//! and only a run in the namespace that wrote the name removes that one.
+//! and only a run of the boot that wrote the name removes that one before a reboot.
 //! A person reading the line waits for the run it names,
-//! so the sentence each answer gives is held here,
-//! where the words for each answer live.
+//! so each answer's sentence is held whole here,
+//! because a clause dropped from one of them promises a removal a run cannot make:
+//! the reads a run makes first,
+//! and the states in which no run removes the copy at all.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,177 +44,124 @@ use super::super::prune_cargo::what_a_later_prune_does_with_a_copy_it_moved_asid
 const COSTS_NOTHING: &str = "deleting it by hand loses nothing a prune would keep, \
      because the run that moved it aside chose to delete this copy whatever the known locks say";
 
-/// Each answer about a copy a prune moved aside names the run that removes it,
-/// and the answers that name different runs are different sentences.
+/// Each answer about a copy a prune moved aside is the sentence held here,
+/// whole,
+/// so no clause of one can be dropped without this control failing.
 /// The answers are the reasons the judge beside this test gives for concluding nothing,
-/// and the one a run that still holds the copy is answered by.
+/// and the one a run this process still holds is answered by,
+/// which is the failure that leaves a copy of its own.
 #[test]
 fn each_answer_about_the_run_that_moved_a_copy_aside_names_the_run_that_removes_it() {
-    // What: the answer for a copy whose remover this run still holds, and for one that has ended.
-    // Why: the failed removal that leaves a copy of this run's own asks about this run,
-    //  so that answer is the one its failure prints, and the next run here removes the copy either way.
+    // What: the sentence for each answer, as the failure and the line print it.
+    // Why: a run's own copy goes to a run of its own namespace once it has ended, and a copy no run can judge is
+    //  answered by what its name carries and by what a reader must be able to read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const held = whatALaterPruneDoesWithACopyItMovedAside('running');
-    // expect(held).toContain('of this process namespace removes it once the run that moved it aside has ended');
-    // expect(held).toContain("when its read of that run's record and of its own boot and process namespace answer");
-    // expect(whatALaterPruneDoesWithACopyItMovedAside('gone')).toBe(held);
+    // const answers = [
+    //   ['running', "a prune --toolchain of this process namespace removes it once the run that moved it aside has ended, ..."],
+    //   ['gone', theSameSentence],
+    //   [{ unknown: 'this-run-cannot-place-itself' }, 'this run cannot read its own boot or its own process namespace, ...'],
+    //   ...
+    // ];
     // ```
-    let held: String = what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Running);
-    assert!(
-        held.contains("of this process namespace removes it once the run that moved it aside has ended"),
-        "a copy this run still holds is removed by a run of this process namespace once this run ends: {held}"
-    );
-    assert!(
-        held.contains(
-            "when its read of that run's record and of its own boot and process namespace answer"
+    let answers: [(Liveness, &str); 7] = [
+        (
+            Liveness::Running,
+            "a `prune --toolchain` of this process namespace removes it \
+             once the run that moved it aside has ended, \
+             when its read of that run's record and of its own boot and process namespace answer, \
+             and any prune after a reboot that can read its own boot and process namespace removes it",
         ),
-        "that run reads three facts before it removes anything, and the sentence names them: {held}"
-    );
-    assert!(
-        held.contains("after a reboot that can read its own boot and process namespace removes it"),
-        "a reboot ends this run, so a prune after one removes it once it reads its own place: {held}"
-    );
+        (
+            Liveness::Gone,
+            "a `prune --toolchain` of this process namespace removes it \
+             once the run that moved it aside has ended, \
+             when its read of that run's record and of its own boot and process namespace answer, \
+             and any prune after a reboot that can read its own boot and process namespace removes it",
+        ),
+        (
+            Liveness::Unknown(WhyItCannotBeJudged::ThisRunCannotPlaceItself),
+            "this run cannot read its own boot or its own process namespace, \
+             so it judges no name at all, \
+             and a prune that can read both judges this one by the facts its name carries",
+        ),
+        (
+            Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace),
+            "no `prune --toolchain` removes it, \
+             not even after a reboot, \
+             because its name carries no boot and no process namespace to judge the run that moved it aside by",
+        ),
+        (
+            Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoStartTime),
+            "no `prune --toolchain` in this boot removes it, \
+             because the name carries no start time to judge the run that moved it aside by, \
+             and a prune after a reboot that can read its own boot and process namespace removes it",
+        ),
+        (
+            Liveness::Unknown(WhyItCannotBeJudged::TheNameIsOfAnotherProcessNamespace),
+            "no `prune --toolchain` of this process namespace judges it before a reboot, \
+             a prune in the namespace that wrote it removes it once that run has ended \
+             when its reads of that run and of its own boot and process namespace answer, \
+             and a prune after a reboot that can read its own boot and process namespace removes it",
+        ),
+        (
+            Liveness::Unknown(WhyItCannotBeJudged::TheRecordCannotBeRead),
+            "a `prune --toolchain` whose read of that process's record answers removes it \
+             once the run that moved it aside has ended, \
+             when it can read its own boot and process namespace, \
+             and a prune after a reboot that can read both removes it too, \
+             and this run's read of the record said nothing",
+        ),
+    ];
     assert_eq!(
-        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Gone),
-        held,
-        "a run that has ended and one that still holds the copy are removed by the same run"
+        answers.len(),
+        7,
+        "the table covers every answer a judge can give, and one state's sentence for both answers that share it"
     );
-    // What: the answer for a name no run can place, which M1 found the old line promised a removal for.
-    // Why: no boot differs from a name that carries none, so not even a reboot makes a run judge it.
+    // What: every answer's whole sentence against the function, and the clause about deleting the copy by hand.
+    // Why: a clause dropped from a sentence is a promise about a run that does not come,
+    //  so each is held as the exact text a person reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const noPlace = whatALaterPruneDoesWithACopyItMovedAside({ unknown: 'the-name-carries-no-boot-or-namespace' });
-    // expect(noPlace).toContain('no prune --toolchain removes it, not even after a reboot');
+    // for (const [judged, who] of answers) {
+    //   expect(whatALaterPruneDoesWithACopyItMovedAside(judged)).toBe(`${who}; ${COSTS_NOTHING}`);
+    // }
     // ```
-    let no_place: String = what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
-        WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace,
-    ));
-    assert!(
-        no_place.contains("no `prune --toolchain` removes it, not even after a reboot"),
-        "a name that carries no place is removed by no run, after a reboot least of all: {no_place}"
-    );
-    // What: the answer for a name of this boot that carries no start time,
-    //  which a reboot does place.
-    // Why: a run of this boot reads the zero as a moment nobody reported and concludes nothing,
-    //  while a run after a reboot judges the name by its boot alone.
+    for (judged, who) in answers {
+        let sentence: String = what_a_later_prune_does_with_a_copy_it_moved_aside(judged);
+        assert_eq!(
+            sentence,
+            format!("{who}; {COSTS_NOTHING}"),
+            "the sentence for {judged:?} is the one held here, whole"
+        );
+    }
+    // What: the answers whose sentences differ, beside each other.
+    // Why: two states that named the same run would make a reader wait for a run that never comes,
+    //  and the two the finding named are the pair that must differ most plainly.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const noStart = whatALaterPruneDoesWithACopyItMovedAside({ unknown: 'the-name-carries-no-start-time' });
-    // expect(noStart).toContain('no prune --toolchain in this boot removes it');
-    // expect(noStart).toContain('a prune after a reboot that can read its own boot and process namespace removes it');
-    // ```
-    let no_start_time: String =
-        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
-            WhyItCannotBeJudged::TheNameCarriesNoStartTime,
-        ));
-    assert!(
-        no_start_time.contains("no `prune --toolchain` in this boot removes it"),
-        "no run of this boot judges a name whose start time is the zero: {no_start_time}"
-    );
-    assert!(
-        no_start_time
-            .contains("after a reboot that can read its own boot and process namespace removes it"),
-        "and a run after a reboot judges it by the boot, which is another one by then: {no_start_time}"
-    );
-    // What: the answer for a name another process namespace wrote, which M1 found this namespace's runs promised
-    //  to remove.
-    // Why: process numbers mean one thing inside the namespace that gave them out,
-    //  so the run that removes the copy is one in that namespace, beside a reboot that ends it either way.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const elsewhere = whatALaterPruneDoesWithACopyItMovedAside({ unknown: 'the-name-is-of-another-process-namespace' });
-    // expect(elsewhere).toContain('a prune in the namespace that wrote it removes it');
-    // expect(elsewhere).toContain('no prune --toolchain of this process namespace judges it before a reboot');
-    // ```
-    let another_namespace: String =
-        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
-            WhyItCannotBeJudged::TheNameIsOfAnotherProcessNamespace,
-        ));
-    assert!(
-        another_namespace.contains("a prune in the namespace that wrote it removes it"),
-        "the run that removes such a copy is one in the namespace that wrote the name: {another_namespace}"
-    );
-    assert!(
-        another_namespace.contains(
-            "no `prune --toolchain` of this process namespace judges it before a reboot"
-        ),
-        "and this namespace's runs never do before a reboot, which is when the boot still matches: {another_namespace}"
-    );
-    assert!(
-        another_namespace.contains("a prune after a reboot that can read its own boot and process namespace"),
-        "while a run after a reboot does, because the boot is compared first: {another_namespace}"
-    );
-    // What: the answer for a copy whose record this run could not read.
-    // Why: an unreadable record is not a dead process,
-    //  so the sentence names a read that answers rather than this run's.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const unreadable = whatALaterPruneDoesWithACopyItMovedAside({ unknown: 'the-record-cannot-be-read' });
-    // expect(unreadable).toContain('whose read of that process\'s record answers removes it');
-    // expect(unreadable).toContain("this run's read of the record said nothing");
-    // ```
-    let unreadable: String = what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
-        WhyItCannotBeJudged::TheRecordCannotBeRead,
-    ));
-    assert!(
-        unreadable.contains("whose read of that process's record answers removes it"),
-        "the run that removes it is one whose read answers: {unreadable}"
-    );
-    assert!(
-        unreadable.contains("when it can read its own boot and process namespace"),
-        "and that run reads its own place as well, which the sentence names: {unreadable}"
-    );
-    assert!(
-        unreadable.contains("this run's read of the record said nothing"),
-        "and this run's read did not: {unreadable}"
-    );
-    // What: the answer for a copy this run cannot place, because it cannot read its own boot or namespace.
-    // Why: this run judges no name at all in that state,
-    //  so the sentence names a run that can read both and claims no reboot.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const blind = whatALaterPruneDoesWithACopyItMovedAside({ unknown: 'this-run-cannot-place-itself' });
-    // expect(blind).toContain('so it judges no name at all');
-    // expect(blind).toContain('a prune that can read both judges this one by the facts its name carries');
-    // ```
-    let blind: String = what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
-        WhyItCannotBeJudged::ThisRunCannotPlaceItself,
-    ));
-    assert!(
-        blind.contains("so it judges no name at all"),
-        "the sentence says why this run is no remover: {blind}"
-    );
-    assert!(
-        blind.contains("a prune that can read both judges this one by the facts its name carries"),
-        "and it promises no removal, because the missing facts are this reader's and not the name's: {blind}"
-    );
-    assert!(
-        !blind.contains("removes it"),
-        "a run that cannot place itself cannot say who removes a name it never judged: {blind}"
-    );
-    // What: the five sentences beside the one a run this process holds gives.
-    // Why: two states that name the same run would make a reader wait for a run that never comes,
-    //  and one state whose sentence another's copy would promise exactly that.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const sentences = [held, blind, noPlace, noStart, elsewhere, unreadable];
-    // expect(new Set(sentences).size).toBe(sentences.length);
+    // expect(new Set(sentences).size).toBe(6);
     // ```
     let sentences: [String; 6] = [
-        held,
-        blind,
-        no_place,
-        no_start_time,
-        another_namespace,
-        unreadable,
+        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Running),
+        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
+            WhyItCannotBeJudged::ThisRunCannotPlaceItself,
+        )),
+        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
+            WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace,
+        )),
+        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
+            WhyItCannotBeJudged::TheNameCarriesNoStartTime,
+        )),
+        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
+            WhyItCannotBeJudged::TheNameIsOfAnotherProcessNamespace,
+        )),
+        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(
+            WhyItCannotBeJudged::TheRecordCannotBeRead,
+        )),
     ];
     for (index, sentence) in sentences.iter().enumerate() {
         assert!(
@@ -222,16 +171,29 @@ fn each_answer_about_the_run_that_moved_a_copy_aside_names_the_run_that_removes_
                 .all(|other| return other != sentence),
             "no two answers about who removes a copy are the same sentence: {sentence}"
         );
-        // What: the clause about deleting the copy by hand, which every answer ends with.
-        // Why: the old line called that price unknown for a copy the run had already decided against.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // expect(sentence.endsWith(COSTS_NOTHING)).toBe(true);
-        // ```
-        assert!(
-            sentence.ends_with(COSTS_NOTHING),
-            "every answer says what deleting the copy by hand costs: {sentence}"
-        );
     }
+    // What: the two claims the states without a remover make, and the one a run that cannot place itself avoids.
+    // Why: these are the clauses M1 is about, so each is read for the thing it says rather than only for its text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(noPlace).toContain('no prune --toolchain removes it, not even after a reboot');
+    // expect(blind).not.toContain('removes it');
+    // expect(otherNamespace).toContain('before a reboot');
+    // ```
+    let no_place: &String = &sentences[2];
+    assert!(
+        no_place.contains("no `prune --toolchain` removes it, not even after a reboot"),
+        "a name that carries no place is removed by no run, after a reboot least of all: {no_place}"
+    );
+    let blind: &String = &sentences[1];
+    assert!(
+        !blind.contains("removes it"),
+        "a run that cannot place itself says what a reader of both facts does, not who removes the copy: {blind}"
+    );
+    let another_namespace: &String = &sentences[4];
+    assert!(
+        another_namespace.contains("judges it before a reboot"),
+        "a run of this namespace judges that name before a reboot and not after one: {another_namespace}"
+    );
 }
