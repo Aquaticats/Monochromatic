@@ -55,6 +55,10 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
     ReadOutcome,
 };
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+};
 use crate::worktree_clone_forced_removal::the_requesters_unit::the_path_the_line_prints;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
@@ -229,7 +233,13 @@ where
     for holder in request.holders {
         let tasks: Vec<PathBuf> = namespaces
             .the_processes_of(holder.namespace.as_str())
-            .map_err(|reason| return cannot_end(&holder.namespace, reason.as_str()))?;
+            .map_err(|reason| {
+                return cannot_end(
+                    &holder.namespace,
+                    reason.as_str(),
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+                );
+            })?;
         let locked: bool = namespaces.is_locked(holder.task.as_path());
         let mount_points: Vec<PathBuf> = holder
             .mounts
@@ -270,6 +280,7 @@ where
                             word.word()
                         )
                         .as_str(),
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
                     ));
                 }
             };
@@ -301,6 +312,7 @@ where
                             "what task {pid} of that namespace holds could not be read ({reason})"
                         )
                         .as_str(),
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
                     ));
                     }
                 };
@@ -322,11 +334,16 @@ where
                         "task {pid} of that namespace is a service unit of this account's own user manager, which a forced removal stops through that manager before it ends anything, and no stop is made here"
                     )
                     .as_str(),
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
                 ));
             }
             let kind: HolderKind = the_kind_of(request.records_root, task.as_path(), locked);
             let row = ending_of(kind).map_err(|missing| {
-                return cannot_end(holder.namespace.as_str(), missing.to_string().as_str());
+                return cannot_end(
+                    holder.namespace.as_str(),
+                    missing.to_string().as_str(),
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+                );
             })?;
             if !ends_blockers(row.ending) {
                 return Err(cannot_end(
@@ -337,6 +354,7 @@ where
                         row.ending.word()
                     )
                     .as_str(),
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
                 ));
             }
             // What: the control-group path this task's own line printed, which the sparing comparison reads.
@@ -377,6 +395,7 @@ where
                     the_mount_points(holder)
                 )
                 .as_str(),
+                WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
             ));
         }
     }
@@ -476,22 +495,34 @@ fn the_mount_points(holder: &AHolderTheScanNamed) -> String {
 }
 
 /// What:
-///  One refusal sentence about one holder namespace.
+///  One refusal sentence about one holder namespace,
+///  with the state the removal is in when the read makes it.
 /// Why:
 ///  Every refusal here names the namespace and the read that stopped the act,
-///  so a person knows which holder to look at and why nothing was ended.
+///  so a person knows which holder to look at and why nothing was ended;
+///  the state clause says what the removal had already changed,
+///  which is nothing at all before the unmount
+///  and a clone already out of its slot with a plan standing after the plan,
+///  and the way back from whichever of the two it is.
+///  A sentence that said "nothing else was changed" of an unmounted clone sent a person
+///  to a state nothing had told them about,
+///  and named no command that reaches it
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const refusal = cannotEnd(namespace, 'the reason');
+/// const refusal = cannotEnd(namespace, 'the reason', WhatTheRemovalHasChanged.TheCloneLeftItsSlotAndAPlanStands);
 /// ```
 fn cannot_end(
     namespace: &str,
     reason: &str,
+    changed: WhatTheRemovalHasChanged,
 ) -> AHolderItCannotEnd {
     return AHolderItCannotEnd {
         said: format!(
-            "two forces were given, and this removal could not name the processes that hold the clone in mount namespace {namespace}: {reason}. Nothing was ended and nothing else was changed"
+            "two forces were given, and this removal could not name the processes that hold the clone in mount namespace {namespace}: {reason}. Nothing was ended.\n{changed}",
+            changed = what_the_removal_has_changed(namespace, changed)
         ),
     };
 }

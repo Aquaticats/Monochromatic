@@ -15,6 +15,11 @@
 //!  before the unmount the removal can still take the clone out of its slot as
 //!  a whole,
 //!  and a refusal there would refuse a removal that is going to work.
+//!  Every sentence this half returns from that read says the state this half leaves:
+//!  a clone already out of its slot with its destruction plan standing,
+//!  because this half runs only after the entry unmounted the clone and wrote that plan
+//!  (the second-pass read of `0.6.1-alpha.59`,
+//!  finding M2).
 //!  Nothing here signals,
 //!  stops or ends anything:
 //!  the answer is a list of the tasks the act may end,
