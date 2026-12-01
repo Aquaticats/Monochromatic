@@ -401,13 +401,40 @@ so the rule has three parts that do not depend on either:
   and exits with status 2.
   A chain that keeps changing names stops the same way once it has made eight shadow starts,
   which is what ends a ring of programs that hand the search to one another with an `exec`.
-  The marker names the process the start began or that process's direct child and nothing else,
-  so a hand-off that runs the next program as a child of its own is a third process:
-  the marker is not meant for it,
-  the count it continues is its own,
-  and the ring it makes is ended by nothing here.
+  The marker names the process the start began or that process's direct child,
+  and a hand-off that runs the next program as a child of its own is a third process the marker does not name:
+  the name it holds is not that shadow's to stop on.
+  The count is,
+  and every start continues it whoever the marker was written for,
+  so that hand-off ends the ring at the eighth start as well.
   Measured 2026-11-30 with two stand-in tools that hand `egrep` to `fgrep`:
-  the second start's marker reads `hop=2` through an `exec` and `hop=1` through a child start.
+  the second start's marker reads `hop=2` through an `exec` and `hop=1` through a child start in the release before this one.
+  Measured 2026-12-01 against the built shadow:
+  a marker naming no process of this start,
+  with `hop=5`,
+  is written as `hop=6` by the next start on both routes,
+  `exec` under a terminal and the capped child start into a pipe.
+  Measured 2026-12-01 against the built shadow,
+  in a scope with a process limit so a ring the rule did not end was cut short by the scope:
+  a `grep` script on `PATH` that ran this shadow as its child made the shadow start itself 31 times,
+  every start's marker counting `hop=1`,
+  and with the count carried the same script ends the ring at the eighth start of the program on `PATH`,
+  where the shadow that start began prints one line and exits with status 2:
+  "monochromatic-search-shadow 0.2.3-alpha.3:
+  stopped at once,
+  before doing anything,
+  because a program in between handed it the marker written by monochromatic-search-shadow 0.2.3-alpha.3 (process 2485760) for the real `grep`;
+  a shadow never starts a shadow,
+  and this chain of starts has made as many shadow starts as one chain of starts may,
+  and a program between its shadows handed the marker on.
+  Put the real `grep` before the shadows on PATH,
+  or remove the program on PATH that leads back to a shadow.
+  Exit status 2 means this stop."
+  The count that reaches it in a marker handed on through a program in between is the fourth reason a start stops,
+  `TooManyHopsThroughAnotherProcess`,
+  and the first three are the same name,
+  eight starts of a chain that changes its name,
+  and a marker from a release that named no tool.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
   A script the real tool runs is further down and passes,

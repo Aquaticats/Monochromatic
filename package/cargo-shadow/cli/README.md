@@ -673,15 +673,19 @@ was started by a shadow,
 and the marker says which tool that start looked up and how many shadow starts its chain has made.
 It stops before doing anything,
 with one line and exit status 2,
-in three states:
+in four states:
 the marker names the tool this shadow runs as
 (`cargo`),
 so looking that tool up again would reach this program once more;
 the chain has made eight shadow starts
 (`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`),
 which is what ends a chain that changes its name at every start;
-and the marker names no tool,
-which is the shape every release from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote.
+the marker names no tool,
+which is the shape every release from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote;
+and the count of a marker handed on through a program in between has reached eight,
+which stops this start whoever the marker was written for
+(the reason `TooManyHopsThroughAnotherProcess`,
+and the sentence about a marker left for another process below says what it ends).
 A marker that names another tool and counts fewer than eight starts
 is a script of the family that handed this shadow another name,
 as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
@@ -710,15 +714,37 @@ The repair for the first source is the one the line's PATH advice gives.
 A marker left for another process is not an arrival:
 a real tool's own children inherit the one this shadow wrote,
 and they run.
-The marker names the process the start began or that process's direct child and nothing else,
-so a hand-off that runs this shadow as a child of its own is a third process:
-the marker is not meant for it,
-the count it continues is its own,
-and the ring it makes is ended by nothing here,
-as in the other three shadows
-(measured 2026-11-30 against the built shadow:
-a `cargo` script that ran the shadow as its child made the shadow start itself
-until the scope refused another process).
+The count that marker holds survives that hand-off,
+and every start reads it whoever the marker was written for,
+so a chain that has made as many starts as one chain may stops even where the name never repeats.
+That is what ends a hand-off that runs this shadow as a child of its own:
+the marker names the process the start began,
+the shadow the program after it starts is a process past that one,
+the name the marker holds is not that shadow's to stop on,
+and the count is.
+Measured 2026-12-01 against the built shadow,
+in a scope with a process limit so a ring the rule does not end is cut short:
+a `cargo` script on `PATH` that ran this shadow as its child made the shadow start itself 62 times,
+every start's marker counting `hop=1`,
+until the scope refused another process.
+With the count carried,
+the same script ends the ring at the eighth start of the program on `PATH`,
+and the shadow that start begins prints one line and exits with status 2.
+That line is taken from the run:
+"monochromatic-cargo-shadow 0.1.5-alpha.28:
+stopped at once,
+before doing anything,
+because a program in between handed it the marker written by monochromatic-cargo-shadow 0.1.5-alpha.28 (process 2482408) for the real `cargo`;
+a shadow never starts a shadow,
+and this chain of starts has made as many shadow starts as one chain of starts may,
+and a program between its shadows handed the marker on.
+Put the real `cargo` before the shadows on PATH,
+or remove the program on PATH that leads back to a shadow.
+Exit status 2 means this stop."
+The count a real tool's own children inherit bounds them the same way:
+a chain of programs that keep handing the call on,
+whether by an `exec` or by a child start,
+reaches no ninth shadow.
 
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
 and the shim's own start goes through that open file:
