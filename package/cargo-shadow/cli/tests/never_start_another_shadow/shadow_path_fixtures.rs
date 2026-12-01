@@ -167,6 +167,25 @@ pub(crate) fn command_for(
     link: &Path,
     path_folders: &[&Path],
 ) -> Command {
+    return command_with_arguments(link, path_folders, PASS_THROUGH_ARGUMENTS);
+}
+
+/// What:
+/// `fn command_with_arguments(link: &Path, path_folders: &[&Path], arguments: &[&str]) -> Command` is the same command as
+/// `command_for`, with the arguments the caller names instead of the pass-through pair.
+/// Why:
+/// The arrival tests send one command down each of the two routes a start takes,
+/// and only one of those routes is reached by the pass-through arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function commandWithArguments(link: string, pathFolders: string[], arguments: string[]): Command
+/// ```
+pub(crate) fn command_with_arguments(
+    link: &Path,
+    path_folders: &[&Path],
+    arguments: &[&str],
+) -> Command {
     let path_variable: String = path_folders
         .iter()
         .map(|folder| {
@@ -175,8 +194,10 @@ pub(crate) fn command_for(
         .collect::<Vec<String>>()
         .join(":");
     let mut command: Command = Command::new(link);
-    command.args(PASS_THROUGH_ARGUMENTS);
+    command.args(arguments);
     command.current_dir(env!("CARGO_TARGET_TMPDIR"));
+    // `env_clear()` drops every variable this test process inherited, so a marker of its own environment, or one
+    // `mise` left, cannot reach the shadow: the only environment it sees is what the test adds afterwards.
     command.env_clear();
     command.env("PATH", path_variable);
     return command;
