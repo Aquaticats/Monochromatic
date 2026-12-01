@@ -904,7 +904,10 @@ and each of them prints the name the kernel gave the process,
 so the log says which kernel the check ran on.
 The run's whole output is kept in
 `doc/container-check-runs/run-of-2026-11-30T19-34-29-05-00.txt`,
-and in the same file are the two lines as 0.2.3-alpha.3 shipped them,
+and a second run of the same check from the merge commit of 2026-11-30 (`1523a8880c`) is kept in
+`doc/container-check-runs/run-of-2026-11-30T19-56-16-05-00.txt`
+(46 PASS, 0 FAIL, `Finished in 7.56s`).
+Beside the first run's output in that file are the two lines as 0.2.3-alpha.3 shipped them,
 run in the same container image against a program started the way that release started one:
 there `comm` was `3` and `pgrep --newest --exact grep` found 0 processes,
 which is the hang, while a start through a link named `grep` was found.
