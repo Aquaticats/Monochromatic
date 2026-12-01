@@ -20,19 +20,32 @@
 
  Unapproved and non-final: the owner declares completion.
  */
-import { caughtValueStack, } from '@monochromatic-dev/caught-value-core/ts';
-import { mkdir, } from 'node:fs/promises';
-import { resolve, } from 'node:path';
+import {
+  caughtValueStack,
+} from '@monochromatic-dev/caught-value-core/ts';
+import {
+  mkdir,
+} from 'node:fs/promises';
+import {
+  resolve,
+} from 'node:path';
 
-import { FOLDER_MODE, } from './mvm-guest-bounds.ts';
+import {
+  FOLDER_MODE,
+} from './mvm-guest-bounds.ts';
 import {
   guestBackend,
   guestBackendWordOf,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
-import { deleteRequestOf, announceTheMachineOnInterrupt, } from './native-rented-machine-interrupt-notice.ts';
-import { rentedGateOptionsOf, } from './native-rented-gate-options.ts';
+import {
+  deleteRequestOf,
+  announceTheMachineOnInterrupt,
+} from './native-rented-machine-interrupt-notice.ts';
+import {
+  rentedGateOptionsOf,
+} from './native-rented-gate-options.ts';
 import {
   prepareTheGate,
   readMachineFile,
@@ -46,9 +59,22 @@ import {
   RENTED_GATE_SAMPLES_FILE,
   RENTED_GATE_TIMELINE,
 } from './native-rented-gate-script.ts';
-import { pushTheGateSnapshot, } from './native-rented-gate-snapshot.ts';
-import { DEFAULT_LOG_DIR, makeTheMachineWhenNoneIsListed, prepareTheMachine, } from './native-rented-machine.ts';
-import { stageLinesOfTheGate, } from './native-rented-gate-summary.ts';
+import {
+  pushTheGateSnapshot,
+} from './native-rented-gate-snapshot.ts';
+import {
+  DEFAULT_LOG_DIR,
+  makeTheMachineWhenNoneIsListed,
+  prepareTheMachine,
+} from './native-rented-machine.ts';
+import {
+  stageLinesOfTheGate,
+} from './native-rented-gate-summary.ts';
+
+/**
+ The variable `mvm` reads a machine's size from, which this call sets for its own create and for nothing else.
+ */
+const FLAVOR_VARIABLE = 'MVM_OVH_FLAVOR';
 
 /**
  The worktree this script runs in, found from its own folder so a call never depends on the directory it was started in.
@@ -92,7 +118,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
    a call that named no size leaves the variable as it found it.
    */
   if (options.flavor !== undefined)
-    process.env.MVM_OVH_FLAVOR = options.flavor;
+    process.env[FLAVOR_VARIABLE] = options.flavor;
   /**
    The machine this call names and the folder its logs go in.
    */

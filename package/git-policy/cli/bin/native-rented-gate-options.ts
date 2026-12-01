@@ -10,6 +10,9 @@
  The size is a word the provider's catalogue names (`mise exec -- mvm --backend ovh sizes` prints them), and `mvm` reads
  it out of `MVM_OVH_FLAVOR` for the create this call makes. A call that names none takes the provider's own order.
 
+ Every answer here is its own shape rather than a nullish value: a flag the line did not give and a name this round may
+ not make each say so, because this repository models absence without nullish unions.
+
  Unapproved and non-final: the owner declares completion.
 
  @module
@@ -56,6 +59,21 @@ export const DEFAULT_CHECKS_DEADLINE_SECONDS = 900;
 export const RENTED_GATE_NAME_PREFIX = 'xb-';
 
 /**
+ The character a decimal digit starts at, which is where every number this reader accepts begins its scan.
+ */
+const DIGIT_ZERO = '0';
+
+/**
+ The character a decimal digit ends at.
+ */
+const DIGIT_NINE = '9';
+
+/**
+ The first digit a whole number of seconds begins at, because a deadline of zero seconds is no deadline.
+ */
+const FIRST_COUNTING_DIGIT = '1';
+
+/**
  What one command line asks for.
  */
 export type RentedGateOptions = {
@@ -78,29 +96,101 @@ export type RentedGateOptions = {
 };
 
 /**
- What is wrong with one machine name, or nothing when it is this round's to make.
+ What a flag's own value came to: the value, or that the line gave none.
+ */
+type NamedValue = {
+  /**
+   Marks a flag the line gave, with its value.
+   */
+  readonly kind: 'named';
+  /**
+   The value the flag was given.
+   */
+  readonly value: string;
+} | {
+  /**
+   Marks a flag the line did not give.
+   */
+  readonly kind: 'absent';
+};
+
+/**
+ What a machine's name came to: a name this round may make, or the sentence a refusal prints.
+ */
+type NameVerdict = {
+
+  /**
+   Marks a name this round may make.
+   */
+  readonly kind: 'allowed';
+} | {
+  /**
+   Marks a name this round may not make.
+   */
+  readonly kind: 'refused';
+  /**
+   The sentence the refusal prints.
+   */
+  readonly problem: string;
+};
+
+/**
+ Whether a word is a whole number of seconds greater than zero, which is what a deadline must be.
+
+ The scan walks the word's own characters rather than matching a pattern: the word is short, has no structure to
+ describe, and the digit run is all the answer needs.
+
+ @param word - the candidate deadline
+
+ @returns whether every character is a decimal digit and the first of them is not zero
+
+ @example
+ ```ts
+ isWholeSeconds({ word: '900' }); // true
+ isWholeSeconds({ word: '0' }); // false
+ ```
+ */
+function isWholeSeconds({ word, }: { readonly word: string; },): boolean {
+  /**
+   The word's first character, which is what says whether the number counts at all.
+   */
+  const [first,] = word;
+  if ((first === undefined) || (first < FIRST_COUNTING_DIGIT))
+    return false;
+  for (const character of word) {
+    if ((character < DIGIT_ZERO) || (character > DIGIT_NINE))
+      return false;
+  }
+  return true;
+}
+
+/**
+ What is wrong with one machine name, or that it is this round's to make.
 
  @param name - the name the command line gave
 
  @param prefix - the round's own prefix, which a name outside it refuses
 
- @returns the sentence a refusal prints, absent for a name this round may make
+ @returns the verdict on that name
 
  @example
  ```ts
- gateNameProblem({ name: 'xb-r1', prefix: 'xb-' }); // undefined
+ gateNameVerdict({ name: 'xb-r1', prefix: 'xb-' }); // { kind: 'allowed' }
  ```
  */
-export function gateNameProblem({
+export function gateNameVerdict({
   name,
   prefix,
 }: {
   readonly name: string;
   readonly prefix: string;
-}): string | undefined {
+}): NameVerdict {
   if (name.startsWith(prefix,))
-    return undefined;
-  return `'${name}' does not begin with this round's prefix '${prefix}', so it is no machine of this round: a standing machine is matched to its round by that prefix, and a name outside it belongs to another round.`;
+    return { kind: 'allowed', };
+  return {
+    kind: 'refused',
+    problem: `'${name}' does not begin with this round's prefix '${prefix}', so it is no machine of this round: a standing machine is matched to its round by that prefix, and a name outside it belongs to another round.`,
+  };
 }
 
 /**
@@ -110,7 +200,7 @@ export function gateNameProblem({
 
  @param flag - the flag's own word
 
- @returns the flag's value, absent when the line gave none
+ @returns the value the line gave, or that it gave none
 
  @throws RentedMachineError when the flag stands at the end of the line with no value after it
 
@@ -125,13 +215,13 @@ function takeFlagValue({
 }: {
   readonly words: string[];
   readonly flag: string;
-},): string | undefined {
+},): NamedValue {
   /**
    Where the flag stands, which is no place at all when this line gave none.
    */
   const at = words.indexOf(flag,);
   if (at === (-1))
-    return undefined;
+    return { kind: 'absent', };
   /**
    The word after the flag, which is its value.
    */
@@ -142,7 +232,10 @@ function takeFlagValue({
     at,
     2,
   );
-  return value;
+  return {
+    kind: 'named',
+    value,
+  };
 }
 
 /**
@@ -181,19 +274,26 @@ export function rentedGateOptionsOf({
   /**
    Every word after the step, from which each flag and its value are taken.
    */
-  const words = [...argv.slice(1,),];
-  // The backend's value stays in the words, because the backend reader takes it from there and a name beginning with `-`
-  // is refused below rather than read as the machine.
+  const words = argv.slice(1,);
+  /**
+   The size this call names, absent when it names none.
+   */
   const flavor = takeFlagValue({
     words,
     flag: FLAVOR_WORD,
   },);
-  const deadlineText = takeFlagValue({
+  /**
+   The checks' deadline as the line spelled it, absent when the call named none.
+   */
+  const deadline = takeFlagValue({
     words,
     flag: CHECKS_DEADLINE_WORD,
   },);
   // The backend's own flag and its value are taken out of the positionals without being read: `bin/mvm-guest-backend.ts`
   // reads them from the whole command line, which includes the step word this reader does not see.
+  /**
+   Where the backend flag stands in the words left, which is no place at all when the call named none.
+   */
   const backendAt = words.indexOf(BACKEND_WORD,);
   if (backendAt !== (-1)) {
     if (words[backendAt + 1] === undefined)
@@ -215,22 +315,22 @@ export function rentedGateOptionsOf({
     },)
       .join(', ',)}`);
   /**
-   What is wrong with the name, which a prefix refusal prints rather than reaching a provider.
+   The verdict on the name, which a refusal prints rather than reaching a provider.
    */
-  const nameProblem = gateNameProblem({
+  const verdict = gateNameVerdict({
     name,
     prefix,
   },);
-  if (nameProblem !== undefined)
-    throw new RentedMachineError(nameProblem);
-  if ((deadlineText !== undefined) && !/^[1-9][0-9]*$/.test(deadlineText,))
-    throw new RentedMachineError(`${CHECKS_DEADLINE_WORD} takes a whole number of seconds, and this call gave '${deadlineText}'`);
+  if (verdict.kind === 'refused')
+    throw new RentedMachineError(verdict.problem,);
+  if ((deadline.kind === 'named') && (!isWholeSeconds({ word: deadline.value, })))
+    throw new RentedMachineError(`${CHECKS_DEADLINE_WORD} takes a whole number of seconds, and this call gave '${deadline.value}'`);
   return {
     step,
     name,
-    ...(flavor && { flavor }),
-    checksDeadlineSeconds: deadlineText === undefined
-      ? DEFAULT_CHECKS_DEADLINE_SECONDS
-      : Number(deadlineText,),
+    ...(flavor.kind === 'named' ? { flavor: flavor.value, } : {}),
+    checksDeadlineSeconds: deadline.kind === 'named'
+      ? Number(deadline.value,)
+      : DEFAULT_CHECKS_DEADLINE_SECONDS,
   };
 }

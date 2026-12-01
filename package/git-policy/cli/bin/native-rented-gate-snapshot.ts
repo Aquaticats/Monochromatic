@@ -17,21 +17,39 @@
  @module
  */
 
-import { writeFile, } from 'node:fs/promises';
+import {
+  writeFile,
+} from 'node:fs/promises';
 import {
   isAbsolute,
   relative,
   resolve,
 } from 'node:path';
 
-import { LOG_FILE_MODE, } from './mvm-guest-bounds.ts';
-import { guestBackend, } from './mvm-guest-backend.ts';
+import {
+  LOG_FILE_MODE,
+} from './mvm-guest-bounds.ts';
+import {
+  guestBackend,
+} from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
-import { host as runHostCommand, } from './mvm-guest-host-command.ts';
-import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
-import { gitDeadlineMilliseconds, gitProgram, promptlessGitSettings, } from './native-gate-paths.ts';
-import { runGateCommandOrThrow, } from './native-gate-run.ts';
-import { RentedMachineError, } from './native-rented-machine-error.ts';
+import {
+  host as runHostCommand,
+} from './mvm-guest-host-command.ts';
+import {
+  ensureTheGuestSharedFolder,
+} from './mvm-guest-shared-folder.ts';
+import {
+  gitDeadlineMilliseconds,
+  gitProgram,
+  promptlessGitSettings,
+} from './native-gate-paths.ts';
+import {
+  runGateCommandOrThrow,
+} from './native-gate-run.ts';
+import {
+  RentedMachineError,
+} from './native-rented-machine-error.ts';
 
 /**
  The archive's name inside the machine's shared folder, which is where `mvm push` writes it.

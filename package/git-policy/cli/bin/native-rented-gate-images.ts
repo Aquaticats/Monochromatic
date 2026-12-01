@@ -13,8 +13,12 @@
  @module
  */
 
-import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  writeFile,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
 
 import {
   buildLimitArguments,
@@ -26,19 +30,38 @@ import {
   gateLimitsFrom,
 } from './native-gate-container-limits.ts';
 import type { GateSyscallProfile, } from './native-gate-syscall-profile.ts';
-import { imageRootDirectory, writeDependencyStubs, } from './native-layered-build.ts';
-import { rentedGateStepDeadlineMilliseconds, stepOf, } from './native-rented-gate-step.ts';
-import { vendorLockedDependencies, } from './native-scanner-snapshot.ts';
-import { copySourceSnapshot, } from './native-test-snapshot.ts';
+import {
+  imageRootDirectory,
+  writeDependencyStubs,
+} from './native-layered-build.ts';
+import {
+  rentedGateStepDeadlineMilliseconds,
+  stepOf,
+} from './native-rented-gate-step.ts';
+import {
+  vendorLockedDependencies,
+} from './native-scanner-snapshot.ts';
+import {
+  copySourceSnapshot,
+} from './native-test-snapshot.ts';
 import {
   ensureTestBase,
   pullCachyosLatest,
   type PulledCachyos,
 } from './native-test-base.ts';
-import { testContainerfile, } from './native-test-containerfile.ts';
-import { repositorySettingsFileName, } from './native-test-settings-file.ts';
-import { NativeVerificationError, runCommand, } from './native-verification-process.ts';
-import { wrapperCrates, } from './native-wrapper-snapshot.ts';
+import {
+  testContainerfile,
+} from './native-test-containerfile.ts';
+import {
+  repositorySettingsFileName,
+} from './native-test-settings-file.ts';
+import {
+  NativeVerificationError,
+  runCommand,
+} from './native-verification-process.ts';
+import {
+  wrapperCrates,
+} from './native-wrapper-snapshot.ts';
 
 /**
  The container bounds this gate runs under, read from the gate's own limit module and never from the machine's size.
@@ -156,6 +179,25 @@ export async function writeTheBuildContext({
 }
 
 /**
+ What one image build came to: the image it wrote, or the status its build ended with.
+ */
+export type BuiltImage = {
+  /**
+   Marks a build that wrote its image.
+   */
+  readonly kind: 'built';
+  /**
+   The image's content-addressed ID, which every check after the build runs from.
+   */
+  readonly image: string;
+} | {
+  /**
+   Marks a build that ended nonzero, whose status the report already printed.
+   */
+  readonly kind: 'failed';
+};
+
+/**
  Build the test image and answer its content-addressed ID.
 
  @param base - the derived base's ID, which the build starts from
@@ -164,13 +206,13 @@ export async function writeTheBuildContext({
 
  @param testImage - the reference this build writes
 
- @returns the image's ID, or nothing when the build failed, whose status the report already printed
+ @returns the image's ID, or that its build failed
 
- @throws NativeVerificationError when the build failed and the machine holds no such image
+ @throws NativeVerificationError when the build answered zero and the machine holds no such image
 
  @example
  ```ts
- const image = await buildTheTestImage({ base, context, testImage });
+ const built = await buildTheTestImage({ base, context, testImage });
  ```
  */
 export async function buildTheTestImage({
@@ -181,7 +223,7 @@ export async function buildTheTestImage({
   readonly base: string;
   readonly context: string;
   readonly testImage: string;
-},): Promise<string | undefined> {
+},): Promise<BuiltImage> {
   /**
    The bounds this run's containers carry, whose build bound the image build is given.
    */
@@ -215,7 +257,7 @@ export async function buildTheTestImage({
     },
   },);
   if (compile.status !== 0)
-    return undefined;
+    return { kind: 'failed', };
   /**
    What `podman image inspect` printed about the image just built.
    */
@@ -237,7 +279,10 @@ export async function buildTheTestImage({
     .trim();
   if (image === '')
     throw new NativeVerificationError(`the build of ${testImage} finished but the machine holds no such image`);
-  return image;
+  return {
+    kind: 'built',
+    image,
+  };
 }
 
 /**

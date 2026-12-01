@@ -17,8 +17,12 @@
 
  Unapproved and non-final: the owner declares completion.
  */
-import { readFile, } from 'node:fs/promises';
-import { resolve, } from 'node:path';
+import {
+  readFile,
+} from 'node:fs/promises';
+import {
+  resolve,
+} from 'node:path';
 
 import {
   describe,
@@ -37,7 +41,9 @@ import {
   RENTED_GATE_SAMPLES_FILE,
   RENTED_GATE_TIMELINE,
 } from './native-rented-gate-script.ts';
-import { RENTED_REPOSITORY_DIR, } from './native-rented-machine-command.ts';
+import {
+  RENTED_REPOSITORY_DIR,
+} from './native-rented-machine-command.ts';
 
 /**
  This package's folder, found from this file so the test reads the manifest beside it wherever it is started.
@@ -64,6 +70,60 @@ const gateScript = gateScriptOf({
  The checks' script, as the checks a document holds it to read it.
  */
 const checksScript = checksScriptOf({ checksDeadlineSeconds: deadlineSeconds, },);
+
+/**
+ Every double-quoted word of one line, read in one pass over the line's own characters.
+
+ The scan is the reader here rather than a pattern: a `run` line holds a handful of quoted words, and each word's end is
+ the next quote that is not escaped, which a walk can say without a pattern's backtracking to answer for.
+
+ @param line - one line of the manifest, as the file wrote it
+
+ @returns each quoted word, in order, with its escapes left as the file spelled them
+
+ @example
+ ```ts
+ quotedWordsOf({ line: 'run = "node bin/a.ts"' }); // ['node bin/a.ts']
+ ```
+ */
+function quotedWordsOf({ line, }: { readonly line: string; },): readonly string[] {
+  /**
+   Every word the scan closed.
+   */
+  const words: string[] = [];
+  /**
+   Where the word being read began, which is `-1` outside a word: no character of a line has a negative place.
+   */
+  let opened = -1;
+  /**
+   Whether the character before this one escaped it.
+   */
+  let escaped = false;
+  for (let at = 0; at < line.length; at += 1) {
+    /**
+     The character at this place.
+     */
+    const character = line[at];
+    if (opened < 0) {
+      if (character === '"')
+        opened = at + 1;
+      continue;
+    }
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (character === '\\') {
+      escaped = true;
+      continue;
+    }
+    if (character === '"') {
+      words.push(line.slice(opened, at,),);
+      opened = -1;
+    }
+  }
+  return words;
+}
 
 /**
  The `run` value of one task of this package's `mise.toml`, read out of the file's own text.
@@ -125,9 +185,7 @@ async function taskRunWordsOf({ task, }: { readonly task: string; },): Promise<r
   /**
    Every quoted word of that line, in order.
    */
-  const words = [...runLine.matchAll(/"((?:[^"\\]|\\.)*)"/g,),].map(function word(match: RegExpMatchArray,): string {
-    return match[1] ?? '';
-  },);
+  const words = quotedWordsOf({ line: runLine, },);
   if (runLine.startsWith('run = [',)) {
     // An array of steps: the last element is the task's program and its own arguments.
     const last = words.at(-1,) ?? '';
@@ -247,8 +305,8 @@ await describe({
           fn: async () => {
             for (const script of [gateScript, checksScript,])
               for (const line of script.split('\n',))
-                if (/\brm\b/.test(line,))
-                  expect(line,).not.toMatch(/\$/,);
+                if (line.includes('rm ',))
+                  expect(line.includes('$',),).toBe(false,);
           },
         },),
         it({

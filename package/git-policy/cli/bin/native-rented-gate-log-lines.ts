@@ -13,7 +13,9 @@
    sampler, which reads `/proc/meminfo` and `podman ps`.
 
  A line neither producer could have written is dropped rather than read as a first line: a line without a stamp is a line
- some other writer put in the file, and a reader that kept it would place it at the beginning of the run.
+ some other writer put in the file, and a reader that kept it would place it at the beginning of the run. A reader that
+ finds no stamp says so with its own answer rather than with a nullish return, because this repository models absence
+ without nullish unions.
 
  Unapproved and non-final: the owner declares completion.
 
@@ -37,6 +39,25 @@ export type TimedLine = {
 };
 
 /**
+ What one line of a log came to: a line with its clock, or a line whose first word is no clock.
+ */
+export type StampedLine = {
+  /**
+   Marks a line the machine's filter wrote.
+   */
+  readonly kind: 'stamped';
+  /**
+   The line and its clock.
+   */
+  readonly line: TimedLine;
+} | {
+  /**
+   Marks a line with no stamp, which is no line of this file.
+   */
+  readonly kind: 'unstamped';
+};
+
+/**
  The separator the machine's filter writes between the epoch second and the line.
  */
 const STAMP_SEPARATOR = ' ';
@@ -47,11 +68,24 @@ const STAMP_SEPARATOR = ' ';
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
+ The character a decimal digit starts at, which is where every stamp's own scan begins.
+ */
+const DIGIT_ZERO = '0';
+
+/**
+ The character a decimal digit ends at.
+ */
+const DIGIT_NINE = '9';
+
+/**
  Whether a word is a whole number of seconds, which is what the filter and the sampler write.
+
+ The scan is a walk over the word's own characters rather than a pattern: a stamp is short and has no structure to
+ describe, and the digit run is all the answer needs.
 
  @param word - the candidate stamp
 
- @returns whether every character of the word is a decimal digit, and the word holds at least one
+ @returns whether the word holds at least one character and every one of them is a decimal digit
 
  @example
  ```ts
@@ -60,28 +94,34 @@ const MILLISECONDS_PER_SECOND = 1_000;
  ```
  */
 function isEpochSeconds({ word, }: { readonly word: string; },): boolean {
-  return /^[0-9]+$/.test(word,);
+  if (word.length === 0)
+    return false;
+  for (const character of word) {
+    if ((character < DIGIT_ZERO) || (character > DIGIT_NINE))
+      return false;
+  }
+  return true;
 }
 
 /**
- Read one timestamped line into its clock and its text.
+ Read one log line into its clock and its text.
 
  @param line - one whole line of the machine's log
 
- @returns the line with the machine's clock, or nothing when the line carries no stamp this reader reads
+ @returns the line with the machine's clock, or that the line carries no stamp
 
  @example
  ```ts
- timedLineOf({ line: '1796091000 gate-exit-status=0' }); // { atMilliseconds: 1796091000000, text: 'gate-exit-status=0' }
+ stampedLineOf({ line: '1796091000 gate-exit-status=0' });
  ```
  */
-function timedLineOf({ line, }: { readonly line: string; },): TimedLine | undefined {
+function stampedLineOf({ line, }: { readonly line: string; },): StampedLine {
   /**
    Where the first separator stands, which is no place at all for a line that carries no stamp.
    */
   const at = line.indexOf(STAMP_SEPARATOR,);
   if (at <= 0)
-    return undefined;
+    return { kind: 'unstamped', };
   /**
    The stamp's own text, which is not a clock unless every character of it is a decimal digit.
    */
@@ -90,11 +130,33 @@ function timedLineOf({ line, }: { readonly line: string; },): TimedLine | undefi
     at,
   );
   if (!isEpochSeconds({ word: stamp, },))
-    return undefined;
+    return { kind: 'unstamped', };
   return {
-    atMilliseconds: Number(stamp,) * MILLISECONDS_PER_SECOND,
-    text: line.slice(at + 1,),
+    kind: 'stamped',
+    line: {
+      atMilliseconds: Number(stamp,) * MILLISECONDS_PER_SECOND,
+      text: line.slice(at + 1,),
+    },
   };
+}
+
+/**
+ Whether one line of a log carries the machine's stamp.
+
+ A type guard rather than a second test inside the map that follows it: the answer's own `kind` is what decides, and a
+ guard keeps that decision in one place.
+
+ @param answer - what the line's own scan came to
+
+ @returns whether the line carries a stamp, with its own kind narrowed for the reader
+
+ @example
+ ```ts
+ isStamped({ kind: 'unstamped' }); // false
+ ```
+ */
+function isStamped(answer: StampedLine,): answer is StampedLine & { readonly kind: 'stamped'; } {
+  return answer.kind === 'stamped';
 }
 
 /**
@@ -111,11 +173,12 @@ function timedLineOf({ line, }: { readonly line: string; },): TimedLine | undefi
  */
 export function timedLinesOf({ text, }: { readonly text: string; },): readonly TimedLine[] {
   return text.split('\n',)
-    .map(function timed(line: string,): TimedLine | undefined {
-      return timedLineOf({ line, },);
+    .map(function stamped(line: string,): StampedLine {
+      return stampedLineOf({ line, },);
     },)
-    .filter(function placed(line: TimedLine | undefined,): line is TimedLine {
-      return line !== undefined;
+    .filter(isStamped,)
+    .map(function lineOf(answer: StampedLine & { readonly kind: 'stamped'; },): TimedLine {
+      return answer.line;
     },);
 }
 
@@ -132,13 +195,32 @@ export type MachineSample = {
    */
   readonly atMilliseconds: number;
   /**
-   Memory in use, in MiB, as `/proc/meminfo`'s total less its available, absent when that read failed.
+   Memory in use, in MiB, as `/proc/meminfo`'s total less its available; absent when that read failed.
    */
   readonly usedMib?: number;
   /**
    The containers `podman ps` named at that second, which are the gate's own container names.
    */
   readonly containers: readonly string[];
+};
+
+/**
+ What one line of a samples file came to: a sample with its clock, or a line with no clock.
+ */
+export type StampedSample = {
+  /**
+   Marks a line the machine's sampler wrote.
+   */
+  readonly kind: 'sampled';
+  /**
+   The sample and its clock.
+   */
+  readonly sample: MachineSample;
+} | {
+  /**
+   Marks a line with no clock, which is no line of this file.
+   */
+  readonly kind: 'unsampled';
 };
 
 /**
@@ -156,14 +238,14 @@ const CONTAINER_SEPARATOR = ',';
 
  @param line - one whole line of the samples file
 
- @returns the sample, or nothing when the line carries no clock this reader reads
+ @returns the sample, or that the line carries no clock
 
  @example
  ```ts
  machineSampleOf({ line: '1796091000 6043 gpc-gate-native-lBOBrh-suite,' });
  ```
  */
-function machineSampleOf({ line, }: { readonly line: string; },): MachineSample | undefined {
+function machineSampleOf({ line, }: { readonly line: string; },): StampedSample {
   /**
    The line's columns, which are the clock, the memory and the containers.
    */
@@ -174,19 +256,38 @@ function machineSampleOf({ line, }: { readonly line: string; },): MachineSample 
    */
   const stamp = columns[0] ?? '';
   if (!isEpochSeconds({ word: stamp, },))
-    return undefined;
+    return { kind: 'unsampled', };
   /**
    The memory column, which a sample that could not read `/proc/meminfo` leaves out.
    */
   const used = columns[1] ?? '';
   return {
-    atMilliseconds: Number(stamp,) * MILLISECONDS_PER_SECOND,
-    ...(isEpochSeconds({ word: used, },) ? { usedMib: Number(used,), } : {}),
-    containers: (columns[2] ?? '').split(CONTAINER_SEPARATOR,)
-      .filter(function named(name: string,): boolean {
-        return name.length > 0;
-      },),
+    kind: 'sampled',
+    sample: {
+      atMilliseconds: Number(stamp,) * MILLISECONDS_PER_SECOND,
+      ...(isEpochSeconds({ word: used, },) ? { usedMib: Number(used,), } : {}),
+      containers: (columns[2] ?? '').split(CONTAINER_SEPARATOR,)
+        .filter(function named(name: string,): boolean {
+          return name.length > 0;
+        },),
+    },
   };
+}
+
+/**
+ Whether one line of a samples file carries the machine's clock.
+
+ @param answer - what the line's own scan came to
+
+ @returns whether the line carries a clock, with its own kind narrowed for the reader
+
+ @example
+ ```ts
+ isSampled({ kind: 'unsampled' }); // false
+ ```
+ */
+function isSampled(answer: StampedSample,): answer is StampedSample & { readonly kind: 'sampled'; } {
+  return answer.kind === 'sampled';
 }
 
 /**
@@ -203,11 +304,12 @@ function machineSampleOf({ line, }: { readonly line: string; },): MachineSample 
  */
 export function machineSamplesOf({ text, }: { readonly text: string; },): readonly MachineSample[] {
   return text.split('\n',)
-    .map(function parsed(line: string,): MachineSample | undefined {
+    .map(function sampled(line: string,): StampedSample {
       return machineSampleOf({ line, },);
     },)
-    .filter(function kept(sample: MachineSample | undefined,): sample is MachineSample {
-      return sample !== undefined;
+    .filter(isSampled,)
+    .map(function sampleOf(answer: StampedSample & { readonly kind: 'sampled'; },): MachineSample {
+      return answer.sample;
     },);
 }
 

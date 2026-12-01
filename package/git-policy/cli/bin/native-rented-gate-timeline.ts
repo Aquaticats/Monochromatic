@@ -7,11 +7,13 @@
    and the gate builds two images, the derived base and the test image that holds the compile;
  - the gate prints the name of each container before it starts it, and the sampler records which containers `podman ps`
    names once a second, so a container's life is the first and last sample that named it;
- - the gate's unit writes its own exit status as its log's last line
-   (`bin/native-gate-unit.ts`, `gateExitStatusMarker`).
+ - the gate's script stamps one line into the log when its own program has answered, which is the gate's end even though
+   the checks' lines follow it.
 
  A stage a file cannot show is absent rather than guessed: a machine that already held the derived base prints no commit
  for it, so such a run has no image-build stage, and a log that ends before its test image's commit has no compile stage.
+ An absent answer is its own shape here rather than a nullish one, because this repository models absence without nullish
+ unions.
 
  Unapproved and non-final: the owner declares completion.
 
@@ -22,7 +24,12 @@ import type {
   MachineSample,
   TimedLine,
 } from './native-rented-gate-log-lines.ts';
-import { GATE_END_MARK, } from './native-rented-gate-script.ts';
+import {
+  GATE_END_MARK,
+} from './native-rented-gate-script.ts';
+import {
+  secondsRounded,
+} from './native-rented-gate-step.ts';
 
 //region What a reader gets
 
@@ -77,6 +84,63 @@ export type GateStages = {
   readonly clippy?: StageSpan;
 };
 
+/**
+ The highest memory one machine's samples report, present only when a sample held a reading.
+ */
+export type MemoryPeak = {
+  /**
+   Marks a file whose samples held a reading of memory in use.
+   */
+  readonly found: true;
+  /**
+   The highest reading, in MiB in use.
+   */
+  readonly peakMib: number;
+} | {
+  /**
+   Marks a file whose samples held no reading at all.
+   */
+  readonly found: false;
+};
+
+/**
+ Where one marker stands in a log, or that no line holds it.
+ */
+type LinePosition = {
+  /**
+   Marks a line the marker was found on.
+   */
+  readonly kind: 'found';
+  /**
+   The line itself, with its own clock.
+   */
+  readonly line: TimedLine;
+} | {
+  /**
+   Marks a log no line of which holds the marker.
+   */
+  readonly kind: 'absent';
+};
+
+/**
+ One container's life, or that no sample named the container.
+ */
+type ContainerLife = {
+  /**
+   Marks a container the sampler saw.
+   */
+  readonly kind: 'seen';
+  /**
+   The container's first and last moment.
+   */
+  readonly span: StageSpan;
+} | {
+  /**
+   Marks a container no sample named.
+   */
+  readonly kind: 'unseen';
+};
+
 //endregion What a reader gets
 
 //region The lines a stage is read from
@@ -111,16 +175,6 @@ const SUITE_CONTAINER_SUFFIX = '-suite';
  */
 const CLIPPY_CONTAINER_SUFFIX = '-clippy';
 
-/**
- Milliseconds in one second, which is the unit a stage's length is reported in.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- The number of hundredths a length is rounded to, so a printed length is a real reading rather than a display.
- */
-const HUNDREDTHS = 100;
-
 //endregion The lines a stage is read from
 
 //region Reading the stages
@@ -136,7 +190,7 @@ const HUNDREDTHS = 100;
 
  @example
  ```ts
- spanOf({ startMilliseconds: 1_000, endMilliseconds: 61_000 }); // { startMilliseconds: 1000, endMilliseconds: 61000, seconds: 60 }
+ spanOf({ startMilliseconds: 1_000, endMilliseconds: 61_000 });
  ```
  */
 function spanOf({
@@ -149,7 +203,7 @@ function spanOf({
   return {
     startMilliseconds,
     endMilliseconds,
-    seconds: Math.round((endMilliseconds - startMilliseconds) / MILLISECONDS_PER_SECOND * HUNDREDTHS,) / HUNDREDTHS,
+    seconds: secondsRounded({ milliseconds: endMilliseconds - startMilliseconds, }),
   };
 }
 
@@ -160,9 +214,9 @@ function spanOf({
 
  @param marker - the text the line begins with
 
- @param after - the index to search from, which is the whole log when it is absent
+ @param after - the line to search from, which is the whole log when it is absent
 
- @returns the index of the first line at or after that index which begins with the marker, absent when none does
+ @returns the position of the first line at or after that index which begins with the marker, or that none does
 
  @example
  ```ts
@@ -172,22 +226,95 @@ function spanOf({
 function lineIndexOf({
   lines,
   marker,
-  after = 0,
+  after,
 }: {
   readonly lines: readonly TimedLine[];
   readonly marker: string;
-  readonly after?: number;
-},): number | undefined {
+  readonly after?: TimedLine;
+},): LinePosition {
   /**
    Where the search stopped, which is one place past the last line for a marker nothing holds.
    */
-  const at = lines.findIndex(function begins(
-    line: TimedLine,
-    index: number,
-  ): boolean {
-    return (index >= after) && line.text.startsWith(marker,);
+  const at = lines.findIndex(function begins(line: TimedLine,): boolean {
+    /**
+     The line's own text, which is what a marker is looked for in.
+     */
+    const { text, } = line;
+    if ((after !== undefined) && (line.atMilliseconds < after.atMilliseconds))
+      return false;
+    return text.startsWith(marker,);
   },);
-  return at === (-1) ? undefined : at;
+  if (at === (-1))
+    return { kind: 'absent', };
+  /**
+   The line the marker was found on, read at the place the search stopped.
+   */
+  const line = lines.at(at,);
+  if (line === undefined)
+    return { kind: 'absent', };
+  return {
+    kind: 'found',
+    line,
+  };
+}
+
+/**
+ One stage's span, or that the lines it needs are not all in the log.
+ */
+type ShownSpan = {
+  /**
+   Marks a span both of its lines bound.
+   */
+  readonly kind: 'shown';
+  /**
+   The span itself.
+   */
+  readonly span: StageSpan;
+} | {
+  /**
+   Marks a span the log cannot show.
+   */
+  readonly kind: 'absent';
+};
+
+/**
+ One stage's span between two lines, which exists only when both of them stand in the log.
+
+ @param start - where the stage's first line stands
+
+ @param end - where the stage's last line stands
+
+ @returns the span, or that the log cannot show it
+
+ @example
+ ```ts
+ spanOfPositions({ start: baseStart, end: baseCommit });
+ ```
+ */
+function spanOfPositions({
+  start,
+  end,
+}: {
+  readonly start: LinePosition;
+  readonly end: LinePosition;
+},): ShownSpan {
+  if ((start.kind === 'absent') || (end.kind === 'absent'))
+    return { kind: 'absent', };
+  /**
+   The start line, whose own clock is where the span begins.
+   */
+  const startLine = start.line;
+  /**
+   The end line, whose own clock is where the span ends.
+   */
+  const endLine = end.line;
+  return {
+    kind: 'shown',
+    span: spanOf({
+      startMilliseconds: startLine.atMilliseconds,
+      endMilliseconds: endLine.atMilliseconds,
+    },),
+  };
 }
 
 /**
@@ -197,39 +324,53 @@ function lineIndexOf({
 
  @param suffix - the end of the container's own name, such as `-suite`
 
- @returns the container's life, absent when no sample named it
+ @returns the container's life, or that no sample named it
 
  @example
  ```ts
- containerSpanOf({ samples, suffix: '-suite' });
+ containerLifeOf({ samples, suffix: '-suite' });
  ```
  */
-function containerSpanOf({
+function containerLifeOf({
   samples,
   suffix,
 }: {
   readonly samples: readonly MachineSample[];
   readonly suffix: string;
-},): StageSpan | undefined {
+},): ContainerLife {
   /**
    Every sample that named a container whose name ends with the suffix, in order.
    */
   const named = samples.filter(function names(sample: MachineSample,): boolean {
-    return sample.containers.some(function ends(name: string,): boolean {
+    /**
+     The containers this sample named.
+     */
+    const { containers, } = sample;
+    /**
+     Whether this sample named a container of the suite's or Clippy's own name.
+     */
+    const namesIt = containers.some(function ends(name: string,): boolean {
       return name.endsWith(suffix,);
     },);
+    return namesIt;
   },);
   /**
-   The first and the last of them, which are the container's start and its end.
+   The first of them, which is the container's start.
    */
-  const first = named[0];
+  const [first,] = named;
+  /**
+   The last of them, which is the container's end.
+   */
   const last = named.at(-1,);
   if ((first === undefined) || (last === undefined))
-    return undefined;
-  return spanOf({
-    startMilliseconds: first.atMilliseconds,
-    endMilliseconds: last.atMilliseconds,
-  },);
+    return { kind: 'unseen', };
+  return {
+    kind: 'seen',
+    span: spanOf({
+      startMilliseconds: first.atMilliseconds,
+      endMilliseconds: last.atMilliseconds,
+    },),
+  };
 }
 
 /**
@@ -261,13 +402,20 @@ export function gateStagesOf({
   /**
    The gate's first line, which is the first line this reader can place on the machine's clock.
    */
-  const first = lines[0];
+  const [first,] = lines;
   /**
-   Where the gate answered, which is the line its own script stamped after it ran; the checks' lines follow it, so the
-   gate's end is never the file's last line.
+   The line the gate's script stamped after its own program answered, which is where the gate ended.
    */
   const gateEnd = lines.find(function ended(line: TimedLine,): boolean {
-    return line.text.startsWith(GATE_END_MARK,);
+    /**
+     The line's own text, which is what the stamp is looked for in.
+     */
+    const { text, } = line;
+    /**
+     Whether this line is the stamp the gate's script wrote after its program answered.
+     */
+    const endedTheGate = text.startsWith(GATE_END_MARK,);
+    return endedTheGate;
   },);
   /**
    Where the derived base's build ended, which is no place at all when the machine held one already.
@@ -284,64 +432,56 @@ export function gateStagesOf({
     marker: `${COMMIT_MARK}${TEST_IMAGE_REPOSITORY}`,
   },);
   /**
-   Where the derived base's build began: the first step line of all.
+   Where the derived base's build began, which is the first step line of all.
    */
   const baseStart = lineIndexOf({
     lines,
     marker: STEP_MARK,
   },);
   /**
-   Where the test image's build began: the first step line after the derived base's commit, or the first one of all
-   when no derived base was built.
+   Where the test image's build began, which is the first step line after the derived base's commit.
    */
   const compileStart = lineIndexOf({
     lines,
     marker: STEP_MARK,
-    after: baseCommit === undefined ? 0 : baseCommit,
+    ...(baseCommit.kind === 'found' ? { after: baseCommit.line, } : {}),
   },);
   /**
-   The derived base's build, which needs both of its ends.
+   The derived base's build, which exists only when the log shows its first step, its commit and the first step of the
+   build after it; a machine that already held the base has none of the three.
    */
-  const baseStartLine = baseStart === undefined ? undefined : lines[baseStart];
-  const baseCommitLine = baseCommit === undefined ? undefined : lines[baseCommit];
-  const compileStartLine = compileStart === undefined ? undefined : lines[compileStart];
-  const testCommitLine = testCommit === undefined ? undefined : lines[testCommit];
-  const imageBuild = ((baseStartLine === undefined) || (baseCommitLine === undefined) || (compileStartLine === undefined))
-    ? undefined
-    : spanOf({
-      startMilliseconds: baseStartLine.atMilliseconds,
-      endMilliseconds: baseCommitLine.atMilliseconds,
-    },);
+  const imageBuild = spanOfPositions({
+    start: baseStart,
+    end: baseCommit,
+  },);
   /**
    The test image's build, from its first step line to the commit that ends it.
    */
-  const compile = ((compileStartLine === undefined) || (testCommitLine === undefined))
-    ? undefined
-    : spanOf({
-      startMilliseconds: compileStartLine.atMilliseconds,
-      endMilliseconds: testCommitLine.atMilliseconds,
-    },);
+  const compile = spanOfPositions({
+    start: compileStart,
+    end: testCommit,
+  },);
   /**
    The suite's container, as the sampler saw it.
    */
-  const suite = containerSpanOf({
+  const suite = containerLifeOf({
     samples,
     suffix: SUITE_CONTAINER_SUFFIX,
   },);
   /**
    Clippy's container, as the sampler saw it.
    */
-  const clippy = containerSpanOf({
+  const clippy = containerLifeOf({
     samples,
     suffix: CLIPPY_CONTAINER_SUFFIX,
   },);
   return {
     ...(first && { startMilliseconds: first.atMilliseconds }),
     ...(gateEnd && { endMilliseconds: gateEnd.atMilliseconds }),
-    ...(imageBuild && { imageBuild }),
-    ...(compile && { compile }),
-    ...(suite && { suite }),
-    ...(clippy && { clippy }),
+    ...(imageBuild.kind === 'shown' ? { imageBuild: imageBuild.span, } : {}),
+    ...(compile.kind === 'shown' ? { compile: compile.span, } : {}),
+    ...(suite.kind === 'seen' ? { suite: suite.span, } : {}),
+    ...(clippy.kind === 'seen' ? { clippy: clippy.span, } : {}),
   };
 }
 
@@ -350,35 +490,45 @@ export function gateStagesOf({
 
  @param samples - every sample of the machine's file
 
- @returns the highest reading, absent when no sample held one
+ @returns the highest reading, or that no sample held one
 
  @example
  ```ts
- highestMemoryMibOf({ samples }); // 6043
+ highestMemoryMibOf({ samples }); // { found: true, peakMib: 6043 }
  ```
  */
-export function highestMemoryMibOf({ samples, }: { readonly samples: readonly MachineSample[]; },): number | undefined {
+export function highestMemoryMibOf({ samples, }: { readonly samples: readonly MachineSample[]; },): MemoryPeak {
   /**
-   Every reading the samples hold.
+   Every reading the samples hold, in the order the machine wrote them.
    */
-  const readings = samples.map(function used(sample: MachineSample,): number | undefined {
-    return sample.usedMib;
+  const readings = samples.map(function used(sample: MachineSample,): number {
+    /**
+     The reading this sample holds, which is `-1` for one that could not read the machine's memory.
+     */
+    const { usedMib, } = sample;
+    return usedMib ?? (-1);
   },)
-    .filter(function held(reading: number | undefined,): reading is number {
-      return reading !== undefined;
+    .filter(function held(reading: number,): boolean {
+      return reading >= 0;
     },);
-  const first = readings[0];
+  /**
+   The first reading, which is none at all for a file whose samples held none.
+   */
+  const [first,] = readings;
   if (first === undefined)
-    return undefined;
-  return readings.reduce(function highest(
-    high: number,
-    reading: number,
-  ): number {
-    return Math.max(
-      high,
-      reading,
-    );
-  },);
+    return { found: false, };
+  return {
+    found: true,
+    peakMib: readings.reduce(function highest(
+      high: number,
+      reading: number,
+    ): number {
+      return Math.max(
+        high,
+        reading,
+      );
+    },),
+  };
 }
 
 //endregion Reading the stages

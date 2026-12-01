@@ -22,21 +22,40 @@
  @module
  */
 
-import { mkdir, mkdtemp, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  mkdir,
+  mkdtemp,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
 
-import { fixtureRootArguments, } from './native-gate-fixture-root.ts';
-import { gateClippyToolchain, } from './native-gate-clippy-toolchain.ts';
-import { gateImageTagOf, nativeTestImageRepository, } from './native-gate-image-tag.ts';
-import { syscallProfileForTheGateContainers, } from './native-gate-syscall-profile.ts';
+import {
+  fixtureRootArguments,
+} from './native-gate-fixture-root.ts';
+import {
+  gateClippyToolchain,
+} from './native-gate-clippy-toolchain.ts';
+import {
+  gateImageTagOf,
+  nativeTestImageRepository,
+} from './native-gate-image-tag.ts';
+import {
+  syscallProfileForTheGateContainers,
+} from './native-gate-syscall-profile.ts';
 import {
   buildTheTestImage,
   containerBoundsOf,
   ensureTheBase,
   pullTheBase,
 } from './native-rented-gate-images.ts';
-import { rentedGateStepDeadlineMilliseconds, stepOf, } from './native-rented-gate-step.ts';
-import { runCommand, } from './native-verification-process.ts';
+import {
+  rentedGateStepDeadlineMilliseconds,
+  stepOf,
+} from './native-rented-gate-step.ts';
+import {
+  runCommand,
+} from './native-verification-process.ts';
 
 /**
  The scratch folder this run works in, under the tree it was pushed into, so nothing it writes sits in a tracked file.
@@ -204,14 +223,14 @@ async function main(): Promise<number> {
     'context-',
   ),);
   /**
-   The test image's ID, absent when its build failed.
+   What the test image's build came to.
    */
-  const image = await buildTheTestImage({
+  const built = await buildTheTestImage({
     base,
     context,
     testImage,
   },);
-  if (image === undefined)
+  if (built.kind === 'failed')
     return 1;
   /**
    Each container's own `podman run` bounds, which are the gate's measured ones.
@@ -225,14 +244,14 @@ async function main(): Promise<number> {
     bounds: bounds.suite,
     args: [
       ...fixtureRootArguments(),
-      image,
+      built.image,
     ],
   },);
   /**
    Clippy's report, whose status is the gate's other answer.
    */
   const clippy = await clippyStepOf({
-    image,
+    image: built.image,
     bounds: bounds.clippy,
   },);
   return ((suite.status === 0) && (clippy.status === 0)) ? 0 : 1;

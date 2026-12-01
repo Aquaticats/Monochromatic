@@ -82,6 +82,29 @@ type DownloadedRelease = {
 };
 
 /**
+ The lines that download one release and check it against its digest, refusing a file that is not the one published, each
+ indented so it stands inside an `if` block.
+
+ @param release - the release's own three words
+
+ @returns the lines that fetch it, indented one step
+
+ @example
+ ```ts
+ indentedDownloadLinesOf({ release: { url, sha256, path: '/root/mise.tar.gz' } });
+ ```
+ */
+function indentedDownloadLinesOf({ release, }: { readonly release: DownloadedRelease; },): readonly string[] {
+  /**
+   The download's own lines, before they are indented.
+   */
+  const lines = downloadLinesOf({ release, },);
+  return lines.map(function indented(line: string,): string {
+    return `  ${line}`;
+  },);
+}
+
+/**
  The lines that download one release and check it against its digest, refusing a file that is not the one published.
 
  @param release - the release's own three words
@@ -119,14 +142,12 @@ function containerEngineLines(): readonly string[] {
     'if test ! -x /usr/local/bin/podman; then',
     `  echo "RENTED-MACHINE: installing the static podman ${RENTED_PODMAN_RELEASE}"`,
     `  mkdir --parents ${PODMAN_ARCHIVE_ROOT}`,
-    ...downloadLinesOf({
+    ...indentedDownloadLinesOf({
       release: {
         url: RENTED_PODMAN_TARBALL_URL,
         sha256: RENTED_PODMAN_TARBALL_SHA256,
         path: '/root/podman-static.tar.gz',
       },
-    },).map(function indented(line: string,): string {
-      return `  ${line}`;
     },),
     `  tar --extract --gzip --file /root/podman-static.tar.gz --directory ${PODMAN_ARCHIVE_ROOT}`,
     `  cp --recursive --force ${PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/usr/. /usr/`,
@@ -157,19 +178,25 @@ function containerEngineLines(): readonly string[] {
  ```
  */
 function nodeLinesOf({ pins, }: { readonly pins: RentedMachinePins; },): readonly string[] {
+  /**
+   The Node release this repository pins.
+   */
+  const nodePins = pins.node;
+  /**
+   The download's own lines, indented for the block that asks whether the program is there.
+   */
+  const download = indentedDownloadLinesOf({
+    release: {
+      url: nodePins.tarballUrl,
+      sha256: nodePins.tarballSha256,
+      path: '/root/node.tar.gz',
+    },
+  },);
   return [
     `if test ! -x ${RENTED_NODE_PREFIX}/bin/node; then`,
-    `  echo "RENTED-MACHINE: installing Node ${pins.node.release}"`,
+    `  echo "RENTED-MACHINE: installing Node ${nodePins.release}"`,
     `  mkdir --parents ${RENTED_NODE_PREFIX}`,
-    ...downloadLinesOf({
-      release: {
-        url: pins.node.tarballUrl,
-        sha256: pins.node.tarballSha256,
-        path: '/root/node.tar.gz',
-      },
-    },).map(function indented(line: string,): string {
-      return `  ${line}`;
-    },),
+    ...download,
     `  tar --extract --gzip --file /root/node.tar.gz --directory ${RENTED_NODE_PREFIX} --strip-components=1`,
     '  rm --force /root/node.tar.gz',
     'fi',
@@ -195,14 +222,12 @@ function miseLinesOf(): readonly string[] {
     `if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,
     `  echo "RENTED-MACHINE: installing mise ${RENTED_MISE_RELEASE}"`,
     `  mkdir --parents ${RENTED_MISE_PREFIX}`,
-    ...downloadLinesOf({
+    ...indentedDownloadLinesOf({
       release: {
         url: RENTED_MISE_TARBALL_URL,
         sha256: RENTED_MISE_TARBALL_SHA256,
         path: '/root/mise.tar.gz',
       },
-    },).map(function indented(line: string,): string {
-      return `  ${line}`;
     },),
     `  tar --extract --gzip --file /root/mise.tar.gz --directory ${RENTED_MISE_PREFIX}`,
     '  rm --force /root/mise.tar.gz',
@@ -229,11 +254,15 @@ function miseLinesOf(): readonly string[] {
  ```
  */
 function workspacePnpmLinesOf({ pins, }: { readonly pins: RentedMachinePins; },): readonly string[] {
+  /**
+   The pnpm release this repository pins.
+   */
+  const pnpmPins = pins.pnpm;
   return [
     `chmod 0755 ${RENTED_PNPM_PREFIX}/pnpm`,
     `ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
     `pnpm --version --silent`,
-    `echo "RENTED-MACHINE: the gate's pnpm is ${pins.pnpm.release}"`,
+    `echo "RENTED-MACHINE: the gate's pnpm is ${pnpmPins.release}"`,
   ];
 }
 

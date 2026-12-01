@@ -8,6 +8,7 @@
 
  Unapproved and non-final: the owner declares completion.
  */
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
@@ -16,7 +17,7 @@ import {
 
 import {
   DEFAULT_CHECKS_DEADLINE_SECONDS,
-  gateNameProblem,
+  gateNameVerdict,
   rentedGateOptionsOf,
 } from './native-rented-gate-options.ts';
 
@@ -61,7 +62,7 @@ function refusalOf({ words, }: { readonly words: readonly string[]; },): string 
     read({ words, },);
   }
   catch (error) {
-    return error instanceof Error ? error.message : String(error,);
+    return caughtValueText(error,);
   }
   throw new Error(`the call ${words.join(' ',)} was not refused`);
 }
@@ -88,7 +89,7 @@ await describe({
               step: 'gate',
               name: 'xb-r1',
               flavor: 'c3-16-flex',
-              checksDeadlineSeconds: 1200,
+              checksDeadlineSeconds: 1_200,
             },);
           },
         },),
@@ -102,10 +103,10 @@ await describe({
           name: 'refuses a name outside the round\'s prefix, naming the prefix',
           fn: async () => {
             expect(refusalOf({ words: ['gate', 'zh-r1',], },),).toContain(`'zh-r1' does not begin with this round's prefix 'xb-'`,);
-            expect(gateNameProblem({
+            expect(gateNameVerdict({
               name: 'xb-r1',
               prefix,
-            },),).toBeUndefined();
+            },),).toEqual({ kind: 'allowed', },);
           },
         },),
         it({

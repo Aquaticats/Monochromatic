@@ -11,18 +11,41 @@
  @module
  */
 
-import { guestBackend, } from './mvm-guest-backend.ts';
+import {
+  guestBackend,
+} from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
-import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
-import { captureHostCommand, } from './mvm-guest-step-command.ts';
-import { RentedMachineError, } from './native-rented-machine-error.ts';
-import { rentedMachinePins, } from './native-rented-machine-pins.ts';
-import { deleteRequestOf, } from './native-rented-machine-interrupt-notice.ts';
-import { runInTheMachine, } from './native-rented-machine.ts';
-import { gatePreparationScriptOf, } from './native-rented-gate-prepare.ts';
-import { checksScriptOf, gateScriptOf, } from './native-rented-gate-script.ts';
-import { GATE_SNAPSHOT_ARCHIVE, } from './native-rented-gate-snapshot.ts';
-import { recipe as runRecipeStep, } from './mvm-guest-host-command.ts';
+import {
+  HOST_COMMAND_TIMEOUT_MS,
+} from './mvm-guest-bounds.ts';
+import {
+  captureHostCommand,
+} from './mvm-guest-step-command.ts';
+import {
+  RentedMachineError,
+} from './native-rented-machine-error.ts';
+import {
+  rentedMachinePins,
+} from './native-rented-machine-pins.ts';
+import {
+  deleteRequestOf,
+} from './native-rented-machine-interrupt-notice.ts';
+import {
+  runInTheMachine,
+} from './native-rented-machine.ts';
+import {
+  gatePreparationScriptOf,
+} from './native-rented-gate-prepare.ts';
+import {
+  checksScriptOf,
+  gateScriptOf,
+} from './native-rented-gate-script.ts';
+import {
+  GATE_SNAPSHOT_ARCHIVE,
+} from './native-rented-gate-snapshot.ts';
+import {
+  recipe as runRecipeStep,
+} from './mvm-guest-host-command.ts';
 
 /**
  Milliseconds the gate's own pieces may be installed in, which is the shared preparation's own half hour: the same

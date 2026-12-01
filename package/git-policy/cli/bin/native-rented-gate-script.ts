@@ -28,7 +28,9 @@
  @module
  */
 
-import { shellQuote, } from './mvm-guest-command-line.ts';
+import {
+  shellQuote,
+} from './mvm-guest-command-line.ts';
 import {
   RENTED_ACCOUNT_HOME,
   RENTED_GIT_PREFIX,
@@ -125,6 +127,13 @@ const SAMPLE_SECONDS = '1';
  The lines that start the sampler, which writes one line a second while the gate runs and stops with the script.
 
  The samples file is truncated first, so a call's figures are that call's alone.
+
+ @returns the lines that start and end the sampler
+
+ @example
+ ```ts
+ samplerLinesOf(); // [': > /home/ubuntu/.../rented-samples.txt', ...]
+ ```
  */
 function samplerLinesOf(): readonly string[] {
   return [
@@ -177,7 +186,9 @@ function wordsLineOf({ words, }: { readonly words: readonly string[]; },): strin
  status ends with, and a checks run that ends first never stops the gate.
 
  @param checksDeadlineSeconds - the deadline every check is given, which `native:ts-checks` reads
+
  @param checksProcess - the shell variable this script reads the checks' process from
+
  @returns the lines that start the checks detached inside the script
 
  @example

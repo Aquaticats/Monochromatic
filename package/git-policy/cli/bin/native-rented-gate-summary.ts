@@ -13,11 +13,29 @@
  @module
  */
 
-import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
-import { machineSamplesOf, timedLinesOf, } from './native-rented-gate-log-lines.ts';
-import { readMachineFile, } from './native-rented-gate-run.ts';
-import { RENTED_GATE_LOG, RENTED_GATE_SAMPLES_FILE, GATE_END_MARK, } from './native-rented-gate-script.ts';
-import { gateStagesOf, highestMemoryMibOf, type GateStages, } from './native-rented-gate-timeline.ts';
+import type {
+  GuestFacts,
+} from './mvm-guest-guest-facts.ts';
+import {
+  machineSamplesOf,
+  timedLinesOf,
+} from './native-rented-gate-log-lines.ts';
+import {
+  readMachineFile,
+} from './native-rented-gate-run.ts';
+import {
+  GATE_END_MARK,
+  RENTED_GATE_LOG,
+  RENTED_GATE_SAMPLES_FILE,
+} from './native-rented-gate-script.ts';
+import {
+  secondsRounded,
+} from './native-rented-gate-step.ts';
+import {
+  gateStagesOf,
+  highestMemoryMibOf,
+  type GateStages,
+} from './native-rented-gate-timeline.ts';
 
 /**
  The stage names a report prints, in the order a reader compares them.
@@ -33,71 +51,133 @@ export const REPORTED_STAGE_NAMES: readonly string[] = [
 ];
 
 /**
- Milliseconds in one second, which is the unit a length is reported in.
+ One stage of a report, with its length or with the reason the files cannot show it.
  */
-const MILLISECONDS_PER_SECOND = 1_000;
+type ReportedStage = {
+  /**
+   Marks a stage both files show.
+   */
+  readonly kind: 'shown';
+  /**
+   The stage's own name, as the report prints it.
+   */
+  readonly name: string;
+  /**
+   The stage's length in seconds.
+   */
+  readonly seconds: number;
+} | {
+  /**
+   Marks a stage the files cannot show.
+   */
+  readonly kind: 'absent';
+  /**
+   The stage's own name, as the report prints it.
+   */
+  readonly name: string;
+};
 
 /**
- The number of hundredths a length is rounded to.
- */
-const HUNDREDTHS = 100;
-
-/**
- One stage's line, as a report prints it.
+ One stage the files cannot show, as the report reads it.
 
  @param name - the stage's own name
 
- @param span - the stage, absent when the files cannot show it
-
- @returns the line
+ @returns the stage, with the reason the report prints for it
 
  @example
  ```ts
- stageLineOf({ name: 'suite', span: { startMilliseconds: 0, endMilliseconds: 61_000, seconds: 61 } });
+ absentStageOf({ name: 'suite' });
  ```
  */
-function stageLineOf({
-  name,
-  span,
-}: {
-  readonly name: string;
-  readonly span: { readonly seconds: number } | undefined;
-},): string {
-  return span === undefined
-    ? `stage ${name}: not shown by this run`
-    : `stage ${name}: ${String(span.seconds,)} s`;
+function absentStageOf({ name, }: { readonly name: string; },): ReportedStage {
+  return {
+    kind: 'absent',
+    name,
+  };
 }
 
 /**
- The stage of one reported name, out of the stages two files show.
+ One stage this run's files show, as the report reads it.
 
- @param stages - the stages the two files show
+ @param name - the stage's own name
 
- @param name - the reported name, which is one of {@link REPORTED_STAGE_NAMES}
+ @param seconds - the stage's length, read from the line that ended it
 
- @returns that stage, absent when the files cannot show it
+ @returns the stage, with the length the report prints for it
 
  @example
  ```ts
- stageOf({ stages, name: 'compile' });
+ shownStageOf({ name: 'suite', seconds: 61 });
  ```
  */
-function stageOf({
+function shownStageOf({
+  name,
+  seconds,
+}: {
+  readonly name: string;
+  readonly seconds: number;
+},): ReportedStage {
+  return {
+    kind: 'shown',
+    name,
+    seconds,
+  };
+}
+
+/**
+ One stage as the report reads it: this run's length, or that the files cannot show one.
+
+ @param stages - the stages the two files show
+
+ @param name - the stage's own name
+
+ @returns the stage, as the line for it reads it
+
+ @example
+ ```ts
+ reportedStageOf({ stages, name: 'compile' });
+ ```
+ */
+function reportedStageOf({
   stages,
   name,
 }: {
   readonly stages: GateStages;
   readonly name: string;
-}): { readonly seconds: number } | undefined {
-  if (name === 'image build')
-    return stages.imageBuild;
-  if (name === 'compile')
-    return stages.compile;
-  if (name === 'suite')
-    return stages.suite;
-  if (name === 'clippy')
-    return stages.clippy;
-  return undefined;
+},): ReportedStage {
+  /**
+   The stage's own span, absent when the files cannot show it.
+
+   Each of the four names is read by its own branch, so a stage the report prints and the files never show is a name no
+   branch answers rather than a property nobody noticed was missing.
+   */
+  const span = name === 'image build'
+    ? stages.imageBuild
+    : (name === 'compile' ? stages.compile : (name === 'suite' ? stages.suite : stages.clippy));
+  if (span === undefined)
+    return absentStageOf({ name, },);
+  return shownStageOf({
+    name,
+    seconds: span.seconds,
+  },);
+}
+
+/**
+ One stage's line, as a report prints it.
+
+ @param stage - the stage as {@link reportedStageOf} answered it
+
+ @returns the line
+
+ @example
+ ```ts
+ stageLineOf({ stage: { kind: 'shown', name: 'suite', seconds: 61 } });
+ ```
+ */
+function stageLineOf({ stage, }: { readonly stage: ReportedStage; },): string {
+  if (stage.kind === 'absent')
+    return `stage ${stage.name}: not shown by this run`;
+  return `stage ${stage.name}: ${String(stage.seconds,)} s`;
 }
 
 /**
@@ -139,36 +219,41 @@ export function stageLinesOf({
   /**
    The gate's own end line, which carries the status its program exited with.
    */
-  const end = lines.find(function ended(line,): boolean {
-    return line.text.startsWith(GATE_END_MARK,);
+  const end = lines.find(function ended(line): boolean {
+    /**
+     The line's own text, which is what the gate's end stamp is looked for in.
+     */
+    const { text, } = line;
+    return text.startsWith(GATE_END_MARK,);
   },);
   /**
    The highest memory the machine had in use while it worked.
    */
   const peak = highestMemoryMibOf({ samples, },);
   /**
-   The gate's whole wall time, which needs both of its ends.
+   The end line's own text, which carries the status the gate ended with.
    */
-  const wallSeconds = ((stages.startMilliseconds === undefined) || (stages.endMilliseconds === undefined))
+  const endText = end === undefined ? '' : end.text;
+  /**
+   The gate's whole wall time in seconds, absent when the files show no end.
+   */
+  const wall = ((stages.startMilliseconds === undefined) || (stages.endMilliseconds === undefined))
     ? undefined
-    : Math.round((stages.endMilliseconds - stages.startMilliseconds) / MILLISECONDS_PER_SECOND * HUNDREDTHS,) / HUNDREDTHS;
+    : secondsRounded({ milliseconds: stages.endMilliseconds - stages.startMilliseconds, });
   return [
     ...REPORTED_STAGE_NAMES.map(function named(name: string,): string {
-      return stageLineOf({
+      return stageLineOf({ stage: reportedStageOf({
+        stages,
         name,
-        span: stageOf({
-          stages,
-          name,
-        },),
-      },);
+      },), },);
     },),
-    wallSeconds === undefined
-      ? 'gate wall time: not shown by this run'
-      : `gate wall time: ${String(wallSeconds,)} s`,
-    ...(end === undefined ? ['gate status: not shown by this run'] : [`gate status: ${end.text.slice(GATE_END_MARK.length,)}`]),
-    peak === undefined
-      ? 'highest memory in use: not shown by this run'
-      : `highest memory in use: ${String(peak,)} MiB, from the machine's own /proc/meminfo`,
+    ...(wall === undefined ? ['gate wall time: not shown by this run'] : [`gate wall time: ${String(wall,)} s`]),
+    ...(end === undefined
+      ? ['gate status: not shown by this run']
+      : [`gate status: ${endText.slice(GATE_END_MARK.length,)}`]),
+    ...(peak.found
+      ? [`highest memory in use: ${String(peak.peakMib,)} MiB, from the machine's own /proc/meminfo`]
+      : ['highest memory in use: not shown by this run']),
   ];
 }
 
@@ -185,14 +270,22 @@ export function stageLinesOf({
  ```
  */
 export async function stageLinesOfTheGate({ chosen, }: { readonly chosen: GuestFacts; },): Promise<readonly string[]> {
+  /**
+   The gate's own log, as the machine wrote it.
+   */
+  const gateText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_LOG,
+  },);
+  /**
+   The machine's samples file, as the sampler wrote it.
+   */
+  const samplesText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_SAMPLES_FILE,
+  },);
   return stageLinesOf({
-    gateText: await readMachineFile({
-      chosen,
-      path: RENTED_GATE_LOG,
-    },),
-    samplesText: await readMachineFile({
-      chosen,
-      path: RENTED_GATE_SAMPLES_FILE,
-    },),
+    gateText,
+    samplesText,
   },);
 }

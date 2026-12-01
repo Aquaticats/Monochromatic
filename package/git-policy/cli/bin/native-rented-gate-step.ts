@@ -24,9 +24,40 @@ export const rentedGateStepDeadlineMilliseconds: number = 7_200_000;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
- The number of hundredths a length is rounded to, so a printed length is a reading rather than a display.
+ Hundredths in one whole, which is the precision a printed length keeps.
  */
-const HUNDREDTHS = 100;
+const HUNDREDTHS_PER_WHOLE = 100;
+
+/**
+ One length in seconds, rounded to hundredths so a printed length is a reading rather than a display.
+
+ @param milliseconds - the length, in milliseconds
+
+ @returns the same length in seconds, at two decimal places
+
+ @example
+ ```ts
+ secondsRounded({ milliseconds: 61_234 }); // 61.23
+ ```
+ */
+export function secondsRounded({ milliseconds, }: { readonly milliseconds: number; },): number {
+  /**
+   The length in hundredths of a second, which is the unit the rounding happens in.
+   */
+  /**
+   The length in whole seconds, before the rounding.
+   */
+  const seconds = milliseconds / MILLISECONDS_PER_SECOND;
+  /**
+   The same length counted in hundredths of a second, which is the unit the rounding happens in.
+   */
+  const hundredths = seconds * HUNDREDTHS_PER_WHOLE;
+  /**
+   The length in whole hundredths, which is the reading a person sees.
+   */
+  const rounded = Math.round(hundredths,);
+  return rounded / HUNDREDTHS_PER_WHOLE;
+}
 
 /**
  One step of the run: its name, its length, and the status the program it ran exited with.
@@ -96,7 +127,7 @@ export async function stepOf({
    */
   const report: StepReport = {
     name,
-    seconds: Math.round((Date.now() - started) / MILLISECONDS_PER_SECOND * HUNDREDTHS,) / HUNDREDTHS,
+    seconds: secondsRounded({ milliseconds: Date.now() - started, }),
     status,
   };
   console.log(stageLineOf({ report, },),);

@@ -20,8 +20,14 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { machineSamplesOf, timedLinesOf, } from './native-rented-gate-log-lines.ts';
-import { gateStagesOf, highestMemoryMibOf, } from './native-rented-gate-timeline.ts';
+import {
+  machineSamplesOf,
+  timedLinesOf,
+} from './native-rented-gate-log-lines.ts';
+import {
+  gateStagesOf,
+  highestMemoryMibOf,
+} from './native-rented-gate-timeline.ts';
 
 /**
  The epoch second every fixture line's clock is built from, so a length in the assertions is a difference of two stamps.
@@ -128,8 +134,8 @@ function samplesOf({
      The containers running at that second, as `podman ps` would name them.
      */
     const names = [
-      ...(offset >= suiteStart && offset <= suiteEnd ? ['gpc-gate-native-fixture-suite',] : []),
-      ...(offset >= clippyStart && offset <= clippyEnd ? ['gpc-gate-native-fixture-clippy',] : []),
+      ...((offset >= suiteStart) && (offset <= suiteEnd) ? ['gpc-gate-native-fixture-suite',] : []),
+      ...((offset >= clippyStart) && (offset <= clippyEnd) ? ['gpc-gate-native-fixture-clippy',] : []),
     ];
     lines.push(`${String(firstSecond + offset,)} ${String(4_000 + offset,)} ${names.join(',',)}`,);
   }
@@ -219,9 +225,12 @@ await describe({
                   clippyEnd: 0,
                 },),
               },),
-            },),).toBe(4_002,);
-            expect(highestMemoryMibOf({ samples: [], },),).toBeUndefined();
-            expect(highestMemoryMibOf({ samples: machineSamplesOf({ text: '1796091000 \n', },), },),).toBeUndefined();
+            },),).toEqual({
+              found: true,
+              peakMib: 4_002,
+            },);
+            expect(highestMemoryMibOf({ samples: [], },),).toEqual({ found: false, },);
+            expect(highestMemoryMibOf({ samples: machineSamplesOf({ text: '1796091000 \n', },), },),).toEqual({ found: false, },);
           },
         },),
         it({
