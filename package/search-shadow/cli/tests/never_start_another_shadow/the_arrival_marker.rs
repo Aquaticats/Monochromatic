@@ -212,7 +212,20 @@ fn a_marker_naming_another_tool_of_the_family_stops_only_when_its_names_keep_cha
     let stderr: String = String::from_utf8_lossy(&stopped.stderr).to_string();
     assert_eq!(stopped.status.code(), Some(2), "stderr: {stderr}");
     assert_eq!(stderr.trim_end().lines().count(), 1, "{stderr}");
-    assert!(stderr.contains("changed names"), "{stderr}");
+    assert!(
+        stderr.contains("has made as many shadow starts as one chain of starts may"),
+        "{stderr}"
+    );
+    // The marker holds `egrep`, and this shadow runs as `grep`: the line names the tool the start before this one
+    // looked up, and the programs of that name (finding M3 of the second pass read of `0.2.3-alpha.4`).
+    assert!(stderr.contains("the real `egrep`"), "{stderr}");
+    assert!(stderr.contains("called `egrep`"), "{stderr}");
+    // A chain a person meant to run is told the cap, the variable the count rides in, and the way past it (finding M2).
+    assert!(stderr.contains(&format!("may make {MAX_ARRIVAL_HOPS}")), "{stderr}");
+    assert!(
+        stderr.contains(&format!("env --unset={ARRIVAL_VARIABLE}")),
+        "{stderr}"
+    );
     assert!(stopped.stdout.is_empty(), "the real tool must not have run");
 }
 
@@ -356,7 +369,15 @@ fn a_ring_of_scripts_that_hands_the_search_to_another_name_ends_at_the_hop_limit
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
     assert_eq!(stderr.trim_end().lines().count(), 1, "{stderr}");
-    assert!(stderr.contains("changed names"), "{stderr}");
+    assert!(
+        stderr.contains("has made as many shadow starts as one chain of starts may"),
+        "{stderr}"
+    );
+    // The way past the cap is on this line too, which is the stop a ring through a program in between meets.
+    assert!(
+        stderr.contains(&format!("env --unset={ARRIVAL_VARIABLE}")),
+        "the way past the cap is not named: {stderr}"
+    );
     assert!(
         output.stdout.is_empty(),
         "the real tool must not have run: {}",

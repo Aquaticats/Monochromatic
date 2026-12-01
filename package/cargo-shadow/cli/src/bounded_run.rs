@@ -461,16 +461,39 @@ pub(crate) fn configure_stdio(
 }
 
 /// What:
-/// `pub(crate) fn run_once(command, input, bound, clean_environment, containment) -> Result<Output, RunError>` is one run of the command
-/// inside the containment it is handed.
+/// `pub(crate) struct OneAttempt` is what one run of the command leaves:
+/// the output it answered with,
+/// and what its start shows about whether the command itself began.
+/// Why:
+/// A run's words are not evidence about the process that wrote them (`crate::scope_start_mark`),
+/// so the two travel together and no caller can read the output as proof of what happened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface OneAttempt { output: Output; start: StartVerdict }
+/// ```
+pub(crate) struct OneAttempt {
+    /// What the command and its launcher wrote,
+    /// and how it ended.
+    pub(crate) output: Output,
+    /// Whether that run's start shows the command begin.
+    pub(crate) start: crate::scope_start_mark::StartVerdict,
+}
+
+/// What:
+/// `pub(crate) fn run_once(command, input, bound, clean_environment, containment) -> Result<OneAttempt, RunError>` is one run of the
+/// command inside the containment it is handed.
 /// Why:
 /// See `run_bounded`,
 /// which calls it once for the scope this host can give,
 /// and once more in a process group of its own when the manager refused the scope's deadline.
+/// It reads the scope's start mark after the output is complete,
+/// because the channel ends when every process that could write on it is gone,
+/// which is the moment the launcher's own end is already known.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runOnce(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean, containment: Containment): Output  // throws RunError
+/// function runOnce(command: Command, input: Buffer | undefined, bound: Bound, cleanEnvironment: boolean, containment: Containment): OneAttempt  // throws RunError
 /// ```
 pub(crate) fn run_once(
     command: &mut Command,
@@ -478,19 +501,29 @@ pub(crate) fn run_once(
     bound: &Bound,
     clean_environment: bool,
     containment: &Containment,
-) -> Result<Output, RunError> {
+) -> Result<OneAttempt, RunError> {
     let scope: Option<Rc<ScopeState>> = current_scope();
     let deadline: Instant = Instant::now() + bound.limit;
     // The manager's own end for this call's scope, derived from the bound and the waits of the run's own stop.
     let runtime_max: Duration = bound.scope_runtime_max();
     configure_stdio(command, input.is_some());
-    let mut child: Child = match start_contained(
+    // What:     `cancel` is the flag the pipe workers of this run look at, made before the child so the mark's worker has it too.
+    // Why:      The mark is read by the same worker that reads any other pipe of the run, and a run that ends early must leave no
+    //           worker behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cancel = new AbortController()
+    // ```
+    let cancel: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let (mut child, start): (Child, crate::scope_start_mark::ScopeStartMark) = match start_contained(
         command,
         containment,
         scope.as_ref(),
         input.is_some(),
         clean_environment,
         runtime_max,
+        Arc::clone(&cancel),
     ) {
         Ok(started) => started,
         Err(error) => {
@@ -513,7 +546,6 @@ pub(crate) fn run_once(
             RunError::Io(io::Error::other("injected failure to complete the startup")),
         ));
     }
-    let cancel: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let _cancel_on_exit: CancelOnDrop = CancelOnDrop(Arc::clone(&cancel));
     let writer: Option<Receiver<io::Result<()>>> = match (input, child.stdin.take()) {
         (Some(bytes), Some(stdin)) => Some(feed(
@@ -594,10 +626,23 @@ pub(crate) fn run_once(
             }
         }
     }
-    return Ok(Output {
-        status,
-        stdout: out,
-        stderr: err,
+    // What:     `start.the_verdict()` reads the scope's mark now that the launcher is gone: a byte is the command beginning, an empty
+    //           channel is a start that never reached it, and anything else is a question this run cannot answer.
+    // Why:      The marker writes its byte before the command's own image takes over, so nothing the command prints or writes can
+    //           stand where that byte does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verdict = start.theVerdict()
+    // ```
+    let began: crate::scope_start_mark::StartVerdict = start.the_verdict();
+    return Ok(OneAttempt {
+        output: Output {
+            status,
+            stdout: out,
+            stderr: err,
+        },
+        start: began,
     });
 }
 

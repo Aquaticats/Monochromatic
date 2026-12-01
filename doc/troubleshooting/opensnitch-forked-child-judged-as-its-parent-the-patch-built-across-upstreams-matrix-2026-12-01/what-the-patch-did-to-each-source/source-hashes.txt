@@ -1,0 +1,9 @@
+566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  /home/ubuntu/xp/work/v1.7.2-stock/ebpf_prog/opensnitch-procs.c
+patched with /home/ubuntu/on-v1.8.0.patch
+bc9786d0adc31d3b126a39b76c9cdbe52e607ad1bbfdc23c956015e9a5b21e8a  /home/ubuntu/xp/work/v1.7.2-patched/ebpf_prog/opensnitch-procs.c
+566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  /home/ubuntu/xp/work/v1.8.0-stock/ebpf_prog/opensnitch-procs.c
+patched with /home/ubuntu/on-v1.8.0.patch
+bc9786d0adc31d3b126a39b76c9cdbe52e607ad1bbfdc23c956015e9a5b21e8a  /home/ubuntu/xp/work/v1.8.0-patched/ebpf_prog/opensnitch-procs.c
+cf21d9e68df84dbbcf7058e5ce863c8ea98f4d81e1f763ec91a9455c7613916f  /home/ubuntu/xp/work/master-stock/ebpf_prog/opensnitch-procs.c
+patched with /home/ubuntu/record.patch
+575c44a010b9526aac9fbb4cce0810191da879d83a74209f9240c9c67591e1e1  /home/ubuntu/xp/work/master-patched/ebpf_prog/opensnitch-procs.c

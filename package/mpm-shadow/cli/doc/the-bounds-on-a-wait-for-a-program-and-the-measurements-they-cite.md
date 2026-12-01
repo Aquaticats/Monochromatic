@@ -435,6 +435,89 @@ not a second measurement.
 
 ## The bounds, each with the figure beside it
 
+### The nesting this repository's tasks make, one shadow start
+
+Recorded 2026-12-01T06:38:02-05:00.
+Since merge `6d274caacf` a marker's count survives a hand-off through a child,
+so `MAX_ARRIVAL_HOPS` counts shadow starts nested across all four tools,
+not the starts of one process.
+The chain above is a rename between two names of one tool.
+This section measures the quantity the bound counts.
+
+The run put this branch's built shadows first on `PATH` and a logging stand-in for each real program after them,
+so every start of the task wrote its marker into the stand-in's environment and the stand-in printed it:
+
+```sh
+# <fixture>/bin-shadows holds the built cargo-shadow, pnpm-shadow, mpm-shadow and search-shadow
+# as `cargo`, `pnpm`, `mpm`, `rg` and `grep`;
+# <fixture>/bin-real holds one stand-in per real program, which prints the marker it inherited,
+# its own depth in the process tree, and then execs the toolchain's real program.
+env --unset=DBUS_SESSION_BUS_ADDRESS --unset=MONOCHROMATIC_SHADOW_STARTED_BY \
+  TMPDIR=<fixture>/tmp XDG_RUNTIME_DIR=<fixture>/xdg CHAIN_LOG=<fixture>/log \
+  bash -c 'PATH=<fixture>/bin-shadows:<fixture>/bin-real:$PATH mise run <task>'
+```
+
+`HOME` stayed the workstation's,
+and that is a measured limit of the run rather than a choice:
+`mise run` with a home folder of the run's own answered
+`mise ERROR failed to decrypt sops file` and ran no task,
+because this repository's `mise.toml` decrypts a store whose key is in the home folder.
+
+Three tasks ran,
+one at a time,
+each in a scope of its own:
+
+- `mise run //package/pnpm-shadow/cli:lint`,
+  a `cargo check`:
+  one shadow start,
+  a `cargo` one,
+  with the shadowed program started six processes from the first.
+- `mise run //package/or-throw/core:test:unit`,
+  a TypeScript package's unit tests:
+  no shadow start at all;
+  the log stayed empty,
+  so no shadowed tool stood on that chain.
+- `mise run //package/pnpm-shadow/cli:test`,
+  the crate's suite through `cargo nextest`:
+  one shadow start,
+  a `cargo` one,
+  six processes from the first.
+
+A fourth ran for the other tool the shadows cover:
+
+- `mise run npm:package:pack` with `NPM_PACKAGE=or-throw/core`,
+  which is a task that runs `pnpm --filter ... pack`:
+  one shadow start,
+  a `pnpm` one,
+  five processes from the first.
+
+What the stand-ins printed,
+one line per start:
+
+```text
+depth=6 tool=cargo marker=exec <process> <birth> monochromatic-cargo-shadow 0.1.5-alpha.29 hop=1 tool=cargo
+```
+
+So the deepest count any start of these tasks inherited is one shadow start,
+and the deepest process tree a shadowed program was started in is six processes from the first.
+The figure beside the bound is the first of those:
+a count of shadow starts is what the marker holds,
+and a process depth is not a count of starts.
+
+What this section does not measure:
+
+- A chain that nests a tool inside itself nine deep,
+  which is the chain the cap ends.
+  No task measured here makes one,
+  and the ring the cap was written for is measured in
+  `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
+- A `cargo` chain deeper than a build script,
+  which is what a nesting of two would be.
+- The two root tasks that install or approve builds (`prepare:pnpm:install`,
+  `approve-builds`),
+  which a round of this machine does not run.
+
+
 ### 300 ms between a stop and giving up on it
 
 `THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner/the_bounds_on_a_wait.rs`,
@@ -493,8 +576,14 @@ it would delay that report ten times as far to save 0.365 ms of CPU per second a
 `MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`,
 and the same figure in
 the other three shadow crates' copies of that file.
+Since merge `6d274caacf` the count rides through a hand-off,
+so it counts nesting across the four tools,
+and the deepest nesting this repository's own tasks were measured to make is one shadow start
+(the section "The nesting this repository's tasks make,
+one shadow start").
 Eight is four times the two starts the chain above made,
-which leaves room for two more hand-overs of the same shape before a stop that
+and eight times that nesting,
+which leaves room for more hand-overs of the same shape before a stop that
 would have been a loop.
 The four is the delegated pick:
 nothing measured stands behind it,

@@ -13,12 +13,14 @@
 //!  and F24).
 //!  This design adds no key,
 //!  so the words are the whole answer and the holders the act ended are the
-//!  handler's journal alone,
-//!  by the records record.
-//!  The filing is the receipts folder's own:
-//!  a root-owned `0644` file in a root-owned `0755` folder,
-//!  written to a staging sibling and renamed over the dataset's name,
-//!  so a waiter reads one whole answer.
+//!  lines of its report,
+//!  or the lines file the child files beside this receipt,
+//!  and no journal is written.
+//!  The filing is the record home's own:
+//!  a file of mode `0600` in the account's own `0700` folder,
+//!  under `forced-acts/`,
+//!  written in place over the dataset's name,
+//!  so a file under the clone's name is one whole answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -137,7 +139,7 @@ impl std::fmt::Display for FilingRefusal {
 ///  The text is what the waiter parses,
 ///  so the answer's own fields are the only thing built here and the boot and
 ///  the time are passed in,
-///  which is what lets a control read the exact file the handler would file.
+///  which is what lets a control read the exact file the child files.
 ///
 /// # Errors
 /// The answer's failed step is longer than the receipt's field.
@@ -182,8 +184,9 @@ pub fn receipt_of(
 ///  dropped;
 ///  the account's own record home is where every record of a removal already stands,
 ///  and the next command reads the answer from the file this answer names.
-///  The answer is read back through the same grammar before a byte is written,
-///  so a file under the clone's name is always one a reader can answer.
+///  The answer is built by the receipt's own grammar before a byte is written,
+///  and its text is not read back afterwards:
+///  a file under the clone's name is one a reader accepts only where the write finished.
 ///
 /// # Errors
 /// The boot identifier could not be read,
@@ -203,8 +206,8 @@ pub(crate) fn file_the_receipt(
         })?;
     let receipt: CloneMountReceipt = receipt_of(answer, boot.as_str(), now_iso().as_str())?;
     // What: the answer's text over the file the removal named, which the next command reads.
-    // Why:  the account owns that folder, so no other account reads a half-written record, and the
-    //  write is the whole text or the earlier one.
+    // Why:  the account owns that folder, so no other account reads it, and a kill between the truncate and the
+    //  write leaves an empty file, which the next command reports as unreadable rather than as an act that finished.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -250,13 +253,15 @@ pub(crate) fn write_the_lines(
 }
 
 /// What:
-///  Write one text over one file whole,
+///  Write one text over one file in place,
 ///  mode `0600`,
 ///  and make it durable.
 /// Why:
 ///  The wrapper's record folder is the account's own and `0700`,
-///  so no other account reads a half-written record,
+///  so no other account reads it,
 ///  and a file written here belongs to the account that wrote it.
+///  A kill between the truncate and the write leaves an empty file rather than the earlier text,
+///  which is what the reader of either file reports as an answer it cannot read.
 ///
 /// # Errors
 /// The file cannot be made or written.
