@@ -147,12 +147,11 @@ fn the_machine_wide_sentence_steps_remove_the_old_copy() {
         fs::symlink_metadata(fixture.old_copy()).is_err(),
         "the steps the sentence prints remove the old copy: {printed}"
     );
-    assert_eq!(
+    assert!(
         fs::symlink_metadata(&local_git)
             .expect("the link is still there")
             .file_type()
             .is_symlink(),
-        true,
         "the link stays a link, now to the managed copy"
     );
     let target = fs::canonicalize(&local_git).expect("the link resolves to a program");
