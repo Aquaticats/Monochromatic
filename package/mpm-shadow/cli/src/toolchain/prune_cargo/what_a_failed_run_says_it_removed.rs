@@ -2,18 +2,23 @@
 //! The words a failed prune leaves behind:
 //! the error it stopped at,
 //! restated with everything this run had already removed,
-//! and the directory a recursive removal left partly gone.
+//! the directory a recursive removal left partly gone,
+//! and the removal of one version directory.
 //! Why:
 //! The report is the only place a person learns what a failed run deleted,
-//! so a failure after a removal must name what is gone and never say that nothing was deleted.
+//! so a failure after a removal must name what is gone and never say that nothing was deleted,
+//! and a copy another prune took first is no failure at all.
 //! A caller imports from `prune_cargo` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function afterRemoving(error: ToolchainError, removed: string[]): ToolchainError;
 //! function partlyRemoved(directory: string, error: Error, removed: string[]): ToolchainError;
+//! function removeAVersionDirectory(path: string, removed: string[]): boolean;
 //! ```
 
+/// Imports `fs` from `std`.
+use std::fs;
 /// Imports the directory types a removal is held in.
 use std::path::{
     Path,
@@ -82,3 +87,58 @@ fn paths_named(removed: &[PathBuf]) -> String {
         .collect::<Vec<String>>()
         .join(", ");
 }
+
+/// What:
+/// Removes the version directory at `path`,
+/// answering whether this run unlinked it,
+/// and saying what a failed removal left.
+/// Why:
+/// Two `prune --toolchain` runs read the same locks and plan the same copy,
+/// so the second one's removal meets a path the first has taken:
+/// that is the outcome both runs wanted,
+/// and a run that stopped there would leave its remaining deletions undone and print a failure about a copy that is
+/// gone (L-1 of the second-pass read of `0.2.7-alpha.31`).
+/// A copy another run took is not counted as this run's deletion,
+/// because the report a person reads says what this run did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeAVersionDirectory(path: string, removed: string[]): boolean  // throws
+/// ```
+pub(super) fn remove_a_version_directory(
+    path: &Path,
+    removed: &[PathBuf],
+) -> Result<bool, ToolchainError> {
+    return match fs::remove_dir_all(path) {
+        Ok(()) => Ok(true),
+        // What: the path is gone, which is the state the other run left behind it.
+        // Why: nothing is left to delete, so this run's remaining deletions are still its work.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.code === 'ENOENT') return false;
+        // ```
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(partly_removed(path, &error, removed)),
+    };
+}
+
+/// What:
+/// What a person does about the copy a `prune --toolchain` moved aside and did not finish removing,
+/// as the failure that leaves it and the line that prints it both say.
+/// Why:
+/// The copy sits under a hidden name,
+/// so a person who reads the path cannot tell from the name alone who removes it,
+/// and the one sentence keeps every message about that name saying the same thing.
+/// Every clause is a fact of the passes beside this file:
+/// the pass over hidden names removes a name whose remover has ended,
+/// it removes a copy a prune moved aside whatever the known locks say,
+/// and it leaves a name whose remover cannot be judged,
+/// which is a name from another process namespace or one an earlier shape wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE =
+///   'the next prune --toolchain in this process namespace, or after a reboot, removes it, and deleting it by hand loses whatever that name holds';
+/// ```
+pub(super) const WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE: &str = "the next `prune --toolchain` in this process namespace, or after a reboot, removes it, and deleting it by hand loses whatever that name holds";

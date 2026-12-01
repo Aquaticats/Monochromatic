@@ -103,6 +103,28 @@ pub fn named_versions(
     };
     let mut named: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (id, entry) in tools {
+        // What: a `route` field that is there and is not text, which no lock this build wrote can be.
+        // Why: a later format may change that field's shape,
+        //  and reading such a row as no route at all would remove the crate it names;
+        //  a crate version kept for a row this build cannot place costs one directory,
+        //  where a version removed costs an install (L-6 of the second-pass read of `0.2.7-alpha.31`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (entry.route !== undefined && typeof entry.route !== 'string') {
+        //   if (typeof entry.version === 'string') named.get(crateOfEntry(id, entry)).add(entry.version);
+        //   continue;
+        // }
+        // ```
+        if entry.get("route").is_some_and(|spelled| return !spelled.is_string()) {
+            if let Some(version) = entry.get("version").and_then(Value::as_str) {
+                named
+                    .entry(crate_of_entry(id, entry))
+                    .or_default()
+                    .insert(version.to_string());
+            }
+            continue;
+        }
         if entry.get("route").and_then(Value::as_str) != Some("cargo-binstall") {
             continue;
         }
@@ -180,7 +202,14 @@ pub(crate) struct NamedByTheLocks {
     /// The release archives of this repository some known lock names.
     pub(crate) repository_archives: BTreeMap<String, NamedArchive>,
     /// Every archive-route tool some known lock names,
-    /// whichever repository publishes it.
+    /// whichever repository publishes it,
+    /// by the directory name the tool id becomes under the toolchain root.
+    /// Why:
+    /// The pass over hidden names stands at a directory of that name and asks which rows name the tool there,
+    /// and a lock spells a rewritten id with characters a directory name cannot hold
+    ///         (`cargo:monochromatic-lint` becomes `cargo-monochromatic-lint`),
+    /// so a map keyed by the lock's spelling answers nothing for eight of the eighteen `archive` rows of this
+    /// repository's own lock.
     pub(crate) every_archive: BTreeMap<String, NamedArchive>,
     /// The copies some known lock names,
     /// by the directory name the tool id becomes under the toolchain root.
@@ -291,10 +320,21 @@ fn named_copies(
         // if (spelled !== undefined && route === undefined) { unknownRouteDirectories.add(installDirName(id)); continue; }
         // if (route === undefined || !JUDGED.includes(route)) continue;
         // ```
+        // What: whether the row spells a route at all, whatever shape its value has.
+        // Why: a `route` that is there and is not text is no route this build reads,
+        //  and a row read as naming no copy would let this walk delete what it installs
+        //  (L-6 of the second-pass read of `0.2.7-alpha.31`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const spellsARoute = entry.route !== undefined;
+        // const spelledRoute = typeof entry.route === 'string' ? entry.route : undefined;
+        // ```
+        let spells_a_route: bool = entry.get("route").is_some();
         let spelled_route: Option<&str> = entry.get("route").and_then(Value::as_str);
         let declared_route: Option<Route> = spelled_route.and_then(Route::parse);
         let Some(route) = declared_route else {
-            if spelled_route.is_some() {
+            if spells_a_route {
                 unknown_route_directories.insert(install_dir_name(id));
             }
             continue;
@@ -459,9 +499,26 @@ pub(crate) fn named_by_all(
             slot.first_bin = archive.first_bin;
         }
         for (id, archive) in every_archive_named(&text) {
-            let slot: &mut NamedArchive = every_archive.entry(id).or_default();
+            // What: the slot of the directory the id becomes, which is the name the pass over hidden names looks up.
+            // Why: that pass stands at `<toolchain root>/<install dir name>` and asks this map about that name,
+            //  so a slot keyed by the lock's spelling answers nothing for every id `install_dir_name` rewrites
+            //  (L-5 of the second-pass read of `0.2.7-alpha.31`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const slot = everyArchive.get(installDirName(id)) ?? new NamedArchive();
+            // ```
+            let slot: &mut NamedArchive = every_archive.entry(install_dir_name(&id)).or_default();
             slot.versions.extend(archive.versions);
             slot.first_bin = archive.first_bin;
+            // What: the spelling this lock writes, carried beside the directory name the slot is keyed by.
+            // Why: a line about that directory prints an id a person can look up in a plan.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // slot.ids = new Set([...slot.ids, ...archive.ids]);
+            // ```
+            slot.ids.extend(archive.ids);
         }
         // What: the copies this lock's text names, and the directory names its rows of a route this build does not
         //  know name.

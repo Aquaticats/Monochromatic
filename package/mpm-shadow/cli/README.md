@@ -2877,6 +2877,16 @@ from one list in the code.
   and a copy whose marker an earlier release wrote without an archive digest.
   Delete such a directory by hand once no install is using that tool,
   which costs the copy its line names.
+  One name is a run's own rather than an install's:
+  a copy under `<tool id>/.<version>.removing.<facts of the run>` is one `prune` moved aside in order to delete it,
+  which it does in one rename so that a run killed while it removes the copy leaves that name
+  and not a version directory part of whose tree is gone.
+  Such a copy is removed whatever the known locks say,
+  because it was already decided against,
+  and a name whose run cannot be judged is printed and left with the same words:
+  the next `prune --toolchain` in that process namespace,
+  or after a reboot,
+  removes it.
 - A third-party version is kept when any known lock names it;
   a repository-published crate keeps only its newest finished version,
   and nothing when no known lock names the crate.
@@ -2921,6 +2931,9 @@ from one list in the code.
   the copy is judged by the marker the install wrote,
   and the packages go with it when no known lock names its version any more,
   which costs one download of them.
+  A copy this run deletes is moved aside in one rename first,
+  so a run killed at any instruction leaves a name the pass over hidden names judges,
+  never a version directory that only a person's hand frees.
   A directory whose name two different tool ids share,
   one this build would spell differently,
   and one a row of a route this build does not know names,
@@ -2957,6 +2970,10 @@ from one list in the code.
   and a link loop.
   A lock in the TypeScript tool's format is read for `tools.<id>.version`,
   `route` and `packageId` only.
+  A row whose `route` is there and is not text is read as a route this build does not know:
+  the directory it names is kept,
+  and the crate version it names is kept,
+  because a later lock format that changes that field's shape is no licence to delete what it asks for.
 - When two known locks name the same release archive with different first bins,
   the lock read last decides which program shows an install finished
   (this scope's lock first,
@@ -2983,6 +3000,19 @@ from one list in the code.
   and not for an older release a person asked for.
   A `cargo` version directory is judged by cargo's own record inside it,
   and a copy of another route by the shapes above.
+  Each of those reads is made twice:
+  once when the run lists the versions,
+  and once when it judges the copy.
+  A copy is judged only when both reads show its finish,
+  so a copy that only reached its finish between the two,
+  which is an install that finished inside that window,
+  and a copy whose marker or `bin` directory is gone by then,
+  which is an install replacing it,
+  are both kept.
+  One state that stays open is a Go install still copying its program at the listing moment:
+  `go` creates its target with its final mode and its execute bit before it writes the bytes,
+  so a listing-time read and a judging-time read both see an executable,
+  and nothing on disk tells that copy from a finished one.
   When a run deletes nothing it says so and names what it may have left behind:
   it prints that it found no version it may delete,
   and that a copy whose finish does not show,
