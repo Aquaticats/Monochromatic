@@ -428,11 +428,24 @@ On the machine (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-
   (16 of 16).
 
 After the last edits of this round and the second merge of `origin/main`, the
-same three commands ran again on the final tree:
+same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-check-final-2026-12-01T1545-GREEN.log` (48.72 s),
 `keep/rented-clippy-final-2026-12-01T1450-GREEN.log` (1m 02s) and
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
+
+After the third merge, the same three ran once more on the tree this branch
+ends on, one after another in one call:
+`keep/rented-final-merged-2026-12-01T1640-GREEN-check-clippy-test.log`,
+whose three `Finished` lines are 1m 54s, 1m 29s and 2m 20s and whose
+`Summary [   2.024s] 3 tests run: 3 passed, 12059 skipped`.
+The machine that ran them is `ww-r3`, because `ww-r2` could not be made:
+its create step's `install --directory /mnt/shared` answered 1 and the
+machine stayed active, `mise run //package/git-policy/cli:native:rented:destroy -- ww-r2`
+then destroyed it (`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`),
+and the listing answered "no VM begins this round's prefix" before `ww-r3`
+was made (*run*, the failed call's log
+`keep/rented-check-final-merged-ww-r2-2026-12-01T1610-FAILED.log`).
 
 The filter word as a filterset (`test(a | b)`) does not reach nextest as one:
 the round's first try ran no test at all and ended 4
@@ -486,8 +499,8 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1` on `c3-16-flex`, as the brief and the
-  decision name them.
+- **The machine prefix and size.** `ww-r1`, `ww-r2` and `ww-r3`, one at a time,
+  on `c3-16-flex`, as the brief and the decision name them.
 
 ## Step 9: what is not verified, and what is open
 
@@ -536,6 +549,14 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
+- The third, `2d38721972` (2026-12-01T15:26:42-05:00), met no conflict.
+  It brought issue 6809's wait-guard round, the `worktree_copying` record round
+  and issue 6837's clone-rung measurement into `README.md` and `SPEC.md`;
+  the two passages this round wrote are unchanged
+  (`grep -n "A read of a task's mount-namespace link or of its control-group line" README.md`
+  answers `:2992`).
+  `git diff 324d747c1e HEAD --stat -- package/git-policy/cli/src/native/worktree_clone_forced_removal`
+  answers nothing, so no code file of this round moved.
 - The second, `ece3a486ab` (2026-12-01T14:58:29-05:00), met no conflict.
   It brought issues 6806, 6827 and 6320 and the opensnitch record into
   `README.md` and `SPEC.md`, and two new modules under `src/native`;
@@ -545,12 +566,16 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made one machine, `ww-r1`, and destroyed it:
+The round made three machines one at a time, `ww-r1`, `ww-r2` and `ww-r3`, and
+destroyed every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
+`ww-r2`'s destroy answered the same
+(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), and so did
+`ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
-"no VM begins this round's prefix".
+"no VM begins this round's prefix" after each.
 The branch scan ran before each push and answered
 "nothing of a refusing class" (*run*:
 `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`).
@@ -618,11 +643,24 @@ On the machine (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-
   (16 of 16).
 
 After the last edits of this round and the second merge of `origin/main`, the
-same three commands ran again on the final tree:
+same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-check-final-2026-12-01T1545-GREEN.log` (48.72 s),
 `keep/rented-clippy-final-2026-12-01T1450-GREEN.log` (1m 02s) and
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
+
+After the third merge, the same three ran once more on the tree this branch
+ends on, one after another in one call:
+`keep/rented-final-merged-2026-12-01T1640-GREEN-check-clippy-test.log`,
+whose three `Finished` lines are 1m 54s, 1m 29s and 2m 20s and whose
+`Summary [   2.024s] 3 tests run: 3 passed, 12059 skipped`.
+The machine that ran them is `ww-r3`, because `ww-r2` could not be made:
+its create step's `install --directory /mnt/shared` answered 1 and the
+machine stayed active, `mise run //package/git-policy/cli:native:rented:destroy -- ww-r2`
+then destroyed it (`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`),
+and the listing answered "no VM begins this round's prefix" before `ww-r3`
+was made (*run*, the failed call's log
+`keep/rented-check-final-merged-ww-r2-2026-12-01T1610-FAILED.log`).
 
 The filter word as a filterset (`test(a | b)`) does not reach nextest as one:
 the round's first try ran no test at all and ended 4
@@ -676,8 +714,8 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1` on `c3-16-flex`, as the brief and the
-  decision name them.
+- **The machine prefix and size.** `ww-r1`, `ww-r2` and `ww-r3`, one at a time,
+  on `c3-16-flex`, as the brief and the decision name them.
 
 ## Step 9: what is not verified, and what is open
 
@@ -726,6 +764,14 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
+- The third, `2d38721972` (2026-12-01T15:26:42-05:00), met no conflict.
+  It brought issue 6809's wait-guard round, the `worktree_copying` record round
+  and issue 6837's clone-rung measurement into `README.md` and `SPEC.md`;
+  the two passages this round wrote are unchanged
+  (`grep -n "A read of a task's mount-namespace link or of its control-group line" README.md`
+  answers `:2992`).
+  `git diff 324d747c1e HEAD --stat -- package/git-policy/cli/src/native/worktree_clone_forced_removal`
+  answers nothing, so no code file of this round moved.
 - The second, `ece3a486ab` (2026-12-01T14:58:29-05:00), met no conflict.
   It brought issues 6806, 6827 and 6320 and the opensnitch record into
   `README.md` and `SPEC.md`, and two new modules under `src/native`;
@@ -735,12 +781,16 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made one machine, `ww-r1`, and destroyed it:
+The round made three machines one at a time, `ww-r1`, `ww-r2` and `ww-r3`, and
+destroyed every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
+`ww-r2`'s destroy answered the same
+(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), and so did
+`ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
-"no VM begins this round's prefix".
+"no VM begins this round's prefix" after each.
 The branch scan ran before each push and answered
 "nothing of a refusing class" (*run*:
 `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`).
