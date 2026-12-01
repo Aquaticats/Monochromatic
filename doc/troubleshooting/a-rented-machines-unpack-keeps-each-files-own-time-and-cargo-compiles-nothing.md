@@ -289,25 +289,39 @@ and a round that wants to know what changed reads the call's own line about the 
    It also compiles the crate *and every path crate* whose files were touched,
    which is the whole rebuild the mend below avoids.
 2. The mend this branch ships,
-   in the flow itself:
+   in the flow itself (`treeStepsLinesOf` and `treeManifestAdoptionLineOf`):
    after the unpack,
    a manifest of the tree's sha256 checksums is written beside it,
-   the paths whose checksum differs from the manifest of the last unpack are given this unpack's time,
-   and the manifest becomes the next call's comparison.
+   the paths whose checksum differs from the manifest of the last unpack of **that action** are given this unpack's time,
+   and that manifest becomes the next call of that action's comparison.
    A file whose content did not change keeps the archive's time,
-   which the last build already passed,
+   which the build already passed,
    so a call that changed nothing compiles nothing *because of its sources*.
    The call prints one line naming the files it gave a time to,
    or saying that none changed.
+   Three things the first draft of this mend got wrong,
+   each with a control in `bin/native-rented-machine-command.unit.test.ts`:
+   one manifest shared by the four actions let a `test` call's build answer stand for `check`'s,
+   because Cargo keeps a fingerprint per unit and each action builds a set of its own;
+   a manifest adopted before the build let a call interrupted inside its build leave the next call answering fresh for
+   a tree that action never compiled;
+   and a name `sha256sum` escapes (a backslash or a newline) shifts every column of its line,
+   so a tree holding one is now refused by a line naming the count and the characters,
+   rather than compared wrongly.
    Costs:
    one pass of `find` and `sha256sum` over the tree,
    measured at 139 milliseconds over 5,149 files of 65,556,723 bytes on the round's machine,
-   two manifest files and a list beside the build folder,
-   and one whole rebuild on a machine that holds a build folder and no manifest,
-   which is the first call after the change and a cold machine anyway.
-   A file whose name holds a newline is not compared,
-   because the manifest's lines are newline-separated:
-   such a file fails the call loudly at its own `touch` rather than being skipped in silence.
+   four manifest pairs and four lists beside the build folder,
+   one whole rebuild the first time each action meets a machine whose build folder another action warmed,
+   and one whole rebuild on a machine that holds a build folder and no manifest.
+   Measured on 2026-12-01 on a new `c3-16-flex` machine with the merged tree:
+   `check` 1m 48s of `cargo`,
+   whose first call also made and prepared the machine;
+   `clippy` 1m 28s,
+   its own first call there;
+   `test` with the filter `foundation::iso_time` 2m 14s,
+   its run 7 tests of 12,040,
+   all passing.
 3. `-Z checksum-freshness` with `build.fingerprint = "content"` in the machine's own Cargo configuration,
    which needs no change to the flow at all.
    Costs:

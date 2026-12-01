@@ -1823,12 +1823,19 @@ A source changed in the worktree while an earlier call's build was running there
 and a call can report success having compiled nothing (issue 6838).
 
 Every call now writes a manifest of the sha256 checksum of every file it unpacked,
-compares it with the manifest the call before it left,
+compares it with the manifest the last call of **that action** left,
 and gives the files whose content differs the machine's own time.
 Every other file keeps the time the archive gave it.
-A machine that holds a build folder and no manifest cannot tell the two apart,
+The comparison is kept per action because Cargo keeps a fingerprint per unit:
+an action's build answer is no answer about another action's units.
+A call adopts its own comparison only once its `cargo` line ended zero
+(`treeManifestAdoptionLineOf`),
+so a build that failed or was interrupted leaves the changed files to be given a time again.
+A machine that holds a build folder and no manifest for that action cannot tell the two apart,
 so it gives every file the time of its unpack,
 which compiles more than it must and never less.
+A tree holding a file name `sha256sum` writes escaped (a backslash or a newline) is refused by a line naming the count,
+rather than compared wrongly.
 The comparison is one pass of `find` and `sha256sum` over the tree:
 measured on 2026-12-01 at 139 milliseconds,
 over `5,149` files of `65,556,723` bytes on a `c3-16-flex` machine.
@@ -1902,9 +1909,17 @@ which is 2.8 times as much.
 The way taken is the third one:
 it never reports a changed tree as fresh,
 and it pays the crate's own recompile and no more.
-A call on a machine that holds no manifest gives every file the time of its unpack,
-measured at 58.24 seconds inside `cargo` on the first call after the change,
-which is a cold machine's build in any case.
+A call on a machine that holds no manifest for its action gives every file the time of its unpack,
+which is a cold build of the crate and every path crate.
+Measured on 2026-12-01 on one new `c3-16-flex` machine with the merged tree:
+`check` 1m 48s of `cargo`,
+whose first call also made and prepared the machine,
+`clippy` 1m 28s on its own first call there,
+and `test` with the filter `foundation::iso_time` 2m 14s,
+whose run started 7 tests of `12,040`,
+all passing.
+That is the cost a round pays once per action per machine,
+and it replaces an answer that came from another action's build.
 
 [issue-6838-record]:
 ../../../../doc/troubleshooting/a-rented-machines-unpack-keeps-each-files-own-time-and-cargo-compiles-nothing.md

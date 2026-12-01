@@ -52,12 +52,15 @@ import {
   type RentedAction,
   samplesReadWordsOf,
   tailWordsOf,
+  treeManifestAdoptionLineOf,
+  treeManifestFilesOf,
   treeStepsLinesOf,
 } from './native-rented-machine-command.ts';
 import {
   RENTED_ACCOUNT_HOME,
   RENTED_BTRFS_ROOT,
   RENTED_GIT_PREFIX,
+  RENTED_MACHINE_ROOT,
 } from './native-rented-machine-prepare.ts';
 import type { RentedStep, } from './native-rented-machine.ts';
 
@@ -416,6 +419,10 @@ type TreeStepsFixture = {
    */
   readonly machineRoot: string;
   /**
+   The action whose own comparison the fixture's tree steps read and adopt.
+   */
+  readonly action: RentedAction;
+  /**
    The folder the archive is made from, which is the round's worktree on a real call.
    */
   readonly worktree: string;
@@ -504,6 +511,7 @@ async function treeStepsFixture(): Promise<TreeStepsFixture> {
   );
   return {
     machineRoot,
+    action: 'check',
     worktree,
     archivePath: join(
       tree.path,
@@ -602,14 +610,31 @@ function archiveTheWorktree(fixture: TreeStepsFixture,): void {
  runTheTreeSteps(fixture);
  ```
  */
-function runTheTreeSteps(fixture: TreeStepsFixture,): { readonly status: number; readonly output: string } {
+function runTheTreeSteps({
+  fixture,
+  action = fixture.action,
+  adoptTheComparison = true,
+}: {
+  readonly fixture: TreeStepsFixture;
+  readonly action?: RentedAction;
+  readonly adoptTheComparison?: boolean;
+},): { readonly status: number; readonly output: string } {
   return theShellProgramRun({
     program: [
       'set -eu',
       ...treeStepsLinesOf({
         machineRoot: fixture.machineRoot,
         archivePath: fixture.archivePath,
+        action,
       },),
+      ...(adoptTheComparison
+        ? [
+          treeManifestAdoptionLineOf({
+            machineRoot: fixture.machineRoot,
+            action,
+          },),
+        ]
+        : []),
     ].join('\n',),
   },);
 }
@@ -893,7 +918,7 @@ await describe({
       name: actionScriptOf.name,
       children: [
         it({
-          name: 'ends with the action\'s own words line',
+          name: 'ends with the action\'s own words line and then this call\'s comparison being adopted',
           fn: async () => {
             /**
              The words this case's script runs.
@@ -905,10 +930,19 @@ await describe({
             const script = actionScriptOf({
               words,
               archivePath: '/mnt/shared/subject.tar.gz',
+              action: 'clippy',
             },);
-            expect(script.trimEnd()
-              .split('\n',)
-              .at(-1,),).toBe(actionWordsLineOf({ words, },),);
+            /**
+             The script's lines, whose last two are the action's own words and then the line that adopts this call's
+             comparison.
+             */
+            const lines = script.trimEnd()
+              .split('\n',);
+            expect(lines.at(-2,),).toBe(actionWordsLineOf({ words, },),);
+            expect(lines.at(-1,),).toBe(treeManifestAdoptionLineOf({
+              machineRoot: RENTED_MACHINE_ROOT,
+              action: 'clippy',
+            },),);
           },
         },),
         it({
@@ -920,6 +954,7 @@ await describe({
             const script = actionScriptOf({
               words: cargoWordsOf({ action: 'check', },),
               archivePath: '/mnt/shared/subject.tar.gz',
+              action: 'check',
             },);
             expect(script,).toContain(`tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory ${RENTED_REPOSITORY_DIR}`,);
             expect(script,).toContain(`cd ${RENTED_CRATE_DIR}`,);
@@ -941,6 +976,7 @@ await describe({
             const script = actionScriptOf({
               words: cargoWordsOf({ action: 'check', },),
               archivePath: '/mnt/shared/subject.tar.gz',
+              action: 'check',
             },);
             /**
              Where the fetch stands, and where the action's own line begins.
@@ -962,6 +998,7 @@ await describe({
             const lines = actionScriptOf({
               words: cargoWordsOf({ action: 'check', },),
               archivePath: '/mnt/shared/subject.tar.gz',
+              action: 'check',
             },)
               .split('\n',)
               .filter(function deletesOrMakes(line: string,): boolean {
@@ -981,6 +1018,7 @@ await describe({
             const script = actionScriptOf({
               words: cargoWordsOf({ action: 'check', },),
               archivePath: '/mnt/shared/subject.tar.gz',
+              action: 'check',
             },);
             expect(script,).toContain('MemAvailable',);
             expect(script,).toContain('/proc/meminfo',);
@@ -1088,7 +1126,7 @@ await describe({
              */
             await using fixture = await treeStepsFixture();
             archiveTheWorktree(fixture,);
-            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
             /**
              The stand-in for the file Cargo writes as it compiles a crate: the dep-info file whose own time every
              source's time is compared with, as `find_stale_file` compares them
@@ -1119,7 +1157,7 @@ await describe({
               millisecondsAgo: CHANGED_LONG_BEFORE_THE_BUILD_MS,
             },);
             archiveTheWorktree(fixture,);
-            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
             /**
              The time the changed source arrived with on the machine.
              */
@@ -1145,7 +1183,7 @@ await describe({
              */
             await using fixture = await treeStepsFixture();
             archiveTheWorktree(fixture,);
-            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
             /**
              The source this case changes.
              */
@@ -1162,7 +1200,7 @@ await describe({
             /**
              What the call that unpacks the changed tree printed.
              */
-            const changedCall = runTheTreeSteps(fixture,);
+            const changedCall = runTheTreeSteps({ fixture, },);
             expect(changedCall.status,).toBe(0,);
             /**
              The line that call printed about the sources it gave a time to.
@@ -1173,7 +1211,7 @@ await describe({
             /**
              What a call that unpacks the tree the one before it unpacked printed, which changed nothing.
              */
-            const unchangedCall = runTheTreeSteps(fixture,);
+            const unchangedCall = runTheTreeSteps({ fixture, },);
             expect(unchangedCall.status,).toBe(0,);
             /**
              The line that call printed.
@@ -1191,7 +1229,7 @@ await describe({
              */
             await using fixture = await treeStepsFixture();
             archiveTheWorktree(fixture,);
-            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
             /**
              The stand-in for the build's own output, planted after the first unpack and before the second.
              */
@@ -1203,7 +1241,7 @@ await describe({
               buildOutput,
               '',
             );
-            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
             /**
              The tree's copy of the source nobody touched.
              */
@@ -1240,7 +1278,7 @@ await describe({
              */
             await using fixture = await treeStepsFixture();
             archiveTheWorktree(fixture,);
-            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
             /**
              The stand-in for the build's own output, planted after the first unpack and before the second.
              */
@@ -1272,7 +1310,7 @@ await describe({
             /**
              What the call that unpacks the added file printed.
              */
-            const call = runTheTreeSteps(fixture,);
+            const call = runTheTreeSteps({ fixture, },);
             expect(call.status,).toBe(0,);
             expect(changedSourcesLineOf({ output: call.output, },),).toContain('src/added.rs',);
             /**
@@ -1296,7 +1334,7 @@ await describe({
              */
             await using fixture = await treeStepsFixture();
             archiveTheWorktree(fixture,);
-            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
             /**
              The archive of the tree the round deleted a file from.
              */
@@ -1309,9 +1347,139 @@ await describe({
             /**
              What the call that unpacks the tree without that file printed.
              */
-            const call = runTheTreeSteps(fixture,);
+            const call = runTheTreeSteps({ fixture, },);
             expect(call.status,).toBe(0,);
             expect(changedSourcesLineOf({ output: call.output, },),).toContain('none',);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'gives a source the time of this unpack again for an action that has not built this tree',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
+            /**
+             The stand-in for the build's own output, planted after the first unpack and before the second.
+             */
+            const buildOutput = join(
+              fixture.machineRoot,
+              'dep-info-of-the-build',
+            );
+            await writeFile(
+              buildOutput,
+              '',
+            );
+            /**
+             A source the round changed while the `test` action's build was running, with a time that build passed.
+             */
+            const changedSource = join(
+              fixture.worktree,
+              'src',
+              'a.rs',
+            );
+            await writeFile(
+              changedSource,
+              'one, changed before the test action built\n',
+            );
+            await setTheTimeOf({
+              path: changedSource,
+              millisecondsAgo: CHANGED_LONG_BEFORE_THE_BUILD_MS,
+            },);
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps({
+              fixture,
+              action: 'test',
+            },).status,).toBe(0,);
+            /**
+             What a `check` call of the same unchanged tree printed, whose own units have never seen this source.
+             */
+            const otherAction = runTheTreeSteps({
+              fixture,
+              action: 'check',
+            },);
+            expect(otherAction.status,).toBe(0,);
+            expect(changedSourcesLineOf({ output: otherAction.output, },),).toContain('src/a.rs',);
+            /**
+             The time the changed source arrived with on this action's own call.
+             */
+            const arrivedAt = await modifiedMillisecondsOf(join(
+              fixture.machineRoot,
+              'repository',
+              'src',
+              'a.rs',
+            ),);
+            expect(arrivedAt,).toBeGreaterThan(await modifiedMillisecondsOf(buildOutput,),);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'keeps the comparison in the last unpack for an action that ends before its build',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps({ fixture, },).status,).toBe(0,);
+            /**
+             The source whose change the failing call must leave for the next call to compile.
+             */
+            const changedSource = join(
+              fixture.worktree,
+              'src',
+              'a.rs',
+            );
+            await writeFile(
+              changedSource,
+              'one, changed while the action failed\n',
+            );
+            archiveTheWorktree(fixture,);
+            /**
+             A call whose tree steps ran and whose action never adopted the comparison, which is what a failed or
+             interrupted build leaves behind.
+             */
+            expect(runTheTreeSteps({
+              fixture,
+              adoptTheComparison: false,
+            },).status,).toBe(0,);
+            /**
+             What the next call of the same action printed: the changed file is given a time again.
+             */
+            const nextCall = runTheTreeSteps({ fixture, },);
+            expect(nextCall.status,).toBe(0,);
+            expect(changedSourcesLineOf({ output: nextCall.output, },),).toContain('src/a.rs',);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'gives every file the time of this unpack when a name is one sha256sum writes escaped',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            /**
+             A name holding a backslash, which `sha256sum` writes with an escape and a leading marker.
+             */
+            await writeFile(
+              join(
+                fixture.worktree,
+                'src',
+                String.raw`a\b.rs`,
+              ),
+              'one\n',
+            );
+            archiveTheWorktree(fixture,);
+            /**
+             What the call printed: it refuses before comparing anything, and names the reason.
+             */
+            const call = runTheTreeSteps({ fixture, },);
+            expect(call.status,).toBe(1,);
+            expect(call.output,).toContain('sha256sum writes escaped',);
           },
           timeout: TREE_STEPS_TIMEOUT_MS,
         },),
@@ -1330,7 +1498,7 @@ await describe({
             /**
              What the first call on this machine printed.
              */
-            const call = runTheTreeSteps(fixture,);
+            const call = runTheTreeSteps({ fixture, },);
             expect(call.status,).toBe(0,);
             expect(changedSourcesLineOf({ output: call.output, },),).toContain('every file',);
             /**
