@@ -267,7 +267,7 @@ await describe({
           startedMilliseconds: MILLISECONDS_PER_MINUTE,
         },),);
         // The call has been open one millisecond less than the limit.
-        run.time.elapsedMilliseconds = MILLISECONDS_PER_MINUTE + LONG_CALL - 1;
+        run.time.elapsedMilliseconds = (MILLISECONDS_PER_MINUTE + LONG_CALL) - 1;
         await namingOf(run,)
           .look();
         expect(await linesOf(run.runFolder,),).toEqual([],);

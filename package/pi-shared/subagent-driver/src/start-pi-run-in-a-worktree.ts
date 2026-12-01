@@ -60,12 +60,8 @@ import {
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import { turnCapOfAStart, } from './turn-cap-of-finished-runs.ts';
 import { unitCommandOf, } from './unit-command-of-a-run.ts';
-import {
-  type RunningPiUnit,
-  startRunningPiUnits,
-  unitNameOfGiven,
-} from './running-pi-units.ts';
-import { overdueCallReportOf, overdueCallsOfRunningRuns, } from './overdue-calls-of-running-runs.ts';
+import { unitNameOfGiven, } from './running-pi-units.ts';
+import { sayWhatEveryRunGoingNowHoldsOpen, } from './overdue-calls-of-running-runs.ts';
 import {
   launcherEndedLineOf,
   unitStateNow,
@@ -124,6 +120,14 @@ const agentScratchFolder = join(
   env.HOME ?? '',
   ...AGENT_SCRATCH_FOLDER_PARTS,
 );
+
+// The calls every run going now holds open past the limit the finished runs give are named as early as this start can name them,
+// before its first refusal, so a session that starts one more run is told about a run that has not come back (issue 6795). Naming
+// another run is no part of the start that was asked for: a read that fails is a line of its own and the start goes on.
+await sayWhatEveryRunGoingNowHoldsOpen({
+  runsFolder: options.runsFolder,
+  runName: options.name,
+},);
 
 /**
  The folder the process table is read from, which is where a Linux machine keeps it. A test points this at a folder of its own, so
@@ -306,26 +310,6 @@ if (refusals.length > 0) {
 // session's extensions were never checked.
 for (const warning of warnings) {
   console.error(`${options.name}: ${warning}`,);
-}
-
-// The calls the runs going now hold open past the limit the finished runs give are named on this start's own output, because a run
-// that sits in one tool call for hours is named by nothing else unless a watch happens to be running for it (issue 6795). Reading
-// them is no part of this start's own work: a run whose call is still inside the limit is not named, and nothing here ends or steers
-// a run.
-try {
-  /**
-   The Pi runs going now, as systemd lists them.
-   */
-  const running = await startRunningPiUnits({ run: runCommandWithChildProcess, },)();
-  for (const line of overdueCallReportOf(await overdueCallsOfRunningRuns({
-    runsFolder: options.runsFolder,
-    units: running,
-  },))) {
-    console.error(line,);
-  }
-}
-catch (error) {
-  console.error(`${options.name}: this start could not read the runs going now, so it names no call held past a limit: ${String(error,)}`,);
 }
 
 // The run's own scratch folder, made here rather than by the run's brief: this command is the process that knows which folder it will

@@ -193,19 +193,12 @@ export {
   type ToolCallTimes,
   toolCallTimesOfFeed,
 } from './tool-call-times-of-a-feed.ts';
-export {
-  OVERDUE_CALL_FILE_NAME,
-  type OverdueCallNaming,
-  type OverdueCallNamingRequest,
-  overdueCallLineOf,
-  startNamingOverdueCalls,
-} from './naming-a-call-open-past-what-finished-calls-take.ts';
-export {
-  type OverdueCallsOfARun,
-  overdueCallLinesIn,
-  overdueCallReportOf,
-  overdueCallsOfRunningRuns,
-} from './overdue-calls-of-running-runs.ts';
+/**
+ The naming of a tool call a run holds open past the limit the finished runs give, and the reading of the lines it wrote: what a
+ start and `check-in-on-pi-runs` meet without a watch, beside the watch's own two commands above.
+ */
+export * from './naming-a-call-open-past-what-finished-calls-take.ts';
+export * from './overdue-calls-of-running-runs.ts';
 export {
   type OverdueWatchRequest,
   watchForOverdueRuns,

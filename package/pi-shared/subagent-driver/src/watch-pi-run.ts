@@ -351,7 +351,8 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
     await wait(POLL_MILLISECONDS,);
     // A call held open past what the finished calls say one takes is named in the run's own folder, so a session or a person meets
     // it without having started a watch for the run. Nothing on this path ends, signals or steers anything.
-    await watch.overdueCalls?.look();
+    const overdue = watch.overdueCalls;
+    await overdue?.look();
     /**
      Where the run stands against its limits.
      */

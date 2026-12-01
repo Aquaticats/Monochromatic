@@ -20,6 +20,7 @@ import {
   overdueCallLinesIn,
   overdueCallReportOf,
   overdueCallsOfRunningRuns,
+  sayWhatEveryRunGoingNowHoldsOpen,
   standInRunsFolder,
 } from '../dist/final/node/index.mjs';
 
@@ -146,7 +147,11 @@ await describe({
           ),
           `${NAMED_LINE}\nSTUCK? edit open 30 mi`,
         );
-        expect(await overdueCallLinesIn(runs.entryPathOf('alpha-1',),),).toEqual([NAMED_LINE,],);
+        /**
+         The run folder's own path, read once so the call below is no invocation inside another.
+         */
+        const runFolder = runs.entryPathOf('alpha-1',);
+        expect(await overdueCallLinesIn(runFolder,),).toEqual([NAMED_LINE,],);
       },
     },),
     it({
@@ -165,6 +170,59 @@ await describe({
           `pi-alpha.service: ${NAMED_LINE}`,
           `pi-alpha.service: STUCK? edit open 31 min, and 99.9% of 24,728 finished calls ended within 19 min; started 5 min into the run`,
         ],);
+      },
+    },),
+    it({
+      name: 'prints what a start meets on its standard error, under the unit the finding belongs to',
+      fn: async ctx => {
+        await using runs = await standInRunsFolder({ runs: [{ name: 'alpha-1', },], },);
+        await writeFile(
+          join(
+            runs.entryPathOf('alpha-1',),
+            OVERDUE_CALL_FILE_NAME,
+          ),
+          `${NAMED_LINE}\n`,
+        );
+        /**
+         The lines the start printed, which are one per finding and nothing else.
+         */
+        const printed = ctx.sinon.stub(console, 'error',);
+        await sayWhatEveryRunGoingNowHoldsOpen({
+          runsFolder: runs.path,
+          runName: 'this-run',
+          run: async function aUnitListing() {
+            return {
+              status: 0,
+              // The block `systemctl show` prints for one running unit of this run's name, as a real listing does.
+              stdout: `Id=pi-alpha.service\nActiveState=active\nActiveEnterTimestampMonotonic=1000\nMainPID=4242\n\n`,
+              stderr: '',
+            };
+          },
+        },);
+        expect(printed.calledOnceWithExactly(`pi-alpha.service: ${NAMED_LINE}`,),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'says what it could not read, under the name of the run being started, rather than failing that start',
+      fn: async ctx => {
+        await using runs = await standInRunsFolder({ runs: [{ name: 'alpha-1', },], },);
+        /**
+         The lines the start printed, which are the only lines it prints about a read that failed.
+         */
+        const printed = ctx.sinon.stub(console, 'error',);
+        await sayWhatEveryRunGoingNowHoldsOpen({
+          runsFolder: runs.path,
+          runName: 'this-run',
+          run: async function noManager() {
+            return {
+              status: 1,
+              stdout: '',
+              stderr: 'Failed to connect to bus: No such file or directory',
+            };
+          },
+        },);
+        expect(printed.callCount,).toBe(1,);
+        expect(String(printed.getCall(0)?.args[0],),).toContain('this-run: this start could not read the runs going now',);
       },
     },),
   ],

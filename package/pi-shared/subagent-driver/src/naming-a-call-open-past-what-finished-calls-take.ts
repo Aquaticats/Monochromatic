@@ -163,7 +163,19 @@ function keyOfCall(openCall: OpenToolCall,): string {
 /**
  Starts naming the calls this run holds open past the limit.
 
- @param request - what the naming reads and where its line goes
+ @param runsFolder - the folder the finished runs are read from, which is the runs folder the run folder belongs to
+
+ @param runFolder - the folder this run writes to, which is where the line goes
+
+ @param openCalls - the calls Pi has started and not ended, oldest first
+
+ @param elapsedMilliseconds - how long this run has lasted, on the clock the feed records each call's start with
+
+ @param now - where a look reads the time, which a test replaces so no look waits for a clock
+
+ @param noteProblem - where the reason a look could not write its line goes
+
+ @param readEvidence - how the finished runs are read, which a test replaces where it counts the readings rather than making a folder
 
  @returns what to look with on every look of the run's watch
 
@@ -237,10 +249,18 @@ export function startNamingOverdueCalls({
         return;
       }
       /**
+       The calls already named, which is what keeps one call from being named twice.
+       */
+      const { named, } = held;
+      /**
        The calls no look named yet, which are the only ones a line can be about.
        */
       const unnamed = calls.filter(function notNamedYet(call,) {
-        return !held.named.has(keyOfCall(call,),);
+        /**
+         The key this call is counted under.
+         */
+        const key = keyOfCall(call,);
+        return !named.has(key,);
       },);
       if (unnamed.length === 0) {
         return;
@@ -250,10 +270,14 @@ export function startNamingOverdueCalls({
        */
       const at = now();
       /**
-       The limit held from an earlier look: a call inside it says nothing new, and an open call past it may be past the limit the
+       What the last reading said.
+       */
+      const beforeThisLook = held.evidence;
+      /**
+       The limit that reading gave for an open call: a call inside it says nothing new, and a call past it may be past the limit the
        folder gives now, which only a reading can say.
        */
-      const heldLimit = held.evidence?.openCallMilliseconds;
+      const heldLimit = beforeThisLook?.openCallMilliseconds;
       if (heldLimit === undefined) {
         // A runs folder that gave no limit yet is asked once per look interval: a run that finishes meanwhile is what gives one, and
         // a run of this machine starts when the folder holds finished runs to size its turn cap from.
@@ -271,16 +295,23 @@ export function startNamingOverdueCalls({
         return;
       }
       /**
+       What this look's own reading said.
+       */
+      const reading = held.evidence;
+      /**
        How long a call may stay open, as the folder gives it: a folder holding no finished call sets none, and nothing is named.
        */
-      const limit = held.evidence?.openCallMilliseconds;
+      const limit = reading?.openCallMilliseconds;
       if (limit === undefined) {
         return;
       }
       /**
-       The lines of the calls that passed it, and their keys, added once the file holds every one of them.
+       The lines of the calls that passed it.
        */
       const lines: string[] = [];
+      /**
+       The keys of those calls, which are counted as named once the file holds every one of the lines.
+       */
       const keys: string[] = [];
       for (const call of unnamed) {
         /**
@@ -294,7 +325,7 @@ export function startNamingOverdueCalls({
           openCall: call,
           openMilliseconds,
           limitMilliseconds: limit,
-          toolCalls: held.evidence?.toolCalls ?? 0,
+          toolCalls: reading?.toolCalls ?? 0,
         },),);
         keys.push(keyOfCall(call,),);
       }
@@ -314,7 +345,7 @@ export function startNamingOverdueCalls({
         return;
       }
       for (const key of keys) {
-        held.named.add(key,);
+        named.add(key,);
       }
     },
   };

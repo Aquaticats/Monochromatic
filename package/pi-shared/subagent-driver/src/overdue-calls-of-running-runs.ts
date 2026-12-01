@@ -14,8 +14,15 @@ import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { OVERDUE_CALL_FILE_NAME, } from './naming-a-call-open-past-what-finished-calls-take.ts';
+import {
+  type RunCommand,
+  runCommandWithChildProcess,
+} from './run-command.ts';
 import { latestRunFolderOf, } from './run-folder-of-a-unit.ts';
-import type { RunningPiUnit, } from './running-pi-units.ts';
+import {
+  type RunningPiUnit,
+  startRunningPiUnits,
+} from './running-pi-units.ts';
 import { wholeLinesOf, } from './whole-lines-of-a-feed.ts';
 
 /**
@@ -147,7 +154,7 @@ export async function overdueCallsOfRunningRuns({
   /**
    What each run going now holds open.
    */
-  const perUnit = await Promise.all(units.map(async function callsOfAUnit(unit,) {
+  const perUnit = await Promise.all(units.map(async function callsOfAUnit(unit: RunningPiUnit,): Promise<OverdueCallsOfARun> {
     /**
      The folder that run writes into, when the runs folder holds one.
      */
@@ -160,8 +167,8 @@ export async function overdueCallsOfRunningRuns({
       lines: (folder === undefined) ? [] : await overdueCallLinesIn(folder,),
     };
   },));
-  return perUnit.filter(function namedACall(one,) {
-    return one.lines.length > 0;
+  return perUnit.filter(function namedACall({ lines, },) {
+    return lines.length > 0;
   },);
 }
 
@@ -181,9 +188,58 @@ export async function overdueCallsOfRunningRuns({
  ```
  */
 export function overdueCallReportOf(named: readonly OverdueCallsOfARun[],): readonly string[] {
-  return named.flatMap(function linesOfARun(one,) {
-    return one.lines.map(function underItsUnit(line,) {
-      return `${one.unitName}: ${line}`;
+  return named.flatMap(function linesOfARun({
+    unitName,
+    lines,
+  }: OverdueCallsOfARun,) {
+    return lines.map(function underItsUnit(line: string,) {
+      return `${unitName}: ${line}`;
     },);
   },);
+}
+
+/**
+ Says what every Pi run going now holds open past the limit, on this command's standard error, and says what it could not read.
+
+ A start of a run calls this before its first refusal: naming another run is no part of the start that was asked for, so a read
+ that fails is one line of its own and the start goes on. It prints to the standard error because a launcher's standard output is
+ what its caller reads as the launcher's own answer.
+
+ Nothing here ends, signals or steers a run.
+
+ @param runsFolder - the folder the driver writes one run folder per run into
+
+ @param runName - the name of the run being started, which a read that failed names
+
+ @param run - how a command is run, which a test replaces to hand over a unit listing of its own
+
+ @example
+ ```ts
+ await sayWhatEveryRunGoingNowHoldsOpen({ runsFolder: '/runs', runName: 'copy-route', },);
+ ```
+ */
+export async function sayWhatEveryRunGoingNowHoldsOpen({
+  runsFolder,
+  runName,
+  run = runCommandWithChildProcess,
+}: {
+  readonly runsFolder: string;
+  readonly runName: string;
+  readonly run?: RunCommand;
+},): Promise<void> {
+  try {
+    /**
+     The Pi runs going now, as systemd lists them.
+     */
+    const units = await startRunningPiUnits({ run, },)();
+    for (const line of overdueCallReportOf(await overdueCallsOfRunningRuns({
+      runsFolder,
+      units,
+    },))) {
+      console.error(line,);
+    }
+  }
+  catch (error) {
+    console.error(`${runName}: this start could not read the runs going now, so it names no call held past a limit: ${String(error,)}`,);
+  }
 }
