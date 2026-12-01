@@ -96,6 +96,9 @@ pub mod walk_target;
 /// The PATH lookup that finds the real tool while skipping the shadow itself.
 pub mod real_binary;
 
+/// Writing a path so that a byte which is not valid text still appears in the line.
+pub mod readable_path;
+
 /// What a refused start gives its callers:
 /// the one line the shadow prints,
 /// and the error it hands a caller that reports a start it could not make.
@@ -141,6 +144,10 @@ mod invoked_name_tests;
 /// The unit tests of the policy module.
 #[cfg(test)]
 mod policy_tests;
+
+/// The unit tests of the writer of a path that holds a byte which is not valid text.
+#[cfg(test)]
+mod readable_path_tests;
 
 /// The unit tests of the link module.
 #[cfg(test)]
