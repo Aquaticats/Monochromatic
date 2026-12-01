@@ -13,8 +13,8 @@ and how a change here is verified without un-pausing the package.
 Paused is not abandoned,
 and this package resumes by the procedure recorded there.
 
-Commits land here while the package is paused,
-and none of them un-pauses it.
+Work lands here while the package is paused,
+and none of it un-pauses the package.
 The five fixes of 2026-11-09 answer the socket tiers and the manifest
 (issues 1482 to 1484 and 1663).
 Issue 816's change of 2026-11-30 spans four commits:
@@ -27,12 +27,12 @@ Issue 816's change of 2026-11-30 spans four commits:
 That change is the one the no-regex audit asks this block to record,
 rather than un-pausing the package as a side effect
 (`doc/audit/regex-necessity/generate.mjs`).
-The site is the address assertion in `src/ipc-socket-tcp.unit.test.ts`.
-It matched `/^127\.0\.0\.1:\d+$/u` under a scoped `no-restricted-syntax/no-regex` disable,
-and it now compares the host half with the literal the server binds
-and walks the port half's digits,
-so the pattern and the disable are both gone,
-and the site carries no exception.
+The site is the address assertion in `src/ipc-socket-tcp.unit.test.ts`,
+which matched `/^127\.0\.0\.1:\d+$/u` under a scoped `no-restricted-syntax/no-regex` disable,
+and now compares the host half with the literal the server binds
+and walks the port half's digits.
+No pattern is matched at the site and no disable stands there,
+and the pattern's text survives only in the note that says what it read.
 
 Morph Compact integration for pi:
 replaces default LLM summarization with line-deletion compression at 33K tok/s.
