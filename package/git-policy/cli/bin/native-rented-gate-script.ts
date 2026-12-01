@@ -321,9 +321,12 @@ export function gateScriptOf({
       checksProcess: 'checks_process',
     },),
     // The gate's image build vendors the crate's registry sources out of the machine's own Cargo cache, and every step
-    // of it runs offline, so the cache is filled once here rather than by a step of the gate.
+    // of it runs offline, so the cache is filled once here rather than by a step of the gate. The fuzz sidecar beside
+    // the package is fetched too: the gate's first step resolves that crate's lock, and what it names is not in the
+    // wrapper's own.
     `cd ${shellQuote(RENTED_CRATE_DIR,)}`,
     'cargo fetch --locked',
+    'cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml',
     markLineOf({ mark: 'gate-start', },),
     // The gate's own defaults are the container bounds the workstation runs it with, so nothing is passed but the
     // program: a bound the machine cannot spare is not this script's to lower.
