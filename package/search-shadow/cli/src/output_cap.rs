@@ -1,14 +1,13 @@
 //! What:
-//! The cap on how much of the real tool's standard output the shadow passes on.
-//! When this process's standard output is not a terminal,
-//! the real tool runs as a child with its standard output on a pipe,
-//! the shadow copies those bytes on while the count is under the cap,
-//! and once the cap is passed the shadow closes the pipe,
-//! writes one line to standard error
+//! The cap on how much of the real tool's two streams the shadow passes on.
+//! A run whose stream is not a terminal runs the real tool as a child with that stream on a pipe of its own,
+//! the shadow copies those bytes on while that stream's count is under the cap,
+//! and once either stream's count is past the cap the shadow closes both pipes,
+//! writes one line to standard error naming the stream that passed,
 //! and ends with `CAPPED_EXIT_CODE`.
-//! A terminal's output is never capped:
-//! there the shim still replaces itself with the real tool,
-//! as it always did.
+//! A stream on a terminal is never capped:
+//! there the tool keeps the caller's own descriptor for that stream,
+//! and a run with a terminal on each stream still has the shim replace itself with the real tool.
 //! Why:
 //! An `rg` over a tree that is not a repository printed 13,328,044,032 bytes into a 16 GiB tmpfs and filled it
 //! (issue 3474),
@@ -16,19 +15,28 @@
 //! The refusal policies cannot cover that case:
 //! they need a repository root or a widening flag,
 //! and an ordinary pattern over an ordinary tree prints gigabytes with neither.
+//! The owner then answered on 2026-12-01 that standard error gets a pipe and a bound of its own:
+//! when either stream passes 8 MiB the shadow closes both pipes,
+//! prints one line that says which stream,
+//! gives the program five seconds,
+//! kills it and ends with status 124
+//! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//! "Four answers of the morning of 2026-12-01").
 //! What the cap costs and what it does not change is in the crate's `README.md`,
 //! section "The output cap".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // output-cap.ts
-//! export function runCapped(name: string, real: string, args: Buffer[]): number { ... }
+//! export function runCapped(name: string, real: string, args: Buffer[], capped: CappedStreams): number { ... }
 //! ```
 //!
 //! The parts are one file each,
 //! in the order they depend on one another:
 //! the decision the cap turns on (`what_the_cap_applies_to.rs`),
-//! the copy that stops at a byte count (`passing_the_output_on.rs`),
+//! the two streams and the names the lines give them (`the_two_streams_of_a_tool.rs`),
+//! one stream's copy that stops at a byte count (`passing_the_output_on.rs`),
+//! the loop that waits on both pipes and decides which stream a cut belongs to (`the_loop_that_waits_on_both_pipes.rs`),
 //! the stop of a tool the cap caught (`stopping_the_tool.rs`),
 //! what each tool itself offers to print less (`ways_to_read_less.rs`),
 //! the lines a stopped or failed run prints (`what_a_stopped_or_failed_run_prints.rs`),
@@ -41,8 +49,17 @@
 use std::ffi::OsString;
 
 /// Imports `io` for the error type and its kinds,
-/// which decide whether a reader left or the output could not be delivered.
-use std::io;
+/// which decide whether a reader left or the output could not be delivered,
+/// and the two locked handles the copy writes the caller's streams through.
+use std::io::{
+    self,
+    StderrLock,
+    StdoutLock,
+};
+
+/// Imports `AsRawFd`,
+/// the trait that gives a pipe the number the wait watches.
+use std::os::unix::io::AsRawFd;
 
 /// Imports the borrowed path type.
 use std::path::Path;
@@ -61,10 +78,11 @@ use std::path::Path;
 use std::os::unix::process::ExitStatusExt;
 
 /// Imports `Child` (the started real tool),
-/// `ChildStdout` (the pipe carrying its output),
-/// `Command` (the builder that starts it) and `Stdio` (what its standard output is attached to).
+/// `ChildStderr` and `ChildStdout` (the pipes carrying its two streams),
+/// `Command` (the builder that starts it) and `Stdio` (what its streams are attached to).
 use std::process::{
     Child,
+    ChildStderr,
     ChildStdout,
     Command,
     Stdio,
@@ -103,9 +121,21 @@ use crate::shadow_identity::{
 /// The decision the cap turns on,
 /// re-exported because the shim asks it.
 pub use self::what_the_cap_applies_to::{
+    CappedStreams,
     cap_applies,
     cap_never_applies_to,
+    standard_error_is_terminal,
     standard_output_is_terminal,
+    streams_to_cap,
+};
+/// The two streams,
+/// their names and the names of their caps,
+/// re-exported because the shim's tests and the crate's line builder ask for them.
+pub use self::the_two_streams_of_a_tool::{
+    OUTPUT_CAP_TOKEN,
+    STREAMS,
+    STANDARD_ERROR_CAP_TOKEN,
+    Stream,
 };
 /// The line a failed delivery prints.
 use self::what_a_stopped_or_failed_run_prints::could_not_pass_on;
@@ -113,11 +143,6 @@ use self::what_a_stopped_or_failed_run_prints::could_not_pass_on;
 use self::what_a_stopped_or_failed_run_prints::did_not_go_line;
 /// The line a stopped run prints.
 use self::what_a_stopped_or_failed_run_prints::stopped_line;
-/// The copy that stops at a byte count.
-use self::passing_the_output_on::{
-    Forwarding,
-    Passing,
-};
 /// The signals a caller sends to stop a search,
 /// carried to the tool.
 use self::carrying_a_stop_signal::{
@@ -134,48 +159,66 @@ use self::stopping_the_tool::{
 /// The end of a run a caller's signal stopped,
 /// which is a death by that signal and not a status.
 use self::ending_by_the_callers_signal::end_by_the_signal;
+/// The loop that copies both streams,
+/// what one stream in flight is,
+/// the copy's answer,
+/// and the shipped wait on the two pipes.
+use self::the_loop_that_waits_on_both_pipes::{
+    Forwarding,
+    InFlight,
+    copy_until_a_cap_or_an_end,
+    wait_on_pipes,
+};
 
 /// The signals a caller sends to stop a search,
 /// carried to the tool.
 mod carrying_a_stop_signal;
-/// The copy that passes the tool's output on,
-/// stopping at a byte count.
+/// The end of a run a caller's signal stopped.
+mod ending_by_the_callers_signal;
+/// One stream's copy that stops at a byte count.
 mod passing_the_output_on;
 /// How a tool the cap caught is ended.
 mod stopping_the_tool;
-/// The lines a stopped or failed run prints.
-mod what_a_stopped_or_failed_run_prints;
-/// The end of a run a caller's signal stopped.
-mod ending_by_the_callers_signal;
+/// The loop that waits on both pipes and counts each stream.
+mod the_loop_that_waits_on_both_pipes;
+/// The two streams a shadowed tool writes into,
+/// and the names a line gives them.
+mod the_two_streams_of_a_tool;
 /// What each shadowed tool itself offers to print less of a search.
 mod ways_to_read_less;
+/// The lines a stopped or failed run prints.
+mod what_a_stopped_or_failed_run_prints;
 /// The one decision the cap turns on.
 mod what_the_cap_applies_to;
 
 /// What:
-/// `pub fn run_capped(name: &str, real: &Path, arguments: &[OsString]) -> i32` runs the real tool as a child with its
-/// standard output on a pipe,
-/// passes that output on up to the cap,
+/// `pub fn run_capped(name, real, arguments, capped) -> i32` runs the real tool as a child with each stream the cap
+/// decided on attached to a pipe of its own,
+/// passes those streams on up to their caps,
 /// and answers the exit code the run ends with.
 /// Why:
 /// The output of a run nothing is watching is the case that filled a tmpfs,
 /// and passing it on through a process that stays is the only way to stop it at a byte count.
+/// A stream the decision left alone keeps the caller's own descriptor,
+/// so a tool whose standard output is a terminal still has that terminal.
 /// `name` is the shadowed name the arrival marker and the stopped line quote,
-/// and `arguments` are the tool's own.
+/// `arguments` are the tool's own,
+/// and `capped` says which of the two streams is piped and counted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function runCapped(name: string, real: string, args: Buffer[]): number { ... }
+/// export function runCapped(name: string, real: string, args: Buffer[], capped: CappedStreams): number { ... }
 /// ```
 pub fn run_capped(
     name: &str,
     real: &Path,
     arguments: &[OsString],
+    capped: CappedStreams,
 ) -> i32 {
     // What:     `listen_for_stop_signals()` makes this process record a stop signal rather than die of one, before
     // anything below can be reached by a signal.
-    // Why:      A signal that kills the shadow leaves the tool running with nobody reading its output, and the recorded
-    // signal is what the copy loop below carries on.
+    // Why:      A signal that kills the shadow leaves the tool running with nobody reading its streams, and the
+    // recorded signal is what the loop below carries on.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -228,17 +271,28 @@ pub fn run_capped(
     let mut command: Command = vetted.command();
     command.args(arguments);
     mark_start(&mut command, StartMode::Spawn, name);
-    // What:     `Stdio::piped()` gives the child a pipe as its standard output, whose reading end this process holds.
-    // Why:      The cap counts bytes as they pass, so the output must come through this process rather than straight to
-    // the caller.
+    // What:     `streams_in_flight(capped)` gives each stream the decision capped a pipe of the shadow's own, and gives
+    // the other stream the caller's descriptor unchanged.
+    // Why:      A stream the cap does not count must reach the caller as the tool wrote it,
+    // with no pipe, no copy and no second chance of a cut, and the tool keeps the terminal it was given.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // command.stdout = 'pipe';
+    // command.stdout = capped.standardOutput ? 'pipe' : 'inherit';
+    // command.stderr = capped.standardError ? 'pipe' : 'inherit';
     // ```
-    command.stdout(Stdio::piped());
+    command.stdout(if capped.standard_output {
+        Stdio::piped()
+    } else {
+        Stdio::inherit()
+    });
+    command.stderr(if capped.standard_error {
+        Stdio::piped()
+    } else {
+        Stdio::inherit()
+    });
     // What:     `command.spawn()` starts the child without waiting, and `Child` is the handle that can wait for it,
-    // kill it and take its pipe.
+    // kill it and take its pipes.
     // Why:      The copy below must read while the tool runs; waiting here would hold the whole answer in memory.
     //
     // In TS you'd write (pseudocode):
@@ -268,54 +322,79 @@ pub fn run_capped(
             return EXEC_FAILED_EXIT_CODE;
         }
     };
-    // What:     `child.stdout.take()` moves the pipe out of the child handle, so this function owns the reading end;
-    // `ChildStdout` is that end as something readable.
-    // Why:      Dropping the reading end is what tells the tool its reader has gone, which is how a capped run ends the
-    // tool without a signal.
+    // What:     `child.stdout.take()` and `child.stderr.take()` move the two pipes out of the child handle, so this
+    // function owns the reading ends; `ChildStdout` and `ChildStderr` are those ends as something readable.
+    // Why:      Dropping a reading end is what tells the tool its reader has gone, which is how a capped run ends the
+    // tool without a signal, and both ends must be this process's to close when either stream passes its cap.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const fromTool: Readable;
+    // const fromTool = capped.standardOutput ? child.stdout : undefined;
+    // const messagesFromTool = capped.standardError ? child.stderr : undefined;
     // ```
-    let mut from_tool: ChildStdout = match child.stdout.take() {
-        Some(pipe) => pipe,
-        None => {
-            eprintln!("{}", could_not_pass_on(real, "the pipe the tool writes to is missing"));
-            let _: HowTheToolEnded = stop_and_say(name, real, &mut child);
-            return OUTPUT_FAILED_EXIT_CODE;
-        }
-    };
-
-    // What:     `io::stdout().lock()` borrows the caller's standard output for the length of the block, so the copy
-    // writes to it without asking for the lock on every chunk.
-    // Why:      The copy is the only writer, and a locked handle is what `write_all` needs to be cheap.
+    let mut from_tool: Option<ChildStdout> = child.stdout.take();
+    let mut messages_from_tool: Option<ChildStderr> = child.stderr.take();
+    // What:     `io::stdout().lock()` and `io::stderr().lock()` borrow the caller's two streams for the length of the
+    // copy, so a write asks for the lock once instead of on every chunk.
+    // Why:      The copy is the only writer of each of them under the cap, and a locked handle is what `write_all`
+    // needs to be cheap.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const toCaller = process.stdout;
+    // const toCaller = process.stdout; const toCallerMessages = process.stderr;
     // ```
-    let mut to_caller = io::stdout().lock();
-    // What:     `Passing::new(&mut from_tool, &mut to_caller, MAX_OUTPUT_BYTES)` builds the copy from the two borrowed
-    // streams and the cap, and `pass_everything()` runs it to its end.
-    // Why:      The block keeps both borrows alive for exactly as long as the copy needs them, so the pipe can be closed
-    // right afterwards.
+    let mut to_caller: StdoutLock<'static> = io::stdout().lock();
+    let mut to_caller_messages: StderrLock<'static> = io::stderr().lock();
+    // What:     `the_copy_of_both_streams(...)` builds the two copies and runs them to one answer, and the loop around
+    // it carries a caller's signal on and asks for more of both streams.
+    // Why:      A signal arrives in the middle of the copy, and the answer has only to say that it did;
+    // the count and the ends of both streams survive in the copies, which is why the answer alone is not enough.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let outcome: Forwarding;
-    // { const passing = newPassing(fromTool, toCaller, MAX_OUTPUT_BYTES); outcome = passEverything(passing); }
+    // while (true) { const found = copyUntilACapOrAnEnd(...); if (found.kind !== 'interrupted') { outcome = found; break; } carryToTheTool(child); }
     // ```
     let outcome: Forwarding = {
-        let mut passing: Passing<'_> = Passing::new(&mut from_tool, &mut to_caller, MAX_OUTPUT_BYTES);
+        let mut output_copy: Option<InFlight<'_>> = None;
+        if let Some(pipe) = from_tool.as_mut() {
+            // What:         `pipe.as_raw_fd()` is the pipe's own number, read before the borrow below because the wait
+            // watches that descriptor and the copy reads through it.
+            // Why:          The two uses are of one pipe, and the number has to be taken while only one of them borrows
+            // it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const descriptor = pipe.fd;
+            // ```
+            let descriptor: std::os::unix::io::RawFd = pipe.as_raw_fd();
+            output_copy = Some(InFlight::new(pipe, &mut to_caller, MAX_OUTPUT_BYTES, descriptor));
+        }
+        let mut message_copy: Option<InFlight<'_>> = None;
+        if let Some(pipe) = messages_from_tool.as_mut() {
+            // What:         The same number for the messages' pipe, taken before the copy borrows the pipe.
+            // Why:          One wait watches the two pipes by these numbers and never holds the pipes themselves.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const descriptor = pipe.fd;
+            // ```
+            let descriptor: std::os::unix::io::RawFd = pipe.as_raw_fd();
+            message_copy = Some(InFlight::new(pipe, &mut to_caller_messages, MAX_OUTPUT_BYTES, descriptor));
+        }
         loop {
-            let found: Forwarding = passing.pass_everything();
+            let found: Forwarding = copy_until_a_cap_or_an_end(
+                output_copy.as_mut(),
+                message_copy.as_mut(),
+                &wait_on_pipes,
+            );
             if !matches!(found, Forwarding::Interrupted) {
                 break found;
             }
-            // What:     `carry_to_the_tool(&mut child)` sends the tool the signal the handler recorded, and sends
+            // What:         `carry_to_the_tool(&mut child)` sends the tool the signal the handler recorded, and sends
             // nothing when none is waiting.
-            // Why:      `kill <pid>` and `timeout` must end the search as they did before the cap, and the copy then
-            // asks for the rest of an output that is about to end.
+            // Why:          `kill <pid>` and `timeout` must end the search as they did before the cap, and the copy
+            // then asks for the rest of a stream that is about to end.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -324,15 +403,16 @@ pub fn run_capped(
             carry_to_the_tool(&mut child);
         }
     };
-    // What:     `drop(from_tool)` closes the reading end of the pipe at once, so the tool's next write fails with
-    // `EPIPE` instead of filling a pipe nobody reads.
+    // What:     `drop(...)` closes the reading end of each pipe at once, so the tool's next write to either stream
+    // fails with `EPIPE` instead of filling a pipe nobody reads; the second `drop` of `None` closes nothing.
     // Why:      That is what ends a tool the cap caught, and it needs no signal.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // fromTool.destroy();
+    // fromTool?.destroy(); messagesFromTool?.destroy();
     // ```
     drop(from_tool);
+    drop(messages_from_tool);
     // What:     This tail decides the exit code and, for a stopped or failed run, prints the line that says so.
     // Why:      Every path ends the run exactly once, and the code is the whole of what a script reads.
     //
@@ -349,7 +429,7 @@ pub fn run_capped(
 /// writes the one line that says so.
 /// Why:
 /// Every path that ends a tool has to say the same thing when the kernel is holding it,
-/// and a path that stopped the tool without a word would leave it reading the disk with nobody watching its output.
+/// and a path that stopped the tool without a word would leave it reading the disk with nobody watching its streams.
 /// The line goes to standard error before the caller's own code is decided,
 /// so it is there whatever status the run ends with.
 ///
@@ -399,15 +479,15 @@ fn stop_and_say(
 }
 
 /// What:
-/// `fn ending_code(name: &str, real: &Path, arguments: &[OsString], child: &mut Child, outcome: Forwarding) -> i32`
-/// turns how the copy ended into the code the run ends with,
+/// `fn ending_code(name, real, arguments, child, outcome) -> i32` turns how the copy ended into the code the run ends
+/// with,
 /// printing one line where the caller has to be told something;
 /// a run a caller's signal ended does not answer at all,
 /// because it ends by that signal.
 /// Why:
 /// The four endings differ in more than a number:
 /// a complete answer waits for the tool and keeps its status,
-/// a capped one stops the tool and reports the cap,
+/// a capped one stops the tool and reports the cap and the stream that passed it,
 /// a reader that left keeps the tool's own status,
 /// and a failed delivery reports what the output failed on.
 ///
@@ -415,7 +495,7 @@ fn stop_and_say(
 /// ```ts
 /// function endingCode(name, real, args, child, outcome): number {
 ///   if (outcome.kind === 'complete') return endTheRunAsTheToolEnded(wait(child));
-///   if (outcome.kind === 'capped') { console.error(stoppedLine(name, args, real)); stop(child); return CAPPED_EXIT_CODE; }
+///   if (outcome.kind === 'capped') { console.error(stoppedLine(name, args, real, outcome.stream)); stop(child); return CAPPED_EXIT_CODE; }
 ///   if (outcome.kind === 'failed' && outcome.error.code === 'EPIPE') return shellExitCode(stop(child));
 ///   console.error(couldNotPassOn(real, outcome.error.message));
 ///   const toolCode = stop(child)?.code ?? 0;
@@ -430,7 +510,7 @@ fn ending_code(
     outcome: Forwarding,
 ) -> i32 {
     return match outcome {
-        // What:     `Forwarding::Complete` is an answer that ended under the cap; `child.wait()` collects the tool and
+        // What:     `Forwarding::Complete` is both streams ended under their caps; `child.wait()` collects the tool and
         // `shell_exit_code` turns how it ended into the code a shell would report.
         // Why:      Nothing was cut, so the run must be indistinguishable from the tool run alone, status included.
         //
@@ -440,9 +520,9 @@ fn ending_code(
         // ```
         Forwarding::Complete => match child.wait() {
             Ok(status) => {
-                // What:     `status.signal()` is the signal the kernel says ended the tool, or the absent case for a
-                // tool that exited by itself.
-                // Why:      A direct run of a tool a signal ended is a process a parent reads as a death by that
+                // What:         `status.signal()` is the signal the kernel says ended the tool, or the absent case for
+                // a tool that exited by itself.
+                // Why:          A direct run of a tool a signal ended is a process a parent reads as a death by that
                 // signal, and a status would be an ending a direct run never produces.
                 //
                 // In TS you'd write (pseudocode):
@@ -462,10 +542,10 @@ fn ending_code(
                     // ```
                     end_by_the_signal(ending);
                 }
-                // What:     `take_carried_signal()` answers a signal the handler recorded that no carry took, which is
-                // the caller's stop arriving as the search ended.
-                // Why:      Such a stop never reached the tool, so the tool's own status says nothing about it, and a
-                // direct run would have died of the signal.
+                // What:         `take_carried_signal()` answers a signal the handler recorded that no carry took, which
+                // is the caller's stop arriving as the search ended.
+                // Why:          Such a stop never reached the tool, so the tool's own status says nothing about it, and
+                // a direct run would have died of the signal.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -482,19 +562,19 @@ fn ending_code(
                 OUTPUT_FAILED_EXIT_CODE
             }
         },
-        // What:     `Forwarding::Capped` is an answer past the cap: the line goes to standard error first, so it is
-        // there even if the tool has to be killed, and `stop` ends the tool.
-        // Why:      A caller that reads standard output gets the beginning of the answer and one line saying where it
-        // stops and how to read the rest.
+        // What:     `Forwarding::Capped(stream)` is a stream past its cap: the line goes to standard error first, so it
+        // is there even if the tool has to be killed, and `stop` ends the tool.
+        // Why:      A caller that reads one stream gets the beginning of it and one line saying where it stops, which
+        // stream passed, and how to read the rest.
         // The cap's own stop is the one end that is a status and not a signal: the shadow is what ended the tool, and
         // no signal of the caller's ended the run, so `CAPPED_EXIT_CODE` says which of the two happened.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // console.error(stoppedLine(name, args, real)); stop(child); return CAPPED_EXIT_CODE;
+        // console.error(stoppedLine(name, args, real, stream)); stop(child); return CAPPED_EXIT_CODE;
         // ```
-        Forwarding::Capped => {
-            eprintln!("{}", stopped_line(name, arguments, real));
+        Forwarding::Capped(stream) => {
+            eprintln!("{}", stopped_line(name, arguments, real, stream));
             let _: HowTheToolEnded = stop_and_say(name, real, child);
             CAPPED_EXIT_CODE
         }
@@ -514,7 +594,7 @@ fn ending_code(
             HowTheToolEnded::Killed | HowTheToolEnded::DidNotGo { .. } => OUTPUT_FAILED_EXIT_CODE,
         },
         // What:     `Forwarding::Interrupted` cannot reach here, because the loop above carries every interruption and
-        // asks the copy for more output.
+        // asks the copy for more of both streams.
         // Why:      A silent answer would hide a defect in that loop, and the code below is the shortest honest one.
         //
         // In TS you'd write (pseudocode):
@@ -525,7 +605,7 @@ fn ending_code(
         // What:     Every other `Forwarding::Failed` is an output that did not arrive (a full disk, an input/output
         // error);
         // `could_not_pass_on` names it, and the tool is stopped.
-        // Why:      The answer on standard output is short, so the run must not look like one that delivered it.
+        // Why:      The stream the caller read is short, so the run must not look like one that delivered it.
         //
         // In TS you'd write (pseudocode):
         // ```ts

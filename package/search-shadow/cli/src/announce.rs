@@ -322,20 +322,22 @@ fn behaviour_lines(name: &str) -> String {
         ),
         _ => String::from("- never refuses a run; it only lowers the disk priority\n"),
     };
-    // What:     `cap` is the bullet every section ends with: for a tool the cap can stop, the cap in bytes, the fact that
-    // only an output which is not a terminal is capped, and the status a stopped run ends with;
+    // What:     `cap` is the bullet every section ends with:
+    // for a tool the cap can stop, one cap of that many bytes on each of the two streams, the fact that only a stream
+    // which is not a terminal is capped, that one line says which stream passed, and the status a stopped run ends
+    // with;
     // for the one tool the cap never stops (`cap_never_applies_to`), the bullet says so and names what bounds its answer
     // instead and what the other tools are given;
     // the figures come from the shipped constants, so the text cannot drift from the code.
-    // Why:      A person reading `rg --help` learns that a run nothing is watching is cut, at what size, and with which
-    // status, before they meet it in a script; a person reading `ncdu --help` must not be told that, because that run is
-    // left whole.
+    // Why:      A person reading `rg --help` learns that a run nothing is watching is cut, at what size, on which
+    // stream, and with which status, before they meet it in a script; a person reading `ncdu --help` must not be told
+    // that, because that run is left whole.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const cap = capNeverAppliesTo(name)
     //   ? `- is never capped, whatever its standard output is: ...`
-    //   : `- caps its standard output at ${MAX_OUTPUT_BYTES} bytes when that output is not a terminal: ...`;
+    //   : `- caps its standard output and its standard error at ${MAX_OUTPUT_BYTES} bytes each when that stream is not a terminal: ...`;
     // ```
     let cap: String = if cap_never_applies_to(name) {
         format!(
@@ -343,7 +345,7 @@ fn behaviour_lines(name: &str) -> String {
         )
     } else {
         format!(
-            "- caps its standard output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {CAPPED_EXIT_CODE}\n"
+            "- caps its standard output and its standard error at {MAX_OUTPUT_BYTES} bytes each when that stream is not a terminal: past the cap the real tool is stopped, one line says which stream passed, and the run ends with status {CAPPED_EXIT_CODE}\n"
         )
     };
     // What:     This tail joins the two halves: what this shadow refuses of the tool, then the cap every tool shares.
