@@ -10,12 +10,25 @@ the MCP server's `create_vm` and `run_in_vm` take `network`,
 and `none` defines a libvirt domain with no `<interface>` element at all.
 What is checked:
 the domain-definition cases in `src/domain-xml.unit.test.ts`,
+the bake-definition cases in `src/a-bake-takes-the-user-mode-device.unit.test.ts`,
+the `update` refusal in `src/cli.unit.test.ts`,
 the tool-list case in `package/mcp/mvm/src/index.unit.test.ts`,
 four real guests on this host (section "What a guest answered"),
 and the package's unit suites.
 What is open:
-the owner's two questions in the issue,
-and the clone limit named under "A clone keeps today's network device".
+the clone limit named under "A clone keeps today's network device",
+and the measurement named under "The one fact still unmeasured".
+The issue's two questions are not asked.
+The record that keeps what stands in their place is
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under "Eight saved questions that are not asked,
+and what stands in their place".
+That record makes the networked default a pick of the project with the owner's veto open;
+this page says so under "The networked default is a pick of the project".
+The Windows question rested on a premise this page no longer states;
+this page says what a bake takes under "What a bake takes".
+A second round rewrote those two sections on 2026-11-30,
+and its commits are this page's own record of that.
 
 ## Why the switch exists
 
@@ -338,39 +351,132 @@ whose clone is defined with the user-mode interface.
 Both tools' own descriptions gained a sentence saying the same,
 where a client reads the tool rather than its arguments.
 
-## What is open for the owner
+## The networked default is a pick of the project
 
-### Should the default stay networked?
+A `create` or a `run` that names no mode gets the SLIRP interface.
+`DEFAULT_NETWORK_MODE` is `user` (`src/network-mode.ts:64`),
+that constant is the parameter's own default (`src/domain-xml.ts:114`),
+and the device list pushes the user-mode interface unless the mode is `none`
+(`src/domain-xml-builders.ts:253 to 255`).
+`--network user` names that default and changes nothing.
 
-Today it does:
-a create or run that names no mode gets the SLIRP interface,
-and `--network user` names that default without changing anything.
-The issue's "What it should do" list asks for the switch beside the current default,
-and for a case showing the default does not change;
-so this round built exactly that and nothing about the default.
+That is a pick of the project rather than a consequence of the code.
+The record that saved the issue's questions keeps it with the owner's veto open,
+in the bullet beginning "`mvm create` and `mvm run` keep the networked default"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Eight saved questions that are not asked,
+and what stands in their place",
+lines 4413 to 4418).
+The reason it gives is the owner's ask:
+they asked on 2026-11-18 for a built-in way to disable the network,
+not for networking to be off,
+and a flipped default would stop the guest recipes that download packages inside the guest.
+Nothing about the default was built,
+so the pick can still be struck.
+What a veto would cost is what a change would touch:
 
-Making `none` the default instead would cost three things:
-every script and MCP caller that relies on a guest reaching the network would have to write `--network user`,
-or `network: "user"`;
-`mvm update` and template baking,
-which reach the network from inside a guest,
-would need the networked mode named explicitly;
-and this README's "VM defaults" bullet would change meaning for every guest already defined,
-none of which is rewritten.
+- one constant,
+  `DEFAULT_NETWORK_MODE` in `src/network-mode.ts`;
+- the three definitions the bakes write,
+  in `src/template-definition.ts`,
+  which name no mode and so take that constant;
+- a rule for a rented machine,
+  which refuses `none`
+  (`refuseNetworkNoneOnRentedMachine` in `src/network-mode.ts`,
+  called by the OVHcloud and Hetzner lifecycles and exec paths),
+  and for a clone,
+  which is defined with the user-mode device whatever its source's mode
+  (`src/clone.ts:221`);
+- the "VM defaults" bullet in this package's `README.md`.
 
-### Should Windows templates be built with networking and run without it?
+Two sentences above have a test behind them,
+and `src/domain-xml.unit.test.ts` holds both under "the network device a create asks for".
+The case "gives a linux guest the user-mode interface when the create asks for nothing",
+and its Windows twin,
+fail if the definition a create that names nothing builds stops carrying the user-mode device.
+The case "builds a linux guest the same definition when the create names the user mode as when it names nothing",
+and its Windows twin,
+fail if `--network user` stops naming the default.
+That the default is a pick of the project,
+and what a change would touch,
+are a fact of the record and a reading of the source,
+and no test holds them:
+the lines above are where each is read.
 
-Today a Windows guest is built and run through the same definition path as a Linux one;
-so `--network none` reaches the Windows template builder too,
-because `src/domain-xml.ts` builds both from one `domainXml`.
-The unattended install reads its answer file from the attached ISO,
-and its virtio drivers from the second ISO;
-so a template baked with `none` may still finish,
-and that has not been measured,
-because the Windows template takes 15 to 30 minutes and this round baked none.
-If it does not finish,
-the shape would be a separate mode for the bake and the run,
-which is a new argument rather than a new word in this one.
+## What a bake takes
+
+`--network` is `create`'s and `run`'s word alone.
+It is defined once,
+as `networkOption` (`src/index-parsers-cmds.ts:177 to 189`),
+and the only two parsers that use it are `createCmd` (`:214`) and `runCmd` (`:353`).
+The command that rebuilds the templates takes no option:
+`updateCmd` (`src/index-parsers-maintenance.ts:54 to 63`).
+
+A bake is entered from the image's own spec.
+`ensureTemplate(spec)` takes that spec and nothing else (`src/template.ts:56`),
+and it dispatches on the spec's OS family (`:86 to 89`).
+`mvm update` calls it with the spec alone (`src/update.ts:140`).
+A create of an unbaked image calls it before it builds the definition that carries the mode
+(`src/create.ts:203`,
+with that definition at `:275 to 284`).
+The MCP server reaches the same function,
+and its template tool accepts `backend` alone:
+`update_templates` in `package/mcp/mvm/src/tools-lifecycle.ts`.
+
+So a bake always takes the user-mode device.
+Each of the three definitions a bake writes builds itself from the bake's own arguments,
+and none of them takes a network mode (`src/template-definition.ts`).
+Each bake calls its own builder:
+`linuxTemplateDefinition` from `src/template-linux.ts:147`,
+`windowsInstallTemplateDefinition` from `src/template-windows.ts:167`,
+and `windowsVirtioVerifyTemplateDefinition` from `src/template-windows-virtio.ts:57`.
+`--network none` therefore changes only the guest a `create` or a `run` defines.
+A Windows template is baked with the user-mode device,
+and a guest made from it may then be defined without one.
+
+What holds those sentences is `src/a-bake-takes-the-user-mode-device.unit.test.ts`:
+it reads each of the three definitions from the built entry,
+and it fails if one stops carrying exactly one `<interface type="user">` element;
+it carries the control that the same counter reads none when a definition is built with `none`;
+and it fails if any of the three builders,
+or `ensureTemplate`,
+takes a `network` argument.
+`src/cli.unit.test.ts` fails if `mvm update --network none` stops being refused as an unexpected option.
+That `mvm update` and a first create of an unbaked image call the bake with the spec alone
+is a reading of the lines above,
+and what the last two cases hold is the argument surface a mode would have to come through.
+
+## The one fact still unmeasured
+
+One fact about this switch is not measured:
+whether a Windows guest made with `--network none` from a baked template comes up,
+answers the guest agent
+(`waitForGuestAgent` at `src/create.ts:300`,
+whose default wait is `DEFAULT_AGENT_TIMEOUT_MS` at `src/virsh-wait.ts:39`),
+and takes its hostname (`src/create.ts:302 to 309`).
+
+It is a measurement and not a choice.
+The code writes such a definition today,
+and a guest that did not come up would be a defect to mend or a limit to record,
+not a question for the owner.
+Nothing measured it,
+because it needs a Windows template and a Windows guest,
+and no Windows template stands in this account's images folder.
+That state is recorded in `doc/handover/questions-for-the-owner.md:253`,
+and this section's round read the folder again while writing it.
+The project's standing word is "Ignore Win and mac until I say so."
+(`doc/handover/cli-git-logging.md:29`,
+kept as a standing rule at `doc/planning/toolchain-always-latest.md:66 to 71`).
+So the measurement waits on that pause,
+in those words.
+The entry that holds the pause also holds the owner's question of whether the Windows template is built again
+(`doc/handover/questions-for-the-owner.md:259 to 263`).
+
+The record that saved the question says this page was to be corrected
+(at line 4433 of the same section).
+The round that wrote this section did that.
+The record's own note still reads as it was written,
+because a decision record is not this package's to edit.
 
 ## What this round did not run
 
@@ -378,8 +484,9 @@ which is a new argument rather than a new word in this one.
   with or without keys:
   the rented-machine refusal is the code's own sentence,
   not a capture.
-- No Windows guest,
-  so the tail of "Should Windows templates be built with networking" is unmeasured.
+- No Windows guest and no Windows template,
+  so whether a Windows guest made with `--network none` comes up and answers the guest agent is unmeasured
+  (section "The one fact still unmeasured").
 - No clone:
   "A clone keeps today's network device" rests on the code path
   (`src/clone.ts` calls `domainXml` with no mode),
