@@ -721,7 +721,10 @@ a `cargo` script that ran the shadow as its child made the shadow start itself
 until the scope refused another process).
 
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
-and the shim's own start goes through that open file.
+and the shim's own start goes through that open file:
+a link named after the tool in a folder of that start,
+or the descriptor's own path where this machine gives no such folder
+("The name the started program shows").
 The install step is this crate's own exception:
 its contained runner (`src/cargo_run.rs`) starts the real cargo by its path,
 because it starts it inside a delegated scope of the user manager

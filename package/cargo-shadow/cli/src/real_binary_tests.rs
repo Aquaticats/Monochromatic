@@ -779,8 +779,9 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
 /// What:
 /// `fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_the_file_it_checked()` holds the two
 /// ways this crate starts a program:
-/// the shim's own start names the open file (`/proc/self/fd/<n>`),
-/// and the install step's runner names the path,
+/// the shim's own start is given a link named after the tool, in a folder made for that start, which points at the open
+/// descriptor of the file that was checked,
+/// and the install step's runner is given the path the program was chosen under,
 /// because a scope's launcher starts the program from a process of its own and cannot name a descriptor of this one.
 /// Why:
 /// The README says both, and a change that swapped them would leave every other test green:
@@ -790,8 +791,10 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('the two starts name the program their own way', () => {
-///   const vetted = vet(chosen)
-///   assert(vetted.command().program.startsWith('/proc/self/fd/'))
+///   const vetted = vet(chosen, 'cargo')
+///   // the start's own link is named after the tool and its target is this process's descriptor for the checked file
+///   assert(basename(vetted.command().program) === 'cargo')
+///   assert(await readlink(vetted.command().program) === `/proc/self/fd/${vetted.fd}`)
 ///   assert(vetted.commandByPath().program === chosen)
 /// })
 /// ```
@@ -802,28 +805,40 @@ fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_t
     std::fs::copy("/usr/bin/true", &chosen).expect("a compiled stand-in for the real cargo");
     std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
         .expect("set the mode");
-    let vetted = crate::real_binary::vet(&chosen)
+    let vetted = crate::real_binary::vet(&chosen, std::ffi::OsStr::new(NAME))
         .expect("a program that is not the shadow passes the check");
 
-    // What:     `command()` is the command the shim starts its own candidate with: a compiled program is named by the
-    // descriptor of the file that was checked, and `.get_program()` reads that name back out of the command.
-    // Why:      The name is the whole point of that start: a path swapped after the check cannot reach it.
+    // What:     `command()` is the command the shim starts its own candidate with: a compiled program is started through a
+    // link named after the tool, and `.get_program()` reads that name back out of the command.
+    // Why:      The name is the whole point of that start: the kernel names the process after its last segment, and
+    // following the link reaches the file that was checked rather than a path a swap could have replaced.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const throughTheFile = vetted.command().program
+    // const throughTheLink = vetted.command().program
     // ```
-    let through_the_file = vetted
+    let through_the_link = vetted
         .command()
-        .expect("a compiled program is started through its checked file");
-    let named: String = through_the_file
-        .get_program()
-        .to_string_lossy()
-        .to_string();
+        .expect("a compiled program is started through the file that was checked");
+    let named: PathBuf = through_the_link.get_program().into();
 
+    assert_ne!(
+        named, chosen,
+        "the shim's own start named the path it chose, which a swap can replace between the check and the start"
+    );
+    assert_eq!(
+        named.file_name(),
+        Some(std::ffi::OsStr::new(NAME)),
+        "the shim's own start named {named:?} where it starts the checked file under the tool's name"
+    );
+    // `read_link` follows no further than the link itself, so what it answers is the target the start was given.
+    let target: Option<PathBuf> = std::fs::read_link(&named).ok();
     assert!(
-        named.starts_with("/proc/self/fd/"),
-        "the shim's own start named {named} where it starts the file it checked"
+        target
+            .as_ref()
+            .is_some_and(|path| path.to_string_lossy().starts_with("/proc/self/fd/")),
+        "the start's own path is {named:?} and what it points at is {target:?}, where it must reach the descriptor \
+         of the file that was checked"
     );
 
     // What:     `command_by_path()` is the command the install step's runner starts inside a scope, and it names the
