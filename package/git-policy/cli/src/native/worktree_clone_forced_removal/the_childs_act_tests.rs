@@ -217,7 +217,7 @@ fn the_child() -> TheDetachedChild {
 fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
     let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
-    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::ARunsBeneathThisCommand;
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
     let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     // What: the words the line ends the sentence with,
     //       which name the status the command path answers with.
@@ -276,7 +276,7 @@ fn the_line_names_the_status_the_command_path_ends_with() {
         "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
     );
     let act: TheActTheArmMakes<'_> = the_act();
-    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::ARunsBeneathThisCommand;
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
     let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     // What: the stop the act's own line travels in, copied so the assertion below can read the line too.
     // Why:  the answer takes the stop's line by value, and the control needs it for its own sentence.
@@ -313,7 +313,7 @@ fn the_line_names_the_status_the_command_path_ends_with() {
 fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
     let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
-    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::ARunsBeneathThisCommand;
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
     let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     assert!(said.contains(SLOT), "the line names the slot: {said}");
     assert!(said.contains(DATASET), "the line names the clone: {said}");
@@ -326,8 +326,8 @@ fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
 /// Why:
 ///  The line's reason comes from the weighing and from nothing else,
 ///  so a control states the weighing rather than the sentence it expects.
-///  The process number is one a control owns:
-///  no control here signals it,
+///  The process number and the start time are this control's own made-up values:
+///  nothing is started and nothing is signalled here,
 ///  because the line is a value and no act is made.
 ///
 /// In TS you'd write (pseudocode):
