@@ -303,11 +303,14 @@ and what was not:
   its `stock` job started 4250 sleeping programs before the table held its 1024 entries,
   made the try with the table full,
   and the child was judged as itself and its connection allowed.
-  So on that runner the release's own kernel program did not show the fault that the rented machines showed.
-  Why is not known.
-  The fault is a race:
-  the daemon has to read the child's image before the kernel has replaced it,
-  and on that try the daemon's log holds no exec event for the child at all.
+  That one try does not show that the runner is free of the fault.
+  The fault needs the daemon to act on an exec event for the child
+  that reaches it before the child's new image is in place,
+  and the asserting step of that run printed no exec event of the daemon's for the probe's programs,
+  in either job,
+  where each job of the second and third runs that made a try printed at least one.
+  So nothing shows that the fourth run's tries passed through the place the fault is in,
+  and why the step printed none there is not known.
 - no run on any release other than `v1.8.0`.
 
 This sentence stands where two runs of this workflow that reproduce the fault will be linked:
