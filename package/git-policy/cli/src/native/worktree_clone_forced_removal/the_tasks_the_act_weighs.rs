@@ -237,8 +237,8 @@ impl ATaskTheActCouldNotWeigh {
     ///  The file and the answer are another program's text and enter the line
     ///  through the escape for the backticks it wraps them in
     ///  (`AGENTS.md` rule `SYB`),
-    ///  and the namespace is the scan's own value, shown as every other sentence
-    ///  of this act shows it.
+    ///  and the namespace is the scan's own value,
+    ///  shown as every other sentence of this act shows it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -297,15 +297,13 @@ pub(crate) struct TheTasksTheActWeighed {
 ///  and a kind the table does not end by ending its blockers each refuse
 ///  whole before any signal,
 ///  because the removal ends a process only where a read shows it holds the clone.
-///  A task whose own namespace link or control-group line this account may not
-///  read is no refusal:
+///  A task whose own namespace link or control-group line this account may not read is no refusal:
 ///  the removal goes on as it did,
 ///  signals nothing to that task,
 ///  and answers it as one it could not weigh,
 ///  whose line a person reads in the removal's report
 ///  (issue 6821 and the record that decided it),
-///  while a read that answers that the task ended is churn and is skipped
-///  without a word.
+///  while a read that answers that the task ended is churn and is skipped without a word.
 ///  Nothing here reads the command's own unit,
 ///  its caller or the never-end set,
 ///  so the same read runs twice:

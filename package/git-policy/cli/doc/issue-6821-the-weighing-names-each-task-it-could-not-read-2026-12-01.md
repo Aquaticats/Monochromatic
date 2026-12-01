@@ -32,6 +32,9 @@ and a stand-in is named where it stands in for a program's output.
 
 - `origin/main` at `d6b04d692670efb396c3e1eae8c94af280231c1c` (`2026-12-01T12:16:00-05:00`),
   fetched and merged into the branch at 2026-12-01T12:24:14-05:00.
+  The work now rests on `origin/main` at
+  `55c2a23fe1` (`2026-12-01T14:55:36-05:00`), merged as `ece3a486ab`,
+  and the two merges are named at the end of this record.
 - The branch is `fix/git-policy-cli-issue-6821-...`,
   made from `main` at `5e35ea1240`,
   which is the tree every line number in step 1 was read on.
@@ -294,9 +297,286 @@ the `Gone` skips;
 the scan's handling of a thread whose namespace link it may not read;
 the split between the read alone and the set's half.
 
-## Step 5: the control, red before and green after
+## Step 5: the controls, red before and green after
 
-(to be written)
+Every run below is on the rented machine `ww-r1`
+(`c3-16-flex`, the size the decision fixes),
+and each log is kept in the round's `keep/` under the name quoted here
+(*run*).
+
+Red, with today's silent skip put back.
+One edit: the two refused arms of `the_tasks_the_act_weighs`
+were each turned into `Err(WhyTheTaskWasNotRead::Refused { .. }) => continue`,
+which is exactly what the release did before this round.
+The run:
+
+```text
+mise run //package/git-policy/cli:native:rented:test -- ww-r1 'the_weighing_the_act_makes::tests'
+Summary [   0.039s] 11/12 tests run: 9 passed, 2 failed, 11972 skipped
+```
+
+and the two failures are the two new controls, each on the list that should
+have named the task:
+
+```text
+FAIL monochromatic-git-policy-cli worktree_clone_forced_removal::the_weighing_the_act_makes::tests::a_task_whose_namespace_link_the_kernel_refuses_is_named_and_the_act_goes_on
+  panicked at src/native/worktree_clone_forced_removal/the_weighing_the_act_makes_tests.rs:989:5:
+  assertion `left == right` failed: the task it could not weigh is answered beside it
+    left: 0
+   right: 1
+FAIL ...the_weighing_the_act_makes::tests::a_task_whose_control_group_line_the_kernel_refuses_is_named_and_the_act_goes_on
+  panicked at src/native/worktree_clone_forced_removal/the_weighing_the_act_makes_tests.rs:1085:5:
+  assertion `left == right` failed: the refused one is named
+    left: 0
+   right: 1
+```
+
+The log: `keep/rented-test-weighing-module-2026-12-01T1355-RED-silent-skip-restored.log`
+(*run*, exit 100).
+The file was put back from a copy and `md5sum` answered
+`d46a011651c00dbfb1e37773e6c5e401` for both the copy and the restored file.
+
+Green, on the mended tree (*run*):
+
+- `keep/rented-test-weighing-module-2026-12-01T1347-GREEN.log`:
+  `Summary [   0.038s] 12 tests run: 12 passed, 11972 skipped`,
+  whose names include the three new ones
+  (`a_task_whose_namespace_link_the_kernel_refuses_is_named_and_the_act_goes_on`,
+  `a_task_whose_control_group_line_the_kernel_refuses_is_named_and_the_act_goes_on`,
+  `a_task_that_ended_is_skipped_with_no_line`)
+  beside the nine the module had.
+- `keep/rented-test-could-not-weigh-2026-12-01T1410-GREEN.log`:
+  `Summary [   2.029s] 3 tests run: 3 passed`,
+  the act's two report controls and the child's filing control.
+- `keep/rented-test-holder-reads-2026-12-01T1415-GREEN.log`:
+  `Summary [   0.045s] 12 tests run: 12 passed`,
+  the live read's own controls,
+  including the two that tell churn from a refusal
+  (`ENOENT` and `ESRCH` against `EINVAL` and a file of no unified line).
+- `keep/rented-test-merged-could-not-weigh-2026-12-01T1415-GREEN.log`:
+  the same three controls after `origin/main` was merged, 3 of 3.
+
+What the controls state, and what each would have said before this round:
+
+- the weighing answers a task the act could not weigh, with its number, its
+  namespace, the file and the kernel's answer, while the other task of that
+  namespace is still weighed;
+- the ending holder is still ended and the task could not be weighed is named
+  before the endings' lines, in the lines the removal's report prints;
+- a removal that ends nothing still prints that line;
+- a detached act files it in its lines file beside the report its rest left;
+- a task whose own reads answer that it ended is named nowhere.
+
+## Step 6: the sentences corrected
+
+- `SPEC.md:7252-7262`: the four conditions that make a task a holder gain the
+  paragraph on a refused read of the two files,
+  what the removal does then,
+  and which record decides it,
+  and the sentence on the task that ended.
+- `SPEC.md:7301-7304`: the passage on where an ending's two lines stand gains
+  the line a task the act could not weigh leaves in the same two places.
+- `README.md:2992-3001` and `:3014-3017`: the same two facts in the person's
+  words,
+  beside the act's own list of refusals and the passage on the two lines.
+- `the_tasks_a_holder_namespace_has.rs`: the trait's two `# Errors` docs,
+  which said the act "skips the task rather than refusing on this answer,
+  so a holder it could not read stays where it is and no sentence names it",
+  now say which refusal is churn and which is a task the report names,
+  and the module doc of the new `WhyTheTaskWasNotRead` says why the two must
+  be told apart.
+- `the_tasks_the_act_weighs.rs`, `the_weighing_the_act_makes.rs`,
+  `the_acts_shapes_and_endings.rs`, `the_childs_act.rs` and
+  `the_refusals_before_the_clone_leaves_its_slot.rs`:
+  each module's own account of what it answers,
+  and the comment at the read before the unmount that says why it drops the
+  list.
+
+## Step 7: what was run, and the format check
+
+Every command below ran in its own `systemd-run --user --scope
+--slice=agent-work.slice` with a memory cap, a CPU quota, a task cap, an I/O
+weight and a run-time bound,
+on the workstation for `cargo fmt` and the linter,
+and on the rented machine `ww-r1` for everything that compiles
+(`c3-16-flex`, `MVM_BACKEND=ovh`, `MVM_OVH_FLAVOR=c3-16-flex`).
+
+On the machine (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+"One round's check, clippy and tests run on a rented machine"):
+
+- `mise run //package/git-policy/cli:native:rented:check -- ww-r1`,
+  whose first call failed on one call of `end_here` given its arguments in the
+  wrong order (`keep/rented-check-run-1-2026-12-01T1326-FAILED-E0308.log`,
+  exit 101),
+  and whose runs after the mend answered exit 0:
+  `keep/rented-check-run-2-2026-12-01T1330-GREEN.log` (`Finished dev profile in
+  48.57s`) and, on the tree merged with `origin/main`,
+  `keep/rented-check-merged-2026-12-01T1425-GREEN.log` (44.11 s).
+- `mise run //package/git-policy/cli:native:rented:clippy -- ww-r1`, exit 0 with
+  no warning: `keep/rented-clippy-2026-12-01T1338-GREEN.log` and, on the merged
+  tree, `keep/rented-clippy-merged-2026-12-01T1430-GREEN.log` (57.72 s).
+- `mise run //package/git-policy/cli:native:rented:test` with the filters
+  `the_weighing_the_act_makes::tests`, `could_not_weigh`,
+  `the_tasks_a_holder_namespace_has::tests`, `the_childs_act::tests`,
+  `the_acts_shapes_and_endings::tests`,
+  `the_refusals_before_the_clone_leaves_its_slot::tests` and
+  `removal_completion_forced_arm`,
+  whose logs are the ones step 5 names plus
+  `keep/rented-test-shapes-2026-12-01T1450-GREEN.log` (12 of 12),
+  `keep/rented-test-refusals-before-unmount-2026-12-01T1455-GREEN.log` (2 of 2)
+  and `keep/rented-test-forced-arm-2026-12-01T1510-GREEN-second-suite-run.log`
+  (16 of 16).
+
+After the last edits of this round and the second merge of `origin/main`, the
+same three commands ran again on the final tree:
+`keep/rented-check-final-2026-12-01T1545-GREEN.log` (48.72 s),
+`keep/rented-clippy-final-2026-12-01T1450-GREEN.log` (1m 02s) and
+`keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
+(3 of 3).
+
+The filter word as a filterset (`test(a | b)`) does not reach nextest as one:
+the round's first try ran no test at all and ended 4
+(`keep/rented-test-filterset-word-2026-12-01T1405-ZERO-TESTS-RUN.log`),
+so each module got its own call.
+
+Locally, in a scope:
+
+- `mise run //package/git-policy/cli:format:rust -- --check` exited 0.
+- the repository's linter, `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`
+  over `the_tasks_the_act_weighs.rs`, whose whole-package answer is
+  `keep/lint-whole-package-2026-12-01T1520.jsonl` and, after two of this round's
+  own doc breaks were mended,
+  `keep/lint-whole-package-2026-12-01T1535.jsonl`:
+  zero findings stand on a line this round wrote,
+  checked by matching every quoted break against the lines of
+  `git diff origin/main...HEAD`.
+  The linter ends 2 on this package for findings `origin/main` already holds:
+  thirteen `rust/folder-uses-links` (one of them the `shell_quote` use issue
+  6818 added in `the_acts_shapes_and_endings.rs:507`),
+  and `rust/avoidable-closure`, which cannot run because `dylint` fails to build
+  on the pinned nightly
+  (`keep/lint-whole-package-2026-12-01T1535.jsonl`, the `core/processing-failure`
+  line).
+- `pandoc --from=gfm --to=html5` rendered `README.md`, `SPEC.md` and this
+  record once each, and each was read.
+
+Nothing of this crate was compiled on the workstation.
+
+## Step 8: what this round chose that the brief did not decide
+
+- **The line's words and shape.** Step 3 names the four choices this round made
+  inside what the record leaves open.
+  The way not taken for the line's shape is a count instead of one line per
+  task, which is the shape the report uses for a scan's unfinished reads
+  (`removal_report.rs`, `holder_reads_unfinished`).
+  One line per task costs a longer report where several tasks are refused and
+  gives a person the number to look at, which a count does not;
+  copying the count's shape would have needed a new counter threaded from the
+  weighing to the report.
+- **The pre-unmount read prints nothing.** Step 3 says why;
+  the way not taken is to file that read's list in `ForcedActs` as well,
+  which would print every unweighable task twice, once from before the plan and
+  once from the act's own read.
+- **A control's stale expectation, mended here.** `the_childs_act::tests`'
+  control for the hand-over line expected a command without the two words that
+  end its options, and it is red on `origin/main` since `5d8294f319`
+  (step 5, commit `ee1531ab4c`).
+  This round mended it because the file is one it already changes and the
+  branch must hand over green;
+  the way not taken is to leave it and report it,
+  which would make the branch's own suite red for a reason that is not this
+  finding.
+- **The machine prefix and size.** `ww-r1` on `c3-16-flex`, as the brief and the
+  decision name them.
+
+## Step 9: what is not verified, and what is open
+
+- **How the skipped state arises on a real machine.** Both controls state the
+  refused read over a fixture process table and a stated namespace read;
+  no run made a kernel refuse `/proc/<pid>/ns/mnt` or `/proc/<pid>/cgroup` for a
+  task of this account.
+  The gate read measured nothing here either.
+- **No typed two-force removal against a ZFS pool.** The line's way into a
+  removal's report is read from the source (`removal_report.rs:226`,
+  `removal_entry_facts.rs:248`, `forced_act_traces.rs:116-123`) and proved by
+  the act's own controls, not by a removal of a real clone.
+- **The detached path is proved by a control, not by a removal.** A control
+  files the line in the answer a child builds;
+  no child of a real removal was run.
+- **One control of `removal_completion_forced_arm` failed once inside its
+  module's suite and passed alone and in a second suite run**
+  (`keep/rented-test-forced-arm-2026-12-01T1500-RED-one-failure.log`,
+  `keep/rented-test-forced-arm-2026-12-01T1505-GREEN-the-control-alone.log`,
+  `keep/rented-test-forced-arm-2026-12-01T1510-GREEN-second-suite-run.log`).
+  Its refusal named a task whose `/proc/<task>/fd` the weighing could not read
+  (`Permission denied (os error 13)`), which the weighing of a namespace that is
+  the machine's own meets in another test's process;
+  the cause was not measured, and this round neither mends nor files it.
+  It is not this finding: the refusal is the hold read's, which this round does
+  not touch.
+- **No independent review by another vendor**, and this round's own second pass
+  would be the same vendor's.
+- **The whole library was not run**, on the workstation or on the machine
+  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+  "No round runs the whole library on this host");
+  the modules this round changes were each run alone.
+- **The binary target was not run**: `native:rented:test:binary` starts the
+  built executable, and no control this round wrote needs it.
+
+## The merges of `origin/main`, and what each brought into these places
+
+- The first, `9e423e7a7c` (2026-12-01T14:04:18-05:00), met three conflicts,
+  all of them "both sides appended a control at the end of the same test file":
+  `the_acts_shapes_and_endings_tests.rs` and `the_childs_act_tests.rs` gained
+  issue 6818's control that reads the two commands a sentence prints as one
+  shell word, and `the_tasks_a_holder_namespace_has_tests.rs` gained the
+  mappings-bound control of the second-pass read's L5.
+  Every one was resolved by keeping both sides.
+  The rest of that merge brought the mends of issues 6805, 6818, 6822, 6824,
+  6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
+  round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
+  the one `rust/folder-uses-links` finding that file now holds.
+- The second, `ece3a486ab` (2026-12-01T14:58:29-05:00), met no conflict.
+  It brought issues 6806, 6827 and 6320 and the opensnitch record into
+  `README.md` and `SPEC.md`, and two new modules under `src/native`;
+  the passages this round wrote are unchanged by it
+  (`rg -n "A read of a task's mount-namespace link" README.md` answers
+  `:2992`).
+
+## The machine, and what is left
+
+The round made one machine, `ww-r1`, and destroyed it:
+`mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
+"'ww-r1' is destroyed and nothing of it is left"
+(`keep/rented-destroy-2026-12-01T1600-stderr.log`),
+and `mise exec -- mvm --backend ovh list --prefix ww-` answered
+"no VM begins this round's prefix".
+The branch scan ran before each push and answered
+"nothing of a refusing class" (*run*:
+`mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`).
+
+No process, unit, container or guest of this round is left:
+every command it ran ended in its own `systemd-run --user --scope` of
+`agent-work.slice`, and no guest of its own stands.
+
+## The issue's own check, and the closing line
+
+The issue's "What done would look like" says:
+"A task the act can neither weigh nor prove gone is named in what a person reads,
+or it refuses the act, as its two neighbouring cases already do.
+A control hands the weighing a task whose namespace link is unreadable and one
+whose control-group line is unreadable, and shows what the person is told."
+
+The first sentence offers two ways and this round takes the first,
+which is also what the record takes:
+the task is named in the removal's report,
+and the controls that hand the weighing such tasks are the ones step 5 lists.
+The second sentence holds: the weighing is handed both tasks and the person is
+told.
+So `Closes #6821` goes in the commit body of the commit that carries this
+record,
+and the issue's suggestion of a refusal is the way the record declined, quoted
+in step 2.
 
 ## Step 6: the sentences corrected
 
@@ -304,7 +584,189 @@ the split between the read alone and the set's half.
 
 ## Step 7: what was run, and the format check
 
-(to be written)
+Every command below ran in its own `systemd-run --user --scope
+--slice=agent-work.slice` with a memory cap, a CPU quota, a task cap, an I/O
+weight and a run-time bound,
+on the workstation for `cargo fmt` and the linter,
+and on the rented machine `ww-r1` for everything that compiles
+(`c3-16-flex`, `MVM_BACKEND=ovh`, `MVM_OVH_FLAVOR=c3-16-flex`).
+
+On the machine (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+"One round's check, clippy and tests run on a rented machine"):
+
+- `mise run //package/git-policy/cli:native:rented:check -- ww-r1`,
+  whose first call failed on one call of `end_here` given its arguments in the
+  wrong order (`keep/rented-check-run-1-2026-12-01T1326-FAILED-E0308.log`,
+  exit 101),
+  and whose runs after the mend answered exit 0:
+  `keep/rented-check-run-2-2026-12-01T1330-GREEN.log` (`Finished dev profile in
+  48.57s`) and, on the tree merged with `origin/main`,
+  `keep/rented-check-merged-2026-12-01T1425-GREEN.log` (44.11 s).
+- `mise run //package/git-policy/cli:native:rented:clippy -- ww-r1`, exit 0 with
+  no warning: `keep/rented-clippy-2026-12-01T1338-GREEN.log` and, on the merged
+  tree, `keep/rented-clippy-merged-2026-12-01T1430-GREEN.log` (57.72 s).
+- `mise run //package/git-policy/cli:native:rented:test` with the filters
+  `the_weighing_the_act_makes::tests`, `could_not_weigh`,
+  `the_tasks_a_holder_namespace_has::tests`, `the_childs_act::tests`,
+  `the_acts_shapes_and_endings::tests`,
+  `the_refusals_before_the_clone_leaves_its_slot::tests` and
+  `removal_completion_forced_arm`,
+  whose logs are the ones step 5 names plus
+  `keep/rented-test-shapes-2026-12-01T1450-GREEN.log` (12 of 12),
+  `keep/rented-test-refusals-before-unmount-2026-12-01T1455-GREEN.log` (2 of 2)
+  and `keep/rented-test-forced-arm-2026-12-01T1510-GREEN-second-suite-run.log`
+  (16 of 16).
+
+After the last edits of this round and the second merge of `origin/main`, the
+same three commands ran again on the final tree:
+`keep/rented-check-final-2026-12-01T1545-GREEN.log` (48.72 s),
+`keep/rented-clippy-final-2026-12-01T1450-GREEN.log` (1m 02s) and
+`keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
+(3 of 3).
+
+The filter word as a filterset (`test(a | b)`) does not reach nextest as one:
+the round's first try ran no test at all and ended 4
+(`keep/rented-test-filterset-word-2026-12-01T1405-ZERO-TESTS-RUN.log`),
+so each module got its own call.
+
+Locally, in a scope:
+
+- `mise run //package/git-policy/cli:format:rust -- --check` exited 0.
+- the repository's linter, `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`
+  over `the_tasks_the_act_weighs.rs`, whose whole-package answer is
+  `keep/lint-whole-package-2026-12-01T1520.jsonl` and, after two of this round's
+  own doc breaks were mended,
+  `keep/lint-whole-package-2026-12-01T1535.jsonl`:
+  zero findings stand on a line this round wrote,
+  checked by matching every quoted break against the lines of
+  `git diff origin/main...HEAD`.
+  The linter ends 2 on this package for findings `origin/main` already holds:
+  thirteen `rust/folder-uses-links` (one of them the `shell_quote` use issue
+  6818 added in `the_acts_shapes_and_endings.rs:507`),
+  and `rust/avoidable-closure`, which cannot run because `dylint` fails to build
+  on the pinned nightly
+  (`keep/lint-whole-package-2026-12-01T1535.jsonl`, the `core/processing-failure`
+  line).
+- `pandoc --from=gfm --to=html5` rendered `README.md`, `SPEC.md` and this
+  record once each, and each was read.
+
+Nothing of this crate was compiled on the workstation.
+
+## Step 8: what this round chose that the brief did not decide
+
+- **The line's words and shape.** Step 3 names the four choices this round made
+  inside what the record leaves open.
+  The way not taken for the line's shape is a count instead of one line per
+  task, which is the shape the report uses for a scan's unfinished reads
+  (`removal_report.rs`, `holder_reads_unfinished`).
+  One line per task costs a longer report where several tasks are refused and
+  gives a person the number to look at, which a count does not;
+  copying the count's shape would have needed a new counter threaded from the
+  weighing to the report.
+- **The pre-unmount read prints nothing.** Step 3 says why;
+  the way not taken is to file that read's list in `ForcedActs` as well,
+  which would print every unweighable task twice, once from before the plan and
+  once from the act's own read.
+- **A control's stale expectation, mended here.** `the_childs_act::tests`'
+  control for the hand-over line expected a command without the two words that
+  end its options, and it is red on `origin/main` since `5d8294f319`
+  (step 5, commit `ee1531ab4c`).
+  This round mended it because the file is one it already changes and the
+  branch must hand over green;
+  the way not taken is to leave it and report it,
+  which would make the branch's own suite red for a reason that is not this
+  finding.
+- **The machine prefix and size.** `ww-r1` on `c3-16-flex`, as the brief and the
+  decision name them.
+
+## Step 9: what is not verified, and what is open
+
+- **How the skipped state arises on a real machine.** Both controls state the
+  refused read over a fixture process table and a stated namespace read;
+  no run made a kernel refuse `/proc/<pid>/ns/mnt` or `/proc/<pid>/cgroup` for a
+  task of this account.
+  The gate read measured nothing here either.
+- **No typed two-force removal against a ZFS pool.** The line's way into a
+  removal's report is read from the source (`removal_report.rs:226`,
+  `removal_entry_facts.rs:248`, `forced_act_traces.rs:116-123`) and proved by
+  the act's own controls, not by a removal of a real clone.
+- **The detached path is proved by a control, not by a removal.** A control
+  files the line in the answer a child builds;
+  no child of a real removal was run.
+- **One control of `removal_completion_forced_arm` failed once inside its
+  module's suite and passed alone and in a second suite run**
+  (`keep/rented-test-forced-arm-2026-12-01T1500-RED-one-failure.log`,
+  `keep/rented-test-forced-arm-2026-12-01T1505-GREEN-the-control-alone.log`,
+  `keep/rented-test-forced-arm-2026-12-01T1510-GREEN-second-suite-run.log`).
+  Its refusal named a task whose `/proc/<task>/fd` the weighing could not read
+  (`Permission denied (os error 13)`), which the weighing of a namespace that is
+  the machine's own meets in another test's process;
+  the cause was not measured, and this round neither mends nor files it.
+  It is not this finding: the refusal is the hold read's, which this round does
+  not touch.
+- **No independent review by another vendor**, and this round's own second pass
+  would be the same vendor's.
+- **The whole library was not run**, on the workstation or on the machine
+  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+  "No round runs the whole library on this host");
+  the modules this round changes were each run alone.
+- **The binary target was not run**: `native:rented:test:binary` starts the
+  built executable, and no control this round wrote needs it.
+
+## The merges of `origin/main`, and what each brought into these places
+
+- The first, `9e423e7a7c` (2026-12-01T14:04:18-05:00), met three conflicts,
+  all of them "both sides appended a control at the end of the same test file":
+  `the_acts_shapes_and_endings_tests.rs` and `the_childs_act_tests.rs` gained
+  issue 6818's control that reads the two commands a sentence prints as one
+  shell word, and `the_tasks_a_holder_namespace_has_tests.rs` gained the
+  mappings-bound control of the second-pass read's L5.
+  Every one was resolved by keeping both sides.
+  The rest of that merge brought the mends of issues 6805, 6818, 6822, 6824,
+  6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
+  round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
+  the one `rust/folder-uses-links` finding that file now holds.
+- The second, `ece3a486ab` (2026-12-01T14:58:29-05:00), met no conflict.
+  It brought issues 6806, 6827 and 6320 and the opensnitch record into
+  `README.md` and `SPEC.md`, and two new modules under `src/native`;
+  the passages this round wrote are unchanged by it
+  (`rg -n "A read of a task's mount-namespace link" README.md` answers
+  `:2992`).
+
+## The machine, and what is left
+
+The round made one machine, `ww-r1`, and destroyed it:
+`mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
+"'ww-r1' is destroyed and nothing of it is left"
+(`keep/rented-destroy-2026-12-01T1600-stderr.log`),
+and `mise exec -- mvm --backend ovh list --prefix ww-` answered
+"no VM begins this round's prefix".
+The branch scan ran before each push and answered
+"nothing of a refusing class" (*run*:
+`mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`).
+
+No process, unit, container or guest of this round is left:
+every command it ran ended in its own `systemd-run --user --scope` of
+`agent-work.slice`, and no guest of its own stands.
+
+## The issue's own check, and the closing line
+
+The issue's "What done would look like" says:
+"A task the act can neither weigh nor prove gone is named in what a person reads,
+or it refuses the act, as its two neighbouring cases already do.
+A control hands the weighing a task whose namespace link is unreadable and one
+whose control-group line is unreadable, and shows what the person is told."
+
+The first sentence offers two ways and this round takes the first,
+which is also what the record takes:
+the task is named in the removal's report,
+and the controls that hand the weighing such tasks are the ones step 5 lists.
+The second sentence holds: the weighing is handed both tasks and the person is
+told.
+So `Closes #6821` goes in the commit body of the commit that carries this
+record,
+and the issue's suggestion of a refusal is the way the record declined, quoted
+in step 2.
 
 ## Step 8: what this round chose that the brief did not decide
 
