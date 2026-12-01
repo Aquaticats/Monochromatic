@@ -158,7 +158,10 @@ export const runTool: ToolEntry = defineTool({
          The ephemeral machine's answer: the command's output, and the line naming
          the size of the machine it ran in.
          */
-        const { created, result, } = await backend.run({
+        const {
+          created,
+          result,
+        } = await backend.run({
           command,
           ...(from !== undefined ? { from, } : {}),
           ...network,

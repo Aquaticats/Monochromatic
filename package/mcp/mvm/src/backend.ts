@@ -28,7 +28,7 @@ import {
  Every kind a call may name, alphabetical and joined as the refusal below lists them.
  */
 const KIND_LIST: string = Object.keys(BACKENDS,)
-  .sort()
+  .toSorted()
   .join(', ',);
 
 /**

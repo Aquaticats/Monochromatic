@@ -92,7 +92,7 @@ async function answerSlowly(id: unknown,): Promise<void> {
 export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
   [
     'reject',
-    function rejectPrompt(id,) {
+    function rejectPrompt(id,): void {
       emit({
         type: 'response',
         id,
@@ -103,7 +103,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'reject-inbox',
-    function rejectLaterMessages(id,) {
+    function rejectLaterMessages(id,): void {
       if (seen.prompts > 1) {
         emit({
           type: 'response',
@@ -119,7 +119,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'compaction-refuses-the-inbox-message',
-    function refuseWhileTheSessionCompacts(id,) {
+    function refuseWhileTheSessionCompacts(id,): void {
       if (seen.prompts === 1) {
         answer({ id, },);
         finishRun('done',);
@@ -144,7 +144,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'handled',
-    function handlePrompt(id,) {
+    function handlePrompt(id,): void {
       answer({
         id,
         data: { disposition: 'handled', },
@@ -153,14 +153,14 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'never-settles',
-    function neverSettle(id,) {
+    function neverSettle(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
     },
   ],
   [
     'silent-inbox',
-    function acceptThenStaySilent(id,) {
+    function acceptThenStaySilent(id,): void {
       if (seen.prompts > 1) {
         return;
       }
@@ -170,7 +170,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'settle-gap',
-    function endWithoutSettling(id,) {
+    function endWithoutSettling(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({ type: 'agent_end', },);
@@ -179,7 +179,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'many-turns',
-    function startManyTurns(id,) {
+    function startManyTurns(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       for (let turn = 0; turn < MANY_TURNS; turn += 1) {
@@ -189,7 +189,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'dialog',
-    function askDialog(id,) {
+    function askDialog(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({
@@ -209,7 +209,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'tools',
-    function useTools(id,) {
+    function useTools(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({
@@ -240,7 +240,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'noise',
-    function writeNoise(id,) {
+    function writeNoise(id,): void {
       answer({ id, },);
       stdout.write('this line is not JSON\n',);
       finishRun('after the noise',);
@@ -248,7 +248,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'process-answer-longer-than-a-line',
-    function reportLongAnswerAboutEndedWork(id,) {
+    function reportLongAnswerAboutEndedWork(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({ type: 'turn_start', },);
@@ -268,21 +268,21 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'long-reply',
-    function finishLong(id,) {
+    function finishLong(id,): void {
       answer({ id, },);
       finishRun(LONG_REPLY,);
     },
   ],
   [
     'crash-on-inbox-message',
-    function startThenWait(id,) {
+    function startThenWait(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
     },
   ],
   [
     'slow-answer',
-    function answerAfterWaiting(id,) {
+    function answerAfterWaiting(id,): void {
       seen.answering += 1;
       emit({ type: 'agent_start', },);
       void answerSlowly(id,);

@@ -315,7 +315,10 @@ function installStandIn(): Disposable & { readonly calls: Call[]; } {
     }
     if ((call.method === 'DELETE') && path.startsWith('/servers/',)) {
       held.deleted = true;
-      return new Response(null, { status: 204, },);
+      // Hetzner's `delete_server` answers a 200 body holding the action that
+      // deletes the server (`https://docs.hetzner.cloud/cloud.spec.json`), which
+      // `GET /actions/{id}` above reports as already finished.
+      return Response.json({ action: { id: ACTION_ID, status: 'running', }, },);
     }
     return Response.json(
       { error: { code: 'unplanned', message: `the stand-in planned no answer for ${call.method} ${path}`, }, },

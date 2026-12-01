@@ -1,0 +1,382 @@
+directory: /usr/share/polkit-1/actions
+policy files: 69
+action ids: 469
+
+refused by the page's list: 26
+  org.freedesktop.login1.power-off	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.power-off-multiple-sessions	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.power-off-ignore-inhibit	allow_active=auth_admin_keep	org.freedesktop.login1.policy
+  org.freedesktop.login1.reboot	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.reboot-multiple-sessions	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.reboot-ignore-inhibit	allow_active=auth_admin_keep	org.freedesktop.login1.policy
+  org.freedesktop.login1.halt	allow_active=auth_admin_keep	org.freedesktop.login1.policy
+  org.freedesktop.login1.halt-multiple-sessions	allow_active=auth_admin_keep	org.freedesktop.login1.policy
+  org.freedesktop.login1.halt-ignore-inhibit	allow_active=auth_admin_keep	org.freedesktop.login1.policy
+  org.freedesktop.login1.suspend	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.suspend-multiple-sessions	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.suspend-ignore-inhibit	allow_active=auth_admin_keep	org.freedesktop.login1.policy
+  org.freedesktop.login1.hibernate	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.hibernate-multiple-sessions	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.hibernate-ignore-inhibit	allow_active=auth_admin_keep	org.freedesktop.login1.policy
+  org.freedesktop.login1.set-reboot-parameter	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.set-reboot-to-firmware-setup	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.set-reboot-to-boot-loader-menu	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.login1.set-reboot-to-boot-loader-entry	allow_active=yes	org.freedesktop.login1.policy
+  org.freedesktop.policykit.exec	allow_active=auth_admin	org.freedesktop.policykit.policy
+  org.freedesktop.systemd1.reply-password	allow_active=auth_admin_keep	org.freedesktop.systemd1.policy
+  org.freedesktop.systemd1.manage-units	allow_active=auth_admin_keep	org.freedesktop.systemd1.policy
+  org.freedesktop.systemd1.manage-unit-files	allow_active=auth_admin_keep	org.freedesktop.systemd1.policy
+  org.freedesktop.systemd1.set-environment	allow_active=auth_admin_keep	org.freedesktop.systemd1.policy
+  org.freedesktop.systemd1.reload-daemon	allow_active=auth_admin_keep	org.freedesktop.systemd1.policy
+  org.freedesktop.systemd1.bypass-dump-ratelimit	allow_active=auth_admin_keep	org.freedesktop.systemd1.policy
+
+left by the page's list: 443
+  auth_admin	224
+  yes	140
+  no	77
+  auth_self	2
+
+left ones that ask for a password in an active session: 226
+  org.freedesktop.udisks2	40
+  org.freedesktop.fwupd	25
+  org.freedesktop.resolve1	19
+  org.freedesktop.network1	17
+  org.freedesktop.machine1	10
+  org.freedesktop.Flatpak	8
+  org.freedesktop.home1	8
+  org.kde.kcontrol	7
+  org.freedesktop.hostname1	6
+  org.freedesktop.login1	6
+  io.systemd.mount-file-system	5
+  org.cachyos.cachyos-pi	5
+  org.freedesktop.NetworkManager	5
+  org.kde.ksysguard	5
+  org.freedesktop.import1	4
+  org.freedesktop.timedate1	4
+  org.freedesktop.accounts	3
+  org.freedesktop.bolt	3
+  org.freedesktop.portable1	3
+  org.freedesktop.sysupdate1	3
+  io.systemd.credentials	2
+  io.systemd.storage	2
+  io.systemd.sysinstall	2
+  net.apparmor.pkexec	2
+  org.freedesktop.locale1	2
+  org.freedesktop.ModemManager1	2
+  org.gtk.vfs	2
+  org.kde.powerdevil	2
+  org.kde.ufw	2
+  org.sched_ext.scxcli	2
+  ai.unsloth.studio	1
+  com.shellyorg.shelly	1
+  id.waydro.Initializer	1
+  io.github.ilya_zlobintsev	1
+  io.github.linx_systems	1
+  io.systemd.confext	1
+  io.systemd.cryptenroll	1
+  io.systemd.imds	1
+  io.systemd.sysext	1
+  org.cachyos.KernelManager	1
+  org.doublecmd.root	1
+  org.freedesktop.policykit	1
+  org.freedesktop.timesync1	1
+  org.kde.fontinst	1
+  org.kde.kio	1
+  org.kde.kpmcore	1
+  org.kde.ktexteditor6	1
+  org.keepassxc.KeePassXC	1
+  org.libvirt.unix	1
+  org.scx.loader	1
+
+of those, in systemd's own services as the widened option names them: 83
+  org.freedesktop.home1.create-home	allow_active=auth_admin_keep
+  org.freedesktop.home1.remove-home	allow_active=auth_admin_keep
+  org.freedesktop.home1.authenticate-home	allow_active=auth_admin_keep
+  org.freedesktop.home1.update-home	allow_active=auth_admin_keep
+  org.freedesktop.home1.resize-home	allow_active=auth_admin_keep
+  org.freedesktop.home1.passwd-home	allow_active=auth_admin_keep
+  org.freedesktop.home1.activate-home	allow_active=auth_admin_keep
+  org.freedesktop.home1.manage-signing-keys	allow_active=auth_admin_keep
+  org.freedesktop.hostname1.set-hostname	allow_active=auth_admin_keep
+  org.freedesktop.hostname1.set-static-hostname	allow_active=auth_admin_keep
+  org.freedesktop.hostname1.set-machine-info	allow_active=auth_admin_keep
+  org.freedesktop.hostname1.get-product-uuid	allow_active=auth_admin_keep
+  org.freedesktop.hostname1.get-hardware-serial	allow_active=auth_admin_keep
+  org.freedesktop.hostname1.get-description	allow_active=auth_admin_keep
+  org.freedesktop.import1.import	allow_active=auth_admin_keep
+  org.freedesktop.import1.export	allow_active=auth_admin_keep
+  org.freedesktop.import1.pull	allow_active=auth_admin_keep
+  org.freedesktop.import1.cancel	allow_active=auth_admin_keep
+  org.freedesktop.locale1.set-locale	allow_active=auth_admin_keep
+  org.freedesktop.locale1.set-keyboard	allow_active=auth_admin_keep
+  org.freedesktop.login1.set-user-linger	allow_active=auth_admin_keep
+  org.freedesktop.login1.attach-device	allow_active=auth_admin_keep
+  org.freedesktop.login1.flush-devices	allow_active=auth_admin_keep
+  org.freedesktop.login1.manage	allow_active=auth_admin_keep
+  org.freedesktop.login1.lock-sessions	allow_active=auth_admin_keep
+  org.freedesktop.login1.set-wall-message	allow_active=auth_admin_keep
+  org.freedesktop.machine1.login	allow_active=auth_admin_keep
+  org.freedesktop.machine1.shell	allow_active=auth_admin_keep
+  org.freedesktop.machine1.host-shell	allow_active=auth_admin_keep
+  org.freedesktop.machine1.open-pty	allow_active=auth_admin_keep
+  org.freedesktop.machine1.host-open-pty	allow_active=auth_admin_keep
+  org.freedesktop.machine1.manage-machines	allow_active=auth_admin_keep
+  org.freedesktop.machine1.inspect-machines	allow_active=auth_admin_keep
+  org.freedesktop.machine1.create-machine	allow_active=auth_admin_keep
+  org.freedesktop.machine1.manage-images	allow_active=auth_admin_keep
+  org.freedesktop.machine1.inspect-images	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-ntp-servers	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-dns-servers	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-domains	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-default-route	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-llmnr	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-mdns	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-dns-over-tls	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-dnssec	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-dnssec-negative-trust-anchors	allow_active=auth_admin_keep
+  org.freedesktop.network1.revert-ntp	allow_active=auth_admin_keep
+  org.freedesktop.network1.revert-dns	allow_active=auth_admin_keep
+  org.freedesktop.network1.forcerenew	allow_active=auth_admin_keep
+  org.freedesktop.network1.renew	allow_active=auth_admin_keep
+  org.freedesktop.network1.reload	allow_active=auth_admin_keep
+  org.freedesktop.network1.reconfigure	allow_active=auth_admin_keep
+  org.freedesktop.network1.set-persistent-storage	allow_active=auth_admin_keep
+  org.freedesktop.network1.manage-links	allow_active=auth_admin_keep
+  org.freedesktop.portable1.inspect-images	allow_active=auth_admin_keep
+  org.freedesktop.portable1.attach-images	allow_active=auth_admin_keep
+  org.freedesktop.portable1.manage-images	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.register-service	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.unregister-service	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-dns-servers	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-domains	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-default-route	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-llmnr	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-mdns	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-dns-over-tls	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-dnssec	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.set-dnssec-negative-trust-anchors	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.revert	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.subscribe-query-results	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.subscribe-dns-configuration	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.dump-cache	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.dump-server-state	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.dump-statistics	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.reset-statistics	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.flush-caches	allow_active=auth_admin_keep
+  org.freedesktop.resolve1.reset-server-features	allow_active=auth_admin_keep
+  org.freedesktop.sysupdate1.update-to-version	allow_active=auth_admin_keep
+  org.freedesktop.sysupdate1.vacuum	allow_active=auth_admin_keep
+  org.freedesktop.sysupdate1.manage-features	allow_active=auth_admin_keep
+  org.freedesktop.timedate1.set-time	allow_active=auth_admin_keep
+  org.freedesktop.timedate1.set-timezone	allow_active=auth_admin_keep
+  org.freedesktop.timedate1.set-local-rtc	allow_active=auth_admin_keep
+  org.freedesktop.timedate1.set-ntp	allow_active=auth_admin_keep
+  org.freedesktop.timesync1.set-runtime-servers	allow_active=auth_admin_keep
+
+refused by the widened list: 118
+  added by the widening: 92
+  of the added, allowed with no prompt today: 9
+    org.freedesktop.home1.update-home-by-owner	allow_active=yes
+    org.freedesktop.machine1.host-login	allow_active=yes
+    org.freedesktop.machine1.register-machine	allow_active=yes
+    org.freedesktop.sysupdate1.check	allow_active=yes
+    org.freedesktop.sysupdate1.cancel-check	allow_active=yes
+    org.freedesktop.sysupdate1.update	allow_active=yes
+    org.freedesktop.sysupdate1.cancel-update	allow_active=yes
+    org.freedesktop.sysupdate1.cancel-update-to-version	allow_active=yes
+    org.freedesktop.sysupdate1.cancel-vacuum	allow_active=yes
+
+implied-action annotations that target one of the page's 26 ids:
+  org.freedesktop.login1.power-off-multiple-sessions implies org.freedesktop.login1.power-off	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.login1.power-off-ignore-inhibit implies org.freedesktop.login1.power-off	(implyer in the list: true)	allow_active=auth_admin_keep
+  org.freedesktop.login1.reboot-multiple-sessions implies org.freedesktop.login1.reboot	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.login1.reboot-ignore-inhibit implies org.freedesktop.login1.reboot	(implyer in the list: true)	allow_active=auth_admin_keep
+  org.freedesktop.login1.halt-multiple-sessions implies org.freedesktop.login1.halt	(implyer in the list: true)	allow_active=auth_admin_keep
+  org.freedesktop.login1.halt-ignore-inhibit implies org.freedesktop.login1.halt	(implyer in the list: true)	allow_active=auth_admin_keep
+  org.freedesktop.login1.suspend-multiple-sessions implies org.freedesktop.login1.suspend	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.login1.suspend-ignore-inhibit implies org.freedesktop.login1.suspend	(implyer in the list: true)	allow_active=auth_admin_keep
+  org.freedesktop.login1.hibernate-multiple-sessions implies org.freedesktop.login1.hibernate	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.login1.hibernate-ignore-inhibit implies org.freedesktop.login1.hibernate	(implyer in the list: true)	allow_active=auth_admin_keep
+  org.freedesktop.login1.set-reboot-parameter implies org.freedesktop.login1.reboot	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.login1.set-reboot-to-firmware-setup implies org.freedesktop.login1.reboot	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.login1.set-reboot-to-boot-loader-menu implies org.freedesktop.login1.reboot	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.login1.set-reboot-to-boot-loader-entry implies org.freedesktop.login1.reboot	(implyer in the list: true)	allow_active=yes
+  org.freedesktop.portable1.attach-images implies org.freedesktop.systemd1.reload-daemon	(implyer in the list: false)	allow_active=auth_admin_keep
+
+every id whose allow_active is yes, outside the refused list:
+  io.systemd.ask-password.ask	io.systemd.ask-password.policy
+  io.systemd.mount-file-system.mount-image	io.systemd.mount-file-system.policy
+  io.systemd.mount-file-system.mount-image-privately	io.systemd.mount-file-system.policy
+  io.systemd.mount-file-system.mount-directory	io.systemd.mount-file-system.policy
+  io.systemd.mount-file-system.mount-directory-privately	io.systemd.mount-file-system.policy
+  io.systemd.mount-file-system.make-directory	io.systemd.mount-file-system.policy
+  io.systemd.namespace-resource.allocate-user-namespace	io.systemd.namespace-resource.policy
+  io.systemd.namespace-resource.register-user-namespace	io.systemd.namespace-resource.policy
+  io.systemd.namespace-resource.delegate-mount	io.systemd.namespace-resource.policy
+  io.systemd.namespace-resource.delegate-cgroup	io.systemd.namespace-resource.policy
+  io.systemd.namespace-resource.delegate-network-interface	io.systemd.namespace-resource.policy
+  io.systemd.sysext.read	io.systemd.sysext.policy
+  io.systemd.confext.read	io.systemd.sysext.policy
+  net.hadess.SensorProxy.claim-sensor	net.hadess.SensorProxy.policy
+  org.a11y.brlapi.write-display	org.a11y.brlapi.policy
+  org.debian.pcsc-lite.access_pcsc	org.debian.pcsc-lite.policy
+  org.debian.pcsc-lite.access_card	org.debian.pcsc-lite.policy
+  org.freedesktop.Flatpak.app-update	org.freedesktop.Flatpak.policy
+  org.freedesktop.Flatpak.runtime-update	org.freedesktop.Flatpak.policy
+  org.freedesktop.Flatpak.update-remote	org.freedesktop.Flatpak.policy
+  org.freedesktop.Flatpak.modify-repo	org.freedesktop.Flatpak.policy
+  org.freedesktop.Flatpak.appstream-update	org.freedesktop.Flatpak.policy
+  org.freedesktop.Flatpak.metadata-update	org.freedesktop.Flatpak.policy
+  org.freedesktop.Flatpak.override-parental-controls-update	org.freedesktop.Flatpak.policy
+  org.freedesktop.ModemManager1.CellBroadcast	org.freedesktop.ModemManager1.policy
+  org.freedesktop.ModemManager1.Device.Control	org.freedesktop.ModemManager1.policy
+  org.freedesktop.ModemManager1.Contacts	org.freedesktop.ModemManager1.policy
+  org.freedesktop.ModemManager1.Messaging	org.freedesktop.ModemManager1.policy
+  org.freedesktop.ModemManager1.Voice	org.freedesktop.ModemManager1.policy
+  org.freedesktop.ModemManager1.Time	org.freedesktop.ModemManager1.policy
+  org.freedesktop.ModemManager1.Location	org.freedesktop.ModemManager1.policy
+  org.freedesktop.ModemManager1.USSD	org.freedesktop.ModemManager1.policy
+  org.freedesktop.NetworkManager.enable-disable-network	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.enable-disable-wifi	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.enable-disable-wwan	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.enable-disable-wimax	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.network-control	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.wifi.scan	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.wifi.share.protected	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.wifi.share.open	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.settings.modify.own	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.enable-disable-statistics	org.freedesktop.NetworkManager.policy
+  org.freedesktop.NetworkManager.enable-disable-connectivity-check	org.freedesktop.NetworkManager.policy
+  org.freedesktop.RealtimeKit1.acquire-high-priority	org.freedesktop.RealtimeKit1.policy
+  org.freedesktop.RealtimeKit1.acquire-real-time	org.freedesktop.RealtimeKit1.policy
+  org.freedesktop.udisks2.filesystem-mount	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.encrypted-unlock	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.encrypted-change-passphrase	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.power-off-drive	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.eject-media	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.modify-device	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.rescan	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.ata-smart-update	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.ata-check-power	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.ata-standby	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.nvme-smart-update	org.freedesktop.UDisks2.policy
+  org.freedesktop.udisks2.cancel-job	org.freedesktop.UDisks2.policy
+  org.freedesktop.accounts.change-own-user-data	org.freedesktop.accounts.policy
+  org.freedesktop.fwupd.update-internal-trusted	org.freedesktop.fwupd.policy
+  org.freedesktop.fwupd.update-hotplug-trusted	org.freedesktop.fwupd.policy
+  org.freedesktop.fwupd.modify-device	org.freedesktop.fwupd.policy
+  org.freedesktop.fwupd.clear-results	org.freedesktop.fwupd.policy
+  org.freedesktop.fwupd.verify	org.freedesktop.fwupd.policy
+  org.freedesktop.fwupd.get-remotes	org.freedesktop.fwupd.policy
+  org.freedesktop.fwupd.refresh-remote	org.freedesktop.fwupd.policy
+  org.freedesktop.home1.update-home-by-owner	org.freedesktop.home1.policy
+  org.freedesktop.login1.inhibit-block-shutdown	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-delay-shutdown	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-block-sleep	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-delay-sleep	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-block-idle	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-handle-power-key	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-handle-suspend-key	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-handle-hibernate-key	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-handle-lid-switch	org.freedesktop.login1.policy
+  org.freedesktop.login1.inhibit-handle-reboot-key	org.freedesktop.login1.policy
+  org.freedesktop.login1.set-self-linger	org.freedesktop.login1.policy
+  org.freedesktop.login1.chvt	org.freedesktop.login1.policy
+  org.freedesktop.machine1.host-login	org.freedesktop.machine1.policy
+  org.freedesktop.machine1.register-machine	org.freedesktop.machine1.policy
+  org.freedesktop.sysupdate1.check	org.freedesktop.sysupdate1.policy
+  org.freedesktop.sysupdate1.cancel-check	org.freedesktop.sysupdate1.policy
+  org.freedesktop.sysupdate1.update	org.freedesktop.sysupdate1.policy
+  org.freedesktop.sysupdate1.cancel-update	org.freedesktop.sysupdate1.policy
+  org.freedesktop.sysupdate1.cancel-update-to-version	org.freedesktop.sysupdate1.policy
+  org.freedesktop.sysupdate1.cancel-vacuum	org.freedesktop.sysupdate1.policy
+  org.freedesktop.UPower.enable-charging-limit	org.freedesktop.upower.policy
+  org.kde.kameleon.qmk.helper.HasDevices	org.kde.kameleon.qmk.helper.policy
+  org.kde.kameleon.qmk.helper.ApplyColor	org.kde.kameleon.qmk.helper.policy
+  org.kde.kameleonhelper.writecolor	org.kde.kameleonhelper.policy
+  org.kde.kinfocenter.dmidecode.memoryinformation	org.kde.kinfocenter.dmidecode.policy
+  org.kde.kinfocenter.dmidecode.systeminformation	org.kde.kinfocenter.dmidecode.policy
+  org.kde.powerdevil.backlighthelper.brightness	org.kde.powerdevil.backlighthelper.policy
+  org.kde.powerdevil.backlighthelper.brightnessmax	org.kde.powerdevil.backlighthelper.policy
+  org.kde.powerdevil.backlighthelper.setbrightness	org.kde.powerdevil.backlighthelper.policy
+  org.kde.powerdevil.backlighthelper.syspath	org.kde.powerdevil.backlighthelper.policy
+  org.kde.powerdevil.chargethresholdhelper.getconservationmode	org.kde.powerdevil.chargethresholdhelper.policy
+  org.kde.powerdevil.chargethresholdhelper.getthreshold	org.kde.powerdevil.chargethresholdhelper.policy
+  org.kde.powerdevil.discretegpuhelper.hasdualgpu	org.kde.powerdevil.discretegpuhelper.policy
+  org.kde.powerdevil.wakeupsourcehelper.setwakeupcount	org.kde.powerdevil.wakeupsourcehelper.policy
+  org.kde.ufw.query	org.kde.ufw.policy
+  org.kde.ufw.viewlog	org.kde.ufw.policy
+  org.libvirt.api.connect.getattr	org.libvirt.api.policy
+  org.libvirt.api.connect.read	org.libvirt.api.policy
+  org.libvirt.api.connect.search-domains	org.libvirt.api.policy
+  org.libvirt.api.connect.search-interfaces	org.libvirt.api.policy
+  org.libvirt.api.connect.search-networks	org.libvirt.api.policy
+  org.libvirt.api.connect.search-node-devices	org.libvirt.api.policy
+  org.libvirt.api.connect.search-nwfilter-bindings	org.libvirt.api.policy
+  org.libvirt.api.connect.search-nwfilters	org.libvirt.api.policy
+  org.libvirt.api.connect.search-secrets	org.libvirt.api.policy
+  org.libvirt.api.connect.search-storage-pools	org.libvirt.api.policy
+  org.libvirt.api.domain.getattr	org.libvirt.api.policy
+  org.libvirt.api.domain.read	org.libvirt.api.policy
+  org.libvirt.api.interface.getattr	org.libvirt.api.policy
+  org.libvirt.api.interface.read	org.libvirt.api.policy
+  org.libvirt.api.network.getattr	org.libvirt.api.policy
+  org.libvirt.api.network.read	org.libvirt.api.policy
+  org.libvirt.api.network-port.getattr	org.libvirt.api.policy
+  org.libvirt.api.network-port.read	org.libvirt.api.policy
+  org.libvirt.api.node-device.getattr	org.libvirt.api.policy
+  org.libvirt.api.node-device.read	org.libvirt.api.policy
+  org.libvirt.api.nwfilter.getattr	org.libvirt.api.policy
+  org.libvirt.api.nwfilter.read	org.libvirt.api.policy
+  org.libvirt.api.nwfilter-binding.getattr	org.libvirt.api.policy
+  org.libvirt.api.nwfilter-binding.read	org.libvirt.api.policy
+  org.libvirt.api.secret.getattr	org.libvirt.api.policy
+  org.libvirt.api.secret.read	org.libvirt.api.policy
+  org.libvirt.api.storage-pool.getattr	org.libvirt.api.policy
+  org.libvirt.api.storage-pool.read	org.libvirt.api.policy
+  org.libvirt.api.storage-vol.getattr	org.libvirt.api.policy
+  org.libvirt.api.storage-vol.read	org.libvirt.api.policy
+  org.libvirt.unix.monitor	org.libvirt.unix.policy
+  org.sched_ext.scxcli.start	org.sched_ext.scxcli.policy
+  org.sched_ext.scxcli.stop	org.sched_ext.scxcli.policy
+  org.spice-space.lowlevelusbaccess	org.spice-space.lowlevelusbaccess.policy
+  org.freedesktop.UPower.PowerProfiles.switch-profile	power-profiles-daemon.policy
+  org.freedesktop.UPower.PowerProfiles.hold-profile	power-profiles-daemon.policy
+  org.freedesktop.UPower.PowerProfiles.configure-action	power-profiles-daemon.policy
+  org.freedesktop.UPower.PowerProfiles.configure-battery-aware	power-profiles-daemon.policy
+
+every id under the eleven service prefixes the widening names, whether or not it asks for a password:
+  hostname1	all=6	auth=6	yes=0
+  home1	all=9	auth=8	yes=1
+  import1	all=4	auth=4	yes=0
+  locale1	all=2	auth=2	yes=0
+  machine1	all=12	auth=10	yes=2
+  network1	all=17	auth=17	yes=0
+  portable1	all=3	auth=3	yes=0
+  resolve1	all=19	auth=19	yes=0
+  sysupdate1	all=9	auth=3	yes=6
+  timedate1	all=4	auth=4	yes=0
+  timesync1	all=1	auth=1	yes=0
+  total under the eleven prefixes: all=86 auth=77 yes=9
+
+the six login-manager actions the widening adds beside the five verbs:
+  org.freedesktop.login1.manage	allow_active=auth_admin_keep
+  org.freedesktop.login1.set-user-linger	allow_active=auth_admin_keep
+  org.freedesktop.login1.attach-device	allow_active=auth_admin_keep
+  org.freedesktop.login1.flush-devices	allow_active=auth_admin_keep
+  org.freedesktop.login1.lock-sessions	allow_active=auth_admin_keep
+  org.freedesktop.login1.set-wall-message	allow_active=auth_admin_keep
+
+the listed ids that are allowed with no prompt today: 12
+  org.freedesktop.login1.power-off
+  org.freedesktop.login1.power-off-multiple-sessions
+  org.freedesktop.login1.reboot
+  org.freedesktop.login1.reboot-multiple-sessions
+  org.freedesktop.login1.suspend
+  org.freedesktop.login1.suspend-multiple-sessions
+  org.freedesktop.login1.hibernate
+  org.freedesktop.login1.hibernate-multiple-sessions
+  org.freedesktop.login1.set-reboot-parameter
+  org.freedesktop.login1.set-reboot-to-firmware-setup
+  org.freedesktop.login1.set-reboot-to-boot-loader-menu
+  org.freedesktop.login1.set-reboot-to-boot-loader-entry

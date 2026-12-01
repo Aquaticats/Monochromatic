@@ -123,6 +123,48 @@ export type SizesRequest = {
 
 //endregion What a machine cost and held
 
+//region What a destroy ends
+
+/**
+ Which reading of one word a destroy was asked to take: the machine's name, or
+ the provider's own identifier for it.
+
+ @example
+ ```ts
+ const reading: DestroyReading = 'id';
+ ```
+ */
+export type DestroyReading = 'id' | 'name';
+
+/**
+ The one word a destroy ends a machine by, and which reading of it the caller
+ asked for.
+
+ A destroy takes one word and never two, so a person who typed a word that is
+ both a machine's name and another machine's identifier says which reading they
+ meant, and a backend that has no identifier for its machines refuses the `id`
+ reading instead of ending a machine named like an identifier.
+
+ @example
+ ```ts
+ const target: DestroyTarget = { by: 'id', word: 'instance-dev' };
+ ```
+ */
+export type DestroyTarget = {
+  /**
+   Which reading of the word to take, or absent when the caller left the reading
+   to the backend.
+   */
+  readonly by?: DestroyReading;
+  /**
+   The word as the caller typed it: a machine's name, or its provider identifier
+   when `by` is `'id'`.
+   */
+  readonly word: string;
+};
+
+//endregion What a destroy ends
+
 //region Backend operations
 
 /**
@@ -208,11 +250,17 @@ export type Backend = {
   },) => Promise<void>;
 
   /**
-   Destroys a single VM by name.
-   
-   @param args - VM name without the mvm- prefix
+   Destroys the machine or machines one word names.
+
+   On OVHcloud the word is a name, which ends every machine the project's listing
+   holds under it, or a provider identifier, which ends the one machine with that
+   identifier; every other backend knows its machines by name alone and refuses
+   the identifier reading with a sentence saying why.
+
+   @param args - the word without the mvm- prefix, and which reading of it the
+   caller asked for
    */
-  readonly destroy: (args: { readonly name: string; },) => Promise<void>;
+  readonly destroy: (args: DestroyTarget,) => Promise<void>;
 
   /**
    Destroys every VM this tool manages.

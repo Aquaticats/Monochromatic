@@ -3841,3 +3841,81 @@ A fixture program kept anywhere else under `~/temp/agent` that Git must run meet
 The rule names the `tests-run` folder,
 which is where the wrapper's test support puts a run's fixtures,
 and the `hooks` rule beside it covers a fixture repository's hooks.
+
+## Batch of 2026-11-30T14:40:28-05:00: a hook Git runs may start only a program the `git` profile allows
+
+### What was denied
+
+A probe asked,
+inside a repository's `.git/hooks/pre-commit` that Git ran under the `git` profile,
+whether a handful of programs could start there.
+`/usr/bin/env`,
+`/bin/echo`,
+`/usr/bin/dd` and `/usr/bin/sleep` ran;
+`/usr/bin/python3`,
+`/usr/bin/python3.14`,
+`/usr/bin/perl`,
+`/usr/bin/node`,
+`/usr/bin/wget` and `/usr/bin/curl` ended with `Permission denied`:
+
+```text
+.git/hooks/pre-commit: line 2: /usr/bin/python3: Permission denied
+```
+
+and `strace -f -e trace=execve` of the same commit showed the refusal at the `execve` itself:
+
+```text
+[pid 3252852] execve("/usr/bin/python3", ["/usr/bin/python3", "-c", "print(3)"], 0x55c6c7ec54e0 /* 15 vars */) = -1 EACCES (Permission denied)
+```
+
+The same script run by `/bin/sh` directly,
+in the same repository and with the same environment,
+printed its answer,
+so the program is not restricted in itself:
+`/etc/apparmor.d/git` runs a repository's hooks with `owner @{user_projects_dirs}/**/.git/hooks/* rix`,
+which keeps the `git` profile,
+and that profile allows only the programs it names (`@{pager_path}`,
+`gh`,
+`man`,
+`meld`,
+the editor and pager transitions,
+`gpg` and `ssh`).
+
+### What this costs, and what was not changed
+
+Nothing was applied for this batch:
+the refusal is the profile working as written,
+and a control or a probe that wants a program inside a hook asks the coordinating session to widen
+`/etc/apparmor.d/local/git` first (`AGENTS.md` rule `AAW`).
+What a round planted instead,
+to hold one native Git command of a fixture for longer than its bound without any load on the host,
+was a program of the fixture's own in front of Git:
+`/usr/bin/python3` there starts from the test,
+not from a hook,
+and waits in the kernel's read of a Unix socket,
+which is the state `binary_supervisor_proc.rs` reads as a wait for an answer.
+A round that needs the denial on record reads `/var/log/audit/audit.log`,
+or the rotated `audit.log.1` when the current one holds nothing.
+
+### Where the denial can show, and what this account cannot read
+
+The `rix` rule covers a hook only under `@{user_projects_dirs}`,
+which this machine's tunables resolve to `~/Monochromatic` and the four names
+`/etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local` adds beside it,
+measured 2026-11-30T18:41:24-05:00:
+
+```text
+/etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local:2:@{XDG_PROJECTS_DIR}+="Monochromatic" "IdeaProjects" "xinyanchen-portfolio" "go"
+```
+
+A repository anywhere else is not the subject of the rule,
+so the denial is a fact about the project's own folders:
+the fixture root of a run defaults to the crate's own `target/test-fixtures`
+(`run_fixture_root` in `src/native/testing/fixture_support_shared_by_both_test_targets.rs`),
+which sits inside the worktree under `~/Monochromatic`.
+
+Reading the entry itself needs root on this machine:
+`/var/log/audit` is `drwx------ root:root`,
+and this account is not root and is in no group that changes that,
+so a session that is not root reads the refusal from the program's own `Permission denied`
+and asks the owner for the audit line when the line itself is what a report needs.

@@ -220,6 +220,10 @@ struct Case {
     /// for the control that says it ended,
     /// and `None` for every control that does not watch for it.
     service_end: Option<ServiceEnd>,
+    /// The program a service manager would start for this case's worktree,
+    /// named as this build's own executable is:
+    /// the one thing a person can run themselves when the service never started.
+    program: String,
 }
 
 /// One commit with `service` limits on the commit service and `wrapper` limits on the wrapper,
@@ -293,6 +297,7 @@ fn run_case(
         limited_log,
         recovery_log,
         service_end,
+        program: the_program_a_manager_would_start(&fixture),
     };
 }
 
@@ -904,11 +909,46 @@ fn process_limit_bites() -> bool {
     return !String::from_utf8_lossy(output.stdout.as_slice()).contains("started");
 }
 
-/// A process limit that is exhausted for the commit service:
-/// the commit fails with a message and ends;
-/// once the limit is raised
-///  in place (the service is not restarted),
-/// the next commit lands through the same service and nothing is left behind.
+/// What:
+///  A process limit that is exhausted for a commit service that has already answered a client:
+///  the commit fails with a message and ends,
+///  the service still runs,
+///  and once the limit is raised in place (the service is not restarted) the next commit lands through the same service
+///  and nothing is left behind.
+/// Why the order and not a wait:
+///   A service that has only listened has starts left,
+///  and a refused thread or process ends it with status 4 by design,
+///  so a limit lowered before its greeting settles nothing about a service under pressure:
+///  the fixture's start therefore hands this control back only after the service greeted it
+///  (`the_fixture_hands_back_a_service_only_after_it_has_greeted`,
+///  beside the fixture's own controls).
+///  Measured on this host on 2026-11-30 in a `systemd-run --user --scope --slice=agent-work.slice` at `CPUQuota=300%`,
+///  `MemoryMax=6G`,
+///  `TasksMax=512` and `IOWeight=1`,
+///  with the fixture's start counting a listener instead of a greeting:
+///  three runs of three failed,
+///  the service saying `cannot start the acceptor of connections: this process has no worker thread to run it on`
+///  and a further commit finding no service at its socket,
+///  which is the failure the gate of the repository-lint branch met once on 2026-11-07.
+///  With the greeting required the same arm passes:
+///  the family's own threaded run landed it in 20.820 s at `CPUQuota=600%`,
+///  and two runs at `CPUQuota=25%`,
+///  `MemoryMax=6G` and `TasksMax=512` took 18.44 s and 17.99 s and passed,
+///  the service saying what a refused blocking step was,
+///  `the instance of a Git directory could not be looked at: the system refused a thread for a blocking step`,
+///  after which it lands the commit the recovery runs.
+///  What the control does not claim is that the service can never end at its limit:
+///  a service that ends is the manager's to start again,
+///  and this fixture holds a service it started,
+///  so a service that ended here shows as a commit that found no service,
+///  with the service's own last lines carried by the failure (`with_service_log`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serviceRuntime(fixture); // only after the service greeted a client
+/// lowerTheProcessLimitOf(service, 1); await limitedCommit(); // fails with a message
+/// raiseTheProcessLimitOf(service); await verifyRecovery(); // the same service lands it
+/// ```
 #[test]
 fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_is_raised() {
     if !process_limit_bites() {
@@ -918,7 +958,8 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
     let fixture: Fixture = fixture("nproc-service");
     let repo: PathBuf = staged_repository(&fixture, "repo");
     // The service starts first and meets the limit while it serves: a service that cannot start a thread at all has nothing to
-    //  answer with, and the manager reports it as a failed unit.
+    //  answer with, and the manager reports it as a failed unit. `service_runtime` starts it and hands it back only once it
+    //  has answered a client's greeting, which is the order the limit is lowered after.
     super::support::service_runtime(&fixture);
     let services: Vec<u32> = fixture
         .service
@@ -1333,6 +1374,7 @@ fn run_case_lowered(
         limited_log,
         recovery_log,
         service_end: None,
+        program: the_program_a_manager_would_start(&fixture),
     };
 }
 
@@ -1672,4 +1714,182 @@ fn a_service_whose_work_thread_is_refused_says_which_limit_refused_it() {
         outcome.log
     );
     remove_settled(&probes);
+}
+
+/// What:
+///  The program a service manager would start for a fixture's commit service,
+///  named the way this build names its own executable.
+/// Why:
+///   The service is a mode of the wrapper's own executable (`service_main.rs`),
+///  and the wrapper names that path in the sentence a person reads when nothing started it,
+///  so a control that checks that sentence has to name the same file.
+///  The fixture holds its wrapper as a link of the built executable,
+///  and the path this build answers for itself is the resolved one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const program = realpath(fixture.wrapper);
+/// ```
+fn the_program_a_manager_would_start(fixture: &Fixture) -> String {
+    return std::fs::canonicalize(&fixture.wrapper)
+        .unwrap_or_else(|_unresolved| {
+            return fixture.wrapper.clone();
+        })
+        .display()
+        .to_string();
+}
+
+/// What:
+///  Whether the commit service's program got as far as writing its own first line,
+///  which is the line it writes before it binds anything.
+/// Why:
+///   A program that cannot open the files it needs to load never reaches its first line,
+///  so its log holds nothing of its own and the fixture sees a service that ended without a word.
+///  The line's head is the constant the service writes with
+///  (`service_timing_line_text::LOG_PREFIX`),
+///  so this reads the producer's own output and not a copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ran = outcome.log.includes(LOG_PREFIX);
+/// ```
+fn the_service_program_ran(outcome: &StartOutcome) -> bool {
+    return outcome
+        .log
+        .contains(git_policy_cli::service_timing_line_text::LOG_PREFIX);
+}
+
+/// The lowest descriptor limit the searches here start from:
+/// a process is handed the three standard streams,
+/// so a limit below three leaves nothing to start with.
+const LOWEST_DESCRIPTOR_LIMIT: u64 = 3;
+
+/// What:
+///  The smallest descriptor limit under which the commit service's program loads at all,
+///  found by halving and proven by a probe of that value,
+///  or nothing when the program loads at none of the limits the search probed.
+/// Why:
+///   A program that cannot load never writes anything,
+///  so the limit under which the service's program cannot load is the one below this answer,
+///  and it is found by running the program rather than typed as a number:
+///  the size of a program's own mapped files moves with every build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const loadsAt = smallestWorking(3, 1024, (limit) => theServiceProgramRan(startServiceUnder('open-files', limit, root)));
+/// ```
+fn smallest_descriptor_limit_the_service_program_loads_under(high: u64) -> Option<u64> {
+    let probes: Fixture = fixture("limit-program-loads");
+    let loads = |limit: u64| -> bool {
+        return the_service_program_ran(&start_service_under(
+            LimitKind::OpenFiles,
+            limit,
+            probes.root.as_path(),
+        ));
+    };
+    let found: Option<u64> = smallest_working(LOWEST_DESCRIPTOR_LIMIT, high, &loads);
+    remove_settled(&probes);
+    return found;
+}
+
+/// What:
+///  A commit whose service program cannot load under the descriptor limit the sweep found
+///  is answered with that program and the limit that can keep it from loading,
+///  and never with an account that has no user service manager.
+/// Why:
+///   The program fails before its first line,
+///  so nothing binds the address this command looks for,
+///  and no manager answers a session that has none to ask:
+///  the person read "This account has no user service manager" (measured 2026-11-14 and again here),
+///  which sends them after a manager they have instead of at the limit that refused the program.
+///  The sentence names the program,
+///  both limits and every way forward,
+///  because the command cannot tell a manager that was never there from one whose program could not load.
+///  The repository recovers afterwards,
+///  as every control of this family requires.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cannotLoadAt = smallestServiceProgramLoadLimit(1024) - 1;
+/// const { stderr } = await runCase({ serviceLimits: [{ nofile: cannotLoadAt }] });
+/// expect(stderr).toContain(program); expect(stderr).toContain(DEFAULT_OPEN_FILES_COMMAND); expect(stderr).not.toContain('This account has no user service manager');
+/// ```
+#[test]
+fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() {
+    let Some(loads_at): Option<u64> = smallest_descriptor_limit_the_service_program_loads_under(
+        FURTHEST_DESCRIPTOR_LIMIT_SEARCHED,
+    ) else {
+        panic!(
+            "the commit service's program wrote no line of its own at any descriptor limit from {LOWEST_DESCRIPTOR_LIMIT} to {FURTHEST_DESCRIPTOR_LIMIT_SEARCHED} that the search probed, so this control has no limit at which it loads"
+        );
+    };
+    let Some(cannot_load_at): Option<u64> = loads_at
+        .checked_sub(1)
+        .filter(|limit| return *limit >= LOWEST_DESCRIPTOR_LIMIT)
+    else {
+        panic!(
+            "the commit service's program loaded at {loads_at} descriptors, the lowest limit this control searches, so there is no lower limit at which it cannot load"
+        );
+    };
+    let (service, wrapper): (Vec<Limit>, Vec<Limit>) = service_descriptors(cannot_load_at);
+    let case: Case = run_case(
+        format!("nofile-service-program-cannot-load-{cannot_load_at}").as_str(),
+        service.as_slice(),
+        wrapper.as_slice(),
+        true,
+        true,
+        None,
+    );
+    assert_eq!(
+        case.verdict,
+        Ok(()),
+        "the repository must recover once no limit is on the service"
+    );
+    assert!(
+        !case.landed,
+        "a service whose program cannot load cannot have landed a commit, and the commits on the repository's branch were {} before the limited attempt and {} after it; the wrapper ended {}; what the service wrote: {}",
+        case.commits_before, case.commits_after, case.status, case.limited_log
+    );
+    assert!(
+        !the_service_program_ran(&StartOutcome {
+            greeted: false,
+            log: case.limited_log.clone(),
+        }),
+        "the service wrote a line of its own at {cannot_load_at} descriptors, so this case did not test a program that cannot load: {}",
+        case.limited_log
+    );
+    // The old sentence, quoted whole: the person must not read it where a limit kept the program from loading.
+    assert!(
+        !case
+            .stderr
+            .contains("This account has no user service manager"),
+        "the person was told the account has no user service manager, which this command did not establish: {}",
+        case.stderr
+    );
+    assert!(
+        case.stderr.contains(case.program.as_str()),
+        "the program a manager would start is named as this build names it ({}): {}",
+        case.program,
+        case.stderr
+    );
+    assert!(
+        case.stderr.contains("ulimit -n")
+            && case
+                .stderr
+                .contains(git_policy_cli::service_messages::DEFAULT_OPEN_FILES_COMMAND),
+        "the limit on open files is named for both the account and the service: {}",
+        case.stderr
+    );
+    assert!(
+        case.stderr
+            .contains(git_policy_cli::service_messages::LINGER_COMMAND),
+        "the account's own way to a manager is still offered: {}",
+        case.stderr
+    );
+    assert!(
+        case.stderr
+            .contains(git_policy_cli::service_messages::NOTHING_CHANGED),
+        "the person is told nothing in the repository changed: {}",
+        case.stderr
+    );
 }

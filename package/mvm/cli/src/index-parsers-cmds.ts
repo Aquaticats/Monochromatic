@@ -24,7 +24,6 @@ import {
 import {
   argument,
   command,
-  flag,
   option,
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
@@ -312,64 +311,6 @@ export const lsCmd: SubcommandParser = command(
         ...(v.prefix !== undefined ? { prefix: v.prefix, } : {}),
       };
     },
-  ),
-  { hidden: true, },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `destroy --all` -- destroys every managed VM
- */
-const destroyAllParser = map(
-  object({ all: flag(
-    '--all',
-    { description: message`Destroy every managed VM`, },
-  ), },),
-  function toDestroyAllArgs(): MvmArgs {
-    return {
-      cmd: 'destroy',
-      all: true,
-    };
-  },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `destroy <name>` -- destroys a single VM by name
- */
-const destroyNameParser = map(
-  object({ name: argument(name,), },),
-  function toDestroyNameArgs(v: { readonly name: string; },): MvmArgs {
-    return {
-      cmd: 'destroy',
-      name: v.name,
-      all: false,
-    };
-  },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `destroy`
- */
-export const destroyCmd: SubcommandParser = command(
-  'destroy',
-  or(
-    destroyAllParser,
-    destroyNameParser,
-  ),
-  { brief: message`Stop and delete a VM`, },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `rm` (hidden alias of `destroy`)
- */
-export const rmCmd: SubcommandParser = command(
-  'rm',
-  or(
-    destroyAllParser,
-    destroyNameParser,
   ),
   { hidden: true, },
 );

@@ -70,10 +70,26 @@ install_the_copies() {
 		echo "way-back: nothing can be reinstalled; nothing was changed and iwd keeps running" >&2
 		return 3
 	fi
+	# The stand-in the second moment installs provides the names `libnm` and `lib32-libnm` and holds no file,
+	# which is what keeps an update from fetching the two libraries back.  It goes AFTER the copies and never
+	# before them: while it is the only provider of `lib32-libnm`, a removal with the dependency check on is
+	# refused for every package that needs that name (measured in a container: `error: failed to prepare
+	# transaction (could not satisfy dependencies) :: removing libnm-stand-in breaks dependency 'lib32-libnm'
+	# required by ...`), and a way back that removed it first could neither go on nor put it back.  Installing
+	# the copies first is accepted with the stand-in still installed, and once the two real libraries are in,
+	# the removal answers the same with the check on, because the names are then satisfied by the libraries.
 	echo "way-back: NetworkManager is not installed; installing it and the libraries it needs"
 	if ! pacman --upgrade --noconfirm "$copies"/*.pkg.tar.zst; then
 		echo "way-back: the copies did not install; nothing else was touched and iwd keeps running" >&2
 		return 3
+	fi
+	if pacman --query libnm-stand-in >/dev/null 2>&1; then
+		echo "way-back: removing the stand-in, whose two names the real libraries now satisfy"
+		if ! pacman --remove --noconfirm libnm-stand-in; then
+			# NetworkManager is installed, which is what this step is for.  A stand-in that stays provides two
+			# names nothing needs any more, so it is a leftover to remove by hand and not a reason to stop.
+			echo "way-back: the stand-in did not go; NetworkManager is installed and this run goes on" >&2
+		fi
 	fi
 	echo "way-back: installed $(pacman --query networkmanager wpa_supplicant 2>/dev/null | tr '\n' ' ')"
 	return 0
@@ -112,10 +128,11 @@ if [ -e /var/lib/iwd-alone/way-back-in-progress ] && [ "$force" = false ]; then
 	act=true
 fi
 
-# 3. NetworkManager unmasked and iwd enabled is a switch that never reached its masks.  It ends on
-#    NetworkManager: iwd may have no configuration at all, and a boot with both daemons enabled has them
-#    fight for the one radio.  Only an edit by hand reaches this, because a switch that fails undoes
-#    itself and a switch that is killed is either before this state or after it.
+# 3. NetworkManager unmasked with iwd enabled is a boot with both daemons enabled, and it happens for
+#    one boot in one window: this script enables NetworkManager's units and stops iwd a moment later, so a
+#    power cut between those two steps leaves both enabled with the marker present.  It is also a switch
+#    that was interrupted before its masks, or a way back interrupted before it stopped iwd.  It ends on
+#    NetworkManager: iwd may have no configuration at all, and two daemons fight for the one radio.
 if [ "$act" = false ] && [ "$force" = false ] &&
 	[ "$networkmanager_state" != masked ] && [ "$iwd_state" = enabled ]; then
 	echo "way-back: NetworkManager is not masked and iwd is enabled, so the switch never finished;"
@@ -156,6 +173,7 @@ if [ "$act" = false ] && [ "$force" = false ]; then
 	start=$(cut -d. -f1 /proc/uptime)
 	ipv4_deadline=$(( start + ipv4_bound ))
 	fail=
+	route_after=none
 
 	if [ -z "$device" ]; then
 		fail="no wireless device in /sys/class/net"
@@ -163,6 +181,7 @@ if [ "$act" = false ] && [ "$force" = false ]; then
 		while [ "$(cut -d. -f1 /proc/uptime)" -lt "$ipv4_deadline" ]; do
 			if [ "$(cat "/sys/class/net/$device/carrier" 2>/dev/null || echo 0)" = 1 ] &&
 				ip -4 route show default dev "$device" | grep -q .; then
+				route_after=$(cut -d. -f1 /proc/uptime)
 				break
 			fi
 			sleep 2
@@ -175,12 +194,35 @@ if [ "$act" = false ] && [ "$force" = false ]; then
 	# IPv6 is recorded and never a trigger.  iwd's library gives the IPv6 family ten seconds and then
 	# stops listening for router advertisements for that connection, so waiting longer cannot mend a lost
 	# advertisement, and an IPv4-only network is not a failure of this link.
+	ipv6_route=none
 	if [ -n "$device" ]; then
 		if ip -6 route show default dev "$device" | grep -q .; then
+			ipv6_route=default
 			echo "way-back: $device has an IPv6 default route"
 		else
 			echo "way-back: $device has no IPv6 default route; recorded, not acted on"
 		fi
+	fi
+
+	# The baseline boot this design used to take is gone: no boot on NetworkManager with the library fix of
+	# 2026-11-29 comes before the switch.  The first boot this guard judges is therefore the first boot of
+	# the whole move, and it records in one file what that baseline's journal would have been read for:
+	# when the IPv4 route appeared, whether IPv6 appeared at all, and which daemon was in charge.
+	#
+	# The test is the count read above and not the count the file holds now: that one was already incremented,
+	# so `[ "$judged" -eq 1 ]` is true on the second boot this guard judges and never on the first, and a first
+	# boot that fails is never judged again, because the way back masks iwd and no later boot is judged.
+	if [ "$judged" -eq 0 ]; then
+		{
+			printf 'recorded %s\n' "$(date --iso-8601=seconds)"
+			printf 'device %s\n' "${device:-none}"
+			printf 'ipv4-default-route-after-s %s\n' "$route_after"
+			printf 'ipv4-default-route %s\n' "${fail:-present}"
+			printf 'ipv6-default-route %s\n' "$ipv6_route"
+			printf 'iwd %s\n' "$iwd_state"
+			printf 'networkmanager %s\n' "$networkmanager_state"
+		} >/var/lib/iwd-alone/first-boot ||
+			echo "way-back: $state/first-boot could not be written"
 	fi
 
 	if [ -z "$fail" ]; then

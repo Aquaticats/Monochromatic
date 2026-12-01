@@ -374,3 +374,71 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     );
     remove(root.as_path());
 }
+
+/// The Git directory of a linked worktree is the one Git reads from its pointer file,
+/// with only the line ends at the file's end taken off:
+/// a directory whose name ends in a space is that directory,
+/// a name that holds a newline is whole,
+/// and a file Git refuses names none.
+/// Why:
+///  The path this answers is compared with the Git directory a record names,
+///  so a reader that trimmed whitespace refused the record of a worktree whose Git directory ends in a space
+///  and served no add there (issue 6411).
+///  A reader that took the file's first line named another directory for a name holding a newline.
+#[test]
+fn a_pointer_names_the_git_directory_git_reads_from_it() {
+    let root: PathBuf = fixture("ahead-job-pointer-space");
+    // What:     a Git directory whose last name ends in a space, so the pointer Git writes for it names a path with that
+    //           space at its end.
+    // Why:      the space is the byte a whitespace trim takes and Git's reader keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const admin = join(root, 'sep-git '); mkdirSync(admin, { recursive: true });
+    // ```
+    let admin: PathBuf = root.join("sep-git ");
+    std::fs::create_dir_all(admin.as_path()).expect("a Git directory whose name ends in a space");
+    std::fs::write(
+        root.join(".git"),
+        format!("gitdir: {}\n", admin.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        git_directory_of_worktree(root.as_path()),
+        Some(admin.clone()),
+        "the space at the end of the Git directory's name is part of the path Git names"
+    );
+    // What:     a pointer whose name holds a newline, which Git takes whole.
+    // Why:      the first line of that file names a directory that is not the one Git uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inner = join(root, 'new\nline'); mkdirSync(inner, { recursive: true }); writeFileSync(join(root, '.git'), `gitdir: ${inner}\n`);
+    // ```
+    let inner: PathBuf = root.join("new\nline");
+    std::fs::create_dir_all(inner.as_path()).expect("a Git directory whose name holds a newline");
+    std::fs::write(
+        root.join(".git"),
+        format!("gitdir: {}\n", inner.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        git_directory_of_worktree(root.as_path()),
+        Some(inner.clone()),
+        "a name that holds a newline is whole, as Git reads it"
+    );
+    // What:     a pointer written with no space after the colon, which Git refuses as an invalid gitfile format.
+    // Why:      a reader that only looked for the colon would name a directory Git never uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(root, '.git'), 'gitdir:/elsewhere\n'); expect(gitDirectoryOfWorktree(root)).toBeUndefined();
+    // ```
+    std::fs::write(root.join(".git"), b"gitdir:/elsewhere\n").expect("a file Git refuses");
+    assert_eq!(
+        git_directory_of_worktree(root.as_path()),
+        None,
+        "a pointer Git refuses names no Git directory"
+    );
+    remove(root.as_path());
+}

@@ -33,6 +33,20 @@ use clap::{
 /// Imports the process-environment module (to find this executable).
 use std::env;
 
+/// What:
+/// `use std::ffi::OsString;` imports the owned operating-system text type,
+/// the one that can hold a directory name whose bytes are not valid UTF-8
+/// (its sibling `String` can only hold valid UTF-8).
+/// Why:
+/// The command line arrives as those,
+/// and `link` must act on the bytes it was given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.argv values are strings; a Buffer is the closest sibling.
+/// ```
+use std::ffi::OsString;
+
 /// Imports `Path` (a borrowed read-only path) and `PathBuf` (the owned one).
 use std::path::{
     Path,
@@ -45,8 +59,15 @@ use crate::constants::{
     USAGE_EXIT_CODE,
 };
 
-/// Imports the function that creates the shadow links.
-use crate::link::link_shadows;
+/// Imports the function that creates the shadow links and the one that answers which path of this program a link
+/// should name.
+use crate::link::{
+    link_shadows,
+    surviving_target,
+};
+
+/// Imports the writer of a path that keeps a byte which is not valid text.
+use crate::readable_path::readable_path;
 
 /// What:
 /// `pub fn build_command() -> Command` declares a public function returning a `Command` description.
@@ -86,6 +107,16 @@ pub fn build_command() -> Command {
         .arg(
             Arg::new("directory")
                 .required(true)
+                // What:     `.value_parser(clap::value_parser!(PathBuf))` makes clap hand the argument over as an
+                // owned path built from the very bytes the operating system passed, instead of as text.
+                // Why:      clap's default parser refuses an argument that is not valid UTF-8 with exit code 2, which
+                // would refuse a directory the file system can hold and the person really named.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // .argument('<directory>', { valueParser: (raw: Buffer) => raw });
+                // ```
+                .value_parser(clap::value_parser!(PathBuf))
                 .help("Directory that will hold the links, for example .cache/search-shadow-bin"),
         );
 
@@ -100,16 +131,19 @@ pub fn build_command() -> Command {
 }
 
 /// What:
-/// `pub fn run_cli(arguments: Vec<String>) -> i32` declares a public function that takes the owned list of
-/// command-line texts and returns the exit code.
+/// `pub fn run_cli(arguments: Vec<OsString>) -> i32` declares a public function that takes the owned list of
+/// command-line arguments as operating-system text and returns the exit code.
+/// `Vec<OsString>` is an owned growable list of that type;
+/// its sibling `Vec<String>` can only hold valid UTF-8.
 /// Why:
-/// `main.rs` calls it for every invocation that is not under a shadowed name.
+/// `main.rs` calls it for every invocation that is not under a shadowed name,
+/// and a directory argument's bytes must reach the file system unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function runCli(args: string[]): number { ... }
+/// export function runCli(args: Buffer[]): number { ... }
 /// ```
-pub fn run_cli(arguments: Vec<String>) -> i32 {
+pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     // `get_matches_from` parses the arguments; on `--help`, `--version` or a bad command line, clap prints and exits.
     let matches = build_command().get_matches_from(arguments);
 
@@ -122,9 +156,10 @@ pub fn run_cli(arguments: Vec<String>) -> i32 {
     // ```ts
     // if (matches.subcommand?.name === 'link') { ... }
     // ```
-    // (The second condition after `&&` reads the argument as a `String`; `::<String>` names the type to read.)
+    // (The second condition after `&&` reads the argument as a `PathBuf`, the type the argument's own value parser
+    // above stored; `::<PathBuf>` names the type to read.)
     if let Some(("link", link_matches)) = matches.subcommand()
-        && let Some(directory) = link_matches.get_one::<String>("directory")
+        && let Some(directory) = link_matches.get_one::<PathBuf>("directory")
     {
         return link_into(directory);
     }
@@ -132,17 +167,18 @@ pub fn run_cli(arguments: Vec<String>) -> i32 {
 }
 
 /// What:
-/// `fn link_into(directory: &str) -> i32` declares a private function taking a borrowed text and returning
+/// `fn link_into(directory: &Path) -> i32` declares a private function taking a borrowed path and returning
 /// the exit code.
 /// Why:
 /// It holds the `link` subcommand's work,
-/// so `run_cli` stays flat.
+/// so `run_cli` stays flat,
+/// and a path carries the directory's own bytes rather than text that may have lost them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function linkInto(directory: string): number { ... }
+/// function linkInto(directory: Buffer): number { ... }
 /// ```
-fn link_into(directory: &str) -> i32 {
+fn link_into(directory: &Path) -> i32 {
     // What:     `env::current_exe()` returns the path of the running binary as a `Result`; `.is_err()` asks whether it
     // failed and `.unwrap_or_default()` takes the path out (an empty path only in the failure case, which
     // the check above already returned from).
@@ -159,6 +195,17 @@ fn link_into(directory: &str) -> i32 {
     }
     let executable: PathBuf = executable_result.unwrap_or_default();
 
+    // What:     `surviving_target(&executable)` answers the path a link should name: the toolchain's `current` path of
+    // this program when one leads to it, and this program's own path otherwise.
+    // Why:      The program sits in a folder named for its version, and every install removes the folders that came
+    // before it, so a link naming this path dangles at the next upgrade in every other checkout (issue 6772).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const target = survivingTarget(executable);
+    // ```
+    let target: PathBuf = surviving_target(&executable);
+
     // What:     `match result { Ok(created) => ..., Err(error) => ... }` picks the branch for the success or the failure
     // case of a `Result` and names the value inside each. `println!` prints a line to standard output (a
     // macro, hence `!`).
@@ -171,13 +218,36 @@ fn link_into(directory: &str) -> i32 {
     // ```
     // `env::var("PATH").unwrap_or_default()` reads PATH, or an empty text when it is unset (then nothing is found, so nothing is linked).
     let path_variable: String = env::var("PATH").unwrap_or_default();
-    match link_shadows(Path::new(directory), &executable, &path_variable) {
+    match link_shadows(directory, &target, &path_variable) {
         Ok(report) => {
             for link in &report.linked {
-                println!("linked {} -> {}", link.display(), executable.display());
+                println!(
+                    "linked {} -> {}",
+                    readable_path(link),
+                    readable_path(&target)
+                );
+            }
+            // What:     `for repaired in &report.repaired` walks the links this run found dangling and rewrote; each
+            // record names the link, the path it used to name, and the path it names now.
+            // Why:      A link whose program an upgrade removed ran the next tool on PATH while it dangled, so the run
+            // that mends it has to say so rather than report a link it refreshed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const repaired of report.repaired) {
+            //   console.log(`repaired ${repaired.path}: the program it named (${repaired.targetItNamed}) is gone, so a search through it ran the next tool on PATH; it now names ${target}`);
+            // }
+            // ```
+            for repaired in &report.repaired {
+                println!(
+                    "repaired {}: the program it named ({}) is gone, so a search through it ran the next tool on PATH; it now names {}",
+                    readable_path(&repaired.path),
+                    readable_path(&repaired.target_it_named),
+                    readable_path(&target)
+                );
             }
             for link in &report.removed {
-                println!("removed stale {} (its real tool is gone)", link.display());
+                println!("removed stale {} (its real tool is gone)", readable_path(link));
             }
             // What:     `for link in &report.left_alone` walks the entries that stay where they are; `eprintln!`
             // prints a line to standard error (a macro, hence `!`).
@@ -191,7 +261,7 @@ fn link_into(directory: &str) -> i32 {
             for link in &report.left_alone {
                 eprintln!(
                     "search-shadow: left {} alone, it is not a search-shadow link",
-                    link.display()
+                    readable_path(link)
                 );
             }
             if !report.skipped.is_empty() {
@@ -202,8 +272,20 @@ fn link_into(directory: &str) -> i32 {
             }
             return 0;
         }
+        // What:     `Err(error) => { ... }` is the failure branch of the `match`; it runs when `link_shadows` could
+        // not do the work, and `error` is the `io::Error` saying what failed.
+        // Why:      The person must learn which directory was refused and why, and the directory is named by the
+        // bytes they typed rather than by a text form that replaced them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // catch (error) { console.error(`search-shadow: could not link into ${readablePath(directory)}: ${error.message}`); return 1; }
+        // ```
         Err(error) => {
-            eprintln!("search-shadow: could not link into {directory}: {error}");
+            eprintln!(
+                "search-shadow: could not link into {}: {error}",
+                readable_path(directory)
+            );
             return 1;
         }
     }

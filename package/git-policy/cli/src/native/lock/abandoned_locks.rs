@@ -22,6 +22,10 @@
 //!  The pass runs from the wrapper's own process before the command reaches Git,
 //!  and from the commit service before its landing waits for an index lock,
 //!  so the next command of any kind meets a clear repository.
+//!  The records of the processes this repository's commands started are read once for the whole
+//!  pass (`RecordedHolders`),
+//!  and every lock and every standing line is judged against that one picture,
+//!  so a start costs what that folder holds once and not once per lock file a repository keeps.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,18 +34,18 @@
 
 /// The proof and the removal of one lock.
 use crate::abandoned_lock_proving as proving;
-/// The words for what a clearance or a standing lock is.
+/// The words for what a clearance proved and what a standing lock is.
 use crate::abandoned_lock_words::{
     clearance_line,
-    standing_lock_line,
+    standing_lock_line_against,
 };
 /// The common Git directory that holds the records of the processes started here.
 use crate::common_directory_of_a_git_directory::common_directory_of;
 /// The Git directory a working directory belongs to.
 use crate::git_directory_roots::git_directory_of;
 /// The read of the records,
-/// for the sweep that keeps only the ones that explain a lock.
-use crate::lock_holder_record_reads::sweep;
+/// for the judgement of every lock and the sweep that keeps only the ones that explain a lock.
+use crate::lock_holder_record_reads::RecordedHolders;
 /// The records themselves:
 /// the repository this command works in,
 /// and the account of this process.
@@ -280,8 +284,11 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
         return outcome;
     };
     let common_dir: PathBuf = common_directory_of(first.as_path());
+    // One read of the records serves every lock of this pass, so a Git start costs what the folder of records holds once and
+    //  not once per lock file a repository keeps.
+    let records: RecordedHolders = RecordedHolders::read(common_dir.as_path());
     for lock in &candidates {
-        match proving::clear_one(lock.as_path(), common_dir.as_path()) {
+        match proving::clear_one_against(lock.as_path(), &records) {
             Some(clearance) => outcome.cleared.push(clearance),
             None => {
                 // A lock whose holder looks gone and whose number no record explains is the one a person must hear about:
@@ -289,7 +296,7 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
                 //  Words stay where the person is: a lock of another linked worktree's own state is that worktree's,
                 //  and a command of this one neither waits for it nor reports it.
                 if stands_in_the_way(lock.as_path(), first.as_path(), common_dir.as_path())
-                    && let Some(line) = standing_lock_line(lock.as_path(), common_dir.as_path())
+                    && let Some(line) = standing_lock_line_against(lock.as_path(), &records)
                 {
                     outcome.unexplained.push(line);
                 }
@@ -304,10 +311,7 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
     //  record naming a dead number either, because a Git that takes a lock writes its own number into the PID file, and a
     //  PID file left over from an earlier holder (the one case a record would be read for) is a lock no pass may remove.
     if searched.complete {
-        sweep(
-            common_dir.as_path(),
-            standing_lock_pids(outcome.standing.as_slice()).as_slice(),
-        );
+        records.sweep(standing_lock_pids(outcome.standing.as_slice()).as_slice());
     }
     return outcome;
 }

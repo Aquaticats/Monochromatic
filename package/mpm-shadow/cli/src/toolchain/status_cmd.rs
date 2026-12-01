@@ -18,6 +18,11 @@
 //! (L-7 of the read of issue 6634,
 //! measured 2026-11-27;
 //! the owner's answer of 2026-11-30 gave the two questions their deadline).
+//! A `rustup-components` row is read from the second question alone,
+//! because it installs nothing of its own and writes no version directory:
+//! the report names the parts its toolchain lacks,
+//! or the command that installs the toolchain,
+//! and a question that could not be read fails the command rather than reading the row as absent (issue 6789).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

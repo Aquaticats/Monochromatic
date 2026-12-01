@@ -164,9 +164,8 @@ export const createTool: ToolEntry = defineTool({
          CLI prints for the same create. A clone keeps its source's size and made no
          size choice of its own, so it names none.
          */
-        let sizeLine = '';
-        if (from === undefined) {
-          sizeLine = (await backend.create({
+        const { sizeLine, } = (from === undefined)
+          ? await backend.create({
             name,
             ...(image !== undefined ? { image, } : {}),
             ...(serverType !== undefined ? { serverType, } : {}),
@@ -175,9 +174,9 @@ export const createTool: ToolEntry = defineTool({
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
             overrideFlag: '`server_type`',
-          },)).sizeLine;
-        }
-        else {
+          },)
+          : { sizeLine: '', };
+        if (from !== undefined) {
           await backend.clone({
             destination: name,
             source: from,
@@ -206,12 +205,16 @@ export const createTool: ToolEntry = defineTool({
 /**
  MCP tool: destroy VMs by name or all at once, on the backend resolved via
  {@link backendFromArgs}.
+
+ A name is the backend's own reading of it: on OVHcloud it ends every machine the
+ project's listing holds under that name, because OVHcloud lets two machines carry
+ one, and on libvirt and Hetzner it ends the one machine of that name.
  */
 export const destroyTool: ToolEntry = defineTool({
   name: 'destroy_vm',
   entry: {
     description:
-      'Force-stops and deletes a VM by name, or all managed VMs when `all` is true. Provide exactly one of `name` or `all`. Operates on the selected backend only.',
+      'Force-stops and deletes a VM by name, or all managed VMs when `all` is true. Provide exactly one of `name` or `all`. What one name ends is the selected backend\'s own reading of it: on OVHcloud every instance the project lists under that name ends, so a name two machines hold ends both, and on libvirt and Hetzner the one machine of that name ends. Operates on the selected backend only.',
     // Exactly-one-target is expressed here rather than left to the handler, so a client can
     // reject an ambiguous call before it reaches this server. Each branch is strict, which is
     // what makes the union exclusive: `{ name, all: true }` carries a property neither branch
@@ -275,7 +278,7 @@ export const destroyTool: ToolEntry = defineTool({
         }
         if (name === undefined)
           throw new Error('destroy_vm reached backend dispatch without a target',);
-        await backend.destroy({ name, },);
+        await backend.destroy({ word: name, },);
         return textResponse(`VM ${name} destroyed.`,);
       }
       catch (err: unknown) {

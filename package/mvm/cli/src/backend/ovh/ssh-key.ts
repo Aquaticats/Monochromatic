@@ -211,6 +211,30 @@ function uniqueKeyName(material: string,): string {
 //region Key id resolution
 
 /**
+ The project key a create injects: its identifier, and whether the call that
+ answered it uploaded it.
+ 
+ `uploaded` is what a walk that creates nothing at all reads, so the key it
+ uploaded is deleted and a refused create leaves the project as it found it.
+ 
+ @example
+ ```ts
+ const key: EnsuredSshKey = { id: 'key-1', uploaded: true };
+ ```
+ */
+export type EnsuredSshKey = {
+  /**
+   OVHcloud identifier of the key to inject at creation.
+   */
+  readonly id: string;
+  /**
+   Whether the call that answered this key uploaded it, so a walk that made no
+   machine deletes it.
+   */
+  readonly uploaded: boolean;
+};
+
+/**
  Makes sure the managed keypair exists locally and in the project, then answers
  the key identifier to inject at creation and whether this call uploaded it.
  Matches an existing project key by public-key material; uploads a uniquely named
@@ -228,10 +252,7 @@ function uniqueKeyName(material: string,): string {
  const { id: sshKeyId } = await ensureSshKeyId();
  ```
  */
-export async function ensureSshKeyId(): Promise<{
-  readonly id: string;
-  readonly uploaded: boolean;
-}> {
+export async function ensureSshKeyId(): Promise<EnsuredSshKey> {
   await ensureKeypair();
   /**
    Managed public key line read from disk.

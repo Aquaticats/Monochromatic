@@ -9,17 +9,20 @@ import { or, } from '@optique/core/constructs';
 // TODO: deprecate Optique
 import type { Parser, } from '@optique/core/parser';
 
+import type { DestroyReading, } from './backend/types.ts';
 import {
   createCmd,
-  destroyCmd,
   execCmd,
   listCmd,
   lsCmd,
-  rmCmd,
   runCmd,
   shellCmd,
   sizesCmd,
 } from './index-parsers-cmds.ts';
+import {
+  destroyCmd,
+  rmCmd,
+} from './index-parsers-destroy.ts';
 import {
   leftoversCmd,
   updateCmd,
@@ -61,6 +64,10 @@ export type MvmArgs =
       cmd: 'destroy';
       name?: string;
       all: boolean;
+      /**
+       Which reading the one word takes, absent when the caller named none.
+       */
+      by?: DestroyReading;
     }
     | {
       cmd: 'exec';

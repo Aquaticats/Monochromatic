@@ -4,8 +4,9 @@
 //! Why:
 //! The real tool inherits the priority through the process replacement,
 //! so a broad search yields the disk to the desktop.
-//! Keeping the single `unsafe` call in this one tiny function means nothing else in the crate
-//! ever needs to think about it.
+//! Keeping this `unsafe` call in one tiny function means nothing else in the crate has to think about it;
+//! the crate's only other `unsafe` call asks whether this user may execute a candidate program,
+//! in `real_binary.rs`.
 //! Gotcha:
 //! This is FFI (calling a C function from Rust).
 //! TypeScript has no analogue:

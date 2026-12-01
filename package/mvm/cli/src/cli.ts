@@ -21,6 +21,7 @@ import {
   vcpusArgument,
   type SizeRequest,
 } from './backend/size-request.ts';
+import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
 import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
@@ -271,6 +272,17 @@ async function dispatch(): Promise<void> {
        Column width for aligned output.
        */
       const NAME_COL_WIDTH = 24;
+      /**
+       How many rows of this listing carry each name, so a row whose name another
+       row also holds can say which machine it is and no other row does.
+       */
+      const rowsPerName = new Map<string, number>();
+      for (const vm of shown) {
+        rowsPerName.set(
+          vm.name,
+          (rowsPerName.get(vm.name,) ?? 0) + 1,
+        );
+      }
       shown.forEach(function printVm(vm: ReadonlyDeep<(typeof shown)[number]>,) {
         /**
          The place the machine stands in, when the backend has more than one, so
@@ -285,9 +297,19 @@ async function dispatch(): Promise<void> {
           ...((vm.vcpus === undefined) ? [] : [`${String(vm.vcpus,)} vCPUs`,]),
           ...((vm.memoryGiB === undefined) ? [] : [`${String(vm.memoryGiB,)} GiB`,]),
         ].join(', ',);
+        /**
+         The provider's identifier, printed at the end of a row whose name another
+         row also holds and on no other row: that is the one listing where a person
+         has to tell two machines of a name apart.
+         */
+        const identifier = (
+          (vm.identifier === undefined) || ((rowsPerName.get(vm.name,) ?? 0) < 2)
+        )
+          ? ''
+          : `  ${vm.identifier}`;
         console.log(
           `${vm.name
-            .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}`,
+            .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}${identifier}`,
         );
       },);
       if (listing.leftOut > 0) {
@@ -318,7 +340,7 @@ async function dispatch(): Promise<void> {
         console.log(`${folder}  ${path}`,);
       }
       console.log(
-        'nothing here was removed; `mvm destroy <name>` ends one machine\'s remains, or `ls` the folder first for a file you want to keep',
+        'nothing here was removed; `mvm destroy <name>` ends the remains of that name, or `ls` the folder first for a file you want to keep',
       );
     }
   }
@@ -326,15 +348,11 @@ async function dispatch(): Promise<void> {
     === 'update')
     await backend.update();
   else if (args.cmd
-    === 'destroy') {
-    if (args.all)
-      await backend.destroyAll();
-    else if (args.name
-      !== undefined)
-      await backend.destroy({ name: args.name, },);
-    else
-      throw new Error('usage: mvm destroy <name> | --all',);
-  }
+    === 'destroy')
+    await runDestroy({
+      args,
+      backend,
+    },);
   else if (args.cmd
     === 'exec') {
     /**

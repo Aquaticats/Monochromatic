@@ -51,7 +51,14 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    force-stops and deletes a VM by name,
    or all managed VMs when `all` is true.
    Exactly one of the two:
-   a call carrying both is refused before any backend is resolved
+   a call carrying both is refused before any backend is resolved.
+   What one name ends is the selected backend's own reading of it:
+   on OVHcloud every instance the project's listing holds under that name ends,
+   so a name two machines carry ends both and frees the name,
+   while on libvirt and Hetzner the one machine of that name ends.
+   The identifier reading of `destroy --by id` is the CLI's alone:
+   this tool takes no provider identifier,
+   and a caller that needs one ends the machines of the name instead
 - **exec_in_vm**:
    runs a shell command inside a running VM (guest agent for libvirt,
    SSH for hetzner)

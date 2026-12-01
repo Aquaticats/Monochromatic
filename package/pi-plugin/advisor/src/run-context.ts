@@ -8,14 +8,17 @@
  @module
  */
 
+import type { AssistantMessage, } from '@earendil-works/pi-ai';
 import {
   convertToLlm,
   serializeConversation,
   type ExtensionContext,
 } from '@earendil-works/pi-coding-agent';
 import { estimateTextTokens, } from '@earendil-works/pi-ai/utils/estimate';
+import { isSizeRefusal, } from '@monochromatic-dev/pi-plugin-rate-limit-fallback/ts/rate-limit-evidence.ts';
 import type {
   AdvisorRunContext,
+  AdvisorSizeRefusalReading,
   AdvisorTranscriptSerialization,
 } from '@monochromatic-dev/agent-harness-shared-advisor/ts';
 import type {
@@ -84,6 +87,36 @@ export const piAdvisorTranscriptSerialization: AdvisorTranscriptSerialization = 
 
 //endregion Transcript port
 
+//region Size-refusal port
+
+/**
+ Pi's reading of a provider answer that refused a request for its size.
+
+ The writer and reviewer pools own the wordings this account's routes answer
+ with, one of which pi-ai's own overflow list does not read, so the advisor
+ asks the package that already keeps that list instead of restating it here
+ (`isSizeRefusal` in `@monochromatic-dev/pi-plugin-rate-limit-fallback`).
+
+ @param message - terminal failed provider response as pi's adapters reported it
+
+ @returns whether the answer refused the request for the size it was sent at
+
+ @example
+ ```ts
+ readsPiSizeRefusal({ stopReason: 'error', errorMessage: '400 "Context limit exceeded"' });
+ ```
+ */
+function readsPiSizeRefusal(message: AssistantMessage,): boolean {
+  return isSizeRefusal({ message, },);
+}
+
+/**
+ The port value of {@link readsPiSizeRefusal}, typed as the core's reading.
+ */
+const sizeRefusalReading: AdvisorSizeRefusalReading = readsPiSizeRefusal;
+
+//endregion Size-refusal port
+
 //region Run context
 /**
  Assemble the shared Advisor run context from pi capabilities.
@@ -111,6 +144,7 @@ export function toAdvisorRunContext(
       },
     },
     cwd: ctx.cwd,
+    readsSizeRefusal: sizeRefusalReading,
     ...(ctx.model
       === undefined ? {} : { model: ctx.model, }),
     ...(ctx.getScopedModels
