@@ -1892,7 +1892,7 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
     let worktree_state: std::collections::BTreeMap<Vec<u8>, String> =
         ignored_state(&fixture, worktree.as_path());
     let verdict: Result<(), String> = (|| {
-        for (command, answer) in [
+        for (command, ran) in [
             ("the next command in the repository", Some(&status)),
             ("a command in the worktree Git registered", Some(&inside)),
             ("the command the report gives", finished.as_ref()),
@@ -1901,7 +1901,7 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
                 after.as_ref(),
             ),
         ] {
-            let Some(answer) = answer else {
+            let Some(answer) = ran else {
                 continue;
             };
             if answer.code != Some(0) {
