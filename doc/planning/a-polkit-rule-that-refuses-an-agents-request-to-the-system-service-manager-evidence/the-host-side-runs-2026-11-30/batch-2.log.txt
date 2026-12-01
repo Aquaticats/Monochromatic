@@ -1,0 +1,319 @@
+===== batch-2 start 2026-11-30T06:33:36-05:00
+SSH_UP
+DIR_OKpushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-01-setup.sh -> /var/tmp/za/guest-01-setup.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-02-session.sh -> /var/tmp/za/guest-02-session.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-10-install-rule.sh -> /var/tmp/za/guest-10-install-rule.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-11-install-single-refusal.sh -> /var/tmp/za/guest-11-install-single-refusal.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-20-route.sh -> /var/tmp/za/guest-20-route.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-21-session-route.sh -> /var/tmp/za/guest-21-session-route.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-30-start-unit.sh -> /var/tmp/za/guest-30-start-unit.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-31-second-tree.sh -> /var/tmp/za/guest-31-second-tree.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-32-second-worker.sh -> /var/tmp/za/guest-32-second-worker.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-40-helper-verdicts.sh -> /var/tmp/za/guest-40-helper-verdicts.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-42-apparmor-grammar.sh -> /var/tmp/za/guest-42-apparmor-grammar.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-43-three-state.sh -> /var/tmp/za/guest-43-three-state.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/guest-probe.sh -> /var/tmp/za/guest-probe.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/helper-as-the-page-states-it.sh -> /var/tmp/za/helper-as-the-page-states-it.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/helper-mended.sh -> /var/tmp/za/helper-mended.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/rule-as-the-page-states-it.js -> /var/tmp/za/rule-as-the-page-states-it.js in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/rule-mended.js -> /var/tmp/za/rule-mended.js in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/rule-spy.js -> /var/tmp/za/rule-spy.js in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/spy.sh -> /var/tmp/za/spy.sh in VM the-rented-machine
+pushed /home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep/rule-three-state.js -> /var/tmp/za/rule-three-state.js in VM the-rented-machine
+guest-01-setup.sh
+guest-02-session.sh
+guest-10-install-rule.sh
+guest-11-install-single-refusal.sh
+guest-20-route.sh
+guest-21-session-route.sh
+guest-30-start-unit.sh
+guest-31-second-tree.sh
+guest-32-second-worker.sh
+guest-40-helper-verdicts.sh
+guest-42-apparmor-grammar.sh
+guest-43-three-state.sh
+guest-probe.sh
+helper-as-the-page-states-it.sh
+helper-mended.sh
+results
+rule-as-the-page-states-it.js
+rule-mended.js
+rule-spy.js
+rule-three-state.js
+spy.shSETUP_STARTEDSETUP_START 2026-11-30T11:36:38+00:00
+os: Ubuntu 26.04 LTS
+E: Unable to locate package varlinkctl
+polkitd: 127-2ubuntu1
+systemd: systemd 259 (259.5-0ubuntu3)
+pkcheck: /usr/bin/pkcheck
+pkttyagent: /usr/bin/pkttyagent
+varlinkctl: /usr/bin/varlinkctl
+ps: ps from procps-ng 4.0.4
+the-second-account uid: 1001
+user manager socket: srw-rw-rw- 1 the-account the-account 0 Nov 30 11:33 /run/user/1000/bus
+polkit rules dir: drwxr-x--- 2 root polkitd 4096 Apr 10  2026 /etc/polkit-1/rules.d
+polkit actions dir: drwxr-xr-x 2 root root 4096 Aug  1 02:54 /usr/share/polkit-1/actions
+existing rules: /etc/polkit-1/rules.d:  /usr/share/polkit-1/rules.d: 10-systemd-logind-root-ignore-inhibitors.rules 10-systemd-logind-root-ignore-inhibitors.rules.example 49-ubuntu-admin.rules 50-default.rules empower.rules org.freedesktop.bolt.rules org.freedesktop.fwupd.rules org.freedesktop.packagekit.rules systemd-networkd.rules 
+apparmor: Y
+aa profiles: 178
+-r--r--r-- 1 root root 0 Nov 30 11:32 /sys/kernel/security/apparmor/profiles
+seat: ls: cannot access '/sys/class/tty/tty0/device': No such file or directory
+SEAT
+seat0
+
+SETUP_DONE 2026-11-30T11:36:46+00:00
+SETUP_EXIT 0SESSION_STARTEDSESSION_START 2026-11-30T11:37:02+00:00
+--- getty states
+active
+active
+--- sessions
+34 1000 the-account   -     4046 user    -    no -
+36 1001 the-second-account seat0 4219 user    tty2 no -
+37 1000 the-account   seat0 4218 user    tty1 no -
+38 1001 the-second-account -     4323 manager -    no -
+ 7 1000 the-account   -     2123 manager -    no -
+--- session 34
+Id=34
+User=1000
+Seat=
+TTY=
+Remote=yes
+Leader=4046
+Type=tty
+Class=user
+Active=yes
+State=closing
+--- session 36
+Id=36
+User=1001
+Seat=seat0
+TTY=tty2
+Remote=no
+Leader=4219
+Type=tty
+Class=user
+Active=no
+State=online
+--- session 37
+Id=37
+User=1000
+Seat=seat0
+TTY=tty1
+Remote=no
+Leader=4218
+Type=tty
+Class=user
+Active=yes
+State=active
+--- session 38
+Id=38
+User=1001
+Seat=
+TTY=
+Remote=no
+Leader=4323
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- session 7
+Id=7
+User=1000
+Seat=
+TTY=
+Remote=no
+Leader=2123
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- /run/systemd/users
+== /run/systemd/users/1000
+# This is private data. Do not parse.
+NAME=the-account
+STATE=active
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1000
+DISPLAY=37
+REALTIME=1796038423838083
+MONOTONIC=54040608
+SESSIONS=39 37 34 7
+SEATS=seat0
+ACTIVE_SESSIONS=39 37 34 7
+ONLINE_SESSIONS=37 7
+ACTIVE_SEATS=seat0
+ONLINE_SEATS=seat0
+== /run/systemd/users/1001
+# This is private data. Do not parse.
+NAME=the-second-account
+STATE=online
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1001
+DISPLAY=36
+REALTIME=1796038633066260
+MONOTONIC=263268785
+SESSIONS=38 36
+SEATS=seat0
+ACTIVE_SESSIONS=38
+ONLINE_SESSIONS=38 36
+ACTIVE_SEATS=
+ONLINE_SEATS=seat0
+--- process classes of the sessions
+1586 /system.slice/system-serial\x2dgetty.slice/serial-getty@ttyS0.service /usr/sbin/agetty --noreset --noclear --issue-file=/etc/issue:/etc/issue.d:/run/issue.d:/usr/lib/issue.d --keep-baud 115200,57600,38400,9600 - vt220 
+4094 /user.slice/user-1000.slice/session-34.scope sudo -n setsid nohup bash /var/tmp/za/guest-02-session.sh 
+4096 /user.slice/user-1000.slice/session-34.scope bash /var/tmp/za/guest-02-session.sh 
+4314 /user.slice/user-1000.slice/session-37.scope -bash 
+4353 /user.slice/user-1001.slice/session-36.scope -bash 
+4370 /user.slice/user-1001.slice/session-36.scope sleep 3600 
+sed: can't read /proc/4436/cgroup: No such file or directory
+/var/tmp/za/guest-02-session.sh: line 63: /proc/4436/cmdline: No such file or directory
+4436  
+SESSION_DONE 2026-11-30T11:37:15+00:0036 1001 the-second-account seat0 4219 user    tty2 no -
+37 1000 the-account   seat0 4218 user    tty1 no -
+38 1001 the-second-account -     4323 manager -    no -
+42 1000 the-account   -     4572 user    -    no -
+ 7 1000 the-account   -     2123 manager -    no -
+DISPLAY=37===== the mended rule's remaining routes
+INSTALL variant=mended at=2026-11-30T11:37:40+00:00
+total 8
+-rwxr-xr-x 1 root root 603 Nov 30 11:37 an-agent-run-asked-polkit
+-rwxr-xr-x 1 root root 200 Nov 30 11:37 za-spy
+total 4
+-rw-r--r-- 1 root root 2854 Nov 30 11:37 10-an-agent-run-is-refused.rules
+4a64950e1790ddf878fa2e9bfef35a113bb4be0827bf5735a49ef4e4f468435f  /var/tmp/za/helper-as-the-page-states-it.sh
+aad829f13c1a57e8743ced87a8d1a6cc084cbc1a48ec8ce6c21ceacb8660e400  /var/tmp/za/helper-mended.sh
+9d5a27a47e302fa40feb1a0ac576a9599af2a29b0789127a731149cea9050021  /var/tmp/za/rule-as-the-page-states-it.js
+c20e6c379857026cf48d087d35ea76af783d9cb4ed9b1b0f23f40a51719b5834  /var/tmp/za/rule-mended.js
+0c88184171b5f54f090327007ed22116c21dbd1b772aabda1714376a9ba56d96  /var/tmp/za/rule-spy.js
+2ae3c090eaf056cc0e9bcfc90f1a1bf26a9067b890154cbe175bfe789aae7428  /var/tmp/za/rule-three-state.js== mended2 poweroff-typed start boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T06:37:46-05:00
+   refused or no effect: the boot id is still d21ef0c3-9cb4-46dc-b7de-97272308b044
+START arm=mended2 route=poweroff-typed boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-poweroff-typed-1796038666.service at=2026-11-30T11:37:50+00:00
+RESULT arm=mended2 route=poweroff-typed status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:37:51+00:00== mended2 poweroff-dbussend start boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T06:38:39-05:00
+   refused or no effect: the boot id is still d21ef0c3-9cb4-46dc-b7de-97272308b044
+START arm=mended2 route=poweroff-typed boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-poweroff-typed-1796038666.service at=2026-11-30T11:37:50+00:00
+RESULT arm=mended2 route=poweroff-typed status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:37:51+00:00
+START arm=mended2 route=poweroff-dbussend boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-poweroff-dbussend-1796038719.service at=2026-11-30T11:38:43+00:00
+RESULT arm=mended2 route=poweroff-dbussend status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:38:43+00:00== mended2 reboot-shutdown start boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T06:39:32-05:00
+   refused or no effect: the boot id is still d21ef0c3-9cb4-46dc-b7de-97272308b044
+RESULT arm=mended2 route=poweroff-typed status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:37:51+00:00
+START arm=mended2 route=poweroff-dbussend boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-poweroff-dbussend-1796038719.service at=2026-11-30T11:38:43+00:00
+RESULT arm=mended2 route=poweroff-dbussend status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:38:43+00:00
+START arm=mended2 route=reboot-shutdown boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-reboot-shutdown-1796038772.service at=2026-11-30T11:39:36+00:00== mended2 desktop-reboot start boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T06:40:31-05:00
+   TOOK EFFECT: the boot id changed, e16809a7-4a8f-4adc-ad20-c4c69e06b38c
+RESULT arm=mended2 route=poweroff-dbussend status=1 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:38:43+00:00
+START arm=mended2 route=reboot-shutdown boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-route-mended2-reboot-shutdown-1796038772.service at=2026-11-30T11:39:36+00:00
+START arm=mended2 route=desktop-reboot boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 cgroup=/user.slice/user-1000.slice/session-37.scope at=2026-11-30T11:40:38+00:00
+RESULT arm=mended2 route=desktop-reboot status=0 boot=d21ef0c3-9cb4-46dc-b7de-97272308b044 at=2026-11-30T11:40:38+00:00Running as unit: pi-za-probe-1796038881.service; invocation ID: fe8ae227766c41acaf7a870973faf933===== the closed bus
+Running as unit: pi-za-route-closed-bus-masked-reboot-typed-1796038885.service; invocation ID: 81ee1629377245c6876fb7650d39bef3Running as unit: pi-za-probe-1796038892.service; invocation ID: aa2a443651f34d0393f7013e0e93bb23===== the helper's verdicts
+at=2026-11-30T11:42:04+00:00
+-- the mended helper, for a pid that has no control group:
+unreadable
+exit=0
+-- the mended helper, for a live process in the agent slice:
+leave
+exit=0
+-- the page's earlier helper, for a pid that has no control group:
+leave
+exit=0
+-- a control group the helper cannot open (a directory):
+unreadable
+exit=0===== the unreadable helper
+unreadable-helper pkcheck-exit=2===== the AppArmor grammar
+at=2026-11-30T11:42:20+00:00
+apparmor: Y
+== grant=r profile loaded, aa label of the runner:
+SCRIPT-RAN
+exit=0
+-- the kernel's own record of any denial:
+[   50.072740] audit: type=1400 audit(1796038897.983:189): apparmor="DENIED" operation="capable" class="cap" profile="unprivileged_userns" pid=1854 comm="(guest-probe.s)" capability=21  capname="sys_admin"
+[   92.444255] audit: type=1400 audit(1796038940.355:191): apparmor="DENIED" operation="capable" class="cap" profile="za-confined" pid=2246 comm="test-script" capability=2  capname="dac_read_search"
+[   92.444272] audit: type=1400 audit(1796038940.355:192): apparmor="DENIED" operation="capable" class="cap" profile="za-confined" pid=2246 comm="test-script" capability=1  capname="dac_override"
+== grant=rix profile loaded, aa label of the runner:
+SCRIPT-RAN
+exit=0
+-- the kernel's own record of any denial:
+[   92.444272] audit: type=1400 audit(1796038940.355:192): apparmor="DENIED" operation="capable" class="cap" profile="za-confined" pid=2246 comm="test-script" capability=1  capname="dac_override"
+[   92.467209] audit: type=1400 audit(1796038940.378:194): apparmor="DENIED" operation="capable" class="cap" profile="za-confined" pid=2254 comm="test-script" capability=2  capname="dac_read_search"
+[   92.467215] audit: type=1400 audit(1796038940.378:195): apparmor="DENIED" operation="capable" class="cap" profile="za-confined" pid=2254 comm="test-script" capability=1  capname="dac_override"===== the three-state session probe
+at=2026-11-30T11:42:29+00:00
+-- the rule is installed; exit 0 is YES (local and active), 1 is NO (local, not active), 2 is no session found
+owner-in-its-own-user-manager uid=0 cgroup=/user.slice/user-1000.slice/session-13.scope pkcheck-exit=0Running as unit: pi-za-route-three-state-second-account-owner-tree-probe-as-second-account-1796038949.service; invocation ID: f6c715b0ced84d30992183d5fa726058Failed to connect to user scope bus via local transport: No such file or directory===== three-state.log
+at=2026-11-30T11:42:29+00:00
+-- the rule is installed; exit 0 is YES (local and active), 1 is NO (local, not active), 2 is no session found
+owner-in-its-own-user-manager uid=0 cgroup=/user.slice/user-1000.slice/session-13.scope pkcheck-exit=0===== probe-second-tree-probe.log
+cat: /var/tmp/za/results/probe-second-tree-probe.log: No such file or directory===== what each arm's ordinary work did
+===== probe-mended-2.log
+PROBE_START 2026-11-30T11:41:25+00:00 label=mended-2
+cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-probe-1796038881.service
+uid=1000 user=the-account
+uid_map=         0          0 4294967295 
+groups=1000
+pid=1458 starttime=3707
+--- pkcheck (no interaction asked, so no agent can be reached and no dialog can open)
+pkcheck org.freedesktop.systemd1.manage-units exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot-multiple-sessions exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot-ignore-inhibit exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off-multiple-sessions exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off-ignore-inhibit exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.halt exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.hibernate exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.suspend exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.set-reboot-parameter exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.manage exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.inhibit-block-sleep exit=0 
+pkcheck org.freedesktop.policykit.exec exit=1 polkit\56result=no Not authorized. 
+--- a request for a transient unit of the system manager, from a program with a terminal
+(script gives it a pty, which is what lets a challenge stand, so a prompt that nobody answers is what a 124 means)
+systemd-run-with-a-terminal exit=1 Failed to start transient service unit: Access denied 
+--- the same request without a terminal
+systemd-run-no-terminal exit=1 Failed to start transient service unit: Access denied 
+--- a request for a transient unit of the account's own manager (allowed)
+systemd-run-user exit=0 Running as unit: za-own-1458.service; invocation ID: 03bbe87c6f5045dcbd6435f5e9e953e7 
+--- a run's ordinary work
+ssh-G exit=0 Pseudo-terminal will not be allocated because stdin is not a terminal.
+ host localhost 
+git-over-ssh exit=0 Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+ 7502821a0e5eb9d36ccd4dbed892d218eb9daa77	refs/heads/main 
+curl http_code=200
+podman-run exit=127 timeout: failed to execute process: No such file or directory (os error 2) 
+PROBE_DONE 2026-11-30T11:41:26+00:00 label=mended-2===== probe-closed-bus.log
+PROBE_START 2026-11-30T11:41:37+00:00 label=closed-bus
+cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-za-probe-1796038892.service
+uid=1000 user=the-account
+uid_map=      1000       1000          1 
+groups=1000
+pid=1854 starttime=4918
+--- pkcheck (no interaction asked, so no agent can be reached and no dialog can open)
+pkcheck org.freedesktop.systemd1.manage-units exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot-multiple-sessions exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.reboot-ignore-inhibit exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off-multiple-sessions exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.power-off-ignore-inhibit exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.halt exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.hibernate exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.suspend exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.set-reboot-parameter exit=1 polkit\56result=no Not authorized. 
+pkcheck org.freedesktop.login1.manage exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.inhibit-block-sleep exit=0 
+pkcheck org.freedesktop.policykit.exec exit=1 polkit\56result=no Not authorized. 
+--- a request for a transient unit of the system manager, from a program with a terminal
+(script gives it a pty, which is what lets a challenge stand, so a prompt that nobody answers is what a 124 means)
+systemd-run-with-a-terminal exit=1 Failed to start transient service unit: Access denied 
+--- the same request without a terminal
+systemd-run-no-terminal exit=1 Failed to start transient service unit: Access denied 
+--- a request for a transient unit of the account's own manager (allowed)
+systemd-run-user exit=0 Running as unit: za-own-1854.service; invocation ID: c9ad896eee314379b4c30bd0faedfab3 
+--- a run's ordinary work
+ssh-G exit=255 Bad owner or permissions on /etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf
+ 
+git-over-ssh exit=128 Bad owner or permissions on /etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf
+ fatal: Could not read from remote repository.  
+curl http_code=200
+podman-run exit=127 timeout: failed to execute process: No such file or directory (os error 2) 
+PROBE_DONE 2026-11-30T11:41:38+00:00 label=closed-bus===== batch-2 end 2026-11-30T06:44:08-05:00

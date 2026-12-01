@@ -1,0 +1,61 @@
+#!/bin/sh
+# /root/iwd-alone/the-hand-undo
+# NetworkManager back for good, and this design's files gone.
+#
+# Run as root, in one shell.  Its first step is the way back itself with --force, which is what puts
+# NetworkManager's packages back if they were removed, so this list works after the second moment and
+# works while the link is up.  Everything after it only removes files, and the way back answers 0 only
+# with NetworkManager carrying the machine, so a failure there stops this list before any file goes.
+set -eu
+
+if [ -x /usr/local/lib/iwd-alone/way-back ]; then
+	/usr/local/lib/iwd-alone/way-back --force
+else
+	echo "the way back's script is already gone, so this machine is already back on NetworkManager"
+	[ "$(systemctl is-enabled NetworkManager.service)" = enabled ] ||
+		{ echo "the way back's script is gone and NetworkManager is not enabled: stop here and read" >&2
+			echo "'The states, the lists and how each list ends', the state where no list can mend it" >&2
+			exit 1; }
+fi
+
+# The files this design added, by their literal paths.  The network's own file is a glob, so its name,
+# which is the network's, is never printed.
+# The refresh goes first, because a running path unit whose service file has just gone fails on its next
+# attempt, and nothing writes the marker after this.
+systemctl disable --now iwd-alone-copies.path || true
+rm -f /etc/iwd/main.conf
+rm -f /var/lib/iwd/*.psk
+rm -f /etc/systemd/system/iwd-wait-online.service
+rm -f /etc/systemd/system/iwd-alone-way-back.service
+rm -f /etc/systemd/system/iwd-alone-way-back.timer
+rm -f /etc/systemd/system/iwd-alone-copies.path
+rm -f /etc/systemd/system/iwd-alone-copies.service
+rm -f /etc/pacman.d/hooks/iwd-alone-copies.hook
+systemctl daemon-reload
+rm -f /var/lib/iwd-alone/boots-judged
+rm -f /var/lib/iwd-alone/reverted
+rm -f /var/lib/iwd-alone/way-back-in-progress
+rm -f /var/lib/iwd-alone/20-connectivity.conf.moved-aside
+rm -f /var/lib/iwd-alone/copies-wanted
+rm -f /var/lib/iwd-alone/copies-wanted-versions
+rm -f /var/lib/iwd-alone/copies-served
+rm -f /var/lib/iwd-alone/copies-readiness
+rm -f /var/lib/iwd-alone/copies-refused
+rm -f /var/cache/iwd-alone-way-back/*.pkg.tar.zst
+rm -f /var/cache/iwd-alone-way-back/the-set
+rm -f /var/cache/iwd-alone-way-back/the-versions
+rm -rf /var/cache/iwd-alone-way-back.building
+rm -rf /var/cache/iwd-alone-way-back.gone
+# The programs last, so a run that is interrupted above can be started again.
+rm -f /usr/local/lib/iwd-alone/move-secret
+rm -f /usr/local/lib/iwd-alone/wait-online
+rm -f /usr/local/lib/iwd-alone/way-back
+rm -f /usr/local/lib/iwd-alone/mark-copies
+rm -f /usr/local/lib/iwd-alone/refresh-copies
+
+# iwd's mask comes off before its enablement is removed: `systemctl disable` refuses a masked unit, and the
+# way back leaves iwd masked.
+systemctl unmask iwd.service || true
+systemctl disable iwd.service || true
+systemctl daemon-reload
+echo "NetworkManager is carrying this machine, and the files this design added are gone."

@@ -55,6 +55,7 @@ import {
   promptFileOf,
   retryStartUntilAPoolHasRoom,
   retryWordsOf,
+  runFolderOfAnOptionValue,
   startBatch,
   startThroughTheRetryingStart,
   tailKeeper,
@@ -102,7 +103,6 @@ function aRunOutsideEveryPool(): { readonly membership: PoolMembership } {
 
 /**
  A command's answer, as a stand-in gives it.
-
  @param status - the status the command ended with
 
  @param stdout - what it printed
@@ -357,6 +357,12 @@ await describe({
              */
             let asked = 0;
             /**
+             The clock the wait reads, which this case moves and no wall clock does: a deadline of one real second ends the wait
+             between the first ask and the second whenever the machine keeps this process off a processor for that second, which it
+             did in the suite on 2026-11-30 (rule `SUF`).
+             */
+            const clock = { at: 0, };
+            /**
              What asking for a slot ended with.
              */
             const retried = await retryStartUntilAPoolHasRoom({
@@ -364,11 +370,13 @@ await describe({
                 asked += 1;
                 return (asked < 3) ? answered(NO_SLOT_EXIT_STATUS, 'NO SLOT: full',) : answered(0, 'slot free',);
               },
-              now: Date.now,
-              wait: async function noWait() {
-                // The wait passes without spending time.
+              now: function readTheClock(): number {
+                return clock.at;
               },
-              deadline: Date.now() + 1_000,
+              wait: async function noWait(milliseconds: number,) {
+                clock.at += milliseconds;
+              },
+              deadline: 1_000,
               periodMilliseconds: 10,
               words: ['--name=a',],
               report: function report() {
@@ -1002,6 +1010,128 @@ await describe({
       ],
     },),
     describe({
+      name: runFolderOfAnOptionValue.name,
+      children: [
+        it({
+          name: 'reads a run folder by its own name, by its path under the runs folder, and by a relative path that lands there, ending with a separator or not',
+          fn: async () => {
+            /**
+             The runs folder every value of this test is read under, which is a folder no machine has.
+             */
+            const runs = '/home/a/pi-runs';
+            /**
+             The values that name the same run folder, written the ways a batch list and a command line may write it.
+             */
+            const theSameFolder: readonly string[] = [
+              'copy-route-4',
+              'copy-route-4/',
+              `${runs}/copy-route-4`,
+              `${runs}/copy-route-4/`,
+              `${runs}//copy-route-4`,
+              `${runs}/./copy-route-4`,
+              `${runs}/../pi-runs/copy-route-4`,
+            ];
+            for (const value of theSameFolder) {
+              expect(runFolderOfAnOptionValue({
+                value,
+                option: '--session-of=',
+                runsFolder: runs,
+                errorOf: Error,
+              },),).toBe('copy-route-4',);
+            }
+          },
+        },),
+        it({
+          name: 'reads a relative path under the runs folder, so the folder a value names does not depend on the folder the command was started in',
+          fn: async () => {
+            expect(runFolderOfAnOptionValue({
+              value: 'copy-route-4',
+              option: '--session-of=',
+              runsFolder: 'runs',
+              errorOf: Error,
+            },),).toBe('copy-route-4',);
+            // A relative path is read under the runs folder, so the same words name the runs folder's own `copy-route-4` and never
+            // a folder of the caller's working folder: a value read from there would name one folder from the checkout and another
+            // from a shell somewhere else, and no reader of a batch list could tell which was meant.
+            expect(() => runFolderOfAnOptionValue({
+              value: '../../elsewhere/copy-route-4',
+              option: '--session-of=',
+              runsFolder: '/home/a/pi-runs',
+              errorOf: Error,
+            },),).toThrow('names no run folder',);
+          },
+        }),
+        it({
+          name: 'refuses a folder beside the runs folder, a folder below a run folder, the runs folder itself, a name holding a separator, and nothing at all, naming the value and the run',
+          fn: async () => {
+            /**
+             The runs folder every refused value is read under.
+             */
+            const runs = '/home/a/pi-runs';
+            /**
+             The values that name no run folder of the runs folder.
+             */
+            const refused: readonly string[] = [
+              '',
+              '.',
+              '..',
+              runs,
+              `${runs}/`,
+              `${runs}/../elsewhere/copy-route-4`,
+              '/elsewhere/copy-route-4',
+              'elsewhere/copy-route-4',
+              `${runs}/copy-route-4/summary.json`,
+            ];
+            for (const value of refused) {
+              let caught: unknown;
+              try {
+                runFolderOfAnOptionValue({
+                  value,
+                  option: '--session-of=',
+                  runsFolder: runs,
+                  runName: 'copy-route-5',
+                  errorOf: Error,
+                },);
+              }
+              catch (error) {
+                caught = error;
+              }
+              expect(caught,).toBeInstanceOf(Error,);
+              /**
+               What the refusal says, which names the value, the folder it was read under, and the run that did not start.
+               */
+              const said = (caught as Error).message;
+              expect(said,).toBe(
+                `--session-of=${JSON.stringify(value,)} names no run folder, so the run copy-route-5 was not started: give a run folder's name, or a path inside ${runs}.`,
+              );
+            }
+          },
+        }),
+        it({
+          name: 'refuses a value with the error the calling command answers with, which is the command that prints it',
+          fn: async () => {
+            /**
+             The error a command of this package answers a refused option with.
+             */
+            const refused = new PoolGateOptionsError('the pool gate read it',);
+            let caught: unknown;
+            try {
+              runFolderOfAnOptionValue({
+                value: '',
+                option: '--session-of=',
+                runsFolder: '/home/a/pi-runs',
+                errorOf: () => refused,
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBe(refused,);
+          },
+        }),
+      ],
+    },),
+    describe({
       name: parsePoolGateOptions.name,
       children: [
         it({
@@ -1046,6 +1176,36 @@ await describe({
           name: 'refuses a wall clock it cannot build a deadline from',
           fn: async () => {
             expect(() => parsePoolGateOptions(['--name=a', '--wall=soon',],),).toThrow('--wall must be a number above zero',);
+          },
+        },),
+        it({
+          name: 'reads a resumed run folder by its path as the folder it names, and refuses a value that names no run folder before anything is counted',
+          fn: async () => {
+            expect(parsePoolGateOptions([
+              '--name=a-2',
+              '--runs-folder=/runs',
+              '--session-of=/runs/a-1',
+            ],).sessionOfRunFolder,).toBe('a-1',);
+            expect(parsePoolGateOptions([
+              '--name=a-2',
+              '--runs-folder=/runs',
+              '--session-of=a-1/',
+            ],).sessionOfRunFolder,).toBe('a-1',);
+            expect(() => parsePoolGateOptions([
+              '--name=a-2',
+              '--runs-folder=/runs',
+              '--session-of=/elsewhere/a-1',
+            ],),).toThrow('--session-of="/elsewhere/a-1" names no run folder, so the run a-2 was not started',);
+            expect(() => parsePoolGateOptions([
+              '--name=a-2',
+              '--runs-folder=/runs',
+              '--session-of=',
+            ],),).toThrow('--session-of="" names no run folder',);
+            expect(() => parsePoolGateOptions([
+              '--name=a-2',
+              '--runs-folder=/runs',
+              '--session-of=elsewhere/a-1',
+            ],),).toThrow(PoolGateOptionsError,);
           },
         },),
       ],

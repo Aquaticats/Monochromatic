@@ -26,6 +26,9 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports that this run read the machine-wide lock,
+/// which is what a later run's absence is judged against.
+use super::super::worktrees::record_that_this_run_read_the_machine_wide_lock;
 /// Imports `RunRequest` from `super::super::runner`.
 use super::super::runner::RunRequest;
 /// Imports `Context` from `super::super::context`.
@@ -75,6 +78,10 @@ use super::the_sentences::the_name_of_entry;
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Retirement {
+    /// What the run could not read and what that answer keeps,
+    /// one line each,
+    /// printed before any line about a removal.
+    pub notices: Vec<String>,
     /// One sentence per install this run removed.
     pub removed: Vec<String>,
     /// One sentence per install it left,
@@ -103,14 +110,34 @@ pub struct Retirement {
 fn the_removal_request(
     ctx: &Context,
     entry: &Entry,
-) -> RunRequest {
-    let program: String = super::the_manager_answer::the_manager_program_of(ctx, entry.manager);
-    return match entry.manager {
+) -> Result<RunRequest, ToolchainError> {
+    // What:
+    // the manager's program, or the failure of a `rustup` question this command ended at its deadline.
+    // Why:
+    // Without a program there is no request to make,
+    // and a removal that ran from a program nobody named would take away something this run did not choose;
+    // the failure leaves the recorded install in place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = theManagerProgram(ctx, entry.manager);  // throws the deadline failure
+    // ```
+    let program: String = super::the_manager_answer::the_manager_program_of(ctx, entry.manager)?;
+    // What:
+    // the request each manager's own removal command makes, wrapped as the success of building one.
+    // Why:
+    // The caller runs it and reports what the manager answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return manager === 'pnpm' ? thePnpmRemoval(ctx, program, entry) : ...;
+    // ```
+    return Ok(match entry.manager {
         Manager::Pnpm => the_pnpm_removal(ctx, &program, entry),
         Manager::Uv => ctx.request(&program, &["tool", "uninstall", &entry.package]),
         Manager::Rustup => ctx.request(&program, &["toolchain", "uninstall", &entry.package]),
         Manager::Bin => the_bin_removal(ctx, &program, entry),
-    };
+    });
 }
 
 /// What:
@@ -200,8 +227,24 @@ pub fn retire_with(
 ) -> Result<Retirement, ToolchainError> {
     let held: Vec<HeldRecord> = held_records(ctx)?;
     let plan = plan_the_retirement(ctx, &held, this_run, extra_locks)?;
+    // What: the lines this run adds about what it could not record, then the plan's own lines for what stays.
+    // Why: the record of read locks is what a later run reads a machine-wide lock's absence against, so a run that
+    //  read that lock writes it down, and a run that could not says so where a person is already reading about this
+    //  run's decisions (F1 of the second-pass read of `0.2.7-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = recordThatThisRunReadTheMachineWideLock(ctx.scope, !dryRun);
+    // const left = recorded ? [recorded, ...plan.left] : plan.left;
+    // ```
+    let mut left: Vec<String> = Vec::new();
+    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(ctx.scope, !dry_run) {
+        left.push(line);
+    }
+    left.extend(plan.left);
     let mut outcome: Retirement = Retirement {
-        left: plan.left,
+        notices: plan.notices,
+        left,
         forgotten: plan.forgotten,
         ..Retirement::default()
     };
@@ -320,7 +363,18 @@ fn remove_one(
     ctx: &Context,
     entry: &Entry,
 ) -> Result<(), ToolchainError> {
-    let request: RunRequest = the_removal_request(ctx, entry);
+    // What:
+    // the manager's own removal command,
+    // or the reason there is none to run, which leaves the install where it is.
+    // Why:
+    // The caller must not report a removal it did not make;
+    // the failure is returned as this run's failure for that install.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = theRemovalRequest(ctx, entry);  // throws the deadline failure
+    // ```
+    let request: RunRequest = the_removal_request(ctx, entry)?;
     let command: String = the_command_text(&request);
     let outcome = ctx.run(&request);
     if !outcome.succeeded() {

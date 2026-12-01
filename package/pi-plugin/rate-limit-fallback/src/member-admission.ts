@@ -10,7 +10,7 @@ import {
 } from './member-capacity.ts';
 import {
   exceedsLearnedBound,
-  UNREACHABLE_MEMBER_HOLD_MS,
+  FAILED_REQUEST_HOLD_MS,
 } from './rate-limit-evidence.ts';
 
 //region One admission decision
@@ -23,7 +23,7 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 /**
  What the pool may do with a member at this moment.
 
- Neither field set means the member is dispatched now.
+ A member whose every field leaves it dispatched is asked now.
  */
 export type Admission = {
   /**
@@ -45,6 +45,14 @@ export type Admission = {
    which failure the pool raises.
    */
   readonly tooLarge: boolean;
+  /**
+   Time the provider named for this member's own window, or zero when this member was not stopped by
+   one.
+
+   Only a provider's own statement puts a time here: a local concurrency ceiling, a read that found no
+   capacity, and the request's size name none, so only a window a provider named can be waited for.
+   */
+  readonly retryAt: number;
 };
 
 /**
@@ -62,8 +70,8 @@ export type Admission = {
  asked as before, and a member whose refusal came with no learned size is not covered at all.
 
  The provider's own statements come next: a hold it named, then the ceiling its refusal or quota
- reading reported. Only then does the pool's own unreachability hold apply, because that one is a
- guess the pool may set aside when nothing else can answer.
+ reading reported. Only then does the pool's own hold apply, because that one is a guess the pool may
+ set aside when nothing else can answer.
 
  @param capacity - member state this session holds
 
@@ -73,7 +81,7 @@ export type Admission = {
 
  @param label - exact provider and model the decision is about
 
- @param askHeld - whether a member held for unreachability is asked anyway
+ @param askHeld - whether a member the pool holds after a failure that named no time is asked anyway
 
  @param memberWindow - window that member reports, or zero when it reports none
 
@@ -120,6 +128,7 @@ export function admissionOf({
       deferMember: false,
       stop: `${label} was not asked: its window is ${String(memberWindow)} tokens and this request is estimated at ${String(requestTokens)} tokens`,
       tooLarge: true,
+      retryAt: 0,
     };
   }
   /**
@@ -142,6 +151,7 @@ export function admissionOf({
       deferMember: false,
       stop: `${label} was not asked: it refused a request of ${String(refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens`,
       tooLarge: true,
+      retryAt: 0,
     };
   }
   if (capacity.retryAt > now) {
@@ -150,17 +160,20 @@ export function admissionOf({
       deferMember: false,
       stop: `${label} is held until ${new Date(capacity.retryAt,).toISOString()}`,
       tooLarge: false,
+      retryAt: capacity.retryAt,
     };
   }
-  if ((!askHeld) && (capacity.unreachableUntil > now)) {
-    // The provider named no time, because its request never arrived: the pool holds the member for a
-    // while of its own so the next request does not pay the same wall, and asks it last when nothing
-    // else can answer, so an outage no member survived still returns that member's own refusal.
-    rl.debug(`${id}: ${label} could not be reached within the last ${UNREACHABLE_MEMBER_HOLD_MS} ms; asking it last`,);
+  if ((!askHeld) && (capacity.holdUntil > now)) {
+    // The provider named no time, because its request never arrived or its own serving failed: the
+    // pool holds the member for a while of its own so the next request does not hand it the attempt,
+    // and asks it last when nothing else can answer, so a failure no member survived still returns
+    // that member's own refusal.
+    rl.debug(`${id}: ${label} failed its last request and is held for ${FAILED_REQUEST_HOLD_MS} ms; asking it last`,);
     return {
       deferMember: true,
       stop: '',
       tooLarge: false,
+      retryAt: 0,
     };
   }
   /**
@@ -188,6 +201,7 @@ export function admissionOf({
       deferMember: false,
       stop: '',
       tooLarge: false,
+      retryAt: 0,
     };
   if (ceiling === 0) {
     // A reading that reports no capacity excludes the member for the rest of the session, because
@@ -203,6 +217,7 @@ export function admissionOf({
       ? `${label} has a published concurrency ceiling of zero`
       : `${label} is at its local concurrency ceiling (${capacity.active} of ${ceiling} in use)`,
     tooLarge: false,
+    retryAt: 0,
   };
 }
 

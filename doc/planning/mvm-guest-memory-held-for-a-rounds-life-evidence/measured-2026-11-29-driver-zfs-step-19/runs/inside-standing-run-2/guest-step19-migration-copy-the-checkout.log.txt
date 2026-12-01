@@ -1,0 +1,6 @@
+STEP19-MIGRATION section=Copy the checkout step=copy-the-checkout
+zfsstep19mig/ROOT/cos/home	yes
+zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout	yes
+zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets	no+ rsync --archive --hard-links --acls --xattrs --numeric-ids --one-file-system --sparse /home/zfs-step19-migration/Monochromatic/ /mnt/checkout-migration/
++ test ! -e /mnt/checkout-migration/package/vm-builder-output/cli-output.txt
++ zfs list -H -o name,mounted -r zfsstep19mig/ROOT/cos/home

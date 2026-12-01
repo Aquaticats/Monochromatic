@@ -622,6 +622,8 @@ One more control has this shape and an issue of its own:
 "native Git /usr/bin/timeout --signal=KILL 60 /usr/bin/git rev-list --count --merges HEAD … was ended at its 60 s bound:
 the control was waiting for Git to answer".
 It is issue 6397.
+Cause Q below names what that control's query carried and what a kill at that call leaves,
+and the control that keeps the query's window in view.
 This document's cause N changes the wait for the commit service's after-commit work,
 and that control never calls it:
 `binary_fault_trace_tests.rs` starts the wrapper under `strace` and asks Git through `support::git`,
@@ -4309,3 +4311,558 @@ No gate container was left.
 The last whole pass,
 Clippy included,
 remains the gate on `1a2583c6d1`.
+## Cause P: a closed connection's stall window began at the last look that saw the connection, not at the close (issue 6350)
+
+Read on 2026-11-30T10:39:27-05:00,
+this host's clock taken with `date --iso-8601=seconds`.
+The worktree is `.claude/worktrees/pi-git-policy-cli-the-push-waits-stall-window-is-one-full-window-after-the-close`,
+whose folder name is its branch,
+and it was made from `main` `1b5bc6b672`.
+
+### The symptom the gate reader saw
+
+One whole container gate failed
+`push::push_wait_tests::a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again`
+on 2026-11-22 at 18:49:06-05:00,
+as test 4977 of 9880.
+The same control passed alone in the gate's own image,
+with that gate's limits and its fixture tmpfs,
+one test in 5.8 s.
+The assertion stood at `package/git-policy/cli/src/native/push/push_wait_tests.rs:269` then:
+the last commit before that gate is `943a8c3c80` of 2026-11-22T18:47:39-05:00,
+and its copy of the file holds that assertion on that line.
+The issue keeps the words,
+
+```text
+push_wait_tests.rs:269:5: a full window after the close, not before: 5.537408ms
+```
+
+The same gate's other failures are the two this file records under cause H.
+
+### What the assertion needed
+
+The control starts a probe that connects to a listener the control holds,
+drives the clock for three stall windows with the connection open and asserts that nothing stopped the push,
+drops the connection,
+then drives the clock for its own patience and asserts a stop by the stall window,
+a full stall window after the drop.
+Its window is `STALL_WINDOW` of 1500 ms.
+Five and a half milliseconds is not a shortened window:
+a stop that early after the close is a window that was already all but spent,
+so the assertion was right and the window's start was wrong.
+
+### The cause
+
+The clock's stall window ran from `Clock::last_progress` (`push_progress.rs`),
+and only a look that showed work and a look that found the connection open moved that field,
+at lines 337 and 344 of the file as `943a8c3c80` holds it;
+the look that ended the wait was judged from it at line 358.
+So a connection that closed got the window the last look that saw it had left,
+which is up to one `SAMPLE_INTERVAL` (500 ms) before the close,
+and longer where the looks in between read no socket.
+A look reads no socket in two ways (`Meter::observe_sockets`,
+`push_progress_meter.rs:299` to `:303` at that commit):
+the tree's `/proc/<pid>/fd` listing holds no socket,
+or the kernel's socket diagnostics cannot be read (`NETLINK_SOCK_DIAG` in `tcp_sockets.rs`).
+Both left the meter's `connected` false,
+so both were spent by the window without ending the push.
+That a look which could not read the socket list is such a look is measured,
+not inferred:
+the meter's control `a_holder_is_remembered_after_a_look_that_finds_no_socket`
+(`push_progress_tests.rs`) holds a connection open and asserts that a look with no member finds no socket.
+
+The figure is a reading of the number and not a trace of that gate:
+1485.46 ms of the 1500 ms window had gone when the close came,
+which is the window less the 5.537408 ms the issue measured,
+and is close to three `SAMPLE_INTERVAL` samples.
+
+### The reproduction, forced rather than repeated
+
+Neither arm is a repetition of the gate:
+each plants one line in the shipped clock and runs the committed control against it.
+
+The first plant takes the look that finds the connection shut out of the window's start,
+which is the defect as it shipped,
+and the control prints
+
+```text
+the window begins at the close, not before: it began 389.525194ms before it
+```
+
+The second plant ends the push at the look that finds the connection shut,
+instead of a window after that look,
+and the control prints
+
+```text
+a full window after the close, not before: 343.626438ms
+```
+
+That is the shape of the gate's own line.
+Each plant was removed again,
+and the eight controls of `push::push_wait_tests` then passed,
+this control among them.
+
+### The fix
+
+The meter answers what a look found about the remote connection as one of three things (`RemoteConnection`):
+`Open`,
+a process of the tree holds an `ESTABLISHED` socket;
+`Shut`,
+the tree's sockets were listed and none of them is connected;
+`Unread`,
+a socket is held and the kernel's socket list could not be read.
+The clock keeps `window_began`,
+and a flag saying whether a look has found the connection open since that window began,
+so the look that finds it shut after one that found it open is the close:
+the window starts there,
+and the push is stopped a whole stall window after it.
+A look that could not tell starts no window and spends the one running,
+so a tree whose socket list can never be read is still ended,
+and a tree that never held a connection is judged as before,
+from the clock's start.
+
+The control names the clock's window start,
+requires that it did not begin before the close,
+and requires a full window from the close.
+Its former allowance of one `SAMPLE_INTERVAL` is gone,
+and it now names the window the stop came from,
+so a stop by the connected window and a stop by the stall window cannot be taken for each other.
+The assertion on the start comes first,
+because a start before the close is red whatever the pause between the control's looks was.
+
+### What a person sees
+
+The sentence a stalled push prints is unchanged by this cause,
+and this change moves no word of it:
+the `StopWindow::Stall` arm of `stalled_reason` (`stop_cause_and_words.rs`) writes it,
+`limit=` is still the stall window a person sets with `CLI_GIT_PUSH_DEADLINE_SECONDS`,
+and a push that holds its connection is still waited for and never stopped for time.
+What changes is when that sentence is reached:
+a whole stall window after the close.
+
+### What the fix does not change
+
+A tree whose socket list can never be read is not given a window it would never spend:
+a look that could not tell starts no window,
+so the wait that began when the connection was last seen open still runs out,
+which is what `a_holder_is_remembered_after_a_look_that_finds_no_socket` needs.
+The connected window is untouched:
+a connection that stays open and silent is still ended at `CONNECTED_PUSH_QUIET_WINDOW`,
+and `a_push_that_sent_its_pack_and_holds_its_connection_is_waiting_not_stalled` and
+`a_connected_push_is_not_stopped_for_time_however_long_it_waits` pin that and were not changed.
+
+### The control that holds it
+
+`push::push_wait_tests::a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again`
+(`package/git-policy/cli/src/native/push/push_wait_tests.rs`).
+No whole container gate of this branch ran,
+so what holds this cause in a gate is that control and its red arms above,
+and a whole gate on `main` after the merge is what tells whether it holds there.
+
+## Cause Q: a fault sweep's Git query after a kill carried the fixture's write bound (issue 6397)
+
+Found 2026-11-30T10:38:14-05:00.
+
+### The symptom this document held
+
+Cause G above names this control and leaves it there.
+`fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_recoverable_checkout`
+failed in the gate of 2026-11-23T04:12:00-05:00 (run `native-uN7Nqs`) after 78.850 s.
+Its one line was
+
+```text
+native Git /usr/bin/timeout --signal=KILL 60 /usr/bin/git rev-list --count --merges HEAD … was ended at its 60 s bound:
+the control was waiting for Git to answer
+```
+
+### What a killed merge leaves, and what each part can make a later query wait on
+
+From the lines,
+a kill at a `pwrite64` of the merge can leave five things:
+
+- the intent record `.git/monochromatic-git-policy-cli-merges/<id>.json`,
+  written before Git starts so that recovery can finish or discard the merge
+  (`merge/merge_isolation_journal.rs` and its `intent_path`);
+- a private name beside each path the merge writes,
+  `.cli-git-carry-…` and `.cli-git-recovery-…` beside the paths they belong to
+  (`merge/merge_isolation_take_aside_names.rs:61` and `:51`);
+- a kept copy's record in `.git/monochromatic-git-policy-cli-kept-copies/`
+  (`merge/merge_isolation_kept_copies.rs:51`);
+- the side ref `refs/cli-git/carried/…` that keeps a captured object from `git gc`
+  (`merge/merge_isolation_carry_ref.rs:45`);
+- and whatever Git's own child held when it died,
+  which is `.git/index.lock`.
+
+None of them is something the query waits on.
+Every command through the wrapper settles the records before it forwards anything
+(`invocation/startup_gate.rs:257` runs `recover_interrupted_merges`).
+The recovery check runs `status` before it asks its query.
+So the checkout the query reads is the settled one.
+The query takes no lock and writes nothing.
+Measured 2026-11-30 with
+
+```sh
+strace --follow-forks --trace=openat,openat2,flock,fcntl,clone --quiet \
+  --output=<trace> env PATH=/usr/bin:/bin git rev-list --count HEAD
+```
+
+over a checkout of this repository,
+the forty-three lines of the trace open only regular files:
+`$HOME/.gitconfig`,
+the `.git` file,
+`HEAD`,
+`commondir`,
+`config`,
+`config.worktree`,
+`objects/info/alternates`,
+`packed-refs`,
+the `refs/` directory,
+`info/grafts`,
+`shallow`,
+`objects/info/commit-graph`,
+`commit-graphs/commit-graph-chain` and its `.graph` files,
+the C library,
+the regular-expression library,
+the compression library,
+the locale archive
+and Git's message catalogues.
+No line names a lock file.
+No `flock` or `fcntl` call is made.
+
+### What the probe measured
+
+A temporary probe of the sweep's own shape,
+run one position at a time,
+on 2026-11-30 from 10:35-05:00,
+with its fixture root on the home pool,
+four processors
+and a load average of 226 to 260:
+
+- one merge of that fixture makes 38 `pwrite64` calls,
+  and the sweep kills twelve positions of them:
+
+```text
+1 4 7 11 14 17 21 24 27 31 34 38
+```
+- eleven of the twelve kills left nothing:
+  no `.git/index.lock`,
+  no `MERGE_HEAD`,
+  no `MERGE_MSG`,
+  no file in `.git/monochromatic-git-policy-cli-merges/`,
+  no kept copy
+  and no private name in the worktree;
+- one kill left one intent record,
+  `2e77adc0-e323-40e1-8aff-a248e317fd38.json`,
+  and the next command settled it before the query ran;
+- the query took **3.05 ms to 62.4 ms** across the twelve positions,
+  the slowest at position 14,
+  against 3.61 ms,
+  4.35 ms and 3.84 ms in three rounds on a checkout no kill touched;
+- the same query after the next command took 2.5 ms to 11.1 ms;
+- `git fsck --strict --no-dangling` took 6.9 ms to 51.4 ms and said nothing;
+- the merge asked for again took 29.9 ms to 200.7 ms;
+- an `.git/index.lock` planted where a command after a kill would meet it cost the query nothing:
+  2.90 ms;
+- a pipe at `.git/info/grafts` with no writer filling it held the query for exactly its bound:
+  10.006 s and no answer.
+
+So a killed merge is not what slowed the query.
+The tree the merge grew is not either.
+The one state of this fixture that stops the query is a file Git opens and nothing fills,
+which is what the last arm is.
+On this host the query answered inside 62.4 ms in the very state the kill left,
+under a load average higher than a gate runs at.
+
+### The window the query carries
+
+The fixture's shared bound is sixty seconds.
+Its own record says what that is for:
+more than ten times the 4.74 s the longest disk stall one `fsync` of a trivial command showed here
+(`native-binary-tests-hit-the-shared-bound-under-host-load.md`).
+That is a window for a command that writes its bytes and waits for a flush.
+A recovery's query flushes nothing,
+so it carries a window of its own:
+`RECOVERY_QUERY_BOUND_SECONDS` in `src/native/binary/binary_support_program_names_and_time_bound.rs`.
+Ten seconds is a hundred and sixty times the slowest of the twelve queries measured above.
+It is a sixth of the fixture's window.
+A query that hangs now fails in its own window.
+That sixth is what keeps the sweep's own end from looking like the bound's:
+the failing gate's 78.850 s reads as the fixture's 60 s window plus about 18.85 s of sweep,
+which is an inference from the one number the line kept,
+and the same failure inside the new window costs ten seconds rather than sixty.
+
+Every fixture command that does write keeps the shared sixty.
+So do the three recovery reads that had no bound at all before this cause,
+because each reads a whole database or a whole tree:
+
+- the two `git fsck` runs of the recovery checks;
+- the copy flow's `ls-files` listing through `real_git_text`.
+
+Those three carry the shared bound now instead of running unbounded.
+Unbounded,
+a Git that stopped answering held its control until the test runner ended the run,
+and named nothing.
+
+### The control that holds it
+
+`fault_trace_a_query_after_a_kill::a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries`
+plants a pipe at `.git/info/grafts` and runs the recovery query.
+It requires three things of what a person reads:
+
+- the words name the bounded command line;
+- the wait arrives sooner than the fixture's own window takes;
+- the wait arrives inside four of the query's own windows.
+
+Measured 2026-11-30T12:29:49-05:00 with the window planted back at the fixture's sixty seconds,
+the control failed after 62.79 s with
+
+```text
+the query must fail sooner than the fixture's own 60 s window takes,
+so that a wait it spends is the query's and not the fixture's:
+it took 60.475712508s with the window 60 s
+```
+
+With the ten-second window it passes,
+and the line it prints says what a person sees:
+
+```text
+native Git /usr/bin/timeout --signal=KILL 10 /usr/bin/git rev-list --count --merges HEAD in
+<fixture>/repo was ended at its 10 s bound: the control was waiting for Git to answer,
+so no field of what it would have answered can be compared,
+and the run fails here naming it instead of holding the run
+```
+
+### What this cause does not claim
+
+It does not claim what stopped the query in that gate.
+The query cannot be stopped by anything the kill leaves in the checkout.
+This round did not reproduce a 60 s wait:
+the same query answered in 3.05 ms to 62.4 ms under a load average of 226 to 260.
+What this cause records is the window that made the failure unattributable,
+the reads of a recovery check that had no window at all,
+and the control that keeps both in view.
+The gate's own container was not run in this round,
+so its fixture root on a tmpfs,
+its four-processor bound
+and its 4 GB memory bound stay unexercised here.
+
+## Cause R: a stop that said it ended now had two steps after its line that could wait (issue 6382)
+
+Investigated on 2026-11-30T11:03:15-05:00 in `.claude/worktrees/pi-git-policy-cli-a-service-that-says-it-ends-now-ends-by-the-signal-that-stopped-it` (branch `fix/git-policy-cli-a-service-that-says-it-ends-now-ends-by-the-signal-that-stopped-it`,
+from `main` `1b5bc6b672`),
+against release `0.6.1-alpha.58` built from that branch on this host.
+
+### The symptom the gate's reader saw
+
+The full container gate on release `0.6.1-alpha.44` (commit `0f07c4f0ee`,
+2026-11-15) failed two controls of `package/git-policy/cli/src/native/binary/binary_service_stop_ends_its_gits_tests.rs`:
+
+- `a_stop_during_a_hung_branch_write_ends_the_service_within_the_bound_and_keeps_the_commit_on_its_side_ref`
+- `the_commit_of_a_branch_write_that_outlived_the_stop_is_kept_on_a_kept_ref_by_the_next_commit`
+
+Each read `signal: 14` (`SIGALRM`) where it expects `15` (`SIGTERM`),
+and the service's log held the line saying that it ended now:
+
+```text
+stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now and leaves them
+```
+
+The gate on alpha.43 failed three of 9,148 tests and the one on alpha.44 six of 9,173;
+a full run of the suite outside the container passed these two.
+The comment the issue carries of 2026-11-24 adds that they do not fail on `main` by themselves:
+they need memory pressure (about three in a hundred with the container's cap lowered,
+none of eight at the gate's own two GiB),
+and that the stack of a stuck service was never taken.
+
+### The cause: two steps between the line and the raise
+
+`shut_down_after_a_stop` (`service/service_server_shutdown_after_a_stop.rs`) waited for the work in flight within `SETTLE_CEILING`,
+wrote its line when that bound was reached,
+and then ran two more steps before `end_by_the_signal(signal)`:
+
+1.  `crate::service_index_prestage::remove_the_file_made_ahead()`,
+which takes `CREATING_AND_RECORDING` (`landing/service_index_prestage_the_markers_made_ahead.rs`),
+a lock a prestage making holds in `make_and_record` (`landing/service_index_prestage.rs`) from its read of whether the marker is still wanted through `stage_marker`'s `create_new(true).open` and `write_all` and `record_the_file`'s `metadata()` and its second lock,
+and then makes up to `MARKERS_MADE_AHEAD` removals,
+each a `symlink_metadata` and a `remove_file`;
+2.  the write of that line itself.
+`send_without_waiting` (`service/journald_native_the_stream_writer.rs`) never waits for *room*:
+a socket is sent to with `MSG_DONTWAIT`,
+and a pipe is written only after a poll shows room.
+A regular file is neither:
+`poll` reports a file as always writable,
+and the `write` that follows waits inside the filesystem,
+which on this ZFS host under memory pressure took seconds.
+The gate captures each test's output in a file,
+so a service started by those controls has standard error as a file,
+which is why the failure showed in the gate and not in a terminal.
+
+`LAST_RESORT` is `SETTLE_CEILING` + `STOP_GRACE` = 29 s (`process/stop_of_the_service_noticed_by_its_children.rs`),
+and its alarm is armed by the handler at the stop,
+so either step outliving the 5 s of grace ended the process by signal 14.
+
+### The plant, and what it measured on `main`
+
+The hold of the first step is a control point of the service's own,
+`CLI_GIT_TEST_ONLY_PRESTAGE_MAKING_PARK` (`landing/service_index_prestage_making_control_window.rs`):
+the making leaves `<path>.held` and makes no file until `<path>.release` is there or 60 s pass,
+and it holds the very lock the removal takes,
+so the removal waits exactly as it waits for a disk that does not answer.
+The control `a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service` (`binary/binary_commit_timing_tests.rs`) arms it,
+lands one commit,
+waits for the service's own `.held` file,
+and sends `SIGTERM`.
+
+On `main`'s shutdown,
+which waits for that removal with no bound,
+the control and its fixture were run on 2026-11-30 in a tree of `origin/main` made by `git archive` that differs from it only by that control point and the control:
+
+```text
+thread 'commit_timing::a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service' (1116519) panicked at src/native/binary/binary_commit_timing_tests.rs:2338:5:
+assertion `left == right` failed: the service's own shutdown ended it, not the last-resort alarm of signal 14: ExitStatus(unix_wait_status(14, "signal: 14 (SIGALRM)")) after 29.007700242s
+  left: Some(14)
+ right: Some(15)
+```
+
+`29.0077 s` is `LAST_RESORT` (29 s),
+so the kernel's alarm ended the service `0.0077 s` after the stop armed it,
+and the shutdown's own raise never ran.
+That is the gate's failure,
+forced in one run instead of three in a hundred.
+
+### The second measurement: the removal bounded, its line's write not
+
+With the removal asked for within `1250 ms` and the line still written by the unbounded send,
+the same hold was run at the gate's own two GiB (`MemoryMax=2G` on the scope,
+`service_stop_ends_its_gits`'s control run through `mise run //package/git-policy/cli:native:test:binary:host -- service_stop_ends_its_gits`),
+and the service ended by the alarm although both lines were out:
+
+```text
+monochromatic-git-policy-cli-service: stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now and leaves them; any commit this stop cut was not made, so run it again, and the next commit in this worktree keeps it on a kept reference
+monochromatic-git-policy-cli-service: stopped: the removal of the markers made ahead was still unfinished after 1250 ms, so the service ends now and leaves them; the next command that takes this index removes them
+...
+assertion `left == right` failed: the service's own shutdown ended it, not the last-resort alarm: ExitStatus(unix_wait_status(14, "signal: 14 (SIGALRM)")) after 29.549901218s
+```
+
+The removal's own line says the wait for it was `1250 ms`,
+so that step was bounded and the remaining delay was the write of that line,
+the only step between the last line the file holds and the raise.
+
+### The order the shutdown keeps now, and the bound of each step
+
+1.  the handler records the signal,
+    writes its own line and wakes the shutdown
+    (`service/service_signal.rs`);
+2.  `tell_the_stop` tells every waiter
+    (`process/stop_of_the_service_noticed_by_its_children.rs`);
+3.  the thread that will make the removal is started here,
+    a settle bound before it is asked,
+    so its own start is not a step after the line
+    (`service/service_sweep_of_the_markers_at_the_stop.rs`);
+4.  `wait_for_the_work(SETTLE_CEILING)` waits for the Gits and the landing in flight,
+    bounded at 24 s;
+5.  the stop line is written on a thread of its own
+    and waited for at most `WARNING_WRITE_CEILING`,
+    250 ms
+    (`say_the_line` in the shutdown's own file);
+6.  the removal is asked for as a future of the runtime over a channel
+    and waited for at most `SWEEP_CEILING`,
+    1250 ms,
+    a quarter of `STOP_GRACE`,
+    and is given up past it;
+7.  if it was given up,
+    a second line says so,
+    again within `WARNING_WRITE_CEILING`;
+8.  the signal is read from an atomic and raised,
+    which cannot wait.
+
+The steps after the line add up to at most `250 + 1250 + 250 = 1750 ms` inside the 5000 ms of grace `LAST_RESORT` leaves after `SETTLE_CEILING`,
+so the alarm stays the last resort and still covers a machine that does not run the task at all.
+`service/wait_ceilings_tests.rs` holds that sum (`the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leaves`) and reads the shutdown's file for each of the three calls.
+
+What the product gives up is a line that cannot be written in 250 ms,
+and the removal of a marker the sweep did not reach inside its own ceiling:
+the markers are named `index.lock.cli-git-marker-…`,
+never `index.lock`,
+so no Git command reads one and no commit is refused,
+and the next acquisition of that index removes it (`SPEC.md`,
+"Removing the lock and what is made durable"),
+which both lines say.
+
+### What a person sees
+
+A service that met its bound wrote,
+before this change,
+and writes now (a real capture from the two-GiB run,
+`SERVICE LOG (a stop that reached its bound)`):
+
+```text
+monochromatic-git-policy-cli-service: stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now and leaves them; any commit this stop cut was not made, so run it again, and the next commit in this worktree keeps it on a kept reference at_ms=1796062003026
+monochromatic-git-policy-cli-service: stopped: the removal of the markers made ahead was still unfinished after 1259 ms, so the service ends now and leaves them; the next command that takes this index removes them at_ms=1796062004503
+```
+
+The first line names what was left unfinished,
+that the service ends now,
+and what a person does about a commit the stop cut:
+run it again,
+and the next commit of that worktree keeps the stopped commit on a kept reference (`refs/cli-git/kept/<batch>`,
+`SPEC.md`,
+"A commit a reference lock holds in a linked worktree").
+The second names the one removal the shutdown gave up and who removes what it left.
+Both now end with `at_ms`,
+as every other line of the service does,
+so a later reader can date them against the journal's own stamp.
+A line that cannot be written in its bound is lost,
+as the handler's line is lost when its stream is full,
+and the service still ends by the signal.
+
+### The controls
+
+- `commit_timing::a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service`
+(`binary/binary_commit_timing_tests.rs`):
+red on `main`'s shutdown at `LAST_RESORT` and `SIGALRM`,
+green here at 1250 ms and `SIGTERM` in 9.74 s,
+and it needs no memory cap,
+because the hold is a control point and not pressure.
+- `service_stop_ends_its_gits::a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside_the_grace`
+(`binary/binary_service_stop_ends_its_gits_tests.rs`):
+the stop line,
+the given-up removal and `SIGTERM` read from one service's own log,
+red at the gate's own two GiB with the unbounded write (`SIGALRM` after 29.5499 s) and green there with it bounded (71.33 s,
+both lines,
+`signal-15`).
+- `service::service_sweep_of_the_markers_at_the_stop`,
+the three answers of the hand-over:
+done,
+no answer at the ceiling,
+and no thread;
+and `service::wait_ceilings::tests::the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leaves` for the sum.
+
+### What this does not change, and what the next occurrence needs
+
+The two controls the gate failed do not fail on this host by themselves,
+as the issue's comment of 2026-11-24 says:
+they need a step to hold while the stop's line is written,
+which a machine under the gate's two-GiB cap reaches a few times in a hundred runs.
+Run at that cap on this branch,
+both pass (`24.96 s` and `25.08 s`,
+`2 tests run: 2 passed`).
+A run of them here is evidence only when a hold is planted,
+so both are run at the gate's own cap through `mise run //package/git-policy/cli:native:test:binary:host -- service_stop_ends_its_gits`.
+
+A machine that does not schedule the shutdown's task at all is what `LAST_RESORT` still covers,
+and two-GiB measurements show that this happens:
+`a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service` failed at that cap before its stop,
+because the service's own heartbeat was more than 5 s late during a landing (`binary_commit_timing_tests.rs` line 2314:
+`The commit service has said nothing for 5 seconds`).
+That is the wrapper's heartbeat bound,
+not this shutdown's,
+and it is unchanged here.
+
+If a service is ever again ended by `SIGALRM` where a stop expected `SIGTERM`,
+the log now separates the two waits:
+a `stopped:` line naming the work in flight,
+with the time it was written,
+and a second naming the removal.
+No line at all means the shutdown task never ran,
+which `RUNTIME_BUILD_PATIENCE` and the worker's own line cover (`service_runtime_build_report.rs`).

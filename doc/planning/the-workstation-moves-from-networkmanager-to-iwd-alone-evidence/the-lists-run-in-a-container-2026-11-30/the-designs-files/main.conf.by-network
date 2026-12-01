@@ -1,0 +1,13 @@
+# /root/iwd-alone/main.conf.by-network, installed over /etc/iwd/main.conf
+# once the first boot has held
+# The same file as the first boot's, with the address randomized per network: the access point and every
+# peer see an address derived from the network's name and the card, never the card's own (iwd.config(5),
+# AddressRandomization).  The cost is that the router sees a new device on the next connection: a new IPv4
+# lease, and any reservation or access list keyed on the old address stops matching.
+[General]
+EnableNetworkConfiguration=true
+AddressRandomization=network
+
+[Network]
+NameResolvingService=systemd
+EnableIPv6=true

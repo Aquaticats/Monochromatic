@@ -2,9 +2,11 @@
  What one branch adds to another, as git writes it: three answers the scan reads,
  and the reads that ask git for them.
 
- Every read is one `git` call in the folder the scan was started in, and no read
- touches a branch: git is asked what one side adds to another, which is the whole
- of what a scan reads.
+ Every read is one `git` call in the folder the scan names, which is the top of the
+ checkout the scan was started in (`./folder-git-reads-run-in.ts`): this repository's
+ wrapper refuses a Git command run below that top, and a read named with it covers the
+ branch's whole tree. No read touches a branch: git is asked what one side adds to
+ another, which is the whole of what a scan reads.
 
  @module
  */
@@ -82,7 +84,8 @@ type GitRead = {
 
  @param head - the side the branch stands at
 
- @param repo - the folder git is asked about, which is where the branch is checked out
+ @param repo - the folder git is asked about, which is the top of the checkout the
+ branch stands in, so a path is read as the branch's own tree reads it
  
  @returns the three reads, each with its own words
 

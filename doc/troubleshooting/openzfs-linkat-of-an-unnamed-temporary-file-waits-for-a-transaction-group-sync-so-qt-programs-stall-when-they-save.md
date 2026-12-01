@@ -443,6 +443,10 @@ The session took the five datasets whose mount points are caches by their nature
 It left `zpcachyos/nosnap/vm-builder-output` and `zpcachyos/nosnap/libvirt-images` alone,
 because a builder's output and guest images are not caches,
 and it left the home and root datasets alone.
+The owner destroyed `zpcachyos/nosnap/vm-builder-output` on 2026-11-30,
+so the property captures of it here are what the machine said on 2026-11-29 and
+that dataset answers no `zfs get` now;
+`libvirt-images` is unchanged.
 
 The property before and after,
 and the harness again with the home dataset as the control that must still wait:

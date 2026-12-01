@@ -1,0 +1,9 @@
+room DE1: 2 of 3 instances, 4 of 6 cores, 16000 of 25000 MB
+room EU-SOUTH-MIL: 1 of 3 instances, 2 of 6 cores, 8000 of 25000 MB
+room EU-WEST-PAR: 0 of 3 instances, 0 of 6 cores, 0 of 25000 MB
+room GRA11: 0 of 3 instances, 0 of 6 cores, 0 of 25000 MB
+room RBX-A: 0 of 3 instances, 0 of 6 cores, 0 of 25000 MB
+room SBG5: 0 of 3 instances, 0 of 6 cores, 0 of 25000 MB
+room UK1: 0 of 3 instances, 0 of 6 cores, 0 of 25000 MB
+room WAW1: 0 of 3 instances, 0 of 6 cores, 0 of 25000 MB
+2026-11-30T04:26:04-05:00

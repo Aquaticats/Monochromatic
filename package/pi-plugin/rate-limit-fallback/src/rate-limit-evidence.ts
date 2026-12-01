@@ -32,9 +32,9 @@ type FailureEvidence = Pick<Readonly<AssistantMessage>, 'errorMessage' | 'stopRe
 const l = tagged({ tag: 'rate-limit-fallback', },);
 
 /**
- Milliseconds per second, for HTTP and header timestamps.
+ Milliseconds per second, for HTTP and header timestamps and for the wait a person reads.
  */
-const SECOND_MS = 1_000;
+export const SECOND_MS = 1_000;
 
 /**
  First HTTP status that refuses a request, where a `Retry-After` header applies.
@@ -44,9 +44,11 @@ const HTTP_REFUSAL_START = 400;
 /**
  Alibaba Cloud's suggested pause for a request-rate error, not a quota cap.
 
- Quoted fragments from the Token Plan FAQ, section "Rate limiting and concurrency" and its error
- table: the refusal is named `429 Requests rate limit exceeded`, and the advice is "Wait about 1
- minute before retrying" (https://www.alibabacloud.com/help/en/model-studio/token-plan-faq).
+ The Token Plan FAQ's section "Rate limiting and concurrency" holds an error table whose row for
+ `429 Requests rate limit exceeded` gives "Requests are too concentrated in a short period" as
+ the cause and, read 2026-11-30,
+ "Wait about 1 minute before retrying and reduce the request frequency" as the handling.
+ https://www.alibabacloud.com/help/en/model-studio/token-plan-faq#:~:text=Wait%20about%201%20minute%20before%20retrying%20and%20reduce%20the%20request%20frequency
  */
 const QWEN_REQUEST_RATE_WAIT_MS = 60_000;
 
@@ -86,7 +88,15 @@ const POLICY_LABELS = [
 
 /**
  Whether the failure is a refusal the pool may hand to the next member because the provider is
- temporarily unable to serve it: HTTP 503, or one of Cloudflare's origin statuses 520 to 526.
+ temporarily unable to serve it: HTTP 500, 502, 503 or 504, or one of Cloudflare's origin statuses
+ 520 to 526.
+
+ 502 and 504 are gateway failures and 500 is the plain internal server error: each says the provider
+ could not serve this request, and Pi's own retry repeats every one of them at the same member
+ (`@earendil-works/pi-ai` dist/utils/retry.js:46, the status list `429|500|502|503|504|520|524|525`).
+ The owner's decision of 2026-11-19 covers 503 and Cloudflare's statuses; the decision of 2026-11-30
+ covers a member's server error, which a retry elsewhere can clear. A status a provider documents as
+ the request's own fault, such as a 400, a 401, a 403 or a 413, is never one of these.
 
  The status comes from Pi's adapter when it exposed one, and otherwise from the status the refusal's
  own text opens with, exactly as a 429's does.
@@ -514,19 +524,19 @@ export type ResponseEvidence = {
 };
 
 /**
- Milliseconds per minute in a reset duration.
+ Milliseconds per minute in a reset duration and in the wait a person reads.
  */
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
 
 /**
- Milliseconds per hour in a reset duration.
+ Milliseconds per hour in a reset duration and in the wait a person reads.
  */
-const HOUR_MS = 3_600_000;
+export const HOUR_MS = 3_600_000;
 
 /**
- Milliseconds per day in a reset duration.
+ Milliseconds per day in a reset duration and in the wait a person reads.
  */
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 /**
  Per-unit multipliers for durations such as OpenAI's `6m0s`.
@@ -599,28 +609,37 @@ function resetDuration(value: string,): number {
 
 /**
  Longest delay a refusal body may set.
- The provider's own documented retry strategies name at most 60 seconds
- (`max_delay_s: 60` on its uncached-TPM case, https://docs.neuralwatt.com/guides/rate-limits.md,
- "Uncached TPM Limits"), so a longer suggestion is a wrong or hostile number rather than a hint,
- and holding a member past that would hide one that had recovered.
+
+ Neuralwatt's rate-limit guide, in "The window is full" under "Uncached TPM Limits", gives the
+ `tpm_uncached` refusal's `retry_strategy` as `"suggested_initial_delay_s": 2,` followed by
+ `"max_delay_s": 60,`, read 2026-11-30, and no other example body in the guide names a larger
+ value (`"max_delay_s": 30,` in the concurrency case, 60 in the 503 case). So a longer
+ suggestion is a wrong or hostile number rather than a hint, and holding a member past that would
+ hide one that had recovered.
+ https://docs.neuralwatt.com/guides/rate-limits#:~:text=%22max_delay_s%22%3A%2060
  */
 const BODY_DELAY_CAP_MS = 60_000;
 
 /**
- How long the pool holds a member whose request it could not deliver, before asking it again.
+ How long the pool holds a member whose request failed without the failure naming a time.
 
- A request that never reached the member carries no status and names no time, so the pool sets this
- hold itself. A minute is longer than the two bounds the failing request already paid or will pay:
- the transport's own ten-second connect limit, which the live failure of 2026-11-26 reports
- (`timeout: 10000ms`), and Pi's agent retry, which repeats after two seconds and doubles to eight
- (`@earendil-works/pi-coding-agent` dist/core/settings-defaults.js `baseDelayMs` 2000 and
- `maxRetries` 3, `@earendil-works/pi-ai` dist/utils/retry.js `retryDelayMs`). It is also the
- longest delay a refusal body may name ({@link BODY_DELAY_CAP_MS}), so a hold this pool sets never
- outlives one a provider could set. The hold is not a demotion: after it the member is asked again,
- and while every member is held the pool asks them anyway rather than refusing a request none of
- them answered.
+ Two failures end this way and name no time of their own: a request that never reached the member,
+ and a member that answered a server error before any output. The pool sets the hold itself, so the
+ next request does not hand the failing member the next attempt.
+
+ A minute, measured on 2026-11-30 over the three rounds that ended on one member's 500
+ (`doc/troubleshooting/pi-virtual-writer-a-members-server-error-before-output-ended-three-rounds.md`):
+ after a 500 the very next request came back to the same member within 3.41 s, 3.58 s and 4.71 s in
+ the three sessions, and the requests after those repeated it on Pi's own backoff, whose measured gaps
+ in the same sessions reach 62 and 64 s. A minute covers the whole of that ladder, so no retry of one
+ failing request re-asks the member that failed it, while the other members are asked first as soon as
+ the next request arrives. It also outlasts the transport's own ten-second connect limit, which the
+ live failure of 2026-11-26 reports as `timeout: 10000ms`, and it is the longest delay a refusal body
+ may name ({@link BODY_DELAY_CAP_MS}), so a hold this pool sets never outlives one a provider could
+ set. The hold is not a demotion: after it the member is asked again, and while every member is held
+ the pool asks them anyway rather than refusing a request none of them answered.
  */
-export const UNREACHABLE_MEMBER_HOLD_MS: number = BODY_DELAY_CAP_MS;
+export const FAILED_REQUEST_HOLD_MS: number = BODY_DELAY_CAP_MS;
 
 /**
  Delay a refusal asks for in its own body.

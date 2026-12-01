@@ -2,13 +2,13 @@
  Destroying and listing, on the OVHcloud backend: what a destroy ends at the
  provider and on this host, and what the project's listing says.
 
- A destroy returns only once the project's listing has let its machine go and the
- machine's own record answers no machine, which takes two reads an interval
- apart, and it removes the folder this host kept under that name, because a
- machine that is gone at the provider is what a folder left here names. A sweep
- deletes every mvm-owned instance, sweeps the snapshots an interrupted clone
- could have left, and removes the folders under names no instance carries any
- more.
+ A destroy returns only once two reads an interval apart find its machines gone
+ from the project's listing and their own records, and it removes the folder this
+ host kept under that name only when no listed machine holds the name any more,
+ because a machine that is gone at the provider is what a folder left here names.
+ A sweep deletes every mvm-owned instance, sweeps the snapshots an interrupted
+ clone could have left, and removes the folders under names no instance carries
+ any more.
 
  @module
  */
@@ -17,23 +17,34 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
+import { machineFolder, } from '../../vm-folder.ts';
 import {
   cloudLeftoverNames,
   removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
+import type { DestroyTarget, } from '../types.ts';
 import {
   deleteInstance,
   deleteSnapshot,
   listFlavors,
+  listInstances,
   listSnapshots,
 } from './api-resources.ts';
 import { validateOvhName, } from './config.ts';
-import { waitUntilDeleted, } from './delete-wait.ts';
+import {
+  type DeletedInstance,
+  waitUntilDeleted,
+} from './delete-wait.ts';
+import {
+  ovhDestroyTarget,
+  type OvhDestroyTarget,
+} from './destroy-target.ts';
 import {
   listMvmInstances,
-  mvmInstancesNamed,
+  mvmNamedIn,
 } from './instances.ts';
+import type { OvhInstance, } from './types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -48,33 +59,44 @@ const l = tagged({ tag: 'mvm', },);
 //region Destroy and list
 
 /**
- Destroys one mvm-owned instance by name. A stopped instance still bills, so this
- is the only operation that ends a machine's cost, and it returns only once the
- project's listing has let the machine go and the machine's own record answers no
- machine, on two reads an interval apart.
+ Destroys the machines one word names on OVHcloud. A stopped instance still bills,
+ so this is the only operation that ends a machine's cost, and it returns only once
+ two reads an interval apart find the machines gone from the project's listing and
+ from their own records.
 
- An instance the project no longer holds is not a reason to stop: the folder this
- host kept under that name is what is left of the machine, and this removes it.
- Only a name the project does not hold and this host has no folder for is
- refused, so a mistyped name still says so.
- 
- @param name - VM name without the mvm- prefix
- 
- @throws Error when no instance and no folder has that name, when the folder holds
- a local machine's records, or when the project still lists the instance after
+ The word is read once, against the project's listing: a name, which ends every
+ machine the listing holds under it, or an identifier, which ends the one machine
+ OVHcloud numbers that way (`./destroy-target.ts`). A machine the project no longer
+ holds is not a reason to stop: the folder this host kept under that name is what
+ is left of the machine, and this removes it. Only a name the project does not
+ hold and this host has no folder for is refused, so a mistyped name still says so.
+
+ The folder goes only when no listed machine holds its name any more, because the
+ folder belongs to the name and not to one machine of it: ending one of two
+ machines of a name leaves the folder where it stands.
+
+ @param by - which reading of the word the caller asked for, absent when it named
+ none
+
+ @param word - the one word naming the machines: a name, or an identifier when `by`
+ is `'id'`
+
+ @throws Error when no instance and no folder has that name, when the word names a
+ machine two ways and the caller asked for no reading, when the identifier reading
+ names an identifier no machine the backend owns carries, when the folder holds a
+ local machine's records, or when the project still lists a deleted machine after
  {@link waitUntilDeleted}'s own bound (`DELETE_TIMEOUT_MS` in `./delete-wait.ts`)
- 
+
  @example
  ```ts
- await ovhDestroy({ name: 'dev-01' });
+ await ovhDestroy({ word: 'dev-01' });
+ await ovhDestroy({ by: 'id', word: 'instance-dev' });
  ```
  */
 export async function ovhDestroy({
-  name,
-}: {
-  readonly name: string;
-},): Promise<void> {
-  validateOvhName(name,);
+  by,
+  word,
+}: DestroyTarget,): Promise<void> {
   /**
    Logger scoped to this destroy so steps are namespaced.
    */
@@ -83,44 +105,165 @@ export async function ovhDestroy({
     l,
   },);
   /**
-   Target instance, resolved prefix-scoped and exact, or none when the project no
-   longer holds a machine of that name.
+   The project's listing, which is where both readings of the word are looked up.
    */
-  const [instance,] = await mvmInstancesNamed({ name, },);
-  if (instance === undefined) {
-    rl.info(`no OVHcloud instance is named ${name} any more`,);
+  const listed = await listInstances();
+  /**
+   The reading taken, the machines it ends and the name this host's folder carries.
+   */
+  const target = ovhDestroyTarget({
+    ...(by === undefined ? {} : { by, }),
+    instances: listed,
+    word,
+  },);
+  /**
+   How many machines the reading ends, which says whether anything was deleted at
+   all and which sentence the logs carry.
+   */
+  const machineCount = target.instances
+    .length;
+  if (target.by === 'name') {
+    validateOvhName(target.name,);
   }
-  else {
-    rl.info(`destroying ${name} (id ${instance.id})`,);
-    await deleteInstance({ instanceId: instance.id, },);
-    rl.info(
-      `OVHcloud accepted the delete of ${name}; waiting for the project's listing to let it go`,
-    );
-    await waitUntilDeleted({
-      instances: [
-        {
-          id: instance.id,
-          name,
-        },
-      ],
+  if (machineCount
+    === 0) {
+    rl.info(`no OVHcloud instance is named ${target.name} any more`,);
+  }
+  /**
+   The project's listing once the deletes have gone through, which says whether a
+   machine still holds the name this host's folder stands under.
+   */
+  const listing = (machineCount
+    === 0)
+    ? listed
+    : await deleteAndWait({
+      rl,
+      target,
     },);
-    rl.info(`VM ${name} destroyed: the project's listing has let it go and its own record answers no machine`,);
+  /**
+   The machines the listing still holds under that name.
+   */
+  const stillNamed = mvmNamedIn({
+    instances: listing,
+    name: target.name,
+  },);
+  if (stillNamed.length
+    > 0) {
+    rl.info(
+      `this host keeps ${machineFolder({
+        name: target.name,
+      },)} because the project's listing still holds ${String(stillNamed.length,)} machine(s) named ${target.name}: the folder belongs to the name, so it goes when no machine holds that name any more`,
+    );
+    return;
   }
   /**
    Whether a folder stood under the machine's name on this host and went.
    */
   const hadFolder = await removeCloudMachineFolder({
     kind: 'ovh',
-    name,
+    name: target.name,
     rl,
   },);
-  if ((instance === undefined) && (!hadFolder)) {
+  if ((machineCount
+    === 0)
+    && (!hadFolder)) {
     throw new Error(
-      `no mvm-managed OVHcloud instance named ${name}, and this host keeps no folder for it either`,
+      `no mvm-managed OVHcloud instance named ${target.name}, and this host keeps no folder for it either`,
     );
   }
   if (hadFolder)
-    rl.info(`nothing this host kept for ${name} is left`,);
+    rl.info(`nothing this host kept for ${target.name} is left`,);
+}
+
+/**
+ Deletes every machine of a resolved target, then waits for the project's listing
+ to let all of them go.
+
+ Every delete is sent before any of them is waited on, so a name two machines hold
+ deletes both without one read of the listing per machine.
+
+ @param rl - tagged logger the steps are reported through
+
+ @param target - the reading taken, the machines it ends and the name its messages use
+
+ @returns every instance of the project, as the read that let the machines go found it
+
+ @throws Error when the project still lists a deleted machine after
+ {@link waitUntilDeleted}'s own bound (`DELETE_TIMEOUT_MS` in `./delete-wait.ts`)
+
+ @example
+ ```ts
+ const listing = await deleteAndWait({ rl, target });
+ ```
+ */
+async function deleteAndWait({
+  rl,
+  target,
+}: {
+  readonly rl: {
+    readonly info: (message: string,) => void;
+  };
+  readonly target: OvhDestroyTarget;
+},): Promise<readonly OvhInstance[]> {
+  /**
+   How many machines this delete ends, which decides the two sentences around it.
+   */
+  const machineCount = target.instances
+    .length;
+  /**
+   The machines the wait reads the project's listing for, each under the name this
+   destroy's messages use.
+   */
+  const deleted: DeletedInstance[] = [];
+  for (const instance of target.instances) {
+    rl.info(`destroying ${target.name} (id ${instance.id})`,);
+    // oxlint-disable-next-line no-await-in-loop -- sequential so each line names the machine it deleted
+    await deleteInstance({ instanceId: instance.id, },);
+    deleted.push({
+      id: instance.id,
+      name: target.name,
+    },);
+  }
+  rl.info(acceptedSentence({
+    machineCount,
+    name: target.name,
+  },),);
+  /**
+   The listing that let the machines go.
+   */
+  const listing = await waitUntilDeleted({ instances: deleted, },);  rl.info((machineCount
+    === 1)
+    ? `VM ${target.name} destroyed: the project's listing has let it go and its own record answers no machine`
+    : `every VM named ${target.name} destroyed: the project's listing has let them go and their own records answer no machine`,);
+  return listing;
+}
+
+/**
+ Says what OVHcloud accepted, in the singular for one machine and the plural for
+ several, so one line stands where a sweep of a shared name ends more than one.
+
+ @param machineCount - how many machines the delete ends
+
+ @param name - the name the machines carry, without the mvm- prefix
+
+ @returns the sentence the destroy logs before it waits
+
+ @example
+ ```ts
+ acceptedSentence({ machineCount: 2, name: 'dev' });
+ ```
+ */
+function acceptedSentence({
+  machineCount,
+  name,
+}: {
+  readonly machineCount: number;
+  readonly name: string;
+},): string {
+  if (machineCount === 1) {
+    return `OVHcloud accepted the delete of ${name}; waiting for the project's listing to let it go`;
+  }
+  return `OVHcloud accepted the deletes of ${String(machineCount,)} machines named ${name}; waiting for the project's listing to let them go`;
 }
 
 /**
@@ -218,9 +361,13 @@ export async function ovhDestroyAll(): Promise<void> {
  region, because a flavor identifier means nothing in another region. One flavor
  list is read per region in play, never one per instance.
  
- @returns VM entries with the unprefixed name, the region each stands in, the
- lower-cased OVHcloud status, and the flavor's virtual CPUs and memory where the
- region still lists it
+ Every entry carries OVHcloud's identifier for the instance, because a listing with
+ two rows of one name is the one listing where a person has to tell the rows apart;
+ `mvm list` prints it on exactly those rows.
+
+ @returns VM entries with the unprefixed name, the identifier OVHcloud gave it, the
+ region each stands in, the lower-cased OVHcloud status, and the flavor's virtual
+ CPUs and memory where the region still lists it
  
  @example
  ```ts
@@ -258,6 +405,7 @@ export async function ovhList(): Promise<readonly VmInfo[]> {
         return candidate.id === instance.flavorId;
       },);
     return {
+      identifier: instance.id,
       name: instance.name
         .slice(VM_PREFIX.length,),
       region: instance.region,

@@ -52,6 +52,15 @@ pub use self::the_parts_a_rust_toolchain_lacks::{
     missing_rust_parts,
     reconcile_rust_parts,
 };
+/// Re-exports the comparison one `rustup` answer goes through,
+/// and the readers of that answer,
+/// which the `rustup-components` route reuses without an install behind it,
+/// kept crate-internal because no caller outside the crate needs them.
+pub(crate) use self::the_parts_a_rust_toolchain_lacks::{
+    the_components_on_each_line,
+    the_parts_a_toolchain_lacks,
+    the_targets_whose_standard_library_it_holds,
+};
 
 /// `rustup toolchain install --no-self-update <package id, or the locked version>`.
 pub fn install_rust_toolchain(
@@ -209,6 +218,9 @@ pub fn install_android_sdk(
         args,
         env: Some(env),
         cwd: None,
+        // `android sdk install` downloads packages, so it is waited for however long it needs;
+        // only the two read-only `rustup` questions carry a deadline.
+        deadline: None,
     };
     run_checked(ctx, &request, "android sdk install", &tool.declaration.id)?;
     return Ok(());

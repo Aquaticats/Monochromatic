@@ -130,6 +130,10 @@ fn make_and_record(
     marker: &str,
 ) -> std::io::Result<Option<Prestaged>> {
     let _step = in_the_step_of_creating_and_recording();
+    // The one instant a control may hold, and it is this step: the sweep of the service's end takes the same one, so a control
+    //  that holds it here makes the sweep wait exactly as a disk that does not answer does
+    //  (`service_index_prestage_making_control_window.rs`).
+    crate::service_index_prestage_making_control_window::the_making_waits_where_a_control_says();
     if !wanted.load(Ordering::SeqCst) || SERVICE_ENDS.load(Ordering::SeqCst) {
         return Ok(None);
     }

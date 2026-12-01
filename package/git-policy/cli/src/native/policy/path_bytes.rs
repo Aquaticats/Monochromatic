@@ -84,6 +84,95 @@ pub fn argument_bytes(argument: &OsStr) -> &[u8] {
 }
 
 /// What:
+///  Whether Git writes one byte of a path as an escape rather than as itself:
+///  a control byte,
+///  the delete character,
+///  a double quote,
+///  a backslash,
+///  or a byte above 0x7f.
+/// Why:
+///   Git quotes a path that holds one of these and leaves every other byte alone
+///  (`quote_c_style_counted` in `quote.c` of Git 2.56.1),
+///  so this is the question the quoting below asks of each byte.
+///  The siblings a reader might expect are the characters Git lets through:
+///  a space,
+///  a colon,
+///  `#`,
+///  `~` and the rest of printable ASCII,
+///  which no escape covers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const needsQuoting = (byte: number): boolean => byte < 0x20 || byte === 0x7f || byte === 0x22 || byte === 0x5c || byte >= 0x80;
+/// ```
+fn an_escape_is_needed(byte: u8) -> bool {
+    return byte < 0x20 || byte == 0x7f || byte == b'"' || byte == b'\\' || !byte.is_ascii();
+}
+
+/// What:
+///  A path's bytes as Git writes a path into a message that is read by line:
+///  the bytes themselves when nothing needs an escape,
+///  otherwise inside double quotes with Git's own C escapes.
+/// Why:
+///   A commit message is read by line and cleaned by a mode that drops commentary,
+///  so a name holding a line feed would split the line it sits in and a part of the name would then read as a
+///  comment or as the scissors line;
+///  Git's quoting is the form a reader already knows from `git ls-tree` and `git diff`,
+///  and it keeps every path on the line that names it.
+///  `core.quotePath` is taken as on,
+///  which is Git's default,
+///  and never from the person's configuration:
+///  the same merge then writes the same bytes into its message wherever it runs.
+///  A `String` is the destination because a message is text;
+///  its sibling `Vec<u8>` would hold the path's own bytes,
+///  which cannot be shown to a reader at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quotedPathText = (bytes: Buffer): string => bytes.some(needsQuoting) ? `"${bytes.map(escape_one).join('')}"` : bytes.toString('ascii');
+/// ```
+pub(crate) fn quoted_path_text(bytes: &[u8]) -> String {
+    if !bytes.iter().any(|byte| return an_escape_is_needed(*byte)) {
+        // `.into_owned()` copies the borrowed text only when a byte was replaced, and here none was.
+        return String::from_utf8_lossy(bytes).into_owned();
+    }
+    // The quoted form, built one byte at a time.
+    let mut quoted: String = String::with_capacity(bytes.len() + 2);
+    quoted.push('"');
+    for byte in bytes {
+        // What: the escape Git writes for this byte, when it writes one at all.
+        // Why:  The seven named escapes are the control bytes Git names, and every other byte it escapes is written
+        //       as three octal digits.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const escape = byte === 0x0a ? '\\n' : needsQuoting(byte) ? `\\${byte.toString(8).padStart(3, '0')}` : String.fromCharCode(byte);
+        // ```
+        let escape: Option<&'static str> = match byte {
+            0x07 => Some("\\a"),
+            0x08 => Some("\\b"),
+            b'\t' => Some("\\t"),
+            b'\n' => Some("\\n"),
+            0x0b => Some("\\v"),
+            0x0c => Some("\\f"),
+            b'\r' => Some("\\r"),
+            b'"' => Some("\\\""),
+            b'\\' => Some("\\\\"),
+            _ => None,
+        };
+        if let Some(written) = escape {
+            quoted.push_str(written);
+        } else if an_escape_is_needed(*byte) {
+            quoted.push_str(format!("\\{value:03o}", value = byte).as_str());
+        } else {
+            quoted.push(char::from(*byte));
+        }
+    }
+    quoted.push('"');
+    return quoted;
+}
+
+/// What:
 ///  The readable text of path bytes for a message,
 ///  with each invalid sequence replaced by U+FFFD.
 /// Why:

@@ -1,0 +1,145 @@
+NAME: git-policy-cli-a-removal-that-succeeded-exits-zero-once-and-says-what-it-removed
+KIND: fix
+ISSUES: 6648
+TITLE: A `git worktree remove` that removed its worktree answers once, exits zero, and says what it removed, in the shape the issue measured.
+ CPU: 400
+MEMORY: 24G
+QUOTE: doc/planning/cli-git-worktree-removal-and-conversion-route-findings-on-main.md :: only one wins the destroy, because the second finds no subvolume with that id and falls to Git, which reports that the path is not a working tree.
+QUOTE: doc/planning/cli-git-worktree-removal-and-conversion-route-findings-on-main.md :: Suggestion, not a decision: after a failed destroy, look whether the registration and the directory both went, and report that as success with the destroy notice.
+QUOTE: package/git-policy/cli/SPEC.md :: answers "is not a working tree" once the folder is moved aside,
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A fixture's registration is the one Git's own `worktree add --no-checkout --lock` makes,
+REPORT: the reproduction and its timing, the cause with the lines that decide it, what a removal now answers and exits with, each control red and then green, the choice you put to the owner if the planning record's suggestion is what the fix needs, and what you did not verify
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+Its `git worktree remove` serves a linked worktree itself where real Git would remove the same
+directory: it proves the worktree clean and unlocked, renames or destroys the worktree's subvolume in
+one call, and clears the registration
+(`src/native/worktree/worktree_remove.rs`, `worktree_remove_when_every_condition_holds.rs`,
+`worktree_remove_clears_the_registration.rs`).
+Everything else is left to Git, whose own sentence a person then reads
+(`src/native/worktree_copying/worktree_copy_forward.rs:363` to `:372`,
+whose comment says a removal that "destroyed the files but could not remove the registration fails the
+command with the repair steps and is never handed to Git,
+whose removal would find the worktree already gone").
+A removal a person waits on may also be handed to the commit service, which performs it later
+(`src/native/worktree/worktree_remove_hand_over.rs`).
+
+The issue, filed by the coordinating session on 2026-11-27, says:
+
+> The worktree held one pushed commit and nothing else. The command exited non-zero and its whole
+> output was one line: `fatal: '<the worktree's path>' is not a working tree`. Afterwards the folder
+> is gone, `git worktree list` does not name it, and `.git/worktrees` holds no entry for it: the
+> removal happened, and the command said it had not.
+>
+> The journal of the commit service for those seconds says `still waiting for git worktree remove
+> <that path>, a bulk step (process 2777220) after 10 seconds`, and again after 20, 30 and 40 seconds,
+> the last at 22:30:08; the merge that preceded the removal reached origin by 22:30:10. The host was
+> loaded. The same command for the linter lock worktree an hour earlier, which was quick, exited 0 and
+> printed the kept-journal warning.
+
+And it asks for:
+
+> a reproduction on `main` (a removal slowed past the bulk step waiting notices), the cause read in
+> the removal path, and a removal that exits 0 once and says what it removed.
+
+One planning record already reads a shape of that failure, and it says of its own remedy that it is
+not a decision:
+
+> only one wins the destroy, because the second finds no subvolume with that id and falls to Git, which
+> reports that the path is not a working tree.
+>
+> Suggestion, not a decision: after a failed destroy, look whether the registration and the directory
+> both went, and report that as success with the destroy notice.
+
+(`doc/planning/cli-git-worktree-removal-and-conversion-route-findings-on-main.md`,
+"Races between two concurrent commands").
+That record is about two concurrent commands;
+the issue's command was one.
+So the cause of the issue's failure is not established,
+and the issue says the same
+("whether the code on `main` still does this has not been looked at").
+
+`SPEC.md` states which spellings the wrapper serves and which it leaves to Git,
+including one that lands in Git's sentence after the worktree's folder has moved away:
+a separator written after the last name,
+whose spelling answers "is not a working tree" once the folder is moved aside,
+and which the wrapper's reading of a path whose folder is gone answers nothing for that spelling,
+which leaves the command to Git.
+
+## Your task
+
+One thing: a removal that removed its worktree answers once, with exit 0, and says what it removed.
+
+1.  Reproduce it on `main` as it stands, in a fixture of your own, slowed the way the issue's was:
+   a step of the removal that is waited on with the bulk-step notices (10, 20, 30 and 40 seconds),
+   which a large ignored tree in the worktree, or a step you plant a delay in, makes common.
+   State the shape in the report, with the notices and the exit status and words the command answered.
+   If you cannot reproduce it, say what you tried and read the cause from the code and from the
+   planning record's words, and stop before changing what you cannot show.
+2.  Read the cause at the lines that decide it:
+   which look found no working tree, what it read, and what the command did with it.
+   The candidates the code and the records name, each to be confirmed or refused by a measurement:
+   the removal's own pass and then the forwarded Git reading a folder or a registration that the
+   earlier step took (`worktree_remove_around.rs`, `worktree_remove_clears_the_registration.rs`,
+   `worktree_remove_outcome.rs`),
+   the hand-over's service finishing the removal while the command still waits
+   (`worktree_remove_hand_over_queue_and_wake.rs`,
+   `worktree_remove_hand_over_service_removal.rs`),
+   and the two-command race the planning record reads.
+3.  Fix what the measurement shows, within what is decided:
+   a removal whose worktree and registration are both gone answers once,
+   with exit 0 and the destroy notice it already has for that case,
+   and says what it removed.
+   Where only the planning record's "Suggestion, not a decision" is what the fix needs,
+   quote it and put the choice to the owner in your report instead of adopting it,
+   and build nothing on it.
+   The command's answer for a removal that did not happen stays as it is.
+4.  Controls, each red first over the shape you reproduced:
+   a removal whose step is slowed past the notices and which removes its worktree answers exit 0 with
+   one notice;
+   a removal that removes nothing still answers Git's refusal, with its status;
+   and, where your cause is the second look, a look that finds the worktree and the registration gone
+   answers what the code now does.
+5.  Every sentence of `SPEC.md` and `README.md` about what a removal answers, and about the spellings
+   it leaves to Git, checked against the code after your fix, and corrected where they differ.
+
+## What the build must meet
+
+- A person sees the removal's own notice and exit status:
+  quote the whole line in the report, and say what the same command answers on a second run at the
+  same path, which the issue's own account leaves open.
+- Every worktree a control removes is one under a fixture repository of the control's own,
+  never one of this checkout's, and the control's registry is the one Git's own
+  `worktree add --no-checkout --lock` makes
+  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`;
+  "A fixture's registration is the one Git's own `worktree add --no-checkout --lock` makes,").
+  Worktrees under this checkout are read and never removed by a control.
+- No signal reaches a process the control did not start, by number and never by name.
+  A fixture's commit service is the binary target's own fixture service, never this account's manager.
+  Nothing mounts, opens `/dev/zfs`, or changes a dataset or a snapshot.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  the library module of every file you changed and the module of every control that asserts a word you
+  changed (search `src/native` for the sentence),
+  the `binary` target's module for the removal controls,
+  and the whole `source_guard` module because you change Rust under `src/native`.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "Own every child, end it on every path", "Every wait has a deadline" and
+  "A fixture's repository is copied one way, and a file that goes is left out" bear on a control of a
+  removal.
+
+## What the report must say
+
+The reproduction, with its notices, its timing and the command's exit status and words;
+the cause, with the lines that decide it, and each candidate you confirmed or refused;
+what a removal answers now, quoted whole, and what a second run answers;
+each control red and then green;
+every `SPEC.md` and `README.md` sentence you changed, with the code line it now matches;
+the choice you put to the owner, if any;
+and what you did not verify.

@@ -23,12 +23,21 @@
 //! The look at the held lock and the words it answers with are declared in
 //! `service_index_holder_look.rs`,
 //! and this file serves them.
+//! The span one wait blocks for is chosen in `service_index_next_wake.rs`.
+//! That file exists because the one walk a look makes put this file over the limit,
+//! which is the repository linter's `rust/max-lines` of 300 code lines.
 
+/// The walk of the process table one look makes,
+///  with the answers it gave.
+use crate::index_lock_evidence::HoldersWalk;
 /// The sentences a wait's ceiling and an unproven removal are reported in.
 use crate::index_lock_evidence_words::{
     ceiling_line,
     unproven_removal_advice,
 };
+/// The holders one walk of the process table reported,
+///  which this file keeps for the look that follows the removal.
+use crate::index_lock_holders::HolderEvidence;
 use crate::service_index_found::{
     WaitNotes,
     describe_lock,
@@ -45,6 +54,7 @@ use crate::service_index_holder_look::{
     earlier_commit_line,
     look_at_holder,
 };
+use crate::service_index_next_wake::until_next_wake;
 use crate::service_index_placement::{
     Placed,
     Platform,
@@ -71,10 +81,7 @@ use crate::service_index_unheld_removal::{
     remove_if_unheld,
     told_words,
 };
-use crate::service_index_watch::{
-    POLL_PAUSE,
-    Watch,
-};
+use crate::service_index_watch::Watch;
 use crate::service_protocol::FailureCode;
 use crate::the_names_of_the_index_lock::{
     Announce,
@@ -88,67 +95,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-#[cfg(test)]
-std::thread_local! {
-    /// The waits `until_next_wake` chose on this thread,
-    /// in the order they were chosen.
-    static WAITS_CHOSEN: std::cell::RefCell<Vec<Duration>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-/// What:
-///  The waits `until_next_wake` has chosen on the calling thread since `forget_waits_chosen`.
-/// Why:
-///   A control that says how soon a wait looks again cannot read the clock:
-/// a thread the scheduler holds makes
-///  a wait that asked for the poll pace look slow,
-/// and one held just after a sleep makes a wait that asked for the notice
-///  interval look quick.
-/// The chosen span is the event.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitsChosenByThisThread(): number[];
-/// ```
-#[cfg(test)]
-pub(crate) fn waits_chosen_by_this_thread() -> Vec<Duration> {
-    return WAITS_CHOSEN.with(|chosen: &std::cell::RefCell<Vec<Duration>>| {
-        return chosen.borrow().clone();
-    });
-}
-
-/// Forget the waits chosen on the calling thread so far;
-/// nothing in the release executable.
-#[cfg(test)]
-pub(crate) fn forget_waits_chosen() {
-    WAITS_CHOSEN.with(|chosen: &std::cell::RefCell<Vec<Duration>>| chosen.borrow_mut().clear());
-}
-
-/// Note for the controls the wait `wake` is about to be taken;
-/// nothing in the release executable.
-#[cfg(test)]
-fn note_the_wait_chosen(wake: Duration) {
-    WAITS_CHOSEN.with(|chosen: &std::cell::RefCell<Vec<Duration>>| chosen.borrow_mut().push(wake));
-}
-
-/// How long the wait blocks before it looks again:
-/// the time to the next repetition of the holder's line,
-/// and where no watch can be set no longer than the poll pause.
-pub(crate) fn until_next_wake(
-    to_notice: Duration,
-    to_ceiling: Duration,
-    watched: bool,
-) -> Duration {
-    let wake: Duration = if watched {
-        to_notice.min(to_ceiling)
-    } else {
-        to_notice.min(POLL_PAUSE).min(to_ceiling)
-    };
-    let chosen: Duration = wake.max(Duration::from_millis(1));
-    #[cfg(test)]
-    note_the_wait_chosen(chosen);
-    return chosen;
-}
 
 /// What one acquisition places and waits for.
 #[derive(Clone, Copy)]
@@ -191,6 +137,31 @@ pub(crate) fn wait_and_place(
     // How long earlier commits waited for this very lock, when it already outlasted a wait.
     let mut already_waited: Option<Duration> = None;
     loop {
+        // What: the walk of every readable process that this look's removal makes, with the identity it looked for.
+        // Why: the line that names the holder is written from that walk, so one look walks the account's process table once;
+        //  and the identity travels with it, so a look at a lock another program replaced is walked again rather than answered for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const holdersWalked: { current: HoldersWalk | undefined } = { current: undefined };
+        // ```
+        let holders_walked: std::cell::RefCell<Option<HoldersWalk>> = std::cell::RefCell::new(None);
+        // What: the platform's scan, keeping its answer in `holders_walked` for the reading that follows.
+        // Why: the removal decides on the answer it gets, and the holder's line then reads that same answer instead of walking again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keepingTheWalk = (lockPath, device, inode) => { const evidence = platform.scan(lockPath, device, inode); holdersWalked.current = { device, inode, evidence }; return evidence; };
+        // ```
+        let keeping_the_walk = |lock_path: &Path, device: u64, inode: u64| -> HolderEvidence {
+            let evidence: HolderEvidence = (platform.scan)(lock_path, device, inode);
+            *holders_walked.borrow_mut() = Some(HoldersWalk {
+                device,
+                inode,
+                evidence: evidence.clone(),
+            });
+            return evidence;
+        };
         // What the reclaim of this round found: a stale lock another reclaimer holds (looked at again at the poll pace, because
         //  the end of a hold leaves no event in the directory), and a stale lock that is not removed here (told to the person).
         let mut busy: bool = false;
@@ -242,7 +213,7 @@ pub(crate) fn wait_and_place(
                         // A lock that nothing holds and no Git lock PID file stands behind is removed (owner, 2026-11-07, "Service removes it"):
                         //  the check is made at the first look and at each repeat of the notice, as the evidence is, not at every wake.
                         if first || last_notice.elapsed() >= notice_every() {
-                            match remove_if_unheld(platform, index, &platform.scan) {
+                            match remove_if_unheld(platform, index, &keeping_the_walk) {
                                 Unheld::Removed(removed) => {
                                     announce.announce(Announce::Waiting(told_words(&removed)));
                                     continue;
@@ -276,7 +247,15 @@ pub(crate) fn wait_and_place(
         // The evidence is read at the first look and at each repeat of the line, not at every wake or poll.
         let at_ceiling: bool = already_waited.is_some() || waited >= ceiling;
         let mut looked: Looked = if due || at_ceiling {
-            look_at_holder(platform.scan, index, lock, waited, first, ceiling)
+            look_at_holder(
+                platform.scan,
+                holders_walked.borrow().as_ref(),
+                index,
+                lock,
+                waited,
+                first,
+                ceiling,
+            )
         } else {
             Looked {
                 blocker: String::new(),

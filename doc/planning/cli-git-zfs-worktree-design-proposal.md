@@ -658,6 +658,12 @@ Preserve nested mounts separately,
 including `zpcachyos/nosnap/vm-builder-output` at `package/vm-builder/cli/output`.
 That output dataset remains under `nosnap` in the ZFS tree;
 only its mount path is inside the checkout.
+The owner destroyed that dataset on 2026-11-30,
+so a move made now preserves no nested mount,
+and every later mention of it in this record names a dataset this machine no longer holds
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of 2026-11-30 at about 05:22",
+its subsection on that dataset).
 Never copy
 its contents into the checkout or write through its mountpoint during the move.
 Verify the Git object database,
@@ -2505,6 +2511,17 @@ A directory can be excluded only once it is its own dataset.
 once [the start probe design](cli-git-zfs-start-probe-design.md) was accepted ([decision record](../decision/cli-git-zfs-start-probe.md)):
 the probe dataset's own section is a ninth exclusion,
 and plan step 20 writes it.)
+
+(Amended 2026-11-30:
+the owner destroyed `zpcachyos/nosnap/vm-builder-output`,
+which held the vm-builder's disk images inside the checkout,
+because the builder writes to the account's cache folder from every checkout;
+the coverage holds eight exclusions now,
+and the sample below keeps the section this design of 2026-11-18 named,
+which no longer takes effect
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of 2026-11-30 at about 05:22",
+its subsection on that dataset).)
 
 ```ini
 # /etc/sanoid/sanoid.conf (affected sections only)

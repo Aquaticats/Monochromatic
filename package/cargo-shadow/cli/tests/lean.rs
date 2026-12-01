@@ -787,4 +787,222 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
     assert!(tree.exists());
 }
 
+//region The mount point is the fact, wherever it stands above the missing path
+
+/// What:
+/// `fn the_mount_record(world: &World) -> PathBuf` is where the fixture's pass keeps the mount points it saw.
+/// Why:
+/// Every state of this region is told by one file,
+/// and a state a pass has not written yet is a state no arm may rest on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMountRecord = (world: World): string => join(world.stateDirectory(), 'lean-mount-points');
+/// ```
+fn the_mount_record(world: &World) -> PathBuf {
+    return world.state_directory().join("lean-mount-points");
+}
+
+/// Writes a record naming these mount points,
+/// the way a pass that saw them writes it.
+fn record_mount_points(
+    world: &World,
+    points: &[&Path],
+) {
+    std::fs::create_dir_all(world.state_directory()).expect("the state directory");
+    let mut text: String =
+        String::from("# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n");
+    for point in points {
+        text.push_str(&format!("mount {}\n", point.display()));
+    }
+    std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
+}
+
+/// The line count of the record,
+/// and the folders it names.
+fn recorded_mount_points(world: &World) -> Vec<String> {
+    let text: String = std::fs::read_to_string(the_mount_record(world)).expect("the record a pass wrote");
+    return text
+        .lines()
+        .filter_map(|line| {
+            return line.strip_prefix("mount ").map(str::to_owned);
+        })
+        .collect();
+}
+
+/// Medium 2 of the second-pass read of `0.1.5-alpha.27`:
+/// a dataset is not mounted,
+/// something has written a folder into its bare mount point,
+/// and the workspace a ledger names lies in that folder.
+/// The rule asked only about the deepest folder that is there,
+/// which is the stray folder and no mount point,
+/// so the tree went at the seven-day bar.
+/// The record names the mount point itself,
+/// and the state with no record is the control that shows the fixture can still remove.
+#[test]
+fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_whose_workspace_lies_below_a_stray_folder() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    pin_the_nightly(&world.repository);
+    let mount_point: PathBuf = world.root().join("mnt");
+    let stray: PathBuf = mount_point.join("a");
+    std::fs::create_dir_all(&stray).expect("what was written into the bare mount point");
+    std::fs::write(stray.join("cargo-cache"), b"").expect("an entry in the stray folder");
+    let workspace: PathBuf = stray.join("ws");
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    let without: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
+    );
+    let unreported: String = everything(&without);
+    assert_eq!(without.status.code(), Some(0), "{unreported}");
+    assert!(
+        unreported.contains("1 of 1 trees judged; would remove 1"),
+        "with no record the stray folder is the folder a workspace was deleted from, which is the state the read measured: {unreported}"
+    );
+    record_mount_points(&world, &[&mount_point]);
+    let recorded: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
+    );
+    let keeping: String = everything(&recorded);
+    assert_eq!(recorded.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("1 of 1 trees judged; would remove 0"),
+        "the mount point a pass saw keeps the tree that lies below a stray folder in it: {keeping}"
+    );
+    assert!(
+        keeping.contains(&format!("saw a file system mounted at {}", mount_point.display())),
+        "the line names the mount point whose file system is not mounted: {keeping}"
+    );
+    assert!(tree.exists(), "the tree is still there after the dry run");
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "no uninstall was started: {}",
+        started(&world)
+    );
+}
+
+/// Medium 1 of the second-pass read of `0.1.5-alpha.27`:
+/// the build base's dataset is not mounted,
+/// something has recreated the folder the pass asks about,
+/// and the nightly that only a ledger on that dataset pins was retired with no line about the base.
+/// The record names the base,
+/// and the state with no record is the control that shows the fixture can still retire.
+#[test]
+fn a_build_base_a_pass_saw_mounted_retires_no_nightly_while_it_holds_a_recreated_folder() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    // What: the workspace that only the ledger names lies on the dataset that is away, so it and its pin file are not there.
+    // Why: with the workspace there, its own `rust-toolchain.toml` is read and the nightly is kept for it whatever the base says.
+    let workspace: PathBuf = world
+        .root()
+        .join("datasets")
+        .join("test-scratch")
+        .join("a-run")
+        .join("crate");
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    assert!(
+        base_of(&world).join("toolchain").is_dir(),
+        "the fixture's base holds the folder the guard asks about, as a build leaves it"
+    );
+    let without: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
+    );
+    let unreported: String = everything(&without);
+    assert_eq!(without.status.code(), Some(0), "{unreported}");
+    assert!(
+        unreported.contains("would retire 1"),
+        "with no record the base is judged by what was written into it, which is the state the read measured: {unreported}"
+    );
+    record_mount_points(&world, &[&base_of(&world)]);
+    let recorded: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
+    );
+    let keeping: String = everything(&recorded);
+    assert_eq!(recorded.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("would retire 0"),
+        "no nightly is retired while the base a pass saw mounted is not mounted: {keeping}"
+    );
+    assert!(
+        keeping.contains(&format!("{}", base_of(&world).display())),
+        "the line names the base whose file system is not mounted: {keeping}"
+    );
+    assert!(
+        keeping.contains("retirement frozen by"),
+        "the line that counts the nightlies says the retirement is frozen rather than that there was nothing to retire: {keeping}"
+    );
+    // What: the tree in the recreated folder is judged by its own evidence, which is what the read of `0.1.5-alpha.26` recorded as sound.
+    // Why: removing what a build wrote into a bare mount point removes the copy the outage made, and not anything of the file system that is
+    // away; only the nightly the ledger pins is what this arm is about.
+    assert!(tree.exists(), "the tree is still there after the dry run");
+}
+
+/// Medium 3 of the second-pass read of `0.1.5-alpha.27`:
+/// nothing held the call that keeps the mount points this pass read,
+/// so deleting it left every test green while no pass wrote the record again.
+/// The two arms are that call and the one that prints the notes of a record the pass could not read.
+#[test]
+fn a_pass_keeps_the_mount_points_it_reads_and_prints_the_note_of_a_record_it_could_not_read() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    pin_the_nightly(&world.repository);
+    let before: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let written: String = everything(&before);
+    assert_eq!(before.status.code(), Some(0), "{written}");
+    let points: Vec<String> = recorded_mount_points(&world);
+    assert!(
+        points.iter().any(|point| {
+            return point == "/";
+        }),
+        "the pass keeps the mount points it read from the table, and / is one of them: {points:?}"
+    );
+    assert!(
+        points.len() > 1,
+        "the record holds the table's own mount points rather than one line: {points:?}"
+    );
+    for point in &points {
+        assert!(
+            Path::new(point).is_dir(),
+            "a line of the record names a folder that is there: {point}"
+        );
+    }
+    // What: the record is there and cannot be read, so the pass prints the note that says which file it was and what the pass did without it.
+    // Why: a file that could not be read is a silence, and a silence reads as though the pass had looked.
+    std::fs::set_permissions(
+        the_mount_record(&world),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .expect("a record that denies the way");
+    let unreadable: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let printed: String = everything(&unreadable);
+    std::fs::set_permissions(
+        the_mount_record(&world),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("the record a person can read again");
+    assert_eq!(unreadable.status.code(), Some(0), "{printed}");
+    assert!(
+        printed.contains("mount record:")
+            && printed.contains("lean-mount-points")
+            && printed.contains("run the pass again where that file can be read"),
+        "the pass prints the note of the record it could not read: {printed}"
+    );
+}
+
 //endregion

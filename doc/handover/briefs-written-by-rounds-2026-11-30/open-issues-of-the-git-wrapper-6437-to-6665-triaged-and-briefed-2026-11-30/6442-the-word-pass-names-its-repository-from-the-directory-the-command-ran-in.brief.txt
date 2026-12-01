@@ -1,0 +1,142 @@
+NAME: git-policy-cli-the-word-pass-names-its-repository-from-the-directory-the-command-ran-in
+KIND: fix
+ISSUES: 6442
+TITLE: A landing's word-level merge pass names the repository from the directory the command ran in, so a relative `-C` or `--git-dir` no longer sends its Git to a repository that does not exist.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/src/native/invocation/repository_selection.rs :: `directory` must therefore be the directory the command runs in,
+QUOTE: package/git-policy/cli/src/native/landing/service_replay_the_word_pass.rs :: carried here: a Git directory beside the work tree is found only when it is named.
+QUOTE: package/git-policy/cli/src/native/dependent_version/policy_added_path_tests.rs :: A Git directory beside its work tree has no `.git` inside the work tree to find,
+REPORT: whether the control reproduces the conflict, what the selection named before and after, the lines that decide it, each control red and then green, the other callers checked, and what you did not verify
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+When a merge it lands leaves files Git's line merge could not settle, the wrapper replays the merge on
+the branch and gives the conflicted files a second pass at word level, all or none
+(`src/native/landing/service_replay_the_word_pass.rs`, whose top doc says the owner decided on
+2026-11-03 that the wrapper's own merges re-merge by word).
+
+A Git child of that pass runs at the top of the worktree,
+so it is handed a repository selection of its own:
+a `--git-dir` and a `--work-tree` pair made absolute.
+The selection is computed by `repository_selection::from_global_options`,
+whose own documentation requires the directory the command ran in,
+before any `-C`:
+"`directory` must therefore be the directory the command runs in,"
+handing it a directory Git discovered "applies the chain a second time and names a repository that does
+not exist".
+
+The issue, filed on 2026-11-23 by reading and not by a run, says:
+
+> In `package/git-policy/cli/src/native/landing/service_replay.rs` the word pass's repository selection
+> is built with `crate::repository_selection::from_global_options(top.as_path(),
+> site.context.global_prefix.as_slice())` (line 458 on `main` at `d7fb9bdf38`), where `top` is the
+> worktree top Git printed. The selection computed a few lines earlier for the top request (line 449,
+> from `site.cwd`) is already absolute and does not depend on the directory.
+>
+> Handed the worktree top, a relative `-C` or a relative `--git-dir` in the caller's command line is
+> read a second time from a directory Git has already reached. For a command such as `git -C wt
+> --git-dir=../cfg.git --work-tree=. merge ...` with `cfg.git` beside `wt`, the selection would name
+> `<top>/wt/../cfg.git`.
+>
+> The word pass would then start its Git against no repository and report the file as a conflict, so
+> the word-level merge the pass exists for does not run.
+
+On `main` today the same call stands at
+`src/native/landing/service_replay_the_word_pass.rs:131`,
+and the selection the issue calls line 449 is at `:116`,
+computed from `site.cwd`.
+The comment beside the later call states what the selection is for:
+"carried here: a Git directory beside the work tree is found only when it is named."
+The function has since been split out of `landing/service_replay.rs`,
+which is why the issue's line number has moved.
+
+The same shape was found and fixed in the dependent-version listing:
+`src/native/dependent_version/policy_added_path_tests.rs:350`,
+`the_real_index_is_listed_in_the_repository_the_command_line_named`,
+reproduces it with a `cfg.git` beside a `wt` and the command line above,
+and its comment says what the fixture is about:
+"A Git directory beside its work tree has no `.git` inside the work tree to find,".
+The fix there names the repository from the located identity
+(`repository_selection::of_identity`, `src/native/invocation/repository_selection.rs:228`),
+and the controls `the_real_index_is_listed_in_the_repository_the_command_line_named`
+and `a_location_names_the_repository_git_resolved`
+(`repository_selection_tests.rs:266`) hold it.
+
+The issue says the word pass's own site was not reproduced:
+"no control reaches the word pass in a `<holder>/cfg.git` beside `<holder>/wt` fixture".
+It also asks for two more places to be checked:
+`src/native/landing/service_route.rs` lines 309 and 338 on the day it was filed
+(448 and 483 today, and both already pass `cwd`),
+and the merge's own queries in `src/native/merge/merge_isolation*.rs`,
+which the same review suspected of keeping the caller's global options while running from the worktree
+root, and where two probes behind a relative `-C` behaved as inside the repository.
+
+## Your task
+
+One thing: the word pass's repository, reproduced and then named from the directory the command ran
+in.
+
+1.  Build the control first, and let it tell you the cause:
+   a fixture holder with `cfg.git` (bare) and `wt` beside it,
+   the command line `git -C wt --git-dir=../cfg.git --work-tree=. merge ...`,
+   a conflicted file whose lines differ only by words, so the word pass is the thing that decides it,
+   and a landing that reaches the replay
+   (`src/native/landing/service_replay_the_merge_onto_the_branch.rs:166` and `:181` are where
+   `word_pass` is called from).
+   The control asserts what a person gets:
+   the file's words merged and the merge committed,
+   or, on the code as it stands, the file reported as a conflict.
+   Show it red first (`AGENTS.md`'s `GFP`).
+   The dependent-version control above is the fixture's shape; reuse it rather than write a second.
+2.  Read, from the control's own run, what `site.cwd` and `site.context.global_prefix` hold at the word
+   pass, and what selection the pass computes.
+   Then name the repository the way the code's own rule allows:
+   reuse the selection the top request already computed, or name it from the located identity
+   (`of_identity`), whichever the code's shapes make the smaller and truer change.
+   Keep the control and show it green.
+3.  Check the two other places the issue names, and say in the report what each does with a directory
+   that is not the command's own:
+   `src/native/landing/service_route.rs` (448 and 483 today) and the merge's queries under
+   `src/native/merge/`.
+   Change one only if a control shows a person-visible difference, and then with its own red.
+4.  Every sentence about this pass in `SPEC.md` and `README.md`, and the word pass's own doc, checked
+   against the code after the fix.
+
+## What the build must meet
+
+- A person sees the change as a merge whose words were combined where they are today reported as a
+  conflict.
+  Quote the control's output for the command line above, before and after.
+- The control is a library control of the same module, threaded with the guide's flags, and its
+  `test result` line names it.
+- No control of yours changes the process's own directory or environment:
+  the command line's `-C` and `--git-dir` are handed to the child, and the fixture folders come from
+  `test_support::fixture`
+  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+  "Nothing a test changes may be process-wide").
+  A fixture's commits go through the standing Git in the environment the guide's section
+  "A fixture commits through the standing Git, in an environment that names no session place"
+  describes, so no commit service of this account starts for it.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  the threaded modules `landing::` and `invocation::` (the selection's own module), and the module of
+  every control that asserts a sentence you changed
+  (search `src/native` for it).
+  Change no Rust under `src/native` without running the whole `source_guard` module before the report.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+
+## What the report must say
+
+What the control showed on the code as it stands, quoted, and its green after;
+what `site.cwd` and the global prefix held at the pass, and what selection each choice names;
+the lines that decide the fix;
+each control's red and green;
+the two other places and what each does now;
+each `SPEC.md`, `README.md` and doc sentence you changed;
+and what you did not verify.

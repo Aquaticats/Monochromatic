@@ -14,7 +14,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const decision = decidedCoverage();
-//! expect(decision.exclusions.map(e => e.dataset)).toEqual([...nine names...]);
+//! expect(decision.exclusions.map(e => e.dataset)).toEqual([...eight names...]);
 //! expect(generatedText(decision)).toContain('[tank/home]\n  recursive = yes\n');
 //! ```
 
@@ -39,11 +39,12 @@ fn the_decision_keeps_the_designs_ancestor_and_template() {
     assert_eq!(decision.template, "home");
 }
 
-/// The nine exclusions stand in the design's order,
+/// The eight exclusions stand in the design's order,
 /// the probe dataset last,
-/// with the two unmounted ones marked so.
+/// with the two unmounted ones marked so,
+/// and the dataset the owner destroyed on 2026-11-30 among none of them.
 #[test]
-fn the_nine_exclusions_stand_in_the_designs_order() {
+fn the_eight_exclusions_stand_in_the_designs_order() {
     let decision = decided_coverage();
     let names: Vec<&str> = decision
         .exclusions
@@ -59,7 +60,6 @@ fn the_nine_exclusions_stand_in_the_designs_order() {
             "zpcachyos/nosnap/cargo-registry",
             "zpcachyos/nosnap/npm",
             "zpcachyos/nosnap/user-cache",
-            "zpcachyos/nosnap/vm-builder-output",
             "zpcachyos/nosnap/libvirt-images",
             "zpcachyos/nosnap/git-worktree-probe",
         ]
@@ -77,20 +77,22 @@ fn the_nine_exclusions_stand_in_the_designs_order() {
 }
 
 /// Every exclusion is one the decision names,
-/// and an unlisted dataset is not.
+/// an unlisted dataset is not,
+/// and the dataset destroyed on 2026-11-30 is unlisted.
 #[test]
 fn every_exclusion_is_one_the_decision_names() {
     let decision = decided_coverage();
     assert!(decision.excludes("zpcachyos/nosnap/npm"));
     assert!(!decision.excludes("zpcachyos/ROOT/cos/home"));
     assert!(!decision.excludes("zpcachyos/nosnap/npm/other"));
+    assert!(!decision.excludes("zpcachyos/nosnap/vm-builder-output"));
 }
 
 /// The ancestor's section stands first and writes the template and `yes`.
 #[test]
 fn the_ancestors_section_stands_first_and_writes_recursion() {
     let sections = sections_of(&decided_coverage());
-    assert_eq!(sections.len(), 10, "the ancestor and nine exclusions");
+    assert_eq!(sections.len(), 9, "the ancestor and eight exclusions");
     assert_eq!(sections[0].dataset, "zpcachyos/ROOT/cos/home");
     assert_eq!(sections[0].value_of("use_template"), Some("home"));
     assert_eq!(sections[0].value_of("recursive"), Some("yes"));

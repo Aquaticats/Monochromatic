@@ -1,0 +1,109 @@
+#!/bin/sh
+# /root/iwd-alone/the-second-moment
+# Removing NetworkManager's packages once iwd alone has held.
+#
+# Run as root, in one shell, some days after the first boot under iwd alone.  Step 2 is the copy that
+# makes every step after it recoverable with no network; it refuses when it cannot keep what a reinstall
+# needs, and it comes before the first removal, so a refusal leaves the machine as it was.
+set -eu
+
+# 1. The machine must be the one this moment is for: iwd carried the last boot, NetworkManager is the
+#    masked one, iwd has its network file, and the link is up now (the copy step needs it).
+[ "$(systemctl is-enabled iwd.service)" = enabled ] ||
+	{ echo "iwd.service is not enabled, so the switch is not the state this machine is in" >&2; exit 1; }
+[ "$(systemctl is-enabled NetworkManager.service)" = masked ] ||
+	{ echo "NetworkManager.service is not masked, so the machine has not been switched" >&2; exit 1; }
+[ -n "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit)" ] ||
+	{ echo "iwd has no network file" >&2; exit 1; }
+device=
+for link in /sys/class/net/*; do
+	[ -e "$link/phy80211" ] && device=${link##*/}
+done
+[ -n "$device" ] || { echo "no wireless device in /sys/class/net" >&2; exit 1; }
+ip -4 route show default dev "$device" | grep -q . ||
+	{ echo "the wireless device $device has no IPv4 default route now, and the copy step needs one" >&2
+		exit 1; }
+
+# 2. Everything an offline reinstall needs, at the versions installed now, in
+#    /var/cache/iwd-alone-way-back, which is the only place the way back reads.  What the copy step writes
+#    beside the files is the record the refresh compares against.
+/root/iwd-alone/the-copies
+
+# 3. The applet, its framework and the two plugins nothing requires, which cannot give a link anyway.
+#    The list does not ask a question: what it removes is printed at step 2's copies and in the removal's
+#    own summary, and a list that stops to ask cannot be finished by a shell.
+pacman --remove --noconfirm plasma-nm networkmanager-qt networkmanager-openvpn \
+	networkmanager-vpn-plugin-openvpn libnma-gtk4 libnma-common
+
+# 4. The daemon and the supplicant only it used.  After this line the copies are the only way back.
+pacman --remove --noconfirm networkmanager wpa_supplicant
+
+# 5. The two libraries, and the package that stands in for them.  They are what `steam` and
+#    `proton-cachyos-slr` name, and a plain removal would be undone at the first update of either package:
+#    measured 2026-11-30T15:24:20-05:00 on another pair, and again in this design's own container where the
+#    sync after the removal installed libnm back (cell c3-libnm-stand-in, arm 1).  The stand-in holds no
+#    file and provides both names, so nothing can fetch either library back, and it goes before the removal
+#    so that the names are never unsatisfied.  The removal has its dependency check off because `steam` and
+#    `proton-cachyos-slr` stay installed and name exactly these two.
+/root/iwd-alone/the-libnm-stand-in
+pacman --remove --noconfirm --nodeps --nodeps libnm lib32-libnm
+
+# 6. The four files that keep the copies usable from here on, installed only now: a hook writes a marker
+#    after every transaction and cannot do more (pacman holds its database lock for the whole of a
+#    transaction, and a hook runs in a network namespace with only a loopback interface), so
+#    iwd-alone-copies.path starts iwd-alone-copies.service once the transaction has ended, and that service
+#    reads the repositories' database and fetches what moved.  They come after the removals and not before
+#    them, because a refresh is started by the first transaction this list runs and would then meet the
+#    database lock of the next one: measured in a container of these versions, where an arm of the run that
+#    shows this step wrote its marker before a removal and that removal stopped with `error: failed to init
+#    transaction (unable to lock database)`.  The refresh waits for that lock itself, for a minute, so this
+#    ordering keeps it from ever having to.
+install -D -m 0755 /root/iwd-alone/mark-copies /usr/local/lib/iwd-alone/mark-copies
+install -D -m 0755 /root/iwd-alone/refresh-copies /usr/local/lib/iwd-alone/refresh-copies
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.hook /etc/pacman.d/hooks/iwd-alone-copies.hook
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.path /etc/systemd/system/iwd-alone-copies.path
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.service \
+	/etc/systemd/system/iwd-alone-copies.service
+systemctl daemon-reload
+systemctl enable iwd-alone-copies.path
+systemctl start iwd-alone-copies.path
+
+# 7. Read back: the daemon's programs are gone, the two libraries are gone, the stand-in provides both
+#    names, the copies are still the whole set, and the refresh's own answer is written down.
+if command -v NetworkManager >/dev/null 2>&1; then
+	echo "NetworkManager is still installed" >&2
+	exit 1
+fi
+if command -v wpa_supplicant >/dev/null 2>&1; then
+	echo "wpa_supplicant is still installed" >&2
+	exit 1
+fi
+# `pacman --deptest` prints each dependency that nothing satisfies, so it answers nothing here only when
+# the stand-in provides both names.
+if [ -n "$(pacman --deptest libnm lib32-libnm 2>/dev/null)" ]; then
+	echo "nothing provides libnm and lib32-libnm, so an update would fetch the two libraries back" >&2
+	exit 1
+fi
+if ! pacman --query libnm-stand-in >/dev/null 2>&1; then
+	echo "the stand-in package is not installed" >&2
+	exit 1
+fi
+while IFS= read -r name; do
+	installed=$(sed -n "s/^$name //p" /var/cache/iwd-alone-way-back/the-versions)
+	found=
+	for candidate in /var/cache/iwd-alone-way-back/"$name"-"$installed"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && found=$candidate
+	done
+	[ -n "$found" ] || { echo "the copies no longer hold $name" >&2; exit 1; }
+done </var/cache/iwd-alone-way-back/the-set
+
+# The refresh, once, over the state this moment leaves: it prepares the way back's whole package transaction
+# with pacman's --print and writes the line a person reads in /var/lib/iwd-alone/copies-readiness.
+systemctl start iwd-alone-copies.service || {
+	echo "the way back's transaction would be refused; read /var/lib/iwd-alone/copies-readiness" >&2
+	exit 1
+}
+cat /var/lib/iwd-alone/copies-readiness
+
+echo "NetworkManager's packages are gone and the copies are the whole set a reinstall needs."
+echo "Nothing removes /var/cache/iwd-alone-way-back: it is the way back."

@@ -131,7 +131,6 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
     ("lock/stale_ref_lock_judge.rs", 1, "system"),
     ("merge/merge_isolation_editor.rs", 1, "own-record"),
     ("merge/merge_isolation_kept_copies.rs", 1, "own-record"),
-    ("merge/merge_second_pass_finish_step.rs", 1, "git-directory"),
     (
         "merge/merge_second_pass_finish_stops.rs",
         1,

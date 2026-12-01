@@ -37,7 +37,7 @@ use std::time::{
     Instant,
 };
 
-/// The control-group types the tests drive,
+/// Imports the control-group types the tests drive,
 /// and the detection of the route they take.
 use crate::control_group::{
     ControlGroup,
@@ -47,6 +47,10 @@ use crate::control_group::{
     detect_route,
     parse_record,
 };
+
+/// Re-exports the one helper that plants a real leftover unit under this account's manager,
+/// so the controls of the end of a run and of the stop a recovery makes share one way of making that state.
+pub(crate) use crate::control_group::retire::tests::plant_loaded_empty_scope;
 
 /// How long a test gives a scope to stop.
 const TEST_STOP: Duration = Duration::from_secs(10);
@@ -62,6 +66,16 @@ pub(crate) const STATE_WAIT: Duration = Duration::from_secs(20);
 /// A reader or a script can find it,
 /// and the `test` task reads it to leave those tests out of its run by name.
 pub(crate) const NOT_RUN_PREFIX: &str = "cargo-shadow tests: not run [";
+
+/// The deadline a test's own scope carries.
+/// Why:
+/// A fixture's scope is not a run:
+/// it has no bound of its own,
+/// and a test may hold it far longer than any product wait,
+/// so a deadline derived from a test's own patience would end a scope a slow suite is still using.
+/// A span the manager cannot hold instead becomes its largest deadline in the launcher (`control_group.rs`),
+/// so the fixture keeps the one property a run's scope has (a deadline the manager enforces) without a number typed here.
+pub(crate) const TEST_SCOPE_RUNTIME_MAX: Duration = Duration::MAX;
 
 /// What:
 /// `pub(crate) fn delegated_route() -> Route` finds the route of this host,
@@ -170,9 +184,28 @@ pub(crate) fn start_in_scope(command: &mut Command) -> TestScope {
 /// export function startInScopeWithoutWaiting(command: Command): TestScope
 /// ```
 pub(crate) fn start_in_scope_without_waiting(command: &mut Command) -> TestScope {
+    return start_in_scope_with_deadline(command, TEST_SCOPE_RUNTIME_MAX);
+}
+
+/// What:
+/// `pub(crate) fn start_in_scope_with_deadline(command: &mut Command, runtime_max: Duration) -> TestScope` is
+/// `start_in_scope_without_waiting` with the deadline the manager is given for the scope.
+/// Why:
+/// A control of the deadline itself needs a scope that ends at it,
+/// and every other test needs one that does not,
+/// so the span is a parameter of the one start every fixture scope takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function startInScopeWithDeadline(command: Command, runtimeMaxMs: number): TestScope
+/// ```
+pub(crate) fn start_in_scope_with_deadline(
+    command: &mut Command,
+    runtime_max: Duration,
+) -> TestScope {
     let route: Route = delegated_route();
     let group: ControlGroup = ControlGroup::plan(&route).expect("a scope name");
-    let mut launch: Command = group.launcher(&route, command, false);
+    let mut launch: Command = group.launcher(&route, command, false, runtime_max);
     launch
         .stdin(Stdio::null())
         .stdout(Stdio::null())

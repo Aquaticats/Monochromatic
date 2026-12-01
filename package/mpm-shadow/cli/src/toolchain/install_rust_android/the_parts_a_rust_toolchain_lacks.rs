@@ -13,6 +13,11 @@
 //! (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs` keeps exactly those components),
 //! and `rustup target add` installs that component.
 //! `install_rust_android.rs` keeps the two installing routes and this file the parts question.
+//! A `rustup-components` row reads the same answer through `read_a_components_row`,
+//! because its toolchain belongs to another row and its declared parts are all it acts on.
+//! This question ends at `THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`:
+//! an answer that never comes stops the install or the listing with a failure saying the toolchain's parts could not be read,
+//! and it is never read as a toolchain that holds nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -62,7 +67,8 @@ fn declared_names(row: &Option<Vec<String>>) -> Vec<String> {
 
 /// What:
 /// The names `rustup component list --installed --toolchain <channel>` prints,
-/// one per line with the empty lines dropped.
+/// asked for by this tool,
+/// or the failure of that question.
 /// Why:
 /// Asking `rustup` what it holds is what lets a sync on a complete machine add nothing,
 /// and the components are the one listing that answers both questions:
@@ -80,36 +86,75 @@ fn installed_components(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<Vec<String>, ToolchainError> {
-    // What: a `rustup_query`, so the question cannot install the toolchain it asks about.
-    // Why: see `Context::rustup_query`; a query that installs answers as if the parts were always there.
-    let request: RunRequest = ctx.rustup_query(&[
-        "component",
-        "list",
-        "--installed",
-        "--toolchain",
-        tool.rustup_channel(),
-    ]);
+    // What:
+    // the second of the two read-only questions,
+    // which carries the deadline,
+    // built from a `rustup_query` so it cannot install the toolchain it asks about.
+    // Why:
+    // See `Context::rustup_query`,
+    // whose request sets `RUSTUP_AUTO_INSTALL=0`:
+    // a query that installs answers as if the parts were always there.
+    // See `Context::the_parts_the_toolchain_holds` for why this one question ends at the deadline.
+    let request: RunRequest = ctx.the_parts_the_toolchain_holds(tool.rustup_channel());
     let what: String = "rustup component list --installed".to_string();
-    // What: `run_checked` starts `rustup` and turns a non-zero exit into an error naming this step.
-    // Why: a listing that fails cannot prove which parts are installed, so the tool is reported as failed
-    // rather than as unchanged.
+    // What:
+    // `run_checked` starts `rustup` and turns a non-zero exit into an error naming this step,
+    // and a question this command ended at its deadline into the deadline's own sentence.
+    // Why:
+    // a listing that fails,
+    // or that never came,
+    // cannot prove which parts are installed,
+    // so the tool is reported as failed rather than as unchanged,
+    // and an ended question is never read as a toolchain that holds no parts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const outcome = runChecked(ctx, request, what, tool.declaration.id);
     // ```
     let outcome: RunOutcome = run_checked(ctx, &request, &what, &tool.declaration.id)?;
+    // What: the answer's lines read as component names,
+    // wrapped as the success of a question that was answered.
+    // Why: the caller compares these names with the lock's declarations,
+    // and the question's own failure `?` already returned.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theComponentsOnEachLine(outcome.stdout);
+    // ```
+    return Ok(the_components_on_each_line(&outcome.stdout));
+}
+
+/// What:
+/// The component names a `rustup component list --installed` answer holds:
+/// one trimmed name per line,
+/// with the empty lines dropped.
+/// Why:
+/// The answer is text from another program,
+/// so the reader of it stands apart from the question that produced it:
+/// the `rustup-components` route reads the same answer without an install behind it.
+/// A line that is not a bare component name is no name at all:
+/// `rustup component list --installed` prints the bare names,
+/// while the listing without `--installed` decorates each one
+/// (`clippy-x86_64-unknown-linux-gnu (installed)`),
+/// which is not the form this reader accepts
+/// (measured 2026-11-30 against this machine's `rustup 1.29.3`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theComponentsOnEachLine(stdout: string): string[]
+/// ```
+pub(crate) fn the_components_on_each_line(stdout: &str) -> Vec<String> {
     // What: `Vec<String>` is a growable list of owned strings
     // (the siblings a reader might expect are `&[String]`, a borrowed slice, and `[String; N]`, a fixed-size array).
-    // Why: `Vec` because the number of printed names is only known at run time; owned `String` because each one
-    // outlives the borrowed line it was cut from.
+    // Why: `Vec` because the number of printed names is only known at run time;
+    // owned `String` because each one outlives the borrowed line it was cut from.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const names: string[] = [];
     // ```
     let mut names: Vec<String> = Vec::new();
-    for line in outcome.stdout.lines() {
+    for line in stdout.lines() {
         // What: `.trim()` returns the line without surrounding whitespace as a borrowed `&str`.
         // Why: a trailing space would make a name that is present look different from the lock's spelling.
         //
@@ -120,7 +165,7 @@ fn installed_components(
         let name: &str = line.trim();
         if !name.is_empty() {
             // What: `.push(name.to_string())` adds an owned copy of the borrowed name to the list.
-            // Why: the copy outlives this loop's borrow of `outcome.stdout`.
+            // Why: the copy outlives this loop's borrow of the answer.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -129,14 +174,16 @@ fn installed_components(
             names.push(name.to_string());
         }
     }
-    // What: `Ok(names)` wraps the list in the success variant of `Result`, the tail expression of this function.
-    // Why: the caller gets the names, or the error `?` already returned.
+    // What: `names` is the tail expression of this function,
+    // so the list is what it returns.
+    // Why: the caller wants the names,
+    // and an empty answer is a list with no names in it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return names;
     // ```
-    return Ok(names);
+    return names;
 }
 
 /// What:
@@ -153,11 +200,13 @@ fn installed_components(
 /// ```ts
 /// function theTargetsWhoseStandardLibraryItHolds(components: string[]): string[]
 /// ```
-fn the_targets_whose_standard_library_it_holds(components: &[String]) -> Vec<String> {
+pub(crate) fn the_targets_whose_standard_library_it_holds(components: &[String]) -> Vec<String> {
     // What:
-    // the prefix every such component line starts with, and the triples being collected.
+    // the prefix every such component line starts with,
+    // and the triples being collected.
     // Why:
-    // The triple is the rest of the line, and a component of another name installs no standard library.
+    // The triple is the rest of the line,
+    // and a component of another name installs no standard library.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -443,6 +492,40 @@ pub fn missing_rust_parts(
     // ```
     let held_components: Vec<String> = installed_components(ctx, tool)?;
     let held_targets: Vec<String> = the_targets_whose_standard_library_it_holds(&held_components);
+    // What: the sentences for the declared parts those two lists do not hold,
+    // wrapped as the success of this question.
+    // Why: the comparison stands apart from the question,
+    // so the `rustup-components` route reads one answer the same way without an install behind it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return thePartsAToolchainLacks(tool, heldComponents, heldTargets);
+    // ```
+    return Ok(the_parts_a_toolchain_lacks(tool, &held_components, &held_targets));
+}
+
+/// What:
+/// The sentences for the parts `tool` declares and these held names do not answer:
+/// one per missing component,
+/// and one per missing target.
+/// Why:
+/// Two commands read one answer:
+/// `list` names each sentence in the row's drift line,
+/// and `install` records a sentence for each part it adds;
+/// keeping the comparison here is what makes both read a held name the same way,
+/// and what lets the `rustup-components` route use it without asking `rustup` a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePartsAToolchainLacks(tool: LockedTool, heldComponents: string[], heldTargets: string[]): string[]
+/// ```
+pub(crate) fn the_parts_a_toolchain_lacks(
+    tool: &LockedTool,
+    held_components: &[String],
+    held_targets: &[String],
+) -> Vec<String> {
+    let components: Vec<String> = declared_names(&tool.declaration.options.rust_components);
+    let targets: Vec<String> = declared_names(&tool.declaration.options.rust_targets);
     // What:
     // the sentences being collected, one per part the toolchain lacks.
     // Why:
@@ -454,16 +537,16 @@ pub fn missing_rust_parts(
     // ```
     let mut missing: Vec<String> = Vec::new();
     for name in components {
-        if lists_component(&held_components, &name, &held_targets) {
+        if lists_component(held_components, &name, held_targets) {
             continue;
         }
         missing.push(format!("the toolchain lacks the declared component {name}"));
     }
     for name in targets {
-        if lists_exactly(&held_targets, &name) {
+        if lists_exactly(held_targets, &name) {
             continue;
         }
         missing.push(format!("the toolchain lacks the declared target {name}"));
     }
-    return Ok(missing);
+    return missing;
 }

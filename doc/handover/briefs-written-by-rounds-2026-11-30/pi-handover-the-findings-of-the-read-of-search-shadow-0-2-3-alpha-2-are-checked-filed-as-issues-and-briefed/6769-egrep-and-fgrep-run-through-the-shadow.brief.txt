@@ -1,0 +1,42 @@
+```text
+NAME: search-shadow-egrep-and-fgrep-run-through-the-shadow
+KIND: fix
+ISSUES: 6769
+TITLE: `egrep` and `fgrep` run through the shadow like every other tool, and a loop that changes names still ends at the arrival stop
+PROCESSOR: 400
+MEMORY: 24G
+QUOTE: package/search-shadow/cli/README.md :: The owner's rule: "We should never invoke ourselves recursively."
+REPORT: the red for `egrep`, `fgrep` and their version flags, quoted; what the marker now carries and why the three other crates still read it; each loop control red and green; the four crates' test results; what you did not verify, and why
+```
+
+BODY:
+## What this is
+
+`package/search-shadow/cli` builds `search-shadow`, a program that stands in front of the tools that walk many files: `rg`, the grep family (`grep`, `egrep`, `fgrep` and others), the finders and the whole-tree counters. Started under one of those names, it lowers its own disk priority to best-effort level 7 and replaces itself with the real tool, so it adds no process and keeps the tool's exit codes and terminal behaviour, and it refuses a few searches that stall this machine's disk. Read `package/search-shadow/cli/README.md` whole before anything else; its sections "Never starts a shadow", "Version and help" and "Exit codes" decide most of what follows.
+
+Four crates in this repository are shadows: `package/cargo-shadow/cli`, `package/mpm-shadow/cli`, `package/pnpm-shadow/cli` and this one. They share no dependency, but one rule is carried as byte-identical files: `src/shadow_identity.rs`, the six files under `src/shadow_identity/`, `src/shadow_identity_tests.rs` and `tests/shadow_identity_copies.rs`, which is itself one of the copies and compares them. The rule has three parts. Every shadow program carries an identity section in an ELF section of its own, and the lookup of the real tool skips a candidate that carries it. The chosen program is opened once and a compiled one is started through that open file (`/proc/self/fd/<n>`). Every start of a real tool sets `MONOCHROMATIC_SHADOW_STARTED_BY`, and a shadow that finds the marker left for its own process (after `exec`) or for its direct parent (after a child start) stops with one line and status 2.
+
+GitHub issue 6769 is open. GNU's `/usr/bin/egrep` and `/usr/bin/fgrep` are four-line shell scripts whose last line is `exec grep -E "$@"` and `exec grep -F "$@"`. `exec` keeps the process number and birth time, and `grep` is then looked up on `PATH`, where the shadow's own `grep` link comes first. The marker names no tool, so that `grep` shadow cannot tell an arrival that is another tool from one that is the same tool, and it stops. So every `egrep` and `fgrep` run through the shadow ends with status 2 and no search, while `grep` is fine, and `search-shadow link` installs both names because their real tools exist.
+
+## Your task
+
+One thing: `egrep` and `fgrep` run through the shadow the way the README promises, and every loop the arrival marker exists for still ends.
+
+1. Show it red first, in a fixture of your own with its own `HOME` and `XDG_RUNTIME_DIR` and a `PATH` you build, whose real `egrep` is a copy of GNU's script ending in `exec grep -E "$@"` and whose `grep` link to the shadow comes first on `PATH`. Quote the stop line and the status. Do the same for `fgrep`, `egrep --version` and `egrep -r PATTERN` at a repository root.
+2. Make the arrival marker able to tell an arrival that reaches another tool from one that reaches the same tool. The review's suggestion, which is a suggestion and not a decision of the project, is that the marker carry the name of the tool the starter looked up, that a shadow stop only when the name it is running as is the name the marker holds, and that the marker carry a hop count so a loop that changes names still ends. Design that and any other way until a disqualifying problem shows, and build the one whose result is best: a stop for a real loop, no stop for a script that reaches another tool, and no way for the change to make an infinite start possible.
+3. The marker is one of the nine copied files. A marker that gains fields is read by all four crates' installed programs, so either the new marker is one the other three releases still understand, or all four crates change together in this round; say which you did and why, and keep every copied file byte-identical.
+4. `package/search-shadow/cli/README.md`'s parts on the marker, on `egrep` and `fgrep`, and the help section that `announce.rs` adds for the grep family, say what the code now does. Quote each sentence before and after.
+5. The link list in `package/search-shadow/cli/src/constants.rs` (`SHADOWED_NAMES`) stays as it is unless the fix shows that a name cannot be shadowed at all; if you remove a name, say what a person loses.
+
+## What the build has to meet
+
+- The red first, quoted, from step 1.
+- A fixture with its own `HOME`, `XDG_RUNTIME_DIR` and `PATH`, in which, after the change: `egrep needle FILE` prints GNU's own obsolescence warning on standard error and the match on standard output, and exits 0, the same bytes as the direct run; `fgrep needle FILE` the same; `egrep --version` prints GNU's version and then the shadow's one announcement line, and exits 0; `egrep -r PATTERN` behaves as `grep -r PATTERN` does through the shadow.
+- The loops the marker exists for still end: a script that starts a shadow under the shadow's own name stops once, with one line and status 2; two copies of the shadow under two names, each first for the other, still run the real tool; a copy of an older release on `PATH` still ends at the arrival stop rather than looping.
+- Every copied file is byte-identical in the four crates, and a test in this crate holds the new behaviour: it goes red on today's code.
+- Once each after your last change, from your worktree's root: `mise run //package/search-shadow/cli:lint`, `mise run //package/search-shadow/cli:lint:clippy`, `mise run //package/search-shadow/cli:test`, and, because a copied file changed, `mise run //package/cargo-shadow/cli:test`, `mise run //package/mpm-shadow/cli:test` and `mise run //package/pnpm-shadow/cli:test`. Each builds its own crate; run them one at a time.
+- The crate's code and tests are written as `.agents/skills/dum-dum-non-ts/SKILL.md` says; read it whole before your first change. The crate has no further guide to its code.
+
+## What the report must say
+
+The red for `egrep`, `fgrep`, `egrep --version` and the recursive grep, quoted with statuses. What the marker now carries, how the three other crates' programs read it, and whether the four changed together. Each loop control's red and then its green, quoted. The four crates' test results, each with its totals line. Every README sentence changed, with the file and line. What you did not verify, and why.

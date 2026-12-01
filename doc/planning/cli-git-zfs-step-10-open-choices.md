@@ -221,6 +221,9 @@ which is the nested dataset the owner's answer of 2026-11-24 sets
 (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 "V4 and V9,
 nested datasets under the checkout").
+The owner destroyed that dataset on 2026-11-30,
+so the row above is what the table held on the day it was read,
+and the pool has no nested mount now.
 That second fact decides whether naming this checkout in a root-owned file
 would make the route run here,
 and it would not:
@@ -1492,6 +1495,8 @@ and the record of 2026-11-24 is the authority for each.
   18 and 19 and the `canmount=noauto` change on
   `zpcachyos/nosnap/vm-builder-output` with sudo at a time no process has the
   checkout open.
+  The owner destroyed that dataset on 2026-11-30,
+  so that one change is owed on no dataset now.
 
 No other step's content changes,
 and the chosen answers add no step.

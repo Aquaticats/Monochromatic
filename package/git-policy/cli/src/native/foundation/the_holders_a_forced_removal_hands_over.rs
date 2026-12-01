@@ -20,13 +20,34 @@
 //!  in the one folder every frame between the crate root and the removal's completion already names,
 //!  and the value is threaded down from the crate root that builds the arm.
 //!  Nothing here ends anything:
-//!  the one method is answered by the arm,
-//!  and the arm this build has makes no ending.
+//!  the methods are answered by the arm,
+//!  and the arm this build has answers `before_the_removal_acts` with the act's own caller
+//!  and answers the destroy's re-ask bound with its own two numbers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! interface TheHoldersAForceEnds { endTheHolders(request: TheHoldersAForceAsksAbout): TheEndingsItMade; }
 //! ```
+
+/// What:
+///  One mount of the clone as one holder namespace holds it.
+/// Why:
+///  The act's line names where a holder keeps the copy,
+///  and the removal's folder may not name the scan's own folder,
+///  so the kernel's mount number and the path the namespace shows it at
+///  travel as this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AHeldMount = { mountId: number; mountPoint: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct AHeldMount {
+    /// The kernel's mount number.
+    pub(crate) mount_id: u64,
+    /// The path the namespace shows the mount at.
+    pub(crate) mount_point: std::path::PathBuf,
+}
 
 /// What:
 ///  One holder the removal's own scan named,
@@ -35,16 +56,26 @@
 ///  The removal has the scan's line and the task's own folder,
 ///  and the arm has the reads that tell a kind,
 ///  so the two facts travel together and neither side re-reads the other's.
+///  The namespace's identity and the mounts it holds travel too,
+///  because the act reads the tasks of that namespace and checks each one
+///  against it,
+///  and a line that named only the sentence could not do either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AHolderTheScanNamed = { at: string; task: string };
+/// type AHolderTheScanNamed = { at; namespace; mounts; task };
 /// ```
 pub struct AHolderTheScanNamed {
     /// The scan's own line about it:
     /// the namespace,
     /// and where that namespace holds the clone.
     pub at: String,
+    /// The namespace's kernel identity,
+    /// such as `mnt:[4026532001]`,
+    /// which every task the act reads is checked against.
+    pub(crate) namespace: String,
+    /// Every mount of the clone that namespace holds.
+    pub(crate) mounts: Vec<AHeldMount>,
     /// The live task whose mount table of the namespace the scan read,
     /// as the folder `/proc` keeps that task under.
     pub task: std::path::PathBuf,
@@ -191,6 +222,17 @@ pub struct TheActToMake<'a> {
     pub plan_path: std::path::PathBuf,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
+    /// The reads a scan could not make that say it did not read every
+    /// namespace it meant to,
+    /// one sentence each,
+    /// which the act refuses rather than ending what it happened to see.
+    /// Why:
+    ///  A read the scan could not make is a namespace whose mounts are unknown,
+    ///  so the act does not know what stands and force has nothing to pass
+    ///  (`ForcedRefusal::Blind`),
+    ///  while a namespace link this account may not read at all is the
+    ///  destroy-anyway residual the project accepted and is not one of these.
+    pub(crate) blind: &'a [String],
     /// The removal's own reader of the plan the detached child rereads,
     /// which the order supplies because only its folder knows the plan's grammar.
     pub reread: &'a dyn Fn(&ThePlanToReread<'_>) -> Result<(), String>,
@@ -200,6 +242,60 @@ pub struct TheActToMake<'a> {
     /// The tree the kernel's process records are read under,
     /// which a release names as `/proc` and a control states.
     pub records_root: &'a std::path::Path,
+    /// The claim the command holds on the slot,
+    /// which the child takes over before it acts.
+    pub(crate) claim: TheClaimTheChildTakesOver,
+    /// The two files the child files its answer and its own lines in,
+    /// and the request its answer names.
+    pub(crate) trace: TheForcedActsTrace<'a>,
+}
+
+/// What:
+///  The two files a forced removal's detached child leaves for a person,
+///  and the request its answer names.
+/// Why:
+///  The receipt's folder the mount handler writes is root's,
+///  so an account without privilege cannot file there,
+///  and the child's answer and the lines its own steps made live in the wrapper's own record
+///  home instead.
+///  The request the answer names is the plan's own unmount nonce,
+///  which is what the next command matches the answer against:
+///  a nonce the act made for itself would answer no plan and print nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheForcedActsTrace = { receipt: string; lines: string; nonce: string };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TheForcedActsTrace<'a> {
+    /// The file the act's answer is filed in.
+    pub(crate) receipt: &'a std::path::Path,
+    /// The file the act's own lines are filed in.
+    pub(crate) lines: &'a std::path::Path,
+    /// The request the answer names,
+    /// which is the plan's own unmount nonce.
+    pub(crate) nonce: &'a str,
+}
+
+/// What:
+///  The claim file a command holds on the slot,
+///  and the prefix its generations are named under.
+/// Why:
+///  The command ends before the act does,
+///  so a claim that named it would say the slot is free while the child still destroys,
+///  and the child needs both facts to write its own record over that one file and to see whether
+///  another command has taken the slot since the fork.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheClaimTheChildTakesOver = { file: string; prefix: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct TheClaimTheChildTakesOver {
+    /// The claim file the command created.
+    pub(crate) file: std::path::PathBuf,
+    /// The prefix that file's generation number follows.
+    pub(crate) prefix: std::ffi::OsString,
 }
 
 /// What:

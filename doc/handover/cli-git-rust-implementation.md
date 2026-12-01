@@ -997,7 +997,9 @@ Unapproved and non-final.
 - Every live round that runs guest arms was told at 07:34 to stop using its local guest,
   and at 07:44 how to run its arms on OVHcloud:
   through its driver's own mise task with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` in front,
-  a create only when the project lists fewer than six machines,
+  a create only when the project lists fewer than six machines
+  (that bound was replaced on 2026-11-29 by the provider's quota in each region,
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
   its own machine destroyed by name.
   The note as sent is in `~/temp/agent/all-guest-work-moves-to-ovhcloud-2026-11-28/keep/`,
   scratch that expires a day after its last change.
@@ -3780,10 +3782,17 @@ the session wrote it.
 
 - **Where the free space went.**
   The round on it ended at 02:50:27 and names the wrapper's ignored-state copy:
-  48 copies of a 3.97 GB VM image into new worktrees between 19:00 and 23:00,
-  177.3 GiB,
+  101 distinct image files of a 3.97 GB VM image into new worktrees between 19:00 and 23:00,
+  95 of them at full size,
+  and no share of what the pool lost is computable from those counts.
+  Note added 2026-11-30 by the round `planning-the-free-space-page-is-corrected-against-its-third-gate-read-and-its-question-is-withdrawn`,
+  from the third gate read of the round's page:
+  these lines read "48 copies ... 177.3 GiB,
   61.7 percent of what the pool lost,
-  by its report.
+  by its report",
+  48 being the difference of two directory counts and not a count of copies,
+  177.3 GiB that count times the image's apparent size,
+  and the pool's net fall holding five prunings of unrecorded size.
   The session moved the image into the VM builder's cache folder at 02:54:48
   (decision record of 2026-11-29,
   "The old VM image is moved out of the checkout",
@@ -4274,6 +4283,572 @@ The owner asked at about 05:50 on 2026-11-30.
   both would merge in the main checkout's one working tree.
   A second route for pushes to `main`:
   not tried on a public branch.
+
+#### What happened between about 06:00 and 07:30 on 2026-11-30, written 2026-11-30T07:31:15-05:00
+
+Unapproved and non-final;
+the session wrote it.
+The owner's answers of this stretch are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the sections dated 2026-11-30 at about 06:00,
+06:25 and 07:25.
+
+##### Three faults on `main` that rounds' merges caused, and what stands against each
+
+- **A package without its lock entry.**
+  Merge `2d88ede193` added `package/pi-plugin/refresh-before-load` with no change of `pnpm-lock.yaml`;
+  every workflow that installs with `--frozen-lockfile` failed,
+  first the release dry runs of `pnpm-shadow` and `search-shadow`.
+  Mended as `67603bd2a5` (one importer block).
+  Record:
+  `doc/troubleshooting/pnpm-frozen-install-validation-drift.md`,
+  "A merged package without its importer,
+  2026-11-30".
+  Against it:
+  a paragraph in the rules every Pi brief carries,
+  a check in the merge owner's brief,
+  and issue 6743 for a check in code,
+  whose place (the driver,
+  the wrapper or a workflow) is not decided.
+- **A lint rule turned off.**
+  Merge `cffc465926` carried a block that turned two line-break rules off for brief files.
+  Taken out as `eb4fba2016`,
+  which also renamed the forty-three brief files from `.brief.md` to `.brief.txt`;
+  the cause was the session's own format,
+  a field-per-line form in files named as Markdown.
+  Against it:
+  the merge owner refuses any branch that changes lint configuration,
+  and the rounds still writing briefs were told by a note in their inboxes.
+  The merge owner notes that a new Rust package's `Cargo.toml` carries a `[lints.clippy]` table,
+  so that refusal as written also stops a branch that adds a crate:
+  the session reads such a branch itself.
+- **The guard changed under running rounds.**
+  A run's stand-in links point at `package/pi-shared/subagent-driver/src/system-manager-guard-stand-in.ts` in the main checkout.
+  Merge `e5082d47a9` (07:15:33) changed that file,
+  and the twenty-four rounds then running logged 1,918 refusals between 07:15:35 and 07:28:10,
+  among them `systemctl --user show app.slice`;
+  one round reported running its commands without a scope afterwards.
+  Reverted as `21b7a11d62`;
+  no refusal since 07:28:10.
+  The revert's message is Git's default one;
+  the reason is this entry.
+  Against it:
+  the merge owner refuses a branch that touches a file running rounds execute from the main checkout,
+  and a round fixes what a run executes at arming and lands the reverted change again
+  (`pi-shared-subagent-driver-a-runs-stand-ins-are-fixed-when-it-is-armed-so-a-merge-never-changes-a-running-rounds-guard`,
+  started 07:30).
+  Until it merges,
+  the two `cargo-shadow` tests that fail inside a round stay red there.
+
+##### A provider's server errors ended three rounds
+
+Three writer rounds ended between 06:24 and 06:39 on `500 "Error from inference backend: 500 Internal server error"` after Pi's retry gave up at eight attempts.
+Read from their session files (member,
+stop reason and counts only):
+every error entry is the member `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
+101 of 170,
+144 of 256 and 159 of 362 assistant entries.
+The virtual writer moves on before output for a 429,
+a 503,
+Cloudflare's 520 to 526 and an unreachable member,
+and not for a plain 500.
+All three were resumed under their own names with their sessions at 06:49;
+the `cargo-shadow` one has ended and was the merge reverted above.
+A fix round runs
+(`pi-plugin-rate-limit-fallback-a-members-server-error-before-output-moves-the-request-on-and-the-member-is-passed-over-for-a-while`).
+Until it merges,
+any writer round can end the same way,
+and is resumed the same way:
+a batch entry with `sessionOf` naming the ended run's folder and a short note as its prompt
+(`~/temp/agent/briefs-script-of-2026-11-29/three-rounds-resumed-after-a-members-server-errors-ended-them.py`).
+
+##### Releases
+
+- `mpm-shadow` `0.2.7-alpha.29`:
+  published 2026-11-30T11:03:51Z,
+  release commit `9b72bcc12e`.
+  Its second-pass read:
+  no High,
+  three Medium (the machine-wide lock behind an unreachable folder reads as not there;
+  an unreadable `rustup show` falls back to a comparison that removes;
+  the package's account says the opposite of what the binary does),
+  seven Low;
+  none holds on this machine that day.
+  Fix round running,
+  briefed on the property and not the instances.
+- `pnpm-shadow` `0.1.3-alpha.2` and `search-shadow` `0.2.3-alpha.2`:
+  published 06:43 and 06:48 by the owner's answer,
+  lock rows moved alone (`451a388b97`) and installed at 06:54;
+  the wrapper stays at `0.6.1-alpha.57`.
+  The read of `search-shadow` found two High,
+  both in the code since `0.2.3-alpha.1` of 2026-11-07:
+  `egrep` and `fgrep` end with status 2,
+  because GNU grep's `egrep` script replaces itself with the `grep` shadow in one process and the shadow reads its own arrival marker;
+  and `rg -f - <path>` and `rg --in - <pattern>` are refused as dropping piped lines that ripgrep reads.
+  It also found that the install left the links of other worktrees pointing at the removed version's folder
+  (296 links in 37 worktrees by its count).
+  The crate is outside the packages rounds work,
+  so the findings are filed as issues and the scope is the owner's.
+  The read of `pnpm-shadow` had not ended when this was written.
+- `cargo-shadow` `0.1.5-alpha.27`:
+  its dry run on the real build folder ended;
+  its fix round merged as `3af4c49b64`;
+  the timer stays off by the owner's answer of about 06:00.
+
+##### Gate reads of that morning, and what each left
+
+Each by a reviewer on Claude Sonnet,
+a second-pass read,
+unapproved;
+the reviews are in scratch that expires,
+`~/temp/agent/*gate-read-of-*-2026-11-30/keep/review.md`.
+
+- The typed-limits page:
+  fourth revision merged (`2028f91a69`);
+  its Question 4 was answered;
+  a fourth read of the other questions runs.
+- The free-space record and proposal:
+  twenty-seven findings,
+  six blocking;
+  third revision round running.
+- The page on holders an account cannot see:
+  twenty-two findings,
+  five blocking;
+  a revision round and a fix round for the scan's budget run
+  (read from the code and not run:
+  the scan spends its 1,024-line budget on refused thread links before it reads any namespace).
+- Where the TypeScript checks run:
+  asked and answered.
+- The removal's cache place:
+  not a question for the owner.
+- What a landing writes:
+  three blocking;
+  the 33.5 s figure is from a debug build,
+  no run has a native arm,
+  and the first option as written can hide a person's bytes from `git status`.
+- The leftover scope:
+  asked and answered.
+- Which program provisions the commit service:
+  five blocking;
+  two questions in the reviewer's wording are ready to ask.
+
+##### Picks the session took, each open to a veto
+
+- When `rustup show` cannot be read,
+  `mpm-shadow` removes nothing that the comparison by the full name would have decided,
+  and says so before any removal line.
+  From:
+  the same defect class as the dangling lock,
+  and keeping costs a leftover install where removing costs something a lock names.
+- A member's server error before any output is handled by the virtual writer as a 503 is.
+  From:
+  the owner's "Shouldn't the virtual model deal with it automatically?"
+  and the choice of 2026-11-19 that the plugin's README cites for 503.
+- A removal's cache place:
+  a test hands the removal its own Git setup through an optional argument,
+  and the release finds Git as it does today
+  (the gate read's option D).
+  From:
+  it changes nothing the release does,
+  and the owner's standing word that the session takes non-destructive likely picks itself.
+- `cargo-shadow`'s run asks the manager nothing more at its end ("No extra ask").
+  From:
+  the owner's answer on the leftover scope holds both the deadline and the sweep.
+
+##### Counts
+
+- Rounds:
+  27 running at 06:04,
+  23 at 06:29,
+  25 at 07:27.
+  Over thirty seconds at about 06:35 twenty rounds used 1.3 threads between them and none was held back by its own CPU cap;
+  the system's CPU pressure read 58.7 percent over the minute before 06:29 with two compiles running,
+  and the account's slice then used 7.8 of 30 threads,
+  so what waited then was not measured to be the rounds.
+- Rented machines:
+  two stood at 06:54 (prefixes `za` and `zb`,
+  each with a running round),
+  and across 479 remote refs no file named either.
+  No machine of the earlier guest rounds' prefixes stood at 06:47.
+- Brief files written by rounds on `main`:
+  forty-three at 06:52,
+  from six of eight issue-triage rounds.
+  None has been turned into a round yet.
+
+##### Next
+
+- Start the rounds the owner's answers of about 07:25 unblock:
+  the scope's deadline (with a guest proof against a user manager before any release),
+  its recovery and its sweep;
+  the launcher that starts the TypeScript checks with the gate;
+  the reserves derived from the model.
+- Start the round on the removal's cache place and the round that measures the landing beside native Git.
+- Put to the owner:
+  the two provisioning questions;
+  whether rounds may fix `search-shadow`'s two High findings;
+  the 256-token framing allowance,
+  with the typed-limits page's other questions after their fourth read.
+- Turn the brief files into rounds after reading each one's task.
+- Merge the eight rounds on the wrapper's `0.6.1-alpha.58` reads (one merged,
+  `f8b4133855`),
+  gate `main`,
+  and release `0.6.1-alpha.59` before the daily update of about 01:50 on 2026-12-01 installs the newest release.
+
+#### What happened between about 07:30 and 08:20 on 2026-11-30, written 2026-11-30T08:11:27-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **Fourteen more answers of the owner**,
+  each recorded with its options in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+  (the sections of about 07:25,
+  07:40,
+  07:50 and 08:00,
+  and the one on this workstation's identifiers).
+  With them every question of the typed-limits planning page is answered,
+  and `pnpm-shadow` and `search-shadow` join the packages rounds work.
+- **Rounds for them**:
+  seven started at 07:34
+  (batch `seven-rounds-the-three-answers-of-0725-the-removals-cache-place-and-the-landings-cost`).
+  Nine more were handed out at 08:07
+  (batch `nine-rounds-the-typed-limits-answers-the-link-notice-and-the-two-shadow-crates-findings`)
+  and none of them ran:
+  this entry first said they had started,
+  which was wrong
+  (the section "No round started from 07:45:44 to 08:38 on 2026-11-30").
+  They were handed out again at 08:39.
+  One of the seven rents a machine (prefix `zd`).
+  The round on the reserves merged at 08:43:25 (`4f90cb0a10`),
+  so the answer on the 256-token allowance was briefed as two rounds,
+  one for the goal reviewer and one for the advisor,
+  and handed out at 08:47
+  (batch `two-rounds-neither-plugin-keeps-a-typed-framing-margin-and-a-refusal-for-size-shortens-and-asks-again`).
+- **One pick the session took** (open to a veto):
+  a flex lane whose `flex_floor` cannot be read at a start takes no new run at that start,
+  and a run that names no lane goes to the next pool
+  (the owner's answer left the fallback unnamed).
+- **This workstation's identifiers were on `main`**
+  (host name,
+  machine id,
+  boot id;
+  nine files).
+  The session had first counted them over a branch's whole tree and wrongly refused the polkit round's branch for it;
+  the merge owner showed that the branch adds none and that `main` holds them.
+  The refusal is withdrawn and the branch is to be merged;
+  the nine files are redacted (`e4acf1739f`);
+  the owner chose "Leave everything" for the history.
+  A count across every remote ref was still running when this was written
+  (`~/temp/agent/briefs-script-of-2026-11-29/` holds no script for it;
+  it was one command).
+- **A fourth round ended on the provider's server error** at 08:04
+  (the round that removes answered headings from the questions file).
+  Its resume of 08:08 did not start,
+  though this entry first said it had;
+  it was resumed at 08:39 with four more rounds the same error had ended by then,
+  each by
+  `~/temp/agent/briefs-script-of-2026-11-29/resume-every-round-whose-newest-run-ended-on-a-members-server-error.py`,
+  which finds every such round,
+  writes its note and its batch,
+  and resumes a round at most three times.
+- **Rented machines**:
+  none stood at 08:05:58.
+  A watch runs that ends when a machine stands whose round is not running.
+- **The second fault's guard is wider than meant**:
+  the merge owner's refusal of any branch that changes lint configuration also stops a branch that adds a crate,
+  whose `Cargo.toml` carries a `[lints.clippy]` table;
+  such a branch is read by the session.
+
+#### The briefs that rounds wrote, and how they become rounds, written 2026-11-30T08:13:49-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- Sixty-five brief files stood under `doc/handover/briefs-written-by-rounds-2026-11-30/` at 08:10 on 2026-11-30.
+  `~/temp/agent/briefs-script-of-2026-11-29/screen-the-brief-files-rounds-wrote.py` parses each,
+  checks every `QUOTE` line against the file it names,
+  and screens the body for work that stays the session's own
+  (a rented machine,
+  privilege,
+  a ZFS verb that changes,
+  the system manager,
+  a release,
+  a closing keyword,
+  a forced act).
+  `briefs-written-by-rounds-become-batches-after-their-screen.py` beside it turns the rest into batches.
+- Forty-seven were taken:
+  forty-one the screen passed
+  (sixteen that build no Rust,
+  twenty-five that do,
+  in groups of five),
+  and six whose screen hit the session read and found to be a word and not the thing.
+  The session read the one task of each,
+  and each prompt ends with a sentence that says who wrote the brief and that the code and the records decide where they disagree.
+  None of them ran when first handed out between 08:15 and 08:23,
+  though this entry first said a unit was starting them
+  (the section "No round started from 07:45:44 to 08:38 on 2026-11-30").
+  The session's own gate on memory and compiles,
+  which held the Rust groups back,
+  went against the project's record and is dropped:
+  `doc/handover/agents-at-once-on-this-machine.md`,
+  section "The freeze of 2026-11-22 set no limit on runs",
+  has the owner's words and ends
+  "So no session starts fewer runs,
+  or runs heavy things one at a time,
+  on account of memory."
+  The starter's bound of rounds at once stays.
+  All forty-seven were handed out again from 08:39.
+- By 2026-11-30T09:02:39-05:00 fifty-nine of the sixty-four brief files that stand had been handed out as rounds.
+  After the forty-seven:
+  three `mvm` briefs whose flagged words describe stand-ins and no real machine (issues 4635,
+  6662,
+  6663);
+  three written for a guest on this machine,
+  each given a rented machine instead,
+  its sentence on the backend replaced and the standing-yes section added
+  (issues 6408,
+  6661,
+  6680;
+  name prefixes `ze`,
+  `zf`,
+  `zg`;
+  `three-briefs-rounds-wrote-for-a-guest-on-this-machine-are-given-a-rented-machine.py`);
+  and six the screen had held for a quotation it did not find
+  (issues 6404,
+  6405,
+  6411,
+  6414,
+  6424,
+  6436).
+  Those six quotations stood in their files all along,
+  across the lines of a source comment;
+  the check now reads a file with each line's comment marker taken off as well.
+- Five are left:
+  four in packages outside the seven the owner named (`vmsync`,
+  `monorepo-task`,
+  the Claude Code plugin),
+  and the brief for issue 6339,
+  which the triage calls the owner's to decide.
+  The brief for issue 6738 waits for the round that fixes a run's stand-ins at arming.
+- A brief file is deleted once its round has merged.
+
+#### No round started from 07:45:44 to 08:38 on 2026-11-30, written 2026-11-30T08:40:32-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **What failed.**
+  The merge `8a5b19f582` made the launcher write the plugin refresh's lines into the run folder,
+  as `pi-plugins-refresh.txt`,
+  before it starts the driver,
+  and the driver's check for an earlier attempt's records refused that folder.
+  The refresh had a line on every start because the main checkout's install stood ahead of its lock
+  (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`,
+  section "An install ahead of the lock after a failed daily update,
+  2026-11-30").
+  Thirty-two starts between 08:07 and 08:23 each left a run folder holding the note alone,
+  and twenty-five more rounds were never handed out.
+- **Why it went unseen for a quarter of an hour.**
+  The first refused start left its note at 08:09:05,
+  and the session saw the refusals at 08:23:49.
+  The session's starter script took a new run folder as a start,
+  and the launcher now makes that folder itself,
+  so it printed "0 failed to start" for all thirty-two.
+  The session told the owner at 08:15 that these rounds were queued or running.
+  They were not.
+- **What is mended.**
+  `ff81032163`:
+  the check leaves the launcher's note out,
+  with two test cases seen red and green
+  (`package/pi-shared/subagent-driver/README.md`,
+  the entry for `pi-plugins-refresh.txt`).
+  The main checkout was installed from its lock at 08:37,
+  and the refresh then rebuilt `package/pi-plugin/rate-limit-fallback` for `ff81032163`,
+  so a new start loads the change that moves a request on from a member's server error.
+  The starter now looks at the failure log first and counts a start only by a feed or a summary
+  (`~/temp/agent/briefs-script-of-2026-11-29/start-batches-in-turn-and-say-which-rounds-did-not-start.sh.txt`;
+  the version that misread is kept beside it),
+  and the resume script reads a folder holding only the note as no run.
+- **What was checked after the fix**,
+  added 2026-11-30T08:47:29-05:00.
+  The round started again at 08:38 ran,
+  but its refresh had nothing to say,
+  so its folder held no note and it did not exercise the fix.
+  The start that did is the resumed cargo-shadow scope round:
+  its refresh rebuilt `package/pi-plugin/advisor` and `package/pi-plugin/goal` for `4f90cb0a10`,
+  the launcher wrote the note at 08:43:54,
+  and the driver went on to start Pi in that folder
+  (a feed of thirty-seven lines a minute later,
+  its unit active).
+  The driver package's whole `test:unit` ran once at `4f90cb0a10`:
+  exit 0,
+  no line marked failed,
+  the summary's suite among those marked passed.
+- **What runs now.**
+  One round was started again at 08:38 and ran.
+  Sixty rounds in ten batches were handed out from 08:39 by the unit
+  `start-every-round-that-never-ran-after-the-driver-fix-2026-11-30`:
+  the nine on the owner's answers,
+  five resumes,
+  and forty-six from the rounds' briefs.
+  A wait reports a start that fails or stays open.
+- **What is open.**
+  Issue 6746:
+  no test runs the launcher and the driver on one run folder.
+  Issue 6747:
+  every start runs the driver from the main checkout's working tree,
+  so a merge changes what later starts run;
+  until that is settled the session that merges rounds parks any branch that changes a non-test file under
+  `package/pi-shared/subagent-driver/src/`,
+  and the coordinating session merges it and starts one round right after.
+  The thirty-two folders that hold only a note are still under `~/temp/agent/pi-runs/` and expire with it.
+  Issue 6748:
+  the daily update leaves the install ahead of the lock whenever its pnpm step fails after installing.
+  Issue 6749:
+  every running round's unit sat in `app.slice` at 08:49,
+  though the freeze record says the launcher puts rounds in `agent-work.slice`.
+  Two rounds whose branches conflict with `main` in `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`
+  (the alpha.58 round on another file system,
+  and the holder scan's budget) were resumed at 08:50 with a note to merge `main` and keep both sides;
+  their worktrees had been removed after they ended,
+  so each is made again from its branch.
+  A rented machine with the prefix `yq` stood at 08:47,
+  and the build-measurement round that owns it was running.
+
+#### A run ended with every writer member held at once, written 2026-11-30T09:02:39-05:00
+
+Unapproved and non-final;
+the session wrote it.
+
+- **What was seen.**
+  At 08:51:47 on 2026-11-30 the fix round on the `mpm-shadow` alpha.29 read ended at its 398th turn,
+  because the virtual writer found no member to ask.
+  The record,
+  with the cause in the code,
+  is `doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`.
+- **The Qwen plan's member is out.**
+  The plugin holds it on a retry window its provider reported,
+  about eighteen days long when read.
+  So every writer round runs on three members,
+  and Synthetic's cannot take a request above its 524,288-token window.
+  The owner has been told in the session's message;
+  nothing in the repository changes for it,
+  since the pool passes a held member over by itself.
+- **What runs against it.**
+  The round was resumed at 08:55.
+  A round on the plugin was started at 09:01
+  (`pi-plugin-rate-limit-fallback-a-request-that-finds-every-member-held-is-asked-again-and-does-not-end-the-run`).
+  Until it merges and a start's refresh has rebuilt the plugin,
+  the unit `resume-rounds-the-pool-or-a-member-ended-every-five-minutes-2026-11-30`
+  resumes every round that ends this way or on a member's server error,
+  at most three times each;
+  its script names the day in its note,
+  so it is stopped before midnight.
+- **What three members cost**,
+  measured 2026-11-30T09:24:20-05:00.
+  From the run feeds written since 08:40,
+  read by kind and by each retry entry's own fields (its try number and its wait) and never by a message's text:
+  Pi scheduled a retry 1,349 times in 67 rounds because no member took a request,
+  and the waits it scheduled add up to 6,091 seconds,
+  about 101 minutes over all rounds together.
+  By the refusal that was handed up:
+  733 on Synthetic's `429 "Too many concurrent requests"` (2,766 seconds),
+  517 on the flex pool's limit of requests at once (2,948 seconds),
+  76 on Synthetic's `500` (258 seconds),
+  17 on a `429` reading "Rate limit exceeded.
+  Please try again later."
+  (60 seconds),
+  4 on a connection timeout,
+  and 2 on another rate-limit wording.
+  By try number:
+  467 first tries,
+  348 second,
+  257 third,
+  163 fourth,
+  78 fifth,
+  29 sixth,
+  5 seventh,
+  and 2 that were the eighth and last Pi allows.
+  An earlier version of this entry counted only the 808 entries whose text parsed whole and said no retry was the last;
+  the feed cuts a long entry short,
+  and the figures here read the try number and the wait from the text as it stands.
+  Of the nine runs that ended between 08:38 and 09:19,
+  six ended normally,
+  two on every member being held (one round,
+  twice),
+  and one on the flex pool's `429` handed up after Pi's tries ran out;
+  the resume loop takes all three kinds.
+  The session's pick,
+  open to a veto:
+  the writer stays on its three members while the Qwen member is held,
+  and standard Neuralwatt stays closed as the owner left it on 2026-11-23,
+  since the measured cost is waits of this size and three ended runs that were resumed.
+- **Rounds at once.**
+  Fifty-nine rounds were running at 09:02,
+  with 11.9 GiB of memory available,
+  11.8 GiB of swap in use,
+  and the kernel's figure for all tasks stalled on memory at 2.92 over ten seconds.
+  A wait reports if the one-minute figure reaches ten.
+  No start is held back for memory
+  (`doc/handover/agents-at-once-on-this-machine.md`,
+  section "The freeze of 2026-11-22 set no limit on runs").
+  A later read,
+  at 2026-11-30T09:10:03-05:00:
+  69 rounds running,
+  12 compiles,
+  0 worktree adds in flight,
+  load averages 163.25,
+  164.06 and 98.45,
+  the kernel's figures for all tasks stalled on the drive `avg10=8.06 avg60=14.08`,
+  on memory `avg10=1.55 avg60=1.45`,
+  and 9.3 GiB of memory available.
+  The session's own Git commands took tens of seconds then.
+  A ten-second sample ending 2026-11-30T09:10:47-05:00 split it by program,
+  from each process's own `/proc/<pid>/io`:
+  this account's processes read 2,620 MiB and wrote 373 MiB;
+  the Git wrapper's 115 processes read 656 MiB and wrote 180 MiB,
+  Pi's 69 read 645 MiB,
+  Node's 406 read 520 MiB,
+  and `cargo`,
+  `cargo-shadow`,
+  `rustc` and `clippy-driver` together read 539 MiB and wrote 178 MiB.
+  No worktree add was in flight during the sample.
+  So the drive's load at a mass start is mostly reads by the wrapper,
+  by Pi and by Node as rounds start,
+  and the figure for all tasks stalled on the drive was falling by then
+  (10.40 over ten seconds against 12.94 over a minute).
+  What the wrapper's 115 processes were reading is not split further;
+  the open task on the pool's slow syncs under round load is where that belongs.
+  At 2026-11-30T10:01:46-05:00 the kernel's figure for all tasks stalled on memory reached 46.10 over ten seconds
+  (16.33 over a minute),
+  with 62 rounds and 36 compiles running,
+  4.5 GiB of memory available and 40.2 GiB of swap in use;
+  the figure for the drive stood at 26.13 over a minute.
+  A minute later it read 2.49 over ten seconds.
+  Where memory was at 10:02:45:
+  `rustc` 15.1 GiB resident in 25 processes,
+  Node 9.5 GiB in 337,
+  Pi 8.6 GiB in 64,
+  `mise` 4.1 GiB in 39;
+  `agent-work.slice` 23.9 GiB resident and 5.8 GiB swapped,
+  `app.slice` 15.4 GiB and 26.2 GiB;
+  zram held 33.9 GiB of swapped pages in 2.7 GiB,
+  and the swap partition on the old NVMe held none.
+  The one-minute figures are at the level the stall of 2026-11-25 was recorded at
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`).
+  Nothing was held back for it.
+  A sampler writes these figures every thirty seconds to
+  `~/temp/agent/pressure-samples-while-sixty-rounds-run-2026-11-30/keep/samples.tsv`
+  (unit `sample-pressure-every-thirty-seconds-while-sixty-rounds-run-2026-11-30`,
+  six hours),
+  to be copied into that record before the scratch folder expires.
+- **The eight fix rounds on the wrapper's alpha.58 reads**,
+  at 08:53:
+  four merged,
+  four running
+  (two resumed after a member's server error,
+  one resumed to resolve a conflict,
+  one in its first run on a rented machine).
 
 #### The wrapper's gate and its next release
 
@@ -5163,11 +5738,25 @@ on the branch `refactor/flac-profiler-keeps-the-rust-one`.
 
 `main`'s tip is checked after a batch of merges and not by each merge:
 the merge routine runs `git merge-tree` and compiles nothing.
-That check never ran the package's TypeScript side,
-and it does from now on,
-until the owner chooses where those checks run (issue 6584):
-`mise run //package/git-policy/cli:native:ts-checks` runs them each in a capped scope,
-and `lint:oxlint` is run beside it.
+The batch's own gate carries the package's TypeScript side since the owner's answer of 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Where the wrapper package's TypeScript checks start"):
+`mise run //package/git-policy/cli:native:gate:main-tip` moves the gate worktree to `main`'s newest commit,
+starts the gate there,
+and starts `test:unit`,
+`lint:types`,
+and `lint:oxlint` on that same worktree,
+each in a capped scope of its own beside the gate.
+`mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline seconds>` prints the gate's verdict
+and then each check's answer:
+passed,
+failed with the check's own lines,
+still running,
+or that the run ended without an answer for it.
+Its exit status is nonzero when any check is not green,
+and a gate started by hand has no checks beside it and is named as that.
+`mise run //package/git-policy/cli:native:ts-checks` still runs the same three checks alone,
+which is what a person reaching for one answer by hand uses.
 A tip check that a merge lands under is void and is run again.
 
 A package-launched round has ended when `pi-runs/<round>-<n>/summary.json` exists,
@@ -6892,3 +7481,231 @@ or that is no issue:
   2026-11-26),
   and the owner picks the moment of the migration and of any reboot.
   Old drives stay read-only and unwiped until the ZFS route is released.
+
+## The evening of 2026-11-30: rounds on the owner's answers, and what the session itself owes: state at 2026-11-30T17:58:33-05:00
+
+Unapproved and non-final;
+the owner declares completion.
+
+The owner's answers of 2026-11-30 are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+in its four newest sections;
+the newest,
+from 17:31 to 17:39,
+covers a public reproduction repository,
+the worktree rule's shape,
+the order of a two-force removal,
+and four points of the move to iwd alone.
+
+### Rounds running, each to be read whole and merged by the merge owner when it ends
+
+Handed out at 17:43 and 17:56:
+
+- The Git wrapper:
+  a two-force removal makes the refusals its own reads allow before the clone leaves its slot
+  (issue 6793;
+  the owner's "Refuse first").
+- A design page:
+  a two-force removal ends what stops the clone's own unmount before the plan,
+  ending in a question
+  (the owner's "End it before the plan" decided only that it does).
+- The page on holders the scan cannot see:
+  a fourth revision that asks nothing and adopts what the records decide.
+- The Git wrapper:
+  a person's merge gets its word pass whichever way the command names its repository.
+- The move to iwd alone:
+  a way back that works beside the stand-in package,
+  copies kept fresh by a hook and a unit that also dry-runs the way back,
+  and the corrections of the fourth gate read.
+- OpenSnitch:
+  the reproduction runs on a machine fresh from its image
+  and stands as the files of its own repository,
+  in `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`.
+- The Git wrapper:
+  six library tests on `main` expect text the crate no longer prints.
+- The Git wrapper:
+  two controls that pass alone and alternate under the whole library run.
+- The Pi driver:
+  the rebuild unit's install and removal ask the account's service manager for no reload.
+
+Older rounds still running then:
+controls that fail on a wall-clock bound,
+the `mvm` destroy that answers done only when the machine is gone,
+and a `cargo-shadow` round on empty scopes.
+
+Resumed at 18:01:19,
+each to bring its branch up to `main`,
+the last two of the eight rounds on the wrapper's alpha.58 reads:
+the forced act ends only a process shown to hold the clone,
+and a copy that ended always leaves its record.
+
+### What the session itself owes
+
+- **The public reproduction repository.**
+  The owner chose "Public now" at 17:31:06.
+  It is not created yet:
+  read whole,
+  the workflow cannot pass on a machine fresh from its image
+  (nothing generates the protocol file before the daemon is built,
+  nothing puts the daemon's configuration where the script reads it,
+  and the folder the kernel objects are installed into is never made).
+  When the round has merged:
+  copy its folder to scratch with no remote,
+  read every file whole,
+  make one commit whose author and committer are the account's noreply address,
+  with no upstream issue,
+  address or name in its message,
+  create `opensnitch-forked-child-judged-as-its-parent-reproduction` public and standalone,
+  and get two runs in which the stock job fails on its asserting step and the patched job passes.
+  Every fix the runner forces goes into the folder on `main` first.
+  Then the record gets the link,
+  the visibility and the dates,
+  and the filing question goes to the owner.
+- **The plugin `refresh-before-load` is installed** in the account's Pi settings since 17:53:17,
+  with the package's own task
+  (`mise run //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings -- --check` reads it,
+  `--remove` takes it out).
+  Measured by its round:
+  on Pi 1.7.0 a reload does not import a rebuilt plugin file again,
+  so the session that sets off a rebuild keeps the older code,
+  and the next start loads the rebuilt files.
+  Told of that at 2026-11-30T18:06:38-05:00,
+  the owner chose to keep it as installed.
+- **The rebuild unit is not installed.**
+  Its task asks the account's service manager to reload,
+  and a reload of that manager has a recorded failure on this workstation
+  (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+  Install it with its task once the round that removes the reload has merged.
+- **No rehearsal of the network switch is run by the session**:
+  the owner's later answer takes the first rehearsal out of the switch.
+  The corrected page gets a gate read,
+  and the switch itself is a boot the owner chooses.
+- **The polkit rule.**
+  The owner answered the page's four questions in its fourth reader's corrected words:
+  a polkit rule and no second account;
+  the 118 action ids;
+  no for the twelve power ids when the helper cannot run;
+  and the Claude Code shared command group matched too.
+  Rule `RXS` of `AGENTS.md` now names `--slice=agent-work.slice`.
+  A round started at 18:18:00 writes the rule,
+  its helper,
+  the two profile lines and the install's commands to those answers and shows them on a rented machine.
+  Nothing is installed on the workstation.
+  After its merge:
+  a Sonnet read of the rule and the install commands,
+  then the session places the three root-owned files with `sudo --non-interactive`,
+  reloads the profile,
+  runs the page's check that can raise no dialog,
+  and logs the widening in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+- **Gate reads before questions.**
+  The design page on ending what stops the unmount gets a Sonnet gate read when it merges,
+  and so does the corrected page on the move to iwd alone.
+- **The worktree-place policy** is decided and not built:
+  nothing is built until the owner says the ZFS clone route has landed.
+- **Releases.**
+  Published on the evening of 2026-11-30,
+  each after a green dry run:
+  `mpm-shadow` `0.2.7-alpha.30`,
+  `search-shadow` `0.2.3-alpha.3` and `pnpm-shadow` `0.1.3-alpha.3`.
+- **The wrapper's `0.6.1-alpha.59`.**
+  The gate on `main` at `16d3943026` ended red at 18:30:05:
+  13,264 tests,
+  eight failed
+  (`~/temp/agent/wrapper-gate-on-main-tip-before-alpha-59-2026-11-30/keep/verdict.txt`,
+  and the log under `~/temp/agent/gate/`).
+  Six are the stale expectations a round already mends.
+  Two are new and are a regression of the code:
+  both tests of `native_binary` `worktree_removal_around_a_volume` about a mount point,
+  where the removal now exits 2 and prints a second sentence that contradicts its report
+  (from `2105956edc`).
+  Beside the gate,
+  the package's unit tests failed on the planted-controls harness digest,
+  oxlint ended with fourteen errors,
+  and the type check passed.
+  Rounds started at 18:34:14 on each:
+  the removal that leaves a mount point;
+  the package's TypeScript unit tests and oxlint;
+  and one more,
+  not a gate step,
+  that gives the rented machine an action for the binary target,
+  which the rented actions do not run.
+  The release waits for five rounds
+  (the two alpha.58 rounds resumed at 18:01:19,
+  the six-test round,
+  the mount-point round and the TypeScript round)
+  and then one whole gate on `main`,
+  green.
+- **The shadow tools' next alphas.**
+  The three alphas published on the evening of 2026-11-30 each had a Sonnet second pass,
+  copied into the package's `doc` folder as `second-pass-read-of-<version>-of-2026-11-30.md`:
+  `mpm-shadow` `0.2.7-alpha.30` (no high,
+  four medium,
+  nine low),
+  `pnpm-shadow` `0.1.3-alpha.3` (four low),
+  and `search-shadow` `0.2.3-alpha.3` (one medium,
+  seven low).
+  Every finding was judged worth a mend,
+  and ten rounds started between 18:34 and 18:44 take them,
+  grouped by code area,
+  each writing under its own findings' headings in the read's file.
+  Three of them change the folder of source all four shadows copy
+  (the bound on arrival hops,
+  the marker's reader,
+  and the start that shows a digit as a started program's process name),
+  so they merge one at a time with the copies check between.
+  One round closes,
+  by its commits,
+  the `search-shadow` issues whose own reproduction it ran and saw mended.
+  When a tool's rounds have merged,
+  its next alpha goes out and gets its own second pass.
+  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
+  its alpha follows that round,
+  and brings its copy of the shared folder level with the other three.
+- After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
+  `mise run prepare:pnpm:install` is run in the main checkout,
+  or no start rebuilds a plugin.
+
+### How the work is run now
+
+- **A round that changes the wrapper's crate builds on a rented machine**,
+  with a machine prefix its brief gives it
+  (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
+  A prefix given later by inbox note is also appended to the round's own prompt file,
+  because the watch on rented machines takes a machine's owner from the prompt that names its prefix.
+- **The provider's quota**,
+  read at 13:32:37 after the owner raised it:
+  10 machines,
+  34 cores and 430,080 MB in each of nine regions.
+  `c3-16-flex` is the size of a round's build machine,
+  the session's pick under the owner's "fewest total minutes",
+  open to a veto.
+- **The firewall.**
+  The script that hands out rounds runs a check first and starts nothing
+  when a program rounds connect with has no allow rule
+  (`~/temp/agent/briefs-script-of-2026-11-29/check-the-firewall-has-a-rule-for-every-program-rounds-connect-with.sh.txt`,
+  scratch;
+  issue 6787 asks `wg/cli-quicker` for the same check as a command).
+  The daemon runs the patched kernel program since 15:36:12;
+  the way back is the release 1 package file in the recipe folder.
+- **Watches run as user units and write to disk**,
+  under `~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/`:
+  on deny answers of the firewall,
+  on rented machines without a running round,
+  on the hardware's first attested line,
+  and on the pool reaching 75 percent.
+  A file that is empty or absent means nothing was seen.
+- **No round starts a guest on the workstation.**
+- **The merge owner** merges a branch that changes the driver's source itself,
+  after a build,
+  one run of the unit tests and the type check in a worktree of its own,
+  with a fifteen-minute watch for a failed start afterwards.
+  A branch whose scan for machine identifiers exits non-zero is named to the session unmerged,
+  whatever the merge owner reads the findings as.
+- **Small and open**:
+  issue 6790 (the wrapper refuses a build tool's forced checkout in its own fresh clone);
+  the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`
+  holds a partition identifier of the old drive,
+  which the session's own rule keeps out of records;
+  whether the hardware watcher compares its first counters after a restart with the last ones it wrote;
+  `systemctl` says the firewall daemon's unit file changed on disk,
+  and no reload was run.

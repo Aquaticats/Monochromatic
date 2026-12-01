@@ -27,6 +27,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForce
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
+use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAForceAsksAboutOwned;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -58,6 +62,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
+    RemovalUnmount,
+    UnmountAnswer,
+};
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::process::Child;
@@ -126,14 +134,26 @@ impl AWholeRemovalForTheArm {
         force: RemovalForce,
         arm: &dyn TheHoldersAForceEnds,
     ) -> Result<TheRemovalDone, RemovalStop> {
+        let unmount: ADoneUnmount = ADoneUnmount {
+            clone_guid: self.fixture.recorded().clone_guid,
+        };
+        return self.completed_with_unmount(force, arm, &unmount);
+    }
+
+    /// The whole removal of this fixture at `force`,
+    /// answered by `arm`,
+    /// over the unmount answer a control states.
+    fn completed_with_unmount(
+        &self,
+        force: RemovalForce,
+        arm: &dyn TheHoldersAForceEnds,
+        unmount: &dyn RemovalUnmount,
+    ) -> Result<TheRemovalDone, RemovalStop> {
         let probe: EpochProbe = EpochProbe {
             pool: the_checks_pool(),
             hidden: Rc::clone(&self.hidden),
         };
         let settle: ScriptedSettle = ScriptedSettle::succeeding();
-        let unmount: ADoneUnmount = ADoneUnmount {
-            clone_guid: self.fixture.recorded().clone_guid,
-        };
         let staging: AStagingFolderAControlAnswers =
             AStagingFolderAControlAnswers::making_nothing();
         return complete_with_the_arm(
@@ -151,7 +171,7 @@ impl AWholeRemovalForTheArm {
             },
             NOW,
             &staging,
-            &unmount,
+            unmount,
             force,
             arm,
         );
@@ -186,6 +206,70 @@ fn a_holder_of_this_control() -> (Child, PathBuf) {
     return (child, task);
 }
 
+/// What:
+///  One holder of this control's own task,
+///  standing in the clone it is about.
+/// Why:
+///  The act ends a process only where a read shows it holds the clone,
+///  so the holder's working directory is a folder the control states as the
+///  clone's mount point,
+///  and the namespace the scan names is the one the kernel gives that task.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holder = aHolderHoldingTheClone('name');   // { child, task, namespace, mount }
+/// ```
+struct AHolderHoldingTheClone {
+    /// The child this control started and owns.
+    child: Child,
+    /// The task folder the scan names.
+    task: PathBuf,
+    /// The namespace the kernel gave that task.
+    namespace: String,
+    /// The folder the control states as the clone's mount point.
+    mount: PathBuf,
+}
+
+/// One holder of this control's own task,
+/// with its working directory in the clone the control states.
+fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
+    use std::os::unix::process::CommandExt as _;
+    let mount: PathBuf = crate::test_support::fixture(name).join("the-clone");
+    std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
+    let mut command: std::process::Command = std::process::Command::new("sleep");
+    command.arg("120");
+    command.current_dir(mount.as_path());
+    command.stdin(std::process::Stdio::null());
+    command.stdout(std::process::Stdio::null());
+    command.stderr(std::process::Stdio::null());
+    // SAFETY: `setsid` is async-signal-safe and touches no memory of this process.
+    unsafe {
+        command.pre_exec(|| {
+            let _made: libc::pid_t = libc::setsid();
+            return Ok(());
+        });
+    }
+    let child: Child = spawn_owned(&mut command).expect("a holder of the control's own");
+    let pid: i32 = child.id() as i32;
+    let link: PathBuf = PathBuf::from("/proc")
+        .join(pid.to_string())
+        .join("ns")
+        .join("mnt");
+    let namespace: String = std::fs::read_link(link.as_path())
+        .expect("the kernel names the task's mount namespace")
+        .to_string_lossy()
+        .into_owned();
+    return AHolderHoldingTheClone {
+        task: PathBuf::from("/proc")
+            .join(pid.to_string())
+            .join("task")
+            .join(pid.to_string()),
+        child,
+        namespace,
+        mount,
+    };
+}
+
 /// A holder of this control that stays in the test process's own session.
 fn a_holder_of_this_control_in_the_commands_session() -> (Child, PathBuf) {
     let mut command: std::process::Command = std::process::Command::new("sleep");
@@ -216,55 +300,171 @@ fn a_scan_of_one_holder(task: PathBuf) -> HolderScan {
     return a_scan(vec![holder], Vec::new());
 }
 
-///  Wait for one child the control started,
-///  bounded by the control's own deadline.
-fn a_child_ended(child: &mut Child) -> bool {
-    let deadline: std::time::Instant =
-        std::time::Instant::now() + std::time::Duration::from_secs(30);
-    while std::time::Instant::now() < deadline {
-        if child.try_wait().expect("the child answers").is_some() {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    return false;
+/// What:
+///  A scan that saw one holder holding the clone the control states.
+/// Why:
+///  The weighing reads the tasks of the namespace the scan names and asks
+///  where each keeps the clone,
+///  so a control that reaches the weighing states the namespace the kernel gave
+///  its holder and the folder it stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scan = aScanOfTheHolderThatHoldsTheClone(held);
+/// ```
+fn a_scan_of_the_holder_that_holds_the_clone(held: &AHolderHoldingTheClone) -> HolderScan {
+    let holder: NamespaceHolder = NamespaceHolder {
+        namespace: held.namespace.clone(),
+        task: held.task.clone(),
+        mounts: vec![HeldMount {
+            mount_id: 41,
+            root: PathBuf::from("/"),
+            mount_point: held.mount.clone(),
+        }],
+    };
+    return a_scan(vec![holder], Vec::new());
 }
 
 /// What:
-///  Two forces end the holder the control started,
-///  and the removal goes on to its own destroy.
+///  An unmount the scripted slot refuses,
+///  as a slot whose clone is held by a task of this command's own namespace would answer.
+/// Why:
+///  The order's own unmount is the removal's first act on the slot,
+///  and a holder of the command's own mount namespace that keeps the clone busy is named by no scan,
+///  so a control that states that refusal is the only way to see what the removal does with it
+///  without a live pool (the alpha.58 read's Finding 16).
+///  The answer is the handler's own shape:
+///  an `Unmount` operation for this clone's GUID,
+///  the intent's nonce,
+///  and an outcome that is not `done`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AnUnmountTheSlotRefuses { requestTheUnmount(intent, guid) { return { ..., outcome: 'refused', failedStep: 'unmount', errno: '16' }; } }
+/// ```
+struct AnUnmountTheSlotRefuses {
+    /// The GUID the answer is filed for.
+    clone_guid: DatasetGuid,
+}
+
+impl RemovalUnmount for AnUnmountTheSlotRefuses {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        return Ok(UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Refused,
+            mount_id: None,
+            failed_step: None,
+            errno: Some(libc::EBUSY.to_string()),
+        });
+    }
+}
+
+/// What:
+///  The unmount's refusal stops the removal before the act is asked,
+///  whatever the count,
+///  and the sentence says so.
+/// Why:
+///  The act is asked once,
+///  after the entry's unmount and plan,
+///  so a holder that keeps the clone busy in this command's own namespace is never handed to it:
+///  the removal stops at the unmount's sentence,
+///  which is the one a person who typed two forces and met a shell standing in the slot reads
+///  (the alpha.58 read's Finding 16).
+#[test]
+fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-unmount-refused",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    let unmount: AnUnmountTheSlotRefuses = AnUnmountTheSlotRefuses {
+        clone_guid: whole.fixture.recorded().clone_guid,
+    };
+    let stop: RemovalStop = whole
+        .completed_with_unmount(RemovalForce::of_count(2), &arm, &unmount)
+        .expect_err("an unmount the slot refuses stops the removal");
+    assert!(
+        matches!(stop, RemovalStop::UnmountFailed { .. }),
+        "the unmount's own refusal is the stop, not {stop:?}"
+    );
+    assert_eq!(
+        arm.times_asked(),
+        0,
+        "the act is asked after the unmount, and the unmount refused"
+    );
+    assert!(
+        whole.device.sent.borrow().is_empty() && whole.head.sent.borrow().is_empty(),
+        "nothing was destroyed under an unmount that refused"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the holder the scan named was not ended by any act"
+    );
+}
+
+/// What:
+///  Two forces hand a holder that is a task of the removal's own unit to the
+///  child of the act's own session,
+///  and the removal stops with the line that names that child.
 /// Why:
 ///  The act runs once,
 ///  after the entry wrote the plan and before the first destroy,
-///  and the scan after it sees no holder because the control's scans answer one once.
+///  and the released command reached neither the set nor that route:
+///  this control shows the never-end set arriving on the removal's own path.
+///  A control's child is always in the control's own control group,
+///  so this is the shape every child of a control has,
+///  and the ending itself is held where a real child is ended
+///  (`the_holders_a_force_ends_tests.rs`).
 #[test]
-fn two_forces_end_a_holder_the_control_started_and_the_removal_goes_on() {
-    let (mut holder, task) = a_holder_of_this_control();
+fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
+    let scan: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut child: Child = held.child;
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
-        "forced-act-ends-a-holder",
-        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+        "forced-act-spares-a-holder",
+        ScriptedHolders::in_order(vec![scan, a_clear_scan()]),
     );
-    let done: TheRemovalDone = whole
+    let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
-        .expect("a holder the act ended leaves the removal to its destroy");
-    let forced: &[String] = done.forced.lines.as_slice();
+        .expect_err("a holder of the removal's own unit takes the detach");
+    let said: String = stop.message();
+    for part in [
+        "two forces were given",
+        "child of its own session",
+        "This command ends here with status 0",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
     assert!(
-        forced
-            .iter()
-            .any(|line| return line.contains("holds it at /srv/holder")),
-        "the report names the holder the act ended: {forced:?}"
+        whole.device.sent.borrow().is_empty(),
+        "the removal did not reach its snapshot requests in this command, which is the detach's whole point"
     );
+    // What: the child this control's own removal forked, waited for by the number its line names.
+    // Why:  the child ends the holder and makes the rest of the removal,
+    //  and a control that left it running would end the test with a process of its own still working.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(/#(\d+)/.exec(said)[1]); expect(waitFor(number)).toBe(0);
+    // ```
+    let number: i32 = said
+        .split("child of its own session (process ")
+        .nth(1)
+        .and_then(|rest| return rest.split(',').next())
+        .and_then(|digits| return digits.trim().parse::<i32>().ok())
+        .expect("the line names the child by its number");
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(status, 0, "the child ended as one that finished");
     assert!(
-        !whole.device.sent.borrow().is_empty(),
-        "the removal went on to its snapshot requests"
-    );
-    assert!(
-        !whole.head.sent.borrow().is_empty(),
-        "the removal went on to its head destroy"
-    );
-    assert!(
-        a_child_ended(&mut holder),
-        "the holder the control started was ended"
+        child.try_wait().expect("the holder answers").is_some(),
+        "the child ended the holder the command's own group spared"
     );
 }
 
@@ -523,21 +723,117 @@ fn a_clear_scan_at_two_forces_asks_the_act_nothing_and_goes_on() {
 ///  even when the act ended the holder the scan before it saw.
 #[test]
 fn a_scan_that_sees_the_holder_again_stops_the_destroy() {
-    let (mut holder, task) = a_holder_of_this_control();
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-holder-again");
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-holder-again",
-        ScriptedHolders::always(a_scan_of_one_holder(task)),
+        ScriptedHolders::always(a_scan_of_one_holder(held.task.clone())),
     );
+    // What: an arm that answers every holder with no ending, so the act does not stop the removal itself.
+    // Why:  this control's subject is the fresh scan before the destroy, and a production arm refuses here for the
+    //  reason the control above holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arm = ScriptedForcedArm.endingNothing();
+    // ```
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
     let stop: RemovalStop = whole
-        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .completed_with(RemovalForce::of_count(2), &arm)
         .expect_err("a scan that names a holder stops the destroy");
     assert!(
         stop.message().contains("held again"),
         "the later scan's own refusal is the stop: {}",
         stop.message()
     );
-    assert!(
-        a_child_ended(&mut holder),
-        "the act ended the holder the control started"
+}
+
+/// What:
+///  The act is handed the plan's own unmount nonce and the account's own folder for its answer.
+/// Why:
+///  The next command matches the act's answer against the plan's nonce and reads it where the account
+///  writes,
+///  so an act that made its own nonce answered no plan and printed nothing,
+///  and one told to file under the handler's `/run` folder could not file at all
+///  (the alpha.58 read's finding 5).
+#[test]
+fn the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder() {
+    let (mut holder, task) = a_holder_of_this_control_in_the_commands_session();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-trace-handover",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
     );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::detaching();
+    let _stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("a detach stops the command");
+    let asked: TheHoldersAForceAsksAboutOwned = arm
+        .requests
+        .borrow()
+        .first()
+        .map(|request| return request.clone())
+        .expect("the act was asked once");
+    // What: the plan the order wrote for this removal, which is what the act's request must answer.
+    // Why:  the plan is the record a later command reads, and its nonce is the one the answer is matched by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plan = readThePlanAt(planPath);
+    // ```
+    let plan: crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan =
+        crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan(
+            whole.fixture.common(),
+            whole.fixture.recorded().clone_guid,
+        )
+        .expect("the plan the order wrote reads")
+        .expect("a plan stands");
+    assert_eq!(
+        asked.nonce,
+        plan.facts.unmount_nonce.as_str(),
+        "the act answers the plan's own unmount request"
+    );
+    assert_eq!(
+        asked.receipt,
+        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+            whole.fixture.common(),
+        )
+        .receipt_path(plan.facts.clone_guid),
+        "the answer is filed in the account's own record home and not under /run"
+    );
+    assert!(
+        !asked.receipt.starts_with("/run"),
+        "no path the account cannot write is named: {}",
+        asked.receipt.display()
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the command itself ended nothing"
+    );
+}
+
+/// What:
+///  Wait for one child of this process to end, by its number, bounded by the
+///  control's own deadline,
+///  and answer the status it exited with.
+/// Why:
+///  A control asserts on what its own child did before it ends it,
+///  so the wait comes first,
+///  and nothing else may be signalled: the number is this process's own fork.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitFor = (number) => { const deadline = Date.now() + 30_000; while (Date.now() < deadline) { const status = waitpid(number, WNOHANG); if (status) return status; sleep(5); } throw new Error('outlasted'); };
+/// ```
+fn wait_for_own_child(number: i32) -> i32 {
+    let deadline: std::time::Instant =
+        std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while std::time::Instant::now() < deadline {
+        let mut status: libc::c_int = 0;
+        // SAFETY: `waitpid` is given this process's own child's number and a pointer to one integer.
+        let waited: libc::pid_t = unsafe { libc::waitpid(number, &mut status, libc::WNOHANG) };
+        if waited == number {
+            return libc::WEXITSTATUS(status);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("the control's own child {number} outlasted the control's deadline");
 }

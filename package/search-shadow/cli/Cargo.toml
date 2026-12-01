@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-search-shadow"
-version = "0.2.3-alpha.1"
+version = "0.2.3-alpha.3"
 categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/search-shadow/cli"
@@ -51,7 +51,7 @@ path = "src/main.rs"
 clap = { workspace = true }
 
 # The raw `ioprio_set` system call: it sets the disk priority in-process, so the shadow needs no `ionice` and no extra exec.
-# The only `unsafe` in the crate is the single call in src/priority.rs.
+# One of the crate's two `unsafe` calls; the other asks whether this user may execute a candidate program (src/real_binary.rs).
 libc = { workspace = true }
 
 # Reads the `real` field of a launcher record (`<launcher>.launch`, a JSON object written by mpm-shadow), so a launcher is judged by the

@@ -329,6 +329,19 @@ pub(crate) mod test_children_owned_ledger_tests;
 #[path = "test_children_owned_tests.rs"]
 mod test_children_owned_tests;
 
+/// The scan that reads one source file of this crate for a child wait that names no bound of its own;
+/// never in the release build.
+#[cfg(test)]
+#[path = "every_test_wait_is_bounded_scan_tests.rs"]
+mod every_test_wait_is_bounded_scan_tests;
+
+/// The control that refuses a test source's child wait with no bound,
+/// with the ledger of the sites the tree still holds and the entries the harness's five minutes excuses;
+/// never in the release build.
+#[cfg(test)]
+#[path = "every_test_wait_is_bounded_tests.rs"]
+mod every_test_wait_is_bounded_tests;
+
 /// The control that refuses a control of the relay's end rule which never owns the group of the child it reads:
 /// the relay ends with the child,
 /// and what the child left is the test's to end (issue 6501).

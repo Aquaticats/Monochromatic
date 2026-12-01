@@ -1,0 +1,20 @@
+
+######## install the rule this page carries
+INSTALL version=page at=2026-11-30T21:00:32+00:00
+total 4
+-rwxr-xr-x 1 root root 603 Nov 30 21:00 an-agent-run-asked-polkit
+total 4
+-rw-r--r-- 1 root root 3827 Nov 30 21:00 10-an-agent-run-is-refused.rules
+b0ddbb1fa09010f50f25bcc878911b4b035a9f2aa3bc20707cdd4f0847c00e48  /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+aad829f13c1a57e8743ced87a8d1a6cc084cbc1a48ec8ce6c21ceacb8660e400  /usr/local/libexec/an-agent-run-asked-polkit
+--- polkitd's journal, since the install
+
+######## on this machine: the polkitd journal, the helper removed
+INSTALL version=nohelper at=2026-11-30T21:07:28+00:00
+total 0
+total 4
+-rw-r--r-- 1 root root 3827 Nov 30 21:07 10-an-agent-run-is-refused.rules
+b0ddbb1fa09010f50f25bcc878911b4b035a9f2aa3bc20707cdd4f0847c00e48  /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+sha256sum: /usr/local/libexec/an-agent-run-asked-polkit: No such file or directory
+--- polkitd's journal, since the install
+Error loading script /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules

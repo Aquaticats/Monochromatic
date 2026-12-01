@@ -54,6 +54,55 @@ and the tests use one per wait inside a polling loop.
   so a promise per look would have to be told when to stop,
   which is the deadline the loop already keeps,
   and reading it once would give up on a start that is a second behind.
+- The `git` wrapper preflight's second question
+  (`src/git-wrapper-preflight.ts`):
+  one answer,
+  then the next question.
+  Whether to ask again is what that answer says:
+  an answer that named the wrapper ends the loop,
+  an answer that named another program is a refusal,
+  and only an answer that never came asks again.
+  A promise per question would ask the wrapper several times over while it is slow to answer once,
+  and the count of asks a refusal reports is the number of answers this loop waited for.
+- The steps a package declares before it bundles
+  (`src/steps-a-plugin-declares-before-its-bundle.ts`):
+  one step,
+  then the next,
+  in the order the package declared them.
+  A later step may read what an earlier one wrote,
+  which is why the order is the package's to declare and mise's to keep,
+  and a promise per step would run them at once;
+  the loop stops at the first step that did not end at 0,
+  because a step after a failed one would write against what the failed step never wrote.
+- A test's wait for the child a shell starts
+  (`src/work-the-run-left-running.unit.test.ts`):
+  a look at the process folder,
+  then one wait,
+  then the next look.
+  The kernel lists a child only while it lasts,
+  so a child that a login shell's profile scripts started and lost is one look of its own,
+  and reading the folder once would make the test a sleep in disguise.
+  Both records of one look are read together,
+  because neither answers the other.
+
+- The walk of an entry a removal could not take
+  (`src/giving-back-the-owner-bits-of-a-refused-folder.ts`):
+  one folder is read,
+  its mode given back,
+  and what it holds listed before the next folder is taken.
+  A container build writes one folder per layer,
+  so a promise per folder would open every folder of a build at once,
+  and the walk is a stack rather than a recursion because nothing bounds that depth.
+
+- The passes of the rebuild on a move of `main`
+  (`src/refreshing-the-built-files-while-main-moves.ts`):
+  one pass over the built files,
+  then the commit `main` stands at read again,
+  then the next pass when it differs.
+  The next pass exists only for a move that landed after the last one read the branch,
+  so two passes at once would aim at the same commit twice and could still miss the move between them.
+  The loop is bounded by five passes and by 300 s,
+  and it is the whole of what the unit's service does.
 
 ## Why the other shapes do not work
 

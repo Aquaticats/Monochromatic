@@ -1,0 +1,103 @@
+NAME: subagent-driver-the-worktree-add-page-says-what-the-add-does-now
+KIND: docs
+ISSUES: 6741
+TITLE: Every sentence of the worktree-add page about an add's bound, its attempts and its cancellation matches the driver, and names the commit that changed it.
+  CPU: 200
+MEMORY: 8G
+QUOTE: doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md :: the worktree add, bounded at fifteen minutes and tried twice;
+QUOTE: doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md :: The add is `git worktree add` through the Git policy wrapper, bounded at fifteen minutes and tried twice:
+QUOTE: doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md :: Between the attempts the launcher clears what the killed one left, with the same fifteen-minute bound:
+QUOTE: doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md :: Keep the add's fifteen minutes as a backstop and stop killing an add that is working:
+QUOTE: doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md :: The driver kills the wrapper at the bound, so the wrapper never reaches its own cleanup, and the machine keeps:
+QUOTE: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md :: Changes for good: the add's bound is progress and no longer a clock.
+QUOTE: package/pi-shared/subagent-driver/src/worktree-of-a-run.ts :: It bounds `git worktree remove --force` and never the add itself.
+QUOTE: package/pi-shared/subagent-driver/README.md :: An add that goes on showing work is waited for however long it takes, and one that shows none is ended after the window its step runs under: 60 seconds for a quick query step and 300 for a bulk one, the wrapper's own two figures.
+REPORT: every sentence changed, with its line before and after, the commit each now cites, the sentences you found beside the five and how you found them, what the page still quotes from the old code and why, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` is the driver that starts and supervises Pi runs,
+and `start-pi-run-in-a-worktree` is the launcher a round is started through.
+Making a run's worktree is a `git worktree add` through this repository's Git wrapper,
+and that add is the slowest step of a start:
+it copies the checkout's Git-ignored state into the new worktree.
+
+`doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md`
+is the proposal page about how those adds are ordered and bounded across launchers.
+It was written while the driver bounded an add with a clock,
+and the driver no longer does.
+The owner chose otherwise on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"How a slow `git worktree add` is judged: a bound on silence"),
+and commit `f5b16c52ba` (2026-11-29T22:45:28-05:00) built the choice:
+an add is ended only after it has shown no sign of work for a window,
+the windows are the wrapper's own (60 seconds for a quick query step, 300 for a bulk one,
+`CLI_GIT_CHILD_WAIT_SECONDS` changes them),
+and the fifteen minutes that used to bound the add now bound the removal that clears what an ended attempt left
+(`src/worktree-of-a-run.ts`, `WORKTREE_CLEAR_MINUTES`).
+The driver therefore does not kill an add at a clock, which is what several sentences of the page still say.
+
+The issue names five of them and says what would settle it:
+
+> `doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md:911` (`bounded at fifteen minutes and tried twice;`), `:969` (`bounded at fifteen minutes and tried twice:`), `:992` (`with the same fifteen-minute bound:`), `:1947` (`Keep the add's fifteen minutes as a backstop and stop killing an add that is working:`), and the sentence that says the driver kills the wrapper at the bound.
+
+> Done would be each of those sentences matching what the driver now does about an add's bound and its cancellation, read from the driver's source, with a line saying which commit changed it.
+
+The round that found them
+(`pi-shared-subagent-driver-a-worktree-add-is-ended-on-silence-and-never-while-it-shows-work-1`)
+could not edit the page, and said so in its own record.
+
+## Your task
+
+One thing: the page's sentences about an add's bound, its attempts and its cancellation say what the driver does today, and each one says which commit made it so.
+
+1. Read the driver's own account first, and correct the page to it:
+   `src/worktree-of-a-run.ts` (its constants and the comment above `WORKTREE_CLEAR_MINUTES`),
+   `src/quiet-windows-of-the-git-wrapper.ts` (the windows and the control that reads them from the wrapper),
+   `src/an-add-watched-while-it-runs.ts` (what a sign of work is, and how an add is ended),
+   the decision record's section, and `README.md`'s paragraphs on the add.
+   Where those disagree with each other, that is a finding of this task:
+   say so in your report rather than choosing silently.
+2. Correct the five sentences the issue names (`:911`, `:969`, `:992`, `:1947`,
+   and the kill sentence at `:1013`), and the source quotations beside them
+   (`:849-880` and `:977-1015` quote a version of `worktree-of-a-run.ts` that no longer exists).
+   The page is a proposal record, so keep what it recorded as the state of the question:
+   a sentence that says what was believed then stays, marked with the commit and the date that changed it,
+   and the sentence a reader consults for today's behaviour says today's.
+3. Find the rest yourself, and give your search in the report:
+   every other sentence of the page that says an add is killed, bounded in minutes, gives up after a time,
+   or leaves nothing behind when it is ended
+   (`rg -n 'fifteen|15 minutes|kill|bound' <the page>` is a start, not the whole of it).
+   The page is more than 2,000 lines; correcting the five while the same claim stands fifty lines away is not the task.
+4. Where the page states a number the wrapper owns (the 60 and 300 seconds),
+   it names the file that decides it, as `README.md` does.
+
+Do not edit the decision record, and do not change the driver:
+this task is the page.
+
+## What the work has to meet
+
+Every corrected sentence is checked against the code line it now matches,
+and that line is named in your report,
+with the commit and its date for the behaviour it describes.
+
+What a person sees afterwards: reading the page's section on the add's bound,
+a reader is told that an add is ended on silence and not on a clock,
+which windows apply, what the fifteen minutes now bounds,
+what a second attempt does after an ended one,
+and what a killed attempt leaves, each with the commit that says so.
+
+Once after the last change:
+
+- `pandoc --from=gfm --to=html5` on the page, read once for the sentences around each change;
+- `mise run //:lint:monochromatic-lint -- doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md`
+  from the checkout root, which is the linter every Markdown file here is held to.
+
+## What your report must say
+
+Each sentence you changed, with its line and its text before and after;
+the code line each now matches, and the commit and date it cites;
+the sentences you found beyond the five, and the search that found them;
+what the page still quotes from the old code, and why that is right rather than left;
+every disagreement you found between the driver's own records, quoted;
+and what you did not verify, and why.

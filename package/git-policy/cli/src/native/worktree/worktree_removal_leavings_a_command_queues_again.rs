@@ -312,16 +312,18 @@ fn queue_one_leaving(
         }
         Standing::SomebodyElses => {
             answer.said.push(format!(
-                "{SAID} the removal that recorded {named} renamed the subvolume {recorded} aside, and a directory that is not that subvolume stands there now, so it was left exactly as it is; `btrfs subvolume delete {named}` removes a directory of your own there.",
-                named = target.display()
+                "{SAID} the removal that recorded {named} renamed the subvolume {recorded} aside, and a directory that is not that subvolume stands there now, so it was left exactly as it is; `btrfs subvolume delete {quoted_named}` removes a directory of your own there.",
+                named = target.display(),
+                quoted_named = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
             ));
             forget_the_leaving(common_dir, id);
             return;
         }
         Standing::Unreadable(reason) => {
             answer.said.push(format!(
-                "{SAID} {named} is where a removal renamed the subvolume of a worktree aside, and it cannot be looked at ({reason}), so no delete of it was queued; `btrfs subvolume delete {named}` removes it by hand and frees the space it holds.",
-                named = target.display()
+                "{SAID} {named} is where a removal renamed the subvolume of a worktree aside, and it cannot be looked at ({reason}), so no delete of it was queued; `btrfs subvolume delete {quoted_named}` removes it by hand and frees the space it holds.",
+                named = target.display(),
+                quoted_named = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
             ));
             return;
         }
@@ -374,16 +376,18 @@ fn queue_the_delete_of_one_standing_leaving(
     }
     if leaving.tries >= MAX_TRIES {
         answer.said.push(format!(
-            "{SAID} the subvolume a removed worktree was renamed to at {named} is still there after {} more attempts to delete it, so nothing here deletes it; `journalctl --identifier=monochromatic-git-policy-cli` says why the commit service could not, and `btrfs subvolume delete {named}` removes it by hand and frees the space it holds.",
+            "{SAID} the subvolume a removed worktree was renamed to at {named} is still there after {} more attempts to delete it, so nothing here deletes it; `journalctl --identifier=monochromatic-git-policy-cli` says why the commit service could not, and `btrfs subvolume delete {quoted_named}` removes it by hand and frees the space it holds.",
             leaving.tries,
-            named = target.display()
+            named = target.display(),
+            quoted_named = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
         ));
         return;
     }
     if let Err(reason) = queue_the_delete_again(common_dir, leaving) {
         answer.said.push(format!(
-            "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {named}` removes it by hand and frees the space it holds.",
-            named = target.display()
+            "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {quoted_named}` removes it by hand and frees the space it holds.",
+            named = target.display(),
+            quoted_named = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
         ));
         return;
     }

@@ -415,3 +415,63 @@ fn refusals_said(lines: &[String]) -> Vec<String> {
     }
     return found;
 }
+
+/// What:
+///  The main checkout found through a linked worktree's `.git` pointer file is the one Git's own reader names,
+///  so a Git directory whose name ends in a space is that directory and a name that holds a newline is whole.
+/// Why:
+///   Git removes only the carriage returns and line feeds at the file's end (`read_gitfile_raw`,
+///  `setup.c`),
+///   and a reader that trimmed the whitespace Git keeps resolved a common directory that is not there,
+///   so discovery refused a worktree a command was run in (issue 6411).
+#[test]
+fn a_pointer_names_the_git_directory_git_reads_from_it() {
+    let parent: PathBuf = fixture("command-pointer-space");
+    // What:     a main checkout whose Git directory sits below a registration name that ends in a space.
+    // Why:      the pointer file names that directory with the space in it, and the space is the byte a whitespace
+    //           trim takes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const main = join(parent, 'main'); mkdirSync(join(main, '.git/worktrees/wt '), { recursive: true }); writeFileSync(join(main, '.git/worktrees/wt /commondir'), '../..\n');
+    // ```
+    let main: PathBuf = parent.join("main");
+    let admin: PathBuf = main.join(".git/worktrees/wt ");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration whose name ends in a space");
+    std::fs::write(admin.join("commondir"), b"../..\n").expect("the registration's commondir");
+    let checkout: PathBuf = parent.join("checkout");
+    std::fs::create_dir_all(checkout.as_path()).expect("the linked worktree's directory");
+    std::fs::write(
+        checkout.join(".git"),
+        format!("gitdir: {}\n", admin.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        main_checkout_root(checkout.as_path()),
+        Ok(main.clone()),
+        "the registration the pointer names is the one whose commondir is read, space and all"
+    );
+    // What:     a pointer whose name holds a newline, which Git takes whole and a first-line reader truncates.
+    // Why:      the directory the truncated name reaches is not the one Git uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inner = join(main, '.git/worktrees/new\nline'); mkdirSync(inner, { recursive: true }); writeFileSync(join(inner, 'commondir'), '../..\n');
+    // ```
+    let with_a_newline: PathBuf = main.join(".git/worktrees/new\nline");
+    std::fs::create_dir_all(with_a_newline.as_path())
+        .expect("a registration whose name holds a newline");
+    std::fs::write(with_a_newline.join("commondir"), b"../..\n")
+        .expect("the registration's commondir");
+    std::fs::write(
+        checkout.join(".git"),
+        format!("gitdir: {}\n", with_a_newline.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    assert_eq!(
+        main_checkout_root(checkout.as_path()),
+        Ok(main.clone()),
+        "a name that holds a newline is whole, as Git reads it"
+    );
+    remove(parent.as_path());
+}

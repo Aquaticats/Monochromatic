@@ -15,6 +15,8 @@ use super::{
     classify_config_loading,
     mutating_long,
 };
+use crate::captured_child_run_to_its_end::output_of_within_bound;
+use crate::test_support::FIXTURE_GIT_BOUND;
 use std::ffi::OsString;
 
 /// Build one exact argv vector and classify it without side effects.
@@ -107,16 +109,34 @@ fn mutation_flags_and_positionals_never_become_false_inspection() {
 
 /// Run real Git only inside a newly created fixture,
 ///  with no global/system configuration.
+///  The wait carries `FIXTURE_GIT_BOUND`,
+///  so a Git that never answers fails this control at a stated ceiling instead of holding the run.
 fn git(
     directory: &std::path::Path,
     arguments: &[&str],
 ) -> std::process::Output {
-    let output = std::process::Command::new("/usr/bin/git")
+    // What: `Command::new` builds the fixture Git with no system or global configuration.
+    // Why:  the classification under test reads the fixture's own configuration, never this account's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('/usr/bin/git').cwd(directory).env('GIT_CONFIG_NOSYSTEM', '1');
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("/usr/bin/git");
+    command
         .current_dir(directory)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", directory.join("absent-global-config"))
         .args(arguments)
-        .output()
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the command and ends it at `FIXTURE_GIT_BOUND`.
+    // Why:  the output is what the control asserts on, and a Git that never answers must fail here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
+    // ```
+    let output: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
         .expect("native Git fixture command");
     assert!(
         output.status.success(),

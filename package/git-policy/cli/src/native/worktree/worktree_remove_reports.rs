@@ -35,7 +35,10 @@
 
 use crate::subvolume_remove_walk::Boundary;
 use crate::worktree_remove_registry::Registration;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The command that forgets a registration whose directory is gone,
 /// aimed at the repository of `common_dir`.
@@ -44,9 +47,14 @@ pub(crate) fn prune_command(common_dir: &Path) -> String {
         Some(text) => text.strip_suffix("/.git"),
         None => None,
     };
+    let quoted_git_directory: String =
+        crate::shell_quote::shell_quote(common_dir.as_os_str().as_encoded_bytes());
     return match main_checkout {
-        Some(main) => format!("git -C {main} worktree prune"),
-        None => format!("git --git-dir={} worktree prune", common_dir.display()),
+        Some(main) => format!(
+            "git -C {} worktree prune",
+            crate::shell_quote::shell_quote(main.as_bytes())
+        ),
+        None => format!("git --git-dir={quoted_git_directory} worktree prune"),
     };
 }
 
@@ -74,9 +82,10 @@ pub(crate) fn a_submodule_repository_report(
 ) -> String {
     return format!(
         "monochromatic-git-policy-cli: the worktree {target} keeps the `modules` folder {folder} beside its own Git directory, where `git submodule update` puts each submodule's own repository, and this removal carried no force to delete it. Git refuses to move or remove a worktree holding one, and a commit in that repository may exist nowhere else, so nothing was removed. \n\
-         Copy each submodule's repository out of that folder first, then run `git worktree remove --force {target}`, whose one force takes that folder with the registration.",
+         Copy each submodule's repository out of that folder first, then run `git worktree remove --force {quoted_target}`, whose one force takes that folder with the registration.",
         target = target.display(),
-        folder = folder.display()
+        folder = folder.display(),
+        quoted_target = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
     );
 }
 
@@ -106,10 +115,11 @@ pub(crate) fn a_submodule_repository_left_in_the_registration_report(
 ) -> String {
     return format!(
         "monochromatic-git-policy-cli: the worktree {target} was removed (its subvolume was destroyed), but its registration {admin} was not: it keeps the `modules` folder {folder}, where `git submodule update` puts each submodule's own repository, and this command carried no force to delete it. \n\
-         Copy each submodule's repository out of that folder first, because a commit in one may exist nowhere else. Then remove the registration yourself (`rm --recursive {admin}`), which takes the folder with it. Do not run `git worktree prune` for this: it deletes the same folder. Git lists the worktree as missing until the registration goes.",
+         Copy each submodule's repository out of that folder first, because a commit in one may exist nowhere else. Then remove the registration yourself (`rm --recursive {quoted_admin}`), which takes the folder with it. Do not run `git worktree prune` for this: it deletes the same folder. Git lists the worktree as missing until the registration goes.",
         target = target.display(),
         admin = admin.display(),
-        folder = folder.display()
+        folder = folder.display(),
+        quoted_admin = crate::shell_quote::shell_quote(admin.as_os_str().as_encoded_bytes())
     );
 }
 
@@ -147,18 +157,17 @@ pub(crate) fn leftover_stage_report(
     converting: &Path,
     stage: StageState,
 ) -> String {
+    let quoted_target: String =
+        crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
     let remedy: String = match stage {
         StageState::PastTheSwap => format!(
-            "Finish the conversion with `git monochromatic-git-policy-cli convert-worktree-to-subvolume {target}`, which completes it in place (the index, then the copy, then the journal), and then run the removal again. `--abandon` cannot help here: it refuses every conversion at or past its exchange.",
-            target = target.display()
+            "Finish the conversion with `git monochromatic-git-policy-cli convert-worktree-to-subvolume {quoted_target}`, which completes it in place (the index, then the copy, then the journal), and then run the removal again. `--abandon` cannot help here: it refuses every conversion at or past its exchange."
         ),
         StageState::BeforeTheSwap => format!(
-            "Finish the conversion with `git monochromatic-git-policy-cli convert-worktree-to-subvolume {target}`, or discard what it copied with `git monochromatic-git-policy-cli convert-worktree-to-subvolume --abandon {target}`, and then run the removal again.",
-            target = target.display()
+            "Finish the conversion with `git monochromatic-git-policy-cli convert-worktree-to-subvolume {quoted_target}`, or discard what it copied with `git monochromatic-git-policy-cli convert-worktree-to-subvolume --abandon {quoted_target}`, and then run the removal again."
         ),
         StageState::NoJournal => format!(
-            "Discard the copy with `git monochromatic-git-policy-cli convert-worktree-to-subvolume --abandon {target}`, and then run the removal again.",
-            target = target.display()
+            "Discard the copy with `git monochromatic-git-policy-cli convert-worktree-to-subvolume --abandon {quoted_target}`, and then run the removal again."
         ),
     };
     return format!(
@@ -260,12 +269,14 @@ pub(crate) fn incomplete_report(
         "monochromatic-git-policy-cli: the worktree {target} was removed (its subvolume was destroyed), but its registration {admin} was not: {reason}.\n\
          Git still lists the worktree as missing. To finish, run `{prune}`; it forgets every registration whose directory is \
          missing, and `{prune} --dry-run --verbose` lists them first.\n\
-         If that fails the same way, make {admin} and {worktrees} writable by you (`chmod --recursive u+rwx {admin}`) and \
-         remove {admin} yourself (`rm --recursive {admin}`).\n\
+         If that fails the same way, make {admin} and {worktrees} writable by you (`chmod --recursive u+rwx {quoted_admin}`) and \
+         remove {admin} yourself (`rm --recursive {quoted_admin}`).\n\
          Running `git worktree remove` for {target} again cannot finish this: the directory is already gone.",
         target = target.display(),
         admin = registration.admin.display(),
         worktrees = registration.worktrees.display(),
+        quoted_admin =
+            crate::shell_quote::shell_quote(registration.admin.as_os_str().as_encoded_bytes()),
         reason = reason,
         prune = prune
     );
@@ -301,12 +312,13 @@ pub(crate) fn registration_volume_report(
          and a registration that holds one cannot be emptied, so the removal of {target} could never finish. Nothing was \
          removed, and nothing of {inner} was deleted.\n\
          Move {inner} out of {admin} and run this removal again: a move keeps every file of it. A mount point of it goes \
-         with `umount {inner}`, which keeps its contents. `btrfs subvolume delete {inner}` destroys everything inside \
+         with `umount {quoted_inner}`, which keeps its contents. `btrfs subvolume delete {quoted_inner}` destroys everything inside \
          that subvolume, so use it only for one you know holds nothing of yours. To keep it where it is, remove the \
          worktree by hand, one file at a time.",
         target = target.display(),
         admin = admin.display(),
         inner = found.path.display(),
+        quoted_inner = crate::shell_quote::shell_quote(found.path.as_os_str().as_encoded_bytes()),
         what = found.what
     );
 }
@@ -331,9 +343,10 @@ pub(crate) fn unwalkable_registration_report(
     return format!(
         "monochromatic-git-policy-cli: the Git directory {admin} of the worktree {target} cannot be read, so nothing proves \
          the registration could be emptied after the destroy: {reason}. Nothing was removed, and nothing of {target} changed.\n\
-         Make {admin} readable by you (`chmod --recursive u+rwx {admin}`) and run this removal again.",
+         Make {admin} readable by you (`chmod --recursive u+rwx {quoted_admin}`) and run this removal again.",
         target = target.display(),
         admin = admin.display(),
+        quoted_admin = crate::shell_quote::shell_quote(admin.as_os_str().as_encoded_bytes()),
         reason = reason
     );
 }
@@ -411,3 +424,131 @@ pub(crate) fn snapshots_ahead_report(
         reason = reason
     );
 }
+
+/// What:
+///  The report of a removal whose folder stands at the name it was asked to free,
+///  because something wrote into it again after the removal's own pass:
+///  what is there,
+///  which record of this wrapper names the writer when one does,
+///  and every command that ends the state.
+/// Why:
+///  The removal promises a folder that is gone,
+///  so a folder that is there must never be reported as a
+///  removal that finished;
+///  the words name the folder,
+///  what put it back,
+///  and what ends it,
+///  because a person who reads of one
+///  `git worktree add` that the path still exists would otherwise look for a worktree that is gone.
+///  Two states are told apart:
+///  a writer this wrapper knows by its record,
+///  whose command ends on its own,
+///  and a program outside it,
+///  which this command cannot name;
+///  the second says what it does not know rather than guessing.
+///  A walk that refused the folder quotes its own reason,
+///  so a link or a volume someone put there is
+///  answered with what the person has to remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFolderThatCameBackReport(target, names, more, writer, refused): string;
+/// ```
+pub(crate) fn a_folder_that_came_back_report(
+    target: &Path,
+    names: &[String],
+    more: bool,
+    writer: Option<AWriterOfOurs>,
+    refused: Option<&str>,
+) -> String {
+    let quoted_target: String =
+        crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
+    // What: the names of what the folder holds, or the one line that says it could not be listed.
+    // Why:  a copy of an ignored `node_modules` is told from something else by the names at the top, and
+    //       a folder this process may not read still has to be named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holds = names.length === 0 ? 'and nothing of it can be listed' : `holding ${names.join(', ')}${more ? ' and more' : ''}`;
+    // ```
+    let holds: String = match names.is_empty() {
+        true => String::from("and nothing of it can be listed"),
+        false => format!(
+            "holding {}{}",
+            names.join(", "),
+            if more { " and more" } else { "" }
+        ),
+    };
+    // What: what put the folder back, in the three answers this command can give.
+    // Why:  a record it holds is named with the command that ends it, and a writer it cannot name is
+    //       said to be unknown rather than guessed at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whose = writer ? `this program is writing there: ${writer.what}, and its record is ${writer.record}. ${writer.ends}.` : `no record of this program names it any more, so a program outside it wrote there, and this command cannot tell which one.`;
+    // ```
+    let whose: String = match writer {
+        Some(found) => format!(
+            "this program is writing there: {what}, and the record of that work is {record}. {ends}.",
+            what = found.what,
+            record = found.record.display(),
+            ends = found.ends
+        ),
+        None => String::from(
+            "no record of this program names it any more, so a program outside it wrote there, and this \
+             command cannot tell which one",
+        ),
+    };
+    // What: what the removal met when it tried to take the folder again, when it could not.
+    // Why:  a link or a volume at that name is not something this removal may delete, and the reason the
+    //       walk gave is the one thing the person has to act on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const met = refused ? ` Taking it again stopped at: ${refused}` : '';
+    // ```
+    let met: String = match refused {
+        Some(reason) => format!(" Taking it again stopped at: {reason}"),
+        None => String::new(),
+    };
+    return format!(
+        "monochromatic-git-policy-cli: the worktree {target} was removed, and the folder stands at that path again, \
+         {holds}. {whose}.{met} The worktree's own files are gone and its registration is not in this repository any \
+         more, so `git worktree remove` cannot take this folder. Once nothing writes there, \
+         `rm --recursive -- {quoted_target}` takes it, and the `git worktree add` you want then finds the path free.",
+        target = target.display(),
+        holds = holds,
+        whose = whose,
+        met = met,
+        quoted_target = quoted_target
+    );
+}
+
+/// What:
+///  The wrapper's own record that names one worktree,
+/// as the words of a folder that came back say it.
+/// Why:
+///  A writer of this wrapper keeps a record of what it is doing in one worktree,
+///  so the person can be told which program wrote there and what ends it,
+///  and the words have one shape whatever record it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AWriterOfOurs = { record: string; what: string; ends: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct AWriterOfOurs {
+    /// The path of the record,
+    /// which the line prints.
+    pub(crate) record: PathBuf,
+    /// What that record says is being written.
+    pub(crate) what: &'static str,
+    /// What ends it,
+    /// in the person's words.
+    pub(crate) ends: &'static str,
+}
+
+/// Controls for the commands these reports print stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_remove_reports_tests.rs"]
+mod tests;

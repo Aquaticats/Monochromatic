@@ -1,36 +1,111 @@
 # The workstation moves from NetworkManager to iwd alone: the rehearsal, the switch, and the way back
 
-Status at 2026-11-30T02:43:01-05:00:
+Status at 2026-11-30T18:11:16-05:00:
 agent-written,
 unapproved and non-final;
 the owner declares completion,
 part by part,
 and nothing on this machine changes until then.
-This is the second draft.
+This is the fifth draft.
 The first was written 2026-11-29T21:21:52-05:00,
 and a gate read of it on the same day
 (`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/gate-read-of-2026-11-29-a-second-pass-read.md`)
 found seventeen things to answer.
-Every one is answered here,
-where it changed the page and where it did not,
-in "The gate read of 2026-11-29,
-finding by finding".
-What changed most:
-the way back now installs what the link needs before it takes anything away,
-never masks this design's own units,
-and was run to the end in a container from seven states;
-the guard is armed for a stated number of boots
-and records IPv6 instead of acting on it;
-the passphrase mover escapes what iwd's file format requires
-and was read back by iwd's own parser;
-the first rehearsal's topology and its claims are corrected;
-and the page now says what the library fix installed on 2026-11-29 changes.
+The second was written 2026-11-30T02:43:01-05:00,
+and a second gate read of it on 2026-11-30
+(`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/gate-read-of-2026-11-30-a-second-pass-read.md`)
+found twenty-one,
+one of which blocked a yes.
+The third was written 2026-11-30T10:05:00-05:00,
+and a third gate read of it on the same day,
+a second pass by a reader of the same vendor and never an independent review,
+found twenty-four:
+one that blocked the design,
+fourteen to mend before the owner is asked,
+and nine minor.
+All three reads are answered here,
+finding by finding,
+in the three parts that carry their names.
+What the third draft changed most,
+which this one keeps:
+the machine is now described as a set of states,
+every list of commands is walked from every state it can start in,
+including the states an interruption leaves,
+and that walk is the page's proof
+("The states,
+the lists and how each list ends");
+the switch's list is reordered so that it can be run a second time
+and so that a failure undoes itself,
+and the way back recognises a state from unit-file state and a marker rather than from a route at an arbitrary second;
+the offline reinstall keeps every package file it needs,
+which the copy step works out rather than names,
+and it was run with no network at all after an orphan clean-up;
+the hand undo is the way back with one word,
+so it reinstalls what the second moment removed;
+and every list was run in a container from each start state and each interruption point.
+What this draft,
+the fourth,
+changed most:
+the switch's own undo reads the state the list started in,
+so a failure on a machine iwd is carrying disables nothing and puts nothing back,
+and two cells run that from both of those states with the real `nmcli` (see "The states,
+the lists and how each list ends");
+every question the page put to the owner is answered,
+each with the section of the record that decides it,
+and the lists and the guard were changed to match
+("The answers,
+and what each one decides");
+`libnm` and `lib32-libnm` leave the machine with a stand-in package that holds no file and provides both names,
+shown in a container before this design relies on it;
+the first rehearsal is one command,
+with the two commands that need root kept apart as the session's own;
+and no baseline boot on NetworkManager comes first,
+so the page says what is then never measured and what the guard's first boot records in its place.
+Every run this draft makes keeps its whole output in the repository,
+under names the ignore rules do not drop,
+and every sentence that said an earlier run's output was kept is either corrected or withdrawn.
+What this draft,
+the fifth,
+changed most,
+and why each change is here:
+a fourth gate read of 2026-11-30,
+a second pass by a reader of the same vendor and never an independent review,
+found the earlier blocking defect mended and a new one that blocks the second moment:
+once NetworkManager's packages are gone,
+the way back removed the stand-in package with the dependency check on,
+which `pacman` refuses while `steam` and `proton-cachyos-slr` require `lib32-libnm`,
+so neither the guard nor the hand undo could put NetworkManager back.
+The way back now installs the copies first and removes the stand-in after them,
+which a container shows beside the stand-in and a package that needs that name,
+with the refusal of the page's earlier command kept as the control beside it.
+Three answers of the owner of 2026-11-30 are carried here as the requirements they are:
+the switch does not wait for a corrected first rehearsal,
+the way back is never started on purpose,
+and the copies stay fresh by a `pacman` hook that marks and a path unit that refreshes,
+which also prepares the way back's whole package transaction with `pacman --print` at every refresh
+and writes a line a person reads when it would be refused.
+The rehearsal is no longer part of the switch,
+and its container script is marked plainly as not runnable,
+with the list of what stands in the way;
+every remaining finding of the read is mended in the page's scripts,
+and the runs that show the mends are new cells of the evidence folder.
 What this page is:
 the design of the rehearsal,
 the switch and the way back
 for the direction the owner chose,
 written so that a person who knows none of this can decide from it,
 and so that a reader who knows only that this machine reaches the world over Wi-Fi can follow every part of it.
+What the second draft changed,
+kept here because the first read's answers rest on it:
+the way back installs what the link needs before it takes anything away,
+never masks this design's own units,
+and was run to the end in a container from eight states;
+the guard is armed for a stated number of boots
+and records IPv6 instead of acting on it;
+the passphrase mover escapes what iwd's file format requires
+and was read back by iwd's own parser;
+the first rehearsal's topology and its claims are corrected;
+and the page says what the library fix installed on 2026-11-29 changes.
 What was read:
 iwd 3.12 at commit `d003d0e593323b3de427f01284ede81ba61e9dcc` and ell 0.83 at commit
 `002b32d7c091993c5036956bf92d2444aca1c799`,
@@ -55,9 +130,8 @@ every process holding `libnm`,
 the one NetworkManager connection's settings that matter here,
 and the router's advertisement spacing from this boot's journal.
 What is open:
-every question in "The questions left for the owner",
 the first rehearsal,
-which asks something of the host,
+which is not runnable as it stands and asks something of the host when it is,
 the AppArmor profile's enforcement,
 and the removal of the packages,
 which is a second moment after the first has held.
@@ -189,9 +263,11 @@ not this page's,
 and the questions do not reopen them.
 So the direction is decided,
 the mechanism is this page,
-and nothing here has run,
-except the way back in a container
-and the readings of this machine the page names.
+every question the page put to the owner is now answered
+("The answers,
+and what each one decides"),
+and nothing here has run on this machine,
+except the readings of it the page names and the lists run in containers of this repository's base image.
 
 ## Every dependency, and the pick this design puts to the owner
 
@@ -199,8 +275,10 @@ iwd alone brings its own supplicant,
 its own DHCP client and its own IPv6 client,
 and that is why it needs no NetworkManager and no systemd-networkd.
 Five dependencies are answered one after another in this part,
-and the library pair that must stay closes it.
-Each one's pick is this page's recommendation and each is a question in "The questions left for the owner".
+and the two libraries close it.
+Each one's pick is stated in "The answers,
+and what each one decides",
+with the section of the record that decides it.
 
 ### Address configuration: iwd's own
 
@@ -283,16 +361,56 @@ and it speaks to the kernel itself over netlink and packet sockets.
 so it leaves with NetworkManager,
 in the second moment of the switch rather than the first.
 
-### The two libraries that must stay
+### The two libraries, and the package that stands in for them
 
 `libnm` is required by `lib32-libnm`,
 `libnma-common`,
 `networkmanager`,
 `networkmanager-openvpn`,
 `networkmanager-vpn-plugin-openvpn` and `plasma-nm`;
-`lib32-libnm` is required by `steam` and `proton-cachyos-slr`.
-So `libnm` and `lib32-libnm` stay,
-and only the packages that close the loop around them go.
+`lib32-libnm` is required by `steam` and `proton-cachyos-slr`
+(read with `pacman --query --info` on this machine).
+The owner's answer of 2026-11-30 is that the two leave with NetworkManager:
+"Remove libnm too.
+If Steam requires it,
+too bad;
+feel free to break Steam.",
+and then,
+with the measurement of what a plain removal does,
+"Libraries out,
+stand-in in" (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"How `libnm` and `lib32-libnm` leave the workstation").
+So the second moment removes them with `pacman --remove --nodeps --nodeps`,
+which leaves `steam`,
+`proton-cachyos-slr` and the two gaming meta packages installed,
+and installs a small local package that holds no file and provides the names `libnm` and `lib32-libnm`,
+so an update of a package that needs either name cannot fetch it back.
+That package,
+and the container run that shows it working,
+are in "The second moment".
+The stand-in is not among the offline copies and the two real libraries are,
+because NetworkManager's daemon needs the library itself and not a package name:
+the way back installs the copies first and removes the stand-in after them,
+which is why the copy step keeps `libnm` and `lib32-libnm`.
+The order is the opposite of the one the fourth draft had,
+and it is measured rather than reasoned:
+while the stand-in is the only provider of `lib32-libnm`,
+`pacman --remove` with the dependency check on is refused for every installed package that needs that name,
+so a way back that removed it first could neither go on nor put it back,
+and neither the guard nor the hand undo would then return NetworkManager to a machine with no wired interface.
+The container run that shows it,
+with its control,
+is "The way back's package transaction beside the stand-in",
+in "The second moment".
+
+Every dependency on those two names is on the name and not on a soname
+(`pacman --query --info` lists `libnm` under `Depends On` of `libnma-common` and of `networkmanager`,
+and `lib32-libnm` under `Depends On` of `steam` and `proton-cachyos-slr`),
+which is why one package providing two names is enough.
+The library files' own soname requirements,
+such as `libnm.so=0-64`,
+are satisfied by the removed packages and by nothing after them,
+and no installed package asks for that form.
 
 ## What iwd alone does, from its manuals and source at the installed versions
 
@@ -385,7 +503,6 @@ The second:
 the only global address is the one ell forms,
 and ell forms it as EUI-64 from the interface's current hardware address
 ([`ell/netconfig.c`, line 760][ell-eui64]).
-The third:
 The third:
 ell gives the IPv6 family ten seconds before it declares the family failed,
 and an arriving advertisement cancels that timer
@@ -581,7 +698,9 @@ iwd then finds no passphrase and refuses the network
 And iwd accepts a passphrase only from 8 to 63 printable ASCII characters,
 and refuses anything else as an invalid format
 (`crypto_passphrase_is_valid`,
-[`src/crypto.c`, lines 524 to 546][iwd-passphrase-valid]) iwd writes it itself after a successful connection,
+[`src/crypto.c`, lines 524 to 546][iwd-passphrase-valid]).
+Having accepted one,
+iwd writes it itself after a successful connection,
 with the passphrase it was given,
 plus the SAE password-element points it derived for two elliptic-curve groups
 ([`src/network.c`, line 735][iwd-write-passphrase]).
@@ -613,12 +732,53 @@ and the machine's network state is visible only through `iwctl` and `ip`.
 `networkmanager-openvpn` and `networkmanager-vpn-plugin-openvpn` are installed and nothing requires them,
 so they go in the second moment with `libnma-gtk4` and `libnma-common`,
 which nothing else requires.
-What stays and why is in "The two libraries that must stay".
+`libnm` and `lib32-libnm` go with them,
+with a stand-in package that provides both names and holds no file
+("The two libraries,
+and the package that stands in for them").
 
 ### What Steam does without the library
 
-Read,
-not run.
+Two things happen to Steam after the second moment,
+and they are different in kind:
+the one this page measured,
+a library its client needs at load,
+and the one it reads from Steam's own tracker,
+the NetworkManager client Steam tries to create once it is running.
+
+**The library first,
+because it comes first.**
+Steam's 32-bit client is loaded by the dynamic loader,
+and that loader needs every library the file names before any of Steam's own code runs
+(`readelf --dynamic ~/.local/share/Steam/ubuntu12_32/steamclient.so` prints,
+among its `NEEDED` lines,
+`Shared library: [libnm.so.0]`;
+read on this machine 2026-11-30).
+On this machine that file comes from `lib32-libnm`,
+and from nothing else
+(`pacman --query --list lib32-libnm` prints `lib32-libnm /usr/lib32/libnm.so.0` and its versioned twin),
+and the Steam runtime folder holds no `libnm` of its own
+a `find ~/.local/share/Steam -maxdepth 2 -name 'libnm*'` finds nothing).
+So once `lib32-libnm` is gone,
+Steam's client is expected not to load at all,
+and not to start slowly.
+The stand-in package satisfies `pacman` and not the loader:
+it provides the two names and holds no file.
+That is what the owner accepted on 2026-11-30
+("Remove libnm too.
+If Steam requires it,
+too bad;
+feel free to break Steam."),
+and it is tried when the step is done:
+the first start of Steam after the second moment is the trial,
+and the page says here what it expects rather than afterwards.
+The 64-bit client names no `libnm` (`readelf --dynamic ~/.local/share/Steam/linux64/steamclient.so` prints no such
+line),
+and no other file of Steam's is under a search for the name,
+so what is expected to stop is the 32-bit side that starts the client.
+
+**The NetworkManager client second,
+and it is a slower start.**
 Steam's own log on this machine shows the healthy line
 (`~/.local/share/Steam/logs/client_networkmanager.txt`,
 entry of 2026-11-29 05:38:43):
@@ -636,9 +796,6 @@ WARNING **: Could not initialize NMClient /org/freedesktop/NetworkManager: The n
 ```
 Issue 13692 and the Fedora Asahi report 22 show the same shape in the Big Picture setup screen
 and the "Waiting for network..." login state.
-So the expected cost here is a slower start with a saved password and,
-on some clients,
-a login screen that says the network is waiting while the network is fine.
 What the design does:
 nothing measures this before the switch,
 because the only arm that could was the one the earlier draft of this page described and no rehearsal has,
@@ -661,9 +818,12 @@ so a masked NetworkManager is already absent to Steam,
 exactly as a removed one is.
 That is why the first moment,
 and not the second,
-is when Steam's shape starts.
+is when this part of Steam's shape starts.
 Nothing in iwd can serve that D-Bus name,
 and a stand-in on the system bus would be a program this machine runs for no other reason.
+The library's absence starts at the second moment,
+not the first:
+`lib32-libnm` stays installed until then.
 
 ### NetworkManager's connectivity check
 
@@ -832,8 +992,10 @@ and the read-back list after the first boot asks the resolver what it holds for 
 (`resolvectl status`),
 which is also how a reader would notice this later.
 Rejoining the network is the remedy:
-`iwctl station wlan0 disconnect` then `iwctl station wlan0 connect`,
-two commands the owner has once iwd alone is in place.
+`iwctl station wlan0 disconnect` then `iwctl station wlan0 connect <the network's name>`,
+which is the shape `iwctl(1)` at 3.12 takes (`station DEVICE connect SSID`),
+and the name is the owner's to supply,
+because this page never prints it.
 
 ## Who else on this machine reacts
 
@@ -996,6 +1158,15 @@ both read as `Optional For`):
   that is the Plasma network usage monitor,
   IP-based geolocation in Plasma,
   and the picture-of-the-day wallpaper of `kdeplasma-addons`.
+- `plasma-nm` is itself `Optional For: plasma-desktop`,
+  which the second gate read's finding 17 adds:
+  the desktop starts and runs without the applet,
+  as it did before the applet was installed,
+  and what it loses is the applet and the Network Settings page the applet provides,
+  which are the two things "The Plasma applet and the settings page" already names.
+  A reader who wants more than that has the package metadata and nothing else:
+  `pacman --query --info plasma-desktop` names no network panel of its own,
+  and this page does not claim one.
 
 None of them fails without the daemon:
 each one loses a feature and starts as it did before.
@@ -1039,6 +1210,76 @@ under the kernel and the profile that will run it.
 
 ### First rehearsal: simulated radios in a network namespace, under the real profile
 
+**It cannot run as it stands,
+and this page says so here rather than at the foot.**
+The fourth gate read of 2026-11-30 went through its container script line by line and found nine defects
+that stop it before its first check,
+and one of them is not a line of the script but the topology itself:
+radios made in two different network namespaces do not hear each other at all,
+because the kernel's simulated medium delivers a frame only between radios of the same namespace's group
+(`mac80211_hwsim_main.c`,
+`mac80211_hwsim_tx_frame_no_nl`:
+`if (data->netgroup != data2->netgroup) continue;`,
+[line 1983][hwsim-netgroup];
+and a radio takes the group of the namespace that asked for it,
+[line 6101][hwsim-radio-netgroup] and the group allocation at [lines 299 to 318][hwsim-netgroup-ida]).
+So the topology has to change as well as the script,
+and neither is done here:
+this round may not load a kernel module on this machine,
+and the rehearsal is the only arm that needs the host's module,
+so no run of it could be shown.
+What stands in the way,
+in the order the read lists them,
+and each of them a change to the script or to the page:
+
+1. `iwd --version` names a program the package does not ship:
+   `pacman --query --list iwd` lists `/usr/bin/iwctl`,
+   `/usr/bin/iwmon`,
+   `/usr/bin/hwsim` and `/usr/lib/iwd/iwd`,
+   and no `/usr/bin/iwd`,
+   so the script ends at that line under `set -eu`;
+2. `--nointeractive` is not one of iwd's options
+   ([`src/main.c`, lines 162 to 173][iwd-main-options]),
+   and its parser returns failure for anything else ([lines 514 to 515][iwd-main-parse]);
+3. no `/etc/iwd/main.conf` is written,
+   so `EnableNetworkConfiguration` stays `false`,
+   its DHCP client never starts,
+   and the thing the rehearsal is about never happens;
+4. the access point is never started:
+   an `.ap` file is read when `net.connman.iwd.AccessPoint.StartProfile` is called
+   ([`src/iwd.ap.rst`, lines 29 to 31][iwd-ap-startprof]),
+   which the script never does;
+5. two `iwd` on one bus cannot both hold the name
+   ([`src/main.c`, lines 195 to 200 and 252 to 253][iwd-main-name]),
+   and the script gives the two namespaces one bus between them;
+6. the radios are made one per namespace,
+   which is the defect above;
+7. the four `/proc/sys/net/ipv6/conf/` reads and `resolvectl status` run in the container's own namespace
+   and not in the station's,
+   and the resolver the script reads is outside the namespace whose link it would describe;
+8. `iw` is not in the container's package list and the move of a radio between namespaces needs it;
+9. the package versions are the mirror's and not this machine's,
+   while the script's own comment says they are this machine's.
+
+What is corrected already,
+and what the read's own list asked for:
+the three anchors this page cites in `tools/hwsim.c` are right
+(the create path at [3023 to 3058][iwd-hwsim-createradio],
+the id line at [301][iwd-hwsim-create-id],
+the destroy path at [3063][iwd-hwsim-destroy]),
+the radio's lifetime is the command-line one and it is destroyed by id,
+and the module is loaded with `radios=0`.
+What is not corrected is the rest:
+the script still starts `iwd` by a name the package does not ship,
+still leaves `EnableNetworkConfiguration` off,
+still never starts the access point,
+and still puts the two radios in two namespaces that cannot exchange a frame.
+A person who runs it today gets as far as its fourth step and no result,
+and the run costs the module load and its window for nothing.
+
+This is the design it would be once those nine are mended,
+kept because it is what a later round corrects the script towards:
+
 This is the one that runs the daemon the machine will run,
 on the kernel it will run on,
 under the profile it will run under,
@@ -1050,7 +1291,7 @@ What it stands up:
   the kernel's own virtual wireless driver,
   each created through that driver's generic netlink interface by iwd's `/usr/bin/hwsim`,
   the tool the daemon's package ships for it
-  ([`tools/hwsim.c`, the create path at lines 1907 to 1960][iwd-hwsim-createradio]);
+  ([`tools/hwsim.c`, the command-line create path at lines 3023 to 3058][iwd-hwsim-createradio]);
   the radio is created **in the namespace of the process that asks for it**,
   which is the correction an earlier draft of this page needed:
   the kernel takes the network namespace out of the netlink message
@@ -1058,20 +1299,39 @@ What it stands up:
   `mac80211_hwsim_new_radio`:
   `if (info) net = genl_info_net(info); else net = &init_net;`,
   [lines 5715 to 5718][hwsim-netns]),
-  so nothing has to be moved afterwards and no radio ever appears in the host's namespace;
+  so a radio never appears in the host's namespace;
   the module-parameter path is the one that uses the initial namespace
   ([line 51][hwsim-default] and the loop at [line 7553][hwsim-init-loop]),
   which is why the module is loaded with `radios=0`;
+  **the radios must be made in one namespace and moved**,
+  one per side,
+  because the frames go nowhere between two namespaces' groups:
+  `iw phy <name> set netns name <namespace>` is the move,
+  and it is what iwd's own runner does
+  (`tools/run-tests`,
+  lines 87 to 89);
 - `hwsim --create --name <name>` asks for the radio and the one interface iwd's AP and iwd's station
-  each need in the same call;
+  each need in the same call
+  (`case ACTION_CREATE`,
+  [`tools/hwsim.c`, lines 3023 to 3058][iwd-hwsim-createradio]);
   `--nointerface` exists too
   (`hwsim --help`,
-  and `HWSIM_ATTR_NO_VIF` in [`tools/hwsim.c`, lines 1956 to 1958][iwd-hwsim-novif]) and is not used,
+  and `HWSIM_ATTR_NO_VIF` at [`tools/hwsim.c`, line 3043][iwd-hwsim-novif]) and is not used,
   because the rehearsal wants the interface;
-  the radio is destroyed when the `hwsim` process that created it exits
-  (`HWSIM_ATTR_DESTROY_RADIO_ON_CLOSE`,
-  [line 1909][iwd-hwsim-destroy-on-close]),
-  so each `hwsim` process is kept alive for the length of the rehearsal;
+  the radio **outlives the command**:
+  `hwsim --create` sends its message and exits,
+  and `HWSIM_ATTR_DESTROY_RADIO_ON_CLOSE` is set only on the D-Bus `CreateRadio` path
+  ([`tools/hwsim.c`, line 1905, inside `radio_manager_create` at 1860][iwd-hwsim-destroy-on-close]),
+  not on the command-line one,
+  which is the second gate read's finding 10.
+  So the rehearsal records the id each create prints
+  (`Created new radio with id %u`,
+  [`tools/hwsim.c`, line 301][iwd-hwsim-create-id]),
+  runs `hwsim --destroy <id>` for each at the end,
+  in the namespace that owns the radio's wiphy
+  (`case ACTION_DESTROY`,
+  [`tools/hwsim.c`, line 3063][iwd-hwsim-destroy]),
+  and `rmmod mac80211_hwsim` is the guarantee that nothing outlives the rehearsal either way;
 - two network namespaces,
   one for the access point and one for the station,
   which is the topology iwd's own access-point tests use:
@@ -1085,6 +1345,8 @@ What it stands up:
   `ip_checks=False`);
   with two namespaces a ping across the link proves that the layer-2 path carries packets,
   which one namespace cannot show;
+  what makes that path exist is the move of one radio into each namespace from the one they were made in,
+  and not where each was made;
 - the station's namespace runs iwd as a station;
   the access-point namespace runs iwd's own AP mode,
   configured by a `.ap` file in `/var/lib/iwd/ap`,
@@ -1130,16 +1392,117 @@ not this design:
   one module load as root.
   The module is built and installed at
   `/lib/modules/7.3.6-3-cachyos/kernel/drivers/net/wireless/virtual/mac80211_hwsim.ko.zst`
-  and is not loaded now;
-  nothing else about the host is touched,
-  because no radio is created outside the container,
+  and is not loaded now.
+  What it adds to this machine until `rmmod mac80211_hwsim` ends the rehearsal,
+  and this is the part an earlier draft of this page got wrong:
+  the module registers one network device of its own,
+  named `hwsim0` on a machine that has none,
+  whatever the radio count is.
+  The registration is after the radio loop and reads the count nowhere
+  (`mac80211_hwsim_init`,
+  `hwsim_mon = alloc_netdev(0, "hwsim%d", ...)` and `register_netdevice(hwsim_mon)`,
+  `drivers/net/wireless/virtual/mac80211_hwsim_main.c`,
+  the file this page already cites for where a radio is created).
+  So the host's own list of interfaces gains `hwsim0` for the length of the rehearsal,
+  no radio appears in the host's own **nl80211** list,
   no NetworkManager configuration line is needed,
   and no interface of the host's is renamed or moved.
-  The module stays loaded until `rmmod mac80211_hwsim` ends the rehearsal;
-  with no radio created at load,
-  nothing on the host sees a simulated device at any point.
+  Three things the module adds are not true of the whole host and are said here because the fourth gate
+  read of 2026-11-30 found them missing:
 
-What it proves:
+  - **a generic netlink family any local process can reach.**
+    The module registers the family `MAC80211_HWSIM` with `HWSIM_CMD_NEW_RADIO` carrying
+    `GENL_UNS_ADMIN_PERM` and `.netnsok = true`
+    ([lines 7135 and 7161][hwsim-genl-flags]),
+    so any process with administrative rights over its own network namespace may ask for a radio there;
+    this machine lets an unprivileged process make such a namespace
+    (`kernel.unprivileged_userns_clone` is 1 and `user.max_user_namespaces` is large,
+    read with `sysctl`),
+    which is why a radio the rehearsal makes is visible to nobody else's nl80211 list and the family is
+    reachable by everyone's.
+  - **per-namespace state in every namespace that exists.**
+    `hwsim_init_net` allocates a group id for each network namespace,
+    the host's and every container's,
+    and `hwsim_exit_net` frees it ([lines 7243 to 7275][hwsim-net-exit]).
+  - **each simulated radio in the host's own sysfs and rfkill,
+    once it exists.**
+    Neither `/sys/class/ieee80211` nor `/sys/class/rfkill` is per namespace,
+    so every radio adds an entry to both,
+    plus a uevent for the host's udev and an event on `/dev/rfkill` to every program that reads it.
+    Whether NetworkManager,
+    OpenSnitch,
+    the VPN client or the repair unit reacts to one was not looked at,
+    and it is an open item below.
+
+  The window the module's load opens is therefore wider than one device:
+  a family that can create radios,
+  and the host's udev,
+  rfkill and sysfs gaining an entry per radio.
+  That is why the rehearsal is the one arm that is not run here,
+  and why the page gives the commands and the watch list rather than a result.
+  `sudo` is passwordless on this machine,
+  and the owner's answer of 2026-11-30 puts both root commands in the session's hands:
+  "You run it.
+  sudo is passwordless here.",
+  so the two root commands are the session's own and are not a request to the owner.
+
+### The one command, and the two that need root
+
+**None of the three commands below is run by this page's round,
+and the first one does not work today.**
+The script is marked not runnable above;
+what follows is the shape it has when it is corrected,
+bensible to a reader who wants to see how it is started and stopped,
+and every command here is the shape this repository's own rules ask for:
+the whole thing in a cgroup of its own with limits named,
+and the two root commands apart.
+
+The rehearsal is one command,
+run by the session that owns this page,
+from the top of this checkout,
+inside a scope of its own:
+
+```sh
+# the whole rehearsal, in a scope with its own limits: preflight, one container, two namespaces, the
+# checks, and the radios' removal.  Nothing runs it: the script cannot reach its first check today.
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
+  -p MemoryMax=8G -p CPUQuota=200% -p TasksMax=1024 -p IOWeight=1 -p RuntimeMaxSec=3600 \
+  -- sh doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/the-first-rehearsal-run-in-a-container/the-first-rehearsal.sh
+```
+
+The two commands that need root are the session's own,
+typed by hand before and after it,
+and the script refuses to start until the first has run and prints the second on every path it ends by,
+including a failure and a signal:
+
+```sh
+# the session's, before the rehearsal: one module load, and this machine gains a device named hwsim0
+sudo modprobe mac80211_hwsim radios=0
+
+# the session's, after it: the module and the device go, and nothing of the rehearsal is left on the host
+sudo rmmod mac80211_hwsim
+```
+
+The script does not run either of them,
+because a rehearsal that loads a kernel module on this machine should be one the session can see the two commands of.
+It refuses rather than half-run:
+if `/sys/module/mac80211_hwsim` is absent it says so and exits,
+and if `hwsim0` is still in `/sys/class/net` when it ends it says that too.
+Its own recipe,
+what it checks and what it cannot check are in
+`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/the-first-rehearsal-run-in-a-container/README.md`,
+which now opens with the list of what stands in the way,
+the nine defects above and the netgroup rule behind the topology,
+and says plainly that the script is not runnable until they are mended.
+It has never been run:
+this round may not load a module on this machine.
+The gate read's ninth change to its driver,
+the one that makes every ending print the `rmmod` reminder and that traps `INT`,
+`TERM` and `HUP`,
+is not done either,
+and the README says which of the nine are.
+
+What it would prove once corrected:
 iwd's own netconfig,
 on this kernel,
 including the DHCPv4 exchange,
@@ -1148,12 +1511,18 @@ the address it forms from the prefix,
 the routes it installs with priority 300,
 the four `/proc/sys/net/ipv6/conf/` writes ell makes,
 the resolver calls,
-read back from the container's own resolver,
+read back from a resolver inside the station's own namespace,
 and a ping across the radio link between the two namespaces.
 It also gives the evidence the AppArmor question needs:
 run under the real profile in complain mode,
 it writes an audit line for every access the profile would refuse,
-and those lines are the list of what enforcing it would take.
+and those lines are what enforcing it would have to cover.
+What those two lines are worth is narrower than the earlier draft said:
+a container's iwd,
+started by hand under simulated radios,
+does not make the accesses this machine's boot will,
+so the lines say what the profile would refuse from a program started at that path with that configuration,
+and not what this machine's first boot would meet.
 
 What it cannot prove:
 that this machine's own card and driver associate with this machine's access point,
@@ -1172,7 +1541,12 @@ Its disqualifying problem,
 if there is one:
 the module load needs root and one window with nobody else's traffic in flight.
 Whether a radio created by generic netlink inside an unprivileged container's namespace appears in that
-namespace on this kernel is the first thing the rehearsal must show and was not measured for this page;
+namespace on this kernel is answered by the kernel's own flag and still has to be shown by the run:
+`HWSIM_CMD_NEW_RADIO` carries `GENL_UNS_ADMIN_PERM`
+([`mac80211_hwsim_main.c`, line 7135][hwsim-genl-flags]) and the family sets `.netnsok = true`
+([line 7161][hwsim-netnsok]),
+so a radio asked for from inside a namespace is created in that namespace,
+which is what the source says and no run of this revision shows;
 if it does not,
 the rehearsal falls back to creating the radios on the host and moving them in with `iw phy <name> set netns <pid>`,
 which is the path the earlier draft described and which does put a
@@ -1208,28 +1582,28 @@ The switch runs at a boot,
 the machine comes up on iwd alone,
 and the way-back unit decides within its bound whether the machine is usable.
 
-It has two arms,
-and the earlier draft named only the first:
+**It has one arm,
+and the way back is never started on purpose.**
+The fourth draft had a second arm here,
+a boot at which the session started the guard by hand so that the return ran on the real machine before the
+packages left.
+The owner answered that on 2026-11-30
+("Never on purpose",
+the record's "Four points of the move to iwd alone"),
+so it is gone from the design and from anything that waited on it:
+the return path is shown by the container runs,
+which fire the way back from every state it can be started in,
+and outside them the first run of the unattended return on the real card is a real failure of iwd.
+That cost is stated and not hedged:
+the machine has no wired interface,
+so a return that has never run on this card is what the guard would be on that day,
+and the copies,
+the stand-in and the reinstall are the machine's only way back.
 
 - the switch boot itself,
   which proves the real card,
   the real access point and the real passphrase,
-  and costs the machine a failed boot if any of them is wrong;
-- **the way back fired on purpose**,
-  once,
-  at a boot the owner chooses before the packages leave:
-  the switch's commands run,
-  the machine boots on iwd alone,
-  and then the guard is started by hand with
-  `systemctl start iwd-alone-way-back.service` while `iwd.service` is stopped,
-  so the return path runs on the real machine with the packages still installed and the cache still full.
-  What it shows is that NetworkManager comes back,
-  that the wifi returns,
-  and how long both take;
-  what it costs is one boot on NetworkManager,
-  after which the switch's commands are run again
-  (they reset the guard's count,
-  see "Every command in order").
+  and costs the machine a failed boot if any of them is wrong.
 
 What it proves:
 the real thing,
@@ -1246,65 +1620,106 @@ for two) is not caught at all.
 It also puts the risk on the one moment with no rehearsal behind it,
 which is why the guard exists and why its own script was run in a container first.
 
-### The rehearsal of the way back, run in a container on 2026-11-30
+### The lists run in containers on 2026-11-30
 
-The way back is the one piece every other step depends on,
-so it was run to its end before this page was revised.
-It ran in two disposable containers of the repository's base image,
-with the same `iwd`,
-`networkmanager`,
-`wpa_supplicant` and `ell` packages the machine has
+Every list this page gives the owner or a unit was run in a container of this repository's base image
+(`docker.io/cachyos/cachyos-v4:latest`,
+sized `--cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10`,
+with a real systemd and the classic `dbus-daemon`),
+with the packages this machine has
 (`iwd 3.12-2.1`,
+`ell 0.83-1.1`,
 `networkmanager 1.58.1-3`,
-`wpa_supplicant 2:2.12-2.1`,
-`ell 0.83-1.1`),
-a real system service manager,
+`wpa_supplicant 2:2.12-2.1`),
 the design's own unit files in the places the switch puts them,
-and the design's own `way-back` script at the byte the page prints.
-What each state is and what each run printed is in
-`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/way-back-run-in-a-container-2026-11-30/README.md`.
-Eight states were run:
+and the design's own scripts and lists taken from this page.
 
-- iwd alone brought the link:
-  the guard logs it,
-  records the IPv6 state and changes nothing;
-- iwd alone brought no IPv4 route,
-  packages installed:
-  NetworkManager comes back and iwd is masked;
-- the second moment:
-  NetworkManager and `wpa_supplicant` reinstalled from the copies with no network at all;
-- the switch interrupted before its masks:
-  the guard leaves both daemons alone;
-- the way back interrupted after it handed the radio over:
-  the next run finishes it;
-- the way back interrupted before NetworkManager started:
-  the next run starts it and finishes;
-- the copies gone:
-  the guard refuses,
-  changes nothing,
-  and leaves iwd running;
-- NetworkManager cannot start:
-  the guard puts iwd back and leaves NetworkManager disabled,
-  so the next boot tries again.
+The walks are the cells of "The states,
+the lists and how each list ends",
+and they are in
+`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/the-lists-run-in-a-container-2026-11-30/`,
+with the fixture recipe that builds the machine's unit kinds and the stand-in device,
+and the container's own limit named where it matters.
 
-What this rehearsal does **not** show:
-that the real card comes back under NetworkManager,
-that a real access point is joined after the way back,
-and anything about the machine's own boot ordering.
-Those belong to the second arm of the third rehearsal above.
+Which of their outputs a reader can open,
+stated plainly because two earlier drafts of this page said "every one" and were wrong:
+
+- **eight runs are kept whole**,
+  in that folder's `the-runs/`,
+  one `.txt` per run,
+  under names the repository's ignore rules do not drop
+  (`git check-ignore --verbose` answers nothing for them):
+  the fourth draft's five,
+  `c3-switch-c-fails-before.txt`,
+  `c3-switch-c-fails.txt`,
+  `c3-switch-i-fails-before.txt`,
+  `c3-switch-i-fails.txt` and `c3-libnm-stand-in.txt`,
+  and this draft's three,
+  `c4-way-back-beside-the-stand-in.txt`,
+  `c4-copies-kept-fresh.txt` and `c4-first-boot-record.txt`.
+  The five are the two cells the third gate read's blocking finding asked for,
+  each run twice over so that the list one draft replaces and the list it prints are read side by side,
+  and the stand-in package's run;
+  the three are the fourth read's blocking finding and its fixes,
+  and each of them holds its container's package set-up in the same file,
+  which is a thing the fourth read found missing from the five.
+- **the third draft's cells (`c1-*` and `c2-*`) have no kept output.**
+  That draft said each run's whole output was in `the-runs/`,
+  and that folder never existed:
+  a `.log` name is dropped by this repository's ignore rules
+  (`git check-ignore --verbose` names `.gitignore:130:*.log`),
+  so nothing could have been committed under it.
+  What this page says about those cells is therefore what their scripts and the folder's README report,
+  and neither is a capture of a run.
+  Their cell scripts are kept,
+  and can be run again;
+  the walk of states and interruptions they describe stands as a design argument and not as kept evidence.
+- **the second moment's own list has never run to a zero exit**,
+  in any draft.
+  The cell that ran it answered 1 at its read-back,
+  because the container's package database had been through earlier arms of those runs;
+  the copy step and both removal stages are what those runs show.
+  What is left open is the read-back alone,
+  one `pacman --query` per name against the file the copy step wrote,
+  and the machine's own run of the second moment shows it.
+
+What the containers do **not** show,
+and what the evidence folder says in the same words:
+
+- iwd never runs:
+  the container has no radio,
+  so no cell's ending rests on a wireless daemon starting.
+  What the cells show is every list's own steps and every unit's own state.
+- a real boot's clock:
+  the container's boot does empty `/run` and does fire the guard's timer,
+  which is what the interruption cells need,
+  but `OnBootSec=30s` against a real initrd is not shown.
+- a real association,
+  a real access point,
+  a real passphrase and this card's driver:
+  nothing here shows them,
+  and they belong to the third rehearsal's one arm on this machine.
+- `pacman` as it runs on this machine:
+  same version and same hooks,
+  with `DisableSandboxNetwork` in the container's own `pacman.conf`,
+  because an unprivileged container cannot make the network namespace the hooks ask for.
+
+The first revision's runs are kept beside these,
+in `way-back-run-in-a-container-2026-11-30/`,
+and its README now says which revision's runs it records and that what it quotes are excerpts.
 
 ### The ranking
 
-First,
-the simulated radios in a namespace;
-second,
-a rented machine;
+The three rehearsals rank **first,
 third,
-no rehearsal with the switch and its way back as the test.
-
-The names are the rehearsal names above,
-not a renumbering,
-which the earlier draft mixed up.
+second**:
+the simulated radios in a namespace first,
+no rehearsal with the switch and its way back as the test third,
+and a rented machine second.
+The section's own names are the names used below;
+the numbers here are the ranking,
+said once,
+which is what the second gate read's finding 9 was about.
 The first ranks over the third because it catches a wrong passphrase,
 a wrong `[Security]` group and a broken netconfig path **before** any boot,
 while the third catches them only after the machine has failed a boot and the way back has fired;
@@ -1316,9 +1731,759 @@ no access point of ours,
 another kernel and none of this profile,
 so all it can show is what the first rehearsal already shows on the kernel that matters,
 and it costs money and a provisioning round.
-The order is not "cheapest first":
-every arm of the third is a boot this machine goes through anyway,
-and the first costs one module load.
+The order is not "cheapest first".
+The first's own costs are what it builds and what it touches,
+not why it ranks where it does:
+one container of scratch space,
+the time it takes (nothing has run it,
+so no figure),
+and one module load that adds a device named `hwsim0` to this machine until `rmmod`.
+The third rehearsal's one arm is the switch's own boot,
+which this machine goes through anyway;
+the way back is not fired on purpose on top of it,
+so no boot of this design exists only to be a rehearsal.
+
+## The states, the lists and how each list ends
+
+This part is the page's proof,
+and the second gate read is why it exists.
+Three of that read's findings were three cells of it:
+a command list that cannot be run again after the way back has fired,
+a hand undo that stops one daemon and then finds the other one gone,
+and a reinstall that works until an orphan clean-up takes a library it needs.
+The question behind them is one question,
+and it is about the whole design rather than those three places:
+**after any list this page gives the owner or a unit,
+started in any state the machine can be in and interrupted after any one of its commands,
+is there a network,
+or a state the page names from which a named list recovers?**
+
+Nothing on this machine was run for this part.
+Every cell that could be run was run in a container of this repository's base image
+with the same package versions this machine has,
+the same unit files in the same places and of the same kinds,
+a real service manager and the real package manager;
+the cell scripts are in
+`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/the-lists-run-in-a-container-2026-11-30/`.
+The whole output of this draft's five runs is kept there,
+in `the-runs/`;
+the earlier draft's cells' output was not kept,
+and "Which of their outputs a reader can open" says which
+readings rest on scripts and a README rather than on a capture.
+The cells a container cannot fill are named at the end of this part,
+with the check on this machine that would fill each.
+
+### What a state is
+
+A state is what is true of the machine at one moment,
+and the page names it by six things and no more:
+
+- which packages are installed,
+  because that decides whether NetworkManager can be brought back at all;
+- what form each unit's file has:
+  a regular file in `/usr/lib/systemd/system` (the packages' own),
+  a regular file in `/etc/systemd/system` (this design's three),
+  a link to `/dev/null` in `/etc/systemd/system` (a persistent mask),
+  a link to `/dev/null` in `/run/systemd/system` (a mask that ends at the next boot);
+- which units are enabled,
+  which is a link in a `*.wants` folder;
+- which daemon is running;
+- whether the guard is armed,
+  which is its timer being enabled and its count being under its window;
+- whether the wireless link is up,
+  which the page takes to mean a carrier on the wireless device and an IPv4 default route through it.
+
+Two details of systemd's that the whole table rests on,
+both measured in a container of this machine's version:
+
+- `systemctl mask` does not stop a running daemon and does not remove an enablement,
+  so a mask decides the next boot and nothing about this one;
+- `systemctl enable` is refused for a unit masked either way
+  (`Failed to enable unit: Unit /etc/systemd/system/iwd.service is masked`,
+  and the same with `/run/systemd/system` in the path),
+  which is why "unmask,
+  then enable" is the only order that works and why the switch's list does it in
+  that order after a way back has left iwd masked.
+
+### The three invariants
+
+Every ending in the table follows from three properties,
+and they are properties of the lists rather than of any one of their steps:
+
+1. **No list masks `iwd.service` before NetworkManager is installed and enabled.**
+   The way back installs the packages first (step 5 of its act sequence),
+   then unmasks and enables NetworkManager's units,
+   and only then masks iwd.
+   The hand undo is the way back,
+   so it inherits this,
+   and the switch never masks iwd persistently at all.
+   Hence "iwd masked" always implies "NetworkManager installed and enabled",
+   which is what makes the guard's first answer safe.
+2. **The guard is armed before anything is taken away.**
+   The switch enables the timer (step 5) before it masks NetworkManager (step 6).
+   Hence every state where NetworkManager cannot start has a timer that will run the way back at the next boot,
+   and the guard's own window (five boots) covers the whole switch.
+3. **Every list answers the same twice.**
+   Each step is a write that replaces what is there,
+   a `mask`,
+   an `unmask`,
+   an `enable`,
+   a `disable` or the package reinstall,
+   and each of those answers the same when it is asked again.
+   The switch's list also clears iwd's *runtime* mask (step 4) as well as its persistent one,
+   which is the step that the second gate read's finding 1 showed missing:
+   without it,
+   the second run of the list stopped at `enable iwd.service`.
+4. **No list disables the daemon that carries the machine.**
+   The switch's undo reads the state the list started in,
+   and when iwd was enabled for the next boot and NetworkManager masked before the first step,
+   a failure disables nothing,
+   unmasks nothing and puts nothing back.
+   The way back disables iwd only after NetworkManager is installed,
+   unmasked and enabled,
+   and only then does it stop it;
+   the hand undo is the way back with `--force` and removes no file until that has answered 0.
+   What a failure does from the untouched machine is the other half of the same rule:
+   it undoes what the list wrote,
+   because there the machine's daemon is NetworkManager.
+
+### The states, named
+
+The letter is only a handle for the table below;
+the description is the state.
+
+- **A:
+  NetworkManager carries the machine and this design has not touched it.**
+  NetworkManager's packages installed,
+  its three units regular files in `/usr/lib/systemd/system`,
+  enabled,
+  unmasked,
+  its daemon running;
+  `iwd.service` a regular file in `/usr/lib/systemd/system`,
+  disabled,
+  unmasked;
+  this design's units absent;
+  no guard;
+  the link up through NetworkManager.
+- **B:
+  the switch is written and the machine has not rebooted.**
+  This design's three units installed in `/etc/systemd/system`;
+  NetworkManager's three masked (their daemon still running,
+  so the link is still up);
+  `iwd.service` enabled and masked in `/run` for this boot;
+  `iwd-wait-online.service` enabled;
+  the timer enabled;
+  `/etc/iwd/main.conf` and iwd's network file written.
+- **C:
+  the first boot,
+  and iwd brought the link.**
+  B rebooted:
+  the runtime mask is gone,
+  NetworkManager did not start,
+  iwd is running,
+  the wireless device has a carrier and an IPv4 default route.
+- **D:
+  the first boot,
+  and iwd brought nothing.**
+  C without the route:
+  iwd did not associate,
+  or DHCP failed,
+  or the passphrase is wrong.
+- **E:
+  the guard has fired.**
+  `iwd.service` masked persistently and disabled;
+  its waiter disabled;
+  the timer disabled;
+  NetworkManager's three unmasked and enabled,
+  its daemon running.
+  The link is up through NetworkManager.
+- **F:
+  the switch was interrupted before its masks.**
+  NetworkManager unmasked and enabled;
+  `iwd.service` disabled (interrupted before step 7) or enabled (after it);
+  the timer enabled (after step 5) or not (before it);
+  no `main.conf` or no network file.
+- **G:
+  the switch was interrupted between its masks and its files.**
+  NetworkManager's three masked;
+  `iwd.service` enabled,
+  its runtime mask in `/run` if the interruption was after step 8;
+  no `main.conf` or no iwd network file.
+- **H:
+  a way back was interrupted after it began taking things away.**
+  The marker `/var/lib/iwd-alone/way-back-in-progress` present;
+  NetworkManager unmasked and enabled;
+  `iwd.service` disabled and stopped,
+  or already masked.
+- **I:
+  the second moment is done.**
+  NetworkManager's packages gone;
+  the copies in `/var/cache/iwd-alone-way-back`;
+  NetworkManager's units masked;
+  `iwd.service` and its waiter enabled,
+  the timer enabled;
+  the link up on iwd.
+- **J:
+  the second moment is done and a boot brings no link.**
+  I without the route.
+- **K:
+  NetworkManager cannot start.**
+  Its unit file is there and unmasked,
+  its daemon fails to claim its name.
+- **L:
+  the guard's window is over.**
+  Its count is at five,
+  `iwd.service` enabled,
+  NetworkManager masked,
+  and no route on the wireless device.
+- **M:
+  the copies are gone and so are NetworkManager's packages.**
+  I with an empty `/var/cache/iwd-alone-way-back`.
+  Nothing on this machine can put NetworkManager back,
+  and the page's job is to make sure no list of its own ever reaches this state.
+
+### The lists, named
+
+- **1.
+  The switch**:
+  `/root/iwd-alone/the-switch`,
+  eleven steps,
+  run once before a reboot.
+- **2.
+  The guard**:
+  `/usr/local/lib/iwd-alone/way-back` with no word,
+  run by the timer half a minute after every boot.
+- **3.
+  The way back by hand**:
+  the same script with `--force`,
+  which acts now instead of judging.
+- **4.
+  The reinstall**:
+  the same script with `--packages-only`,
+  which installs the copies and nothing else.
+- **5.
+  The hand undo**:
+  `/root/iwd-alone/the-hand-undo`,
+  which is list 3 and then the removals.
+- **6.
+  The copy step and the second moment**:
+  `sh /root/iwd-alone/the-copies`,
+  and `sh /root/iwd-alone/the-second-moment`,
+  which runs it,
+  then the two removal stages,
+  then installs the four files that keep the copies fresh and runs the refresh once.
+- **7.
+  The refresh**:
+  `/usr/local/lib/iwd-alone/refresh-copies`,
+  started by `iwd-alone-copies.path` when the `pacman` hook writes its marker after a transaction,
+  and started by hand after its start limit has been cleared when the network was not there.
+- **8.
+  The rehearsal's setup**:
+  the container recipe in the evidence folder,
+  which builds the machine's unit kinds,
+  a stand-in wireless device and a fake carrier.
+  It touches no file the design installs and no package,
+  and it is a fixture rather than a step the owner runs.
+- **9.
+  The switch's own read-backs**:
+  the commands after the reboot in "Every command in order",
+  which change nothing and are what a person reads to know which state the machine is in.
+
+### The switch's list (1), from each state and at each interruption
+
+Run,
+in a container,
+as cell `c1-01`:
+
+- from A:
+  it ends in B,
+  exit 0.
+- from B:
+  it ends in B again,
+  and a fingerprint of `/etc/systemd/system`,
+  `/run/systemd/system`,
+  the unit enablements,
+  the two iwd files and the guard's folder compared line for line between the two runs showed **no difference**.
+  That is invariant 3 as a run.
+- from E (after a way back has fired):
+  it ends in B,
+  exit 0 (cell `c1-02`).
+  This is the second gate read's finding 1:
+  the earlier list stopped here with NetworkManager masked,
+  iwd masked and no guard.
+- from E with NetworkManager's packages gone (after the second moment):
+  it ends in B,
+  exit 0.
+  The passphrase step is skipped because `nmcli` is not installed and iwd's file from the first switch is still there;
+  when both are absent the step fails and the list undoes itself,
+  which is the one state this list cannot start in,
+  and the page names it.
+
+**What a failure leaves depends on the state the list started in**,
+and getting that wrong is what blocked this design ("The third gate read of 2026-11-30,
+finding by finding",
+finding 1,
+which is in this file).
+The list reads two things before its first step:
+whether `iwd.service`'s enablement link is in `/etc/systemd/system/multi-user.target.wants/`,
+and what `systemctl is-enabled NetworkManager.service` answers.
+
+- **Started from A**,
+  iwd is not enabled and NetworkManager is not masked,
+  so a failure at or after step 6 leaves A and not B:
+  cell `c1-10` makes the passphrase step fail (it puts a regular file where `/var/lib/iwd` should be) and the
+  undo unmasks NetworkManager's three units,
+  clears both of iwd's masks,
+  disables iwd's two units and the timer,
+  and exits non-zero.
+  The one change it leaves is `/etc/resolv.conf` as the resolver's stub link,
+  which is the file both daemons hand their servers to.
+- **Started from C,
+  B or I**,
+  iwd is enabled for the next boot and NetworkManager is masked,
+  so iwd is the daemon carrying the machine and a failing step disables nothing:
+  cells `c3-switch-c-fails` and `c3-switch-i-fails` build those two states,
+  make `/etc/iwd` a regular file so step 10 cannot write `main.conf`,
+  run the list this revision prints as their first run,
+  and it answers 1;
+  both cells then end with iwd's enablement link,
+  iwd's waiter and the guard's timer exactly as they were,
+  and each mends the cause and runs the same list once more,
+  which answers 0 and ends in B.
+  The two cells beside them,
+  `c3-switch-c-fails-before` and `c3-switch-i-fails-before`,
+  run the list this revision replaces from the same two states with the same failing step,
+  and its undo disables all three and unmasks NetworkManager's units,
+  which is the defect as a run:
+  from C the old list never even reaches step 10,
+  because step 9 runs the mover,
+  and the real `nmcli` answers `Error: NetworkManager is not running.` with status 8 in that state
+  (kept in the same cell's output).
+
+Why the enablement link and not `systemctl is-enabled iwd.service`:
+after the list's own step 8 that command answers `masked-runtime` while the link that decides the next boot
+is still there,
+so a run started from B would have read itself as a machine with no daemon and undone everything.
+The first version of these two cells found that,
+because it ran the list once with nothing made to fail before its failing run and so handed the failing run a
+machine in B;
+it is why the test is the link,
+which is the same thing step 11 reads,
+and it is why each cell now runs its failing run first and its completing run second.
+
+Killed rather than failed,
+the list is interrupted at each of its steps.
+Each cell below ran the design's own script and killed it with `SIGKILL` the moment the named condition first held,
+which is what a power cut does,
+then booted the container's own systemd and waited for the timer.
+The condition is asked every fifth of a second,
+so a kill lands at the command that made it true or the one just after it,
+and each cell says which state it actually left.
+Each ending is a state from the table above:
+
+- killed while the guard was armed and NetworkManager still unmasked (after step 5):
+  **F**,
+  and the only cell that reaches it.
+  The next boot's guard finds NetworkManager unmasked and iwd not enabled,
+  says no switch is waiting and changes nothing,
+  so the machine comes up on NetworkManager (cell `c1-20`).
+- killed the moment the timer was enabled (step 5):
+  the kill landed one command later,
+  inside step 6,
+  with `NetworkManager.service` and its waiter masked and the dispatcher not:
+  **G**,
+  half done.
+  The next boot has no daemon at all;
+  the guard judges,
+  finds no route,
+  and puts NetworkManager back,
+  so the machine ends in **E** (cell `c1-03`).
+- killed the moment `NetworkManager.service` was masked (inside step 6):
+  the same,
+  **G** to **E** (cell `c1-04`).
+- killed the moment all three NetworkManager units were masked (after step 6):
+  **G** with iwd enabled and no configuration at all;
+  the next boot starts iwd,
+  it brings nothing,
+  the guard puts NetworkManager back,
+  **E** (cell `c1-05`).
+- killed the moment `iwd.service`'s enable link existed (after step 7):
+  the same,
+  **G** to **E** (cell `c1-06`).
+- killed the moment the runtime mask existed (after step 8):
+  the same,
+  **G** to **E** (cell `c1-07`).
+- killed the moment iwd's network file existed (after step 9):
+  the switch was in fact complete but for its read-back,
+  so the state is **B**'s;
+  the container's device carried no route at the next boot,
+  so what ran is **D** to **E**
+  (cell `c1-08`).
+  A machine whose device does carry one would come up in **C**.
+- killed the moment `/etc/iwd/main.conf` existed (after step 10):
+  the same,
+  **B** (complete but for the read-back) to **D** to **E** (cell `c1-09`).
+
+So every interruption of the switch's list ends in E,
+which carries the link on NetworkManager,
+or in B/C
+when the list had in fact finished.
+No interruption of it ends with no daemon and no guard,
+and since this revision a failure does not either,
+whichever state the list started in.
+
+### The guard (2), from each state
+
+Run,
+in a container:
+
+- from C (the switch complete,
+  a route on the wireless device):
+  it records the boot,
+  writes what IPv6 did,
+  says iwd alone brought the route,
+  and changes nothing (cell `c1-12b`,
+  at a real boot of the container's systemd,
+  and cell `c1-02`'s first run by hand).
+- from D (no route):
+  it waits its 90 s,
+  then acts:
+  the packages,
+  NetworkManager unmasked and enabled,
+  iwd out,
+  NetworkManager started,
+  iwd masked,
+  the timer disabled.
+  It ends in **E** (cells `c1-17b`,
+  `c1-03` to `c1-09`).
+- from E:
+  it ends in E and says nothing was judged (cell `c1-13`'s first half,
+  and `c1-14`'s first run
+  after a way back).
+- from F with `iwd.service` enabled:
+  it stops iwd,
+  disables its waiter,
+  and ends in **A**'s unit state;
+  the machine is on NetworkManager,
+  and the owner runs the switch again to try iwd (cell `c1-11`).
+- from F with `iwd.service` disabled and the timer armed:
+  nothing to judge,
+  nothing changes (cell `c1-03`'s boot).
+- from H (the marker present):
+  it finishes at once,
+  without waiting a bound,
+  and ends in E
+  (cell `c1-14`).
+- from J with the packages gone and the copies complete and the container's own link down:
+  it reinstalls from the copies with no network at all and ends in E (cell `c2-05b`).
+- from K (NetworkManager cannot start):
+  it puts iwd back,
+  masks NetworkManager again,
+  and ends where it started,
+  with the count one higher,
+  so the next boot tries again (cell `c1-16`).
+- from L (the window over):
+  it judges nothing and says so,
+  and the machine stays as it is;
+  the way back by hand (list 3) is what ends it in E (cell `c1-13`).
+- from M (the copies gone and the packages gone):
+  the packages step answers 3 and nothing else runs:
+  iwd keeps running and NetworkManager stays masked.
+  The machine keeps the daemon it had;
+  the state is the one the page must never reach,
+  and "What the owner types in each state" says what to do if it does.
+  Run as the earlier revision's state G;
+  the same code path,
+  and cell `c2-03`'s control shows a missing copy failing exactly there.
+
+### The reinstall (4) and the copy step (6)
+
+Run,
+in a container:
+
+- the copy step,
+  from the switched machine:
+  it works the set out from the two `pacman` queries,
+  copies every name at the version installed now,
+  and on this machine that set is eight files while in a container without Steam it is twelve
+  (cells `c2-01` and `c2-10`,
+  whose output the third draft did not keep;
+  the sizes are in "The second moment").
+  The eight are the six of the third draft's set plus `libnm` and `lib32-libnm`,
+  which the owner's answer of 2026-11-30 puts on the removal's side and which the way back therefore has
+  to be able to put back.
+- the reinstall,
+  from the state after both removal stages **and** an orphan clean-up of `libndp`,
+  `libnewt` and `libteam`,
+  with the container's own link down:
+  `way-back --packages-only` installed `libndp` 1.9-1.2,
+  `libnewt`,
+  `libteam`,
+  `wpa_supplicant` and `networkmanager` from the copies and answered 0 after 3 s,
+  and `pacman --query` then answered for all of them (cell `c2-10`).
+  That is the second gate read's finding 3 as a run.
+- the copy step's download,
+  with the cache lacking the installed `libndp` as this machine's does:
+  it fetches the file while the link is up,
+  and when the container could not reach a mirror it stopped with exit 1 and removed nothing
+  (cell `c2-06`).
+  The file the mirror serves was then put in the container's cache by hand,
+  at the size the mirror serves it,
+  which is what the two cells above ran with.
+- the control that one missing copy fails the reinstall is **not** shown and is not claimed:
+  the container's package database had been through earlier arms of these runs,
+  so that cell's removals were refused and it never reached the state the control needs.
+  An earlier draft of this page called it run in two other places;
+  both sentences are withdrawn,
+  and the evidence folder's README says the same.
+
+### The hand undo (5), from each state
+
+Run,
+in a container:
+
+- from C (the link up on iwd):
+  the way back acts at once,
+  NetworkManager comes back,
+  iwd is masked,
+  the guard disarmed,
+  and the removals leave the machine in **E** plus an unmasked,
+  disabled `iwd.service`.
+  The link is dropped for the length of NetworkManager's start,
+  which is stated in "Undoing the move by hand later" (cell `c1-15`).
+- from E:
+  the same list run again changes nothing and completes the removals it had not reached
+  (cell `c1-15`'s second run).
+- from C again after the undo:
+  the switch's own list takes the machine back to B,
+  because everything it
+  needs is in `/root/iwd-alone` and iwd's network file is written again from NetworkManager's store
+  (cell `c1-15`'s third run).
+- from I (the packages gone):
+  the way back's first step reinstalls them from the copies,
+  so the undo works
+  after the second moment,
+  which it did not before the second gate read's finding 2
+  (cell `c2-10`,
+  whose `way-back --force` finished after the reinstall,
+  and cell `c2-02`,
+  whose first reinstall attempt answered 3 on a stale `pacman` lock and changed nothing).
+
+### The second moment (6), from each state
+
+- from C,
+  with the link up (its copy step needs a network):
+  the copies,
+  then stage one,
+  then stage two;
+  the state after them is **I** (cells `c2-01` and `c2-10`).
+  The read-back that ends the step was not shown clean in this session:
+  the container's package database had been through several arms of these runs,
+  so the names it asks about were no longer the ones it had recorded,
+  and the step answered 1 there.
+  It is one `pacman --query` per name against the file it wrote,
+  and the machine's own run would show it.
+- interrupted after stage one:
+  **I**'s unit state with NetworkManager's daemon and libraries still installed,
+  which the guard and the reinstall both handle,
+  so no partial removal is a state without a way back.
+- interrupted after stage two with the copies complete:
+  **J**,
+  from which the reinstall works offline (cell `c2-10`).
+- started when the copies cannot be had at the installed version:
+  it refuses before the first removal and nothing is removed (cell `c2-06`).
+- after it,
+  the way back's own transaction beside the stand-in:
+  the copies go in with the stand-in still installed and the stand-in is removed after them,
+  which answers 0 where the fourth draft's order answered 3
+  (cell `c4-way-back-beside-the-stand-in`,
+  both arms in one run).
+- after it,
+  the refresh:
+  an upgrade that touches a name of the set writes the marker,
+  the path unit starts the service,
+  the refresh fetches what moved and the dry run reads `ready`;
+  a copy taken out of the folder is refused and then rebuilt;
+  and with the link down and a download needed,
+  nothing is replaced and the marker stays
+  (cell `c4-copies-kept-fresh`,
+  four arms in one run).
+
+### The rehearsal's setup (8)
+
+The setup touches nothing of the design:
+it installs the container's packages,
+writes the design's files into `/root/iwd-alone`,
+and builds the stand-in device and carrier.
+It is run at every boot of the container by a fixture unit,
+so a cell that reboots the container starts from the machine's unit kinds and a device the guard's own test recognises.
+What it cannot show is named with the rest in the evidence folder.
+
+### What no container can fill, and the check that would
+
+- **the real card and access point**:
+  no container has a radio,
+  so nothing here shows iwd associating,
+  DHCP succeeding,
+  or an address change on this card.
+  The check is the third rehearsal's one arm,
+  on this machine,
+  and for the way back there is no check beyond the container runs,
+  because it is never started on purpose.
+- **the timer firing on a real boot**:
+  the container's boot does fire its own timer and does empty `/run`,
+  which is what the interruption cells need,
+  but a container's boot clock is the host's,
+  so `OnBootSec=30s` against a real initrd and a real NetworkManager uptime is not shown.
+  The check is one boot on this machine with the guard's journal read.
+- **a boot with both daemons enabled**:
+  the design produces it in one window and no cell boots it.
+  The way back enables NetworkManager's units and stops iwd a moment later,
+  so a power cut between those two steps leaves both enabled,
+  with the marker present,
+  and the guard's marker branch ends it thirty seconds into the next boot.
+  That is a window of about one command and it is stated rather than removed,
+  because the fallback after it needs NetworkManager enabled before iwd is stopped.
+  What the container shows for state F is the guard's answer rather than the fight for the radio,
+  and no cell boots the both-enabled state.
+  The check,
+  if the owner ever reaches it,
+  is `systemctl is-active` on both after a boot.
+- **the gap between stopping iwd and NetworkManager claiming the radio**:
+  how long the link is absent.
+  No check is planned for it:
+  the only boot that could show it is the one the way back is fired on,
+  and it is never fired on purpose.
+  It is an open item below,
+  with that reason.
+- **`pacman` as it runs on this machine**:
+  the container runs the same version and the same hooks,
+  with `DisableSandboxNetwork` in its own `pacman.conf` because an unprivileged container cannot make the
+  network namespace the hooks ask for.
+- **AppArmor**:
+  a program started at `/usr/lib/iwd/iwd` inside a container of this machine attaches this
+  machine's `iwd` profile in complain mode,
+  which the second gate read measured,
+  so no cell here starts iwd from that path.
+
+## What the owner types in each state
+
+This part needs no knowledge of systemd.
+Each state is recognised by what two or three commands print,
+and each has one list to run.
+
+The commands are these,
+they are typed as root (the same person who ran the switch),
+and one of them is not safe in every state.
+`iwctl` asks the system bus for `net.connman.iwd`,
+and that name's bus-activation file names `iwd.service`
+(`/usr/share/dbus-1/system-services/net.connman.iwd.service`:
+`Exec=/bin/false`,
+`SystemdService=iwd.service`),
+so an `iwctl` run on a machine where iwd is not masked starts iwd on the live radio,
+which is the link every session uses.
+This machine's `iwd.service` is neither masked nor enabled now,
+so the call would start it.
+So the `iwctl` line is guarded by the test itself and not by a comment a paste runs past:
+`[ "$(systemctl is-active iwd.service)" = active ] && iwctl station wlan0 show`
+prints nothing at all when iwd is not running,
+because the test's failure ends that line before `iwctl` is reached.
+The fourth gate read of 2026-11-30 found the earlier form,
+`systemctl is-active iwd.service` on one line and the comment on the next and `iwctl` under it,
+which a paste into a shell runs as three separate commands and the last of them starts iwd.
+
+```sh
+# 1. Does this machine reach anything?
+ip -4 route show default
+
+# 2. Is iwd running, and only then: is the Wi-Fi up, and on which network?
+# `active` means iwd is carrying the link and the second half of the line runs; anything else means the line
+# prints nothing, because asking the bus for iwd's name is what starts iwd.
+[ "$(systemctl is-active iwd.service)" = active ] && iwctl station wlan0 show
+
+# 3. Which of the two programs is in charge?
+systemctl is-active NetworkManager.service
+systemctl is-enabled iwd.service
+
+# 4. What did the guard do at this boot?
+cat /var/lib/iwd-alone/reverted
+cat /var/lib/iwd-alone/boots-judged
+journalctl --boot --unit=iwd-alone-way-back.service --output=cat
+
+# 5. Could the way back install what it holds, and what did its last refresh say?
+cat /var/lib/iwd-alone/copies-readiness
+cat /var/lib/iwd-alone/copies-refused
+systemctl status iwd-alone-copies.path
+```
+
+Command 5 is the one that answers "are the copies still usable" without reading a script:
+`copies-readiness` holds the line the last refresh wrote,
+`copies-refused` holds every refusal this machine has recorded,
+and the path unit's state says whether a refresh is still trying.
+A path unit that has failed because the network was not there is started again by the next boot,
+with the marker still in place;
+a person who has just brought the network back starts it by hand,
+and the service's own start limit has to be cleared first:
+
+```sh
+systemctl reset-failed iwd-alone-copies.service
+systemctl start iwd-alone-copies.service
+cat /var/lib/iwd-alone/copies-readiness
+```
+
+Then:
+
+- **The Wi-Fi works** (command 1 prints a line that holds `wlan0`):
+  nothing to run.
+  If command 2's `systemctl is-active iwd.service` printed `active` and the station is connected,
+  it is iwd carrying it (state C);
+  if command 3 says `active` for NetworkManager and `masked` for iwd,
+  it is NetworkManager (state E).
+- **No route,
+  and the boot was less than three minutes ago** (command 1 prints nothing,
+  command 4's journal is empty):
+  the guard has not finished.
+  Wait three minutes and look again;
+  nothing to run.
+- **No route,
+  and command 4 says `NetworkManager is carrying the machine and iwd is masked`** (state E):
+  the guard has already put NetworkManager back,
+  and the route comes back when NetworkManager joins.
+  To try iwd alone again,
+  run list 1.
+- **No route,
+  and command 4 says the window of five boots is over** (state L):
+  run `/usr/local/lib/iwd-alone/way-back --force`.
+  That is list 3,
+  and it puts NetworkManager back even with its packages removed.
+- **No route,
+  and command 3 says `masked` for NetworkManager and `enabled` for iwd,
+  and command 4 says nothing at all** (state J inside the window):
+  the guard is about to act;
+  wait three minutes.
+  If it still has not,
+  run `/usr/local/lib/iwd-alone/way-back` (list 2) by hand,
+  which does what the timer would have.
+- **No route,
+  and `/var/cache/iwd-alone-way-back` is empty** (state M):
+  nothing on this machine can put NetworkManager back,
+  because its packages and the copies of them are both gone.
+  This state must never happen,
+  and the second moment's copy step is what prevents it:
+  it refuses to remove anything unless the copies are the whole set.
+  If it happens,
+  the machine needs another machine and a copy of these three packages,
+  or a wired connection it does not have.
+  The page names it here rather than pretending there is a command for it.
+- **The machine is on NetworkManager and you want iwd alone**:
+  run list 1,
+  `sh /root/iwd-alone/the-switch`,
+  and reboot.
+  A run from a machine iwd already carries keeps the `/etc/iwd/main.conf` it has,
+  so the per-network address the owner chose is not put back to the first boot's.
+- **The machine is on iwd and you want NetworkManager for good**:
+  run list 5,
+  `sh /root/iwd-alone/the-hand-undo`.
 
 ## The switch
 
@@ -1327,25 +2492,72 @@ and the first costs one module load.
 At a boot,
 and by a boot after the owner's yes to this page,
 with every file in "Every file,
-with its whole content" written and every command in "Every command in order" run beforehand,
-and **after one boot on NetworkManager with the library fix installed**,
-whose journal is read first
-(see "The library fix installed on 2026-11-29,
-and what it changes here").
+with its whole content" written and every command in "Every command in order" run beforehand.
 
-Which boot,
-and what one boot on NetworkManager with the fix first buys,
-are "Question eleven:
-which boot the switch happens at".
-This design's pick,
-with the veto open:
-the first boot after the owner's yes,
-preceded by that one baseline boot.
-The reason:
-without a baseline the first boot under the fix and the first boot under iwd are the same boot,
-and then nothing on this machine ever shows what NetworkManager does with the fix,
-which is what the way back's NetworkManager would be.
-It costs one extra boot and nothing else.
+**No baseline boot on NetworkManager comes first**,
+which the owner answered on 2026-11-30:
+"No baseline boot on NetworkManager"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The move of the workstation's Wi-Fi to iwd alone").
+The switch's boot is therefore this machine's next boot.
+
+What that nothing then never measures,
+said here rather than found later:
+
+- **what NetworkManager does with the library fix of 2026-11-29 in a boot**:
+  the fixed `libndp` is mapped only when NetworkManager next starts,
+  this machine's running daemon was started 2026-11-29T05:19:17-05:00 and the fix was installed
+  2026-11-29T22:08:09-05:00,
+  so no journal on this machine has a NetworkManager boot with the fix,
+  and the way back's own NetworkManager is that unmeasured daemon.
+  Whether it still logs `failure sending router solicitation`,
+  which the record's own open item asks,
+  stays unanswered until a way back fires.
+- **NetworkManager's IPv6 timing with the fix**:
+  it is not re-measured,
+  so the 18.2 s figure stays the old daemon's figure (see "The bound and the measurement behind it").
+- **the two daemons' behaviour on the same boot**:
+  nothing on this machine runs both.
+
+What the guard's first boot records in its place,
+because it is the first boot of the whole move and the only one nobody can repeat cheaply,
+is one file,
+`/var/lib/iwd-alone/first-boot`,
+written by the judge's first run (the `way-back` script writes it when its count goes from zero to one):
+
+- the time of day it was recorded,
+- the wireless device it judged,
+- the uptime in seconds at which that device's IPv4 default route appeared,
+  which is iwd's equivalent of the 18.2 s the baseline would have re-measured,
+- whether the route was there at all,
+- whether an IPv6 default route appeared,
+- and which of the two units was in which state.
+
+It is written whether the boot succeeded or the way back fired,
+so the failed case records what a reader would most want.
+Reading it is `cat /var/lib/iwd-alone/first-boot`.
+
+The fourth gate read of 2026-11-30 found that the script wrote it on the **second** boot the guard judged and
+never on a failed first one:
+the test read the count before the increment,
+said `[ "$judged" -eq 1 ]`,
+and 0 is the first boot's value,
+so it was true on the second boot only,
+and a first boot that fails is never judged again because the way back masks iwd.
+The test is now the count before the increment,
+`[ "$judged" -eq 0 ]`,
+and cell `c4-first-boot-record` of the evidence folder runs the two arms:
+the first judged boot that brings the link writes the record,
+and the second one does not overwrite it;
+and the first judged boot that brings nothing writes it before it acts,
+which is one 90 s bound later,
+with `ipv4-default-route wlan0 has no IPv4 default route after 90 s` in the file and `iwd.service` masked afterwards.
+
+It is not a baseline for anything NetworkManager did,
+and the page does not use it as one:
+it is what this machine has instead of that baseline,
+so a later reader compares iwd's first boot with iwd's second rather than with a NetworkManager boot that
+never happened.
 
 The reason it is a boot rather than a live change:
 the way-back unit is a boot-time guard,
@@ -1366,7 +2578,7 @@ The commands that write the files do not interrupt the link,
 because nothing starts iwd and nothing stops NetworkManager until the reboot,
 and the one thing that could start iwd before the reboot,
 bus activation,
-is stopped by a runtime mask
+is stopped by a runtime mask on a run from a machine where iwd is not already running
 (see "What could start iwd between the commands and the reboot").
 
 The other moment,
@@ -1378,16 +2590,26 @@ and a rental in flight is orphaned.
 That is the moment to choose only if the owner is at the keyboard
 and nothing is running.
 
-Every step of the command list stops the list when it fails.
-The earlier draft said "run these in this order" and nothing about a failure,
+Every step of the command list stops the list when it fails,
+and what a failure does then depends on the state the list started in:
+from the machine this design has not touched it undoes what the list wrote,
+and from a machine iwd already carries it undoes nothing,
+because the next boot is iwd's either way
+("The states,
+the lists and how each list ends").
+The earlier draft said "run these" and nothing about a failure,
 and that is a defect rather than a wording:
 the list's safety rests on the secret mover succeeding before NetworkManager is masked,
 so a list that carried on after a failed mover would mask the only working daemon,
 leave iwd with no network file,
 and hand the first boot to a guard whose way back had nothing to go back to.
 The list below therefore runs under `set -eu` in one shell,
-says what each step is for,
-and reads its own result back before the next step starts.
+undoes itself on a failure when the machine started on NetworkManager,
+leaves the enablement alone when the machine started on iwd,
+reads its own result back at step 11,
+and can be run a second time:
+what each of those costs and how each ending was run is "The states,
+the lists and how each list ends".
 
 ### What could start iwd between the commands and the reboot
 
@@ -1400,29 +2622,49 @@ Once `/etc/iwd/main.conf` says `EnableNetworkConfiguration=true` and the network
 such a start would put iwd's address configuration and an association attempt on the one radio while
 NetworkManager and `wpa_supplicant` still own it,
 which is the link every session uses.
-So the switch does three things about it,
-in this order:
+So the switch's list puts the runtime mask in one particular place,
+and the second gate read's finding 13 is why:
 
-- every unit file,
-  the mover's run and the masks come first;
-- `/etc/iwd/main.conf` and the network's file are written **last**,
-  as the list's final steps;
-- `systemctl mask --runtime iwd.service` is the last command of all.
-  A runtime mask is a symlink in `/run/systemd/system`,
-  which every start and every bus activation reads,
-  and which is gone at the next boot;
-  that boot is the one the switch is for,
-  and there the persistent enablement takes over.
-  A plain mask would also work here,
+- step 6 masks NetworkManager,
+  step 7 enables iwd's two units,
+  and step 8 masks iwd's unit in `/run`.
+  `enable` is refused for a masked unit,
+  so the runtime mask cannot come before step 7;
+- the passphrase step and `main.conf` come *after* the runtime mask (steps 9 and 10),
+  because the network's file and `EnableNetworkConfiguration=true` are what would make a bus-started iwd
+  associate and configure addresses on the one radio,
+  and from step 8 on no start and no bus activation is possible.
+  The window in which a bus call can start iwd is therefore step 7 to step 8 on a run from the machine this
+  design has not touched,
+  and in it iwd has no main.conf and no network file,
+  so such a start does nothing at all.
+- step 8 puts that mask on only when iwd is not already running.
+  A daemon that is running cannot be started,
+  so there is nothing for the mask to prevent,
+  and on a re-run from the state the switch's own boot leaves the mask would refuse the
+  `systemctl restart iwd.service` that applies the per-network `main.conf` one boot later.
+  On such a re-run the window is wider and harmless:
+  iwd is already running with both files,
+  a bus call for its name reaches the daemon it wants,
+  and no second copy of it can be started.
+  The fourth gate read of 2026-11-30 is why this is stated and the mask is conditional:
+  the earlier draft's step 8 masked the daemon that carried the machine,
+  which left the page's own restart refused until the next boot.
+- A plain mask would also work here,
   because `iwd.service`'s own file is in `/usr/lib/systemd/system`
   (measured in a container:
   masking that unit succeeds,
   where masking a regular file under `/etc/systemd/system` is refused,
-  which is finding 1),
+  which is the first read's finding 1),
   but a plain mask would outlive the boot and leave one more thing to undo by hand.
 
-What a reader of the earlier draft would have found instead was "nothing here starts iwd",
-which was true of the units it wrote and false of the machine.
+What the earlier drafts did instead:
+the first said "nothing here starts iwd",
+which was true of the units it wrote and false of the machine;
+the second wrote the mover's run and `main.conf` first and the runtime mask last,
+which left a window in which a bus call would have started iwd with both files in place.
+Both are the same defect,
+and it is now a property of the order of the list rather than of a sentence.
 
 ### Every file, with its whole content
 
@@ -1476,7 +2718,8 @@ The same file for every boot after it,
 written as `/root/iwd-alone/main.conf.by-network`:
 
 ```ini
-# /etc/iwd/main.conf, after the first boot has held
+# /root/iwd-alone/main.conf.by-network, installed over /etc/iwd/main.conf
+# once the first boot has held
 # The same file as the first boot's, with the address randomized per network: the access point and every
 # peer see an address derived from the network's name and the card, never the card's own (iwd.config(5),
 # AddressRandomization).  The cost is that the router sees a new device on the next connection: a new IPv4
@@ -1500,8 +2743,10 @@ The waiter that stands where NetworkManager's did:
 ```sh
 #!/bin/sh
 # /usr/local/lib/iwd-alone/wait-online
-# Waits for the wireless link and an IPv4 default route on it, then exits.
-# The bound is the one "The bound and the measurement behind it" cites.
+# Waits for the wireless link and an IPv4 default route on it, then exits 0; gives up after the bound
+# and exits 1.  The bound is the one "The bound and the measurement behind it" cites.  It says nothing
+# about IPv6 and nothing about name resolution, for the reasons "What the waiter checks, and what it
+# does not" gives.
 set -eu
 
 device=
@@ -1534,9 +2779,9 @@ exit 1
 # /etc/systemd/system/iwd-wait-online.service
 [Unit]
 Description=Wait for iwd's link and IPv4 route before network-online.target
-# The same ordering NetworkManager-wait-online.service carries, so the four units behind the target
-# start after the link exists, not before it.
-Wants=iwd.service
+# The same ordering NetworkManager-wait-online.service carries, so the four units behind the target start
+# after the link exists, not before it.  There is no Wants=iwd.service here: a unit that wants iwd starts
+# iwd, and the way back disables this unit precisely so that no boot starts iwd after iwd was stopped.
 After=iwd.service
 Before=network-online.target
 
@@ -1557,78 +2802,179 @@ The way back:
 #!/bin/sh
 # /usr/local/lib/iwd-alone/way-back
 # Puts NetworkManager back when iwd alone has not brought the wireless device's IPv4 default route in
-# time, and puts iwd back when NetworkManager cannot be brought back either, so no failure of this
-# script leaves the machine with neither daemon running.  Runs from iwd-alone-way-back.timer, and can
-# be run again by hand: every state it recognises is finished by the step it is in.
+# time, puts iwd back when NetworkManager cannot be brought back either, and finishes a way back that
+# an earlier run was interrupted in.  Its inputs are unit-file state, the files under
+# /var/lib/iwd-alone and the copies under /var/cache/iwd-alone-way-back, and no answer depends on the
+# order an earlier run reached them in.
 #
-# Not `set -e`: every step after iwd is stopped must still run, and each one says in the journal what
-# it did and what it could not do.  Every step before iwd is stopped leaves the machine as it was.
+# Words it takes:
+#   (none)           judge this boot, and act only if iwd brought no IPv4 default route in time
+#   --force          act now whatever the link is doing: the hand undo, and a boot whose window is over
+#   --packages-only  install the copies and nothing else, which needs no network
+#
+# Not `set -e`: once iwd has been stopped, a step that fails must not end this script before the
+# machine has a daemon again.  Every step says in the journal what it did or could not do.
+#
+# Every deletion below writes its path literally, because a variable in a deletion path is a path a
+# reader cannot check and an empty value widens it.
 set -u
 
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-# How long the link is given before NetworkManager is put back, and how long NetworkManager is given
-# to come up before iwd is started again.  Both are the bounds "The bound and the measurement behind
-# it" describes.
+# How long the link is given before NetworkManager is put back, and how long NetworkManager is given to
+# claim its bus name before iwd is started again.  Both are the bounds "The bound and the measurement
+# behind it" describes.
 ipv4_bound=90
 networkmanager_bound=90
 
-# How many boots this guard judges, counted from the switch's commands.  The count is under /var, not
-# /run, so closing this window lasts across boots: a boot months later is never judged by it.
+# How many boots this guard judges, counted from the switch's own commands.  The count is under /var, so
+# closing this window lasts across boots: a boot months later is never judged by it.
 armed_boots=5
 
 state=/var/lib/iwd-alone
+copies=/var/cache/iwd-alone-way-back
+
+force=false
+packages_only=false
+for word in "$@"; do
+	case $word in
+	--force)
+		force=true
+		;;
+	--packages-only)
+		packages_only=true
+		;;
+	*)
+		echo "way-back: '$word' is not a word this script takes; it takes --force and --packages-only" >&2
+		exit 2
+		;;
+	esac
+done
 
 install -d -m 0700 "$state" || echo "way-back: $state could not be created"
 
-# A way back that already ran leaves iwd masked; an owner who turned iwd off leaves the same mark.
-if [ "$(systemctl is-enabled iwd.service 2>&1)" = masked ]; then
-	echo "way-back: iwd.service is masked, so iwd is not what should carry this boot; nothing to do"
-	exit 0
-fi
-
-# Two states where NetworkManager already carries the link look alike and need opposite answers.  If
-# iwd is still enabled, the switch was interrupted before its masks and the machine is on
-# NetworkManager by design: leave both daemons alone.  If iwd is disabled, a way back was interrupted
-# after handing the radio over: finish it, because a boot that starts both daemons has them fight for
-# the one radio.
-networkmanager_carries_link=false
-if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ] &&
-	ip -4 route show default | grep -q .; then
-	networkmanager_carries_link=true
-fi
-
-if [ "$networkmanager_carries_link" = true ] &&
-	[ "$(systemctl is-enabled iwd.service 2>&1)" = enabled ]; then
-	echo "way-back: NetworkManager carries the link and iwd is still enabled, so the switch has not"
-	echo "way-back: masked NetworkManager yet; this guard leaves both daemons alone"
-	exit 0
-fi
-
-device=
-for link in /sys/class/net/*; do
-	if [ -e "$link/phy80211" ]; then
-		device=${link##*/}
+# The two packages and the libraries they need, from the copies and from nothing else.  This needs no
+# network, and every path that has to put NetworkManager back runs it first, while iwd still runs, so a
+# copy that cannot be installed changes nothing else.
+install_the_copies() {
+	if command -v NetworkManager >/dev/null 2>&1; then
+		echo "way-back: NetworkManager is installed, so the copies are not needed"
+		return 0
 	fi
-done
+	found=
+	for file in "$copies"/*.pkg.tar.zst; do
+		[ -e "$file" ] && found=$file
+	done
+	if [ -z "$found" ]; then
+		echo "way-back: NetworkManager is not installed and $copies holds no package file, so" >&2
+		echo "way-back: nothing can be reinstalled; nothing was changed and iwd keeps running" >&2
+		return 3
+	fi
+	# The stand-in the second moment installs provides the names `libnm` and `lib32-libnm` and holds no file,
+	# which is what keeps an update from fetching the two libraries back.  It goes AFTER the copies and never
+	# before them: while it is the only provider of `lib32-libnm`, a removal with the dependency check on is
+	# refused for every package that needs that name (measured in a container: `error: failed to prepare
+	# transaction (could not satisfy dependencies) :: removing libnm-stand-in breaks dependency 'lib32-libnm'
+	# required by ...`), and a way back that removed it first could neither go on nor put it back.  Installing
+	# the copies first is accepted with the stand-in still installed, and once the two real libraries are in,
+	# the removal answers the same with the check on, because the names are then satisfied by the libraries.
+	echo "way-back: NetworkManager is not installed; installing it and the libraries it needs"
+	if ! pacman --upgrade --noconfirm "$copies"/*.pkg.tar.zst; then
+		echo "way-back: the copies did not install; nothing else was touched and iwd keeps running" >&2
+		return 3
+	fi
+	if pacman --query libnm-stand-in >/dev/null 2>&1; then
+		echo "way-back: removing the stand-in, whose two names the real libraries now satisfy"
+		if ! pacman --remove --noconfirm libnm-stand-in; then
+			# NetworkManager is installed, which is what this step is for.  A stand-in that stays provides two
+			# names nothing needs any more, so it is a leftover to remove by hand and not a reason to stop.
+			echo "way-back: the stand-in did not go; NetworkManager is installed and this run goes on" >&2
+		fi
+	fi
+	echo "way-back: installed $(pacman --query networkmanager wpa_supplicant 2>/dev/null | tr '\n' ' ')"
+	return 0
+}
 
-if [ "$networkmanager_carries_link" = false ]; then
+if [ "$packages_only" = true ]; then
+	install_the_copies
+	exit $?
+fi
+
+iwd_state=$(systemctl is-enabled iwd.service 2>&1)
+networkmanager_state=$(systemctl is-enabled NetworkManager.service 2>&1)
+
+# 1. iwd masked is the move being off, whichever list left it so: a way back that finished, or the hand
+#    undo.  Nothing is judged, and the two units that only matter while iwd is the daemon are turned off,
+#    so a boot after a run that was interrupted at its own masking step ends tidy.
+if [ "$iwd_state" = masked ] && [ "$force" = false ]; then
+	rm -f /var/lib/iwd-alone/way-back-in-progress
+	systemctl disable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not disabled"
+	systemctl disable --now iwd-alone-way-back.timer ||
+		echo "way-back: this guard's timer was not disabled"
+	echo "way-back: iwd.service is masked, so this boot is NetworkManager's and nothing is judged"
+	if ! command -v NetworkManager >/dev/null 2>&1; then
+		echo "way-back: iwd.service is masked and NetworkManager is not installed, so this machine has" >&2
+		echo "way-back: no network daemon; install the copies by hand, or unmask iwd and run the switch" >&2
+	fi
+	exit 0
+fi
+
+act=false
+
+# 2. A run that was interrupted after it began taking things away left its marker: the boot it was
+#    mending is the boot this one is, so it is finished rather than judged again.
+if [ -e /var/lib/iwd-alone/way-back-in-progress ] && [ "$force" = false ]; then
+	echo "way-back: a way back was interrupted before it finished, so it is finished now"
+	act=true
+fi
+
+# 3. NetworkManager unmasked with iwd enabled is a boot with both daemons enabled, and it happens for
+#    one boot in one window: this script enables NetworkManager's units and stops iwd a moment later, so a
+#    power cut between those two steps leaves both enabled with the marker present.  It is also a switch
+#    that was interrupted before its masks, or a way back interrupted before it stopped iwd.  It ends on
+#    NetworkManager: iwd may have no configuration at all, and two daemons fight for the one radio.
+if [ "$act" = false ] && [ "$force" = false ] &&
+	[ "$networkmanager_state" != masked ] && [ "$iwd_state" = enabled ]; then
+	echo "way-back: NetworkManager is not masked and iwd is enabled, so the switch never finished;"
+	echo "way-back: iwd is turned off and NetworkManager keeps the machine"
+	systemctl disable --now iwd.service || echo "way-back: iwd.service was not stopped"
+	systemctl disable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not disabled"
+	echo "way-back: run the switch's command list again to put iwd alone back"
+	exit 0
+fi
+
+# 4. The judging branch: the switch is complete, so this boot was iwd's to carry.
+if [ "$act" = false ] && [ "$force" = false ]; then
+	if [ "$networkmanager_state" != masked ]; then
+		echo "way-back: NetworkManager is not masked and iwd is not enabled, so no switch is waiting"
+		echo "way-back: to be judged; nothing changes"
+		exit 0
+	fi
 	judged=$(cat "$state/boots-judged" 2>/dev/null || echo unknown)
 	case $judged in
-		'' | *[!0-9]*) judged=0 ;;
+	'' | *[!0-9]*) judged=0 ;;
 	esac
 	if [ "$judged" -ge "$armed_boots" ]; then
-		echo "way-back: this guard judged $judged boots and its window of $armed_boots is over; nothing to do."
-		echo "way-back: to arm it again, remove $state/boots-judged and run the switch's commands once more."
+		echo "way-back: this guard judged $judged boots and its window of $armed_boots is over, so"
+		echo "way-back: nothing is judged.  To judge again, run the switch's command list, or run this"
+		echo "way-back: script with --force to put NetworkManager back now."
 		exit 0
 	fi
 	printf '%s\n' "$(( judged + 1 ))" >"$state/boots-judged" ||
 		echo "way-back: $state/boots-judged could not be written"
 
+	device=
+	for link in /sys/class/net/*; do
+		if [ -e "$link/phy80211" ]; then
+			device=${link##*/}
+		fi
+	done
+
 	start=$(cut -d. -f1 /proc/uptime)
 	ipv4_deadline=$(( start + ipv4_bound ))
 	fail=
+	route_after=none
 
 	if [ -z "$device" ]; then
 		fail="no wireless device in /sys/class/net"
@@ -1636,6 +2982,7 @@ if [ "$networkmanager_carries_link" = false ]; then
 		while [ "$(cut -d. -f1 /proc/uptime)" -lt "$ipv4_deadline" ]; do
 			if [ "$(cat "/sys/class/net/$device/carrier" 2>/dev/null || echo 0)" = 1 ] &&
 				ip -4 route show default dev "$device" | grep -q .; then
+				route_after=$(cut -d. -f1 /proc/uptime)
 				break
 			fi
 			sleep 2
@@ -1646,14 +2993,37 @@ if [ "$networkmanager_carries_link" = false ]; then
 	fi
 
 	# IPv6 is recorded and never a trigger.  iwd's library gives the IPv6 family ten seconds and then
-	# stops listening for router advertisements for that connection, so a lost advertisement is not
-	# something waiting longer can fix, and an IPv4-only network is not a failure of this link.
+	# stops listening for router advertisements for that connection, so waiting longer cannot mend a lost
+	# advertisement, and an IPv4-only network is not a failure of this link.
+	ipv6_route=none
 	if [ -n "$device" ]; then
 		if ip -6 route show default dev "$device" | grep -q .; then
+			ipv6_route=default
 			echo "way-back: $device has an IPv6 default route"
 		else
 			echo "way-back: $device has no IPv6 default route; recorded, not acted on"
 		fi
+	fi
+
+	# The baseline boot this design used to take is gone: no boot on NetworkManager with the library fix of
+	# 2026-11-29 comes before the switch.  The first boot this guard judges is therefore the first boot of
+	# the whole move, and it records in one file what that baseline's journal would have been read for:
+	# when the IPv4 route appeared, whether IPv6 appeared at all, and which daemon was in charge.
+	#
+	# The test is the count read above and not the count the file holds now: that one was already incremented,
+	# so `[ "$judged" -eq 1 ]` is true on the second boot this guard judges and never on the first, and a first
+	# boot that fails is never judged again, because the way back masks iwd and no later boot is judged.
+	if [ "$judged" -eq 0 ]; then
+		{
+			printf 'recorded %s\n' "$(date --iso-8601=seconds)"
+			printf 'device %s\n' "${device:-none}"
+			printf 'ipv4-default-route-after-s %s\n' "$route_after"
+			printf 'ipv4-default-route %s\n' "${fail:-present}"
+			printf 'ipv6-default-route %s\n' "$ipv6_route"
+			printf 'iwd %s\n' "$iwd_state"
+			printf 'networkmanager %s\n' "$networkmanager_state"
+		} >/var/lib/iwd-alone/first-boot ||
+			echo "way-back: $state/first-boot could not be written"
 	fi
 
 	if [ -z "$fail" ]; then
@@ -1662,69 +3032,75 @@ if [ "$networkmanager_carries_link" = false ]; then
 	fi
 
 	echo "way-back: $fail; putting NetworkManager back"
-
-	# 1. The packages first, while iwd is still running: a failed reinstall changes nothing else.
-	if ! command -v NetworkManager >/dev/null 2>&1; then
-		echo "way-back: NetworkManager is not installed; installing it and the supplicant it needs"
-		if ! pacman --upgrade --noconfirm \
-			/var/cache/iwd-alone-way-back/networkmanager-*.pkg.tar.zst \
-			/var/cache/iwd-alone-way-back/wpa_supplicant-*.pkg.tar.zst; then
-			echo "way-back: the packages could not be installed, so iwd is left running and nothing else was touched"
-			exit 3
-		fi
-		echo "way-back: NetworkManager and wpa_supplicant are installed again"
-	fi
-
-	# 2. NetworkManager's units ready to start, and a daemon-reload so the manager sees the units a
-	# reinstall has just written.
-	systemctl unmask NetworkManager.service NetworkManager-wait-online.service \
-		NetworkManager-dispatcher.service || echo "way-back: some NetworkManager units were not masked"
-	systemctl enable NetworkManager.service NetworkManager-wait-online.service ||
-		echo "way-back: some NetworkManager units were not enabled"
-	systemctl daemon-reload || echo "way-back: daemon-reload failed"
-
-	# 3. iwd out, NetworkManager in: the one order that hands the radio over without a step in which
-	# neither daemon is running.
-	systemctl disable iwd.service || echo "way-back: iwd.service was not disabled"
-	systemctl stop iwd.service || echo "way-back: iwd.service was not stopped"
-	systemctl start NetworkManager.service || echo "way-back: NetworkManager.service did not start"
-
-	networkmanager_deadline=$(( $(cut -d. -f1 /proc/uptime) + networkmanager_bound ))
-	while [ "$(cut -d. -f1 /proc/uptime)" -lt "$networkmanager_deadline" ]; do
-		if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ]; then
-			break
-		fi
-		sleep 2
-	done
-
-	if [ "$(systemctl is-active NetworkManager.service 2>&1)" != active ]; then
-		echo "way-back: NetworkManager did not become active, so iwd is put back: the machine keeps a daemon it had"
-		systemctl unmask iwd.service || echo "way-back: iwd.service was not unmasked"
-		systemctl enable iwd.service || echo "way-back: iwd.service was not enabled"
-		systemctl start iwd.service || echo "way-back: iwd.service did not start again"
-		systemctl disable NetworkManager.service || echo "way-back: NetworkManager.service was not disabled again"
-		exit 4
-	fi
+	act=true
 fi
 
-# 4. The rest of the way back, which is also what finishes a way back that was interrupted after
-# NetworkManager came up.  iwd-wait-online.service is this design's own regular file under
-# /etc/systemd/system, and `systemctl mask` refuses a regular file there (`Failed to mask unit:
-# File '...' already exists`, measured on systemd 262.2), so this unit is disabled, never masked.
-# With iwd.service masked it starts nothing anyway: it only wants iwd.service.
-systemctl mask iwd.service || echo "way-back: iwd.service was not masked"
+# 5. The way back itself.  The marker goes down before the first step that takes anything away, so a run
+#    killed from here on is finished by the next boot instead of being judged from the start again.
+printf 'started %s\n' "$(date --iso-8601=seconds)" >/var/lib/iwd-alone/way-back-in-progress ||
+	echo "way-back: the marker could not be written, so a killed run will not be recognised"
+
+install_the_copies || exit 3
+
+# NetworkManager's units ready to start, and a daemon-reload so the manager sees the files a reinstall
+# has just written.
+systemctl unmask NetworkManager.service NetworkManager-wait-online.service \
+	NetworkManager-dispatcher.service || echo "way-back: some NetworkManager units were not unmasked"
+systemctl enable NetworkManager.service NetworkManager-wait-online.service ||
+	echo "way-back: some NetworkManager units were not enabled"
+systemctl daemon-reload || echo "way-back: daemon-reload failed"
+
+# iwd out and NetworkManager in.  iwd's waiter goes first, because it wants iwd.service: a boot that
+# starts the waiter starts iwd, and iwd must not come back that way after this boot.  iwd's runtime mask
+# comes off next, because `systemctl disable` refuses a masked unit, and its persistent mask goes on
+# before it is stopped, so that no bus call can start it again in the gap before NetworkManager answers.
+# NetworkManager is then started without waiting, and the wait is this script's own, so a start that
+# hangs cannot hold the script past the bound.  There is a gap between the stop and NetworkManager
+# claiming the radio, and that gap is what the fallback below is for.
 systemctl disable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not disabled"
+systemctl unmask --runtime iwd.service || echo "way-back: iwd.service's runtime mask stayed on"
+systemctl disable iwd.service || echo "way-back: iwd.service was not disabled"
+systemctl mask iwd.service || echo "way-back: iwd.service was not masked"
+systemctl stop iwd.service || echo "way-back: iwd.service was not stopped"
+systemctl start --no-block NetworkManager.service ||
+	echo "way-back: NetworkManager.service was not started"
+
+networkmanager_deadline=$(( $(cut -d. -f1 /proc/uptime) + networkmanager_bound ))
+while [ "$(cut -d. -f1 /proc/uptime)" -lt "$networkmanager_deadline" ]; do
+	if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ]; then
+		break
+	fi
+	sleep 2
+done
+
+if [ "$(systemctl is-active NetworkManager.service 2>&1)" != active ]; then
+	echo "way-back: NetworkManager did not become active, so iwd is put back: the machine keeps a daemon"
+	echo "way-back: it had, NetworkManager's units are masked again, and the next boot tries this again"
+	systemctl unmask iwd.service || echo "way-back: iwd.service was not unmasked"
+	systemctl enable iwd.service || echo "way-back: iwd.service was not enabled"
+	systemctl enable iwd-wait-online.service || echo "way-back: iwd-wait-online.service was not enabled"
+	systemctl start iwd.service || echo "way-back: iwd.service did not start again"
+	systemctl mask NetworkManager.service || echo "way-back: NetworkManager.service was not masked again"
+	rm -f /var/lib/iwd-alone/way-back-in-progress
+	exit 4
+fi
+
+# 6. The rest, which is also what finishes a way back that was interrupted after NetworkManager came up.
+#    iwd.service was masked above, before it was stopped.  iwd-wait-online.service is this design's own
+#    regular file under /etc/systemd/system, and `systemctl mask` refuses a regular file there, so it is
+#    disabled and never masked; it was disabled above, before iwd was stopped.
 systemctl disable --now iwd-alone-way-back.timer || echo "way-back: this guard's timer was not disabled"
 
-# 5. The owner's connectivity setting, in case the switch moved it aside instead of leaving it in
-# place; it is read again only when NetworkManager starts.
+# 7. The owner's connectivity setting, in case the switch moved it aside instead of leaving it in place.
 if [ -e "$state/20-connectivity.conf.moved-aside" ]; then
 	install -D -m 0644 "$state/20-connectivity.conf.moved-aside" \
 		/etc/NetworkManager/conf.d/20-connectivity.conf &&
 		echo "way-back: the owner's connectivity setting is back where NetworkManager reads it"
 fi
 
-printf 'reverted; %s\n' "${fail:-a way back was already under way}" >"$state/reverted"
+printf 'reverted %s; %s\n' "$(date --iso-8601=seconds)" "${fail:-a way back was asked for}" \
+	>"$state/reverted"
+rm -f /var/lib/iwd-alone/way-back-in-progress
 echo "way-back: NetworkManager is carrying the machine and iwd is masked; the way back is complete"
 exit 0
 ```
@@ -1732,16 +3108,16 @@ exit 0
 ```ini
 # /etc/systemd/system/iwd-alone-way-back.service
 [Unit]
-Description=Put NetworkManager back when iwd alone brings no IPv4 route in time
+Description=Put NetworkManager back when iwd alone brings no IPv4 route in time, or finish a way back
 After=iwd.service
-# No DefaultDependencies change: the unit is started by its timer, never by a job that waits for it.
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/lib/iwd-alone/way-back
-# The script waits 90 s for the link, 90 s for NetworkManager and then installs two packages, which
-# needs room for pacman and the hooks it runs; this ends a wedged run instead of leaving it.
-TimeoutStartSec=300
+# The script waits 90 s for the link, then up to 90 s for NetworkManager, and its package step took
+# 11.6 s in a container of this machine's versions; this ends a wedged run instead of leaving it, and
+# sits above the sum of the three by more than the sum's own variation.
+TimeoutStartSec=360
 TasksMax=64
 ```
 
@@ -1775,12 +3151,13 @@ printing nothing but its own progress words:
 ```sh
 #!/bin/sh
 # /usr/local/lib/iwd-alone/move-secret
-# Reads the one Wi-Fi connection's name, passphrase and hidden flag from NetworkManager's own reading
-# of its store (`nmcli`), and writes iwd's own file for that network.  Prints neither value.  Run once,
-# as root, before the reboot.
+# Reads the one Wi-Fi connection's name, passphrase and hidden flag from NetworkManager's own reading of
+# its store (`nmcli`), and writes iwd's own file for that network.  Prints neither value and never the
+# network's name.  Run as root, from the switch's own list, before the reboot.
 #
-# iwd's file holds the passphrase in clear text, so the mode, the owner and the leaving behind of
-# nothing else are part of what this writes (iwd.network(5), and "A WPA3 network's stored file").
+# iwd's file holds the passphrase in clear text, so the mode, the owner and the leaving behind of nothing
+# else are part of what this writes (iwd.network(5), and "A WPA3 network's stored file").  The temporary
+# file is removed whatever happens, so a failed write leaves no copy of the passphrase behind.
 set -eu
 
 LC_ALL=C
@@ -1791,8 +3168,10 @@ if [ "$(id -u)" -ne 0 ]; then
 	exit 1
 fi
 
-# The type comes first so the name's own colons cannot be mistaken for the separator; --escape no
-# keeps nmcli from backslash-escaping that name, which would then not be the name nmcli reads back.
+trap 'rm -f /var/lib/iwd/.move-secret.tmp' EXIT
+
+# The type comes first so the name's own colons cannot be mistaken for the separator; --escape no keeps
+# nmcli from backslash-escaping that name, which would then not be the name nmcli reads back.
 connections=$(nmcli --escape no --terse --fields TYPE,NAME connection show |
 	grep '^802-11-wireless:' || true)
 if [ "$(printf '%s\n' "$connections" | grep -c .)" -ne 1 ]; then
@@ -1801,8 +3180,8 @@ if [ "$(printf '%s\n' "$connections" | grep -c .)" -ne 1 ]; then
 fi
 connection=${connections#802-11-wireless:}
 
-# Whether NetworkManager can hand the passphrase over without a prompt.  A key it keeps agent-owned
-# is not readable here, and writing an empty file for it would look like success.
+# Whether NetworkManager can hand the passphrase over without a prompt.  A key it keeps agent-owned is
+# not readable here, and writing an empty file for it would look like success.
 psk_flags=$(nmcli --escape no --get-values 802-11-wireless-security.psk-flags \
 	connection show "$connection")
 case $psk_flags in
@@ -1825,9 +3204,9 @@ if [ -z "$ssid" ] || [ -z "$passphrase" ]; then
 fi
 
 # Two settings this page does not translate: iwd.network(5) writes a static address and a fixed DNS
-# server in the network's own file, and a wrong translation would leave the machine without an
-# address.  Both are automatic on this machine today, so the check costs nothing and refuses loudly
-# rather than writing a file iwd would read as automatic.
+# server in the network's own file, and a wrong translation would leave the machine without an address.
+# Both are automatic on this machine today, so the check costs nothing and refuses loudly rather than
+# writing a file iwd would read as automatic.
 ipv4_method=$(nmcli --escape no --get-values ipv4.method connection show "$connection")
 ipv6_method=$(nmcli --escape no --get-values ipv6.method connection show "$connection")
 if [ "$ipv4_method" != auto ] || [ "$ipv6_method" != auto ]; then
@@ -1850,17 +3229,17 @@ if [ "${#passphrase}" -lt 8 ] || [ "${#passphrase}" -gt 63 ]; then
 	exit 1
 fi
 
-# iwd's file name: the name verbatim when it holds only letters, digits, spaces, underscores and
-# minus signs, otherwise an equals sign and the name's lower-case hex (iwd.network(5), NAMING).
+# iwd's file name: the name verbatim when it holds only letters, digits, spaces, underscores and minus
+# signs, otherwise an equals sign and the name's lower-case hex (iwd.network(5), NAMING).
 case $ssid in
 	*[!A-Za-z0-9\ _-]*) base="=$(printf '%s' "$ssid" | od -An -tx1 | tr -d ' \n')" ;;
 	*) base=$ssid ;;
 esac
 target="/var/lib/iwd/$base.psk"
 
-# The two characters of a printable passphrase that iwd's file format needs escaped: a backslash, and
-# a first space, which would otherwise be read as the whitespace before the value.  ell reads `\\` as
-# one backslash and `\s` as one space, and any other backslash pair makes the whole value unreadable
+# The two characters of a printable passphrase that iwd's file format needs escaped: a backslash, and a
+# first space, which would otherwise be read as the whitespace before the value.  ell reads `\\` as one
+# backslash and `\s` as one space, and any other backslash pair makes the whole value unreadable
 # (ell 0.83, ell/settings.c, unescape_value; iwd.network(5), FILE FORMAT).
 escaped=$(printf '%s' "$passphrase" | sed -e 's/\\/\\\\/g')
 case $escaped in
@@ -1868,7 +3247,6 @@ case $escaped in
 esac
 
 install -d -m 0700 /var/lib/iwd
-# One literal temporary name, removed first so a run that died earlier leaves nothing behind.
 rm -f /var/lib/iwd/.move-secret.tmp
 (
 	umask 077
@@ -1883,8 +3261,8 @@ rm -f /var/lib/iwd/.move-secret.tmp
 chmod 0600 /var/lib/iwd/.move-secret.tmp
 mv /var/lib/iwd/.move-secret.tmp "$target"
 
-echo "wrote iwd's network file for the one Wi-Fi connection, owned by root, mode 0600."
-echo "neither the network's name nor its passphrase was printed; 'ls -l /var/lib/iwd' shows the name of the file."
+echo "wrote iwd's network file for the one Wi-Fi connection, owned by root, mode 0600; neither the"
+echo "network's name nor its passphrase was printed."
 ```
 
 The owner's connectivity setting,
@@ -1911,29 +3289,120 @@ which is where systemd puts its links.
 ### Every command in order
 
 Run as root by the session,
-in this order,
-in one shell that stops at the first failure (`set -eu`),
-before the reboot.
+in one shell,
+before a reboot the owner chooses.
 The files in "Every file,
-with its whole content" are written first,
-into `/root/iwd-alone`,
-which is root's own and mode 0700;
-nothing of them is read from a folder that expires.
-Each step says what it is for,
-and each reads its own result back before the next one starts.
+with its whole content" are written first into `/root/iwd-alone`,
+which is root's own and mode 0700,
+so nothing the list installs is read from a folder that expires.
+Four things about the order carry the design's safety:
+
+- the guard is armed (step 5) before anything is taken away (step 6);
+- iwd is unmasked (step 4) before it is enabled (step 7),
+  and both masks are cleared,
+  which is what makes the list runnable a second time,
+  after a way back or after itself;
+- iwd is masked for this boot (step 8) before its network file and its configuration are written
+  (steps 9 and 10),
+  so no bus call can start it on the live radio with a half-written file.
+  That mask goes on only when iwd is not running,
+  because a running daemon cannot be started and the mask would refuse the restart that applies the
+  per-network `main.conf` one boot later;
+- the read-back (step 11) does not use `systemctl status`,
+  which exits 3 whenever any listed unit is inactive,
+  which most of these are.
+
+A step that fails runs `on_failure`,
+and what it does depends on the state the list started in,
+which the list reads before its first step:
+
+- started from the machine this design has not touched,
+  it unmasks NetworkManager's three units,
+  clears both of iwd's masks,
+  and stops and disables iwd's two units and the guard's timer,
+  so a failed run leaves the machine on NetworkManager rather than half switched.
+  `/etc/resolv.conf` is the one change such an undo leaves behind,
+  because the link it writes is the file both daemons hand their servers to;
+- started from a machine iwd is carrying,
+  which is iwd's enablement link present and NetworkManager masked,
+  it disables nothing and unmasks nothing,
+  because the next boot is iwd's whichever daemon is running now.
+  Two cells run that from the state the switch's own boot leaves and from the state after the second moment,
+  each with a step made to fail,
+  and two cells run the list the fourth draft printed from the same states:
+  "The states,
+  the lists and how each list ends".
+  The message it prints names the enablement link and not the running daemon,
+  because in state B,
+  and in state G after step 7,
+  NetworkManager is the daemon running while iwd is the one the next boot starts.
+
+A run that is killed rather than failed leaves a state the guard mends at the next boot,
+and "The states,
+the lists and how each list ends" walks each of those states one by one.
 
 ```sh
 #!/bin/sh
-# Run as root.  Every line stops the list when it fails: nothing after a failed step can undo it,
-# and the step most able to do damage is the one that masks NetworkManager.
+# /root/iwd-alone/the-switch
+# Run as root in one shell, before a reboot the owner chooses.
+#
+# Every line stops the list when it fails.  What a failure does then depends on the state the list
+# started in, and that is the one thing the list must not get wrong: when iwd was enabled and
+# NetworkManager masked before the first step, iwd is the daemon carrying the machine, and the undo
+# disables nothing and unmasks nothing.  Started from the machine this design has not touched, a failure
+# undoes what the list did, so the machine stays on NetworkManager rather than half switched.  A list that
+# is killed instead of failing leaves a state the guard mends at the next boot; "The states, the lists
+# and how each list ends" names each of them.
+#
+# Running it a second time does what running it once does: every step is a write that replaces what is
+# there, an `unmask`, an `enable` or a `mask`, and each of those answers the same twice.
 set -eu
 
-# 0. The state folder the guard counts its boots in, and a count that starts from this switch, so a
-#    re-run of this list re-arms a guard whose window had closed.
-install -d -m 0700 /var/lib/iwd-alone
-rm -f /var/lib/iwd-alone/boots-judged /var/lib/iwd-alone/reverted
+switched=false
 
-# 1. The three programs the units run, and the three unit files.
+# The state the list starts in, read before the first step changes anything: iwd enabled for the next boot
+# with NetworkManager masked is a machine iwd is carrying, and a failure must not take its daemon away.
+# `systemctl is-enabled iwd.service` is not the test: after this list's own step 8 it answers `masked-runtime`
+# while the enablement link that decides the next boot is still there, and step 11 reads the same link.
+# `iwd_running` is read for a second reason: a daemon that is already running cannot be started by a bus call,
+# so the runtime mask of step 8 has nothing to prevent on a re-run from a machine iwd carries, and leaving that
+# mask out is what lets the per-network `main.conf` be applied with `systemctl restart iwd.service` before the
+# next boot.
+networkmanager_was=$(systemctl is-enabled NetworkManager.service 2>&1 || true)
+iwd_running=$(systemctl is-active iwd.service 2>&1 || true)
+iwd_carries=false
+if [ -L /etc/systemd/system/multi-user.target.wants/iwd.service ] &&
+	[ "$networkmanager_was" = masked ]; then
+	iwd_carries=true
+fi
+
+on_failure() {
+	status=$?
+	if [ "$switched" = true ]; then
+		return 0
+	fi
+	echo "the switch stopped at status $status" >&2
+	if [ "$iwd_carries" = true ]; then
+		echo "iwd was enabled for the next boot and NetworkManager was masked before this list ran, so the" >&2
+		echo "next boot is iwd's whichever daemon is running now: nothing is disabled, nothing is unmasked and" >&2
+		echo "NetworkManager is not put back.  Only what the list had written when the failing step ran is left" >&2
+		echo "as it is; run the list again once the cause is mended." >&2
+		exit "$status"
+	fi
+	echo "this machine was on NetworkManager when the list started, so the parts of it that were done are" >&2
+	echo "undone, and the machine stays on NetworkManager with nothing half switched" >&2
+	systemctl unmask NetworkManager.service NetworkManager-wait-online.service \
+		NetworkManager-dispatcher.service || true
+	systemctl unmask iwd.service || true
+	systemctl unmask --runtime iwd.service || true
+	systemctl disable iwd.service iwd-wait-online.service iwd-alone-way-back.timer || true
+	systemctl daemon-reload || true
+	exit "$status"
+}
+trap on_failure EXIT
+
+# 1. The three programs and the three unit files, and the manager's view of them.  Nothing here starts a
+#    daemon or changes an enablement.
 install -D -m 0755 /root/iwd-alone/move-secret /usr/local/lib/iwd-alone/move-secret
 install -D -m 0755 /root/iwd-alone/wait-online /usr/local/lib/iwd-alone/wait-online
 install -D -m 0755 /root/iwd-alone/way-back /usr/local/lib/iwd-alone/way-back
@@ -1945,58 +3414,105 @@ install -D -m 0644 /root/iwd-alone/iwd-alone-way-back.timer \
 	/etc/systemd/system/iwd-alone-way-back.timer
 systemctl daemon-reload
 
-# 2. The secret, from NetworkManager's own reading of its store into iwd's file, printed nowhere.
-#    This runs before anything is masked, so a refusal here leaves the machine exactly as it was.
-/usr/local/lib/iwd-alone/move-secret
-
-# 3. Name resolution stops being NetworkManager's file and becomes the resolver's own stub link.
-#    Both stacks hand their servers to the same resolver, so this link is right in either direction.
+# 2. Name resolution stops being NetworkManager's file and becomes the resolver's own stub link.  Both
+#    stacks hand their servers to the same resolver, so the link is right in either direction, and
+#    NetworkManager leaves a symlink alone.
 ln -sfn /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
-# 4. NetworkManager's service, its waiter and its dispatcher out of the way; iwd's units in.
+# 3. The guard's count and marker go, so a re-run arms a guard whose window had closed and clears a run
+#    that was interrupted.
+install -d -m 0700 /var/lib/iwd-alone
+rm -f /var/lib/iwd-alone/boots-judged
+rm -f /var/lib/iwd-alone/reverted
+rm -f /var/lib/iwd-alone/way-back-in-progress
+
+# 4. iwd's own masks off, both of them: the persistent one a way back leaves, and the runtime one this
+#    list's own earlier run leaves until a reboot.  `systemctl enable` refuses a unit masked either way,
+#    so these two lines are what make the list runnable a second time, after a way back or after itself.
+systemctl unmask iwd.service
+systemctl unmask --runtime iwd.service
+
+# 5. The guard armed before anything is taken away.  This is the only thing that can put NetworkManager
+#    back without a keyboard, and every interruption after this line is mended by it.
+systemctl enable iwd-alone-way-back.timer
+
+# 6. NetworkManager's three units masked: the decisive step, and the last one that takes anything away.
+#    `mask` does not stop a running daemon, so the link stays up until the reboot.
 systemctl mask NetworkManager.service
 systemctl mask NetworkManager-wait-online.service
 systemctl mask NetworkManager-dispatcher.service
+
+# 7. iwd's units enabled.  `enable` starts nothing, so nothing changes before the reboot.
 systemctl enable iwd.service
 systemctl enable iwd-wait-online.service
-systemctl enable iwd-alone-way-back.timer
 
-# 5. iwd's configuration file, last of the files, so nothing between here and the reboot can ask iwd
-#    to configure an address it has no file for.  AddressRandomization is disabled for this boot;
-#    "AddressRandomization by network, once the link has held" installs the other one after it.
-install -D -m 0644 /root/iwd-alone/main.conf /etc/iwd/main.conf
+# 8. iwd cannot be started before the reboot: a client asking the system bus for net.connman.iwd would
+#    start it on the live radio.  This mask is under /run, so it is gone at the reboot, and it is refused
+#    to `enable`, which is why step 7 comes before it.  It is put on only when iwd is not running: a running
+#    daemon cannot be started, the mask prevents nothing, and it would refuse the `systemctl restart
+#    iwd.service` that applies the per-network `main.conf` one boot later.
+if [ "$iwd_running" = active ]; then
+	echo "iwd is running, so no bus call can start it: the runtime mask is left off, and iwd can be restarted"
+else
+	systemctl mask --runtime iwd.service
+fi
 
-# 6. The one thing that could still start iwd before the reboot: a client asking the system bus for
-#    net.connman.iwd.  This mask lives in /run, is refused to starts and to bus activation, and is gone
-#    at the reboot this list ends with.
-systemctl mask --runtime iwd.service
+# 9. The passphrase, into iwd's own file, from NetworkManager's own reading of its store.  It comes after
+#    the runtime mask, so no start of iwd can read a half-written configuration.  The mover needs a running
+#    NetworkManager, and a switched machine has none (`nmcli connection show` answers "Error: NetworkManager
+#    is not running." with status 8), so the test is whether NetworkManager is running and not whether iwd
+#    already has a file: a re-run from a machine whose first boot failed on that file has to replace it.
+if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ]; then
+	/usr/local/lib/iwd-alone/move-secret
+elif [ -n "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit 2>/dev/null)" ]; then
+	echo "NetworkManager is not running, so the passphrase keeps the file iwd already has"
+else
+	echo "NetworkManager is not running and iwd has no network file, so nothing here can write one;" >&2
+	echo "the guard judges this boot, and way-back --force puts NetworkManager back if it brings nothing" >&2
+	exit 1
+fi
 
-# 7. Nothing restarts now.  Read back what the manager thinks, and stop if any of it is not what the
-#    next boot needs.
-systemctl --no-pager --full status iwd.service NetworkManager.service iwd-wait-online.service \
-	iwd-alone-way-back.timer
+# 10. iwd's configuration, which is the last file the first boot needs.  A file that is already there is kept:
+#     the first boot's carries `AddressRandomization=disabled`, the one installed one boot later carries the
+#     owner's per-network value, and a re-run from a machine iwd carries must not put the first one back over
+#     it.  The page gives the two lines that replace it either way.
+if [ -e /etc/iwd/main.conf ]; then
+	echo "the /etc/iwd/main.conf this machine already has is kept"
+else
+	install -D -m 0644 /root/iwd-alone/main.conf /etc/iwd/main.conf
+fi
+
+# 11. Read back what the next boot needs.  `systemctl status` is not used here: it exits 3 whenever a
+#     listed unit is inactive, which most of these are, so it cannot tell a good state from a bad one.
 for unit in NetworkManager.service NetworkManager-wait-online.service NetworkManager-dispatcher.service; do
-	[ "$(systemctl is-enabled "$unit")" = masked ] || { echo "$unit is not masked" >&2; exit 1; }
+	[ "$(systemctl is-enabled "$unit")" = masked ] ||
+		{ echo "$unit is not masked" >&2; exit 1; }
 done
 for unit in iwd-wait-online.service iwd-alone-way-back.timer; do
-	[ "$(systemctl is-enabled "$unit")" = enabled ] || { echo "$unit is not enabled" >&2; exit 1; }
+	[ "$(systemctl is-enabled "$unit")" = enabled ] ||
+		{ echo "$unit is not enabled" >&2; exit 1; }
 done
-# iwd.service is enabled and masked at the same time, so it is checked by its two links rather than by
-# is-enabled, which reports the runtime mask.
+# iwd.service is enabled, so it is checked by its enablement link: `is-enabled` reports the runtime mask
+# alone.  The runtime mask is checked only where step 8 put it on.
 [ -L /etc/systemd/system/multi-user.target.wants/iwd.service ] ||
 	{ echo "iwd.service is not enabled for the next boot" >&2; exit 1; }
-[ -L /run/systemd/system/iwd.service ] ||
-	{ echo "iwd.service is not masked for this boot" >&2; exit 1; }
-ls -l /var/lib/iwd/*.psk
-```
+if [ "$iwd_running" != active ]; then
+	[ -L /run/systemd/system/iwd.service ] ||
+		{ echo "iwd.service is not masked for this boot" >&2; exit 1; }
+fi
+[ -e /etc/iwd/main.conf ] || { echo "/etc/iwd/main.conf is missing" >&2; exit 1; }
+[ -L /etc/resolv.conf ] || { echo "/etc/resolv.conf is not the resolver's stub link" >&2; exit 1; }
+# iwd's network file, checked without printing its name: one file, owned by root, mode 0600.
+[ "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' | wc --lines)" = 1 ] ||
+	{ echo "iwd does not have exactly one network file" >&2; exit 1; }
+[ "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -printf '%m %u\n')" = "600 root" ] ||
+	{ echo "iwd's network file is not root's, mode 0600" >&2; exit 1; }
 
-The owner's connectivity file is not touched by any step above,
-because the design keeps it;
-if the owner picks another option of Question eight,
-one step is added where the file is moved aside
-(`install -D -m 0600 /etc/NetworkManager/conf.d/20-connectivity.conf /var/lib/iwd-alone/20-connectivity.conf.moved-aside`
-followed by `rm /etc/NetworkManager/conf.d/20-connectivity.conf`),
-and the way back already puts it back.
+switched=true
+echo "the switch is written: NetworkManager's units are masked, iwd's are enabled, the guard is armed,"
+echo "and nothing has restarted.  Reboot when you choose; after the reboot, the file /root/iwd-alone"
+echo "holds the read-backs to run."
+```
 
 Then the reboot,
 and after it these read-backs,
@@ -2012,8 +3528,17 @@ resolvectl status wlan0
 journalctl --boot --unit=iwd-alone-way-back.service --output=cat
 # the waiter's decision
 journalctl --boot --unit=iwd-wait-online.service --output=cat
-# whether anything was refused by the profile while iwd came up (complain mode writes these lines)
-journalctl --boot --grep='apparmor="DENIED"' --output=cat
+# what iwd's profile saw while iwd came up.  A profile in complain mode denies nothing: it writes
+# `apparmor="ALLOWED"` lines, and this machine's AppArmor writes them to its audit log and not to the kernel
+# log, so this reads that file and counts them by operation and by name.
+awk '/profile="iwd"/ { for (i = 1; i <= NF; i++)
+	if ($i ~ /^operation=/) op = $i
+	else if ($i ~ /^name=/) name = $i
+	count[op " " name]++ }
+END { for (k in count) print count[k], k }' /var/log/audit/audit.log
+# how many of them there are, and whether any is a denial
+grep --count 'profile="iwd"' /var/log/audit/audit.log
+grep 'profile="iwd"' /var/log/audit/audit.log | grep --count 'apparmor="DENIED"' || echo 0
 ```
 
 One boot later,
@@ -2050,15 +3575,35 @@ which address the access point and the peers see").
   of `iwd.service`,
   `iwd-wait-online.service` and `iwd-alone-way-back.timer`;
 - `/var/lib/iwd-alone/`,
-  which holds the guard's boot count and,
-  once it fires,
+  which holds the guard's boot count,
+  the first boot's record,
+  and,
+  once the guard fires,
   a line saying so;
-- a runtime mask of `iwd.service` under `/run/systemd/system`,
-  which the reboot ends;
 - and,
   after the second moment,
-  the copies of the two packages a link needs under `/var/cache/iwd-alone-way-back/`,
-  7.0 MiB measured (see "The second moment").
+  the five files that keep the copies fresh:
+  `/etc/pacman.d/hooks/iwd-alone-copies.hook`,
+  `/etc/systemd/system/iwd-alone-copies.path` and `iwd-alone-copies.service`,
+  and `/usr/local/lib/iwd-alone/{mark-copies,refresh-copies}`,
+  with `/var/lib/iwd-alone/{copies-wanted,copies-readiness,copies-refused}` and the record beside the copies;
+  what they store for good is a marker written after every transaction,
+  a network fetch when a name of the set has moved,
+  and one line a person reads;
+- and,
+  after the second moment,
+  the installed package `libnm-stand-in` and the package file it was built from,
+  which is what keeps the two libraries from being fetched back
+  ("The two libraries,
+  and the package that stands in for them");
+- a runtime mask of `iwd.service` under `/run/systemd/system` on a run from a machine where iwd is not running,
+  which the reboot ends and which a re-run from a machine iwd carries does not put on;
+- and,
+  after the second moment,
+  the copies of every package file an offline reinstall needs under `/var/cache/iwd-alone-way-back/`,
+  which on this machine is eight files,
+  measured over this machine's own `pacman --query --info`
+  (see "The second moment").
 
 ### What leaves
 
@@ -2072,12 +3617,20 @@ which address the access point and the peers see").
   `networkmanager-vpn-plugin-openvpn`,
   `libnma-gtk4`,
   `libnma-common`,
-  `networkmanager` and `wpa_supplicant`.
+  `networkmanager`,
+  `wpa_supplicant`,
+  and the two libraries `libnm` and `lib32-libnm`,
+  which a stand-in package then provides by name and by no file
+  ("The two libraries,
+  and the package that stands in for them").
 
 `/etc/NetworkManager/system-connections/` and its one file stay,
 so the way back has the owner's own connection to return to;
 the cost is a second root-only copy of the same passphrase,
-and that cost is a question in "The questions left for the owner".
+which the owner's answer of 2026-11-30 accepted
+("the passphrase stays in NetworkManager's connection file too",
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The move of the workstation's Wi-Fi to iwd alone").
 
 ## The way back that fires without anyone
 
@@ -2086,93 +3639,155 @@ and that cost is a question in "The questions left for the owner".
 `iwd-alone-way-back.timer` fires half a minute after every boot,
 and `iwd-alone-way-back.service` runs `/usr/local/lib/iwd-alone/way-back` once.
 The script's whole text is in "Every file,
-with its whole content";
-what it does,
+with its whole content".
+It reads two things and no third:
+the kind of unit each of `iwd.service` and `NetworkManager.service` is,
+which `systemctl is-enabled` answers,
+and one marker file under `/var/lib/iwd-alone`.
+It never decides from a route at a particular second,
+which is what the second gate read's finding 4 is about:
+on this machine NetworkManager is active 22.49 s into a boot and online at 40.69 s,
+so a guard that asked "does NetworkManager carry the link" thirty seconds in would usually be told no.
+
+What it does,
 in the order it does it:
 
-1. It stops at once if `iwd.service` is masked,
-   because a masked iwd means this is not a boot iwd should carry,
-   whichever way that came about.
-2. It works out whether NetworkManager already carries a default route,
-   and answers two states that look alike differently:
-   if iwd is still enabled,
-   the switch was interrupted before its masks and both daemons are left alone;
-   if iwd is disabled,
-   a way back was interrupted after it handed the radio over,
-   and the rest of it is finished (step 6 below).
-3. It counts the boot in `/var/lib/iwd-alone/boots-judged` and stops when the count is past the window,
-   which is "Question nine:
-   how many boots the way back watches".
+1. It reads the two units' kinds and answers four states:
+   - `iwd.service` masked:
+     the move is off,
+     whichever list left it so (a way back that finished,
+     or the hand undo).
+     Nothing is judged,
+     its waiter and its timer are turned off if they are still on,
+     and the marker an interrupted run left is cleared.
+     If NetworkManager is not installed in that state,
+     the script says so and names what can be done,
+     because that state has no daemon at all.
+   - the marker `/var/lib/iwd-alone/way-back-in-progress` present:
+     a run was interrupted after it began taking things away,
+     and the boot it was mending is this boot.
+     The rest of the way back runs at once,
+     without waiting a bound first (steps 4 to 9).
+   - `NetworkManager.service` unmasked and `iwd.service` enabled:
+     a boot with both daemons enabled.
+     That state ends on NetworkManager:
+     iwd is stopped and its waiter disabled,
+     because iwd may have no configuration at all and two daemons fight for the one radio.
+     Three things reach it,
+     and the third is why this branch is not an accident of an edit by hand:
+     a way back that a power cut took between enabling NetworkManager's units and stopping iwd,
+     recognised by its marker,
+     which is present and makes this the finishing run;
+     a switch interrupted before its masks;
+     and an edit by hand.
+     The window is about one command wide and it is stated rather than removed,
+     because the fallback at the end of step 7 needs NetworkManager enabled before iwd is stopped.
+   - `NetworkManager.service` masked and `iwd.service` enabled:
+     the switch is complete,
+     so this boot was iwd's to carry,
+     and it is judged (steps 2 and 3).
+     `NetworkManager.service` unmasked with `iwd.service` not enabled is no switch at all,
+     and nothing changes.
+2. In the judging branch it counts the boot in `/var/lib/iwd-alone/boots-judged`,
+   stops with a line to the journal when the count is past the window
+   (which is "Question nine:
+   how many boots the way back watches"),
+   finds the wireless device by `phy80211`,
+   and gives it 90 s for a carrier and an IPv4 default route.
    The count is under `/var`,
    so the window lasts across boots;
    the earlier draft kept its stamp in `/run`,
    which meant every boot was judged for ever.
-4. It finds the wireless device by `phy80211` and gives it 90 s for a carrier and an IPv4 default route.
-5. It writes what IPv6 did as one journal line and **never acts on it**:
+   On the first boot it judges,
+   which is the boot the switch produced,
+   it also writes `/var/lib/iwd-alone/first-boot`,
+   the one record that stands where a baseline boot on NetworkManager would have stood:
+   the uptime at which the device's IPv4 route appeared,
+   whether it appeared at all,
+   whether an IPv6 route did,
+   and which of the two units was in which state (see "The moment").
+   That file is written whether the boot succeeded or the way back fired.
+3. It writes what IPv6 did as one journal line and **never acts on it**:
    iwd's library gives the IPv6 family ten seconds and then stops listening for router advertisements for
    that connection (see "Router advertisements,
    the IPv6 address,
    and DHCPv6"),
    so waiting longer cannot help,
    and an IPv4-only network is not a failure of this link.
-   The earlier draft waited 600 s for an IPv6 route and reverted when it did not arrive,
-   which would have stopped a working link ten minutes into a working boot;
    "Question ten:
    what counts as the network being up" is where that choice belongs,
    and it is the owner's,
    not this page's.
-6. If the link failed,
-   it puts NetworkManager back in an order chosen so that no failure leaves the machine with neither daemon,
-   and so that nothing is taken away before what replaces it is there:
-   - the packages first,
-     while iwd is still running:
-     `pacman --upgrade` of the two copied files.
-     If that fails,
-     it says so,
-     exits with status 3 and **touches nothing else**,
-     so the machine keeps the iwd it had and the next boot tries again (the marker is not written).
-   - then NetworkManager's units are unmasked and enabled (no start yet) and `daemon-reload` runs,
-     so the manager sees the unit files a reinstall has just written.
-   - then iwd is disabled and stopped,
-     and NetworkManager is started **immediately after**,
-     which is the one order that hands the radio over without a step in which neither daemon runs.
-   - if NetworkManager does not become active within 90 s,
-     iwd is unmasked,
-     enabled and started again,
-     and NetworkManager is disabled again:
-     the machine ends with a daemon it had.
-     That state is "The state where NetworkManager cannot start" in the evidence folder named under
-     "The rehearsal of the way back",
-     and it is why a failed way back cannot leave the machine with no network.
-7. It completes the way back:
-   `systemctl mask iwd.service`,
-   `systemctl disable iwd-wait-online.service`,
-   `systemctl disable --now iwd-alone-way-back.timer`,
-   and it puts the owner's connectivity file back if the switch moved it aside.
-   It writes `/var/lib/iwd-alone/reverted` and one line to the journal.
+4. When it acts,
+   it writes the marker first,
+   which is the one thing that tells a later run the machine is mid-way-back.
+5. Then the packages,
+   from the copies and from nothing else,
+   while iwd is still running,
+   so a copy that cannot be installed changes nothing else and leaves iwd carrying whatever it carries.
+   It is skipped when NetworkManager is installed,
+   and it answers 3 when it fails.
+   The two real libraries are among the copies,
+   and they go in **before** the stand-in that provides their names by no file is removed:
+   with the copies installed every dependency on `libnm` and `lib32-libnm` is satisfied by the real libraries,
+   so the removal with the dependency check on is accepted,
+   and with the stand-in removed first that removal is refused for every installed package that needs the name,
+   which is where the fourth gate read's blocking finding was.
+   A stand-in that stays installed after the copies are in is a leftover that provides two names nothing needs,
+   and the run goes on without it rather than stopping with NetworkManager already back.
+6. Then NetworkManager's units are unmasked and enabled,
+   and `daemon-reload` runs,
+   so the manager sees the files a reinstall has just written.
+7. Then iwd goes out,
+   in this order:
+   its waiter first,
+   because the waiter wants `iwd.service` and a boot that starts the waiter starts iwd;
+   its runtime mask lifted,
+   because `systemctl disable` refuses a masked unit;
+   its enablement removed;
+   its persistent mask put on,
+   so that no bus call can start it in the gap before NetworkManager answers;
+   and it is stopped.
+   That gap is real and the design says so:
+   there is a moment with neither daemon running,
+   and the step after it is what closes it.
+8. NetworkManager is started with `--no-block` and the wait is the script's own 90 s poll of `is-active`,
+   so a start that hangs cannot hold the script past its bound.
+   If it does not become active,
+   iwd is unmasked,
+   enabled,
+   its waiter enabled and it started,
+   and NetworkManager's units are masked again,
+   so the next boot judges the same way and the machine is left exactly as that boot found it.
+   That is the state "The state where NetworkManager cannot start" in the evidence folder.
+9. When NetworkManager is active it disables this guard's timer,
+   puts the owner's connectivity file back if the switch moved it aside
+   (it is not moved aside by this design:
+   the owner's answer leaves it where it is),
+   writes `/var/lib/iwd-alone/reverted` and one line to the journal,
+   and clears the marker.
    Every step writes its own line whether it worked or not,
-   so a pass that stopped halfway says where.
+   so a run that stopped halfway says where.
 
 The one unit it never masks is `iwd-wait-online.service`,
-and that is finding 1:
+and that is the first gate read's finding 1:
 the switch installs that unit as a regular file in `/etc/systemd/system`,
 `systemctl mask` refuses a regular file there,
-and a `set -e` script that called it after masking iwd and
-before starting NetworkManager would leave the machine with no network stack at all.
+and a script that called it would fail there.
 It is disabled instead,
-and with `iwd.service` masked it starts nothing anyway,
-because it only wants `iwd.service`.
+and it no longer wants `iwd.service`,
+so a disabled waiter starts nothing.
 Measured on systemd 262.2 in a container:
 `systemctl mask iwd.service` (a file in `/usr/lib/systemd/system`) succeeds,
 `systemctl mask iwd-wait-online.service` (the design's regular file in `/etc/systemd/system`) fails with
 `Failed to mask unit: File '/etc/systemd/system/iwd-wait-online.service' already exists`,
 and `systemctl mask --force` fails the same way.
 
-The other thing it never did and still does not do is tell the owner.
-The journal carries it,
+The other thing it never does is tell the owner in a way that needs a session:
+the journal carries it,
 `systemctl status iwd.service` shows the unit masked,
-and `iwctl` finds no station.
-A desktop notification would need a session that may not exist at that moment.
+and `iwctl` finds no station,
+which is what "What the owner types in each state" tells them to look at.
 
 It leaves `/etc/resolv.conf` alone in either direction,
 because the link to the resolver's stub is what answers in both stacks:
@@ -2196,11 +3811,29 @@ and a check that also waited for name resolution would make a boot slower withou
 The consequence for the owner is in "A resolver that restarts and is told nothing":
 a resolver problem is not something either unit sees.
 
+One ordering it does **not** carry is `Wants=iwd.service`,
+which the earlier draft's unit had:
+a unit that wants iwd starts iwd,
+and the way back disables this waiter precisely so that no boot starts iwd after iwd was stopped.
+`After=iwd.service` stays,
+so the waiter still runs after the daemon is up when both are started,
+and measured in a container,
+starting only this waiter no longer starts iwd at all.
+
 ### The bound and the measurement behind it
 
 The bound is 90 s from the moment the timer fires,
 for the carrier and the IPv4 default route,
 and it is the only bound that decides anything.
+Two other bounds in the same unit are not decisions of the design:
+NetworkManager's own start is given 90 s of polling,
+and the guard's unit is killed at `TimeoutStartSec=360`,
+which is above the three things it waits for (90 s,
+the package step,
+90 s) with room over.
+The package step's own figure is measured,
+not chosen:
+`pacman --upgrade` of the copies in a container of this machine's versions took 11.6 s.
 
 Where 90 s comes from,
 and what it is not:
@@ -2215,9 +3848,12 @@ read with `systemctl show -p ActiveEnterTimestampMonotonic`:
 That is 18.2 s from NetworkManager starting to the machine being called online,
 and 90 s is that figure times five,
 which is a margin and not a measurement.
-With the library fix installed on 2026-11-29 this figure is also the *old* daemon's:
-the baseline boot the switch starts with re-measures it,
-and if that boot shows a different figure the margin can be restated then.
+With the library fix installed on 2026-11-29 this figure is the *old* daemon's,
+and it stays so:
+no baseline boot re-measures it (the owner's answer of 2026-11-30),
+so the first figure from a fixed NetworkManager is the one a fired way back's own boot gives,
+and the guard's first boot records iwd's equivalent figure in `/var/lib/iwd-alone/first-boot`
+(see "The moment").
 The bound is a wait,
 not an expectation,
 so a smaller figure would not change what the guard does;
@@ -2276,10 +3912,12 @@ What it changes in this design's account of the IPv6 wait:
   and from a quantity,
   the router's silence,
   that never applied to iwd's solicitation-answer path.
-- the first boot after the fix is the first boot on this machine where NetworkManager sends its solicitation at all,
-  so the baseline boot "The moment" asks for is the only chance to see what NetworkManager does now.
-  Its journal is what the switch reads before it changes anything,
-  and it is also what the way back's own NetworkManager will be.
+- the first boot after the fix would have been the first boot on this machine where NetworkManager sends its
+  solicitation at all,
+  and the owner's answer of 2026-11-30 is that no such baseline boot comes first.
+  So what NetworkManager does now is never seen before the switch,
+  the way back's own NetworkManager is the daemon nobody has watched with the fix,
+  and the record's own open item ("read the next boot's journal") is answered only by a boot that fires the way back.
 - the repair unit in `package/firewall/ivpn-ipv6-rule-repair` loses most of its reason to run,
   for the same reason it loses it under iwd:
   the default route arrives in seconds rather than at the router's next advertisement.
@@ -2303,607 +3941,3535 @@ What it does not change:
   and a reinstall from it therefore brings the fixed library in as its own dependency,
   since the distribution's `libndp` is now at the fixed version on this machine.
 - the AppArmor refusal as a recorded defect.
-   The record's own "Open" item is to read the next boot's journal;
+  The record's own "Open" item is to read the next boot's journal;
   if that boot still holds "failure sending router solicitation",
   the fix did not take,
-  and this page's baseline boot would show it before the switch does anything.
+  and with no baseline boot this page cannot show it before the switch does anything:
+  it is the first boot after a way back that shows it,
+  and the page says so.
 
 ### The second moment: removing the packages, and the way back after it
 
-After the first boot has held,
-and not before,
-and after the second arm of the third rehearsal has shown the way back on this machine while the packages
-are still installed.
+After the first boot has held and then a week,
+with the owner's word asked again at that moment
+("Question four").
+Nothing else is waited for:
+the way back is never started on purpose on this machine,
+so no rehearsal of it stands before this step.
 
-What is copied changed with finding 2,
-and the reason is worth stating plainly.
-The earlier draft copied five files:
-`networkmanager`,
-`networkmanager-qt`,
-`plasma-nm` and the two openvpn plugins,
-and `pacman --upgrade` of those five was the way back's reinstall.
-Three of the five cannot give a link,
-and the two that can were not both in the list:
-`pacman --query --info networkmanager` lists `wpa_supplicant` among `Depends On`,
-and the transaction held neither `wpa_supplicant` nor `libnma-gtk4`/`libnma-common`,
-so with the link down it would have failed on a missing dependency and installed nothing.
-The list is now what a link needs,
-and nothing else:
+What the way back needs it needs with no network at all,
+so the step before the removal is a copy,
+and the copy step works out its own list rather than taking one from this page:
+the two packages,
+then the packages their `Depends On` lines name,
+and of those,
+every one that no other installed package requires,
+because an orphan clean-up after the removal takes exactly those and a reinstall would then ask a
+repository for them with no network.
+It walks the whole dependency closure and not one level:
+both fixed points in the step's `awk` are loops that repeat until nothing changes,
+the first over "which packages the removal leaves unrequired" and the second over "what a reinstall of the two needs",
+so a library two steps away is in the set and one step's worth of names is not the answer.
+Two things catch what that still misses:
+the read-back at the end of the step,
+which wants one file per name at the version installed now,
+and the reinstall itself,
+which `pacman` refuses if a dependency is not there.
+The list comes from two commands,
+both inside the step:
+`pacman --query --info` over every installed package for what each one depends on and what requires it,
+and the step's own `awk` for the two fixed points.
+On this machine that names eight files:
 
+- `networkmanager` 1.58.1-3,
+  4231256 bytes (the cache holds it);
+- `wpa_supplicant` 2:2.12-2.1,
+  3015783 bytes (the cache holds it);
+- `libnm` 1.58.1-3,
+  953191 bytes (the cache holds it);
+- `lib32-libnm` 1.58.1-2,
+  475405 bytes (the cache holds it);
+- `libndp` 1.9-1.2,
+  20552 bytes (the cache holds only 1.9-1.1,
+  so this one is fetched:
+  the size is the one the mirror serves,
+  read with `curl --head` at 2026-11-30T15:50-05:00);
+- `libnewt` 0.52.25-2.1,
+  107340 bytes (the cache holds it);
+- `libteam` 1.32-3.1,
+  118638 bytes (the cache holds it);
+- `mobile-broadband-provider-info` 20261111-1,
+  65893 bytes (the cache holds it,
+  and the step's own fixed point puts it in even though `modemmanager` stays,
+  because `modemmanager` is explicitly installed and its only requirer is `modemmanager-qt`,
+  which the removal takes;
+  the step therefore errs toward copying one package too many,
+  which costs 65893 bytes and breaks nothing).
+
+That is 8,988,058 bytes,
+about 8.57 MiB,
+which is the sum of the sizes above;
+the eight names are what the step's own `awk` printed over this machine's
+`pacman --query --info` at 2026-11-30T15:49-05:00.
+The count is eight and not six because `libnm` and `lib32-libnm` are now on the removal's side
+("The two libraries,
+and the package that stands in for them"),
+and the way back needs the real files:
+a package that provides a name is not the library its daemon links against.
+`lib32-libnm` is named by the step explicitly,
+because nothing in NetworkManager's own dependencies asks for the 32-bit library.
+A machine with another set of packages gets another set of copies and no edit to the page.
+
+Two earlier sentences are withdrawn by this,
+and both were the second gate read's finding 3:
+
+- "every other name in `Depends On` stays installed with `libnm`" was true at the moment of removal and
+  false afterwards:
+  the three libraries become orphans,
+  a `pacman -Qdtq` clean-up removes them,
+  and the machine's cache holds `libndp` only at `1.9-1.1` while `1.9-1.2` is what is installed,
+  so a reinstall would have stopped at a name it could not fetch.
+- "a reinstall from it therefore brings the fixed library in as its own dependency" had nothing behind it:
+  `pacman --upgrade` does not install a dependency that is already installed,
+  and the fixed file was not among the copies.
+  The fixed library is now one of the copies,
+  which is the only reason a reinstall can bring it.
+
+The copies are at the version installed now,
+and the step refuses rather than copying another version:
+a copy at another version is a daemon the week of iwd alone did not test.
+Where the cache does not hold the installed version,
+the step fetches that one with `pacman --sync --downloadonly` while the link is still up,
+which on this machine is `libndp` 1.9-1.2.
+When a copy cannot be had at the installed version the step stops,
+the second moment's own first line has already proved that nothing has been removed yet,
+and the page says what to do:
+update the machine,
+then run the step again.
+
+Both lists,
+whole:
 
 ```sh
-# The two package files the way back reinstalls, copied out of pacman's cache first.  Together they are
-# 7.0 MiB, measured with `du -ch --total` over the two.
-install -d -m 0755 /var/cache/iwd-alone-way-back
-cp /var/cache/pacman/pkg/networkmanager-1.58.1-3-x86_64.pkg.tar.zst \
-	/var/cache/iwd-alone-way-back/
-cp /var/cache/pacman/pkg/wpa_supplicant-2:2.12-2.1-x86_64_v4.pkg.tar.zst \
-	/var/cache/iwd-alone-way-back/
-du -ch --total /var/cache/iwd-alone-way-back/*.pkg.tar.zst | tail -1
+#!/bin/sh
+# /root/iwd-alone/the-second-moment
+# Removing NetworkManager's packages once iwd alone has held.
+#
+# Run as root, in one shell, some days after the first boot under iwd alone.  Step 2 is the copy that
+# makes every step after it recoverable with no network; it refuses when it cannot keep what a reinstall
+# needs, and it comes before the first removal, so a refusal leaves the machine as it was.
+set -eu
 
-# stage one: the six packages nothing else needs, measured with pacman --remove --print
-pacman --remove plasma-nm networkmanager-qt networkmanager-openvpn \
+# 1. The machine must be the one this moment is for: iwd carried the last boot, NetworkManager is the
+#    masked one, iwd has its network file, and the link is up now (the copy step needs it).
+[ "$(systemctl is-enabled iwd.service)" = enabled ] ||
+	{ echo "iwd.service is not enabled, so the switch is not the state this machine is in" >&2; exit 1; }
+[ "$(systemctl is-enabled NetworkManager.service)" = masked ] ||
+	{ echo "NetworkManager.service is not masked, so the machine has not been switched" >&2; exit 1; }
+[ -n "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit)" ] ||
+	{ echo "iwd has no network file" >&2; exit 1; }
+device=
+for link in /sys/class/net/*; do
+	[ -e "$link/phy80211" ] && device=${link##*/}
+done
+[ -n "$device" ] || { echo "no wireless device in /sys/class/net" >&2; exit 1; }
+ip -4 route show default dev "$device" | grep -q . ||
+	{ echo "the wireless device $device has no IPv4 default route now, and the copy step needs one" >&2
+		exit 1; }
+
+# 2. Everything an offline reinstall needs, at the versions installed now, in
+#    /var/cache/iwd-alone-way-back, which is the only place the way back reads.  What the copy step writes
+#    beside the files is the record the refresh compares against.
+/root/iwd-alone/the-copies
+
+# 3. The applet, its framework and the two plugins nothing requires, which cannot give a link anyway.
+#    The list does not ask a question: what it removes is printed at step 2's copies and in the removal's
+#    own summary, and a list that stops to ask cannot be finished by a shell.
+pacman --remove --noconfirm plasma-nm networkmanager-qt networkmanager-openvpn \
 	networkmanager-vpn-plugin-openvpn libnma-gtk4 libnma-common
 
-# stage two: the daemon and the supplicant only it used
-pacman --remove networkmanager wpa_supplicant
+# 4. The daemon and the supplicant only it used.  After this line the copies are the only way back.
+pacman --remove --noconfirm networkmanager wpa_supplicant
+
+# 5. The two libraries, and the package that stands in for them.  They are what `steam` and
+#    `proton-cachyos-slr` name, and a plain removal would be undone at the first update of either package:
+#    measured 2026-11-30T15:24:20-05:00 on another pair, and again in this design's own container where the
+#    sync after the removal installed libnm back (cell c3-libnm-stand-in, arm 1).  The stand-in holds no
+#    file and provides both names, so nothing can fetch either library back, and it goes before the removal
+#    so that the names are never unsatisfied.  The removal has its dependency check off because `steam` and
+#    `proton-cachyos-slr` stay installed and name exactly these two.
+/root/iwd-alone/the-libnm-stand-in
+pacman --remove --noconfirm --nodeps --nodeps libnm lib32-libnm
+
+# 6. The four files that keep the copies usable from here on, installed only now: a hook writes a marker
+#    after every transaction and cannot do more (pacman holds its database lock for the whole of a
+#    transaction, and a hook runs in a network namespace with only a loopback interface), so
+#    iwd-alone-copies.path starts iwd-alone-copies.service once the transaction has ended, and that service
+#    reads the repositories' database and fetches what moved.  They come after the removals and not before
+#    them, because a refresh is started by the first transaction this list runs and would then meet the
+#    database lock of the next one: measured in a container of these versions, where an arm of the run that
+#    shows this step wrote its marker before a removal and that removal stopped with `error: failed to init
+#    transaction (unable to lock database)`.  The refresh waits for that lock itself, for a minute, so this
+#    ordering keeps it from ever having to.
+install -D -m 0755 /root/iwd-alone/mark-copies /usr/local/lib/iwd-alone/mark-copies
+install -D -m 0755 /root/iwd-alone/refresh-copies /usr/local/lib/iwd-alone/refresh-copies
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.hook /etc/pacman.d/hooks/iwd-alone-copies.hook
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.path /etc/systemd/system/iwd-alone-copies.path
+install -D -m 0644 /root/iwd-alone/iwd-alone-copies.service \
+	/etc/systemd/system/iwd-alone-copies.service
+systemctl daemon-reload
+systemctl enable iwd-alone-copies.path
+systemctl start iwd-alone-copies.path
+
+# 7. Read back: the daemon's programs are gone, the two libraries are gone, the stand-in provides both
+#    names, the copies are still the whole set, and the refresh's own answer is written down.
+if command -v NetworkManager >/dev/null 2>&1; then
+	echo "NetworkManager is still installed" >&2
+	exit 1
+fi
+if command -v wpa_supplicant >/dev/null 2>&1; then
+	echo "wpa_supplicant is still installed" >&2
+	exit 1
+fi
+# `pacman --deptest` prints each dependency that nothing satisfies, so it answers nothing here only when
+# the stand-in provides both names.
+if [ -n "$(pacman --deptest libnm lib32-libnm 2>/dev/null)" ]; then
+	echo "nothing provides libnm and lib32-libnm, so an update would fetch the two libraries back" >&2
+	exit 1
+fi
+if ! pacman --query libnm-stand-in >/dev/null 2>&1; then
+	echo "the stand-in package is not installed" >&2
+	exit 1
+fi
+while IFS= read -r name; do
+	installed=$(sed -n "s/^$name //p" /var/cache/iwd-alone-way-back/the-versions)
+	found=
+	for candidate in /var/cache/iwd-alone-way-back/"$name"-"$installed"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && found=$candidate
+	done
+	[ -n "$found" ] || { echo "the copies no longer hold $name" >&2; exit 1; }
+done </var/cache/iwd-alone-way-back/the-set
+
+# The refresh, once, over the state this moment leaves: it prepares the way back's whole package transaction
+# with pacman's --print and writes the line a person reads in /var/lib/iwd-alone/copies-readiness.
+systemctl start iwd-alone-copies.service || {
+	echo "the way back's transaction would be refused; read /var/lib/iwd-alone/copies-readiness" >&2
+	exit 1
+}
+cat /var/lib/iwd-alone/copies-readiness
+
+echo "NetworkManager's packages are gone and the copies are the whole set a reinstall needs."
+echo "Nothing removes /var/cache/iwd-alone-way-back: it is the way back."
 ```
 
-`wpa_supplicant` is the only dependency the removal takes that NetworkManager needs,
-which is why two files are enough:
-every other name in `Depends On` stays installed with `libnm`.
+```sh
+#!/bin/sh
+# /root/iwd-alone/the-copies, which the second moment runs as its step 2.
+#
+# Copies into /var/cache/iwd-alone-way-back every package file an offline reinstall of NetworkManager
+# needs, at the version installed now, and records beside them the names and the versions the folder is for.
+# The set is worked out, not taken from the page: the two packages, and of everything a reinstall of them
+# needs, every package that the removal would leave unrequired, so that an orphan clean-up afterwards cannot
+# take a library the reinstall would then ask a repository for.
+#
+# The record is the whole of what iwd-alone-copies.service compares the repositories against at every
+# refresh: after the removals `pacman --query` answers nothing for these names, so nothing else on the
+# machine remembers which versions the folder was made for.
+#
+# It refuses rather than copying a different version: a copy at another version is a daemon the week of
+# iwd alone did not test.
+set -eu
+
+copies=/var/cache/iwd-alone-way-back
+staged=/root/iwd-alone
+list=$staged/the-copy-names
+
+install -d -m 0755 "$copies"
+
+# The removal, as the second moment runs it, and the package sets on this machine read once.  The awk
+# settles two questions: which packages the removal leaves unrequired, and what a reinstall of the two
+# needs, each as a fixed point.
+pacman --query --info |
+	awk '
+	BEGIN {
+		split("plasma-nm networkmanager-qt networkmanager-openvpn networkmanager-vpn-plugin-openvpn " \
+			"libnma-gtk4 libnma-common networkmanager wpa_supplicant libnm lib32-libnm", removal, " ")
+		for (i in removal) removed[removal[i]] = 1
+	}
+	/^Name *:/ { name = $3; names[++count] = name; next }
+	/^Depends On *:/ { dep = $0; sub(/^Depends On *: */, "", dep); depends[name] = dep; next }
+	/^Required By *:/ { req = $0; sub(/^Required By *: */, "", req); required[name] = req; next }
+	END {
+		# A package is left unrequired when every package that requires it is being removed.
+		do {
+			changed = 0
+			for (i = 1; i <= count; i++) {
+				pkg = names[i]
+				if (pkg in removed) continue
+				n = split(required[pkg], who, " ")
+				if (n == 0) continue
+				all = 1
+				for (j = 1; j <= n; j++) if (!(who[j] in removed)) all = 0
+				if (all) { removed[pkg] = 1; changed = 1 }
+			}
+		} while (changed)
+
+		# Everything a reinstall of the two needs, through their dependencies.
+		seen["networkmanager"] = 1
+		seen["wpa_supplicant"] = 1
+		queue[++tail] = "networkmanager"
+		queue[++tail] = "wpa_supplicant"
+		while (head < tail) {
+			pkg = queue[++head]
+			n = split(depends[pkg], need, " ")
+			for (j = 1; j <= n; j++) {
+				if (need[j] == "" || (need[j] in seen)) continue
+				seen[need[j]] = 1
+				queue[++tail] = need[j]
+			}
+		}
+
+		print "networkmanager"
+		print "wpa_supplicant"
+		# libnm is in the closure above; lib32-libnm is not, because no dependency of NetworkManager names
+		# it, and the stand-in that provides the two names goes when the real libraries come back, so both
+		# files are kept.
+		print "lib32-libnm"
+		for (pkg in seen) if ((pkg in removed) && pkg != "networkmanager" && pkg != "wpa_supplicant")
+			print pkg
+	}
+' | sort >"$list"
+
+# The versions, kept in a file of their own: after the removal `pacman --query` cannot answer for a
+# package that is gone, and the read-back that ends the second moment needs the answer.
+while IFS= read -r name; do
+	installed=$(pacman --query "$name")
+	printf '%s %s\n' "$name" "${installed#* }"
+done <"$list" >"$staged/the-copies-installed"
+
+while IFS= read -r name; do
+	installed=$(pacman --query "$name")
+	version=${installed#* }
+	file=
+	for candidate in /var/cache/pacman/pkg/"$name"-"$version"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && file=$candidate
+	done
+	if [ -z "$file" ]; then
+		echo "the cache holds no $name $version, so it is fetched now, while the link is still up"
+		pacman --sync --downloadonly --noconfirm "$name" </dev/null
+		for candidate in /var/cache/pacman/pkg/"$name"-"$version"-*.pkg.tar.zst; do
+			[ -e "$candidate" ] && file=$candidate
+		done
+	fi
+	if [ -z "$file" ]; then
+		echo "no package file for $name $version could be had, so nothing was copied and nothing may" >&2
+		echo "be removed: update the machine (pacman --sync --sysupgrade) and run this step again" >&2
+		exit 1
+	fi
+	install -m 0644 "$file" "$copies/"
+done <"$list"
+
+# Read back: one file in the copies for every name, at the version installed now.
+while IFS= read -r name; do
+	installed=$(pacman --query "$name")
+	version=${installed#* }
+	found=
+	for candidate in "$copies"/"$name"-"$version"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && found=$candidate
+	done
+	if [ -z "$found" ]; then
+		echo "the copies hold no $name $version, which the reinstall needs; nothing may be removed" >&2
+		exit 1
+	fi
+done <"$list"
+
+# The record the refresh reads, beside the files it is about: the names, and the version of each.
+install -m 0644 "$list" "$copies/the-set"
+install -m 0644 "$staged/the-copies-installed" "$copies/the-versions"
+
+echo "the copies hold, at the versions installed now:"
+while IFS= read -r name; do
+	echo "  $name"
+done <"$list"
+# The apparent size, not the disk use: these files are copies of files already on the same filesystem, so
+# `du` counts shared extents once and a copy of a reflinked file reads as almost nothing.
+du -ch --apparent-size --total "$copies"/*.pkg.tar.zst | tail --lines=1
+```
+
+That is two of the second moment's three scripts.
+The third is the stand-in for the two libraries,
+which the second moment runs as its step 5:
+
+```sh
+#!/bin/sh
+# /root/iwd-alone/the-libnm-stand-in
+# Builds and installs the package that stands in for `libnm` and `lib32-libnm` once the second moment has
+# taken the two libraries away.
+#
+# It holds no file.  It provides the two names, so `pacman --sync` and `pacman --sysupgrade` find the
+# dependency `steam`, `proton-cachyos-slr` and NetworkManager's own packages name already satisfied, and
+# neither library can be fetched back.  It satisfies pacman and not the dynamic loader: a library Steam
+# needs at load is named `libnm.so.0` in Steam's own 32-bit client, no file here provides it once
+# `lib32-libnm` is gone, and Steam is therefore expected not to load.  The owner accepted that on 2026-11-30
+# ("Libraries out, stand-in in"), and the trial of Steam's next start is when the step is done.
+#
+# `makepkg` refuses to run as root and this step runs as root in one shell, so the package is written by
+# hand: a package is an archive holding `.PKGINFO`, and pacman needs nothing else in it to install one.
+# The archive is written where the way back looks for its copies' neighbour, and installing it answers the
+# same twice.
+set -eu
+
+staged=/root/iwd-alone
+work=$staged/the-libnm-stand-in.build
+package=$staged/libnm-stand-in-1.0-1-any.pkg.tar.zst
+
+rm -rf /root/iwd-alone/the-libnm-stand-in.build
+install -d -m 0755 "$work"
+{
+	printf 'pkgname = libnm-stand-in\n'
+	printf 'pkgbase = libnm-stand-in\n'
+	printf 'pkgver = 1.0-1\n'
+	printf 'pkgdesc = Provides libnm and lib32-libnm and holds no file, so neither can be fetched back\n'
+	printf 'url = none\n'
+	printf 'builddate = %s\n' "$(date +%s)"
+	printf 'packager = the owner of this machine\n'
+	printf 'size = 0\n'
+	printf 'arch = any\n'
+	printf 'license = custom:none\n'
+	printf 'provides = libnm\n'
+	printf 'provides = lib32-libnm\n'
+} >"$work/.PKGINFO"
+
+# The archive's first member is `.PKGINFO`, which is what makes pacman read it as a package.
+( cd "$work" && bsdtar --create --format=pax --file - .PKGINFO | zstd --quiet --stdout >"$package" )
+rm -rf /root/iwd-alone/the-libnm-stand-in.build
+
+pacman --upgrade --noconfirm "$package"
+echo "the stand-in is installed; pacman answers these names as provided by"
+pacman --query --info libnm-stand-in | sed -n 's/^Provides *: */  /p'
+echo "and answers nothing for a dependency it does not satisfy:"
+# `--deptest` prints each dependency that is not satisfied, and nothing at all when all of them are.
+pacman --deptest libnm lib32-libnm
+```
+
+The four files that keep the copies usable once the second moment has removed what made them,
+and the two programs behind them.
+The hook first,
+which is the only part that runs inside a transaction:
+
+```ini
+# /etc/pacman.d/hooks/iwd-alone-copies.hook
+[Trigger]
+# Every transaction, on every package: a copy goes stale when any library the copies need moves, and a list of
+# names written here would be a second copy of the set that goes stale by itself.  alpm-hooks(5) allows it and
+# its own example uses `Target = *`; the whole cost is one file written after each transaction, and the
+# refresh behind it reads the repositories' database and stops when nothing of the set moved.
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Mark the way back's package copies, so iwd-alone-copies.path refreshes them
+When = PostTransaction
+Exec = /usr/local/lib/iwd-alone/mark-copies
+# Hands the hook every package the transaction touched, on standard input, which is what it records.
+NeedsTargets
+```
+
+The marker writer the hook runs:
+
+```sh
+#!/bin/sh
+# /usr/local/lib/iwd-alone/mark-copies
+# The hook's whole program: it records which packages the transaction touched and writes the marker
+# iwd-alone-copies.path watches.  It is the only part of the refresh that runs inside a transaction, and it
+# writes one file and reads nothing, because a hook cannot do more:
+# pacman holds its database lock for the whole of a transaction, so the copy step cannot run beside it, and
+# hooks run in a network namespace that holds only a loopback interface unless the hook sets
+# NetworkAccess = allowed (alpm-hooks(5), "NetworkAccess"), so a fetch from here would fail even without the
+# lock.  So the hook marks; iwd-alone-copies.service refreshes.
+set -eu
+
+install -d -m 0700 /var/lib/iwd-alone
+
+# NeedsTargets hands the hook every package the transaction touched, one name to a line; the time is there so
+# that two transactions in a row write different bytes, which is the change a path unit watches for.
+{
+	printf 'marked %s\n' "$(date --iso-8601=seconds)"
+	sed -e 's/^/touched /'
+} >/var/lib/iwd-alone/copies-wanted
+```
+
+The path unit that watches the marker,
+and the service it starts:
+
+```ini
+# /etc/systemd/system/iwd-alone-copies.path
+[Unit]
+Description=Refresh the way back's package copies after a transaction that may have moved them
+
+[Path]
+# PathExists fires when the path unit starts, so a refresh that failed while the network was down is tried
+# again after a boot; the refresh removes the marker only when it has finished its work.  PathModified fires
+# when a transaction writes the marker.
+PathExists=/var/lib/iwd-alone/copies-wanted
+PathModified=/var/lib/iwd-alone/copies-wanted
+Unit=iwd-alone-copies.service
+
+[Install]
+WantedBy=paths.target
+```
+
+```ini
+# /etc/systemd/system/iwd-alone-copies.service
+[Unit]
+Description=Refresh the way back's package copies and prepare the way back's transaction
+Wants=network-online.target
+After=network-online.target
+# A path unit starts its service again as soon as it ends, so a refresh that fails while the network is down
+# would be started over and over.  Two attempts, then the path unit fails as well and stops trying until the
+# next boot, which starts it again with the marker still in place.
+StartLimitIntervalSec=1min
+StartLimitBurst=2
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/iwd-alone/refresh-copies
+# The set is under 10 MB and one fetch of it took a few seconds in a container of these versions; this ends a
+# wedged run instead of leaving it.
+TimeoutStartSec=900
+```
+
+And the refresh itself,
+which reads the repositories' database,
+fetches what moved,
+replaces the whole folder,
+and prepares the way back's package transaction with `pacman --print`:
+
+```sh
+#!/bin/sh
+# /usr/local/lib/iwd-alone/refresh-copies
+# Keeps the way back's package copies at the versions the repositories serve, and prepares the way back's
+# whole package transaction with pacman's --print at every refresh.
+#
+# It runs after the transaction and never inside it: iwd-alone-copies.path starts it when the hook
+# /etc/pacman.d/hooks/iwd-alone-copies.hook writes the marker, and the hook cannot fetch (see its own text).
+#
+# The versions come from the repositories' database and never from the installed packages, because after the
+# second moment NetworkManager, wpa_supplicant, libnm and lib32-libnm are not installed at all: `pacman
+# --query` answers nothing for them, and it answers `libnm-stand-in 1.0-1` for the two names the stand-in
+# provides, which names no package file.
+#
+# The line a person reads is /var/lib/iwd-alone/copies-readiness: the last answer to "could the way back
+# install what it holds".  A refusal is also appended to /var/lib/iwd-alone/copies-refused, so a later
+# successful refresh cannot hide it.
+#
+# When the network is not there it fetches nothing, replaces no copy, writes that line, and exits non-zero;
+# the marker stays, so the next boot tries again.
+#
+# Every deletion below writes its path literally: a whole folder by its own name, never a variable, because
+# an empty value widens what a reader thinks the command deletes.
+set -eu
+
+copies=/var/cache/iwd-alone-way-back
+names=$copies/the-set
+versions=$copies/the-versions
+state=/var/lib/iwd-alone
+readiness=$state/copies-readiness
+refusals=$state/copies-refused
+served=$state/copies-served
+
+line() {
+	printf '%s\n' "$*"
+	printf '%s\n' "$*" >"$readiness"
+}
+
+refuse() {
+	line "$*"
+	printf '%s\n' "$*" >>"$refusals"
+	return 1
+}
+
+# The way back's whole package transaction, prepared and nothing installed: pacman loads every copy, resolves
+# what they need, checks for conflicts, and prints the packages it would install.  --print installs nothing,
+# and it does resolve: a dependency that is not among the copies appears in the print as a package from a
+# repository, which is the case this line exists for, because the way back runs with no network to fetch one.
+prepare_the_way_back() {
+	if ! printed=$(pacman --upgrade --print --print-format '%n %v' \
+		/var/cache/iwd-alone-way-back/*.pkg.tar.zst 2>&1); then
+		refuse "refused $(date --iso-8601=seconds): pacman would not prepare the way back's transaction: $(printf '%s' "$printed" | tr '\n' ' ')"
+		return 1
+	fi
+	elsewhere=
+	for name in $(printf '%s\n' "$printed" |
+		awk 'NF == 2 && $1 != "warning:" && $1 != "error:" { print $1 }'); do
+		found=
+		for candidate in /var/cache/iwd-alone-way-back/"$name"-*.pkg.tar.zst; do
+			[ -e "$candidate" ] && found=$candidate
+		done
+		[ -n "$found" ] || elsewhere="$elsewhere $name"
+	done
+	if [ -n "$elsewhere" ]; then
+		refuse "refused $(date --iso-8601=seconds): the way back's transaction would need$elsewhere, which is not among the copies, and the way back runs with no network to fetch one.  Add the name to $names and run this again."
+		return 1
+	fi
+	line "ready $(date --iso-8601=seconds): the way back's transaction is $(printf '%s\n' "$printed" | grep -c .) packages, every one of them a file in /var/cache/iwd-alone-way-back"
+	return 0
+}
+
+install -d -m 0700 "$state"
+: >"$refusals"
+
+# pacman holds /var/lib/pacman/db.lck for the whole of a transaction, and the hook writes the marker inside
+# one, so the pacman that wrote it releases the lock a moment after this script starts; whoever ran that
+# transaction may take the lock again at once, which is why the second moment installs these files only after
+# its own removals.  So the refresh waits for the lock to be gone, for at most a minute, and says so.
+waited=0
+while [ -e /var/lib/pacman/db.lck ]; do
+	if [ "$waited" -ge 60 ]; then
+		echo "another pacman has held /var/lib/pacman/db.lck for a minute, so this refresh changes" >&2
+		echo "nothing; the marker stays and the next boot tries again" >&2
+		exit 1
+	fi
+	sleep 1
+	waited=$(( waited + 1 ))
+done
+
+if [ ! -e "$names" ]; then
+	echo "the second moment has not written $names, so there is no copy set to keep fresh" >&2
+	exit 1
+fi
+
+# 1. What the machine holds now, which needs no network, so a refusal is said before anything is fetched.
+ready=0
+prepare_the_way_back || ready=1
+
+# 2. The versions the repositories' database names.  The database is read and not refreshed: `--sync
+#    --refresh` would leave a database newer than the installed packages, which is what a partial upgrade is
+#    made of, and the copies have to match the system they would be installed onto.  What is read here is
+#    therefore the database the last upgrade or `--sync --refresh` left, and a copy is fetched only when that
+#    database names another version than the one the folder holds.
+echo "the versions, from the repositories' database on disk:"
+
+: >"$served"
+moved=
+while IFS= read -r name; do
+	at=$(pacman --sync --info "$name" 2>/dev/null | sed -n 's/^Version *: *//p' | head --lines=1)
+	if [ -z "$at" ]; then
+		echo "the repositories' database names no $name, so the copies cannot be checked" >&2
+		exit 1
+	fi
+	printf '%s %s\n' "$name" "$at" >>"$served"
+	recorded=$(sed -n "s/^$name //p" "$versions" 2>/dev/null | head --lines=1 || true)
+	held=
+	for candidate in /var/cache/iwd-alone-way-back/"$name"-"$recorded"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && held=$candidate
+	done
+	if [ "$at" != "$recorded" ] || [ -z "$held" ]; then
+		moved="$moved $name"
+	fi
+done <"$names"
+
+if [ -z "$moved" ]; then
+	echo "every name in the set is at the version the copies hold: nothing to fetch"
+	[ "$ready" = 0 ] || exit 1
+	rm -f /var/lib/iwd-alone/copies-wanted
+	exit 0
+fi
+
+echo "the copies are not what the repositories serve, for:$moved"
+echo "fetching those, which is the step that needs the network"
+# shellcheck disable=SC2086
+if ! pacman --sync --downloadonly --noconfirm $moved </dev/null; then
+	echo "nothing could be fetched, so no copy is replaced and the copies are exactly as they were;" >&2
+	echo "the marker stays, and the next boot tries again" >&2
+	exit 1
+fi
+
+# 3. A whole folder built beside the one the way back reads, and moved into its place: a copy is never
+#    removed before its replacement is in hand, and no path this deletes is built from a variable.
+rm -rf /var/cache/iwd-alone-way-back.building
+install -d -m 0755 /var/cache/iwd-alone-way-back.building
+while IFS= read -r name; do
+	at=$(sed -n "s/^$name //p" "$served" | head --lines=1)
+	file=
+	for candidate in /var/cache/pacman/pkg/"$name"-"$at"-*.pkg.tar.zst; do
+		[ -e "$candidate" ] && file=$candidate
+	done
+	if [ -z "$file" ]; then
+		echo "the package cache holds no $name $at even after the fetch, so no copy is replaced" >&2
+		rm -rf /var/cache/iwd-alone-way-back.building
+		exit 1
+	fi
+	install -m 0644 "$file" /var/cache/iwd-alone-way-back.building/
+done <"$names"
+install -m 0644 "$names" /var/cache/iwd-alone-way-back.building/the-set
+install -m 0644 "$served" /var/cache/iwd-alone-way-back.building/the-versions
+rm -rf /var/cache/iwd-alone-way-back.gone
+mv "$copies" /var/cache/iwd-alone-way-back.gone
+mv /var/cache/iwd-alone-way-back.building "$copies"
+rm -rf /var/cache/iwd-alone-way-back.gone
+echo "the copies are at the versions the repositories serve:"
+while IFS= read -r name; do
+	printf '  %s\n' "$(sed -n "s/^$name //p" "$served" | head --lines=1) $name"
+done <"$names"
+
+# 4. The transaction again, now over the new copies.
+prepare_the_way_back || exit 1
+
+if pacman --query libnm-stand-in >/dev/null 2>&1; then
+	echo "the stand-in is installed: the way back installs these copies first and removes the stand-in after"
+	echo "them, because its removal with the dependency check on is refused while it is the only provider of"
+	echo "lib32-libnm (see the way back's own text)"
+fi
+
+rm -f /var/lib/iwd-alone/copies-wanted
+exit 0
+```
+
+What each of them does,
+and what each does when the network is not there:
+
+- **the hook** runs after every transaction,
+  writes one file and reads nothing.
+  It cannot do more,
+  and both reasons are pacman's own:
+  pacman holds its database lock for the whole of a transaction,
+  so a fetch from inside one would wait for the pacman that started it,
+  and a hook runs in a network namespace with only a loopback interface unless it asks for `NetworkAccess = allowed`
+  (`pacman.conf(5)`,
+  "DisableSandboxNetwork",
+  and `alpm-hooks(5)`,
+  "NetworkAccess").
+  With no network there is nothing for it to do differently:
+  it writes the marker whether the network is there or not,
+  and the cost of `Target = *` is that one file is written after every transaction.
+- **the path unit** watches that file.
+  `PathExists=` fires when the unit starts,
+  so a refresh that failed is tried again after the next boot,
+  and `PathModified=` fires when a transaction writes the marker.
+  It needs no network and does nothing while the marker is absent.
+  One consequence belongs here because it is a behaviour of path units and not of this design:
+  when the service ends,
+  the watched paths are checked again at once,
+  so a failing refresh would be started over and over,
+  and the service's own `StartLimitBurst=2` over `StartLimitIntervalSec=1min` ends that loop
+  by failing the path unit too (`systemd.path(5)`).
+  A boot starts the path unit again with the marker still in place,
+  and the refresh is tried once more.
+- **the refresh** reads the versions from the repositories' database and never from the installed packages,
+  which is the part the fourth gate read found broken in the earlier page:
+  after the second moment `pacman --query networkmanager` answers nothing,
+  and `pacman --query libnm` answers `libnm-stand-in 1.0-1`,
+  which names no package file.
+  It reads the database on disk and does not run `pacman --sync --refresh` itself,
+  because a database newer than the installed packages is what a partial upgrade is made of and the copies
+  have to match the system they would be installed onto;
+  what it compares against is the record the copy step wrote beside the files.
+  With no network it fetches nothing,
+  replaces no copy,
+  writes the line,
+  and exits non-zero,
+  which leaves the marker in place for the next boot;
+  a copy whose file is already in the package cache needs no download,
+  so a refresh can finish with the link down when nothing has to be fetched.
+  The folder is rebuilt beside the one the way back reads and moved into its place,
+  so no copy is removed before its replacement is in hand,
+  and every path it deletes is written literally.
+- **the dry run** is part of the refresh and runs at every refresh,
+  once over the copies as they are found and again after they are replaced:
+  `pacman --upgrade --print` loads every copy,
+  resolves what they need,
+  checks for conflicts and prints the packages it would install,
+  and installs nothing.
+  A name in that print which is not a file in the folder is a package from a repository,
+  and the way back runs with no network to fetch one;
+  that,
+  and pacman's own refusal,
+  are what the one line in `/var/lib/iwd-alone/copies-readiness` reports,
+  and a refusal is also appended to `/var/lib/iwd-alone/copies-refused`,
+  so that a later successful refresh cannot hide it.
+  It prepares the copies' transaction and not the removal of the stand-in,
+  because that removal's dependency check passes only once the copies' libraries are installed,
+  which is the order the way back now uses.
+
+**The stand-in,
+shown in a container before this design relies on it.**
+The record's own words are that the stand-in "was not tried;
+the design's round shows it in a container before the design relies on it",
+and cell `c3-libnm-stand-in` is that run
+(its whole output is in `the-runs/c3-libnm-stand-in.txt`,
+and the script both arms run is the one above,
+copied in unchanged).
+It runs `libnma-common` as the consumer,
+because `libnma-common` depends on `libnm` by name exactly as `steam` and `proton-cachyos-slr` depend on `lib32-libnm`,
+and because installing Steam's 48 dependencies is not what the question is about.
+The two arms:
+
+- **the control,
+  the libraries removed and nothing in their place**:
+  `pacman --remove --nodeps --nodeps libnm lib32-libnm` takes both,
+  `pacman --deptest libnm lib32-libnm` then answers both names as unsatisfied,
+  and `pacman --sync libnma-common` installs `libnm` again
+  (`installing libnm...`,
+  and `pacman --query libnm` answers `1.58.1-3` after it).
+  That is the same shape the session measured at 2026-11-30T15:24:20-05:00 with `jq` and `oniguruma`,
+  and it is why a plain removal is not the design.
+- **the design's arm,
+  the same removal with the stand-in installed first**:
+  the stand-in installs,
+  `pacman --query --list libnm-stand-in` holds no file,
+  `pacman --query libnm` and `pacman --query lib32-libnm` both answer `libnm-stand-in 1.0-1`,
+  the same `pacman --sync libnma-common` reinstalls `libnma-common` alone and brings nothing back,
+  `pacman --deptest libnm lib32-libnm` answers nothing,
+  `pacman --sync --sysupgrade --print` names neither library nor the stand-in,
+  and the plan for `steam` names neither library.
+
+So the stand-in does what the answer says it does,
+and what it cannot do is make Steam start:
+nothing on this machine runs Steam without the library,
+and the owner's words are "Yes Steam and the like haven't been tried,
+but we can try as soon as we do it.",
+so the first start of Steam after the second moment is the trial and no sentence here rests on it.
+`libnm-stand-in` is a package of this machine's own,
+not of any repository:
+it stays installed until the way back removes it,
+and the hand undo leaves it in place only if the way back was never run,
+which cannot happen because the hand undo starts with the way back.
+
+What the two lists came to on this machine is the eight files,
+the sizes and the total above,
+and the read-only check the owner can repeat before the second moment is the same `awk` over `pacman --query --info`,
+which printed eight names at 2026-11-30T15:49-05:00 and no more.
+An earlier draft of this page said five,
+counting the set before `libnm` and `lib32-libnm` were on the removal's side and before the step's own
+inclusion of `mobile-broadband-provider-info` was read:
+it printed six then and eight now,
+and the third gate read measured the six (its finding 4).
+
+`du` is not the tool for the size:
+the copies share their extents with the files in the cache,
+and `du` counts a shared extent once,
+so a reflinked copy reads as almost nothing (6.0K was what it printed for a copy set of megabytes).
+`ls -l` and a sum,
+or the apparent size,
+is what the figures above are.
+
+In a container of this machine's base image the same step names more files,
+and that is not a defect in it:
+`steam` and `lib32-libnm` are not installed there,
+so the 32-bit library is not in the container's database at all,
+and `gpm`,
+`pcre`,
+`slang` and `pcsclite` are required by nothing else in that container either.
+The container's set is a *larger* one,
+so the offline reinstall run there shows the harder case,
+and the machine's own set is the eight above.
+
 The applet,
 the framework and the two openvpn plugins are **not** copied,
 because none of them is needed to get a network back,
-and including them is what made the earlier transaction fail.
+and including them is what made the earlier draft's transaction fail.
 They come back afterwards,
 with the network already up,
 from the repositories:
 `pacman --sync plasma-nm networkmanager-qt networkmanager-openvpn networkmanager-vpn-plugin-openvpn`,
 which needs nothing this design keeps.
 
-That the two-file reinstall works with no network at all was run,
-not argued:
+That the reinstall works with no network at all after every package the switch and an orphan clean-up can
+remove is gone is reported from one cell (cell `c2-02`,
+whose output the third draft did not keep):
 in a container with the same packages,
-NetworkManager and `wpa_supplicant` were removed,
-the container's only interface was taken down,
-and the design's own way-back script installed both files from the copies and brought NetworkManager up.
-The control in the same run is the finding:
-`pacman --upgrade` of `networkmanager` alone,
-with the supplicant neither installed nor in a cache to hand,
-ended in `error: failed retrieving file 'wpa_supplicant-...pkg.tar.zst' ... Could not resolve host`
-and installed nothing.
-Both runs,
-with their whole output,
-are in the evidence folder named under "The rehearsal of the way back".
+both removal stages ran,
+`pacman --query --unrequired --deps --quiet` showed the three libraries and they were removed,
+the container's own link was taken down,
+and the design's own `way-back --packages-only` installed every file from the copies and answered 0.
+
+The control that a missing copy makes the reinstall fail was written twice and never reached its state
+(cells `c2-03` and `c2-10` of the third draft),
+and the two sentences that called it "the control in the same arm" were withdrawn.
+It is shown now,
+by the refresh's dry run rather than by a hand-run arm:
+the fourth cell below takes one copy out of the folder,
+and pacman's own resolution names the file it cannot read or the package it would have to fetch,
+which is the line a person reads.
+
+### The way back's package transaction beside the stand-in
+
+The fourth gate read of 2026-11-30's blocking finding,
+as a run,
+in cell `c4-way-back-beside-the-stand-in` of the evidence folder,
+whose whole output is `the-runs/c4-way-back-beside-the-stand-in.txt`.
+The container holds the shape the finding is about:
+a package that needs the name `lib32-libnm`,
+built in the cell because `steam` brings 48 dependencies and none of them is the question,
+the stand-in installed,
+NetworkManager's packages gone,
+the copies on disk,
+and the container's own link down,
+so neither arm can fetch anything.
+
+- **the control,
+  which is the command this page printed before this round**:
+  the way back removed the stand-in first,
+  with the dependency check on,
+  and pacman refused it:
+  `error: failed to prepare transaction (could not satisfy dependencies)`,
+  `:: removing libnm-stand-in breaks dependency 'lib32-libnm' required by lib32-consumer`.
+  The way back answered 3,
+  NetworkManager stayed absent,
+  the stand-in stayed installed,
+  and neither the guard nor the hand undo could have gone further.
+  That is the finding,
+  as output rather than as a reading.
+- **the way back this round prints**:
+  the copies install first,
+  with the stand-in still there and every dependency satisfied by them,
+  and the stand-in is removed after them with the check on,
+  by which time the two real libraries answer for its two names.
+  It answered 0,
+  `pacman --query` answers `networkmanager 1.58.1-3`,
+  `wpa_supplicant`,
+  `libnm` and `lib32-libnm`,
+  and `pacman --deptest libnm lib32-libnm` answers nothing,
+  so no dependency on either name is left unsatisfied.
+
+What the run does not show:
+that NetworkManager then starts,
+because the container has no radio and no NetworkManager configuration,
+and that Steam then starts,
+because Steam is not installed and the answer to its library question is in "What Steam does without the library".
+
+### The copies kept fresh: the marker, the refresh and the dry run
+
+Cell `c4-copies-kept-fresh`,
+whose whole output is `the-runs/c4-copies-kept-fresh.txt`,
+in a container of the same base image,
+with the design's own hook,
+path unit,
+service,
+marker writer and refresh script copied in unchanged.
+
+- **the state and the files.**
+  The copy step works out the set and writes the record beside the files
+  (nineteen names in that container,
+  where this machine's is eight),
+  the four files go into the places the design puts them,
+  and the path unit answers `active` with no marker.
+- **an upgrade that changes a package of the set.**
+  A real transaction upgrades `libnewt`,
+  a member of the set,
+  and the hook writes the marker:
+  a line `marked <the time>` and a line `touched libnewt`.
+  The path unit starts the service,
+  the refresh reads the repositories' database,
+  finds one name that is not what the copies hold,
+  fetches it,
+  replaces the folder,
+  and writes the line:
+  `ready ...: the way back's transaction is 19 packages, every one of them a file in /var/cache/iwd-alone-way-back`.
+  The marker is gone afterwards,
+  which is what a finished refresh leaves.
+  The record is put one version behind for that name before the transaction,
+  which stands in for a mirror that has published a newer version since the copies were made,
+  because no container can make a mirror publish one;
+  the stand-in is named in the same output.
+- **a copy taken out of the folder.**
+  One name is removed from the machine first,
+  as the orphan clean-up removes it,
+  and then from the copies;
+  the refresh's first dry run refuses it in pacman's own words,
+  `refused ...: pacman would not prepare the way back's transaction: error: '...libndp-...':
+  could not find or read package`,
+  and the same refresh then rebuilds the folder from the package cache and answers `ready` with nineteen.
+  The refusal is kept in `/var/lib/iwd-alone/copies-refused` and the folder holds every name again.
+  A copy missing for a package the machine still has changes nothing,
+  which the first run of this arm showed and which is why the arm removes it from the machine too.
+- **the link down.**
+  With a name removed from the machine,
+  from the copies and from the package cache,
+  the refresh has to download it,
+  the container's own link is down,
+  and pacman's fetch fails with `Could not resolve host` for every mirror.
+  The refresh says `nothing could be fetched, so no copy is replaced and the copies are exactly as they were`,
+  leaves the marker in place,
+  and exits 1,
+  so the next boot tries again.
+
+What the run does not show:
+an upgrade of a name only the repository has,
+because a mirror in a container cannot be made to publish one,
+and a boot of this machine,
+where the refresh runs after the waiter has reached the target.
+The unit's journal in the cell shows the fetch and the line;
+what it cannot show is a real rolling upgrade.
 
 What the second moment costs,
 and what it does not:
 the owner's own connection definition in `/etc/NetworkManager/system-connections/` stays,
 because `pacman --remove` leaves files it does not own,
-so the restored NetworkManager reads it exactly as it did before;
+so a restored NetworkManager reads it exactly as it did before;
 and what the way back cannot restore is the applet and the plugins,
 which the owner reinstalls with the network up.
 
-One claim of the earlier draft is withdrawn here:
+One claim of the first draft is withdrawn here:
 it said a week of iwd alone "proves the return path while the packages are still installed".
 A week in which nothing fails proves only that iwd holds.
-The return path is shown by the second arm of the third rehearsal and by the container run above;
+The return path is shown by the container runs above and by nothing on this machine;
 the week is there so that a failure happens before the copies are the only thing left,
 not to prove anything by itself.
 
-### Undoing the move by hand later
+## Undoing the move by hand later
 
 If the owner wants NetworkManager back for good,
 the way back's own steps are the ones to run,
-and then the files this design added are removed:
+and the list below is them:
+one word tells the script to act now instead of judging,
+and it reinstalls NetworkManager's packages first if the second moment removed them.
+That reinstall is what the second gate read's finding 2 was about:
+the earlier hand list stopped iwd and then found no NetworkManager to start,
+so the one documented route back after the second moment did not work.
 
 ```sh
-# The way back's own steps, in its order: the link first, then iwd out of the way.  iwd-wait-online is
-# disabled rather than masked, because its unit file is a regular file in /etc/systemd/system and
-# systemctl mask refuses one of those (the whole of finding 1).
-systemctl unmask NetworkManager.service NetworkManager-wait-online.service \
-	NetworkManager-dispatcher.service
-systemctl enable NetworkManager.service NetworkManager-wait-online.service
-systemctl disable --now iwd.service
-systemctl start NetworkManager.service
-systemctl mask iwd.service
-systemctl disable iwd-wait-online.service
-systemctl disable --now iwd-alone-way-back.timer
-# Then the files this design added, by their literal paths.  The network's file is the one whose name
-# `ls /var/lib/iwd` shows.
-rm /usr/local/lib/iwd-alone/way-back
-rm /usr/local/lib/iwd-alone/wait-online
-rm /usr/local/lib/iwd-alone/move-secret
-rm /etc/systemd/system/iwd-wait-online.service
-rm /etc/systemd/system/iwd-alone-way-back.service
-rm /etc/systemd/system/iwd-alone-way-back.timer
-rm /etc/iwd/main.conf
+#!/bin/sh
+# /root/iwd-alone/the-hand-undo
+# NetworkManager back for good, and this design's files gone.
+#
+# Run as root, in one shell.  Its first step is the way back itself with --force, which is what puts
+# NetworkManager's packages back if they were removed, so this list works after the second moment and
+# works while the link is up.  Everything after it only removes files, and the way back answers 0 only
+# with NetworkManager carrying the machine, so a failure there stops this list before any file goes.
+set -eu
+
+if [ -x /usr/local/lib/iwd-alone/way-back ]; then
+	/usr/local/lib/iwd-alone/way-back --force
+else
+	echo "the way back's script is already gone, so this machine is already back on NetworkManager"
+	[ "$(systemctl is-enabled NetworkManager.service)" = enabled ] ||
+		{ echo "the way back's script is gone and NetworkManager is not enabled: stop here and read" >&2
+			echo "'The states, the lists and how each list ends', the state where no list can mend it" >&2
+			exit 1; }
+fi
+
+# The files this design added, by their literal paths.  The network's own file is a glob, so its name,
+# which is the network's, is never printed.
+# The refresh goes first, because a running path unit whose service file has just gone fails on its next
+# attempt, and nothing writes the marker after this.
+systemctl disable --now iwd-alone-copies.path || true
+rm -f /etc/iwd/main.conf
+rm -f /var/lib/iwd/*.psk
+rm -f /etc/systemd/system/iwd-wait-online.service
+rm -f /etc/systemd/system/iwd-alone-way-back.service
+rm -f /etc/systemd/system/iwd-alone-way-back.timer
+rm -f /etc/systemd/system/iwd-alone-copies.path
+rm -f /etc/systemd/system/iwd-alone-copies.service
+rm -f /etc/pacman.d/hooks/iwd-alone-copies.hook
 systemctl daemon-reload
-# The network's own file is the one deletion this list cannot spell out: its name is the network's,
-# and this page keeps network names out of itself.  Print it and remove that one path.
-ls /var/lib/iwd/*.psk
+rm -f /var/lib/iwd-alone/boots-judged
+rm -f /var/lib/iwd-alone/reverted
+rm -f /var/lib/iwd-alone/way-back-in-progress
+rm -f /var/lib/iwd-alone/20-connectivity.conf.moved-aside
+rm -f /var/lib/iwd-alone/copies-wanted
+rm -f /var/lib/iwd-alone/copies-wanted-versions
+rm -f /var/lib/iwd-alone/copies-served
+rm -f /var/lib/iwd-alone/copies-readiness
+rm -f /var/lib/iwd-alone/copies-refused
+rm -f /var/cache/iwd-alone-way-back/*.pkg.tar.zst
+rm -f /var/cache/iwd-alone-way-back/the-set
+rm -f /var/cache/iwd-alone-way-back/the-versions
+rm -rf /var/cache/iwd-alone-way-back.building
+rm -rf /var/cache/iwd-alone-way-back.gone
+# The programs last, so a run that is interrupted above can be started again.
+rm -f /usr/local/lib/iwd-alone/move-secret
+rm -f /usr/local/lib/iwd-alone/wait-online
+rm -f /usr/local/lib/iwd-alone/way-back
+rm -f /usr/local/lib/iwd-alone/mark-copies
+rm -f /usr/local/lib/iwd-alone/refresh-copies
+
+# iwd's mask comes off before its enablement is removed: `systemctl disable` refuses a masked unit, and the
+# way back leaves iwd masked.
+systemctl unmask iwd.service || true
+systemctl disable iwd.service || true
+systemctl daemon-reload
+echo "NetworkManager is carrying this machine, and the files this design added are gone."
 ```
 
-`/var/lib/iwd-alone/`,
-which holds the guard's count and its marker,
-can go as well
-(`rm /var/lib/iwd-alone/boots-judged` and `rm /var/lib/iwd-alone/reverted`),
-and so can the copies
-(`rm /var/cache/iwd-alone-way-back/*.pkg.tar.zst`).
+Three things about the order:
 
-`/etc/resolv.conf` needs no hand work either:
-the link to the resolver's stub is what answers in both stacks.
+- the way back answers 0 only with NetworkManager carrying the machine,
+  and the list stops on a non-zero answer,
+  so no file goes while the machine is offline;
+- the programs go last,
+  so a run that is interrupted above can be finished by running the list again,
+  which then does nothing to the machine and only completes the removals;
+  and a second run of the whole list is exactly that,
+  because the way back's script is gone and its first step says so;
+- the link is dropped for the length of NetworkManager's start,
+  which is the one cost the way back cannot avoid:
+  between stopping iwd and NetworkManager claiming the radio there is a moment with neither daemon,
+  and the way back's own fallback is what covers a start that fails.
+
+What the list leaves:
+NetworkManager's packages (reinstalled if the second moment had removed them),
+its three units unmasked and enabled,
+`iwd.service` disabled and unmasked,
+iwd's network file gone,
+`/etc/iwd/main.conf` gone,
+this design's three units and three programs gone,
+the guard's folder and the copies gone,
+and `/etc/resolv.conf` still the resolver's stub link,
+which is right under NetworkManager as it was under iwd,
+so it needs no hand work.
+`/var/lib/iwd` and `/etc/iwd` stay,
+empty,
+because the iwd package owns the first and the switch created the second;
+an empty configuration folder changes nothing.
 The passphrase needs no hand work in that direction,
 because NetworkManager's own copy was never deleted.
-The iwd file is the one that has to go,
-and its name is the one `ls /var/lib/iwd` prints.
 
-If the owner wants iwd alone again after a way back has fired,
-the commands in "Every command in order" are the ones to run once more,
-minus the secret mover,
-whose file is still there;
-their first step removes the guard's count,
-which is what re-arms it,
-and the runtime mask they end with lasts only until the reboot.
-The passphrase needs no hand work in that direction either,
-because NetworkManager's own copy was never deleted.
+Run,
+in a container
+(cells `c1-15` and `c2-02`):
 
-## The questions left for the owner
+- from the switched machine with the link up:
+  NetworkManager back,
+  iwd masked,
+  the guard disarmed,
+  the design's files gone,
+  and the way back's own answer 0 before a single file was removed;
+- a second time:
+  nothing to the machine,
+  and the removals it had already done are all there was;
+- from the second moment's state,
+  with the packages gone and no network:
+  the first step reinstalled them from the copies before anything else happened.
 
-Each question says,
-in plain words,
-what the choice is;
-how each option works;
-what it stores or changes for good;
-what it gives up;
-one example taken from this machine's shape (and holding no private detail);
-a ranking with the reason for every adjacent pair;
-and what changes on this page if the owner picks something other than the recommended option.
-The recommendation is this design's pick,
-and the design holds whichever option the owner chooses:
-nothing beyond "What the owner's yes covers" is settled until the owner answers.
+If the owner wants iwd alone again after a way back or a hand undo,
+the switch's list is the one to run once more;
+it needs nothing from the way back's folder,
+and "The states,
+the lists and how each list ends" has that cell as a run.
 
-The earlier draft had seven questions and settled six things in its text instead of asking.
-Those six are questions eight to twelve here,
-and the two decisions that were buried in an option's text are now written out:
-the waiter's IPv4-only rule and its 90 s bound (question ten),
-and the first boot's address randomization (question three).
+## The answers, and what each one decides
 
-### Question one: how iwd names its resolver
+The thirteen questions this page put to its owner are answered,
+and this part is what each answer is,
+which section of the record decides it,
+and what changed on the page
+because of it.
+Nothing here is a question any more;
+a reader who wants the question as it was put finds it in the git history of this file and in
+`doc/planning/`'s record of the round that wrote the third draft.
 
-- `systemd` (recommended):
-  iwd calls `systemd-resolved` over the system bus for the link's servers and search domains
-  (`SetLinkDNS`,
-  `SetLinkDomains`),
-  and `/etc/resolv.conf` becomes a link to `/run/systemd/resolve/stub-resolv.conf`.
-  Stores nothing new;
-  the machine's resolver is enabled and active already.
-  Gives up nothing here.
-  Example:
-  a name asked for on `wlan0` is answered through the local stub at `127.0.0.53` exactly as it is today.
-- `resolvconf`:
-  iwd runs the `resolvconf` program with the link's servers,
-  and `/etc/resolv.conf` is left as `resolvconf` writes it,
-  which on this machine means a link to `/usr/sbin/resolvconf`'s target.
-  Stores a dependency on the `/usr/sbin/resolvconf` symlink,
-  today a link to `resolvectl`.
-  Gives up the independence from that link,
-  and adds a child process per change.
-- `none`:
-  iwd records no name servers at all,
-  and `/etc/resolv.conf` is whatever was there.
-  Gives up name resolution for every network the machine joins,
-  which no other program would then set.
-  Example:
-  `getent hosts` answers nothing,
-  and every program that resolves a name hangs until it times out.
+The record is `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+Three of its sections decide what follows:
 
-Ranking:
-`systemd` > `resolvconf` > `none`,
-because `systemd` needs no child process and no symlink that a package update can move,
-`resolvconf` needs both but still resolves names,
-and `none` leaves the machine without name resolution.
+- **"The move of the workstation's Wi-Fi to iwd alone"**,
+  which holds the owner's answers of 2026-11-30 from 15:11:57 to 15:16:18 and the list of what was adopted unasked;
+- **"How `libnm` and `lib32-libnm` leave the workstation"**,
+  in the part headed "How the two libraries go,
+  the firewall's patched kernel program,
+  and the checks owed
+  before any upstream report:
+  answers of 2026-11-30 from 15:19 to 15:29 -05:00",
+  which holds "Libraries out,
+  stand-in in.";
+- **"Four points of the move to iwd alone"**,
+  in the part headed "A public reproduction repository,
+  the worktree rule's shape,
+  the forced removal's order,
+  and four points of the network switch:
+  answers of 2026-11-30T17:31:06-05:00 to 2026-11-30T17:39:50-05:00",
+  which holds the four answers the fourth gate read's findings produced,
+  and which are questions fourteen to seventeen below.
 
-If the owner picks `resolvconf`,
-the switch's step 3 changes from the stub link to nothing,
-and the way back's note that "the link answers in both stacks" becomes the `resolvconf` writer's own file;
-if `none`,
-step 3 is dropped and the page's loss in "The name-resolution handoff" becomes the owner's.
+Each item below says which of three kinds it is:
 
-### Question two: what stands behind `network-online.target`
+- **the owner's answer**,
+  typed at the time the section names,
+  and not open to a veto;
+- **the session's pick,
+  veto open**,
+  which the record says stands as the session's because the owner's answer does not name it;
+- **adopted unasked**,
+  which the record lists as "settled by a record or a measurement the reader names".
 
-- One new waiter (recommended):
-  `iwd-wait-online.service`,
-  wanted by and ordered before `network-online.target` exactly as NetworkManager's waiter was,
-  running a five-line script that waits for the wireless device's carrier and an IPv4 default route.
-  Stores a unit file and one small program for good.
-  Gives up nothing:
-  the four units behind the target are not touched.
-  Example:
-  `incus.service`,
-  which `Requires=network-online.target`,
-  still cannot start before the link is up.
-- A drop-in for each of the four units that clears `Wants=` and `After=`:
-  four small files in `/etc/systemd/system/*.d/`.
-  Stores four drop-ins.
-  Gives up the ordering `incus.service` requires,
-  so enabling incus later would start it before the link
-  and its first start would fail.
+The count is thirteen questions,
+as the page numbered them,
+and fourteen items for them here,
+because question three's second part,
+which the third draft split out,
+is decided beside question three.
+Four more items follow them,
+numbered from fourteen,
+and each of those was put to the owner after the fourth gate read of 2026-11-30 had found what stood in
+the way of the design as written.
 
-Keeping NetworkManager's own waiter by keeping the package is not offered:
-it is the one package the direction removes,
-and a waiter for a daemon that is not there is a unit that never succeeds.
+### Question one, decided: iwd hands its names to systemd's resolver
 
-Ranking:
-the new waiter > the four drop-ins,
-because the waiter keeps the ordering every one of the four units asks for,
-and the drop-ins give up `incus.service`'s requirement to buy one less unit file.
+The question was how iwd names its resolver.
 
-If the owner picks the drop-ins,
-the waiter's file,
-its enablement and its program leave the switch,
-and the way back stops disabling it.
+**Decided:
+`NameResolvingService=systemd`.**
+Adopted unasked,
+settled by a measurement and by `iwd.config(5)` at 3.12:
+the default is `systemd`,
+`systemd-resolved.service` is enabled and active on this machine,
+and the `resolvconf` value would run `/usr/sbin/resolvconf`,
+which is a symlink to `resolvectl` here
+(`ls -l /usr/sbin/resolvconf` answers `-> resolvectl`),
+so it ends at the same resolver by a longer path.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone",
+"iwd hands names to systemd's resolver".
 
-### Question three: which address the access point and every peer sees
+What changed:
+`/etc/iwd/main.conf` keeps the line,
+the switch's step 2 keeps making `/etc/resolv.conf` the resolver's stub link,
+and the `resolvconf` option's own text is corrected where the alternatives are described below:
+the third gate read's finding 12 held,
+because the old sentence said `/etc/resolv.conf` "is left as `resolvconf` writes it,
+which on this machine means a link to `/usr/sbin/resolvconf`'s target",
+and `resolvectl` writes no `/etc/resolv.conf`.
 
-- The permanent address on the first boot,
-  then a different address per network once the link has held
-  (recommended):
-  the first boot's `/etc/iwd/main.conf` says `AddressRandomization=disabled`,
-  and one boot later the other file says `network`,
-  which derives an address from the network's name and the card's permanent address,
-  the same one on every later connection to that network.
-  Stores two versions of one file,
-  of which the second stays for good.
-  Gives up the card's stability across a card change (a replaced card means a new address on every network),
-  and gives up the permanent address's stability on the first boot only.
-  Example:
-  the router's lease table keeps the address it has today on the switch's own boot,
-  and on the connection after it the router sees a new device with a new IPv4 lease.
-- `network` from the first boot:
-  the same file,
-  `network`,
-  from the start.
-  Stores one file version.
-  Gives up the first day's stability,
-  and puts a driver-dependent address change on the same boot as the daemon change (iwd's own comment:
-  a change that loses a race "would result in a failed connection").
-  Example:
-  on that boot the router hands out a new lease,
-  and any DHCP reservation or port forward keyed on the address it has today stops matching,
-  on a boot whose link also has to come up for the first time under a new daemon.
-- `disabled` for good:
-  the card's permanent address,
-  and an EUI-64 IPv6 address that carries it.
-  Stores one file version.
-  Gives up the hiding of the hardware address from the access point and from every peer on the link,
-  which today's stable-privacy IPv6 identifier does hide.
-  Example:
-  a shop or hotel network can follow the machine from visit to visit by the address alone.
-- `once`:
-  one random address per iwd start or per hardware appearance.
-  Stores nothing.
-  Gives up stability across reboots and across reconnects,
-  so a DHCP reservation is never right for long,
-  and the address change still lands on the first boot.
-  Example:
-  a reservation made today stops matching after any reboot.
+The two values the manual names that are not taken:
+`resolvconf` would add a child process per change and depend on a symlink a package update can move,
+and `none` would leave the machine with no name resolution from any program,
+because nothing else configures it.
+Both are stated here rather than offered,
+and the third read's finding 12 is the reason the first is stated differently than it was.
 
-Ranking:
-the two-step file > `network` from the first boot > `disabled` > `once`,
-because the two-step keeps today's router-side behaviour on the day the daemon changes and moves the privacy
-gain to a boot that has already come up once,
-`network` from the first boot buys the same privacy change with a new device and an untested address change
-on the riskiest boot,
-`disabled` costs the hardware address but keeps everything stable,
-and `once` costs both stability and the reservation's usefulness.
+### Question two, decided: a new waiter stands behind `network-online.target`
 
-What this does **not** ask,
-and the owner may want to say anyway:
-whether the router holds a reservation,
-an access list or a port forward keyed on the address the machine has today.
- Nothing on the page can read that;
-if one exists,
-the two-step file is the option that keeps it working on the switch's own boot.
+The question was whether anything stands behind the target the four services order themselves after.
 
-### Question four: whether the packages go in the same week
+**Decided:
+a new waiter,
+`iwd-wait-online.service`.**
+The owner's answer,
+"A new waiter (Recommended)",
+at 2026-11-30T15:11:57.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone".
 
-- After the first boot has held,
-  and then a week (recommended):
-  the switch's first moment now,
-  the second moment in "The second moment" a week later,
-  with the two package files copied before the removal.
-  Stores 7.0 MiB of package files for a week and then for the way back's lifetime.
-  Gives up nothing but a week of carrying two masked daemons.
-- In the same boot:
-  both moments in one go.
-  Stores the same two files.
-  Gives up the chance to see the first boot fail with the packages still installed,
-  which is the shortest way back there is:
-  a week in which nothing fails is the only thing that makes the copies the last resort rather than the first.
-- Never:
-  the direction's "no NetworkManager" is not reached,
-  and the machine carries a masked daemon indefinitely.
+What changed:
+the unit and its script are printed in "Every file,
+with its whole content" exactly as they were,
+and the four units behind the target are still not touched.
+The alternative the third draft offered,
+a drop-in for each of the four units that clears `Wants=` and `After=`,
+is not an option:
+it produces what "nothing stands behind the target" produces,
+with four files instead of none,
+so it is dominated by the owner's own rejected reading of the option's text.
+That is what the third read's finding 13 said,
+and the page no longer offers it as a choice.
 
-Ranking:
-after a week > in the same boot > never,
-because a week makes the copied files a fallback rather than the only path,
-the same boot still has a way back but a longer one,
-and never leaves the direction unmet.
+The waiter's own limits,
+which are the page's and not the owner's,
+are in question ten below:
+an IPv4 default route and a 90 s bound.
 
-If the owner picks "in the same boot",
+### Question three, decided: the card presents a per-network address
+
+The question was which address the access point and every peer sees from the second boot on.
+
+**Decided:
+`AddressRandomization=network`.**
+The owner's answer,
+"Per network (Recommended)",
+at 2026-11-30T15:11:57.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone".
+
+What it costs,
+stated as the corrected text now states it,
+because the third read's finding 8 held:
+iwd derives the address from the network's name and the card's permanent address,
+so the same network always sees the same address,
+and the first connection under it looks like a new device to the router:
+a new IPv4 lease,
+and any reservation,
+access list or port forward keyed on today's address stops matching.
+What it buys:
+the access point,
+every device on the Wi-Fi network,
+and every remote host reached over IPv6 see an address that is not the card's.
+
+That last part is where the third draft was wrong and this one is not.
+Today the access point and the devices on the link see the card's **permanent** address:
+`nmcli --get-values 802-11-wireless.cloned-mac-address connection show <the connection>` answers an empty
+value (read as a length of zero,
+so the name is never printed),
+no file under `/etc/NetworkManager/conf.d`,
+`/usr/lib/NetworkManager/conf.d` or `NetworkManager.conf` names `cloned-mac`,
+and `NetworkManager.conf(5)` says of `wifi.cloned-mac-address`:
+"If left unspecified,
+it defaults to \"preserve\"".
+So the stable-privacy identifier this machine has today hides the card's address only inside the IPv6 address,
+which is what "The address formed from the hardware address" says and what the third draft's option text contradicted.
+
+`once` is described correctly too:
+`man iwd.config` at 3.12 says the address is randomized "a single time when iwd starts or when the hardware
+is detected for the first time",
+so a reconnect inside one run of iwd keeps the address and only a restart changes it,
+which is what the option's own text now says.
+
+#### Question three, second part, decided: the per-network address starts one boot later
+
+**Decided:
+the first boot runs `AddressRandomization=disabled`,
+and the per-network file is installed once the first boot has held,
+with a restart of iwd.**
+The session's pick,
+veto open;
+the record lists it that way.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone",
+"The picks the answer does not name stand as the session's,
+veto open".
+
+What changed:
+`/etc/iwd/main.conf` for the first boot carries `disabled`,
+`/root/iwd-alone/main.conf.by-network` carries `network`,
+and the step that installs the second and restarts iwd is in "Every file,
+with its whole content".
+The way out of a restart that does not bring the link back is the first file again and one more restart,
+which is the same two commands in the other direction
+(the third read's minor 7 is why the term is not called "the way back" there:
+the way back is what the guard does).
+
+### Question four, decided: the packages go after the first boot has held, and then a week
+
+**Decided:
+the second moment waits until the first boot has held and then a week,
+and the owner's word is asked again at that moment.**
+The session's pick,
+veto open.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone",
+"The picks the answer does not name stand as the session's,
+veto open".
+
+What changed:
+nothing in the lists.
+The second moment is unchanged in when it runs,
+and the page's claim that a week proves the return path stays withdrawn:
+a week in which nothing fails proves only that iwd holds,
+and the return path is shown by the container runs and by nothing on this machine,
+because the owner answered "Never on purpose" on 2026-11-30.
+The third read's finding 4 (the copies were six files and not five) does change this question's own text,
+and the eight files are in "The second moment".
+
+### Question five, decided: the passphrase stays in NetworkManager's connection file too
+
+**Decided:
+`/etc/NetworkManager/system-connections/` keeps the owner's connection,
+and the second moment removes nothing there.**
+Adopted unasked,
+settled by a measurement of the way back:
+the third draft offered deleting the file and said "the way back would have to write a fresh connection
+from iwd's file",
+and the way back holds no step that writes a connection at all
+(`grep -c 'nmcli\|system-connections\|nmconnection'` over the way back's script in the evidence folder answers 0).
+A deletion would leave the unattended way back starting NetworkManager with no saved Wi-Fi connection,
+on a machine with no wired interface.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone",
+"the passphrase stays in NetworkManager's connection file too,
+since the way back has no step that writes one".
+
+What changed:
+the delete option is no longer offered,
+and the cost of the two copies (a second root-only copy of one secret) is stated as the price of the unattended return.
+That is the third read's finding 11,
+which held.
+
+### Question six, decided: iwd's profile stays in complain mode for the switch
+
+**Decided:
+no change to `/etc/apparmor.d/iwd`.
+Enforcing it is a later step,
+with the audit lines in hand.**
+Adopted unasked,
+settled by the machine-wide record's own status.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone",
+"iwd's AppArmor profile stays in complain mode for the switch".
+
+What changed:
+the enforce option is no longer offered as part of this switch,
+and what enforcing would take is stated as a step of its own:
+`addr_gen_mode` and `disable_ipv6` under `/proc/sys/net/ipv6/conf/`,
+a `dbus` rule for the resolver calls,
+and the audit lines the first rehearsal's complain-mode run writes.
+The example the third draft gave,
+"a missing rule for `addr_gen_mode` refuses one `/proc` write,
+iwd forms no link-local address,
+and the boot's link never comes up",
+was an inference from source that nothing ran
+(the third read's minor 9),
+and the page now says it is one:
+what ell does when that write is refused has not been run here.
+
+### Question seven, decided: the two libraries go, with a stand-in that provides their names
+
+The question was how far "no NetworkManager" reaches.
+
+**Decided:
+`libnm` and `lib32-libnm` are removed at the second moment with `pacman --remove --nodeps --nodeps`,
+and a local package named `libnm-stand-in` that holds no file and provides both names is installed before the removal,
+so no update can fetch either library back.
+`steam`,
+`proton-cachyos-slr` and the two gaming meta packages stay installed.**
+The owner's answer,
+twice over:
+"Remove libnm too.
+If Steam requires it,
+too bad;
+feel free to break Steam.",
+and then,
+with the measurement of a plain removal in hand,
+"Libraries out,
+stand-in in."
+Record:
+"How `libnm` and `lib32-libnm` leave the workstation".
+
+What changed,
+and this is the largest change the answers made to the design:
+
+- the second moment gains a step 5 that installs the stand-in and then removes the two libraries,
+  and its read-back now asks `pacman --deptest libnm lib32-libnm` for an answer,
+  and expects none;
+- the stand-in's own script is a file of this design (`/root/iwd-alone/the-libnm-stand-in`),
+  printed with the second moment's other two;
+- the copies keep the two **real** libraries,
+  because NetworkManager's daemon needs the library and not a name,
+  and the way back removes the stand-in before it installs them;
+- the copies are eight files,
+  not six,
+  and the sizes are in "The second moment";
+- "What leaves" and "What is stored for good" name the two libraries and the stand-in;
+- and the run that shows the stand-in working,
+  the removal,
+  and nothing coming back,
+  is cell `c3-libnm-stand-in`,
+  whose whole output is in `the-runs/c3-libnm-stand-in.txt`.
+
+The risk the owner accepted is stated and not hedged:
+Steam has not been started without the library,
+on this machine or anywhere,
+and "we can try as soon as we do it" is when that is known.
+
+### Question eight, decided: the owner's connectivity setting stays where it is
+
+**Decided:
+`/etc/NetworkManager/conf.d/20-connectivity.conf` is not touched,
+moved,
+or removed.**
+Adopted unasked;
+the third draft already left it alone and the question's other two options were alternatives nobody asked
+for.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone",
+"the owner's connectivity file is left alone".
+
+What changed:
+nothing in the lists;
+question eight is no longer offered,
+and the way back's step that would restore a moved-aside copy is described as a step that only runs if some
+later design moves it.
+The file is the check the owner asked NetworkManager to run,
+and a masked daemon that nobody can start is not a trap for a reader:
+`systemctl is-enabled NetworkManager.service` answers `masked`.
+
+### Question nine, decided: the guard judges five boots
+
+**Decided:
+`armed_boots=5`.**
+The owner's answer,
+"Five boots (Recommended)",
+at 2026-11-30T15:16:18.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone".
+
+What changed:
+the constant stays as it was,
+and two things around it do not:
+
+- the loss is stated as the loss it is:
+  from the sixth boot on,
+  an iwd that brings nothing is mended by nothing,
+  and the remedy is the way back by hand at the keyboard,
+  which needs NetworkManager's packages or the copies,
+  and the second moment's copies are what makes it work there;
+- the window can be had again by running the switch's list,
+  which this draft made work from a machine iwd is carrying
+  (step 9 no longer runs the mover when iwd already has its file,
+  and the undo disables nothing),
+  or by deleting `/var/lib/iwd-alone/boots-judged`,
+  which the guard reads as a count of zero.
+
+The third option the third draft offered,
+"until the owner disarms it",
+is not offered:
+the script's `armed_boots` is a number and not a switch,
+so the option needed a mechanism the design does not have
+(the third read's minor 6),
+and a guard that judges every boot for ever makes every later boot a judgement nobody asked for.
+What it would take is one line (a very large count) and a command that disarms it;
+neither is in this design.
+
+### Question ten, decided: an IPv4 default route alone counts as up
+
+**Decided:
+the waiter and the guard test `ip -4 route show default dev <the device>`,
+wait 90 s for it,
+and the guard records IPv6 and never acts on it.
+A boot with IPv4 and no IPv6 is a success.**
+The owner's answer,
+"No:
+IPv4 alone counts (Recommended)",
+at 2026-11-30T15:16:18.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone".
+
+What changed:
+the script and the waiter are unchanged in what they test,
+and the question no longer bundles the test with a bound:
+the 90 s bound and the thirty-second timer are stated as this page's figures and not as choices,
+because neither is a value an owner can judge
+(the page itself calls them "this design's figure and not a measurement" and "a margin,
+not a measurement").
+The alternative is stated with its cost:
+testing both families would revert a boot on which IPv4 worked throughout,
+on the strength of an advertisement iwd heard or did not hear inside its ten seconds,
+and would hand the machine to a NetworkManager whose IPv6 with the library fix has never been measured here
+(no baseline boot:
+"The moment").
+
+The owner's recorded interest in IPv6 is why that alternative is stated at all rather than dropped:
+"Fix ipv6."
+is in the record of 2026-11-29,
+and it is a reason to watch IPv6,
+not a reason to revert a working link.
+
+### Question eleven, decided: the switch happens at the machine's next boot, and no baseline boot comes first
+
+**Decided:
+the switch's commands run,
+and the machine's next boot is the boot under iwd alone.
+No boot on NetworkManager with the library fix comes before it.**
+The owner's answer:
+"No baseline boot on NetworkManager."
+Record:
+"The move of the workstation's Wi-Fi to iwd alone".
+
+What changed:
+"The moment" no longer asks for a baseline boot,
+and three things follow that the page now says where a reader meets them:
+
+- **what is never measured**:
+  what NetworkManager does with the fixed library in a boot,
+  including whether it still logs `failure sending router solicitation`,
+  and NetworkManager's own IPv6 timing with the fix;
+- **what stands in its place**:
+  the guard's first boot writes `/var/lib/iwd-alone/first-boot` with the time of day,
+  the device,
+  the uptime at which the IPv4 route appeared,
+  whether it appeared,
+  whether an IPv6 route did,
+  and which unit was in which state;
+- **what the way back's own daemon is**:
+  the unmeasured one,
+  because the way back starts NetworkManager and no boot here has run it with the fix.
+
+The other options the third draft listed are gone with the question:
+"a boot named later" was scheduling,
+not a design choice,
+and "right now,
+live" tests a path no later boot uses,
+which the page's own design excludes.
+
+### Question twelve, decided: the first rehearsal is run, and the session runs its two root commands itself
+
+**Decided:
+the session that owns this page loads and unloads the simulated-radio module itself,
+because `sudo` is passwordless on this machine,
+and the switch does not wait for the rehearsal to pass.**
+The owner's answer,
+typed at 2026-11-30T15:16:18:
+
+> You run it.
+> sudo is passwordless here.
+
+and,
+on the order,
+"Question fourteen" above.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone".
+
+What changed:
+the rehearsal is one command in a scope of its own
+(`systemd-run --user --scope --slice=agent-work.slice ... -- sh doc/planning/...-evidence/the-first-rehearsal-run-in-a-container/the-first-rehearsal.sh`),
+the two commands that need root are printed apart from it as the session's own,
+and what the module load adds to this machine is stated where a reader meets it:
+a network device named `hwsim0` until `rmmod`,
+whatever the radio count is,
+a generic netlink family any local process with its own network namespace can reach,
+a group id for every network namespace that exists,
+and a sysfs and rfkill entry for every radio the rehearsal makes
+(the third read's finding 6 held,
+its statement of what the module adds was incomplete,
+and the third draft's "stores nothing on this machine" was false).
+The rehearsal itself is marked not runnable in that part,
+with the nine defects the fourth read found and the netgroup rule behind its topology,
+because this round may not load a module on this machine and so could not show it running.
+
+### Question thirteen, decided: a fired way back leaves iwd off until the owner turns it on again
+
+**Decided:
+unchanged from today's script.
+The guard masks `iwd.service`,
+disables its timer,
+and putting iwd alone back is the switch's list.**
+Adopted unasked,
+settled by the script's own behaviour.
+Record:
+"The move of the workstation's Wi-Fi to iwd alone",
+"after the guard fires,
+iwd stays off until the owner turns it on".
+
+What changed:
+nothing in `way-back`,
+and the second option the third draft offered is withdrawn rather than described as if it worked.
+Its example was "after the router comes back,
+the next boot is on iwd alone again with nobody touching the machine",
+and with the guard as written the next boot ends on NetworkManager,
+because the guard's branch 3 stops iwd and disables its waiter
+(the third read's finding 10 held).
+What that option would take is stated,
+so a later design can build it:
+NetworkManager masked again after the boot it carries,
+iwd left enabled,
+and branch 3 rewritten to do neither on the boot it judges.
+
+### Question fourteen, decided: the switch does not wait for the first rehearsal
+
+**Decided:
+the switch's commands run and the machine's next boot is the boot under iwd alone,
+whether or not a corrected first rehearsal has passed.**
+The owner's answer,
+"No,
+switch at the next boot",
+at 2026-11-30T17:37:37-05:00.
+Record:
+"Four points of the move to iwd alone".
+
+What changed:
+question twelve's answer said the first rehearsal runs **before** the switch,
+and the record never said that;
+the fourth read found the order asserted and not decided.
+It is decided now,
+the other way,
+and the rehearsals part says so where the switch's steps are listed:
+the rehearsal is no longer a gate,
+and a switch boot that has no rehearsal behind it is what the page expects.
+
+What it costs,
+stated because it is the answer's own cost:
+a wrong setting in iwd's address configuration or its resolver handoff is found by a boot instead of by a container.
+On a machine with no wired interface that boot has no network for the length of the guard's bound,
+and it ends on NetworkManager.
+The guard is the net that answer relies on,
+which is why the way back's own cells are the ones this round ran most.
+
+### Question fifteen, decided: the way back is never started on purpose
+
+**Decided:
+nothing on this machine fires the way back to see it work.
+It runs when iwd fails,
+and not before.**
+The owner's answer,
+"Never on purpose",
+at 2026-11-30T17:37:37-05:00.
+Record:
+"Four points of the move to iwd alone".
+
+What changed:
+the third rehearsal's second arm is withdrawn,
+and three places that waited on it are:
+the second moment no longer waits for it,
+the ranking's "every arm of the third is a boot this machine goes through anyway" is corrected,
+and "What no container can fill" no longer names it as the check for the gap between stopping iwd and
+NetworkManager claiming the radio.
+The return path is shown by the container runs,
+which fire it from every state it can be started in,
+and by nothing on this machine.
+
+What it gives up,
+as the question's own option said:
+the first run of the unattended return on the real card and router is the day iwd fails,
+on a machine with no wired interface.
+The page states that where it meets a reader
+("Third rehearsal"),
+and does not soften it.
+
+### Question sixteen, decided: a hook marks and a unit refreshes the copies
+
+**Decided:
+a file in `/etc/pacman.d/hooks/` writes a marker after a transaction that may have moved the set,
+and a systemd path unit starts a refresh that reads the repositories' database and fetches what moved.**
+The owner's answer,
+"A hook marks,
+a unit refreshes (Recommended)",
+at 2026-11-30T17:37:37-05:00.
+Record:
+"Four points of the move to iwd alone".
+
+What changed,
+and why it is the largest change this round made after the way back's order:
+
+- the copy step writes the names and versions it made the folder for beside the files,
+  in `/var/cache/iwd-alone-way-back/the-set` and `the-versions`;
+- five new files are printed in "The second moment":
+  the hook,
+  the two units,
+  the marker writer and the refresh;
+- the refresh reads the versions from the repositories' database and not from `pacman --query`,
+  which is what the fourth read's finding 15 and its fix 4 are about:
+  after the second moment a removed package answers nothing to a query of the installed ones,
+  and the two library names answer `libnm-stand-in 1.0-1`,
+  which names no package file;
+- the second moment installs those five files only after its own removals,
+  because a refresh is started by the first transaction of that list and would then meet the database lock
+  of the next one (measured in a container,
+  where an arm of cell `c4-copies-kept-fresh` wrote a marker
+  before a removal and that removal stopped with `error: failed to init transaction (unable to lock database)`;
+  the refresh also waits for the lock,
+  for a minute).
+
+What it stores for good:
+the hook file,
+the path unit,
+the service,
+the two programs,
+three files under `/var/lib/iwd-alone/`,
+the record beside the copies,
+and a network fetch of at most the set's size after an upgrade that moved a name of it.
+
+### Question seventeen, decided: the refresh prepares the way back's transaction at every refresh
+
+**Decided:
+the refresh runs `pacman --upgrade --print` over the copies at every refresh,
+which resolves dependencies and conflicts and installs nothing,
+and writes a line a person reads when that transaction would be refused.**
+The owner's answer,
+"A dry run at every refresh (Recommended)",
+at 2026-11-30T17:39:50-05:00,
+put to the owner under rule `QBP` with the way back's refusal as the reason.
+Record:
+"Four points of the move to iwd alone".
+
+What changed:
+the refresh prints the transaction and compares every name in it against the folder,
+and a name that is not a file there is a package a repository would have to serve,
+which the way back cannot reach;
+the line goes to `/var/lib/iwd-alone/copies-readiness`,
+and a refusal is also appended to `/var/lib/iwd-alone/copies-refused`.
+Cell `c4-copies-kept-fresh` runs it in both directions and with the link down.
+
+What it does not show,
+and the answer's own text said so:
+that NetworkManager starts from the copies.
+It shows that the transaction pacman would run is one pacman accepts,
+which is a different claim and the one the guard's repair depends on.
+
+## The fourth gate read of 2026-11-30, finding by finding
+
+A fourth read was made on 2026-11-30,
+a second pass by a reader of the same vendor and never an independent review,
+of the fourth draft.
+It found the earlier blocking defect mended and listed twenty-one findings:
+two that block,
+thirteen to fix before the owner is asked,
+and six minor.
+It is not in this repository and it will not be:
+it lived in scratch that expires,
+and what it found stands here,
+answered,
+so nothing a reader needs rests on that document.
+Each answer below says what the finding claimed,
+whether it held,
+what decided it,
+and what the page now says.
+
+Sixteen of the twenty-one held in full and five in part
+(block 1,
+whose script defects hold and whose list I could not extend to a run;
+fix 3,
+whose first half holds and whose second is read from the same refusal and made unconditional;
+fix 11,
+which holds and is answered by three new cells that do not walk every state either;
+minor 2,
+which holds for the earlier cells and is answered for the new ones;
+and minor 4,
+which holds and whose mend is a sentence rather than a document).
+Nothing in it was rejected.
+That is worth saying plainly,
+because a reviewer told to find issues returns issues:
+each one was opened against the source or the run the read named before anything was changed,
+and the two it called blocking were the two that changed this round's design.
+
+### Block 1: the first rehearsal cannot reach its first check, and would not show its subject
+
+Claim:
+the container script ends at its fourth step,
+and would not show its subject if it got further,
+for nine sourced reasons;
+and the page's account of what the run touches on the host is incomplete.
+
+Held:
+**yes,
+all nine,
+and the ninth defect it names is a property of the topology and not of the script.**
+Read again here:
+`pacman --query --list iwd` lists no `/usr/bin/iwd`,
+so `iwd --version` fails and `set -eu` ends the script;
+`--nointeractive` is not in `main_options`
+([`src/main.c`, lines 162 to 173][iwd-main-options]);
+the script never writes `/etc/iwd/main.conf`,
+so `EnableNetworkConfiguration` stays `false`;
+an `.ap` file is read only by `AccessPoint.StartProfile`
+([`src/iwd.ap.rst`, lines 29 to 31][iwd-ap-startprof]),
+which the script never calls;
+two `iwd` cannot share one bus name
+([`src/main.c`, lines 195 to 200][iwd-main-name]);
+the four `/proc` reads and `resolvectl` run outside the station's namespace;
+`iw` is not installed in the container;
+and the package versions are the mirror's.
+The ninth is new and is the one that matters most:
+a frame is delivered only between radios of the same namespace's group
+(`mac80211_hwsim_tx_frame_no_nl`,
+`if (data->netgroup != data2->netgroup) continue;`,
+[line 1983][hwsim-netgroup]),
+and a radio takes the group of the namespace that asked for it
+([line 6101][hwsim-radio-netgroup]),
+so the page's "two namespaces,
+one radio each,
+made where they are used" can never carry a beacon.
+I read that line in the clone at the commit the page's kernel links name,
+and it is as the read quotes it.
+
+Changed:
+the rehearsal part opens by saying it cannot run as it stands,
+gives the nine,
+and says which of them are mended and which are not;
+the topology it describes is one radio made in one namespace and moved into each side,
+which is what iwd's own runner does (`tools/run-tests`,
+lines 87 to 89);
+the anchor for `Created new radio with id %u` is line 301 in all three places;
+and the README of `the-first-rehearsal-run-in-a-container/` opens with the same list.
+**What is not done:
+the script is not corrected and no run of it is shown.**
+The rehearsal is the one arm that needs `modprobe mac80211_hwsim` on this machine,
+this round may not load a module,
+so a corrected script could not be run either;
+the page chose to say that plainly rather than to ship a correction nobody could run.
+
+### Block 2: after the second moment, the way back is refused by `pacman`
+
+Claim:
+the stand-in is the only provider of `lib32-libnm` after the second moment,
+`steam` and `proton-cachyos-slr` stay installed and need it,
+a removal with the dependency check on is refused,
+so `install_the_copies` returns 3,
+the guard takes the marker branch every boot and fails the same way,
+and neither the guard nor the hand undo can put NetworkManager back.
+
+Held:
+**yes,
+and it is now a measured refusal rather than a reasoned one.**
+Cell `c4-way-back-beside-the-stand-in` builds the shape in a container:
+the copies on disk,
+the stand-in installed,
+NetworkManager's packages gone,
+a package that needs `lib32-libnm` by name installed in `steam`'s place,
+and the container's own link down.
+The way back the page printed before this round answers 3 with
+
+```text
+error: failed to prepare transaction (could not satisfy dependencies)
+:: removing libnm-stand-in breaks dependency 'lib32-libnm' required by lib32-consumer
+```
+
+and NetworkManager is still absent afterwards.
+
+Changed:
+the way back installs the copies first and removes the stand-in after them.
+That order is accepted by pacman with the stand-in still installed,
+because the copies bring the two real libraries as explicit targets,
+and once they are in the removal with the check on is accepted too;
+the same cell's second arm answers 0,
+`pacman --query` answers for all four packages,
+and `pacman --deptest libnm lib32-libnm` answers nothing.
+A stand-in that fails to go after the copies are in no longer stops the run:
+NetworkManager is back by then,
+and a package that provides two names nothing needs is a leftover.
+"The two libraries,
+and the package that stands in for them",
+"The second moment" and the way back's own comment say all of it.
+
+### Fix 1: the guard's first-boot record is written on the second judged boot
+
+Claim:
+`judged` is read before the increment and never updated,
+so `[ "$judged" -eq 1 ]` is true on the second boot and never on the first,
+and a first boot that fails is never judged again.
+
+Held:
+**yes,
+and it is now a run in both directions.**
+Cell `c4-first-boot-record`,
+in a container of this machine's versions:
+the first judged boot that brings the link writes the record and the second one does not overwrite it;
+the first judged boot that brings nothing writes it before it acts,
+with `ipv4-default-route wlan0 has no IPv4 default route after 90 s` in the file and `iwd.service` masked afterwards.
+
+Changed:
+the test is the count read before the increment,
+`[ "$judged" -eq 0 ]`,
+with the reason written beside it,
+and "The moment" says what the earlier test did to the record the page offers in place of the baseline boot.
+
+### Fix 2: step 9 skipped the mover whenever any network file existed
+
+Claim:
+the file is written once and kept,
+so a re-run from E or U cannot repair a wrong file or follow a changed passphrase,
+and the guard fires again.
+
+Held:
+**yes.**
+The test was `find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit`.
+
+Changed:
+the test is whether NetworkManager is running,
+which is what the mover actually needs:
+`if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ]` runs the mover,
+and otherwise iwd's existing file is kept,
+with a line saying so.
+From A,
+B and E the mover runs and replaces the file;
+from C,
+I and L it cannot,
+and the list says which file it kept.
+The switch's own comment says why the old test was wrong.
+
+### Fix 3: re-running the list wrote the first-boot `main.conf` over the owner's per-network one, and the runtime mask refused the page's own restart
+
+Claim:
+step 10 is unconditional,
+so a re-run from C,
+I or L silently reverts `AddressRandomization=network`;
+and step 8 runtime-masks the iwd that carries the machine,
+so `systemctl restart iwd.service` is refused
+until the next boot.
+
+Held:
+**the first half yes,
+and the second half is read and made unnecessary rather than run.**
+The mask's refusal is systemd's:
+a masked unit cannot be started,
+and `restart` starts it.
+I did not run a restart under a runtime mask,
+so nothing here rests on that measurement;
+what the page does instead is remove the occasion.
+
+Changed:
+step 10 keeps an existing `/etc/iwd/main.conf` and says so,
+and installing either file is the pair of commands the page prints;
+step 8 puts the runtime mask on only when iwd is **not** running,
+because a running daemon cannot be started and the mask prevents nothing,
+and the read-back at step 11 tests the mask only where step 8 set it.
+"What could start iwd between the commands and the reboot" says what that does to the window on a re-run:
+it is wider and harmless,
+because iwd is already running with both files.
+
+### Fix 4: the copies cannot be refreshed after the second moment
+
+Claim:
+the copy step reads `pacman --query`,
+which answers nothing for a removed package and `libnm-stand-in 1.0-1` for the two names,
+so a re-run of it stops under `set -eu`;
+and the page's sentence about a copy being good until an update is not in "The second moment".
+
+Held:
+**yes,
+and it is the finding that decided question sixteen.**
+`pacman --query` was measured in a container after the second moment:
+`error: package 'networkmanager' was not found`,
+and `libnm 1.0-1` from the stand-in.
+
+Changed:
+the refresh reads the versions from the repositories' database,
+the copy step writes the names and versions beside the files,
+and "The second moment" and question sixteen state what a copy is good for and what keeps it current.
+
+### Fix 5: paragraphs said a change was made that the text did not show
+
+Claim,
+five items:
+`line 296` in three places against "the anchor is line 301";
+the bus-activation window still described as step 7 to step 8;
+"a copy is good until an update touches one of its dependencies" said to be in "The second moment" and not there;
+`c2-03`'s control still claimed at one place;
+the evidence README's twenty `Run: the-runs/<cell>.log` lines,
+where no such file exists and a `.log` name would be dropped by the ignore rules.
+
+Held:
+**yes,
+all five.**
+The read checked the anchor against the clone at `d003d0e5`;
+I read it again here and `l_info("Created new radio with id %u", radio_id);` is at line 301.
+
+Changed:
+the anchor is 301 where it stands and in the reference at the foot of the page;
+the bus-activation part says step 7 to step 8 on a first run and what the wider window on a re-run comes to;
+the copy's sentence is now in "The second moment" and in question sixteen;
+the `c2-03` sentence is withdrawn and the control is shown by the refresh's dry run instead;
+and the README's twenty lines are corrected to say what that folder holds and what it does not.
+
+### Fix 6: text left as before the answers, text against the code, and two misattributions
+
+Claim:
+eleven places still put a decided choice to the owner,
+one names a heading that no longer exists,
+three contradict the undo the script has,
+and two call an "adopted unasked" decision the owner's.
+
+Held:
+**yes,
+each one checked against its line.**
+
+Changed:
+each is rewritten as a decided statement,
+or struck;
+`AddressRandomization`'s paragraph no longer says the page puts it to the owner;
+the failure paragraphs say what the undo does from the state the list started in,
+not from a step number,
+and the sentence that said the undo "stops and disables iwd's two units" is corrected,
+because the undo disables them and stops nothing;
+the passphrase file and the connectivity file are described as adopted unasked,
+as the record has them.
+
+### Fix 7: the second moment waited on a rehearsal the record does not decide
+
+Claim:
+the second moment waits for "the second arm of the third rehearsal",
+and nothing in the record decides that a way back is fired on purpose.
+
+Held:
+**yes,
+and the owner answered it in the meantime:
+"Never on purpose".**
+
+Changed:
+the third rehearsal has one arm again;
+the second moment waits for the first boot and the week and nothing else;
+the ranking no longer says every arm of the third is a boot the machine goes through anyway;
+"What no container can fill" no longer names the arm as the check for the gap between stopping iwd and
+NetworkManager claiming the radio;
+and question fifteen states what "never on purpose" gives up.
+
+### Fix 8: what the stand-in leaves Steam
+
+Claim:
+the stand-in's header said "nothing on this machine linked against either library stopped working",
+which is not what the owner said ("hasn't been tried");
+the page predicted a slower start;
+and Steam's own 32-bit client names `libnm.so.0` at load,
+so it is expected not to load at all.
+
+Held:
+**yes,
+and I measured the library line myself.**
+`readelf --dynamic ~/.local/share/Steam/ubuntu12_32/steamclient.so` prints `Shared library: [libnm.so.0]`;
+`pacman --query --list lib32-libnm` prints `/usr/lib32/libnm.so.0`,
+and `pacman --query --info lib32-libnm` lists `steam` and `proton-cachyos-slr` as its requirers;
+`find ~/.local/share/Steam -maxdepth 2 -name 'libnm*'` finds nothing;
+and the 64-bit `linux64/steamclient.so` names no `libnm`.
+
+Changed:
+the stand-in's header says it satisfies pacman and not the loader,
+and that Steam is expected not to load;
+"What Steam does without the library" leads with the loader and keeps the slower start as the other,
+separately sourced,
+effect,
+with the moment each begins.
+
+### Fix 9: the page's account of what the rehearsal does to the host was incomplete
+
+Claim:
+the module load adds a netlink surface any unprivileged namespace can reach and per-namespace state everywhere,
+the radios show in the host's sysfs,
+rfkill and udev,
+and the run leaves `the-run.txt` in the tracked tree.
+
+Held:
+**yes for the first two,
+and the third is the script's own defect,
+named with the others.**
+
+Changed:
+"What it asks of the host" lists the three things and what each costs,
+with the lines they are read from
+([7135 and 7161][hwsim-genl-flags] for the family,
+[7243 to 7275][hwsim-net-exit] for the per-namespace state),
+and says the window is wider than one device.
+
+### Fix 10: the one command is not the one the repository's rule asks for
+
+Claim:
+the page printed `sh .../the-first-rehearsal.sh` bare,
+while the README wraps it in a scope with limits;
+the driver prints its `rmmod` reminder on one path only and traps no signal;
+and the container is a separate scope that outlives a killed driver.
+
+Held:
+**yes.**
+
+Changed:
+the command is printed as the `systemd-run --user --scope --slice=agent-work.slice` wrapper with its five limits,
+with a line saying nothing runs it today;
+the driver's own defects are named as the ninth of the list that stands in the way,
+because this round did not edit a script it could not run.
+
+### Fix 11: the evidence does not cover the lists as changed
+
+Claim:
+the kept runs cover the switch's new list from two states with one failing step and the stand-in's install;
+the earlier walk ran against the earlier list and way back and has no kept output;
+and no cell runs the second moment,
 the copies,
-the removal and the way back's reinstall step happen in one evening,
-and the third rehearsal's second arm is skipped.
+the way back with the stand-in,
+or the unit under its limits.
 
-### Question five: whether the passphrase lives in two files
+Held:
+**yes,
+and it is answered in part.**
+Three new cells are kept,
+each with its whole output,
+its container's package set-up and the versions that ran:
+`c4-way-back-beside-the-stand-in` (two arms,
+one run),
+`c4-copies-kept-fresh` (four arms,
+one run),
+and `c4-first-boot-record` (two arms,
+one run).
+What is still not covered:
+a full walk of the switch's list from every state against the changed list,
+the second moment's own list to a zero exit,
+and the way back under its unit's `TasksMax=64` and `TimeoutStartSec=360`.
+Those are named in "Not run,
+and why" with the reason each is open.
 
-- Keep NetworkManager's connection file (recommended):
-  `/etc/NetworkManager/system-connections/` keeps the owner's own definition,
-  root-owned and mode 0600.
-  Stores a second copy of the same passphrase.
-  Gives up the single-copy property of the move.
-  Example:
-  after a way back,
-  the Wi-Fi comes back with the powersave setting,
-  the IPv6 mode and every other value the owner ever set,
-  because the file was never touched.
-- Delete it,
-  at the second moment:
-  one copy,
-  in iwd's store.
-  Gives up the faithful return:
-  the way back would have to write a fresh connection from iwd's file,
-  and everything the original carried besides the name and the passphrase would be gone.
+### Fix 12: the guard against starting iwd sat as a comment between two lines a paste runs together
 
-Ranking:
-keep it > delete it,
-because a guard that fires unattended should restore the connection the owner actually has,
-and two root-only copies of one secret add no new exposure,
-only a second place to look.
+Claim:
+`systemctl is-active iwd.service`,
+then a comment,
+then `iwctl ...`,
+which a paste into a shell runs as three commands and the third starts iwd.
 
-If the owner picks deletion,
-one step joins the second moment:
-`rm` of that one file at its literal path,
-which the session reads from `nmcli --get-values 802-11-wireless.ssid` rather than guessing.
+Held:
+**yes.**
+The page itself says a bus call for `net.connman.iwd` starts `iwd.service`.
 
-### Question six: whether iwd's profile is enforced
+Changed:
+the guard is one line,
+`[ "$(systemctl is-active iwd.service)" = active ] && iwctl station wlan0 show`,
+whose right-hand side never runs when the test fails.
 
-- Leave it in complain mode (recommended for now):
-  no change;
-  the profile logs what it would refuse and lets it through.
-  Stores nothing.
-  Gives up the profile's mediation,
-  which today's state already gives up.
-- Enforce it,
-  after the first rehearsal:
-  flip `flags=(complain)` to `flags=(enforce)`,
-  reload that one profile with `apparmor_parser --replace /etc/apparmor.d/iwd`,
-  and put each needed rule in `/etc/apparmor.d/local/iwd`,
-  which the profile already includes.
-  Stores a local rules file and one changed line in the distribution's profile.
-  Gives up the ability to adjust the profile without a denial to read first,
-  and gives up a working boot if a rule iwd needs is missing while nobody is at the keyboard.
-  What it would have to cover,
-  beyond what the profile allows today:
-  `addr_gen_mode` and `disable_ipv6` under `/proc/sys/net/ipv6/conf/`,
-  and a `dbus` rule for the resolver calls.
+### Fix 13: the read-back for the profile's audit lines asked for the wrong word in the wrong place
 
-Ranking:
-leave it > enforce it,
-because switching the daemon and the profile in the same boot puts two unknown changes on one return path,
-and the rehearsal that would find a missing rule is the first rehearsal,
-which runs the profile only in complain mode unless it is repeated under enforcement.
+Claim:
+a profile in complain mode denies nothing,
+so its lines read `apparmor="ALLOWED"`;
+and this machine's AppArmor writes to `/var/log/audit/audit.log` and not to the kernel log;
+so `journalctl --boot --grep='apparmor="DENIED"'` prints nothing whether or not the profile lacks rules.
 
-If the owner picks enforcement,
-the switch gains one step after the first boot has held,
-and the first rehearsal gains a second arm with the profile enforcing.
+Held:
+**yes.**
+This repository's own records say complain mode logs `ALLOWED`
+(`doc/troubleshooting/apparmor-complain-mode-leaves-a-null-learning-profile-for-every-new-program-it-starts.md`,
+and `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+which is also where the rule that this machine's lines go to the audit log is recorded).
 
-### Question seven: how far "no NetworkManager" reaches
+Changed:
+the read-back reads `/var/log/audit/audit.log` for every line naming `profile="iwd"`,
+counts them by `operation=` and `name=`,
+counts the total,
+and counts the denials separately,
+which is what "the audit lines" in question six needs.
+The comment beside it and the word at line 883 of the earlier draft say the same as the command now does.
 
-- Leave `libnm` and `lib32-libnm` installed (recommended):
-  they are what `steam` and `proton-cachyos-slr` link against,
-  and nothing else uses them once the packages are gone.
-  Stores two libraries and their files.
-  Gives up the complete absence of NetworkManager's code from the machine.
-  Example:
-  Steam starts as it does today with no library missing.
-- Remove them too,
-  after Steam:
-  this needs `steam` and `proton-cachyos-slr` removed first,
-  because `pacman` refuses to break their dependency.
-  Stores nothing.
-  Gives up Steam and Proton on this machine until something provides that library.
-Keeping `networkmanager-qt` as well,
-  for a later applet,
-  is not offered:
-the framework exists to drive the daemon this change removes,
-  and a package whose purpose is gone invites it back.
+### Minor 1: the failure message named the wrong daemon
 
-Ranking:
-leave them > remove after Steam,
-because the two libraries cost nothing and break nothing,
-and removing them costs Steam and Proton.
+Claim:
+"iwd was enabled and NetworkManager masked before this list ran,
+so iwd is the daemon carrying this machine" is false in state B and in state G after step 7,
+where NetworkManager is the running daemon;
+the decision to change nothing is right.
 
-### Question eight: the owner's connectivity setting
+Held:
+**yes.**
+The test is the enablement link,
+which decides the next boot,
+and not the running daemon.
 
-`/etc/NetworkManager/conf.d/20-connectivity.conf` is the owner's own file from 2026-11-18:
-it points NetworkManager's connectivity check at Cloudflare's empty response.
+Changed:
+the message says "iwd was enabled for the next boot and NetworkManager was masked before this list ran,
+so the next boot is iwd's whichever daemon is running now".
 
-- Keep it where it is (recommended):
-  nothing moves;
-  the file is inert while `NetworkManager.service` is masked,
-  and the way back's NetworkManager reads it again the moment it starts.
-  Stores nothing new,
-  changes nothing.
-  Gives up nothing.
-  Example:
-  a way back that fires at 3 a.m. restores exactly the connectivity behaviour the owner chose.
-- Move it aside:
-  `install -D -m 0600` into `/var/lib/iwd-alone/20-connectivity.conf.moved-aside`,
-  then remove the original.
-  Stores a second copy for as long as the move lasts.
-  Gives up nothing,
-  and the way back puts it back.
-  Example:
-  a reader who lists `/etc/NetworkManager/conf.d/` finds nothing that configures a masked daemon.
-- Delete it at the second moment:
-  the file is gone and only NetworkManager's packaged default remains.
-  Gives up the owner's choice:
-  a restored NetworkManager would check the distribution's own address,
-  not Cloudflare's.
+### Minor 2: the kept logs hold the cell's output and not the container's set-up
 
-Ranking:
-keep it > move it aside > delete it,
-because keeping it changes nothing and returns everything,
-moving it aside changes one line of the switch for the same return,
-and deleting it loses a setting the owner asked for and the way back cannot restore.
+Claim:
+`c3-container-setup.sh`'s output went to the driver's terminal,
+so the five kept logs do not say which `iwd` and `ell` ran;
+and the `awk` run,
+the `curl --head` size and the sizes are not kept.
 
-If the owner picks either of the other two,
-one step joins the switch (see "Every command in order") and no other part of the page changes:
-the way back already restores the file when it finds a moved-aside copy.
+Held:
+**yes for the five earlier logs,
+and the three new ones answer it.**
+`arm-c4.sh` prints the package set-up inside each cell's kept log,
+so `the-runs/c4-*.txt` each hold the mirror list fix and `pacman --query iwd networkmanager ell`.
+The earlier five are left as they are and the README says what they hold and what they do not.
 
-### Question nine: how many boots the way back watches
+Changed:
+the driver,
+and the README's own account of what a kept run is.
 
-- Five boots (recommended):
-  the guard counts its boots in `/var/lib/iwd-alone/boots-judged` and stops judging after the fifth,
-  logging that its window is over.
-  Stores one small file.
-  Gives up nothing;
-  the count is reset by re-running the switch's commands.
-  Example:
-  a power cut at 3 a.m. in which the router comes up after the machine spends one of the five and reverts;
-  four boots later nothing is judged any more,
-  so a router that is off in a year's time does not quietly put NetworkManager back.
-- One boot,
-  the switch's own:
-  the same file,
-  with the window closing after the first boot.
-  Gives up a second chance:
-  a first boot that fails for a reason the owner can fix in one step (a passphrase typed wrong,
-  a network out of range) ends with NetworkManager back for good.
-- Until the owner disarms it:
-  the same file,
-  with no window.
-  Stores nothing that expires.
-  Gives up the guarantee that a boot months later cannot undo the move without anyone noticing.
+### Minor 3: the Sources paragraph described the kernel links wrongly
 
-Ranking:
-five > one > until the owner disarms it,
-because five covers the switch and its first days without arming a permanent surprise,
-one leaves no room for a first-boot mistake that is cheap to fix,
-and a permanent guard makes every later boot a judgement nobody asked for.
+Claim:
+it says "the two `mac80211_hwsim` links point at `torvalds/linux` tag `v7.3`",
+and there are five links,
+all to commit `c03c1a14507d`.
 
-If the owner picks another number,
-it is one line in `way-back` (`armed_boots`),
-and one sentence on the page.
+Held:
+**yes.**
+Counted in the page's reference list.
 
-### Question ten: what counts as the network being up, and how long it waits
+Changed:
+the paragraph says how many there are and that all of them name a commit and no tag,
+with the reason the tag was not fetched.
 
-- An IPv4 default route through the wireless device,
-  waited for 90 s (recommended):
-  both the waiter and the guard use that test,
-  and neither looks at IPv6 or at name resolution.
-  Stores nothing.
-  Gives up noticing an IPv6-only network or a resolver failure,
-  and a working IPv4 link with no IPv6 is treated as a success.
-  Example:
-  on a network whose router advertises no IPv6,
-  this machine is up and `network-online.target` is reached,
-  and nothing reverts ten minutes later.
-- An IPv4 or an IPv6 default route,
-  whichever arrives,
-  within 120 s:
-  the same script with an `ip -6 route show default` alternative and a longer bound.
-  Gives up the same-day clarity of the guard's decision,
-  because an IPv6-only success is a state the rehearsal cannot produce on this machine,
-  and a bound that fits both families is longer than a boot needs.
-- An IPv4 default route within 60 s:
-  the same script with a smaller margin over the 18.2 s this machine measured from NetworkManager.
-  Gives up the margin:
-  a slow DHCP server,
-  a suspend on the way up,
-  or a router that answers late ends in a way back that was not needed.
+### Minor 4: citations of the third read by number, while the page says that read is not in the repository
 
-Ranking:
-90 s IPv4 > 60 s IPv4 > IPv4 or IPv6,
-because 90 s keeps the measured 18.2 s inside a margin that costs only a failed boot's length,
-60 s buys a shorter failed boot at the price of reverting on a slow router,
-and the two-family test buys an IPv6-only case this machine has never had at the price of a state neither
-rehearsal nor way back can test.
+Claim:
+"the third gate read's finding N" appears three times,
+and the page says the read "is not in this repository and it will not be",
+so the citation cannot be followed.
 
-What the owner is really being asked:
-whether a boot with IPv4 and no IPv6 counts as a failure.
-This design says no,
-because iwd gives IPv6 ten seconds and then stops,
-so the failure would be restored by a way back that has no better IPv6 than iwd does.
+Held:
+**yes.**
+The numbers are not wrong;
+the pointing is.
 
-### Question eleven: which boot the switch happens at
+Changed:
+the part that answers that read by number says that a citation of one of its findings means a finding of
+that part of this page,
+and the one place that cited it outside that part now names the part.
 
-- The first boot after the owner's yes,
-  preceded by one boot on NetworkManager with the library fix
-  (recommended):
-  the baseline boot's journal is read,
-  then the switch's commands run,
-  then the machine reboots into iwd alone.
-  Stores nothing by itself.
-  Gives up one boot's time.
-  Example:
-  the baseline boot is where a reader first sees whether NetworkManager still logs
-  "failure sending router solicitation",
-  which the record's own "Open" item asks.
-- A boot the owner names later:
-  the same commands,
-  run before a boot that suits the owner's own work.
-  Gives up the freshness of the baseline readings,
-  and leaves the switch pending indefinitely if nothing names a boot.
-- The same evening's boot,
-  without the baseline:
-  the commands run and the machine reboots once.
-  Gives up the one chance to see what NetworkManager does with the fix,
-  so the way back's NetworkManager is an unknown,
-  and the 18.2 s figure stays the old daemon's.
+### Minor 5: the second moment's scripts are run by path and the page installs only the first moment's files
 
-Ranking:
-the baseline boot first > a boot named later > no baseline,
-because the baseline costs one boot and answers a question the record left open,
-a boot named later costs nothing but time and leaves the readings older,
-and no baseline leaves the way back's own daemon unmeasured.
+Claim:
+`/root/iwd-alone/the-copies` and `the-second-moment` are printed as paths to run,
+and the switch's step 1 installs and `chmod`s only the first moment's files,
+so the cells had to `chmod` them.
 
-### Question twelve: whether the first rehearsal is run
+Held:
+**yes.**
+No step of the design sets their mode.
 
-- Run it (recommended),
-  before the switch:
-  one module load as root,
-  a container of the repository's base image,
-  two network namespaces,
-  iwd as a station and as an access point,
-  and the checks in "First rehearsal".
-  Stores nothing on this machine.
-  Gives up a container's worth of scratch space,
-  an hour of somebody's attention,
-  and one `modprobe`.
-  Example:
-  it is the only place where a wrong `[Security]` group,
-  a wrong file name,
-  or a `/proc` write the profile forbids shows up before a boot depends on it.
-- Skip it,
-  and let the third rehearsal be the test:
-  the switch's own boot is the first time anything runs.
-  Gives up the chance to find those defects cheaply,
-  and gives up the AppArmor audit lines that question six's enforcement option needs.
+Changed:
+the page says `sh /root/iwd-alone/the-copies` and `sh /root/iwd-alone/the-second-moment`,
+which needs no mode at all,
+and the two places that said "run list 6,
+`the-second-moment`" say the same.
 
-Ranking:
-run it > skip it,
-because it is the only step that finds a broken network file before a boot,
-and it is one module load.
+### Minor 6: the status line's time was not the clock's
 
-If the owner picks skipping,
-nothing else on the page changes;
-the third rehearsal's first arm simply carries the whole risk.
+Claim:
+"Status at 2026-11-30T15:43:07-05:00" while the runs the page relies on are stamped later.
 
-## The gate read of 2026-11-29, finding by finding
+Held:
+**yes.**
+
+Changed:
+the status line is the time this round's revision was written,
+read with `date --iso-8601=seconds`.
+
+## The third gate read of 2026-11-30, finding by finding
+
+A third read was made on 2026-11-30,
+a second pass by a reader of the same vendor and never an independent review,
+of the third draft.
+It listed twenty-four findings:
+one that blocked the design,
+fourteen to mend before the owner is asked,
+and nine minor.
+It is not in this repository and it will not be:
+it lived in scratch that expires,
+and what it found stands here,
+answered,
+so nothing a reader needs rests on that document.
+Each answer below says what the finding claimed,
+whether it held,
+what decided it,
+and what the page now says.
+Where another part of this page says "the third read's finding N",
+or "the third gate read's finding N",
+it means finding N of this part and not a document a reader has to go and find.
+
+The count of what held:
+**all twenty-four held**,
+twenty-two in full and two in part
+(finding 6,
+whose statement that the module load stores nothing is false,
+and minor 1,
+which the page's own file confirmed).
+That is worth saying plainly,
+because a reviewer told to find issues returns issues:
+each one was checked against the source or the command the read named before anything was changed,
+and the four that the code or the runs changed shape of are marked below.
+
+### Finding 1, which blocked the design: the switch's undo is not state-aware
+
+Claim:
+`on_failure` runs for a failure at any step and disables `iwd.service`,
+its waiter and the guard's timer,
+so a failure on a machine iwd is carrying leaves no daemon and no guard,
+or puts the next boot on NetworkManager;
+and from the state where iwd carries,
+the list cannot even reach its decisive step,
+because step 9 runs the mover and `nmcli` needs NetworkManager running.
+
+Held:
+**yes,
+both halves.**
+
+Decided by:
+the script and NetworkManager's own source,
+then by a run.
+The source:
+`nmcli`'s command table gives `connection show` the `needs_nm_running` flag
+(NetworkManager 1.58.1,
+`src/nmcli/connections.c` line 10385,
+the last two fields of the row being `needs_client` and `needs_nm_running` from `src/nmcli/nmcli.h` lines 242 to 247),
+which `src/nmcli/common.c` lines 1435 to 1440 turn into `Error: NetworkManager is not running.` and exit status 8.
+The run:
+cells `c3-switch-c-fails-before` and `c3-switch-i-fails-before` run the list this draft replaces
+from the state iwd carries and from the state after the second moment,
+with `/etc/iwd` made a regular file so a step fails,
+and with the **real** `nmcli` (this design's containers install NetworkManager and do not run it,
+and there is no stand-in `nmcli` in these two cells).
+In the state-iwd-carries cell the old list never reaches step 10:
+step 9 runs the mover,
+the real `nmcli` answers `Error: NetworkManager is not running.` with status 8,
+the mover refuses with `expected exactly one Wi-Fi connection in NetworkManager's store`,
+and the undo disables iwd,
+its waiter and the timer and unmasks NetworkManager's units.
+Both cells' whole output is in `the-runs/`.
+
+Changed:
+`on_failure` reads the state the list started in and disables nothing when iwd was enabled for the next boot
+and NetworkManager masked;
+step 9 skips the mover when iwd already has its network file,
+which is what makes the list runnable again from the state the guard's window leaves;
+cells `c3-switch-c-fails` and `c3-switch-i-fails` run the mended list from the same two states with the same
+failing step and end with iwd's enablement link,
+its waiter and the timer exactly as they were;
+"Every command in order",
+the script's own header,
+"The states,
+the lists and how each list ends" (invariant 4 and the failure paragraphs),
+and question nine's re-arm all say this.
+
+One thing the run found that the finding did not:
+the test for "iwd is carrying" cannot be `systemctl is-enabled iwd.service`,
+because after the list's own step 8 that command answers `masked-runtime` while the enablement link that
+decides the next boot is still there.
+The first of the mended cells' two runs read itself that way and undid everything;
+the test is the link at `/etc/systemd/system/multi-user.target.wants/iwd.service`,
+which is what step 11 reads too.
+
+### Finding 2: no run output is in the repository, and the page said it was
+
+Claim:
+the page said each cell's whole output was in `the-runs/`,
+no such folder exists,
+and `git check-ignore --verbose` names `.gitignore:130:*.log` for the path the README gives,
+so nothing could have been committed there.
+
+Held:
+**yes.**
+
+Decided by:
+`find` over the evidence folder and `git check-ignore --verbose`,
+both repeated here:
+the folder holds no `the-runs/`,
+and a `.txt` name under it is not ignored while a `.log` name is.
+
+Changed:
+this draft's five runs keep their whole output in `the-runs/`,
+as `.txt`,
+and "Which of their outputs a reader can open" says which readings rest on a capture and which on the
+earlier draft's scripts and README.
+Every sentence that said the earlier cells' output was kept is corrected or withdrawn,
+and the second moment's read-back is stated as never having run to a zero exit.
+
+### Finding 3: a control was claimed twice and denied once
+
+Claim:
+two places said the missing-copy control was run in cell `c2-03`,
+one said it was not,
+the README says the same as the "not",
+and `c2-10` holds no control.
+
+Held:
+**yes.**
+
+Decided by:
+the three passages and the cell's script.
+
+Changed:
+both claims are withdrawn,
+the page says the control was never run and why its state could not be reached,
+and what would make the reinstall a measurement is written down instead.
+A control the page does not have is not claimed.
+
+### Finding 4: the copy set on this machine is six files, not five
+
+Claim:
+the page's own `awk` over `pacman --query --info` prints six names,
+not five,
+because `modemmanager` is explicitly installed and its only requirer goes with `plasma-nm`,
+so `mobile-broadband-provider-info` is in the set;
+and "It goes one level deep and not further" describes code that walks the whole closure.
+
+Held:
+**yes,
+both parts.**
+
+Decided by:
+the page's own `awk`,
+run read-only over this machine's `pacman --query --info` at 2026-11-30T15:49-05:00:
+six names before the libraries were added to the removal,
+and eight after.
+The sizes are 4231256,
+3015783,
+953191,
+475405,
+20552 (fetched),
+107340,
+118638 and 65893 bytes,
+8,988,058 bytes in total.
+
+Changed:
+the count,
+the sizes,
+the total and the over-inclusion are in "The second moment";
+"one level deep" is replaced by the two fixed points the `awk` actually has;
+and the eight-file set is in the answers to questions four and seven.
+
+### Finding 5: the "both daemons enabled" boot was said never to happen
+
+Claim:
+the way back enables NetworkManager before it disables iwd,
+so a power cut between the two leaves both enabled with the marker present,
+and the page said the design's order never produces that state.
+
+Held:
+**yes.**
+
+Decided by:
+the way back's own order and the guard's marker branch.
+
+Changed:
+the page says the window exists,
+how wide it is (about one command),
+what recovers it (the guard's marker branch,
+thirty seconds into the next boot),
+and why the order is that way (the fallback needs NetworkManager enabled before iwd is stopped).
+The `way-back` script's own branch-3 comment says the same,
+and "What no container can fill" no longer claims the state never occurs.
+
+### Finding 6: the module load adds a device named `hwsim0` to the host
+
+Claim:
+`mac80211_hwsim` registers a monitor interface at module load whatever the radio count is,
+so `modprobe mac80211_hwsim radios=0` leaves a network device named `hwsim0` on this machine until `rmmod`,
+and the question twelve text said the rehearsal stores nothing on the machine.
+
+Held:
+**yes**,
+and the page's "nothing else about the host is touched" was false.
+
+Decided by:
+the kernel file the page already cites,
+`drivers/net/wireless/virtual/mac80211_hwsim_main.c`:
+the registration is after the radio loop and reads the count nowhere
+(`hwsim_mon = alloc_netdev(0, "hwsim%d", ...)` and `register_netdevice(hwsim_mon)`).
+This draft did not re-download the file to re-read those two lines;
+it read them in the third read's account,
+which quotes the file at the commit the page's own links name,
+and it says so here rather than implying a fresh read.
+
+Changed:
+"First rehearsal" states the device,
+its name and its lifetime;
+question twelve's answer states it;
+and whether any host program reacts to a device named `hwsim0` is an open item,
+because nothing looked.
+
+### Finding 7: a command in "What the owner types in each state" can start iwd
+
+Claim:
+`iwctl station wlan0 show` is not safe in any state,
+because a call asks the system bus for `net.connman.iwd`,
+whose bus-activation file names `iwd.service`,
+and this machine's `iwd.service` is neither masked nor enabled,
+so the call starts it on the live radio.
+
+Held:
+**yes.**
+
+Decided by:
+`/usr/share/dbus-1/system-services/net.connman.iwd.service` on this machine,
+read here:
+`Exec=/bin/false`,
+`SystemdService=iwd.service`;
+and `ls -l /etc/systemd/system/iwd.service` answering that there is no mask link,
+with no `*.wants/iwd.service` link either,
+so the unit is neither masked nor enabled.
+Nothing ran `iwctl`,
+because running it here would start iwd.
+
+Changed:
+the part's "safe to run in any state" is gone,
+the `iwctl` line is guarded by `systemctl is-active iwd.service` and the page says what the guard is for,
+and the state recognition that used command 2 now reads the `is-active` line.
+
+### Finding 8: question three's `disabled` option named the wrong audience
+
+Claim:
+under NetworkManager here the access point already sees the card's permanent address,
+so what `disabled` gives up is the hiding inside the IPv6 address and not the hiding from the access point,
+and `once` was described as changing the address at every reconnect.
+
+Held:
+**yes,
+both.**
+
+Decided by:
+`nmcli --get-values 802-11-wireless.cloned-mac-address connection show <the connection>` answering an empty
+value (printed as a length of zero,
+never as the name),
+no `cloned-mac` in any of the three NetworkManager configuration places,
+`NetworkManager.conf(5)`'s "If left unspecified,
+it defaults to \"preserve\"",
+and `man iwd.config`'s "a single time when iwd starts or when the hardware is detected for the first time".
+
+Changed:
+the answer to question three states the corrected audience and the corrected `once`,
+and "The address formed from the hardware address" no longer contradicts itself.
+
+### Finding 9: question ten offered the wrong alternative and bundled two decisions
+
+Claim:
+its options mixed the test with the bound,
+so "IPv4 or IPv6 within 90 s" and "both families" were unreachable;
+the middle adjacent-pair reason compared two options that differ in two things;
+the thirty-second timer was a decision hidden in an option's text;
+and the alternative that fits this owner,
+a boot with IPv4 and no IPv6,
+was missing.
+
+Held:
+**yes,
+every part.**
+
+Decided by:
+reading the options as a reader who has not read the page,
+and `QSP`'s rule that separable decisions are not bundled.
+
+Changed:
+question ten is answered,
+the test and the figures are separated,
+the 90 s bound and the 30 s timer are stated as the page's figures and not as choices,
+and the alternative (both families must have a route) is stated with its cost.
+
+### Finding 10: question thirteen's second option cannot happen
+
+Claim:
+the option promised "the next boot is on iwd alone again with nobody touching the machine",
+and the guard's branch 3 stops iwd and ends on NetworkManager,
+so the next boot is on NetworkManager.
+
+Held:
+**yes.**
+
+Decided by:
+the guard's branch 3 and the page's own account of it.
+
+Changed:
+question thirteen is answered as today's behaviour,
+and what the second option would take is stated instead of offered:
+NetworkManager masked again after the boot it carries,
+iwd left enabled,
+and branch 3 rewritten.
+
+### Finding 11: question five's delete option promised a way back the design does not have
+
+Claim:
+the way back has no step that writes a connection,
+so deleting NetworkManager's file would leave the unattended way back with no saved Wi-Fi connection.
+
+Held:
+**yes.**
+`grep -c 'nmcli\|system-connections\|nmconnection'` over the way back's script in the evidence folder answers 0.
+
+Changed:
+question five is answered as keeping the file,
+and the delete option is withdrawn with that reason.
+
+### Finding 12: question one's second option described something that does not happen, and the step numbers were stale
+
+Claim:
+`/etc/resolv.conf` "is left as `resolvconf` writes it,
+which on this machine means a link to `/usr/sbin/resolvconf`'s target",
+and `resolvectl` writes no `/etc/resolv.conf`;
+and the option texts named step 2 and step 3 for commands that are not those steps.
+
+Held:
+**yes.**
+`ls -l /usr/sbin/resolvconf` answers `-> resolvectl`.
+
+Changed:
+question one is answered as `systemd`,
+the `resolvconf` value is described by what it runs and not by a file it does not write,
+and the option texts that named step numbers by number are gone with the questions.
+
+### Finding 13: questions two and eleven offered dominated or bundled options
+
+Claim:
+the drop-ins option gives what "nothing stands behind the target" gives with four more files,
+and "nothing" was not offered;
+and question eleven mixed whether to take a baseline with when.
+
+Held:
+**yes,
+both.**
+
+Decided by:
+reading both option sets against the design's own text.
+
+Changed:
+question two is answered as the new waiter,
+and the drop-in set is stated as dominated rather than offered;
+question eleven is answered as "no baseline boot,
+the next boot is the switch's",
+and the three options are gone with the question.
+
+### Finding 14: owner-facing text carried page-internal references
+
+Claim:
+the questions told the owner the history of the drafts,
+named "the second gate read's finding 1",
+numbered the rehearsals without defining them,
+and pointed at tables by their section names.
+
+Held:
+**yes.**
+
+Changed:
+this part is answered items and not questions put to a reader who has not read the page,
+and each item names the record's own section rather than a finding of a read.
+
+### Finding 15: the offline copies are pinned to one day on a rolling system
+
+Claim:
+`pacman` lists bare names in `Depends On`,
+so an old copy of NetworkManager installs onto a system whose libraries have moved,
+and the daemon may then fail to start,
+with the fallback putting iwd back but mending nothing.
+
+Held:
+**yes.**
+`pacman --query --info networkmanager` on this machine lists `audit  bash  curl  glib2 ...` with no `.so=` entries.
+
+Changed:
+what a copy is good for is stated in "The second moment":
+a copy is good until an update touches one of its dependencies,
+and the copy step is re-run after every `pacman --sync --sysupgrade`,
+which is one command and fetches nothing when nothing moved.
+The way back's own behaviour with a copy that will not start is the one the page already describes:
+it puts iwd back,
+masks NetworkManager again and exits 4,
+so the machine keeps a daemon and loses nothing.
+
+### Finding 16 (minor 1): a doubled line in the timer unit
+
+Held:
+**yes.**
+The header line appeared twice,
+in the page and in the evidence copy.
+
+Changed:
+once,
+in both,
+and the page's block is the evidence file byte for byte.
+
+### Finding 17 (minor 2): one source anchor was five lines off
+
+Claim:
+`Created new radio with id %u` is at `tools/hwsim.c` line 301 at commit `d003d0e5`,
+not 296.
+
+Held:
+**yes**,
+on the read's own clone.
+
+Decided by:
+the read's read of the clone at that commit.
+This draft did not fetch the clone again,
+so the anchor is marked as read by the third read and not by this one,
+which is weaker than the other anchors and says so.
+
+Changed:
+the anchor is line 301,
+in the text and in the reference at the foot of the page.
+
+### Finding 18 (minor 3): the `plasma-desktop` elaboration had no source
+
+Claim:
+`pacman --query --info plasma-desktop` names no network panel,
+so "the desktop's own system monitor loses the network panel" is unsourced.
+
+Held:
+**yes.**
+
+Decided by:
+`pacman --query --info plasma-desktop` on this machine:
+its `Optional Deps` names `bluedevil` and not `plasma-nm`,
+and `plasma-nm`'s own metadata says `Optional For: plasma-desktop`.
+
+Changed:
+the claim is the sourced one:
+the applet and the Network Settings page go,
+the desktop runs without them,
+and no panel of the system monitor is claimed.
+
+### Finding 19 (minor 4): the bus-activation window is wider in a re-run
+
+Claim:
+in a re-run from E,
+iwd's persistent mask comes off at step 4 and the runtime mask goes on at step 8,
+and `main.conf` and the network file are already there,
+so a bus call in that window starts a configured iwd while NetworkManager holds the radio.
+
+Held:
+**yes.**
+
+Changed:
+"What could start iwd between the commands and the reboot" says the window is step 7 to step 8 on the first
+run and step 4 to step 8 on a re-run,
+that a bus call in the second window starts a configured iwd,
+and that the list's own runtime mask closes it as soon as it runs,
+with the mask being what the step is for.
+
+### Finding 20 (minor 5): the README said "the boot started iwd"
+
+Claim:
+the cell's remark says the boot started iwd with no configuration,
+while the same README says iwd never runs in a container.
+
+Held:
+**yes.**
+What ran is the unit,
+which fails with no radio.
+
+Changed:
+the README says the boot started the unit and that iwd itself never runs;
+the page's own cells' wording already said it.
+
+### Finding 21 (minor 6): question nine's third option had no mechanism, and "five years" had no source
+
+Held:
+**yes.**
+
+Changed:
+the option is withdrawn with the mechanism it would need (a very large `armed_boots` and a command that disarms it),
+and the example says "months later" instead of a horizon nothing measured.
+
+### Finding 22 (minor 7): "the way back" was used in two senses
+
+Claim:
+question three's second part called the first `main.conf` again "the way back",
+which is the defined term for what the guard does.
+
+Held:
+**yes.**
+
+Changed:
+the answer to question three's second part says "the first file again and one more restart",
+and the way back keeps its one meaning.
+
+### Finding 23 (minor 8): the guard's reinstall under its own unit limits was never run
+
+Claim:
+the unit sets `TasksMax=64` and `TimeoutStartSec=360`,
+and the cells that reinstalled ran the script from a shell,
+so the package step under the unit's own limits is not shown.
+
+Held:
+**yes.**
+
+Changed:
+nothing in the unit,
+and the page says it in "Not run,
+and why":
+the reinstall ran from a shell and not under the timer's own unit,
+and the check that would show it is one way back fired by a boot with the packages gone.
+
+### Finding 24 (minor 9): question six's example was an inference
+
+Claim:
+what ell does when its `addr_gen_mode` write is refused was never run.
+
+Held:
+**yes.**
+
+Changed:
+the answer to question six marks it as an inference and names the run that would settle it
+(the first rehearsal under an enforcing profile).
+
+## The second gate read of 2026-11-30, finding by finding
+
+A second read of the second draft was made on 2026-11-30
+(`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/gate-read-of-2026-11-30-a-second-pass-read.md`).
+It labels itself a second-pass read,
+unapproved and not final,
+and it listed twenty-one findings,
+one of which it said blocked a yes and twelve of which it said should be fixed before the owner is asked.
+This part answers each in its order:
+what it claimed,
+whether it held,
+what decided it,
+and what changed.
+Seven of the twenty-one I answer differently from the read,
+and each of those says why.
+
+What the read is worth saying plainly:
+the one it said blocked a yes was right,
+and the property behind it was never checked before.
+Three of its findings were the same defect in three places,
+and the answer to all three is the walk in "The states,
+the lists and how each list ends",
+which is now the page's proof rather than an argument.
+
+Every claim below that says "run" names a cell in the evidence folder
+`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/the-lists-run-in-a-container-2026-11-30/`.
+
+### Finding 1, which blocked a yes: the command list cannot be run again after a way back
+
+Claim:
+after the way back fires it leaves `iwd.service` masked,
+and the switch's list masks NetworkManager and then runs `systemctl enable iwd.service`,
+which systemd refuses for a masked unit,
+so `set -eu` ends the list with NetworkManager masked,
+iwd masked and no guard,
+one reboot from no network;
+and the same list makes its damaging change before the ones that can fail.
+
+Held:
+**yes,
+both halves.**
+The refusal is systemd's own
+(`install_info_may_process` returns `-ERFKILL`,
+systemd v262.2 `src/shared/install.c` lines 1176 to 1180),
+and the read's own run reproduces it.
+
+Decided by:
+run.
+Cell `c1-02` runs the switch,
+runs the guard with no link so that the way back fires,
+and then runs the switch again:
+the earlier list stops there with `Failed to enable unit: Unit /etc/systemd/system/iwd.service is masked`,
+and the revised list returns 0 and ends in the switched state.
+The mechanism of the fix is one line the read named:
+`systemctl unmask iwd.service`,
+plus a second it did not,
+`systemctl unmask --runtime iwd.service`,
+which the list's own earlier run needs (measured:
+`enable` is refused for a runtime mask too,
+and `unmask --runtime` succeeds whether a mask is there or not).
+For the second half,
+the list now arms the guard (step 5) before it masks NetworkManager (step 6),
+and each of its interruption points was run (cells `c1-03` to `c1-09`):
+every one ends in a state from which the guard puts NetworkManager back,
+and none ends with no daemon and no guard.
+
+Changed:
+the whole list,
+"Every command in order" (the order and its reasons),
+"What could start iwd between the commands and the reboot",
+"How it works" (the state machine),
+the new section "The states,
+the lists and how each list ends",
+and question nine,
+whose claim that the count "is reset by re-running the switch's commands" now rests on a run.
+
+### Finding 2: the hand undo stops iwd and then finds no NetworkManager
+
+Claim:
+the way back's first step is the reinstall from the kept copies,
+the hand undo has no such step,
+so after the second moment it disables and stops iwd,
+fails to enable NetworkManager,
+masks iwd and disables the guard,
+and that is the only documented route once the window has closed.
+
+Held:
+**yes.**
+The read's own `t8` log shows it on a container:
+`Failed to enable unit: Unit NetworkManager.service does not exist`,
+`Removed '/etc/systemd/system/multi-user.target.wants/iwd.service'`,
+`Failed to start NetworkManager.service: Unit NetworkManager.service not found.`
+
+Decided by:
+run,
+and by removing the list that could disagree with it.
+The hand undo is now the way back with `--force` and then the removals,
+so there is one implementation of the return path and not two,
+and the reinstall is its first step (cell `c2-02`,
+where the packages are gone and the network is down).
+Its second run does nothing to the machine,
+because the way back's script is gone and its first step says so
+(cell `c1-15`).
+
+Changed:
+"Undoing the move by hand later",
+which is now a list that runs `/usr/local/lib/iwd-alone/way-back --force`
+and then removes files,
+and the way back,
+which takes the word `--force`.
+
+### Finding 3: the offline reinstall breaks at an orphan clean-up, and the library sentence has no basis
+
+Claim:
+`libndp`,
+`libnewt` and `libteam` are installed only for networkmanager,
+so after stage two they are orphans and a `pacman -Qdtq` clean-up removes them;
+the machine's cache holds `libndp` only at `1.9-1.1` while `1.9-1.2` is installed;
+and "a reinstall from it therefore brings the fixed library in as its own dependency" rests on nothing,
+because `pacman --upgrade` does not install a dependency that is already installed.
+
+Held:
+**yes,
+every part.**
+Measured on this machine:
+`pacman --query --info libndp` says `Required By: networkmanager`,
+`ls /var/cache/pacman/pkg` holds `libndp-1.9-1.1` and not `1.9-1.2`,
+and `pacman --query libndp` says `1.9-1.2`.
+
+Decided by:
+run,
+in cells `c2-01` and `c2-02`.
+The copy step now works out its list instead of taking one from the page:
+`pacman --query --info networkmanager wpa_supplicant` gives the dependencies and
+`pacman --query --unrequired --deps --quiet` gives the ones nothing else requires,
+which on this machine is the three the read named,
+and it fetches the installed `libndp` when the cache does not hold it.
+Then stage one,
+stage two,
+the orphan clean-up of the three,
+the container's own link down,
+and `way-back --packages-only`:
+it installed every file from the copies and returned 0.
+The control that a missing copy makes the same command fail was written and never reached its state,
+so this page does not claim it
+(see "The second moment" and this section's own finding 3).
+
+Changed:
+"The second moment" (the computed list,
+the withdrawn sentences,
+the run and its control),
+two new lists (`the-second-moment` and `the-copies`),
+the way back's package step (it installs the whole folder,
+so a file added later needs no edit),
+and "The library fix installed on 2026-11-29",
+where the unsupported sentence is withdrawn.
+
+### Finding 4: an interrupted way back goes unrecognised at boot, and the waiter starts the disabled iwd
+
+Claim,
+in three parts:
+the script decides "NetworkManager carries the link" from `is-active` plus a route at the instant it runs,
+and at thirty seconds into a boot this machine has no route yet,
+so an interrupted way back is misread;
+the waiter `Wants=iwd.service`,
+so a boot after an interrupted way back starts both daemons;
+and the "iwd still enabled" branch misreads a half reverted machine,
+because `systemctl mask` never removes the enablement links,
+so after the way back's `unmask` NetworkManager is enabled again while iwd is still enabled.
+
+Held:
+**yes on the first two,
+and the third is why the branch is gone.**
+The timing is the read's measurement and this page's own:
+NetworkManager active at 22.49 s and online at 40.69 s.
+
+Decided by:
+source and run.
+The script no longer asks about a route to decide what the boot is:
+it reads the two units' kinds,
+which `systemctl is-enabled` answers,
+and one marker file.
+The marker is written before the first step that takes anything away and cleared when a run completes,
+so an interrupted way back is recognised whatever the routes are doing (cell `c1-14` finishes it at once) and
+the misread the read describes cannot happen (cell `c1-11`:
+NetworkManager unmasked with iwd enabled ends on NetworkManager,
+iwd stopped and its waiter disabled).
+The waiter's `Wants=iwd.service` is gone,
+and starting only the waiter no longer starts iwd (cell `c1-18`).
+
+Changed:
+the way back (the four answers and the marker),
+the waiter's unit,
+"How it works" (rewritten),
+and the state F row of the new table.
+
+### Finding 5: the list's own read-back aborts the list
+
+Claim:
+step 7's `systemctl status` of four units exits 3 when any of them is inactive,
+which at that point all of them are,
+so `set -e` ends the list before the `is-enabled` loops and the link tests,
+and a session that reads `rc=3` cannot tell that from a real failure.
+
+Held:
+**yes.**
+The read's `t1` and `t1b` show `list rc=3`,
+and `rc=3` for every arrangement of active and inactive units it tried.
+
+Decided by:
+run and by removing the command.
+Step 11 uses `systemctl is-enabled` for each unit,
+two link tests for `iwd.service` (whose `is-enabled` reports only the runtime mask),
+a test that `main.conf` exists,
+that `/etc/resolv.conf` is the stub link,
+and a name-free test that iwd has exactly one network file,
+owned by root,
+mode 0600.
+Cell `c1-01` returns 0 from a clean run and from a second run.
+
+Changed:
+step 11 of the list,
+and the prose that said each step reads its result back.
+
+### Finding 6: the rehearsal differs from the machine in ways that bear on its results
+
+Claim,
+in six parts:
+iwd never ran in any state;
+state H's unit is a regular file in `/etc/systemd/system` that the switch's masking cannot mask,
+and NetworkManager was never masked in it;
+states A and B had the machine's enablement links removed first;
+the route was in place when the guard started,
+and the timer never fired;
+the `wpa_supplicant` package file is not the machine's (3087219 bytes against the cache's 3015783);
+and the device and the carrier are fixtures.
+
+Held:
+**yes for the first,
+the fourth and the sixth,
+and partly for the second,
+third and fifth.**
+The `wpa_supplicant` file the read compared was a file a container had downloaded in 2026-11-30's first revision's run,
+not this machine's;
+the version string is the same either way,
+and the page's "the same two" was a claim about bytes that the page should not have made.
+
+Decided by:
+run and by rebuilding what could be rebuilt.
+The new runs never claim iwd ran:
+the page says so in the table's "What no container can fill" and in the evidence folder,
+and no cell's ending rests on iwd starting.
+State K (the read's H) is now built the way the machine builds it:
+the design's own file is not touched,
+NetworkManager's own unit stays in `/usr/lib/systemd/system`,
+and the start is made to fail by a drop-in whose `ExecStart` is `/bin/false`,
+with the daemon stopped first
+so the guard meets a daemon that is not running (cell `c1-16`).
+Every state whose link fails starts with no route and no carrier,
+and every boot cell is a real boot of the container's own systemd,
+so the timer fires and `/run` is emptied (cells `c1-03` to `c1-09`,
+`c1-12b`,
+`c1-17b`,
+`c2-05b`).
+The enablement links are the machine's three,
+created by `systemctl enable` in the container,
+and the cells that mask NetworkManager leave them in place,
+which is what the machine does.
+
+Changed:
+the page's own account of what the container runs (the renamed part of this section),
+the evidence folder (new runs,
+the fixture recipe and its limits),
+and "The rehearsal of the way back,
+run in a container on 2026-11-30",
+which is now a summary of the new folder with its limits stated.
+
+### Finding 7: the evidence record is not what the page and README say it is
+
+Claim:
+the page says the runs' "whole output" is in the folder and the folder holds no `.log` at all;
+the unit files,
+`main.conf` and the mover that were installed are not kept;
+the page says "seven states" in four places and eight in another;
+and the README reports a counter file absent in one run and present in another with no explanation.
+
+Held:
+**yes,
+every part.**
+The first revision's runs were reported from a README of excerpts and their logs were never kept.
+
+Decided by:
+`ls` of that folder,
+and the count of its state scripts:
+eight.
+
+Changed:
+the third draft's evidence folder kept every cell's script and the design's own files,
+and no cell's output (this draft's runs are the first whose output is kept,
+and "Which of their outputs a reader can open" says which);
+the old folder's README is now titled as the record of the *first revision's* runs and says that its quoted
+output is excerpts and that its logs were not kept;
+the page says eight states in one place and points at the folder for the rest;
+and the counter-file question is answered:
+`systemctl show --property=Result` answers `success` even for a unit that never ran,
+which is what made one report read absent and another present,
+and no run of this revision waits on `Result` (the cells wait on an invocation id).
+
+### Finding 8: the network's name is still printed, and the mover has no trap
+
+Claim:
+the mover no longer prints the name,
+but the list that runs it does,
+because iwd's file is named for the network,
+and the read's own run printed it;
+and the temporary file holding the passphrase stays behind if `mv` fails,
+so the fix is a literal name removed at the next run and not a trap.
+
+Held:
+**yes,
+both.**
+
+Decided by:
+reading the two listings the page printed,
+and `iwd.network(5)` NAMING,
+which the page already quoted:
+the file is named for the network.
+
+Changed:
+both listings are gone.
+The switch's read-back tests the file by count and by mode and owner
+(`find /var/lib/iwd -maxdepth 1 -name '*.psk' -printf '%m %u\n'`,
+which prints neither the name nor a value),
+the hand undo removes it with a glob that prints nothing,
+and the mover has `trap 'rm -f /var/lib/iwd/.move-secret.tmp' EXIT`.
+The mover's output is what a reader of that cell would see,
+and no name is in it
+(no output of that cell was kept,
+as "Which of their outputs a reader can open" says).
+
+### Finding 9: the ranking contradicts its own reasons
+
+Claim:
+the list under "The ranking" reads as an order,
+the reasons give first over third and third over second,
+and the page's answer to the first read only relabelled the list.
+
+Held:
+**yes.**
+The list's names were never an order,
+and the paragraph's reasons were.
+
+Decided by:
+reading the paragraph against the list,
+which is all this needs.
+
+Changed:
+"The ranking" states the order once,
+first,
+third,
+second,
+and gives the reason for each adjacent pair.
+
+### Finding 10: three source anchors do not match, and the recipe rests on the wrong path
+
+Claim,
+from iwd 3.12 `tools/hwsim.c` at `d003d0e5`:
+line 1960 is the D-Bus method's registration and not the command-line create path;
+line 1956 is a closing brace,
+and `HWSIM_ATTR_NO_VIF` is at 1936 and 3043;
+line 1909 is `strlen(name) + 1, name);` and `HWSIM_ATTR_DESTROY_RADIO_ON_CLOSE` is at 1905;
+`HWSIM_ATTR_DESTROY_RADIO_ON_CLOSE` is set only in the D-Bus `radio_manager_create`,
+so `hwsim --create` leaves its radio until `hwsim --destroy <id>` or the module is removed;
+and the kernel answers the page's open question:
+`HWSIM_CMD_NEW_RADIO` carries `GENL_UNS_ADMIN_PERM` and the family has `.netnsok = true`.
+
+Held:
+**yes,
+every part.**
+I read the same file at the same commit:
+`case ACTION_CREATE` is lines 3023 to 3058,
+`HWSIM_CMD_NEW_RADIO` at 3035,
+the name attribute at 3037 to 3039 and `HWSIM_ATTR_NO_VIF` at 3043;
+`HWSIM_ATTR_DESTROY_RADIO_ON_CLOSE` is appended at 1905,
+inside `radio_manager_create` (1860);
+and `$MAC80211_HWSIM`'s ops give `HWSIM_CMD_NEW_RADIO` `GENL_UNS_ADMIN_PERM` at 7135 with `.netnsok = true` at 7161.
+
+Decided by:
+source,
+read at the commit the page names.
+
+Changed:
+the three anchors,
+the create path's description,
+and the radios' lifetime:
+the rehearsal now runs `hwsim --create` inside the namespace,
+records the id each create prints (`Created new radio with id %u`,
+`tools/hwsim.c` line 301),
+and runs `hwsim --destroy <id>` for each at the end,
+with `rmmod mac80211_hwsim` as the guarantee that nothing can outlive the rehearsal;
+and the open question about a container's namespace is answered from the kernel's own flag.
+
+### Finding 11: question nine's first option "gives up nothing", and its example contradicts the way back
+
+Claim:
+the option stops the guard after the fifth boot,
+so what it gives up is the only unattended way back for every later boot;
+the example describes a machine that does not exist,
+because a revert masks iwd and disables the timer,
+so nothing is judged afterwards;
+and the count's reset rests on finding 1.
+
+Held:
+**yes,
+all three.**
+
+Decided by:
+the way back's own steps and the read's `t2a` run,
+which shows both the mask and the timer's disable after a revert.
+
+Changed:
+question nine is rewritten:
+the window's loss is stated as the loss it is,
+the example is a machine that stayed on iwd,
+and the reset now rests on a list that was run twice (cell `c1-02`).
+
+### Finding 12: question three bundles two decisions, and one adjacent-pair reason does not carry
+
+Claim:
+the four options mix two separable decisions,
+the steady-state address and when it starts,
+so an owner cannot say "`disabled` first and then `once`";
+and the reason for `network` from the first boot over `disabled` gives a cost of each and does not say why
+one outweighs the other.
+
+Held:
+**yes,
+both.**
+
+Decided by:
+reading the options as an owner would,
+and `QSP`'s rule that separable decisions are not bundled,
+which the repository's own guidelines carry.
+
+Changed:
+question three is the address alone,
+with three options and a ranking whose reasons are the trade of the address itself;
+and "Question three,
+second part" asks only whether the first boot already carries it,
+with two options,
+and only for the answers that change the address.
+
+### Finding 13: the text says the network's file and `main.conf` are written last, and the list does not
+
+Claim:
+the two bullets contradict each other,
+because the mover writes the network's file and runs at step 2;
+and from step 2 to the runtime mask a client that asks the bus for `net.connman.iwd` starts iwd on the live radio,
+without `main.conf` until step 5 and with it from step 5 to step 6.
+
+Held:
+**yes.**
+The list enabled iwd at step 4 and wrote the two files at steps 2 and 5,
+before the runtime mask at step 6.
+
+Decided by:
+reading the list against the paragraph,
+and the container's own measurement that `enable` is refused under a runtime mask,
+which fixes the relative order of those two commands.
+
+Changed:
+the list's order (enable at step 7,
+runtime mask at step 8,
+the passphrase at step 9,
+`main.conf` at step 10),
+"What could start iwd between the commands and the reboot" (the window is now step 7 to step 8 and
+holds no configuration),
+and "Every command in order".
+
+### Finding 14: wording and count slips
+
+Claim,
+six of them:
+"The third:"
+twice;
+a sentence that joins two quotations with no break;
+"a five-line script" for the waiter;
+seven states in four places and eight in another;
+"answered `sa` for the key management",
+where the real answer is `sae`;
+and "the one order that hands the radio over without a step in which neither daemon is running".
+
+Held:
+**yes,
+all six.**
+The `sa` slip is in the first read's own answer,
+and the read is right that `nmcli` prints `sae`
+(and the machine's connection is SAE,
+which this page says elsewhere).
+
+Decided by:
+reading each place,
+and the read's own `nmcli` run for the key-management value.
+
+Changed:
+each one,
+in place;
+the state count is eight,
+once;
+and the "one order" sentence is replaced by the plain description of the order,
+which now includes the gap and the fallback that covers a failure inside it.
+
+### Finding 15: question five names the wrong source for the connection file's name
+
+Claim:
+the page says the session reads the connection file's literal path from `nmcli --get-values 802-11-wireless.ssid`,
+but the file is named for the connection and not for the network,
+which the mover itself keeps apart.
+
+Held:
+**yes.**
+The mover reads `TYPE,NAME` for the connection's name,
+and the page's own sentences about the mover's two values say the same.
+
+Decided by:
+reading the mover against the question,
+and `nmcli`'s own shape which the mover relies on.
+
+Changed:
+question five's last paragraph now gives the command the mover uses and the `.nmconnection` suffix.
+
+### Finding 16: the questions lean on page-only terms, and most second and third options carry no example
+
+Claim:
+the questions use "stub",
+"lease table",
+"EUI-64",
+"stable-privacy",
+"masked daemon",
+"the second moment",
+"the way back" and "the guard" with no definition inside the question;
+examples are missing for most second and third options;
+question one's `none` is still an option the first read called one listed to be dismissed,
+and the page's answer to that read named the two it removed and not this one;
+and question four says "a week of carrying two masked daemons" while `wpa_supplicant` is not masked.
+
+Held:
+**mostly yes.**
+The examples were missing,
+which is a real defect for an owner who has to answer them;
+the terms were defined in the page's glossary and not in the question,
+which is the same defect for a reader
+who arrives at a question first.
+
+Decided by:
+reading each question as a reader who has not read the page.
+
+Changed:
+"Three words this part uses" plus two more where a question needs them;
+an example for every option of every question;
+"a masked NetworkManager" in question four;
+and `none` **stays**,
+with its reason stated:
+it is one of the three values `iwd.config(5)` gives the setting,
+a reader who opens the manual will meet it,
+and it is a real choice for a machine whose resolver another program feeds.
+That is where I answer the read differently:
+dropping it would hide a documented value rather than save the owner a choice.
+
+### Finding 17: the optional-consumer list omits one
+
+Claim:
+`pacman --query --info plasma-nm` lists `Optional For: plasma-desktop`,
+and the page lists the optional consumers of `networkmanager` and `networkmanager-qt` and not of `plasma-nm`,
+which the second moment removes.
+
+Held:
+**yes.**
+Measured:
+`Optional For: plasma-desktop`.
+
+Decided by:
+`pacman --query --info plasma-nm` on this machine.
+
+Changed:
+the optional-consumer list gains `plasma-desktop` and what it loses,
+which is the network status in the desktop's own system monitor.
+
+### Finding 18: the second `main.conf` is applied by a live restart with no stated way out
+
+Claim:
+the page says the address change may fail and that the guard runs at boot,
+so a failure here drops the link under the running session and the only stated recovery is the next boot.
+
+Held:
+**yes.**
+The restart is `systemctl restart iwd.service` with a changed `main.conf`,
+and the page named no revert.
+
+Decided by:
+reading the step against the page's own account of a failed address change
+(iwd's comment at `src/netdev.c` lines 3783 to 3786).
+
+Changed:
+"Question three,
+second part" now states the revert as the page's own step does:
+install the first file again and restart iwd,
+which is the same two commands in the other direction.
+
+### Finding 19: the rejoin remedy is incomplete
+
+Claim:
+`iwctl station wlan0 disconnect` then `iwctl station wlan0 connect` is a usage error,
+because `iwctl(1)` at 3.12 takes `station DEVICE connect <network name>`.
+
+Held:
+**yes.**
+
+Decided by:
+`iwctl(1)` at the installed version,
+which the page already cites.
+
+Changed:
+the remedy is `iwctl station wlan0 connect <the network's name>`,
+with the sentence that the name is the owner's to supply and is never printed by this page.
+
+### Finding 20: the NetworkManager start bound is unreachable for a hung start
+
+Claim:
+`systemctl start NetworkManager.service` blocks until the daemon claims its bus name,
+which the unit allows 600 s,
+while the guard's own unit is killed at `TimeoutStartSec=300`,
+so the 90 s test and the fallback cover a start that fails quickly and not one that hangs.
+
+Held:
+**yes,
+by reading both units.**
+I did not run a start that hangs,
+and I say so below.
+
+Decided by:
+the two unit files,
+read whole:
+NetworkManager's own unit allows a long start,
+and the guard's `TimeoutStartSec` was below it.
+
+Changed:
+the way back starts NetworkManager with `--no-block` and does its own waiting with a 90 s poll of `is-active`,
+so the bound is the script's and not the manager's;
+and the guard's `TimeoutStartSec` is 360,
+above the three things it waits for with room over.
+Cell `c1-16` runs the branch that answers a start that never becomes active,
+which is the same branch a hung start reaches;
+a start that hangs *inside* systemd rather than failing is left for the machine,
+and the check is named in "What was read,
+what was measured,
+what is open".
+
+### Finding 21: two remarks in the evidence README do not match their sources
+
+Claim:
+one remark says `--force` not helping is "a detail neither the finding nor systemd's source promised",
+where `create_symlink` returns `-EEXIST` for a non-symlink before it tests `force`,
+so the source does say it;
+and the second calls the copied files "the same two this page's design copies",
+where `wpa_supplicant`'s file differs in size.
+
+Held:
+**yes,
+both.**
+I read `create_symlink` (systemd v262.2 `src/shared/install.c` lines 573 to 627):
+it `readlink`s,
+turns `EINVAL` into `EEXIST`,
+and returns it without testing `force`,
+which is why masking a regular file is refused with and without `--force`.
+
+Decided by:
+that source,
+and the file sizes.
+
+Changed:
+both remarks are corrected in that README,
+which now also says which revision's runs it records.
+
+### What the read listed as settled without the owner, and what this revision does
+
+The read named five decisions the text made and no question asked.
+Two are now questions and three are stated as forced,
+with the reason:
+
+- **what a fired way back leaves behind**:
+  now "Question thirteen",
+  with the two mechanisms and their costs.
+- **that the switch is a boot and not a live change**:
+  question eleven gains the live option it was missing,
+  ranked last,
+  with the cost the page already described.
+- **that an unattended boot may install two packages**:
+  forced,
+  and now said where it happens
+  (a way back that cannot reinstall after the second moment is no way back at all,
+  and the alternative is a machine with no recovery without a keyboard).
+- **the thirty-second timer**:
+  now part of question ten's option text,
+  with the reason for the figure and the fact that it is the author's choice.
+- **the two 90 s bounds**:
+  question ten,
+  which now says which of the two is a margin over a measurement and
+  which is a limit on a start.
+
+## The first gate read of 2026-11-29, finding by finding
 
 A read of the first draft was made on 2026-11-29 by a model other than the one that wrote it,
 and it labelled itself a second-pass read,
@@ -2921,6 +7487,21 @@ what decided it,
 by source line or by a run;
 and which section changed,
 or why nothing did.
+
+**A note on what these answers cite,
+added in the third draft.**
+The runs this part names are the *second* draft's,
+and they are in
+`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/way-back-run-in-a-container-2026-11-30/`,
+which the second gate read examined and whose limits its findings 6,
+7 and 21 list.
+The runs of the third draft are in `the-lists-run-in-a-container-2026-11-30/`,
+and where the two disagree the newer folder is the one to read.
+The numbers this part quotes ("seven states",
+"the two package files") are that draft's,
+and each is either corrected in the third draft's own parts or,
+where it is a count,
+written down here as the second draft's.
 
 Every finding held.
 That is worth saying plainly,
@@ -2969,7 +7550,7 @@ which carried the same line.
 ### Finding 2: after the packages go, the way back cannot reinstall what a link needs
 
 Claim:
-the copied set is five files that hold neither `wpa_supplicant` nor `libnma-*`,
+the copied set is five files that held neither `wpa_supplicant` nor `libnma-*`,
 so one offline `pacman --upgrade` transaction fails on a missing dependency and installs nothing,
 while the link is down by definition.
 Held:
@@ -3048,7 +7629,8 @@ Changed:
 "Every command in order" (one `set -eu` shell,
 each step read back),
 "The moment" (a paragraph on why the list stops),
-the third rehearsal (a second arm that fires the way back on purpose before the packages go),
+the third rehearsal (a second arm that fires the way back on purpose before the packages go,
+which the owner's "Never on purpose" of 2026-11-30 later withdrew),
 and the new subsection named above.
 
 ### Finding 5: the secret mover writes the passphrase without iwd's escaping, prints the network name, and carries only two values
@@ -3079,7 +7661,7 @@ while the revised mover's file was read back as exactly the bytes put in
 (`205c70726f62655c207061746839`).
 The name and the two values are decided by reading the script and by `nmcli --get-values` on the machine's
 one connection,
-which answered `sa` for the key management,
+which answered `sae` for the key management,
 `no` for hidden,
 `0` for the key's storage flag and `auto` for both address methods,
 so the mover now refuses a static address rather than writing one it cannot translate,
@@ -3197,7 +7779,10 @@ Changed:
 a new section,
 "The library fix installed on 2026-11-29,
 and what it changes here";
-the baseline boot in "The moment";
+the baseline boot in "The moment",
+which the owner's answer of 2026-11-30 then removed (see "The third gate read of 2026-11-30",
+finding 13,
+and the answer to question eleven);
 the 600 s bound's removal in "The bound and the measurement behind it";
 the repair unit's paragraph;
 and question eleven.
@@ -3450,6 +8035,21 @@ and how long the link is absent during the switch's boot and during the way back
   finding by finding",
   whole,
   before any of its findings was checked;
+- the fourth gate read of 2026-11-30,
+  whole,
+  before any of its findings was checked,
+  and each source its findings name,
+  opened again here:
+  iwd's `src/main.c`,
+  `src/iwd.ap.rst`,
+  `tools/run-tests` and `tools/hwsim.c` at the page's commit,
+  and `mac80211_hwsim_main.c` at the page's kernel commit,
+  for the flags,
+  the netgroup rule and the destroy path;
+- `alpm-hooks(5)` and `pacman.conf(5)` at the installed pacman 7.1.0,
+  for what a hook may do and where it runs,
+  and `systemd.path(5)` at the installed systemd's documentation,
+  for what a path unit does when its service ends;
 - NetworkManager 1.58.1's `src/libnm-core-impl/nm-setting-ip6-config.c` and
   `src/libnm-core-impl/nm-setting-wireless-security.c`,
   for the two properties this change touches;
@@ -3498,9 +8098,14 @@ and how long the link is absent during the switch's boot and during the way back
   106 gaps,
   32 s to 715 s,
   median 387 s);
-- the package files the way back would reinstall:
-  `du -ch --total` over the two,
-  7.0 MiB;
+- the package files an offline reinstall needs:
+  `pacman --query --info networkmanager wpa_supplicant` for the dependencies,
+  `pacman --query --unrequired --deps --quiet` for the ones nothing else requires,
+  `pacman --query libndp libnewt libteam` for the three,
+  `ls /var/cache/pacman/pkg` for what the cache holds
+  (it holds `libndp-1.9-1.1` and not the installed `1.9-1.2`),
+  and the sizes and the `du -ch --total` of the copies,
+  measured in a container of this machine's versions and reported in "The second moment";
 - the two removal stages:
   `pacman --remove --print` on the packages each stage names;
 - the one connection's settings this page needs,
@@ -3515,18 +8120,80 @@ and how long the link is absent during the switch's boot and during the way back
   `systemctl show -p UnitFileState -p ActiveState incus.socket`;
 - the interface name and the wireless device:
   `/sys/class/net`;
-- the way back,
+- every list and every interruption point,
   in containers,
-  from seven states of the machine,
-  with its whole output kept in
-  `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/way-back-run-in-a-container-2026-11-30/README.md`,
-  and the mover's escaping,
+  as the cells of "The states,
+  the lists and how each list ends",
+  whose outputs the third draft did not keep and whose scripts and README report them,
+  and the five runs of this draft,
+  whose whole output is kept in
+  `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/the-lists-run-in-a-container-2026-11-30/the-runs/`;
+- the first revision's way-back runs,
+  from eight states of the machine,
+  in `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/way-back-run-in-a-container-2026-11-30/`;
+- the mover's escaping,
   read back by ell's own parser in the same kind of container;
+- what the real `nmcli` answers on a machine whose NetworkManager is masked and not running:
+  `Error: NetworkManager is not running.` with status 8,
+  in the container of cells `c3-switch-c-fails` and `c3-switch-c-fails-before`;
+- the copy set:
+  the page's own `awk` over `pacman --query --info`,
+  run read-only on this machine at 2026-11-30T15:49-05:00,
+  printing eight names,
+  and `ls -l` plus a sum over the eight package files for the sizes
+  (the fetched `libndp`'s size read with `curl --head`,
+  20552 bytes);
+- that no installed package depends on the two libraries by soname:
+  `pacman --query --info libnm lib32-libnm libnma-common steam proton-cachyos-slr networkmanager`,
+  whose `Depends On` lines name `libnm` and `lib32-libnm` as names;
+- that `wifi.cloned-mac-address` is unset on this machine's one connection:
+  `nmcli --get-values 802-11-wireless.cloned-mac-address connection show <the connection>`,
+  printed as a length of zero;
+- that `/usr/sbin/resolvconf` is a link to `resolvectl`:
+  `ls -l /usr/sbin/resolvconf`;
+- that a call for `net.connman.iwd` would start iwd here:
+  `/usr/share/dbus-1/system-services/net.connman.iwd.service`,
+  read whole,
+  and `ls -l /etc/systemd/system/iwd.service` plus the absence of any `*.wants/iwd.service` link,
+  so the unit is neither masked nor enabled;
+- the stand-in package:
+  built and installed in a container,
+  its file list (nothing),
+  `pacman --deptest`'s answer after it,
+  `pacman --sync libnma-common` before and after it,
+  `pacman --sync --sysupgrade --print`,
+  and the plan for `steam`,
+  all in cell `c3-libnm-stand-in`;
+- that Steam's 32-bit client needs the library at load:
+  `readelf --dynamic ~/.local/share/Steam/ubuntu12_32/steamclient.so`,
+  whose `NEEDED` lines hold `Shared library: [libnm.so.0]`,
+  and the same over `~/.local/share/Steam/linux64/steamclient.so`,
+  whose lines hold no `libnm`;
+- which package supplies that file:
+  `pacman --query --list lib32-libnm` (`/usr/lib32/libnm.so.0`),
+  and `pacman --query --info lib32-libnm`,
+  whose `Required By` names `steam` and `proton-cachyos-slr`;
+- that Steam's own tree holds no `libnm`:
+  `find ~/.local/share/Steam -maxdepth 2 -name 'libnm*'`,
+  which printed nothing;
+- the way back's transaction beside the stand-in:
+  cell `c4-way-back-beside-the-stand-in`,
+  whose control is the way back this page printed before this round;
+- the copies kept fresh:
+  cell `c4-copies-kept-fresh`,
+  with the marker,
+  the unit's journal,
+  the readiness line,
+  the refusal and the offline fetch;
+- the guard's first-boot record:
+  cell `c4-first-boot-record`,
+  both arms;
 - every citation anchor:
   loaded in `agent-browser` against `kernel.googlesource.com` by the round that wrote the first draft,
-  37 anchors,
-  each line compared with the clone,
-  no mismatch;
+  and re-read for this revision in clones at the same commits,
+  including the three of `tools/hwsim.c` that the second gate read found wrong and that are now the
+  command-line create path,
+  the destroy path and the D-Bus-only attribute;
   this revision re-read the lines each finding rests on,
   in clones at the same commits,
   and added anchors
@@ -3565,33 +8232,95 @@ and how long the link is absent during the switch's boot and during the way back
   no `iwctl` call and no unit of this machine started,
   stopped,
   masked or enabled:
-  the two containers were the only service managers touched,
-  and they are gone;
+  the containers were the only service managers touched,
+  and they are removed;
+- the first rehearsal's one command,
+  and so the module load,
+  the namespaces and any start of iwd against a simulated radio:
+  this round may not load a kernel module on this machine,
+  and the owner's answer puts that command in the owning session's hands;
+- the second moment's own list to a zero exit,
+  and its read-back's clean pass:
+  the container runs reached stage two and the read-back refused;
+- the missing-copy control of the reinstall as a hand-run arm:
+  the cell written for it never reached its state,
+  and what shows it now is the refresh's dry run in cell `c4-copies-kept-fresh`,
+  which refuses a copy that is not in the folder;
+- a corrected first rehearsal,
+  and so anything it would show:
+  the script cannot reach its first check today and the mends are a later round's work,
+  which is why the page marks it not runnable instead of shipping a correction nobody could run;
+- the switch's list from every state against this round's changes,
+  and the second moment's own list to a zero exit:
+  the three new cells cover the way back beside the stand-in,
+  the refresh and the first-boot record,
+  and nothing walks the switch's eleven steps from every state again;
+- a reinstall under the guard unit's own `TasksMax=64` and `TimeoutStartSec=360`:
+  every cell ran the script from a shell;
+- Steam's first start without the two libraries:
+  nothing here runs Steam;
+- a start of NetworkManager that hangs inside systemd:
+  the branch that answers a start that never becomes active was run,
+  and a start that wedges before systemd can say anything is left to the machine,
+  where the check is `systemctl is-active NetworkManager.service` from a second terminal while the way back
+  is in its 90 s poll;
 - no browser render of the page itself:
   `pandoc --from=gfm --to=html5` is the render this repository asks for,
   and it was run over this file.
 
 What **was** run,
 and where it is written down:
-the way back in two disposable containers,
-from seven states (the evidence folder named above),
-the two mask runs that settle finding 1,
-the offline reinstall and its control,
-and the mover's escaping read back by ell's own parser.
+the three runs of this draft,
+whole output kept:
+the way back's transaction beside the stand-in with its control,
+the copies kept fresh through an upgrade,
+a damaged folder and a link that is down,
+and the guard's first-boot record in both directions;
+the five runs of the fourth draft,
+whole output kept:
+the switch's list from the state iwd carries and from the state after the second moment,
+each with a step made to fail,
+each arm run with the list this draft replaces and with the one it prints,
+and the stand-in package for the two libraries;
+every other list,
+from every start state and every interruption point,
+in disposable containers of this repository's base image,
+as the cells of "The states,
+the lists and how each list ends",
+whose outputs the third draft did not keep;
+the second moment,
+the orphan clean-up,
+and the offline reinstall,
+whose output the third draft did not keep and whose control was never run;
+the hand undo,
+twice in a row and again from the second moment's state;
+the copy step with the installed version missing from the cache,
+and with the network down;
+the guard's answers from every state it can be started in,
+including a real boot of the container's own systemd for each interruption point;
+and the mover's escaping,
+read back by ell's own parser.
 Each of those runs used the same package versions this machine has.
 
 ### Open
 
-- every question in "The questions left for the owner";
+- every question's own open end,
+  which "The answers,
+  and what each one decides" states with the answer;
 - the first rehearsal,
-  which asks for one module load as root,
-  and whose first open question is whether a radio created through generic netlink inside an unprivileged
-  container's namespace appears there on this kernel;
+  not runnable as it stands,
+  whose correction is nine script changes and one topology change,
+  and which asks for one module load as root when it is;
+  whether a radio created through generic netlink inside an unprivileged container's namespace appears there
+  on this kernel is still unanswered by any run,
+  and the topology the netgroup rule forces makes the question narrower:
+  the radios have to be made in one namespace and moved;
 - a second arm of the first rehearsal with `iwd.service` running the daemon,
   which is the only way the unit's sandbox is exercised;
 - the link's absence during the switch's boot and during a way back:
   no figure is given here,
-  and the second arm of the third rehearsal measures it;
+  and nothing on this machine will measure it,
+  because the way back is never started on purpose;
 - what NetworkManager does with an interface's address after another daemon has changed it,
   which matters if the owner picks `network` from the first boot and a way back follows;
 - what routes the VPN client leaves on this machine,
@@ -3600,7 +8329,32 @@ Each of those runs used the same package versions this machine has.
 - the second moment,
   which asks for the owner's word after the first boot has held;
 - and the AppArmor enforcement,
-  which asks for a second rehearsal pass if it is ever wanted.
+  which asks for a second rehearsal pass if it is ever wanted;
+- the thirty-second timer and the 90 s bound,
+  which are this page's figures and not measurements,
+  and which question ten puts to the owner with their reasons;
+- a NetworkManager start that wedges inside systemd rather than failing quickly,
+  which no cell of this revision produced and which the way back's `--no-block` poll bounds anyway;
+- the length of the gap between stopping iwd and NetworkManager claiming the radio,
+  which the container cannot measure because iwd does not run there,
+  and which no boot of this machine will measure for the same reason;
+- whether any host program reacts to the `hwsim0` device,
+  the rfkill and sysfs entries and the generic netlink family the module load adds,
+  which nothing looked at;
+- what an update after the second moment does to the two libraries,
+  which the stand-in exists to prevent and
+  which one system upgrade in a container shows only for that container;
+- the refresh after a real rolling upgrade,
+  whose fetch,
+  folder rebuild,
+  marker and line are shown in a container,
+  where a mirror cannot be made to publish a new version,
+  so the move it sees was staged in the record the copy step wrote;
+- whether the way back's transaction stays acceptable over months,
+  which the dry run at every refresh is what would say,
+  and which no run here spans;
+- whether iwd raises a denial the profile would refuse when its `addr_gen_mode` write is refused,
+  which question six now marks as an inference.
 
 ## Sources
 
@@ -3608,10 +8362,19 @@ Every source below was read at the commit named in its link.
 Every one of the iwd,
 ell and kernel links was loaded in a browser on 2026-11-29,
 and each anchor's line was compared with the same clone;
-the check and its output are in this run's `keep/`.
-The two `mac80211_hwsim` links point at `torvalds/linux` tag `v7.3`,
+the check and its output are in that run's `keep/`,
+which expires a day after its last change and is not a record this page can point at.
+Eight of the kernel links point at `torvalds/linux` commit `c03c1a14507dfaf8b856c2608f9ac216021fc222`
+and no tag,
 whose path under `drivers/net/wireless/virtual/` is the one the installed module sits under;
 the distribution's own kernel tag was not fetched.
+The eight iwd `src/main.c` and `src/iwd.ap.rst` anchors the fourth gate read's findings rest on were read
+in a clone of iwd at the commit above,
+and the three of `tools/hwsim.c` too.
+The manuals this page quotes without a link,
+`alpm-hooks(5)` and `pacman.conf(5)`,
+were read as the installed package's own pages (pacman 7.1.0),
+and `systemd.path(5)` from the upstream documentation of the same systemd version this machine runs.
 
 [iwd-dhcp-attempts]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/netconfig.c#55
 [iwd-dhcp-client]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/netconfig.c#731
@@ -3648,7 +8411,7 @@ the distribution's own kernel tag was not fetched.
 [hwsim-init-loop]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#7553
 [iwd-resolve-domains]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/resolve.c#241
 [ell-dhcp-start]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#1998
-[iwd-hwsim-createradio]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#1960
+[iwd-hwsim-createradio]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#3023
 [iwd-v4-only-notify]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/netconfig.c#675
 [iwd-resolve-ready]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/resolve.c#180
 [iwd-resolve-watch]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/resolve.c#332
@@ -3656,8 +8419,12 @@ the distribution's own kernel tag was not fetched.
 [iwd-enokey]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/network.c#655
 [iwd-passphrase-valid]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/crypto.c#524
 [iwd-mac-change]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/netdev.c#3783
-[iwd-hwsim-novif]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#1956
-[iwd-hwsim-destroy-on-close]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#1909
+[iwd-hwsim-novif]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#3043
+[iwd-hwsim-destroy-on-close]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#1905
+[iwd-hwsim-create-id]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#301
+[iwd-hwsim-destroy]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/tools/hwsim.c#3063
+[hwsim-genl-flags]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#7135
+[hwsim-netnsok]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#7161
 [iwd-ap-psk]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/iwd.ap.rst#93
 [ell-ra-timeout]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#736
 [ell-v6-failure]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#184
@@ -3666,3 +8433,11 @@ the distribution's own kernel tag was not fetched.
 [ell-restore-v6-settings]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/netconfig.c#2165
 [ell-unescape]: https://kernel.googlesource.com/pub/scm/libs/ell/ell/+/002b32d7c091993c5036956bf92d2444aca1c799/ell/settings.c#175
 [hwsim-netns]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#5715
+[hwsim-netgroup]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#1983
+[hwsim-radio-netgroup]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#6101
+[hwsim-netgroup-ida]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#299
+[hwsim-net-exit]: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/c03c1a14507dfaf8b856c2608f9ac216021fc222/drivers/net/wireless/virtual/mac80211_hwsim_main.c#7243
+[iwd-main-options]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/main.c#162
+[iwd-main-parse]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/main.c#514
+[iwd-main-name]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/main.c#195
+[iwd-ap-startprof]: https://kernel.googlesource.com/pub/scm/network/wireless/iwd/+/d003d0e593323b3de427f01284ede81ba61e9dcc/src/iwd.ap.rst#29

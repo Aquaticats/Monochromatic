@@ -1298,6 +1298,8 @@ its domain XML,
 its `meta.json`,
 and the `shared/` directory its files travel through where the guest has a share.
 A destroy removes the folder with the machine.
+A destroy that stopped before that point says which step failed and what it left;
+see [When a destroy stops part-way](#when-a-destroy-stops-part-way).
 A create or a clone that stopped before the domain was defined removes what it made.
 So a folder that is still there names one of these:
 
@@ -1344,7 +1346,7 @@ ls ~/.local/share/mvm/vms/fm-s1/shared
 mvm --backend ovh destroy fm-s1
 ```
 
-`mvm destroy <name>` is the command that ends one name's remains,
+`mvm destroy [--by id|name] <word>` is the command that ends one name's remains,
 on the backend whose machine it was:
 
 - On `libvirt` a name libvirt no longer defines still has its folder removed,
@@ -1354,9 +1356,81 @@ on the backend whose machine it was:
   and a folder that holds a local machine's records is refused,
   naming `mvm --backend libvirt destroy <name>`,
   because that definition still points at the disk inside it;
+- On `ovh` the folder belongs to the name and not to one machine of it,
+  so `destroy --by id` of one of two machines of a name keeps the folder,
+  and says so,
+  and the folder goes once the listing that let the deletes go holds no machine of that name;
 - `destroy --all` removes the folder of every machine it destroys,
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
+
+## When a destroy stops part-way
+
+A destroy on the libvirt backend asks libvirt to switch the machine off,
+asks it to remove the definition and the storage the definition names,
+and then removes the folder this host kept for it.
+When one of those steps fails,
+the command names the machine as you typed it,
+the step that stopped,
+what is certainly still there and what is not known,
+and the command to run next,
+and it exits with status 1.
+What libvirt or the operating system answered comes after those lines,
+indented under a label naming the call.
+Those words name the volume or the permission a person still has to deal with,
+and a first line holding only a command line would say nothing about what is left.
+
+### The force-stop
+
+The force-stop switches the machine off.
+A failure leaves the guest up,
+with its libvirt definition and its disk,
+whenever libvirt reports the domain in any state but `shut off` or `crashed`,
+and the folder `~/.local/share/mvm/vms/<name>/` is untouched.
+The sentence names the state libvirt reported and the disk's path.
+A domain libvirt reports as already stopped is not a failure:
+the destroy carries on to the undefine.
+
+### The undefine
+
+The undefine removes libvirt's definition and the storage it names.
+While libvirt still defines the machine,
+the sentence names the definition,
+the disk at `~/.local/share/mvm/vms/<name>/disk.qcow2`,
+and the folder,
+and says nothing of the machine was removed.
+
+Libvirt can also drop the definition,
+then fail to delete a volume it names,
+as it does when a volume is in use.
+Nothing points at the folder any more,
+so mvm still removes it,
+and the destroy exits with status 1,
+naming the volume that may be left and the path libvirt's own line gives,
+because the machine's storage was not all removed.
+
+### The listing after a failed undefine
+
+When the undefine fails,
+mvm asks libvirt which machines it still defines,
+and that listing decides whether the folder may go.
+When the listing fails too,
+nothing on this host says what is left,
+so the sentence says so,
+names both calls,
+and `mvm --backend libvirt list` is the next command.
+
+### The folder removal
+
+The folder removal is the last step.
+A failure leaves the folder and everything in it,
+including files a guest wrote into its shared folder,
+after libvirt holds nothing of the machine.
+
+A destroy that found nothing to do is not one of these failures:
+a name whose folder libvirt never defined has the folder removed and exits 0,
+and a name neither libvirt nor the disk has is refused,
+naming the folder.
 
 ## Scanning a branch before it is pushed
 
@@ -1368,6 +1442,27 @@ by a command this package carries beside `mvm`:
 # package/mvm/cli/README.md
 mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh
 ```
+
+It is started from any folder of the checkout a round works in,
+which is the folder a round is already in,
+and it asks Git at that checkout's top:
+the nearest folder above it,
+that folder itself included,
+holding `.git`.
+It has to,
+because this repository's `git` is its own wrapper,
+whose `require-root` policy refuses every Git command whose working folder is not the top of the repository,
+and `mise` runs a package task in the package's own folder
+(`package/git-policy/cli/README.md`,
+"Rules before forwarding";
+`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`).
+So the reads name that top with `-C`,
+which the policy allows,
+and they cover the branch checked out in that worktree:
+the whole of its tree,
+and never the tree of the checkout the worktree was made from.
+`src/folder-git-reads-run-in.ts` finds the top,
+and `src/the-scan-reads-the-checkout-it-was-started-in.unit.test.ts` holds that read.
 
 The rule it holds is the project's
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
@@ -1452,6 +1547,14 @@ and a branch of a few thousand files answers in a second or two.
   the handle a provider gives an account,
   a number the line names as a project's or an account's,
   and thirty-two hexadecimal digits the line names with those words.
+  A number counts when such a word stands in front of it,
+  with at most one word between them,
+  which is the word that says what the number is,
+  as in `the account number <digits> billed it`.
+  A line that names an account and prints a count in another clause holds none:
+  the forced act's arm prints its account as a word and its own timing last,
+  and a quota answer names the project in its URL
+  and prints the mebibytes of memory after a colon.
 - **`key`**:
   a public key's material,
   a key's fingerprint,
@@ -1463,6 +1566,17 @@ and a branch of a few thousand files answers in a second or two.
   a label of a round's own shape,
   the state `mvm list` prints,
   and either the size the machine was given or the place it stands in.
+  An identifier at the end of a row,
+  which `mvm list` prints where another row holds the same name,
+  does not change that shape:
+  the state still follows the label,
+  and the size or the place still follows the state.
+  A label's own shape is two lowercase letters,
+  a hyphen,
+  and a body of lowercase letters,
+  digits and hyphens,
+  so a prefix a new round is given is read from that shape,
+  and never from a list of the prefixes in use.
 
 The last class exists because a machine's life is not a fact of the branch.
 Six files on `main` on 2026-11-30 held whole listings of the project's machines,
@@ -1554,6 +1668,9 @@ and never one of them.
   the class reads the handle and the number a provider gives it.
   The project's own identifier is one of them,
   and is reported.
+- A number whose line names a project or an account away from it is not reported,
+  because a count a line prints in another clause is not the account's:
+  the class reads a number only where the word about a project or an account stands in front of it.
 - A commit message already pushed cannot be mended by editing a file,
   because mending it means rewriting the branch's history,
   so a finding in one is a branch to rewrite,
@@ -1660,6 +1777,39 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   a command fails until the agent answers again;
   repeat it.
 
+### An interrupted run destroys its machine and ends
+
+`mvm run` makes one throwaway machine,
+runs one command in it,
+and destroys it again.
+A Ctrl+C (`SIGINT`) or a manager's stop (`SIGTERM`) during that command
+destroys the machine once and ends the process the way the signal asks:
+the shell or the manager reports an interrupted program,
+with exit status 130 for `SIGINT` and 143 for `SIGTERM`,
+rather than a failure of its own.
+
+```text
+# package/mvm/cli/README.md
+# What an interrupted run prints, on standard error. The last line is the
+# terminal's own echo of the key, not mvm's.
+[info] [2026-11-30T14:36:37.918Z] [mvm] [ephemeralRun] ephemeral VM: ephemeral-a8b127a6 (fresh)
+[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] received SIGINT, cleaning up...
+[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] destroying ephemeral VM ephemeral-a8b127a6
+^C
+```
+
+The three timestamped lines are a capture from a run of the stand-in child,
+which the cases in `src/backend/ephemeral-run.unit.test.ts` start,
+with stand-in operations in place of a backend's,
+from `src/backend/fixture.ephemeral-run-interrupted-child.ts`;
+the machine's name and the clock are that run's own.
+
+A second Ctrl+C ends the process at once,
+instead of waiting for the destroy already asked for,
+which is what asking twice means;
+a destroy still in flight can then miss the provider,
+and `mvm list` followed by `mvm destroy <name>` removes a machine left behind.
+
 ## Available images
 
 - **ubuntu** (default):
@@ -1761,6 +1911,24 @@ mise run //package/mvm/cli:run -- --backend hetzner create --vcpus 2 --memory 4 
 mise run //package/mvm/cli:run -- --backend hetzner list
 mise run //package/mvm/cli:run -- --backend hetzner destroy --all
 ```
+
+`destroy` returns only once the action Hetzner answered the delete with has reported the server gone.
+Hetzner answers `DELETE /servers/{id}` with an action (`delete_server`),
+the server leaves the account when a read of `GET /actions/{id}` reports `success`,
+and that action is what the wait reads,
+never the project's listing.
+`destroy` reads the action every second and says each status once,
+`destroy --all` sends every delete before it waits for any of them,
+and the wait gives up after five minutes with an error that names the machine,
+its action and the status that action last reported,
+and prints `mvm --backend hetzner list` and `mvm --backend hetzner destroy <name>`.
+An action that reports `error` ends the destroy at once with Hetzner's own message.
+The folder this host kept under the machine's name is removed after the wait,
+never before,
+so a destroy whose action failed or never finished leaves it where a person can find it.
+No Hetzner delete has been timed here;
+the bound rests on the same five minutes this backend already gives any action it waits on,
+and its source is beside the value in `src/backend/hetzner/delete-wait.ts`.
 
 Notes:
 
@@ -1984,6 +2152,13 @@ mise run //package/mvm/cli:run -- --backend ovh destroy dev-01
 mise run //package/mvm/cli:run -- --backend ovh list
 mise run //package/mvm/cli:run -- --backend ovh destroy --all
 
+# End one machine of two that carry one name, by the identifier the listing
+# prints at the end of each of those two rows
+mise run //package/mvm/cli:run -- --backend ovh destroy --by id <identifier>
+
+# End every machine the listing holds under a name, and say that is the reading
+mise run //package/mvm/cli:run -- --backend ovh destroy --by name dev-01
+
 # Ask for at least two vCPUs and 4 GiB of memory; the cheapest size that fits wins
 mise run //package/mvm/cli:run -- --backend ovh create --vcpus 2 --memory 4 build-box
 
@@ -2045,10 +2220,60 @@ machines run at once.
 saying the machine is being deleted;
 `destroy` matches it,
 so repeating the command the timeout error prints finishes the delete.
-`create` and `clone` refuse a name the project is still deleting,
-because OVHcloud does not make instance names unique,
-and a second machine of that name would make every later lookup on it
-ambiguous.
+`create` and `clone` refuse a name a listed machine holds,
+whatever status that machine is in,
+because OVHcloud does not make instance names unique and a second machine of
+that name would make every later lookup on it ambiguous.
+The refusal is one sentence naming the machine,
+the status the listing gave it,
+and the command that ends it,
+`mvm --backend ovh destroy <name>`.
+Only an instance the listing calls `DELETED` holds nothing,
+because it runs nowhere,
+so a create or a clone takes a name only such an instance has.
+
+A name more than one machine holds is a state this build reaches.
+`mvm --backend ovh destroy <name>` ends every machine the project's listing holds under that name,
+so a name two machines carry ends both of them,
+and `mvm --backend ovh destroy --by name <name>` says that reading outright.
+`mvm --backend ovh destroy --by id <identifier>` ends one machine,
+the one OVHcloud numbers that way,
+and refuses an identifier of an instance whose name carries no `mvm-` prefix,
+because mvm never deletes a machine it does not own.
+The decision is the owner's of 2026-11-30,
+recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under the heading on rented machines that share a name.
+
+A destroy takes one word and says how to read it.
+With no `--by`,
+a word that names a machine is read as a name,
+and a word that names no machine and matches one machine's identifier is read as that identifier,
+so `destroy dev` and `destroy <identifier>` both work as typed.
+A word that is both a machine's name and another machine's identifier ends nothing:
+the refusal prints the two commands that settle it,
+`mvm --backend ovh destroy --by name <word>`,
+and `mvm --backend ovh destroy --by id <word>`.
+`--by` takes `id` or `name`,
+once,
+and cannot stand beside `--all`,
+which has no one word to read.
+Names stay free:
+no name shape is refused at create,
+so a machine may carry a name that looks like an identifier,
+which is why the two readings are separate words rather than one guessed shape.
+
+Every other command that finds a machine by name still refuses a name two machines hold,
+and its sentence names each machine's identifier,
+the status the listing gave it,
+and the two commands that end one or all of them.
+
+`mvm --backend ovh list` prints an identifier at the end of a row,
+where another row of the same listing holds that name,
+and on no other row,
+which is where a person reads the identifier that `--by id` takes.
+A listing cut down with `--prefix` holds one round's rows only,
+so a row whose twin the prefix left out prints no identifier,
+and the count on standard error says how many rows were left out.
 
 ### A read that fails while a create or a clone waits
 

@@ -355,8 +355,9 @@ impl TimeoutWindow {
 ///  or the constant that stops it.
 /// Why:
 ///  A stop of a unit is the one act a forced removal asks another program for,
-///  and the arm this build has makes no ending,
-///  so the value is set and the act sends nothing.
+///  and no caller spends this wait:
+///  the act ends a holder's blockers through the signal stage and asks no manager,
+///  so the value is set and the act stops nothing through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

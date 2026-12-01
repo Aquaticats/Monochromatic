@@ -3589,6 +3589,10 @@ The dataset and its mountpoint are the ones the step 19 record names
 (record doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md),
 and this host's table shows them as the record does
 (run keep/host-facts-seventh.log).
+The owner destroyed that dataset on 2026-11-30,
+so those two lines are what the mode said on the day they were captured,
+a run against that name today meets a dataset the pool does not hold.
+Every later mention of it in this record names a dataset this machine no longer holds.
 
 What it does,
 in this order,

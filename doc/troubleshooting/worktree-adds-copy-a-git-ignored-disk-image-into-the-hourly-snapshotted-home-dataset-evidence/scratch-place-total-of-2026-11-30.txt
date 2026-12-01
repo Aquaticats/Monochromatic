@@ -1,0 +1,22 @@
+# What the round scratch place holds, measured once, and the two counts the proposal's first question uses.
+# Only the totals are kept here: the per-folder rows name folders that are not this project's,
+# and this folder is public.
+
+## du --summarize over ~/temp/agent, capped
+2026-11-30T07:00:45-05:00
+du: cannot read directory '/home/user/temp/agent/handover-open-issues-of-the-pi-driver-from-6311-to-6742-are-triaged-and-a-brief-is-written-for-each-that-is-ready-scratch/probe-of-a-mode-0o100-folder/outer2/buildah2/mnt': Permission denied
+33288718848	/home/user/temp/agent
+
+## top-level entries
+2026-11-30T07:03:36-05:00
+3711
+
+## the folders du could not read, counted and not named
+2026-11-30T07:03:36-05:00
+33288718848 bytes over 3711 top-level entries
+33288718848 bytes is 31.00 GiB
+
+## the reading the second gate read took, for comparison
+the second gate read ran the same du at 05:56:46 to 05:58:31 and read 30.01 GiB over 3,458 top-level entries
+and could not read 23 directories under pi-runs (du-temp-agent-now.err in that read's keep folder)
+this reading could not read one directory, named in the du line above

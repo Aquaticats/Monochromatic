@@ -1,0 +1,29 @@
+{
+  "name": "@monochromatic-dev/pi-plugin-refresh-before-load",
+  "description": "Pi extension loaded from source that starts this repository's plugin refresh from the session's session_start without holding the start, says in the session what it rebuilt or could not, and reloads Pi's extensions when a built file changed",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/pi-plugin/refresh-before-load"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-plugin/refresh-before-load"
+}

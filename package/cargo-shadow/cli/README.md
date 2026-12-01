@@ -632,11 +632,12 @@ Every shadow program (`cargo-shadow`,
 (`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
 byte-identical copies in each crate,
 and `tests/shadow_identity_copies.rs` is one of the copies;
-every crate's copy of that test compares its own files with `cargo-shadow`'s,
-`mpm-shadow`'s and `pnpm-shadow`'s,
-so a change to the copy in `cargo-shadow`,
-`mpm-shadow` or `pnpm-shadow` fails all four suites,
-and a change to `search-shadow`'s copies alone fails `search-shadow`'s suite and no other).
+each crate's copy of that test reads its own `src/shadow_identity/`
+and the same folder in each other crate,
+so a part added to one crate alone,
+a part renamed there,
+and a part whose bytes differ each fail,
+and a change to any crate's copy fails all four suites).
 The lookup skips a candidate that carries it,
 or a launcher whose record leads to one,
 without starting it,
@@ -757,12 +758,17 @@ and an HTTP 429 is retried after its `Retry-After`.
   around each spawn,
   and rounds 5 and 6 a process group and a subreaper,
   which failed to show that every process had stopped):
-  the program is started as `systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect -- <program>`,
+  the program is started as
+  `systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect --property=RuntimeMaxSec=<deadline> -- <program>`,
   so the user manager,
   not a thread of this program,
   moves it into a scope of its own before it runs,
   and the wrapper never changes
   its own group.
+  The deadline is the manager's own end for that scope
+  (guarantee A5 of `doc/planning/cargo-shadow-guarantees.md`):
+  the call's bound plus the waits the end of that call spends (`Bound::scope_runtime_max`),
+  which no run has to ask the manager about and which no other run's scope is touched by.
   The name carries a 128-bit random token and the manager is asked where its slice is (`systemctl --user show app.slice`),
   once per
   process.
@@ -1023,6 +1029,53 @@ and an HTTP 429 is retried after its `Retry-After`.
   That is the resolution of those four arms and six rounds,
   and what leaves alpha.14 indistinguishable from alpha.11 there;
   a null result at that resolution is no promise that the two cost the same.
+  The next run in the same workspace stops a leftover unit that the killed run's own open journal names.
+  A recovery reads that journal,
+  and where it records the launcher and shows that process gone,
+  and the scope's directory is still there with its `populated` line reading 0,
+  the recovery runs `systemctl --user --no-ask-password stop <the unit the journal records>` once,
+  bounded at five seconds (`ABANDONED_SCOPE_STOP_BOUND`;
+  the span is the owner's answer of 2026-11-30,
+  and the measurement beside it is that stop's 3.8 ms median on this host).
+  Exit status 5 ("not loaded") counts as done,
+  because that is what the manager answers for a unit it already collected,
+  and that answer prints nothing:
+  this recovery stopped no unit in it;
+  a manager that cannot be started,
+  refuses the stop,
+  or does not answer inside the bound prints one warning naming the unit and the command that ran,
+  and says the stop is not shown to have happened,
+  because a request killed at its bound may have reached the manager all the same.
+  The recovery goes on with the journal after any of those.
+  One line names a unit that was stopped,
+  and nothing is said when the journal shows no abandoned scope,
+  when the scope holds a member,
+  when its directory is the manager's to free,
+  when the manager no longer loads the unit,
+  or when what it shows cannot be told.
+  A stop that does not answer holds the recovery for its bound while the workspace lock is held,
+  once for each scope the journal names,
+  so a manager that stops answering can hold a recovery for five seconds a journal.
+  What the recovery reaches is what an open journal names:
+  a run that finished settled its journal,
+  and a journal marked done is only finished and removed,
+  with no record read from it,
+  so that run's scope is out of the recovery's reach;
+  a scoped call made outside a journal records nothing for a later run to name;
+  and a workspace nobody runs again keeps its leftover unit until its own deadline,
+  which the manager enforces (guarantee A5),
+  or until the manager is reloaded,
+  re-executed or restarted,
+  or the machine reboots,
+  whichever comes first.
+  So a leftover scope is now a unit nobody will use again,
+  with no member in it and no process of its own:
+  it holds its name and about 130 KiB of the manager's memory,
+  it shows in `systemctl --user list-units --all` as `loaded active running` beside the description of the program it
+  ran,
+  and it lives until the deadline its launcher gave it,
+  at most the call's bound plus `REAP_BOUND` and `QUIESCE_BOUND`,
+  which is 1810 s for a cargo call while those two are five seconds each.
   `systemd-run` reads the command it starts as a unit's command line (it turns two dollar signs into one and replaces a braced
   variable name),
   so every argument is encoded for that before it is handed over,
@@ -1074,6 +1127,28 @@ and an HTTP 429 is retried after its `Retry-After`.
   the run's processes do not leave the scope and do not arrange workspace writes through a service outside
   it;
   a same-user process that does is outside what any wrapper can stop.
+  The scope also carries a deadline of its own,
+  which the manager enforces rather than this program
+  (`--property=RuntimeMaxSec=`,
+  built by `runtime_max_property` in `src/control_group.rs` from `Bound::scope_runtime_max`).
+  Its value is the call's own bound and the two waits the end of that call already spends:
+  `REAP_BOUND` for the killed child and `QUIESCE_BOUND` for the group to become empty,
+  so no number is typed for it and a healthy run ends at its own bound first.
+  A cargo call's bound is 1800 s today,
+  so its scope's deadline is 1810 s.
+  At the deadline the manager ends the scope and puts it into a failed state with `Result=timeout`,
+  and the `--collect` every run already passes unloads it,
+  so the failed unit does not stay in the manager's table either;
+  the manager's own words for that are `Scope reached runtime time limit. Stopping.` and
+  `Failed with result 'timeout'.`,
+  and a guest that made the state the "Limits" heading describes showed both
+  (`doc/the-scope-deadline-shown-in-a-guest-under-a-user-manager.md`).
+  A span the manager's parser cannot hold is clamped to the largest it takes,
+  so a call with no finite bound of its own still gets a deadline rather than none.
+  A program left in a scope whose shadow was killed alone keeps running there,
+  as the control group is meant to keep its members,
+  and the deadline is what ends it:
+  that is the one behaviour this changes for such a run.
   Where no scope can be had (no `systemd-run`,
   no reachable user manager,
   no cgroup v2 mount,
@@ -1269,12 +1344,58 @@ and an HTTP 429 is retried after its `Retry-After`.
   install and update then stop with the lockfiles
   neither rolled back nor accepted and the journal kept,
   and the command is not run.
+  Past that bound the stop keeps waiting while every member it lists has the stop pending and is in an
+  uninterruptible disk wait,
+  and refuses at a ceiling instead (the owner's answer of 2026-11-29;
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "How long `cargo-shadow`'s stop waits for a killed unit's members").
+  The two facts are read from the kernel's own record of each member and of each of its threads:
+  the state letter of `stat` (`D` is an uninterruptible disk wait),
+  and the pending-signal masks of `status`,
+  `SigPnd` for the thread and `ShdPnd` for the process,
+  both of which carry `SIGKILL` (signal 9,
+  bit `0x100`) while a stop has arrived and has nowhere to act
+  (`proc_pid_stat(5)`,
+  `proc_pid_status(5)`;
+  `src/control_group_stop_report_members.rs`).
+  A member in any other state ends the longer wait,
+  and the run is refused at the bound it already had:
+  a member that is running,
+  sleeping where a signal wakes it,
+  or stopped can act on the stop,
+  and one that has exited can write nothing.
+  A member whose record cannot be read is its own case and is never read as either held or gone:
+  a member that went away between the listing and the read is proved ended by its descriptor and read as one that can
+  write nothing,
+  the account's own `EACCES`,
+  a `/proc` entry another pid namespace or a mount hides,
+  a descriptor that cannot be opened,
+  and a listing bound that passed mid-read are all a record nobody read,
+  so the stop refuses at its bound instead of waiting on a guess,
+  and the refusal says the record could not be read and why.
+  The ceiling is `STALL_CEILING`,
+  five minutes,
+  sized from what this machine's records hold:
+  the kernel's own detector reported two tasks "blocked for more than 123 seconds" on 2026-11-22,
+  a `linkat` on this pool waited 31.1 s on 2026-11-29,
+  and two steps `git-policy` waits for were held for 37.153 s and 47.978 s on 2026-11-11
+  (`src/bounded_run.rs`,
+  where the derivation is written beside the constant).
+  While it waits,
+  the stop says one line on standard error every few seconds
+  (`STALL_NOTICE_INTERVAL`) that names the stop,
+  the time it has waited,
+  the reason,
+  the ceiling,
+  and every member with its state;
+  the refusal at the ceiling carries the same members and states and the whole time it waited.
   That refusal says how long the stop waited for `populated 0` and what it was waiting for:
   every process the scope and the groups below it still listed,
   with the group below the scope a member stands in and the state of its threads,
   so a reader can tell a member that has exited and only waits to be reaped (it can write nothing)
   from one that is alive,
-  and from a leader that exited behind a live thread (which can still write).
+  from a leader that exited behind a live thread (which can still write),
+  and from one the kernel is holding with the stop pending.
   The members are named in one order,
   which the walk gives and the file system does not:
   the scope's own group first,
@@ -1706,60 +1827,99 @@ Six mechanisms
   Four facts are what the pass can tell that state by,
   without mounting anything
   (`src/lean_mounts.rs` and the rule in `src/lean_mounts/absence.rs`):
-  the nearest existing folder is a mount point of `/proc/self/mountinfo`,
+  a folder at or above the path is a mount point of `/proc/self/mountinfo`,
   so a file system is mounted there and what is missing below it is missing;
-  a register of mounts (`/etc/fstab`) names that folder,
+  a register of mounts (`/etc/fstab`) names such a folder,
   so a file system is meant to be there;
-  a pass of this tool saw a file system mounted there,
+  a pass of this tool saw a file system mounted at such a folder,
   which is what the record `lean-mount-points` in its state directory holds;
-  or the folder holds nothing,
+  or the folder that held the path holds nothing,
   so a file system that is not mounted there answers exactly as the folder does.
   After the first of those,
-  an absence is gone only when no other fact names the folder,
+  an absence is gone only when no other fact names the folder that held the path or a folder above it,
   and the line names the workspace,
-  the folder that held it,
+  the folder the fact is about,
   which fact leaves it open,
   and what a person does about it:
   mount the file system and run again,
-  or delete what the line keeps if nothing will be mounted there again.
-  The record is why a mount point that holds a stray file is no longer read as gone:
-  a file system that is not mounted leaves an empty folder,
-  and something that writes into that folder while it is away (cargo recreating its registry,
-  a tool recreating a cache folder)
-  makes it a folder that holds entries,
-  which read as a folder a workspace was deleted from
-  (Medium 2 of the second-pass read of `0.1.5-alpha.26`).
+  or remove the line in the record,
+  the register's row or the empty folder the line names
+  if nothing will be mounted there again.
+  The mount point is the fact and the folder the pass happens to stop at is not,
+  because an unmounted file system leaves an empty folder and two things then put other folders in the way:
+  something that writes into the bare mount point itself (cargo recreating its registry,
+  a tool recreating a cache folder),
+  and something that writes a folder below it and then a workspace below that
+  (`~/.cache` holding `monochromatic-dev/test-scratch/<run>/package/...`)
+  (Medium 2 of the second-pass read of `0.1.5-alpha.26`,
+  and Medium 2 of the second-pass read of `0.1.5-alpha.27`,
+  where the deepest folder that was there was a stray folder below the recorded mount point,
+  so trees under it went at the seven-day bar and a registered worktree below it was dropped with the nightly it pinned).
+  So every folder at or above a path is asked about,
+  deepest first,
+  and a folder the mount table names is passed over:
+  what is missing below a mounted file system is missing.
+  A path whose entry is there is asked about the same way,
+  because a bare mount point is an ordinary folder that holds whatever a build wrote into it while its file system was away,
+  and `Present` there would be the copy the outage made and not the file system:
+  that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
+  (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
   Every pass adds the mount points of the table it reads to that record and never drops one,
   so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it;
   a person removes a line of it when nothing will be mounted there again,
   and a record this pass cannot read keeps every absence it would have qualified open,
   with one line naming the record.
-  What the rule does not cover:
-  a folder that holds entries and that neither the register nor the record names,
+  A dry run writes the record too,
+  because a dry run reads the same table and the pass after it is the one that needs the memory
+  (Low 2 of the second-pass read of `0.1.5-alpha.27`),
+  and a pass with no state directory at all cannot keep one and says what that costs the rule.
+  What the record closes:
+  every path at or below a mount point a pass of this tool saw a file system mounted at,
+  whatever folders stand on the bare mount point and however deep the path below it lies,
+  and whether the mount point's own folder is still there or went with its dataset.
+  What it does not close:
+  a mount point that neither the register nor the record names,
   where a file system was mounted once and no pass of this tool ever saw it mounted,
-  still reads as gone.
-  The record closes that state on any machine whose passes ran while the file system was mounted,
+  still reads as gone with whatever stands on it;
+  a path reached under a spelling the mount table does not use
+  (a symbolic link that leads to a mount point,
+  a bind mount of a path written another way)
+  is not matched with the record at all,
+  and under an empty mount point the pass keeps what it cannot judge;
+  and a mount point whose folder went with its dataset and that no line of the record names reads as gone.
+  The record closes the first of those on any machine whose passes ran while the file system was mounted,
   which is every pass but the first after an outage here,
-  and
+  and it does not close it for that first pass:
+  a person mounts the file system,
+  or removes the strays it wrote,
+  before the pass runs.
+  A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
+  because the record drops nothing
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`),
+  and a pass whose record,
+  register or table cannot be read keeps everything and says which file it was.
   [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
   says what each way of asking a host about its mounts costs and what each one reads wrongly.
   The same state reaches the toolchains pass through the pin files:
   the pin files of a checkout or a workspace whose folder is not confirmed gone are files the pass could not read,
   so every dated nightly is kept and one line says so,
   and the trees of that base are then judged by their own evidence alone.
-  A build base that the configuration names,
-  that exists and that holds nothing,
-  is that same state:
-  a base nothing was built in and a base whose file system is away answer alike there,
-  so the pass keeps every dated nightly and one line names the base
+  A build base that the configuration names and that a register or the record names as a mount point,
+  and that no file system is mounted at now,
+  keeps every dated nightly whatever it holds,
+  and one line names the base:
+  that is what a base whose dataset is away looks like once a build has recreated the folder the ledgers live in
+  (Medium 1 of the second-pass read of `0.1.5-alpha.27`,
+  which is Medium 1 of the read of `0.1.5-alpha.26` one step on).
+  The same question is asked about a base that exists and holds nothing,
+  where a base nothing was built in and a base whose file system is away answer alike
   (Medium 1 of the second-pass read of `0.1.5-alpha.26`,
   where the base's dataset mounted by its own property and no register named it,
   so a guard that asked only the register never fired).
-  A base that is mounted,
-  or whose folder holds anything no fact names,
-  is judged as it was.
-  A mount point that is not there at all cannot be told from a folder that was deleted,
-  and the pass reads it as gone:
+  A base the mount table names is judged as before,
+  and so is a base that holds what a build wrote into it while no fact said a file system belongs there.
+  A mount point that is not there at all is kept when the record names it,
+  and read as gone when no line names it:
   a unit that requires the mount,
   or a person who mounts it before the pass runs,
   is what covers that state
@@ -1961,6 +2121,21 @@ what that keeps is every dated nightly and every tree the retired-toolchain arm 
 for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
+The line that counts the nightlies says how many files froze them,
+`toolchains: 4 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1232 pin file(s) or ledger(s) this pass could not read`,
+so a pass that retired nothing because it could not read a file is not read as a pass with nothing to retire.
+An empty folder the record and the register do not name is kept from because it is the one shape a bare mount point has,
+and a pin file whose folder is empty freezes the retirement the same way,
+which is what a test that removes a worktree leaves behind:
+the line names that folder,
+and the remedy is to remove it,
+after which the next pass reads the file it held as absent
+(Medium 5 of the second-pass read of `0.1.5-alpha.27`,
+where 154 ledger workspaces under one empty test-scratch root kept the retirement frozen on this account).
+The two directions are weighed,
+and the keep wins:
+telling an empty folder of a file system that is away from a folder a test emptied costs a retirement that waits,
+and the other reading removes what a live file system holds.
 A toolchain folder or a shard folder of the base that is there and cannot be listed is that freeze one folder up,
 because the ledgers behind it are never read and the pin of a live workspace would vanish with no line:
 every dated nightly is kept and the line names the folder,

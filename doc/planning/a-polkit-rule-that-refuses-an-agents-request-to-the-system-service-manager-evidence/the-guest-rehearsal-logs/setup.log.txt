@@ -1,0 +1,23 @@
+SETUP_START 2026-11-30T11:36:38+00:00
+os: Ubuntu 26.04 LTS
+E: Unable to locate package varlinkctl
+polkitd: 127-2ubuntu1
+systemd: systemd 259 (259.5-0ubuntu3)
+pkcheck: /usr/bin/pkcheck
+pkttyagent: /usr/bin/pkttyagent
+varlinkctl: /usr/bin/varlinkctl
+ps: ps from procps-ng 4.0.4
+the-second-account uid: 1001
+user manager socket: srw-rw-rw- 1 the-account the-account 0 Nov 30 11:33 /run/user/1000/bus
+polkit rules dir: drwxr-x--- 2 root polkitd 4096 Apr 10  2026 /etc/polkit-1/rules.d
+polkit actions dir: drwxr-xr-x 2 root root 4096 Aug  1 02:54 /usr/share/polkit-1/actions
+existing rules: /etc/polkit-1/rules.d:  /usr/share/polkit-1/rules.d: 10-systemd-logind-root-ignore-inhibitors.rules 10-systemd-logind-root-ignore-inhibitors.rules.example 49-ubuntu-admin.rules 50-default.rules empower.rules org.freedesktop.bolt.rules org.freedesktop.fwupd.rules org.freedesktop.packagekit.rules systemd-networkd.rules 
+apparmor: Y
+aa profiles: 178
+-r--r--r-- 1 root root 0 Nov 30 11:32 /sys/kernel/security/apparmor/profiles
+seat: ls: cannot access '/sys/class/tty/tty0/device': No such file or directory
+SEAT
+seat0
+
+SETUP_DONE 2026-11-30T11:36:46+00:00
+SETUP_EXIT 0

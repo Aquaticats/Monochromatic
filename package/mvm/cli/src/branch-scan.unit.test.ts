@@ -184,6 +184,79 @@ const AN_EVIDENCE_FILE = 'doc/planning/example/README.md';
 const A_MASKED_LIVE_LABEL = '[a live machine\'s label]';
 
 /**
+ The folder a stand-in reader answers as the top of the checkout a scan was started
+ in, which every Git read of a stand-in scan is given.
+ */
+const A_FOLDER_A_CHECKOUT_STANDS_AT = '/a/checkout';
+
+/**
+ The folder below that top a stand-in scan is started in, which is the shape of a
+ package's own folder and is no folder Git may be asked in.
+ */
+const A_FOLDER_BELOW_THE_CHECKOUTS_TOP = '/a/checkout/package/mvm/cli';
+
+/**
+ Two prefixes a round may be given that no label of this file carries, which stand
+ for the pair of letters every new round gets: the listing class reads a label's
+ shape, so a prefix nobody has used yet is read as one too.
+ */
+const PREFIXES_NO_ROUND_HAS_USED: readonly string[] = [
+  'za',
+  'zb',
+];
+
+/**
+ The line a forced act's arm prints, whose account word names a control and no
+ number, and whose own count is a time in milliseconds.
+
+ The words are copied from a real capture, `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/measured-2026-11-29-driver-forced-act/readings/inside-b3-16-flex-run1/guest-arm-shell.log.txt:42`,
+ which stands beside three files of the same arm and in
+ `package/git-policy/cli/e2e/README.md:1827`; the count is made up, and joined from
+ its parts so this file holds no number a scan could read.
+ */
+const A_FORCED_ACTS_ARM_LINE = [
+  'FORCEDACT phase=other-account-task-ended account=another control=refused',
+  'end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive',
+  `ms=${[
+    '1234',
+    '5',
+  ].join('',)}`,
+].join(' ',);
+
+/**
+ One quota answer of the provider's, whose project stands in a URL and whose numbers
+ are the mebibytes of memory it reports.
+
+ The words are copied from a real capture,
+ `doc/troubleshooting/ovhcloud-public-cloud-lists-storage-only-regions-gpu-images-and-memory-labels-that-do-not-match-what-a-guest-holds.md:113`;
+ the counts are made up, and joined from their parts so this file holds no number a
+ scan could read.
+ */
+const A_QUOTA_ANSWER = [
+  'mvm: OVHcloud POST /v1/cloud/project/<project>/instance answered',
+  `${[
+    '4',
+    '00',
+  ].join('',)}:`,
+  'Quota exceeded for ram: Requested',
+  [
+    '40',
+    '96',
+  ].join('',),
+  ', but already used',
+  [
+    '158',
+    '72',
+  ].join('',),
+  'of',
+  [
+    '327',
+    '68',
+  ].join('',),
+  'ram',
+].join(' ',);
+
+/**
  The classes one line of an evidence document is asked for.
  */
 function classesInEvidence(line: string,): readonly string[] {
@@ -243,6 +316,39 @@ await describe({
           state: 'shut off',
         },);
         expect(isAListingLine(line,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'finds a row that ends in a shared name\'s identifier, which mvm list prints there and nowhere else',
+      fn: async () => {
+        /**
+         One machine's line of a listing whose name another row also holds, as
+         `mvm list` prints it: the identifier stands at the end.
+         */
+        const line = listingLine({
+          after: `(2 vCPUs, 8 GiB)  in BHS5  ${AN_INVENTED_UUID}`,
+          label: A_GONE_LABEL,
+          state: 'active',
+        },);
+        expect(isAListingLine(line,),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'finds a listing line whose round was given a prefix no listing here carries, because a label is read by its shape',
+      fn: async () => {
+        for (const prefix of PREFIXES_NO_ROUND_HAS_USED) {
+          /**
+           One machine's line of a round that was given that prefix.
+           */
+          const line = listingLine({
+            after: '(2 vCPUs, 8 GiB)',
+            label: `${prefix}-01`,
+            state: 'active',
+          },);
+          expect(isAListingLine(line,),).toBe(true,);
+        }
       },
     },),
 
@@ -469,6 +575,9 @@ const RECORDED_BRANCH: BranchText = {
  
  @param treePlaces - the places the branch's tree is read to hold a standing name
  
+ @param folderGitReadsIn - the folder the Git reads are read to run in, which is the
+ top of a checkout
+ 
  @returns the readers a scan is run with
 
  @example
@@ -481,11 +590,13 @@ function standInReaders({
   handedNames = [],
   providerNames = [],
   treePlaces = [],
+  folderGitReadsIn = A_FOLDER_A_CHECKOUT_STANDS_AT,
 }: {
   readonly branch: BranchText;
   readonly handedNames?: readonly string[];
   readonly providerNames?: readonly string[];
   readonly treePlaces?: readonly { readonly path: string; readonly line: number }[];
+  readonly folderGitReadsIn?: string;
 },): BranchScanDependencies {
   return {
     readHandedListing: async function readHandedListing() {
@@ -496,6 +607,9 @@ function standInReaders({
     },
     readTheBranch: async function readTheBranch() {
       return branch;
+    },
+    readTheFolderGitReadsIn: async function readTheFolderGitReadsIn() {
+      return folderGitReadsIn;
     },
     readTheTree: async function readTheTree() {
       return treePlaces;
@@ -942,6 +1056,25 @@ await describe({
     },),
 
     it({
+      name: 'finds nothing for an account word whose own value is another word, and a count the line prints far after it',
+      fn: async () => {
+        // The class reads the number a project's or an account's word names, never
+        // every number of a line that happens to name one: the forced act's arm
+        // prints `account=another` early and its own timing last.
+        expect(classesInEvidence(A_FORCED_ACTS_ARM_LINE,),).not.toContain('project-or-account',);
+      },
+    },),
+
+    it({
+      name: 'finds nothing for a project named in a URL beside the mebibytes an answer reports',
+      fn: async () => {
+        // The provider's own refusal names the project in its URL and then prints
+        // what a machine asked for and what the quota holds.
+        expect(classesInEvidence(A_QUOTA_ANSWER,),).not.toContain('project-or-account',);
+      },
+    },),
+
+    it({
       name: 'finds nothing for a region\'s public name, which a branch may hold',
       fn: async () => {
         for (const region of [
@@ -1218,6 +1351,52 @@ await describe({
 await describe({
   name: runBranchScan.name,
   children: [
+    it({
+      name: 'reads the branch at the top of the checkout it was started in, never at the folder it was started in',
+      fn: async () => {
+        /**
+         Every folder the scan asked the top of the checkout through, in the order
+         it asked.
+         */
+        const foldersAsked: string[] = [];
+        /**
+         Every folder the scan's two Git reads were given.
+         */
+        const repositoriesRead: string[] = [];
+        /**
+         The status the scan ended with.
+         */
+        const status = await runBranchScan({
+          argv: ['--live-listing', 'names.txt',],
+          cwd: A_FOLDER_BELOW_THE_CHECKOUTS_TOP,
+          dependencies: {
+            ...standInReaders({ branch: RECORDED_BRANCH, }),
+            readTheBranch: async function readTheBranch({ repo, },) {
+              repositoriesRead.push(repo,);
+              return RECORDED_BRANCH;
+            },
+            readTheFolderGitReadsIn: async function readTheFolderGitReadsIn({ folder, },) {
+              foldersAsked.push(folder,);
+              return A_FOLDER_A_CHECKOUT_STANDS_AT;
+            },
+            readTheTree: async function readTheTree({ repo, },) {
+              repositoriesRead.push(repo,);
+              return [];
+            },
+          },
+        },);
+        expect(foldersAsked,).toEqual([A_FOLDER_BELOW_THE_CHECKOUTS_TOP,],);
+        // This repository's wrapper refuses a Git command run below the top of the
+        // repository, so every read names that top and never the folder the scan was
+        // started in.
+        expect(repositoriesRead,).toEqual([
+          A_FOLDER_A_CHECKOUT_STANDS_AT,
+          A_FOLDER_A_CHECKOUT_STANDS_AT,
+        ],);
+        expect(status,).toBe(FINDINGS_EXIT_STATUS,);
+      },
+    },),
+
     it({
       name: 'exits with its own finding status, and prints one line per finding',
       fn: async () => {

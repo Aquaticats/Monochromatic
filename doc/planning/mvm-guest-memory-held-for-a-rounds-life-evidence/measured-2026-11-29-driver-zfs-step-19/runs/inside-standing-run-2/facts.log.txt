@@ -1,0 +1,10 @@
+guest script step19-facts.sh sha256 d9ac96dad69adc830bbba1e0ceb42e9b59edecefe71c7912c4743e331a14cc2b
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/guest/step19-facts.sh -> /mnt/shared/step19-facts.sh in VM yp-z19-i2
+STEP19-FACTS release=Ubuntu 24.04.4 LTS
+STEP19-FACTS kernel=6.8.0-136-generic
+STEP19-FACTS vcpus=2
+MemTotal:        7937936 kB
+SwapTotal:             0 kB
+STEP19-FACTS openzfs=zfs-2.4.4-1
+STEP19-FACTS module=2.4.4-1
+STEP19-FACTS clock=2026-11-30T09:39:17+00:00

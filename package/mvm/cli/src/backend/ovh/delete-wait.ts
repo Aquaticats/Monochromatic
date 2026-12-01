@@ -139,10 +139,10 @@ export type StandingMachine = {
    */
   readonly name: string;
   /**
-   The status word the last answering read named, or `undefined` when no read
+   The status word the last answering read named, or the empty word when no read
    named one: the machine was gone from every answer, or no answer came.
    */
-  readonly status?: string;
+  readonly status: string;
   /**
    How many reads in a row had found the machine gone when the bound passed, so a
    reader can tell a machine that stands from one a single read called gone.
@@ -309,16 +309,10 @@ export function destructionTimeoutMessage({
     if (machine.goneReads > 0) {
       return `${machine.name} still stands at OVHcloud, and only one read in a row called it gone`;
     }
-    if (machine.status === undefined) {
+    if (machine.status === '') {
       return `${machine.name} still stands at OVHcloud, and no read of it answered in that time`;
     }
     return `${machine.name} still stands at OVHcloud as ${machine.status}`;
-  },);
-  /**
-   One command per machine, so a reader can end every bill the line names.
-   */
-  const commands = machines.map(function destroyCommand(machine,) {
-    return `mvm --backend ovh destroy ${machine.name}`;
   },);
   /**
    The failed reads, when any read failed, in the words each answer gave.
@@ -329,8 +323,20 @@ export function destructionTimeoutMessage({
       readFailures,
       subject: "the machine's record or the project's listing",
     },),];
+  /**
+   One command per name, so a reader can repeat any of them: a name a destroy
+   reaches ends every machine the listing holds under it, so two machines of one
+   name need one command and not two.
+   */
+  const commands = [
+    ...new Set(machines.map(function nameOf(machine,) {
+      return machine.name;
+    },),),
+  ].map(function destroyCommand(name,) {
+    return `mvm --backend ovh destroy ${name}`;
+  },);
   return `${[
-    `${known.join('; ')}, and OVHcloud bills a machine until it is gone`,
+    `after ${String(timeoutMs,)}ms, ${known.join('; ')}, and OVHcloud bills a machine until it is gone`,
     ...failures,
     `so run mvm --backend ovh list, then ${commands.join(', then ')}`,
   ].join('; ')}, and nothing here calls a machine gone on fewer than two reads of it.`;
@@ -350,6 +356,11 @@ export function destructionTimeoutMessage({
  and a machine the listing has let go is read by its own identifier, whose status
  is said once too. A read the provider could not answer is said at `warn`, keeps
  the last state read, and is counted for the message the bound throws.
+
+ The listing this answers is the last read that let the machines go, which is what
+ says whether another machine still holds a name one of them carried: a destroy
+ removes this host's folder for a name only when no listed machine holds it any
+ more.
  
  @param instances - machines whose deletes OVHcloud has accepted
  
@@ -358,6 +369,8 @@ export function destructionTimeoutMessage({
  @param rl - logger for the status lines, a module one by default
  
  @param timeoutMs - how long to read before giving up, {@link DELETE_TIMEOUT_MS} by default
+
+ @returns every instance of the project, as the read that let the machines go found it
  
  @throws Error from {@link destructionTimeoutMessage} when a machine is still
  standing at the bound, or when two reads in a row had not yet found it gone
@@ -367,7 +380,7 @@ export function destructionTimeoutMessage({
  
  @example
  ```ts
- await waitUntilDeleted({ instances: [{ id: 'abc', name: 'dev-01' }] });
+ const listing = await waitUntilDeleted({ instances: [{ id: 'abc', name: 'dev-01' }] });
  ```
  */
 export async function waitUntilDeleted({
@@ -380,7 +393,7 @@ export async function waitUntilDeleted({
   readonly pollIntervalMs?: number;
   readonly rl?: Logger;
   readonly timeoutMs?: number;
-},): Promise<void> {
+},): Promise<readonly OvhInstance[]> {
   /**
    Logger scoped to this wait so its lines are namespaced.
    */
@@ -435,9 +448,7 @@ export async function waitUntilDeleted({
         instance.id,
         {
           name: instance.name,
-          ...((said.get(instance.id,) === undefined)
-            ? {}
-            : { status: said.get(instance.id,) }),
+          status: said.get(instance.id,) ?? '',
           goneReads: goneReads.get(instance.id,) ?? 0,
         },
       );
@@ -499,6 +510,7 @@ export async function waitUntilDeleted({
           instance.id,
           {
             name: instance.name,
+            status: said.get(instance.id,) ?? '',
             goneReads: 0,
           },
         );
@@ -514,7 +526,7 @@ export async function waitUntilDeleted({
           instance.id,
           {
             name: instance.name,
-            status: own.status,
+            status: own.status ?? '',
             goneReads: 0,
           },
         );
@@ -533,6 +545,7 @@ export async function waitUntilDeleted({
           instance.id,
           {
             name: instance.name,
+            status: '',
             goneReads: seen,
           },
         );
@@ -542,7 +555,7 @@ export async function waitUntilDeleted({
       }
     }
     if (standing.size === 0) {
-      return;
+      return listing.value;
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
     await wait(pollIntervalMs,);

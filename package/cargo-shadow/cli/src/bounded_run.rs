@@ -221,6 +221,12 @@ pub use self::bound_and_error::{
     ROUTE_REFUSED_OPENING,
     RunError,
 };
+/// The tests of a call's bound as the deadline its scope is given.
+/// `#[path]` keeps the file beside this one,
+/// so the module's own list stays a list of subjects.
+#[cfg(test)]
+#[path = "bounded_run/bound_and_error_tests.rs"]
+mod bound_and_error_tests;
 /// The mark that a run's writers may remain,
 /// set by a test (split out of this module).
 #[cfg(test)]
@@ -295,6 +301,62 @@ pub(crate) const REAP_BOUND: Duration = Duration::from_secs(5);
 /// 1 ms to 5 ms in the probes,
 /// 5 s as the bound that ends the wait for a member that cannot be killed.
 pub(crate) const QUIESCE_BOUND: Duration = Duration::from_secs(5);
+
+/// How long the stop of a scope goes on waiting past `QUIESCE_BOUND` while every member it lists has the stop pending
+/// and is in an uninterruptible disk wait,
+/// and the point at which it refuses instead.
+/// The owner's answer of 2026-11-29 chose that rule
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "How long `cargo-shadow`'s stop waits for a killed unit's members"),
+/// and said "The ceiling is measured before it is written."
+/// What the figure rests on,
+/// each a measurement on this machine:
+/// the kernel's own detector reported two guest threads "blocked for more than 123 seconds"
+/// at 2026-11-22T20:55:27-05:00,
+/// both inside ZFS's intent log
+/// (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
+/// "The kernel's own 'blocked for more than' lines");
+/// two git steps the kernel held were measured at 37,153 ms and 47,978 ms on 2026-11-11
+/// (`doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md`,
+/// workaround 1);
+/// and a single `linkat` on this machine's pool waited 31.1 s on 2026-11-29
+/// (`doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md`,
+/// the run stamped 2026-11-29T22:03:56-05:00).
+/// So five minutes is 2.4 times the longest wait the kernel's own record holds,
+/// and 6.25 times the longer of the two holds measured for `git-policy`'s scratch commit,
+/// which is the same wait for the same kernel behaviour;
+/// it is also the figure this repository already ships for that wait
+/// (`package/git-policy/cli/src/native/service/wait_ceilings.rs`,
+/// `SCRATCH_COMMIT_STEP_STALL_CEILING`,
+/// 6.2 times that hold),
+/// so two tools that meet one kernel behaviour rest on one figure.
+/// The 123 s is a lower bound and not the worst stall:
+/// the kernel's detector fires first at 120 s of a blocked task
+/// (`/proc/sys/kernel/hung_task_timeout_secs` read 120 on this machine at 2026-11-30T06:51:59-05:00),
+/// so no shorter wait can appear in its journal at all,
+/// which is why the ceiling leaves room above the figure it rests on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STALL_CEILING = 300_000; // 5 minutes, counted from the start of the stop
+/// ```
+pub(crate) const STALL_CEILING: Duration = Duration::from_secs(300);
+
+/// How often the stop says on standard error that it is still waiting for members the kernel is holding.
+/// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
+/// (handover "Picks made under the owner's delegation"),
+/// veto open:
+/// the owner's answer says "says so every few seconds",
+/// and this is the same span as the bound before it,
+/// so the reader of the lines has one pace and not two;
+/// the lines are told apart by the time they state,
+/// not by how often they come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STALL_NOTICE_INTERVAL = 5_000; // one line every five seconds
+/// ```
+pub(crate) const STALL_NOTICE_INTERVAL: Duration = Duration::from_secs(5);
 
 /// How long the output workers are given to report once every writer is gone.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
@@ -408,6 +470,8 @@ fn run_bounded(
 ) -> Result<Output, RunError> {
     let scope: Option<Rc<ScopeState>> = current_scope();
     let deadline: Instant = Instant::now() + bound.limit;
+    // The manager's own end for this call's scope, derived from the bound and the waits of the run's own stop.
+    let runtime_max: Duration = bound.scope_runtime_max();
     configure_stdio(command, input.is_some());
     // What:     `contain` answers the scope the run is given, and `?` gives the caller the refusal instead, which is the route
     //           no wait of this tool ends.
@@ -424,6 +488,7 @@ fn run_bounded(
         scope.as_ref(),
         input.is_some(),
         clean_environment,
+        runtime_max,
     ) {
         Ok(started) => started,
         Err(error) => {
