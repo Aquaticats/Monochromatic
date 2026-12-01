@@ -62,6 +62,10 @@ import {
   samplesReadWordsOf,
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
+import {
+  announceTheMachineOnInterrupt,
+  deleteRequestOf,
+} from './native-rented-machine-interrupt-notice.ts';
 import { followGuestLog, } from './native-rented-machine-log-follow.ts';
 import {
   prepareScriptOf,
@@ -96,10 +100,10 @@ export const RENTED_STEPS: readonly RentedStep[] = [
  `nextest` as positional filters. Every other step takes nothing after the machine's name, so a stray word there is
  refused rather than dropped.
  */
-const FILTERED_STEPS: readonly RentedStep[] = [
+const FILTERED_STEPS: ReadonlySet<RentedStep> = new Set<RentedStep>([
   'test',
   'test-binary',
-];
+],);
 
 /**
  The flag that names the backend on this script's own command line, where `mvm` reads it too.
@@ -289,7 +293,11 @@ export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; }
       `no machine named: give the machine after the action, as 'native:rented:${step} -- <machine>' does`,
     );
   }
-  if (!FILTERED_STEPS.includes(step,) && (afterName.length > 0)) {
+  /**
+   Whether this step takes nothing after the machine's name, which is every step but the two that take filters.
+   */
+  const takesNothingAfterTheName = !FILTERED_STEPS.has(step,);
+  if (takesNothingAfterTheName && (afterName.length > 0)) {
     throw new RentedMachineError(
       `${step} takes no words after the machine's name, and this call gave ${afterName.map(function quoted(word,) {
         return `'${word}'`;
@@ -303,117 +311,6 @@ export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; }
     filterWords: afterName,
   };
 }
-
-//region Where the machine stands
-
-/**
- The command that deletes one machine, spelled as a person types it.
-
- @param name - the machine's name
-
- @param removeWords - the words that select this machine's backend on an `mvm` command
-
- @returns the line a person runs to take the machine away
-
- @example
- ```ts
- deleteRequestOf({ name: 'zh-r1', removeWords: ['--backend', 'ovh'] }); // 'mvm --backend ovh destroy zh-r1'
- ```
- */
-export function deleteRequestOf({
-  name,
-  removeWords,
-}: {
-  readonly name: string;
-  readonly removeWords: readonly string[];
-},): string {
-  return `mvm ${removeWords.join(' ',)} destroy ${name}`;
-}
-
-/**
- The signals whose arrival ends a call before its action has answered.
-
- The same three the guest drivers' step watch keeps (`bin/mvm-guest-live-steps.ts`): a terminal's interrupt, a request
- to stop, and a terminal that went away.
- */
-const INTERRUPT_SIGNALS: readonly NodeJS.Signals[] = [
-  'SIGHUP',
-  'SIGINT',
-  'SIGTERM',
-];
-
-/**
- The watch a call keeps so an interrupt names the machine that stands, and the way it is taken away again.
- */
-export type InterruptWatch = {
-  /**
-   Take the watch away, which a call does as it ends so a later signal has its default action.
-   */
-  readonly [Symbol.dispose]: () => void;
-};
-
-/**
- Say which machine stands when this call is interrupted, and end the process the way the signal ends a program.
-
- A call may be interrupted while it waits for a create or a preparation, where the only thing still running is `mvm`, so
- this watch is installed for the whole call and not only around a step. The watch is installed before the guest step
- watch (`bin/mvm-guest-live-steps.ts`), so this line is printed before the step that a signal stops is named.
-
- @param name - the machine this call names
-
- @param removeWords - the words that select the machine's backend on an `mvm` command
-
- @returns the watch, which a caller keeps with `using`
-
- @example
- ```ts
- using _watch = announceTheMachineOnInterrupt({ name: 'zh-r1', removeWords: ['--backend', 'ovh'] });
- ```
- */
-export function announceTheMachineOnInterrupt({
-  name,
-  removeWords,
-}: {
-  readonly name: string;
-  readonly removeWords: readonly string[];
-},): InterruptWatch {
-  /**
-   Take the watch away, so the signal this handler sends itself has the action a shell expects.
-   */
-  function forget(): void {
-    for (const signal of INTERRUPT_SIGNALS)
-      process.off(
-        signal,
-        announced,
-      );
-  }
-
-  /**
-   Say which machine stands and end this process by the signal that arrived.
-
-   @param signal - the signal that arrived
-   */
-  function announced(signal: NodeJS.Signals,): void {
-    forget();
-    console.error(`git-policy rented machine: ${signal} ended this call, so '${name}' stands; delete it with: ${deleteRequestOf({
-      name,
-      removeWords,
-    },)}`,);
-    process.kill(
-      process.pid,
-      signal,
-    );
-  }
-
-  for (const signal of INTERRUPT_SIGNALS)
-    process.on(
-      signal,
-      announced,
-    );
-  return { [Symbol.dispose]: forget, };
-}
-
-//endregion Where the machine stands
 
 //region Reading the machine back
 

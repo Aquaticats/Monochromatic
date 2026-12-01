@@ -22,6 +22,23 @@ each with its controls in the `_tests` file beside it.
 No line number below moved with them,
 and `runner_tests.rs` no longer exists.
 
+A `src/toolchain/install_support.rs:<line>` or `src/toolchain/managed_losers.rs:<line>` below is a line of the release this pass read.
+The round of 2026-12-01 split both files (commit `c104fd55d2`),
+and each part now sits in a file of its own:
+the failure a run becomes in `install_support/the_failure_a_run_becomes.rs`,
+the artifact row of this host in `install_support/the_artifact_row_of_this_host.rs`,
+the download the lock checks in `install_support/the_download_a_lock_checks.rs`,
+the archive an installer unpacks in `install_support/the_archive_an_installer_unpacks.rs`,
+the execute bits of an unpacked file in `install_support/the_execute_bits_of_unpacked_files.rs`,
+the shapes a plan is made of in `managed_losers/the_shapes_a_plan_is_made_of.rs`,
+where a version's copy sits in `managed_losers/where_a_versions_copy_sits_in_a_root.rs`,
+the older copies of a root in `managed_losers/the_older_copies_in_a_root.rs`,
+why those copies stay in `managed_losers/why_the_older_copies_stay.rs`,
+the plan for one root in `managed_losers/the_plan_for_one_root.rs`,
+and whether a removal empties the root in `managed_losers/whether_a_removal_empties_the_root.rs`,
+each part re-exported by the file it left.
+No line number below moved with them.
+
 ## The read as its reader wrote it
 
 Status:
