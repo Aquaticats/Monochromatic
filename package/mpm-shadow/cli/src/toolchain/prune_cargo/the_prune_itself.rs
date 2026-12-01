@@ -116,7 +116,8 @@ use super::what_the_known_locks_name::{
 /// The removal of the version directories the other routes install into walks the same list,
 /// so both passes judge the same directories,
 /// listed once and before any lock is read;
-/// `for_what` is the words the failure ends with, so it names the pass that needed the listing.
+/// `for_what` is the words the failure ends with,
+/// so it names the pass that needed the listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2739,7 +2739,9 @@ from one list in the code.
   and the next `install` puts the version back.
   Every version directory the run judges is listed before the first lock is read,
   the `cargo` ones and the ones the other routes install into alike,
-  so a version that arrives after that listing, which is any concurrent install, is never in the plan at all.
+  so a version that arrives after that listing,
+  which is any concurrent install,
+  is never in the plan at all.
   A `cargo` version directory is judged by cargo's own record inside it,
   and a copy of another route by the shapes above.
   When a run deletes nothing it says so and names what it may have left behind:

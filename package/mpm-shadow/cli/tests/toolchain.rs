@@ -705,7 +705,8 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
 /// where before it a dry run in this state printed that it had nothing to delete.
 /// The `android-sdk` row below is named by the machine-global lock at a version that is not installed,
 /// because a copy of that route is judged by the programs the plan declares:
-/// with no lock naming them, nothing could show its package step ended.
+/// with no lock naming them,
+/// nothing could show its package step ended.
 #[test]
 fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_routes() {
     let fixture = Fixture::new();
@@ -803,7 +804,8 @@ fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_ro
     );
 }
 
-/// An empty result says what it is: the run deleted nothing and may have left copies it cannot judge,
+/// An empty result says what it is:
+/// the run deleted nothing and may have left copies it cannot judge,
 /// and it does not claim that every version there is named by a known lock.
 /// A directory two tool ids share and a copy whose finish does not show both stand here,
 /// so the second claim would be false.

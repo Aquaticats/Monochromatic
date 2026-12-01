@@ -160,7 +160,8 @@ pub(crate) struct NamedCopies {
 /// and of the version directories every other route makes all judge by the same read of the same files,
 /// so one call answers all four and they cannot come to read different locks.
 /// The directory names a row of a route this build does not know names come with them:
-/// such a row cannot be read as naming no copy, because this build cannot know where that route installs.
+/// such a row cannot be read as naming no copy,
+/// because this build cannot know where that route installs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,7 +238,8 @@ const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: [Route; 4] = [
 /// function namedCopies(lockText: string, origin: string): TheCopiesOneLockNames  // throws
 /// ```
 struct TheCopiesOneLockNames {
-    /// The copies this lock's rows name, by directory name.
+    /// The copies this lock's rows name,
+    /// by directory name.
     copies: BTreeMap<String, NamedCopies>,
     /// The directory names its rows of a route this build does not know name.
     unknown_route_directories: BTreeSet<String>,

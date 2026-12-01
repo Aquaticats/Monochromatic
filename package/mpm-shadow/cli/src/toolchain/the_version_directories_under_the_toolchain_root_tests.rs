@@ -357,7 +357,8 @@ fn an_android_version_no_known_lock_names_goes_once_a_lock_declares_the_programs
 /// A copy an earlier release unpacked in place carries no completion marker,
 /// and a tree of files beside its `bin` directory is what that copy looks like,
 /// possibly with an installer still writing it.
-/// A Go install leaves nothing but its `bin` directory, so this one is not judged as one.
+/// A Go install leaves nothing but its `bin` directory,
+/// so this one is not judged as one.
 #[test]
 fn an_archive_copy_an_earlier_release_unpacked_in_place_is_not_judged() {
     let rig = Rig::new();
@@ -670,9 +671,11 @@ fn the_tool_directory_stays_after_its_last_version_goes() {
 
 /// One id that `install_dir_name` rewrites into the directory name it stands at is that tool's alone,
 /// so the copy in the directory is judged:
-/// the guard is for a name two different ids share, not for a name one id reaches by being spelled differently.
+/// the guard is for a name two different ids share,
+/// not for a name one id reaches by being spelled differently.
 /// This repository's own lock holds such a row today (`conda:bubblewrap` on the `archive` route becomes
-/// `conda-bubblewrap`), and keeping every older version of it for ever is the defect.
+/// `conda-bubblewrap`),
+/// and keeping every older version of it for ever is the defect.
 #[test]
 fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     let rig = Rig::new();
@@ -714,8 +717,8 @@ fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
 
 /// A toolchain root that can be searched but not listed fails the prune before anything is deleted,
 /// and the failure says so and names the pass that needed the listing.
-/// The cargo walk needs search permission alone, so this is the state where the listing fails after
-/// the run already knows what is installed.
+/// The cargo walk needs search permission alone,
+/// so this listing fails after the run already knows what is installed.
 #[test]
 fn a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_it() {
     let rig = Rig::new();

@@ -103,20 +103,25 @@ const WHAT_THE_LISTING_IS_FOR: &str = "the version directories the other routes 
 pub(super) struct ListedVersionDirectories {
     /// The directory name the tool id becomes under the toolchain root.
     pub(super) name: String,
-    /// The tool's own directory, `<toolchain root>/<name>`.
+    /// The tool's own directory,
+    /// `<toolchain root>/<name>`.
     pub(super) directory: PathBuf,
-    /// Every version directory the listing found in it, newest name first.
+    /// Every version directory the listing found in it,
+    /// newest name first.
     pub(super) versions: Vec<String>,
 }
 
 /// What:
-/// Every tool directory under the toolchain root, with the version directories each of them holds,
+/// Every tool directory under the toolchain root,
+/// with the version directories each of them holds,
 /// listed once.
 /// Why:
 /// This walk runs before any lock is read,
 /// so a version a concurrent install arrives at or finishes inside that window is missing from this listing and
 /// therefore never in the plan:
-/// read after the locks, such a copy would look like one no lock names, which is exactly what gets deleted
+/// read after the locks,
+/// such a copy would look like one no lock names,
+/// which is exactly what gets deleted
 /// (M-1 of the second-pass read of `0.2.7-alpha.30`).
 ///
 /// In TS you'd write (pseudocode):
