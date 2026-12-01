@@ -1118,6 +1118,66 @@ fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_symbolic_link
     assert!(kept_tree.exists(), "the tree is still there after the real pass");
 }
 
+/// The same link state one step on,
+/// H-2 of the second-pass read of `0.1.5-alpha.29`:
+/// a mount point the record names and its file system is away,
+/// a build wrote a stray folder into the bare mount point,
+/// the link stands beside the mount point and leads to that stray folder rather than to the mount point itself,
+/// and the tree's own ledger names its workspace under the link.
+/// The first arm has no record and shows the same fixture removing.
+#[test]
+fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_link_below_it() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    pin_the_nightly(&world.repository);
+    let mount_point: PathBuf = world.root().join("mnt");
+    let stray: PathBuf = mount_point.join("cache");
+    std::fs::create_dir_all(&stray).expect("what was written while the file system was away");
+    std::fs::write(stray.join("cargo-cache"), "").expect("an entry of it");
+    let link: PathBuf = world.root().join("link");
+    std::os::unix::fs::symlink(&stray, &link).expect("a symbolic link to a folder below the mount point");
+    let workspace: PathBuf = link.join("ws");
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    // What: no record names the mount point, so the fixture's own pass has no fact to keep the tree by.
+    // Why: this is the arm that shows the fixture can remove at all, and it is the state the rule keeps open on purpose.
+    let without: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let removed: String = everything(&without);
+    assert_eq!(without.status.code(), Some(0), "{removed}");
+    assert!(
+        removed.contains("removed 1 (") && removed.contains("its workspace"),
+        "with no record the link leads into a folder the workspace was deleted from: {removed}"
+    );
+    assert!(!tree.exists(), "the tree is gone after the real pass");
+    // What: a pass saw a file system mounted at the folder the link's target lies under, which is the record's line.
+    // Why: the mount point stands above the folder the link leads to, and never above the link itself, so the walk of the
+    // folders a path spells alone meets no line of the record.
+    let kept_tree: PathBuf = add_keyed_tree(&world, &workspace);
+    record_mount_points(&world, &[&mount_point]);
+    let recorded: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let keeping: String = everything(&recorded);
+    assert_eq!(recorded.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("removed 0 ("),
+        "the mount point above the folder the link leads to keeps the tree: {keeping}"
+    );
+    assert!(
+        keeping.contains(&format!(
+            "saw a file system mounted at {}",
+            mount_point.display()
+        )),
+        "the line names the mount point as the record spells it: {keeping}"
+    );
+    assert!(kept_tree.exists(), "the tree is still there after the real pass");
+}
+
 /// The wall clock set forward,
 /// one of the five states the second-pass read of `0.1.5-alpha.28` names:
 /// between two passes of a minute the wall clock moved two days,

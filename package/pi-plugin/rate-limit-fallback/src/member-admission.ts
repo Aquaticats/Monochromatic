@@ -8,6 +8,7 @@ import {
   type MemberCapacity,
   observedCeiling,
 } from './member-capacity.ts';
+import { spentQuotaStop, } from './pool-observations.ts';
 import {
   exceedsLearnedBound,
   FAILED_REQUEST_HOLD_MS,
@@ -69,9 +70,9 @@ export type Admission = {
  again this session, because the member has already said what it holds. A request below that size is
  asked as before, and a member whose refusal came with no learned size is not covered at all.
 
- The provider's own statements come next: a hold it named, then the ceiling its refusal or quota
- reading reported. Only then does the pool's own hold apply, because that one is a guess the pool may
- set aside when nothing else can answer.
+ The member's own statements come next: that its account cannot pay for a request, a hold it named,
+ then the ceiling its refusal or quota reading reported. Only then does the pool's own hold apply,
+ because that one is a guess the pool may set aside when nothing else can answer.
 
  @param capacity - member state this session holds
 
@@ -151,6 +152,26 @@ export function admissionOf({
       deferMember: false,
       stop: `${label} was not asked: it refused a request of ${String(refusedAtTokens,)} tokens earlier this session and this request is estimated at ${String(requestTokens)} tokens`,
       tooLarge: true,
+      retryAt: 0,
+    };
+  }
+  /**
+   The member's own answer that its account cannot pay, or undefined when it has none.
+   */
+  const spent = capacity.spentQuota;
+  if ((spent !== undefined) && (spent.until > now)) {
+    // The member answered that the account behind it cannot pay for the request. That state ends when
+    // a person or a plan change ends it, not while one request waits, so the request does not wait for
+    // it: the stop names the member, what it answered and when it will be asked again, and a request
+    // that finds every member in this state raises a failure a reader can act on.
+    rl.debug(`${id}: ${label} answered that its quota or balance is spent and is not asked again until ${new Date(spent.until,).toISOString()}`,);
+    return {
+      deferMember: false,
+      stop: spentQuotaStop({
+        label,
+        spent,
+      },),
+      tooLarge: false,
       retryAt: 0,
     };
   }
