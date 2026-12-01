@@ -21,6 +21,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
+import {
   describeFloors,
   floorsInEffect,
   memoryGiBArgument,
@@ -107,6 +111,9 @@ const l = tagged({ tag: 'mvm', },);
  
  @param name - VM name without the mvm- prefix
  
+ @param network - whether the guest gets a network device; an OVHcloud instance is
+ a machine the provider starts with a network interface, so `none` is refused here
+ 
  @param overrideFlag - the option the calling command parses to name a size
  outright, or omitted when it parses none
  
@@ -116,7 +123,7 @@ const l = tagged({ tag: 'mvm', },);
  
  @returns the line naming the size the machine was made with, in the words the create printed
  
- @throws Error on an invalid name, on no region with stock or with a size that fits, on a size named beside a floor, or when the instance never answers
+ @throws Error on an invalid name, on no region with stock or with a size that fits, on a size named beside a floor, on a call that asked for a guest with no network device, which a rented instance cannot be, or when the instance never answers
  
  @example
  ```ts
@@ -130,6 +137,7 @@ export async function ovhCreate({
   location,
   memoryGiB,
   name,
+  network,
   overrideFlag,
   serverType,
   vcpus,
@@ -137,11 +145,18 @@ export async function ovhCreate({
   readonly name: string;
   readonly image?: string;
   readonly memoryGiB?: number;
+  readonly network?: NetworkMode;
   readonly serverType?: string;
   readonly location?: string;
   readonly overrideFlag?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  // Refused before the name is read or a key is used, so a call that cannot be
+  // honoured makes nothing that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'ovh',
+    ...(network === undefined ? {} : { network, }),
+  },);
   validateOvhName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -388,6 +403,9 @@ function regionLines({
  
  @param destination - destination VM name without the mvm- prefix
  
+ @param network - whether the guest gets a network device; an OVHcloud instance is
+ a machine the provider starts with a network interface, so `none` is refused here
+ 
  @param serverType - size a caller named outright for the clone, which a clone
  cannot be made at
  
@@ -402,13 +420,21 @@ function regionLines({
  */
 export async function ovhClone({
   destination,
+  network,
   serverType,
   source,
 }: {
   readonly destination: string;
+  readonly network?: NetworkMode;
   readonly serverType?: string;
   readonly source: string;
 },): Promise<void> {
+  // Refused before the source is read, so a clone that cannot honour either the size
+  // or the network choice never snapshots anything that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'ovh',
+    ...(network === undefined ? {} : { network, }),
+  },);
   // Refused before the source is read, so a clone that cannot honour a size never
   // snapshots anything that would bill for it.
   refuseNamedSizeOnClone({

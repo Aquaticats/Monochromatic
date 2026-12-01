@@ -21,8 +21,6 @@ import {
   optional,
 } from '@optique/core/modifiers';
 // TODO: deprecate Optique
-import type { Parser, } from '@optique/core/parser';
-// TODO: deprecate Optique
 import {
   argument,
   command,
@@ -30,6 +28,7 @@ import {
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
 import {
+  choice,
   integer,
   string,
 } from '@optique/core/valueparser';
@@ -38,16 +37,11 @@ import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
-import type { MvmArgs, } from './index-parsers.ts';
-
-/**
- TODO: deprecate Optique
- Subcommand parser producing {@link MvmArgs}.
- Uses `any` for TState because Parser is invariant in TState
- and the deeply-nested state types are opaque implementation details.
- */
-// oxlint-disable-next-line typescript/no-explicit-any -- Parser is invariant in TState; opaque nested state types can't use unknown
-type SubcommandParser = Parser<'sync', MvmArgs, any>;
+import type {
+  MvmArgs,
+  SubcommandParser,
+} from './index-parsers.ts';
+import { NETWORK_MODES, } from './network-mode.ts';
 
 //region Shared value parsers: reusable metavar-labeled string parsers
 
@@ -173,6 +167,29 @@ const prefixOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--network MODE`: the guest's network device, or `none` for a
+ guest with no network device at all.
+ 
+ The words come from {@link NETWORK_MODES}, so the option's help, its value parser
+ and the refusal a word it does not take earns cannot disagree, and a mode this
+ build does not implement is refused naming the ones it does.
+ */
+const networkOption = optional(
+  option(
+    '--network',
+    choice(
+      NETWORK_MODES,
+      { metavar: 'MODE', },
+    ),
+    {
+      description:
+        message`Whether the guest gets a network device: user (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and none gives it no network device at all, so nothing inside it can reach a network while the guest agent, the serial console and the virtiofs share keep working; libvirt only, because a rented machine always has an interface the provider starts it with`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Value parser for individual command tokens after `--`, displayed as COMMAND in help
  */
 const commandToken = string({ metavar: 'COMMAND', },);
@@ -194,6 +211,7 @@ export const createCmd: SubcommandParser = command(
       image: imageOption,
       serverType: serverTypeOption,
       location: locationOption,
+      network: networkOption,
       vcpus: vcpusOption,
       memory: memoryOption,
     },),
@@ -205,6 +223,7 @@ export const createCmd: SubcommandParser = command(
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
         ...(v.location !== undefined ? { location: v.location, } : {}),
+        ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
@@ -331,6 +350,7 @@ export const runCmd: SubcommandParser = command(
   map(
     object({
       from: fromOption,
+      network: networkOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       args: multiple(argument(commandToken,),),
@@ -341,46 +361,13 @@ export const runCmd: SubcommandParser = command(
         command: v.args
           .join(' ',),
         ...(v.from !== undefined ? { from: v.from, } : {}),
+        ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
     },
   ),
   { brief: message`Create an ephemeral VM, run a command, then destroy it`, },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `leftovers` -- names the folders under the vms directory that no
- machine of the chosen backend is behind, removing nothing
- */
-export const leftoversCmd: SubcommandParser = command(
-  'leftovers',
-  map(
-    object({},),
-    function toLeftoversArgs(): MvmArgs {
-      return { cmd: 'leftovers', };
-    },
-  ),
-  {
-    brief:
-      message`Name the folders under the account's vms directory that no machine of this backend is behind, and remove nothing; \`mvm destroy <name>\` ends one name's remains`,
-  },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `update` -- re-downloads and rebuilds all template images
- */
-export const updateCmd: SubcommandParser = command(
-  'update',
-  map(
-    object({},),
-    function toUpdateArgs(): MvmArgs {
-      return { cmd: 'update', };
-    },
-  ),
-  { brief: message`Re-download and rebuild all template images`, },
 );
 
 //endregion Subcommand parsers

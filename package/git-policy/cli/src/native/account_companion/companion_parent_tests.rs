@@ -30,6 +30,7 @@ use crate::account_companion::companion_deadline::COMPANION_DEADLINE;
 use crate::account_companion::companion_lines::{
     CompanionVerdict,
     Refusal,
+    THE_FALLBACK_ROUTE,
 };
 use crate::account_companion::companion_process_calls::Exit;
 use crate::account_companion::companion_records::{
@@ -511,14 +512,19 @@ fn the_control_arm_runs_nothing_and_lets_the_add_go_ahead() {
 }
 
 /// What:
-///  An environment that names no runtime folder refuses the managed add in the
-///  sentence a person read before the folder became an input,
-///  word for word.
+///  An environment that names no runtime folder refuses the managed add in the sentence a person reads,
+///  word for word,
+///  and that sentence ends by naming the route the slot takes.
 /// Why:
 ///  The add route resolves the folder and this module writes the line,
 ///  so a reader of the gate's container log keeps meeting the same sentence:
 ///  a container sets no `XDG_RUNTIME_DIR`,
 ///  and nothing about that fact changed when the folder became an input.
+///  Every companion refusal names the route the slot takes once the managed attach is refused:
+///  `3669858429` added that clause,
+///  and `SPEC.md` states it,
+///  so this one does too,
+///  and the clause is read from `THE_FALLBACK_ROUTE` rather than typed again.
 #[test]
 fn a_variable_that_names_no_folder_refuses_the_managed_add_in_the_sentence_a_person_reads() {
     let refusal: ScratchRefusal = RuntimeFolder::from_name(None)
@@ -528,8 +534,15 @@ fn a_variable_that_names_no_folder_refuses_the_managed_add_in_the_sentence_a_per
             message: refusal.message,
         },
     };
-    let expected: String = String::from(
-        "managed add refused: the account companion's scratch failed: XDG_RUNTIME_DIR is not set, so the account companion has no runtime directory to keep its scratch in. Ways forward: log in again, or set XDG_RUNTIME_DIR to this account's runtime directory, then run the add again",
+    // What: the one line the verdict prints, with the route the slot takes read from the constant the line itself uses.
+    // Why:  a second copy of that clause in this control would go stale the way its absence did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const expected = `managed add refused: ...; this slot takes ${THE_FALLBACK_ROUTE}.`;
+    // ```
+    let expected: String = format!(
+        "managed add refused: the account companion's scratch failed: XDG_RUNTIME_DIR is not set, so the account companion has no runtime directory to keep its scratch in. Ways forward: log in again, or set XDG_RUNTIME_DIR to this account's runtime directory, then run the add again; this slot takes {THE_FALLBACK_ROUTE}."
     );
     assert_eq!(verdict.lines(), vec![expected]);
     assert!(!verdict.the_managed_attach_goes_ahead());
