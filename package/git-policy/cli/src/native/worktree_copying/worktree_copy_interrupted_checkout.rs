@@ -155,6 +155,11 @@ fn holds_the_same_bytes(
 /// so directories are walked and never named.
 /// The pointer Git wrote at `.git` is the worktree itself,
 /// and the source's own `.git` is never the same file.
+/// A file of no bytes at a name the source holds a file at is the add's own copy of it:
+/// the placement ladder's clone creates the destination file and then clones the source's bytes into it
+/// (`worktree_clone_entry::clone_one_entry`),
+/// so a kill at that clone leaves the file empty and nothing else,
+/// and filling it replaces no byte of anyone's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,11 +205,44 @@ fn first_foreign_entry(
             }
             continue;
         }
-        if !held.is_file() || !holds_the_same_bytes(here.as_path(), there.as_path()) {
+        if !held.is_file()
+            || (!holds_the_same_bytes(here.as_path(), there.as_path())
+                && !is_the_adds_unfilled_copy(here.as_path(), there.as_path()))
+        {
             return Some(named);
         }
     }
     return None;
+}
+
+/// What:
+///  Whether the file at `here` is the interrupted add's own copy of the source's file at `there`,
+/// left with no bytes at all.
+/// Why:
+///   The placement ladder's clone creates the destination file and then clones the source's bytes into it,
+///   so a kill at that clone leaves the file empty.
+///   Such a file holds no byte of anyone's,
+///   so Git's own checkout may fill it,
+///   and the rule that a file of other bytes is never replaced keeps its whole force:
+///   a file of one byte is named.
+///   A name the source does not hold a file at is no such copy,
+///   and neither is a directory or a link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unfilled = (here, there) => stat(here).isFile() && size(here) === 0 && stat(there).isFile();
+/// ```
+fn is_the_adds_unfilled_copy(
+    here: &Path,
+    there: &Path,
+) -> bool {
+    let Ok(held) = std::fs::symlink_metadata(here) else {
+        return false;
+    };
+    let Ok(wanted) = std::fs::symlink_metadata(there) else {
+        return false;
+    };
+    return held.is_file() && held.len() == 0 && wanted.is_file();
 }
 
 /// What:

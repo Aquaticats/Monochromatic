@@ -1264,6 +1264,15 @@ and the command that finishes a copy a kill cut off reads them there and prints 
 an interrupted copy says what it left out as an uninterrupted one does.
 A stage an earlier release filled holds no such record,
 and the command that finishes it says nothing about what its copy left out.
+A record larger than the one mebibyte that command reads is refused with the bound and the record named
+(`src/native/worktree_copying/worktree_copy_stage_left_out.rs`,
+`LEFT_OUT_RECORD_LIMIT`),
+and the refusal ends that copy and names the line that leaves the next command to finish it without those sentences.
+A directory of another file system fills that record as one path and never a walk below it,
+so the entries that fill it are the ones a copy could not read,
+could not hold,
+could not settle or proved another file system's,
+and never the size of the checkout's ignored tree.
 The traversal that finds those entries never enters a directory whose name begins `.cli-git-worktree-copy-`,
 because that directory is another command's stage container:
 its payload is another worktree's ignored state,
@@ -1417,6 +1426,12 @@ or an
 untracked file.
 Callers and the sentence for the person decide by the kind,
 never by the words of the reason.
+The proof of a worktree's own files reads the repository's own object store,
+as `main`'s reader did,
+so a store,
+an alternate object directory or a replacement base a command's environment names turns that proof into no refusal:
+the question is about this worktree's own files,
+and a store the environment moves is read by Git's own answers and not by this reader.
 
 The two halves of that check are waits of the process's runtime:
 the listing of untracked files is a Git run awaited there,
@@ -4414,21 +4429,40 @@ A program of this wrapper writes into a new worktree after its add returned:
 the package state the commit service relinks or fills,
 and the ignored-state copy a later add makes.
 A write that makes its own directories again puts the folder back at the name the destroy or Git's own walk freed,
-so a removal that finished looks at that name once more through the descriptor of the directory that holds it,
-takes what stands there with the walk the trash uses,
-and answers with one line instead of success when a folder stays:
-the folder,
+so a removal that finished looks at that name once more through the descriptor of the directory that holds it.
+What stands there goes only when every name in it is one a record of this wrapper says one of its own writers writes at the
+top of that worktree,
+and it goes with the walk the trash uses:
+the copy's journal names the ignored roots it copies and every path it created,
+and a filling's record names each build directory it fills,
+so a folder of those names is shown to be a writer's own leftovers.
+Every other folder stays,
+and the command answers with one line instead of success,
+in the status a removal that left something ends in,
+so the name is never read as free:
+the line names the folder,
 what it holds,
-the record of the writer when this wrapper keeps one,
-and the command that takes it once nothing writes there.
+what put it there as far as a record of this wrapper can say,
+and the command that takes it once the person is sure it holds nothing of theirs.
+A relink's record names the tools it runs and no path,
+so a folder such a writer leaves is kept and reported rather than taken:
+where this wrapper cannot tell,
+it keeps.
+A line that names no record says that no record this wrapper keeps names the folder,
+so a program outside it wrote there,
+and never guesses which one.
+The name a look acts on is the name of the worktree Git removed,
+and never a folder of another spelling:
+the plan of a removal names only a directory this repository registers
+(`src/native/worktree/worktree_remove_plan.rs`),
+because under `core.ignorecase` Git's own suffix match picks a worktree whose registered path differs from the typed name
+only by case,
+while this wrapper compares the bytes.
 That look belongs to a removal that promised a folder that is gone,
 which is the destroy and Git's own walk;
 a removal that went around a volume someone else put inside the worktree reported that folder standing there,
 so the folder is what its own report said and nothing reads it again as one a program outside wrote into
 (`src/native/worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
-A line that names no record says that no record this wrapper keeps names the folder,
-so a program outside it wrote there,
-and never guesses which one.
 The writer's own answer is the other half:
 the ignored-state copy proves before every batch of entries that the directory it fills is still the worktree it was
 made for,
@@ -7027,9 +7061,13 @@ The one mechanism a holder is ended by
 - The request names each holder by its number,
   its start time and its kind,
   and the pair is read from the holder's own record by the act's weighing
-  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
-  `weigh_the_holders`,
-  `AHolderProvedEndable`).
+  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+  `the_tasks_the_act_weighs`,
+  `AHolderProvedEndable`),
+  to whose answer the weighing adds the never-end set's half
+  (`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+  `the_weighing_the_act_makes`,
+  `AHolderTheActWeighed`).
 - The pin is taken before any signal.
   `pidfd_open(2)` makes a file descriptor that refers to the task,
   and `pidfd_send_signal(2)` sends the signal through that descriptor,
@@ -7350,9 +7388,14 @@ so a number the kernel gave another process after that process ended is never ta
 A session leader that has gone,
 or whose number now belongs to a process of another session,
 refuses the detach instead of travelling as a number to signal later.
-The child's traces are the receipt it files and the progress file it publishes,
+The child's traces are the two files it files under the wrapper's own record,
+its answer and the lines its own steps made,
 because the terminal it was started from may be gone,
 and a step that stops it before it can answer says so through the pipe its parent still reads.
+The progress file the design gives the act's liveness is no trace of the child's:
+it sits beside the handler's receipts in a folder root owns,
+which the account that typed the command cannot write
+(`src/native/worktree_clone_forced_removal/removal_progress_file.rs`).
 The act's own caller reaches it:
 `detach_the_act` forks when a holder the act weighed is the command's own session leader,
 one of its ancestors,
@@ -7403,8 +7446,13 @@ or a process of the unit or control group the removal itself runs in,
 and it stops with a sentence that names what it ended and what it did not.
 
 A failure in that child reaches a person at the next command that reads the slot.
-The child files its answer in the receipts folder,
-alone,
+The child files two files in the `forced-acts` folder of the wrapper's own record,
+under the repository's common Git directory:
+its answer in the receipt's own grammar,
+so one reader serves the handler's receipts and the act's,
+and the lines its own steps made,
+because the receipts folder is root's and takes no write from the account that typed the command
+(`src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs`),
 and the plan stands until a removal ends it,
 or the settling command,
 or the finish pass,
@@ -7429,7 +7477,7 @@ and by `a_settling_command_answered.rs`,
 before either word runs,
 and answered by
 `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
-`the_failed_acts_line_of_the_live_slot`,
+`the_failed_acts_line_of_a_slot`,
 because the two words' folder of uses may only lose uses).
 The line is printed again on every such command until the plan is gone,
 and it names the slot a person types,
@@ -7833,11 +7881,20 @@ because the owner allows that add its own time.
 A copy that reaches the ceiling ends as a copy that could not be finished:
 the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
 saying that nothing tries the copy again,
+and that record is named after the journal of the copy it ends,
 which is written before its journal and its stage are removed:
 the record must be durable first,
 because removing a stage costs as long as the tree it holds,
 and a kill or a failed removal inside it would otherwise leave nothing that names the worktree,
 so the next command would call an unfilled worktree recovered.
+A record named after the journal is the one the command that finishes that journal ends with the copy it describes,
+while the copy's own removal of its journal and its stage leaves the record standing,
+which is what names a worktree that received nothing;
+so a kill after the record and before the journal's removal leaves that whole journal and its stage,
+and the next command's installation of that stage takes the record with it.
+A record named after the add's claim outlived that installation,
+because the claim is released before the ceiling is asked and an installation forgets only the record named after the
+journal it read.
 A journal in the complete phase whose destination a record names as unfilled is settled as that record's copy and is
 not counted among the recovered ones.
 `git worktree remove --force`,
@@ -14857,6 +14914,11 @@ and
   the file the link named before,
   the link itself and the installed wrapper,
   and it says that nothing is asked of the person.
+  Each of those four paths is written as the characters its name holds,
+  a letter outside ASCII among them.
+  A space is `\040` and a backslash is `\134`,
+  and a control character or one that would move or split the line is written in octal,
+  in the spelling `clone_holder_scan/holder_scan_text.rs` reads back.
   The install is the file the toolchain's launcher record of the checkout the command runs in names
   (`service_provision_which_program_the_install_is.rs`,
   `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `real`),
@@ -14871,6 +14933,10 @@ and
   `the_installed_wrapper_moves_the_link_back_and_says_nothing`,
   `no_line_is_said_where_no_install_is_known`,
   `a_path_with_a_space_and_a_line_break_lands_whole_and_escaped`,
+  `a_path_with_a_backslash_lands_escaped`,
+  `a_control_character_outside_ascii_lands_escaped`,
+  `a_path_with_a_character_outside_ascii_lands_as_that_character`,
+  `a_path_with_a_character_that_moves_the_line_lands_escaped`,
   and `no_install_is_known_where_no_record_of_this_tool_names_one`.
   The link the releases before this one named in every unit text they wrote
   (`service_instance.rs`,
@@ -18692,6 +18758,11 @@ The step:
   takes it as it always did once the values arrive,
   and takes it too once that command is proven gone,
   so a command killed between its record and its wake loses the push nothing.
+  The values are the memory of the service process that will run the push,
+  so the question of whether a round must leave such a record is answered by that round's own memory alone
+  (`reading_in_the_service` in `src/native/landing/push_record_waiting_for_its_programs.rs`);
+  a command that reads the same record to say why its push has not been made answers only that the command which asked for it lives,
+  and its words never state what the service holds (`reading_in_a_command` in the same file).
   The field holds a process identity and no value of any environment,
   so nothing a push searches or speaks through reaches a file
   (`src/native/landing/push_record_waiting_for_its_programs.rs`).
@@ -20122,10 +20193,16 @@ where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
 (`held_push_commit_on_the_remote.rs`).
 A record younger than `PUSH_QUEUED_AFTER` (15 seconds) is a push in flight and is not named;
-a record that waits for the programs of a command that still lives is named as waiting for them instead,
+a record that a command reads as waiting for the programs of a command that still lives is named as waiting for them instead,
 with that command's process and what the push does when it ends,
-because a round leaves such a record on purpose and waking the service would ask for a look that cannot change the answer
+because a round leaves such a record on purpose while that command may still hand its programs over,
+and a running service looks at this repository's records by itself within `LOOK_AGAIN_AFTER`,
+so a wake here would ask for a look that is coming anyway
 (`push_record_waiting_for_its_programs.rs`);
+the sentence says that the push runs once those programs have been handed over or once that command ends,
+which the queue and the service's rule prove in every state,
+and never that the values have not arrived,
+because only the service process can see whether they have (issue 6805);
 the wait measured on this host at 2026-11-09T16:40-05:00 from a landing to the claim of its push record
 was 15 ms to 3.9 s with the service idle between commits and up to 10.7 s with commits made back to back
 (debug build,
@@ -21444,6 +21521,8 @@ inherited from the command that first started the service,
 it would install no entry and report success.
 The entries the update makes from the tree record the worktree's stat data where the file provably holds the tree's bytes
 (`index_reset_worktree_stat.rs`),
+the stat data the index the commit was staged through recorded for a path whose file it can vouch for
+(`index_reset_worktree_stat_carried.rs`),
 and the all-zero value `git reset --no-refresh` writes everywhere else.
 A path's file proves it when all of these hold:
 
@@ -21465,6 +21544,51 @@ A path's file proves it when all of these hold:
   during and after the read and the path still names it,
   and the file is older than the index file being written,
   compared to the nanosecond as Git's `is_racy_stat` compares them.
+- The change time the file had when it was read carries nanoseconds.
+  A file system that stores whole seconds reports a change time with none,
+  and a same-size rewrite whose modification time is put back inside that second leaves every field the proof compares
+  unchanged,
+  so such a file keeps the zero stat data and costs a refresh.
+
+A path whose entry the index the commit was staged through can vouch for records that index's stat data,
+and the landing opens,
+reads and hashes no file for it.
+The commit request names that index in its `staging` field,
+which the reader accepts only as the `commit.index` inside the request's own scratch tree,
+and the journaled intent records the same path,
+so a restarted service finishes the same update from it,
+and one whose index is gone keeps the proof.
+A path is carried only when all of these hold:
+
+- The staged entry's object name is the landed commit's for that path,
+  Git's own condition for a single tree merge
+  (`git-read-tree(1)`,
+  "Single Tree Merge").
+  A replay over a moved branch lands other bytes for a path than the staging index hashed,
+  and that condition refuses it before any other is asked.
+- The staged entry's mode is the mode the entry is written with,
+  so a path whose file became executable after it was staged keeps the zero value.
+- The file's `lstat` equals the staged record in every field the entry records,
+  size and the modification and change times to the nanosecond among them.
+  This package's own addition:
+  Git does not compare the staging index's stat data with the file when it reads a single tree.
+- The file's change time carries nanoseconds,
+  the proof's fifth condition,
+  because a same-size rewrite inside one recorded second leaves every field equal
+  on a file system that stores whole seconds.
+- The staged record is older than the index file being written,
+  by the same comparison the proof makes.
+
+Every other path keeps the proof,
+with its five conditions,
+or the zero value where the proof cannot vouch:
+a request of a release that names no staging index,
+a restarted service whose staging index was removed with the client's tree,
+and a replay whose landed object differs.
+A carried record is the record the proof would have written for the same file,
+so nothing a person sees changes:
+the entry is clean to this wrapper's staleness question and to Git,
+and the next `git status` hashes the landed files whether the entry was carried or proved.
 
 An entry that is as new as the index is racily clean to Git,
 so it keeps the zero value and both Git and the wrapper's own staleness question hash it;
@@ -21700,11 +21824,15 @@ BSD and other systems say that committing through the wrapper is not supported t
 A session that names a runtime directory and a program,
 where nothing listened and no manager answered,
 is not established as one of those:
-a program that cannot load under the limit on open files it is given never reaches its first line,
-so its manager reports a unit that failed and the address this command waits at stays empty,
-which is the state a session with no manager leaves too
-(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture).
-That case names the program a manager would start,
+a user service manager that runs where this command could not reach it can have started the service
+and seen its program fail,
+because a program that cannot load under the limit on open files it is given never reaches its first line,
+so nothing of the service is ever there
+(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture that starts the service itself,
+with no manager to ask).
+That case names the account's own way to a manager first,
+because a manager this command can ask is the one thing the state lacks,
+and then names the program a manager would start,
 says that a program which cannot open the files it needs to load never starts,
 names the limit on open files with the command that reads each of the two numbers
 (`ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service),
@@ -24254,6 +24382,20 @@ the commit path hands the message the person typed to real Git unchanged.
 A cherry-pick's,
 a revert's and a rebase's commit message stays as it was,
 because the owner's decision is about a merge and a pick's message is the picked commit's.
+A `SQUASH_MSG` that outlived its own squash is no merge of this checkout:
+`a_merge_is_waiting` answers for the operations whose commit reads a merge's prepared message
+(`merge` and `pull`) and only while that operation's own state stands,
+so a pick,
+a revert or a rebase gains no block from a file an earlier squash left
+(`src/native/merge/merge_second_pass_message.rs`,
+`merge_second_pass_message_tests.rs`).
+A pick told `--no-commit` leaves no state file of its own,
+so the operation's word,
+never a file alone,
+is what says a merge stopped (measured 2026-12-01 with Git 2.56.1);
+Git still reads `SQUASH_MSG` before `MERGE_MSG` at any commit,
+so such a file's text stands before the message a pick carries,
+and the wrapper removes nothing from the person's Git directory.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,

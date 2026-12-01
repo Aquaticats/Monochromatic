@@ -52,6 +52,10 @@ use super::published_archive::remove_downloads;
 /// Imports the builder of the command a remedy prints.
 use super::the_command_a_remedy_prints::the_command;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// Whether nothing exists at `path` any more (not even a dangling link).
 fn is_gone(path: &Path) -> bool {
     return match fs::symlink_metadata(path) {
@@ -179,7 +183,7 @@ pub fn remove_version(
     match fs::remove_dir_all(directory) {
         Ok(()) => {}
         Err(error) if error.kind() == ErrorKind::NotFound => {}
-        Err(error) => return Err(format!("cannot remove {}: {error}", directory.display())),
+        Err(error) => return Err(format!("cannot remove {}: {error}", shown_in_a_sentence(directory))),
     }
     if plan.archive
         && let Err(error) = remove_downloads(&plan.root, &plan.tool_id, version)

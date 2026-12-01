@@ -50,7 +50,6 @@ import {
 import { startDetachedGuestScript, } from './mvm-guest-detached-script.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { recipe as runRecipeStep, } from './mvm-guest-host-command.ts';
-import { holdsGuestName, } from './mvm-guest-listing.ts';
 import { runGuestRecipeStep, } from './mvm-guest-recipe-step.ts';
 import { captureHostCommand, } from './mvm-guest-step-command.ts';
 import {
@@ -62,6 +61,7 @@ import {
   samplesReadWordsOf,
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
+import { machineListing, } from './native-rented-machine-listing.ts';
 import {
   announceTheMachineOnInterrupt,
   deleteRequestOf,
@@ -388,40 +388,6 @@ function writeToThisCall(text: string,): void {
 //region The steps of one call
 
 /**
- Whether one machine of this call's name is listed by its backend already.
-
- @param chosen - the machine the call names and its host-side log folder
-
- @returns true when a listing of the backend holds the name
-
- @example
- ```ts
- await machineIsListed({ chosen });
- ```
- */
-export async function machineIsListed({ chosen, }: { readonly chosen: GuestFacts; },): Promise<boolean> {
-  /**
-   The backend this call drives, which decides which machines a listing names.
-   */
-  const backend = guestBackend();
-  /**
-   What the backend's listing printed, which is empty when it could not be read at all.
-   */
-  const listing = await captureHostCommand({
-    command: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'list',
-    ],
-    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
-  },);
-  return holdsGuestName({
-    listing,
-    name: chosen.name,
-  },);
-}
-
-/**
  The backend whose commands run as the machine's own account, which is the account the container gate's controls run as.
 
  Two things are in these words, and the second is the one a measurement asked for. The command is started through the
@@ -596,9 +562,19 @@ export async function runTheAction({
 /**
  Make the machine when none of this name is listed, and leave every other call's machine alone.
 
+ A listing that could not be read is an answer of its own and never a listing that names no machine: the provider
+ answered, `mvm` failed, and this call has nothing to say about which machines stand. So it refuses, says what the
+ listing said, and creates nothing, which is what the record of issue 6829 asks for: a call whose listing met a 500
+ tried to make the machine it already had, and ended on the recipe's `already exists` guard with no provider named
+ anywhere in its output.
+
  @param chosen - the machine the call names and its host-side log folder
 
+ @param backend - the backend whose listing answers and whose recipe step creates, which a control hands in
+
  @returns whether this call made the machine
+
+ @throws RentedMachineError when the listing could not be read, which creates nothing
 
  @throws RentedMachineError when the recipe's create step refused, which removes what it asked a provider for
 
@@ -609,10 +585,24 @@ export async function runTheAction({
  */
 export async function makeTheMachineWhenNoneIsListed({
   chosen,
+  backend = guestBackend(),
 }: {
   readonly chosen: GuestFacts;
+  readonly backend?: GuestBackend;
 },): Promise<boolean> {
-  if (await machineIsListed({ chosen, },)) {
+  /**
+   What the backend's listing says about this call's machine.
+   */
+  const listing = await machineListing({
+    chosen,
+    backend,
+  },);
+  if (listing.kind === 'unreadable') {
+    throw new RentedMachineError(
+      `could not read whether '${chosen.name}' stands, so this call created nothing: ${listing.command} failed and said:\n${listing.said}\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.`,
+    );
+  }
+  if (listing.kind === 'listed') {
     console.error(`git-policy rented machine: '${chosen.name}' is listed already, so this call uses it`,);
     return false;
   }
@@ -688,7 +678,10 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     name: chosen.name,
     removeWords: backend.mvmArgumentWords,
   },);
-  await makeTheMachineWhenNoneIsListed({ chosen, },);
+  await makeTheMachineWhenNoneIsListed({
+    chosen,
+    backend,
+  },);
   console.error(`git-policy rented machine: preparing '${chosen.name}'`,);
   await prepareTheMachine({ chosen, },);
   console.error('git-policy rented machine: pushing the worktree\'s snapshot',);

@@ -17,7 +17,10 @@ use super::fakes::{
     FakeHttp,
     FakeRunner,
 };
-use super::lock::parse_lock;
+use super::lock::{
+    Lock,
+    parse_lock,
+};
 use super::lock_cmd::{
     LockMode,
     run_lock,
@@ -37,8 +40,11 @@ use super::update::{
     run_update_for,
 };
 use super::update_select::{
+    UpdateName,
     matches_pattern,
+    read_names,
     select_tools,
+    select_with_versions,
 };
 use super::update_tests::{
     CRATES_URL,
@@ -670,6 +676,234 @@ fn outdated_takes_the_same_names_as_update() {
         .expect("names and a flag");
     let given: Vec<&String> = matches.get_many::<String>("tool").expect("names").collect();
     assert_eq!(given, vec!["npm:*", "!npm:vite"]);
+}
+
+//endregion
+
+//region a version on the command line
+
+/// What:
+/// The fixture's plan text, read from the disk the run writes.
+/// Why:
+/// The write under test keeps every comment and every byte of layout,
+/// so a control compares the whole file and not only the row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planText(scope: Scope): string
+/// ```
+fn plan_text(scope: &Scope) -> String {
+    return fs::read_to_string(&scope.plan_file).expect("read the plan");
+}
+
+/// What:
+/// The fixture's lock text, read from the disk the run writes.
+/// Why:
+/// A lookup that fails writes no lock, so a control compares the whole file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockText(scope: Scope): string
+/// ```
+fn lock_text(scope: &Scope) -> String {
+    return fs::read_to_string(&scope.lock_file).expect("read the lock");
+}
+
+#[test]
+fn a_version_sets_one_requests_range_and_keeps_every_other_byte_and_row() {
+    let (_directory, scope, env) = locked_scope();
+    let before_plan: String = plan_text(&scope);
+    let before_lock: Lock = read_lock(&scope);
+    let http = FakeHttp::new();
+    serve_registries(&http, "10.5.0", "4.157.0", "0.9.0", "2026-10-30");
+
+    let report = run_update_for(
+        &scope,
+        &env,
+        &FakeRunner::new(),
+        &http,
+        &linux(),
+        false,
+        &names(&["npm:wrangler@4.155.0"]),
+    )
+    .expect("updated");
+
+    assert!(report.rewrote_plan, "the plan's request moved");
+    assert!(report.wrote, "the lock's row moved");
+    assert_eq!(
+        plan_text(&scope),
+        before_plan.replace("npm:wrangler@latest", "npm:wrangler@4.155.0"),
+        "the plan is byte for byte what it was but for the one request"
+    );
+    let after: Lock = read_lock(&scope);
+    assert_eq!(
+        after.tool("npm:wrangler").expect("wrangler").version,
+        "4.155.0"
+    );
+    assert_eq!(
+        after
+            .tool("npm:wrangler")
+            .expect("wrangler")
+            .declaration
+            .request
+            .text(),
+        "npm:wrangler@4.155.0"
+    );
+    for id in ["cargo:fd-find", "pipx:slopo", "rust"] {
+        assert_eq!(
+            after.tool(id).expect("the row").version,
+            before_lock.tool(id).expect("the row").version,
+            "{id} keeps its version"
+        );
+    }
+}
+
+#[test]
+fn a_version_the_registry_answers_no_tag_for_writes_nothing() {
+    let (_directory, scope, env) = locked_scope();
+    let before_plan: String = plan_text(&scope);
+    let before_lock: String = lock_text(&scope);
+    let http = FakeHttp::new();
+    // What: a document whose dist-tags hold `latest` and no `next`, which is the tag the argument names.
+    // Why: an exact version asks no registry at all, so the lookup a control needs is the one a tag makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // http.serve(NPM_URL, Buffer.from('{"dist-tags": {"latest": "4.157.0"}}'));
+    // ```
+    http.serve(NPM_URL, b"{\"dist-tags\": {\"latest\": \"4.157.0\"}}");
+
+    let failed = run_update_for(
+        &scope,
+        &env,
+        &FakeRunner::new(),
+        &http,
+        &linux(),
+        false,
+        &names(&["npm:wrangler@next"]),
+    )
+    .expect("the report is the answer");
+
+    assert!(failed.has_failures(), "{:?}", failed.outcomes);
+    assert!(!failed.wrote, "a failed lookup writes no lock");
+    assert!(!failed.rewrote_plan, "a failed lookup writes no plan");
+    assert_eq!(plan_text(&scope), before_plan, "the plan is as it was");
+    assert_eq!(lock_text(&scope), before_lock, "the lock is as it was");
+}
+
+#[test]
+fn a_second_run_at_the_same_version_writes_nothing() {
+    let (_directory, scope, env) = locked_scope();
+    let first = run_update_for(
+        &scope,
+        &env,
+        &FakeRunner::new(),
+        &FakeHttp::new(),
+        &linux(),
+        false,
+        &names(&["npm:wrangler@4.155.0"]),
+    )
+    .expect("updated");
+    assert!(first.rewrote_plan, "the first run writes the request");
+    assert!(first.wrote, "the first run writes the row");
+    let plan_after_first: String = plan_text(&scope);
+    let lock_after_first: String = lock_text(&scope);
+
+    let second = run_update_for(
+        &scope,
+        &env,
+        &FakeRunner::new(),
+        &FakeHttp::new(),
+        &linux(),
+        false,
+        &names(&["npm:wrangler@4.155.0"]),
+    )
+    .expect("updated");
+
+    assert!(!second.rewrote_plan, "the request already asks for it");
+    assert!(!second.wrote, "the row already holds it");
+    assert_eq!(plan_text(&scope), plan_after_first, "the plan is untouched");
+    assert_eq!(lock_text(&scope), lock_after_first, "the lock is untouched");
+}
+
+#[test]
+fn a_version_naming_a_tool_the_plan_does_not_hold_is_refused_before_any_lookup() {
+    let (_directory, scope, env) = locked_scope();
+    let before_plan: String = plan_text(&scope);
+    let http = FakeHttp::new();
+
+    let error = run_update_for(
+        &scope,
+        &env,
+        &FakeRunner::new(),
+        &http,
+        &linux(),
+        false,
+        &names(&["npm:wrangler@4.155.0", "cargo:nope@1.0.0"]),
+    )
+    .expect_err("refused");
+
+    assert_eq!(error.kind, ErrorKind::Config);
+    assert_eq!(error.exit_code(), crate::constants::USAGE_EXIT_CODE);
+    assert!(
+        error
+            .message
+            .contains("update names no tool of the plan: cargo:nope"),
+        "{error}"
+    );
+    assert!(
+        error.message.contains("npm:wrangler"),
+        "every valid id is listed: {error}"
+    );
+    assert!(
+        http.requests().is_empty(),
+        "nothing was looked up: {:?}",
+        http.requests()
+    );
+    assert_eq!(plan_text(&scope), before_plan, "nothing was written");
+}
+
+#[test]
+fn an_argument_with_no_version_after_the_at_is_refused() {
+    let empty = read_names(&names(&["npm:wrangler@"])).expect_err("refused");
+    assert_eq!(empty.kind, ErrorKind::Config);
+    assert!(empty.message.contains("names no version after"), "{empty}");
+    let spaced = read_names(&names(&["npm:wrangler@4.1 5.0"])).expect_err("refused");
+    assert_eq!(spaced.kind, ErrorKind::Config);
+    assert!(
+        spaced.message.contains("holds a space in its version"),
+        "{spaced}"
+    );
+}
+
+#[test]
+fn a_scoped_package_keeps_its_scope_when_a_version_is_split_off() {
+    let read = read_names(&names(&["npm:@actions/languageserver@1.2.3"])).expect("read");
+    assert_eq!(
+        read,
+        vec![UpdateName {
+            name: "npm:@actions/languageserver".to_string(),
+            range: Some("1.2.3".to_string()),
+        }]
+    );
+}
+
+#[test]
+fn a_versioned_id_selects_that_row_alone_even_beside_a_pattern() {
+    let read = read_names(&names(&["npm:*", "rust@1.89.0"])).expect("read");
+    let (ids, versions) = select_with_versions(&registry_plan(), &read).expect("a selection");
+    // What: the ids the pattern matches plus the one the versioned argument names, and nothing else.
+    // Why: `npm:*` crosses no other route's prefix, and the versioned id selects its own row alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect([...ids]).toEqual(['npm:wrangler', 'rust']);
+    // ```
+    assert_eq!(
+        ids.into_iter().collect::<Vec<String>>(),
+        vec!["npm:wrangler".to_string(), "rust".to_string()]
+    );
+    assert_eq!(versions, vec![("rust".to_string(), "1.89.0".to_string())]);
 }
 
 //endregion

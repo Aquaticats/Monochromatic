@@ -218,6 +218,11 @@ pub fn update_index_within(
 ///  The copy keeps the live index's times through every write of it,
 /// so Git's own question about the stat data of an entry it has not read keeps the answer the live index gave
 ///  (`PrivateCopy::keep_the_live_times`).
+///  A path whose entry the index the commit was staged through can vouch for records that index's stat data,
+///  without the landing opening,
+///  reading and hashing the file
+///  (`index_reset_worktree_stat_carried.rs`),
+///  and every other path keeps the proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -230,6 +235,7 @@ pub fn build_index(
     paths: IndexPaths<'_>,
     lock: &IndexLock,
     seq: u64,
+    staging: Option<&Path>,
 ) -> Result<PrivateCopy, FailureCode> {
     let copy: PrivateCopy = PrivateCopy::make(lock, seq)?;
     let built: std::path::PathBuf = copy.path().to_path_buf();
@@ -237,7 +243,7 @@ pub fn build_index(
         || matches!(paths, IndexPaths::Named(named) if named.is_empty());
     let mut written: Vec<Vec<u8>> = Vec::new();
     if !empty {
-        match reset_in_process(git, repository, new, paths, (lock, &copy)) {
+        match reset_in_process(git, repository, new, paths, (lock, &copy), staging) {
             Some(names) => written = names,
             None => {
                 reset_once(git, repository, new, paths, Some(built.as_path()))?;
@@ -407,8 +413,11 @@ fn reset_in_process(
     new: &str,
     paths: IndexPaths<'_>,
     (lock, copy): (&IndexLock, &PrivateCopy),
+    staging: Option<&Path>,
 ) -> Option<Vec<Vec<u8>>> {
-    return crate::index_reset_file::reset_index_file(git, repository, new, paths, lock, copy);
+    return crate::index_reset_file::reset_index_file(
+        git, repository, new, paths, lock, copy, staging,
+    );
 }
 
 /// Without the in-process update on this platform,
@@ -420,6 +429,7 @@ fn reset_in_process(
     _new: &str,
     _paths: IndexPaths<'_>,
     _landing: (&IndexLock, &PrivateCopy),
+    _staging: Option<&Path>,
 ) -> Option<Vec<Vec<u8>>> {
     return None;
 }

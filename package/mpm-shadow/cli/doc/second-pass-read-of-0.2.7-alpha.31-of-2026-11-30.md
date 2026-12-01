@@ -2267,6 +2267,30 @@ The end-to-end control the read names as
 `the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_routes` is on `main` as
 `the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_the_other_routes`.
 
+A dated note on the copy such a copy becomes,
+recorded 2026-12-01T08:37:59-05:00.
+Two merges since this section was written bear on it,
+and neither changes the rule it states.
+`cc957b238e` (2026-12-01T05:36:40-05:00) has `observe_android_sdk`
+(`src/toolchain/observe/what_the_file_system_holds.rs`)
+read the SDK's own `package.xml` in every package directory the row names,
+so a copy a failed package step left reads as drift in `list`;
+the copy this section is about carries every one of those records,
+because an install that ended did write them,
+so `list` still reads it as installed and still never reads the marker.
+`dc1a48106a` (2026-12-01T06:30:58-05:00) has `prune --toolchain` say one line on standard error for each tool folder no
+known lock names,
+keyed to the folder and said before any deletion.
+The note the draft of 2026-11-30T21:21:21-05:00 made in the Trace passage and on L-2 of this page is not in either place:
+this page's rule puts what is no longer true here instead of there,
+and this subsection is where the rule itself is stated.
+The round of 2026-12-01 that mends the sentence `M2` of the second-pass read of `0.2.7-alpha.32` quotes leaves its
+record at `doc/prune-names-the-android-copy-it-keeps-for-want-of-a-marker-2026-12-01.md`:
+that run says one line for each copy it keeps for want of a completion marker,
+the README says that no install re-installs such a copy unasked and names the two ways a person ends the state,
+and the words this page's quoted sentence calls the owner's answer are named for what they are,
+the session's taking of 2026-11-30T20:54:38-05:00 with the owner's veto open.
+
 #### `runner.rs` is no longer one file
 
 The read cites `runner.rs` by line throughout its Trace section and its Tests section,
@@ -2362,15 +2386,35 @@ toolchain install: removed <copy> (old copy of <tool id>; the managed copy is <m
 with the copy gone and the link on the managed copy.
 
 **The verb that is missing.**
-No command of this tool raises a request the plan pins,
-so the sentence names the edit a person makes:
-`update` takes tool names and `-g` and nothing else,
+No command of this tool raised a request the plan pinned,
+so the sentence named the edit a person made:
+`update` took tool names and `-g` and nothing else,
 and `install <request>` adds a new entry rather than moving a declared one
 (`target` and `collision` in `install_argument/`).
 A verb like `update --to <version> <tool id>`,
 or a removal of its own (`prune --old-copies`),
-would let the sentence be commands only,
-and the owner has not decided that.
+would have let the sentence be commands only.
+
+Note of 2026-12-01T13:01:31-05:00,
+added by the round that built it:
+the paragraph above said "and the owner has not decided that".
+The design rule "pnpm answers first" decides it,
+because pnpm answers it:
+`pnpm update <pkg>@<version>` writes a version back to the place the dependency is declared
+(read from the source of `package/mpm-shadow/cli/README.md`,
+"Design rule:
+pnpm answers first",
+whose words are the owner's:
+"Please go with pnpm style instead of blocking questions that can be resolved by it on me").
+So `mpm-shadow update <tool id>@<version>` exists,
+the printed sentence names commands only,
+and no removal verb was built:
+an `install` that finds its tool current still reaches the old copies,
+which `tests/old_copies/every_link_moves_and_the_old_copy_goes.rs` holds with `--frozen-lockfile`.
+The two sentences quoted above are the words of this read's date;
+`README.md`,
+"When a copy stays",
+holds the sentence as it prints now.
 
 **The controls.**
 `tests/old_copies/` held three about the machine-wide arm,

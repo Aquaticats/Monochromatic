@@ -26,6 +26,28 @@
 //! a command whose two ends stand on different lines of a raw string,
 //! a doc comment a `clap` derive would print as help,
 //! and any text outside `src`.
+//! The second list,
+//! `CALLS`,
+//! holds the calls of those same two builders that name a scope of their own rather than follow the run,
+//! each with the reason that scope is the one the sentence around the call needs.
+//! A call that writes the run's own scope needs no entry:
+//! `the_command(scope, ...)`,
+//! `the_command(scope.kind, ...)` and `the_command(ctx.scope.kind, ...)`
+//! print the scope of the run that reached them by construction.
+//! Every other call of `the_command` writes a `ScopeKind::` value,
+//! and a call of `the_command_in_a_checkout` takes no scope at all,
+//! because that builder prints a checkout's command under the name only a checkout's install links.
+//! Such a call is right when it stands in the arm of its own scope and wrong when it does not,
+//! so each one is listed with the arm it stands in and why that arm wants that scope.
+//! One listed call is right for the other reason this crate's README allows:
+//! the machine-wide arm of the old-copy sentence names a checkout's install,
+//! which the words "inside a checkout" beside it say,
+//! and which no machine-wide command can do.
+//! What this list cannot see is written beside it too:
+//! it reads calls of the two builders by name,
+//! so a helper that builds a command's text out of its own `match` on a scope (`older_lock_message_for`)
+//! is the first list's business and not this one's,
+//! and a `)` inside a string argument would end a call early.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,6 +55,9 @@
 //! const found = commandsIn(readSourceTree('src'));   // [{file, line, command}]
 //! expect(withoutListed(found)).toEqual([]);          // a new sentence fails by file and line
 //! expect(staleEntries(found, LISTED)).toEqual([]);   // a site that lost its command fails too
+//! const calls = callsIn(readSourceTree('src'));      // [{file, line, builder, firstArgument, call}]
+//! expect(withoutAListedCall(calls, CALLS)).toEqual([]);  // a fixed scope nobody reasoned about fails too
+//! expect(staleCalls(calls, CALLS)).toEqual([]);          // and a listed call that moved or lost its reason
 //! ```
 
 use std::fs;
@@ -149,6 +174,158 @@ const LISTED: &[ListedSite] = &[
         command: "mpm-shadow install --global",
         how_many: 2,
         why: "both sentences are about the machine-wide lock's own absence, reachable only from a repository scope\n              (`Scope::other_scope_lock` is `None` for the machine), so the machine's install with `--global` is that scope's own",
+    },
+];
+
+/// What:
+/// The name of the builder that takes the scope a command is printed for.
+/// Why:
+/// The scan finds calls by this name,
+/// and a constant keeps the spelling here and the scan's reading of it one word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_COMMAND = 'the_command';
+/// ```
+const THE_COMMAND: &str = "the_command";
+
+/// What:
+/// The name of the builder that takes no scope,
+/// because the command it prints is a checkout's,
+/// under the name only a checkout's install links.
+/// Why:
+/// Its calls belong in the same list as the fixed-scope ones:
+/// a call of it inside a machine-wide arm prints a command that arm may not print.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_COMMAND_IN_A_CHECKOUT = 'the_command_in_a_checkout';
+/// ```
+const THE_COMMAND_IN_A_CHECKOUT: &str = "the_command_in_a_checkout";
+
+/// What:
+/// The three ways a call writes the run's own scope:
+/// the whole scope,
+/// its kind,
+/// and the kind of a scope held in a context.
+/// Why:
+/// These are the spellings that make a call follow the run by construction,
+/// so a call that writes one of them needs no reason here and one that writes anything else does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_RUNS_OWN_SCOPE = ['scope', 'scope.kind', 'ctx.scope.kind'];
+/// ```
+const THE_RUNS_OWN_SCOPE: [&str; 3] = ["scope", "scope.kind", "ctx.scope.kind"];
+
+/// What:
+/// The fewest builder calls the scan must find before its silence about an unlisted one means anything.
+/// Why:
+/// The scan found 42 calls when this list was written
+/// (39 of `the_command`,
+/// of which four write a fixed scope,
+/// and three of `the_command_in_a_checkout`),
+/// so a walk that read none of them would fail here rather than pass quietly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AT_LEAST_THIS_MANY_CALLS = 40;
+/// ```
+const AT_LEAST_THIS_MANY_CALLS: usize = 40;
+
+/// What:
+/// One call of a builder that writes its scope as a fixed value,
+/// and why that scope is the right one where the call stands.
+/// Why:
+/// A builder call prints no command text in the source,
+/// so the scan above cannot see it at all,
+/// and a call whose fixed scope disagrees with the arm around it is exactly what the README's exception is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ListedCall = { file: string; call: string; howMany: number; why: string };
+/// ```
+struct ListedCall {
+    /// What:
+    /// The file the call stands in,
+    /// relative to this crate.
+    /// Why:
+    /// The same call may stand in two files,
+    /// and the reason is about the arm it stands in and not about the call's words alone.
+    file: &'static str,
+    /// What:
+    /// The call exactly as the source holds it,
+    /// every run of spaces between its words read as one.
+    /// Why:
+    /// A call's words are what the source says,
+    /// so an edited call has to come back here rather than hide behind a prefix that still matches.
+    call: &'static str,
+    /// How many times that file writes that call.
+    how_many: usize,
+    /// What:
+    /// Why the scope this call writes is the one the sentence around it needs.
+    /// Why:
+    /// The scan cannot decide that,
+    /// and a reason that stops being true is a reason this file has to be changed for.
+    why: &'static str,
+}
+
+/// What:
+/// Every call of the two builders that names a scope of its own rather than following the run:
+/// the four that write a `ScopeKind::` value,
+/// and the three of the checkout's builder,
+/// whose scope is a checkout by construction.
+/// Each says why its scope is the right one where it stands.
+/// Why:
+/// Six of these calls stand in the arm of their own scope,
+/// and one,
+/// the machine-wide arm of the old-copy sentence,
+/// names a checkout's install on purpose:
+/// a machine-wide install searches no checkout and keeps the copy,
+/// so the run that removes it is a checkout's,
+/// which is the exception the README's "The scope word of a printed command" states.
+const CALLS: &[ListedCall] = &[
+    ListedCall {
+        file: "toolchain/old_copies/why_the_copy_stays.rs",
+        call: "the_command_in_a_checkout(\"update\", &asked)",
+        how_many: 1,
+        why: "the checkout arm of the old-copy sentence, chosen by `ScopeKind::Repo`, so the checkout's own name with no\n              scope word is that arm's own",
+    },
+    ListedCall {
+        file: "toolchain/old_copies/why_the_copy_stays.rs",
+        call: "the_command_in_a_checkout(\"install\", \"\")",
+        how_many: 1,
+        why: "the same checkout arm's second command, and the run that removes a copy there",
+    },
+    ListedCall {
+        file: "toolchain/old_copies/why_the_copy_stays.rs",
+        call: "the_command(ScopeKind::Global, \"update\", &asked)",
+        how_many: 1,
+        why: "the machine-wide arm of the old-copy sentence, chosen by `ScopeKind::Global`, whose command carries `-g`",
+    },
+    ListedCall {
+        file: "toolchain/old_copies/why_the_copy_stays.rs",
+        call: "the_command(ScopeKind::Global, \"install\", \"\")",
+        how_many: 1,
+        why: "the same machine-wide arm's second command, which moves the machine's lock",
+    },
+    ListedCall {
+        file: "toolchain/old_copies/why_the_copy_stays.rs",
+        call: "the_command(ScopeKind::Repo, \"install\", \"\")",
+        how_many: 1,
+        why: "the one call here whose scope is not its arm's: the machine-wide arm's third command is a checkout's\n              install, which the words \"inside a checkout\" beside it say, because a machine-wide install searches no\n              checkout and keeps the copy (the README's stated exception)",
+    },
+    ListedCall {
+        file: "toolchain/launcher_current_link.rs",
+        call: "the_command_in_a_checkout(\"install\", \"\")",
+        how_many: 1,
+        why: "`repair_command`'s repository arm, chosen by `ScopeKind::Repo`: a tree's links are made by the install its\n              own `PATH` holds",
+    },
+    ListedCall {
+        file: "toolchain/launcher_current_link.rs",
+        call: "the_command(ScopeKind::Global, \"install\", \"\")",
+        how_many: 1,
+        why: "`repair_command`'s machine arm, chosen by `ScopeKind::Global`: the machine's links are made by the\n              machine-wide install",
     },
 ];
 
@@ -471,6 +648,479 @@ fn every_command_the_source_prints_is_a_listed_site() {
             "{}: `{}` is listed with no reason",
             site.file,
             site.command
+        );
+    }
+    assert!(stale.is_empty(), "{}", stale.join("\n"));
+}
+
+/// What:
+/// One call of either builder that the scan found:
+/// the file it stands in,
+/// the line it starts on,
+/// the builder it calls,
+/// the first argument as the source writes it,
+/// and the whole call.
+/// Why:
+/// A failure has to name where to look and which call it is,
+/// and the whole call is what the list keys on,
+/// so an edited call fails rather than matching a prefix of itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FoundCall = { file: string; line: number; builder: string; firstArgument: string; call: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+struct FoundCall {
+    /// The file the call stands in,
+    /// relative to this crate.
+    file: String,
+    /// The line the call starts on,
+    /// counted from one.
+    line: usize,
+    /// The builder the call names:
+    /// `the_command` or `the_command_in_a_checkout`.
+    builder: String,
+    /// The first argument,
+    /// with its words separated by one space each.
+    first_argument: String,
+    /// The whole call,
+    /// from the builder's name to its closing parenthesis,
+    /// with one space between words.
+    call: String,
+}
+
+/// What:
+/// The text with every run of spaces,
+/// tabs and newlines read as one space,
+/// and with no space at either end.
+/// Why:
+/// A call the source writes over two lines and a call the list writes on one are the same call,
+/// and comparing them as they stand would fail on the layout rather than on the words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function oneLine(text: string): string {
+///   return text.split(/\s+/).filter(Boolean).join(' ');
+/// }
+/// ```
+fn one_line(text: &str) -> String {
+    // What: the words of the text, each run of whitespace between them gone.
+    // Why: `join` puts exactly one space back, which is the shape a listed call is written in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = text.split(/\s+/).filter(Boolean);
+    // ```
+    let words: Vec<&str> = text.split_whitespace().collect();
+    // What: the words joined with one space each, which is the text under test.
+    // Why: this is the file's tail value, and it is what a list entry is compared with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return words.join(' ');
+    // ```
+    return words.join(" ");
+}
+
+/// What:
+/// The builder a text starts with and calls,
+/// or nothing when the text starts with neither name followed by `(`.
+/// Why:
+/// `the_command_in_a_checkout` begins with `the_command`,
+/// so the longer name is tried first and a match that is not followed by `(` is no call at all
+/// (`the_command_a_remedy_prints` is a module path,
+/// not a builder).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function builderAt(rest: string): string | undefined {
+///   for (const name of [THE_COMMAND_IN_A_CHECKOUT, THE_COMMAND]) {
+///     if (rest.startsWith(name) && rest[name.length] === '(') return name;
+///   }
+///   return undefined;
+/// }
+/// ```
+fn builder_at(rest: &str) -> Option<&'static str> {
+    for name in [THE_COMMAND_IN_A_CHECKOUT, THE_COMMAND] {
+        // What: the text after this name, when the text starts with the name and a parenthesis.
+        // Why: a name followed by anything else is prose about the builder or another item of the crate.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const after = rest.startsWith(name) ? rest.slice(name.length) : undefined;
+        // ```
+        if let Some(after) = rest.strip_prefix(name)
+            && after.starts_with('(')
+        {
+            // What: the name, which is the builder this call names.
+            // Why: the caller keys a listed call on it, and the two builders differ in what they take.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return name;
+            // ```
+            return Some(name);
+        }
+    }
+    return None;
+}
+
+/// What:
+/// The first argument of a call's arguments,
+/// as text,
+/// which is everything before the first comma outside any parentheses.
+/// Why:
+/// That argument is the scope for `the_command` and the verb for `the_command_in_a_checkout`,
+/// and it is what decides whether a call writes the run's own scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstArgument(argumentsText: string): string
+/// ```
+fn first_argument(arguments_text: &str) -> &str {
+    // What: how many parentheses are open at the place being read.
+    // Why: a comma inside a nested call is not the one that ends the first argument.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let depth = 0;
+    // ```
+    let mut depth: usize = 0;
+    for (offset, character) in arguments_text.char_indices() {
+        if character == '(' {
+            depth += 1;
+            continue;
+        }
+        if character == ')' {
+            depth -= 1;
+            continue;
+        }
+        if character == ',' && depth == 0 {
+            // What: the text before the comma, which is the first argument.
+            // Why: this is the file's tail value, and the caller compares it with the run's own scope spellings.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return argumentsText.slice(0, offset);
+            // ```
+            return &arguments_text[..offset];
+        }
+    }
+    // What: the whole argument text, when the call takes one argument and no comma.
+    // Why: this is the file's tail value, and one argument is the first one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return argumentsText;
+    // ```
+    return arguments_text;
+}
+
+/// What:
+/// Every call of the two builders in this text,
+/// with the line each one starts on,
+/// skipping a call inside a comment and the builders' own declarations.
+/// Why:
+/// A doc comment describes a call and is not one,
+/// and the declaration of `the_command` is followed by a parenthesis too,
+/// so both would otherwise be listed as calls the tool makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function callsIn(text: string): FoundCall[]
+/// ```
+fn calls_in(text: &str) -> Vec<FoundCall> {
+    let mut found: Vec<FoundCall> = Vec::new();
+    // What: every place either builder's name starts, once each even where the two names overlap.
+    // Why: the two names share a prefix, so one call is found twice and must not be reported twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const starts = [...new Set([...text.matchAll(/the_command(_in_a_checkout)?/g)].map((m) => m.index))];
+    // ```
+    let mut starts: Vec<usize> = Vec::new();
+    for name in [THE_COMMAND_IN_A_CHECKOUT, THE_COMMAND] {
+        for (start, _name) in text.match_indices(name) {
+            starts.push(start);
+        }
+    }
+    starts.sort_unstable();
+    starts.dedup();
+    for start in starts {
+        // What: the text from this place to the end of the file.
+        // Why: the builder and the call's arguments are read from here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rest = text.slice(start);
+        // ```
+        let rest: &str = &text[start..];
+        let Some(builder) = builder_at(rest) else {
+            continue;
+        };
+        // What: the text of this call's line from its start to the call.
+        // Why: it says whether the call stands in a comment or is the declaration of the builder itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const before = text.slice(text.lastIndexOf('\n', start) + 1, start);
+        // ```
+        let line_start: usize = text[..start]
+            .rfind('\n')
+            .map_or(0, |offset| return offset + 1);
+        let before: &str = &text[line_start..start];
+        if before.trim_start().starts_with("//") || before.trim_end().ends_with("fn") {
+            continue;
+        }
+        // What: the place of the parenthesis that opens the call's arguments.
+        // Why: everything from here to the matching one is what the call takes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const open = start + builder.length;
+        // ```
+        let open: usize = start + builder.len();
+        // What: how many parentheses are open while the call is read, and where it closes.
+        // Why: an argument that is itself a call would otherwise end this call at its own parenthesis.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let depth = 0;
+        // let close: number | undefined;
+        // ```
+        let mut depth: usize = 0;
+        let mut close: Option<usize> = None;
+        for (offset, character) in text[open..].char_indices() {
+            if character == '(' {
+                depth += 1;
+                continue;
+            }
+            if character != ')' {
+                continue;
+            }
+            depth -= 1;
+            if depth == 0 {
+                close = Some(open + offset);
+                break;
+            }
+        }
+        // What: where the call closes, which every call of these two builders has.
+        // Why: the call's words are the text up to here, and a call with no closing parenthesis is a source file this
+        //  scan cannot read rather than a call it may skip.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (close === undefined) throw new Error('the call has no closing parenthesis');
+        // const closingParenthesis = close;
+        // ```
+        let Some(closing_parenthesis) = close else {
+            panic!(
+                "the call at line {} of this text has no closing parenthesis",
+                text[..start].matches('\n').count() + 1
+            );
+        };
+        // What: the line the call starts on, counted from one.
+        // Why: a failure over this scan names the line, which is what a person opens the file at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const line = text.slice(0, start).split('\n').length;
+        // ```
+        let line: usize = text[..start].matches('\n').count() + 1;
+        // What: the call's own words, from the builder's name to its closing parenthesis.
+        // Why: this is what a listed call is compared with.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const call = oneLine(text.slice(start, close + 1));
+        // ```
+        let call: String = one_line(&text[start..closing_parenthesis + 1]);
+        found.push(FoundCall {
+            file: String::new(),
+            line,
+            builder: builder.to_string(),
+            first_argument: one_line(first_argument(&text[open + 1..closing_parenthesis])),
+            call,
+        });
+    }
+    return found;
+}
+
+/// What:
+/// Every call of the two builders in this crate's own code,
+/// with the file relative to the crate's root.
+/// Why:
+/// One function over a folder is what both the control and its own sample read,
+/// so the sample proves the reader this control runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function calls_in_the_source(root: string): FoundCall[]
+/// ```
+fn calls_in_the_source(root: &Path) -> Vec<FoundCall> {
+    let mut found: Vec<FoundCall> = Vec::new();
+    let (files, _skipped): (Vec<PathBuf>, usize) = source_files(root);
+    for path in files {
+        let text: String = fs::read_to_string(&path).expect("read a source file");
+        let relative: String = path
+            .strip_prefix(root)
+            .expect("a file under the root")
+            .display()
+            .to_string();
+        for one in calls_in(&text) {
+            found.push(FoundCall {
+                file: relative.clone(),
+                ..one
+            });
+        }
+    }
+    found.sort_by(|left, right| {
+        return left.file.cmp(&right.file).then(left.line.cmp(&right.line));
+    });
+    return found;
+}
+
+/// What:
+/// The control that a sample source text holding a fixed-scope call,
+/// a run's-own-scope call,
+/// a checkout's call,
+/// a builder's declaration,
+/// and a comment naming one call,
+/// is reported by line and by builder,
+/// with the declaration and the comment left out.
+/// Why:
+/// A scan that found nothing would pass the control below for ever,
+/// so the reader is shown to see a call before its silence is worth anything.
+#[test]
+fn the_scan_reports_a_fixed_scope_call_and_skips_the_runs_own_scope() {
+    let sample: &str = r#"
+        //! A doc comment naming `the_command(ScopeKind::Repo, "install", "")` is not a call.
+        pub fn the_command(scope: ScopeKind, verb: &str, arguments: &str) -> String {
+            return String::new();
+        }
+        fn a_sentence(scope: &Scope) -> String {
+            let machine: String = the_command(ScopeKind::Global, "install", "");
+            let own: String = the_command(scope.kind, "install", "");
+            return format!("{machine} {own}");
+        }
+        fn a_checkout_sentence() -> String {
+            return the_command_in_a_checkout("install", "");
+        }
+    "#;
+    let found: Vec<(usize, String, String, String)> = calls_in(sample)
+        .into_iter()
+        .map(|one| return (one.line, one.builder, one.first_argument, one.call))
+        .collect();
+
+    assert_eq!(
+        found,
+        vec![
+            (
+                7,
+                THE_COMMAND.to_string(),
+                String::from("ScopeKind::Global"),
+                String::from("the_command(ScopeKind::Global, \"install\", \"\")"),
+            ),
+            (
+                8,
+                THE_COMMAND.to_string(),
+                String::from("scope.kind"),
+                String::from("the_command(scope.kind, \"install\", \"\")"),
+            ),
+            (
+                12,
+                THE_COMMAND_IN_A_CHECKOUT.to_string(),
+                String::from("\"install\""),
+                String::from("the_command_in_a_checkout(\"install\", \"\")"),
+            ),
+        ],
+        "the scan reports the three calls the sample makes, and neither the declaration nor the comment"
+    );
+}
+
+/// What:
+/// The control that every call of the two builders is either one that writes the run's own scope
+/// or one this file lists with the reason its scope is right,
+/// and that every call listed is still there.
+/// Why:
+/// A sentence added with a fixed scope and no reason is the defect this file exists for,
+/// and an entry left behind for a call that moved sends a reader to a file that holds nothing.
+#[test]
+fn every_call_that_spells_a_fixed_scope_is_a_listed_call() {
+    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let found: Vec<FoundCall> = calls_in_the_source(&root);
+
+    // What: that the walk saw the calls this crate makes, so a scan over nothing cannot pass.
+    // Why: every printed sentence of this crate is built by one of these two calls, and a walker that read none of them
+    //  would report a source with no call to get wrong.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(callsInTheSource(root).length).toBeGreaterThanOrEqual(AT_LEAST_THIS_MANY_CALLS);
+    // ```
+    assert!(
+        found.len() >= AT_LEAST_THIS_MANY_CALLS,
+        "the scan read {} builder calls, and this crate makes at least {AT_LEAST_THIS_MANY_CALLS}",
+        found.len()
+    );
+
+    let mut unlisted: Vec<String> = Vec::new();
+    let mut own_scope: usize = 0;
+    for one in &found {
+        let follows_the_run: bool = one.builder == THE_COMMAND
+            && THE_RUNS_OWN_SCOPE
+                .iter()
+                .any(|spelling| return *spelling == one.first_argument);
+        if follows_the_run {
+            own_scope += 1;
+            continue;
+        }
+        let listed: bool = CALLS
+            .iter()
+            .any(|site| return site.file == one.file && site.call == one.call);
+        if !listed {
+            unlisted.push(format!(
+                "{}:{}: `{}` writes a scope of its own and is in no list of calls",
+                one.file, one.line, one.call
+            ));
+        }
+    }
+    assert!(
+        unlisted.is_empty(),
+        "a call of `{THE_COMMAND}` or `{THE_COMMAND_IN_A_CHECKOUT}` prints a command for the scope it names, so it \
+         either writes the run's own scope (`scope`, `scope.kind` or `ctx.scope.kind`) or it is listed with the reason \
+         its scope is the one the sentence around it needs:\n{}",
+        unlisted.join("\n")
+    );
+    // What: that the scan saw the calls which follow their run, not only the fixed ones.
+    // Why: a rule that simply listed every call would pass while saying nothing about the 35 that need no reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(ownScope).toBeGreaterThan(30);
+    // ```
+    assert!(
+        own_scope > 30,
+        "the scan read {own_scope} calls that write the run's own scope, which cannot be this crate's source"
+    );
+
+    let mut stale: Vec<String> = Vec::new();
+    for site in CALLS {
+        let counted: usize = found
+            .iter()
+            .filter(|one| return one.file == site.file && one.call == site.call)
+            .count();
+        if counted != site.how_many {
+            stale.push(format!(
+                "{}: `{}` stands {counted} times in the source and the list says {}",
+                site.file, site.call, site.how_many
+            ));
+        }
+        assert!(
+            !site.why.trim().is_empty(),
+            "{}: `{}` is listed with no reason",
+            site.file,
+            site.call
         );
     }
     assert!(stale.is_empty(), "{}", stale.join("\n"));

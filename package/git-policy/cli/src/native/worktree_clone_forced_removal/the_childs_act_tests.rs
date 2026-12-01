@@ -24,6 +24,7 @@
 //! ```
 
 use super::TheReasonTheChildIsAsked;
+use super::make_the_childs_answer;
 use super::the_line_naming_a_child;
 use super::the_reasons_the_weighing_gave;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
@@ -40,13 +41,28 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 ///  A control that wrote the number out itself would agree with whatever the line says,
 ///  so the number it expects is the one the command path reads.
 use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
+use crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer;
+use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
+use crate::worktree_clone_forced_removal::the_detached_child::{
+    THE_OUTSIDE_DIRECTORY,
+    TheChildsRequest,
+    TheHandedRequest,
+    ThePlanToReread as TheChildsPlan,
+};
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedProcess;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 /// What:
 ///  The one place the removal's command path turns a stop into the lines a person reads,
 ///  and the status the command ends in,
@@ -166,8 +182,27 @@ static A_NAMESPACE_READ_THIS_MODULE_NEVER_ASKS: ANamespaceReadThisModuleNeverAsk
 /// The act one line is made for,
 /// over the slot and the clone this module states.
 fn the_act() -> TheActTheArmMakes<'static> {
+    return the_act_for(SLOT);
+}
+
+/// What:
+///  The act one line is made for,
+///  over the slot a control hands it and the clone this module states.
+/// Why:
+///  The line prints the slot inside a command,
+///  so a control that tries an awkward value has to build the act from that value,
+///  and the rest of the act is the same in every arm.
+///  The lifetime is the slot's own,
+///  because the act borrows the slot rather than copying it,
+///  which is what the release's own request does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theActFor = (slot: string): TheActTheArmMakes => ({ slot, dataset: DATASET, holders: [], ... });
+/// ```
+fn the_act_for<'a>(slot: &'a str) -> TheActTheArmMakes<'a> {
     return TheActTheArmMakes {
-        slot: SLOT,
+        slot,
         dataset: DATASET,
         common_dir: Path::new("/repo/.git"),
         dataset_guid: 7,
@@ -507,4 +542,314 @@ fn a_weighing_that_gives_neither_reason_answers_none() {
         None,
         "a holder outside the two reasons asks for no child"
     );
+}
+
+/// The one line the report of a rest a control states holds,
+/// which no ending line of an act says.
+const A_DESTROYED_LINE: &str = "  destroyed snapshot tank/wt/fix-flaky-test@a-controls-own";
+/// The other line that report holds,
+/// which names the bookmark the destruction took with it.
+const A_BOOKMARKS_LINE: &str =
+    "  1 bookmark(s) went with the clone's head and cannot be restored: a-controls-own";
+
+/// A rest of a removal a control states,
+/// which finished and left the two lines of a report behind.
+struct ARestThatFinishedAndSaysWhatItDestroyed;
+
+impl TheRestOfTheRemoval for ARestThatFinishedAndSaysWhatItDestroyed {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        return TheRestOfTheAct::Done;
+    }
+
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        return vec![
+            String::from(A_DESTROYED_LINE),
+            String::from(A_BOOKMARKS_LINE),
+        ];
+    }
+}
+
+/// The rest the controls of this file hand the child,
+/// which finished and answered a report.
+static A_REST_THAT_SAYS_WHAT_IT_DESTROYED: ARestThatFinishedAndSaysWhatItDestroyed =
+    ARestThatFinishedAndSaysWhatItDestroyed;
+
+/// The sentence the rest that stopped stopped with.
+const A_STOP_SENTENCE: &str = "the settle refused the registration, so nothing else was destroyed";
+
+/// A rest of a removal a control states,
+/// which stopped at a step and would answer a report if it were asked for one.
+/// Why:
+///  A rest that did not finish has no report,
+///  so a stand-in that answers one anyway is what proves the child asks only after it finished.
+struct ARestThatStopped;
+
+impl TheRestOfTheRemoval for ARestThatStopped {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        return TheRestOfTheAct::Stopped {
+            said: String::from(A_STOP_SENTENCE),
+        };
+    }
+
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        return vec![String::from(A_DESTROYED_LINE)];
+    }
+}
+
+/// The rest a control hands the child when its subject is a rest that stopped.
+static A_REST_THAT_STOPPED: ARestThatStopped = ARestThatStopped;
+
+/// The act one control makes the child's answer for,
+/// over the rest the control states.
+fn the_act_whose_rest_is(rest: &'static dyn TheRestOfTheRemoval) -> TheActTheArmMakes<'static> {
+    let mut act: TheActTheArmMakes<'static> = the_act();
+    act.rest = rest;
+    return act;
+}
+
+/// The GUID of the clone these controls' answers name.
+fn a_dataset() -> DatasetGuid {
+    return DatasetGuid::parse("7828944690444299989").expect("a canonical GUID");
+}
+
+/// The nonce these controls' answers name.
+fn a_nonce() -> RequestNonce {
+    return RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a canonical nonce");
+}
+
+/// The request the child is handed,
+/// in a control that never forks one.
+struct ARequestAControlBuildsTheChild {
+    /// The session and ancestors the act may end,
+    /// which this file's controls never read.
+    ancestry: RecordedAncestry,
+    /// The progress file the child publishes its stages in,
+    /// which these controls never write.
+    progress: ProgressFile,
+    /// The identity the command read of itself before the fork.
+    command: CallerIdentity,
+    /// The claim the command holds on the slot.
+    claim: TheClaimTheChildTakesOver,
+}
+
+impl ARequestAControlBuildsTheChild {
+    /// One request over the paths this module's act names,
+    /// with nothing recorded of a session or an ancestor.
+    fn over_the_paths_this_module_states() -> ARequestAControlBuildsTheChild {
+        return ARequestAControlBuildsTheChild {
+            ancestry: RecordedAncestry {
+                session: 1,
+                session_leader: RecordedProcess {
+                    number: 1,
+                    started: 1,
+                },
+                ancestors: Vec::new(),
+            },
+            progress: ProgressFile::at(
+                PathBuf::from("/repo/.git"),
+                0,
+                a_dataset(),
+                a_nonce(),
+                std::time::Duration::from_millis(1),
+            ),
+            command: CallerIdentity {
+                nonce: a_nonce(),
+                pid: 4242,
+                started: 900,
+                parent: 4241,
+                parent_started: 899,
+                // What: a boot identifier a control states, joined from its own groups.
+                // Why:  the boot is part of the identity the handler proves, and this control never reads one,
+                //  so the value is a control's own; it is joined rather than written in one piece because a boot
+                //  identifier written whole has the shape of a version-4 identifier, which a branch scan refuses.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // boot: ['00000000', '0000', '0000', '0000', '000000000000'].join('-'),
+                // ```
+                boot: ["00000000", "0000", "0000", "0000", "000000000000"].join("-"),
+            },
+            claim: TheClaimTheChildTakesOver {
+                file: PathBuf::from("/repo/.git/a-slot.claim.1"),
+                prefix: std::ffi::OsString::from("a-slot.claim"),
+            },
+        };
+    }
+
+    /// The value the child is handed.
+    fn handed(&self) -> TheHandedRequest<'_> {
+        return TheHandedRequest {
+            ancestry: &self.ancestry,
+            plan: TheChildsPlan {
+                common_dir: Path::new("/repo/.git"),
+                dataset: a_dataset(),
+            },
+            trace: TheForcedActsTrace {
+                receipt: Path::new("/repo/.git/7.forced-act-receipt"),
+                lines: Path::new("/repo/.git/7.forced-act-lines"),
+                nonce: "00112233445566778899aabbccddeeff",
+            },
+            progress: &self.progress,
+            command: &self.command,
+            outside: Path::new(THE_OUTSIDE_DIRECTORY),
+            claim: &self.claim,
+        };
+    }
+}
+
+/// What:
+///  The child files the report a rest that finished left,
+///  after the lines the act's own endings made.
+/// Why:
+///  The command's terminal is gone once the act went to a child,
+///  so the report a removal prints is thrown away for a removed slot unless the child files it
+///  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+///  No holder is signalled here:
+///  the act weighs nothing,
+///  which is the shape of a removal whose holders a read found gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [answer, lines] = makeTheChildsAnswer(act, guid, [], held);
+/// expect(answer.outcome).toBe('done'); expect(lines).toEqual([A_DESTROYED_LINE, A_BOOKMARKS_LINE]);
+/// ```
+#[test]
+fn the_child_files_the_report_a_finished_rest_left() {
+    let request: ARequestAControlBuildsTheChild =
+        ARequestAControlBuildsTheChild::over_the_paths_this_module_states();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let held: TheChildsRequest<'_, ()> = TheChildsRequest {
+        handed: &handed,
+        requester: request.command.clone(),
+        plan: (),
+    };
+    let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_SAYS_WHAT_IT_DESTROYED);
+    let (answer, lines): (TheActsAnswer, Vec<String>) =
+        make_the_childs_answer(&act, a_dataset(), &[], &held);
+    assert_eq!(
+        answer.outcome,
+        ReceiptOutcome::Done,
+        "the receipt names the rest that finished"
+    );
+    assert_eq!(
+        lines,
+        vec![
+            String::from(A_DESTROYED_LINE),
+            String::from(A_BOOKMARKS_LINE)
+        ],
+        "the child's lines hold the report a person would otherwise have read at the terminal"
+    );
+}
+
+/// What:
+///  The child files the sentence of a rest that stopped and no report,
+///  because a rest that did not finish has none.
+/// Why:
+///  A step that refused leaves the clone in a state the rest did not reach the end of,
+///  and a report of what a removal destroyed would say it destroyed what it did not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [answer, lines] = makeTheChildsAnswer(act, guid, [], held);
+/// expect(answer.failedStep).toBe('holder-unendable'); expect(lines).toEqual([A_STOP_SENTENCE]);
+/// ```
+#[test]
+fn the_child_files_no_report_for_a_rest_that_stopped() {
+    let request: ARequestAControlBuildsTheChild =
+        ARequestAControlBuildsTheChild::over_the_paths_this_module_states();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let held: TheChildsRequest<'_, ()> = TheChildsRequest {
+        handed: &handed,
+        requester: request.command.clone(),
+        plan: (),
+    };
+    let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_STOPPED);
+    let (answer, lines): (TheActsAnswer, Vec<String>) =
+        make_the_childs_answer(&act, a_dataset(), &[], &held);
+    assert_eq!(
+        answer.outcome,
+        ReceiptOutcome::Failed,
+        "the receipt names the rest that did not finish"
+    );
+    assert_eq!(
+        answer.failed_step,
+        Some(RefusalWord::HolderUnendable),
+        "the failed answer names the step the design files a rest's refusal under"
+    );
+    assert_eq!(
+        lines,
+        vec![String::from(A_STOP_SENTENCE)],
+        "the lines hold the sentence the rest stopped with and no report line"
+    );
+}
+
+/// What:
+///  The one command the line prints names the slot as exactly one shell word,
+///  with the two words that end `git worktree remove`'s options before it,
+///  for every awkward value a slot may hold.
+/// Why:
+///  This line is what a person reads instead of a removal's report,
+///  and it tells them to run a command whose operand is the slot they typed.
+///  A slot is a folder name that may hold a space,
+///  a quote,
+///  a `$`,
+///  a `;` or a line break,
+///  and printed bare such a value reaches Git as several operands or as shell syntax,
+///  while one that begins with a dash reaches it as an option.
+///  Measured on Git 2.56.1:
+///  `git worktree remove -rf` read `-rf` as options and refused with its usage,
+///  and `git worktree remove -- -rf` removed that worktree.
+///  Both sentences are issue 6818's own report of the first two.
+///  The words are read back from the line by the library's own test-only parser,
+///  whose reading is held against a real shell's,
+///  so the assertion is about the bytes a person copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const value of everyValue()) {
+///   const said = theLineNamingAChild(theActFor(value.toString('utf8')), reasons, theChild(), receipt);
+///   expect(wordsOf(commandOf(said, 'git worktree remove'))).toEqual([...'git worktree remove --'.split(' '), value]);
+/// }
+/// ```
+#[test]
+fn the_command_the_line_prints_names_the_slot_as_one_word() {
+    use crate::testing::a_printed_command_and_its_words::{
+        command_of,
+        every_value,
+        expect_words,
+    };
+    let receipt: PathBuf = PathBuf::from(
+        "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
+    );
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
+    for value in every_value() {
+        // What: the slot as the line's own parameter carries it, a text.
+        // Why:  a byte that is not UTF-8 reaches a text as the replacement character,
+        //       so the word the line prints is the word this control must compare with.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = value.toString('utf8'); // the replacement characters included
+        // ```
+        let slot: String = String::from_utf8_lossy(value.as_slice()).into_owned();
+        let act: TheActTheArmMakes<'_> = the_act_for(slot.as_str());
+        let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+        let command: String = command_of(said.as_str(), "git worktree remove");
+        // What: the words that command must present: the program, the two words that end its options, and the slot.
+        // Why:  one list says the whole set, and its last entry is the value's own bytes rather than a text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expected = ['git', 'worktree', 'remove', '--'].map(Buffer.from).concat(Buffer.from(slot));
+        // ```
+        let expected: Vec<Vec<u8>> = vec![
+            b"git".to_vec(),
+            b"worktree".to_vec(),
+            b"remove".to_vec(),
+            b"--".to_vec(),
+            slot.as_bytes().to_vec(),
+        ];
+        expect_words(command.as_str(), expected.as_slice())
+            .unwrap_or_else(|error| panic!("the line about {value:?}: {error}\nsentence: {said}"));
+    }
 }

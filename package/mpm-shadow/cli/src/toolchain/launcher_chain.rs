@@ -37,6 +37,10 @@ use super::launcher::{
     record_path,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// How many launchers in a row are followed before the chain counts as one that never reaches a program.
 /// Delegated pick under the owner's rule that nothing waits without end (the same bound as the shadows' lookups,
 /// `src/shadow_identity.rs`,
@@ -77,16 +81,16 @@ pub fn chain_problem(
             return Some(format!(
                 "the launcher {} leads back to itself: the program its record names, directly or through other launchers, is this launcher. \
                  Nothing was started. Repair the record {} ({repair})",
-                own_resolved.display(),
-                record_path(&own_resolved).display()
+                shown_in_a_sentence(&own_resolved),
+                shown_in_a_sentence(&record_path(&own_resolved))
             ));
         }
         if followed.contains(&resolved) {
             return Some(format!(
                 "the launchers {} and {} lead in a circle: their records name each other, directly or through other launchers, and no program ever starts. \
                  Nothing was started. Repair the records ({repair})",
-                own_resolved.display(),
-                resolved.display()
+                shown_in_a_sentence(&own_resolved),
+                shown_in_a_sentence(&resolved)
             ));
         }
         followed.push(resolved.clone());
@@ -99,7 +103,7 @@ pub fn chain_problem(
     return Some(format!(
         "the launcher {} leads through more than {MAX_LAUNCHER_CHAIN} launchers in a row without reaching a program. Nothing was started. \
          Repair the records ({repair})",
-        own_resolved.display()
+        shown_in_a_sentence(&own_resolved)
     ));
 }
 

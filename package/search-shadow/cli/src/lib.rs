@@ -137,8 +137,9 @@ pub mod policy_grep;
 /// The refusal rule for a `find` or `bfs` walk from those places without a small `-maxdepth`.
 pub mod policy_find;
 
-/// The cap on how much of the real tool's standard output the shadow passes on:
-/// it stops a tool that prints past the cap and says so.
+/// The cap on how much of each of the real tool's two streams the shadow passes on:
+/// it stops a tool whose standard output or standard error prints past the cap,
+/// and says which stream it was.
 pub mod output_cap;
 
 /// One of the crate's `unsafe` calls:

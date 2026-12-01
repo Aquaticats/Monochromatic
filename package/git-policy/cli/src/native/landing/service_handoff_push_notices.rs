@@ -416,10 +416,12 @@ pub fn queued_push_notices(
     wake: &dyn WakeTheService,
 ) -> Vec<String> {
     let work_dir: PathBuf = work_directory(git_dir);
-    // What: A push record that waits for the programs of a command that still lives is named as waiting for them.
-    // Why:  A round of the service looks at it and leaves it, because that command may still hand its programs over
-    //  (`push_record_waiting_for_its_programs.rs`); the line that says no service looked would be false, and the record is not
-    //  one this command's wake can help, so it is named here and left out of the line and the wake below.
+    // What: A push record that a command reads as waiting for the programs of a command that still lives is named as waiting
+    //  for them.
+    // Why:  A round of the service looks at it and leaves it while that command may still hand its programs over
+    //  (`push_record_waiting_for_its_programs.rs`); the line that says no service looked would be false, and a running service
+    //  looks at this repository's records by itself within `LOOK_AGAIN_AFTER`, so a wake here would ask for a look that is
+    //  coming anyway; the record is named here and left out of the line and the wake below.
     let waiting_for_programs: Vec<crate::push_record_waiting_for_its_programs::Reading> =
         crate::push_record_waiting_for_its_programs::waiting_records(work_dir.as_path());
     let mut lines: Vec<String> =

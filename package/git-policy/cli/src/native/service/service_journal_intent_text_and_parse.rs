@@ -101,6 +101,18 @@ pub struct Intent {
     /// an intent written before it was
     ///  recorded reads as the Git directory of its repository's worktree.
     pub git_dir: PathBuf,
+    /// What:
+    ///  The index the batch's commit was staged through,
+    ///  which a landing reads stat data from and never writes or removes.
+    /// Why:
+    ///   A restarted service that finds this file still there finishes the index update from the same entries it holds,
+    ///  and one that finds it gone keeps the proof the landing made before this field,
+    ///  so the record names the place instead of a copy of it.
+    ///  Nothing means the request named none:
+    ///  a client of a release before this field,
+    ///  and the reconciliation's own index update,
+    ///  which stages nothing.
+    pub staging_index: Option<PathBuf>,
 }
 
 /// What:
@@ -301,6 +313,9 @@ pub fn intent_text(intent: &Intent) -> String {
     lines.extend(cleanup_lines(intent.cleanup.as_ref()));
     lines.extend(path_lines("index", intent.index.as_path()));
     lines.extend(path_lines("gitdir", intent.git_dir.as_path()));
+    if let Some(staging) = intent.staging_index.as_deref() {
+        lines.extend(path_lines("staging", staging));
+    }
     return format!("{}\n", lines.join("\n"));
 }
 
@@ -587,5 +602,8 @@ pub fn parse_intent(text: &str) -> Option<Intent> {
         index,
         git_dir: worktree_git_dir,
         cleanup,
+        // An intent written before the staging index was recorded names none, and every path of its batch keeps the proof.
+        //  A field that is there and cannot be read back is no index to carry from either, and nothing is hidden.
+        staging_index: intent_path(text, "staging").unwrap_or_default(),
     });
 }

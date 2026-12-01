@@ -1,0 +1,247 @@
+/**
+ The steps one rented gate's call makes on the machine: the shared preparation, the gate's own pieces, the tree, the gate
+ and the files it leaves behind.
+
+ Everything here is the shared rented-machine route (`bin/native-rented-machine.ts`): the same recipe makes and takes the
+ machine away, the same detached script streams its own output, the same account runs the work. What is added is what a
+ gate is, and each addition is named where it stands.
+
+ Unapproved and non-final: the owner declares completion.
+
+ @module
+ */
+
+import {
+  guestBackend,
+} from './mvm-guest-backend.ts';
+import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
+import {
+  HOST_COMMAND_TIMEOUT_MS,
+} from './mvm-guest-bounds.ts';
+import {
+  captureHostCommand,
+} from './mvm-guest-step-command.ts';
+import {
+  RentedMachineError,
+} from './native-rented-machine-error.ts';
+import {
+  rentedMachinePins,
+} from './native-rented-machine-pins.ts';
+import {
+  deleteRequestOf,
+} from './native-rented-machine-interrupt-notice.ts';
+import {
+  runInTheMachine,
+} from './native-rented-machine.ts';
+import {
+  gatePreparationScriptOf,
+} from './native-rented-gate-prepare.ts';
+import {
+  checksScriptOf,
+  gateScriptOf,
+} from './native-rented-gate-script.ts';
+import {
+  GATE_SNAPSHOT_ARCHIVE,
+} from './native-rented-gate-snapshot.ts';
+import {
+  recipe as runRecipeStep,
+} from './mvm-guest-host-command.ts';
+
+/**
+ Milliseconds the gate's own pieces may be installed in, which is the shared preparation's own half hour: the same
+ downloads and the same apt work, and every one of them has answered well inside it.
+ */
+const GATE_PREPARE_TIMEOUT_MS = 1_800_000;
+
+/**
+ Milliseconds one whole gate may take inside the machine.
+
+ The gate gives each of its two checks an hour and answers after both, and this run's own steps are those two one after
+ the other, so two hours and twenty minutes is the longest a gate can take and still answer. The bound is the machine's
+ own `timeout`, which fires a minute before the host's, so an overrun is a line in the log rather than a lost run.
+ */
+export const GATE_ACTION_TIMEOUT_MS = 8_400_000;
+
+/**
+ Milliseconds one checks-only run may take inside the machine, which is the checks' deadline plus the install of the
+ workspace's dependencies.
+ */
+export const CHECKS_ACTION_TIMEOUT_MS = 3_600_000;
+
+/**
+ The log the shared follower reads, which the detached launcher writes from the script's own output.
+ */
+const GATE_STREAM_LOG = 'rented-gate-stream.log';
+
+
+/**
+ Install what a gate needs on top of the shared preparation: the container engine, the Node, the pnpm and the `mise`.
+
+ @param chosen - the machine the call drives and its host-side log folder
+
+ @throws RentedMachineError when the preparation exited nonzero, naming the machine and its log
+
+ @example
+ ```ts
+ await prepareTheGate({ chosen });
+ ```
+ */
+export async function prepareTheGate({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
+  /**
+   The releases this repository pins, read from the lockfile that owns them.
+   */
+  const pins = await rentedMachinePins();
+  /**
+   The status the preparation exited with.
+   */
+  const status = await runInTheMachine({
+    chosen,
+    script: gatePreparationScriptOf({ pins, },),
+    log: 'rented-gate-prepare.log',
+    timeoutMilliseconds: GATE_PREPARE_TIMEOUT_MS,
+  },);
+  if (status !== 0) {
+    /**
+     The backend this call drives, whose words the deletion line spells.
+     */
+    const backend = guestBackend();
+    throw new RentedMachineError(
+      `preparing a gate on '${chosen.name}' exited ${String(status,)}; see rented-gate-prepare.log in the machine's shared folder, or delete the machine with ${deleteRequestOf({
+        name: chosen.name,
+        removeWords: backend.mvmArgumentWords,
+      },)}`,
+    );
+  }
+}
+
+/**
+ Run one whole gate in the machine and answer the status it ended with.
+
+ This is the one step of a rented gate that stays root, and the reason is the engine the gate's own steps start. The four
+ everyday actions are handed to the account because the crate's controls are written for one; a gate's containers are not,
+ they are started by `podman`, and rootless podman needs subuid and subgid ranges the image's account has none of and a
+ delegated cgroup tree for the `--memory`, `--cpus` and `--pids-limit` bounds the gate's own record sizes. A machine rented
+ for a gate is its own, so nothing but this call reads what it writes, and the containers' own tests run as the image's
+ `1000:1000` exactly as they do here.
+
+ @param chosen - the machine the call drives and its host-side log folder
+
+ @param checksDeadlineSeconds - the deadline every TypeScript check is given
+
+ @returns the gate's own status, which is zero only when its suite and Clippy passed
+
+ @example
+ ```ts
+ const status = await runTheGate({ chosen, checksDeadlineSeconds: 900 });
+ ```
+ */
+export async function runTheGate({
+  chosen,
+  checksDeadlineSeconds,
+}: {
+  readonly chosen: GuestFacts;
+  readonly checksDeadlineSeconds: number;
+},): Promise<number> {
+  /**
+   The backend this call drives, which decides where the pushed archive sits.
+   */
+  const backend = guestBackend();
+  // The gate's steps read the vendored sources out of the machine's own Cargo cache, and they run offline, so the
+  // machine's cache is filled once by the script's first step rather than by any step of the gate.
+  return await runInTheMachine({
+    chosen,
+    script: gateScriptOf({
+      archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
+      checksDeadlineSeconds,
+    },),
+    log: GATE_STREAM_LOG,
+    timeoutMilliseconds: GATE_ACTION_TIMEOUT_MS,
+  },);
+}
+
+/**
+ Run only the TypeScript checks in the machine, which is what a round runs while it mends one.
+
+ @param chosen - the machine the call drives and its host-side log folder
+
+ @param checksDeadlineSeconds - the deadline every check is given
+
+ @returns the checks' own status, which is zero only when all three passed
+
+ @example
+ ```ts
+ const status = await runTheChecks({ chosen, checksDeadlineSeconds: 900 });
+ ```
+ */
+export async function runTheChecks({
+  chosen,
+  checksDeadlineSeconds,
+}: {
+  readonly chosen: GuestFacts;
+  readonly checksDeadlineSeconds: number;
+},): Promise<number> {
+  return await runInTheMachine({
+    chosen,
+    script: checksScriptOf({ checksDeadlineSeconds, },),
+    log: GATE_STREAM_LOG,
+    timeoutMilliseconds: CHECKS_ACTION_TIMEOUT_MS,
+  },);
+}
+
+/**
+ Take one machine away, through the recipe that made it.
+
+ @param chosen - the machine the call names and its host-side log folder
+
+ @throws RentedMachineError when the recipe's removal exited nonzero, or its line says the machine may still stand
+
+ @example
+ ```ts
+ await runDestroy({ chosen });
+ ```
+ */
+export async function runDestroy({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
+  await runRecipeStep({
+    chosen,
+    step: 'destroy',
+  },);
+}
+
+/**
+ One file of the machine, as the machine wrote it.
+
+ @param chosen - the machine the call drives
+
+ @param path - the file's whole path inside the machine
+
+ @returns the file's text, empty when the machine could not read it
+
+ @example
+ ```ts
+ const text = await readMachineFile({ chosen, path: '/home/ubuntu/x/rented-gate.log' });
+ ```
+ */
+export async function readMachineFile({
+  chosen,
+  path,
+}: {
+  readonly chosen: GuestFacts;
+  readonly path: string;
+},): Promise<string> {
+  /**
+   The backend this call drives, whose words select it on every `mvm`.
+   */
+  const backend = guestBackend();
+  return await captureHostCommand({
+    command: 'mvm',
+    args: [
+      ...backend.mvmArgumentWords,
+      'exec',
+      chosen.name,
+      '--',
+      'cat',
+      path,
+    ],
+    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+  },);
+}

@@ -253,8 +253,8 @@ pub fn choose_route(inputs: &RouteInputs<'_>) -> Option<Route> {
 /// Why:
 ///   The route's absence has causes with different next steps,
 ///  and only one of them is a session that cannot start a service at all:
-/// nothing listened where this worktree's service listens and no manager answered,
-///  which a program that cannot load under the limit on open files it is given leaves too,
+/// nothing listened where this worktree's service listens and no manager could be asked,
+///  which leaves the account's manager unestablished rather than absent,
 ///  so that cause is answered with its own words rather than the platform's
 ///  (`service_messages_of_no_service_and_no_manager.rs`).
 ///  The other causes keep the platform's sentence,

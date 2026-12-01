@@ -30,6 +30,15 @@ use std::process::{
     Command,
     Output,
 };
+/// Imports the operating-system text types,
+/// whose text-only cousins are `&str` and `String`,
+/// so a fixture can give the binary a `PATH` whose bytes are not text.
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+/// Imports the trait that reads a byte list as operating-system text.
+use std::os::unix::ffi::OsStrExt;
 
 /// The plan the tests write:
 /// two tools,
@@ -166,6 +175,31 @@ impl Fixture {
         fs::write(self.work().join(PLAN_FILE_NAME), plan).expect("write the plan");
         fs::remove_file(self.work().join(LOCK_FILE_NAME))
             .expect("remove the lock the fixture wrote");
+    }
+
+    /// What:
+    /// Runs the binary with `path_variable` as the whole `PATH`, byte for byte.
+    /// Why:
+    /// A `PATH` whose bytes are not valid UTF-8 cannot travel through `&str`,
+    /// and the case is exactly such a value (issue 6803).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runWithPath(pathVariable: Buffer, arguments: string[]): Output;
+    /// ```
+    fn run_with_path(
+        &self,
+        path_variable: &OsStr,
+        arguments: &[&str],
+    ) -> Output {
+        return Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
+            .args(arguments)
+            .current_dir(self.work().join("sub"))
+            .env_clear()
+            .env("HOME", self.directory.path().join("home"))
+            .env("PATH", path_variable)
+            .output()
+            .expect("run mpm-shadow");
     }
 }
 
@@ -531,6 +565,54 @@ fn install_and_list_refuse_when_the_plan_and_lock_disagree_and_name_the_remedy()
             .join(".local")
             .exists(),
         "nothing was installed under the home"
+    );
+}
+
+#[test]
+fn a_path_entry_that_is_not_text_does_not_end_a_toolchain_command() {
+    let fixture = Fixture::new();
+    fixture.sign_lock(&fixture.work());
+    let plain: Output = fixture.run(&["list"]);
+
+    // What: the entry is one folder name under the fixture that ends in a byte no text encoding here produces,
+    // and it stands first, where a text read of the whole variable would lose everything after it.
+    // Why: the file systems of this workstation refuse such a name, so the folder need not exist and only the
+    // bytes of the variable are the case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = Buffer.concat([Buffer.from(fixtureRoot + '/not-a-folder-'), Buffer.from([0xff])])
+    // const pathVariable = Buffer.concat([entry, Buffer.from(':/usr/bin:/bin')])
+    // ```
+    let mut path_variable: OsString = fixture.directory.path().as_os_str().to_os_string();
+    path_variable.push("/not-a-folder-");
+    path_variable.push(OsStr::from_bytes(&[0xff]));
+    path_variable.push(":/usr/bin:/bin");
+    let with_the_entry: Output = fixture.run_with_path(&path_variable, &["list"]);
+
+    // What: the two runs are compared as a person sees them: the words on standard error and the status.
+    // Why:  a command that ended on a panic says so in its own words and ends 134, and neither is what a list of
+    //       text alone gives (issue 6803).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(statusOf(withTheEntry)).toEqual(statusOf(plain))
+    // expect(stderrOf(withTheEntry)).toEqual(stderrOf(plain))
+    // ```
+    assert_eq!(
+        text(&with_the_entry.stderr),
+        text(&plain.stderr),
+        "a PATH whose first entry is not text said something a PATH of text alone did not"
+    );
+    assert_eq!(
+        with_the_entry.status.code(),
+        plain.status.code(),
+        "a PATH whose first entry is not text ended the command another way"
+    );
+    assert!(
+        !text(&with_the_entry.stderr).contains("panicked"),
+        "a value that is not text is an entry like any other, not an ending: {}",
+        text(&with_the_entry.stderr)
     );
 }
 
@@ -1040,6 +1122,237 @@ fn write_program(path: &Path) {
         permissions.set_mode(0o755);
         fs::set_permissions(path, permissions).expect("set the program's execute bits");
     }
+}
+
+/// What:
+/// Writes the `package.xml` the Android SDK writes into a package's own directory once it installed it,
+/// holding one made-up element, because no rule of this crate reads inside the file.
+/// Why:
+/// An Android copy an earlier release installed carries one per package,
+/// and a copy whose install was killed after its last package carries every one of them too,
+/// while an install cut short earlier than that carries fewer;
+/// the shape this crate reads is the directories and the programs, and the records are what make the copy the
+/// one a person would still have on a machine whose SDK predates the marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function write_the_sdks_record_of_a_package(directory: string, name: string): void
+/// ```
+fn write_the_sdks_record_of_a_package(
+    directory: &Path,
+    name: &str,
+) {
+    // What: the package's own directory, which the SDK makes before it writes the record.
+    // Why: the record sits beside the files the package placed, and a directory the case has not made yet is the
+    //  normal state for a package that holds nothing but its record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.mkdirSync(directory, { recursive: true });
+    // ```
+    fs::create_dir_all(directory).expect("make the package's directory");
+    fs::write(
+        directory.join("package.xml"),
+        format!("<package name=\"{name}\"/>\n"),
+    )
+    .expect("write the SDK's record of the package");
+}
+
+/// What:
+/// Writes the copy an `android-sdk` install leaves before it writes the completion marker:
+/// the command-line tools of the version,
+/// one directory per package the plan names with the SDK's own record inside it,
+/// the programs those packages hold,
+/// and no marker.
+/// Why:
+/// That is the copy every Android install of an earlier release left,
+/// and the copy an install killed between its last package and its marker leaves,
+/// so it is the state the line about a kept copy is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function an_unmarked_android_copy(root: string, version: string): string
+/// ```
+fn an_unmarked_android_copy(
+    root: &Path,
+    version: &str,
+) -> PathBuf {
+    // What: the version directory's own path, which is what every package sits inside.
+    // Why: `ANDROID_HOME` is that directory, and the packages are written below it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copy = join(root, 'android-sdk', version);
+    // ```
+    let copy: PathBuf = root.join("android-sdk").join(version);
+    write_program(&copy.join("cmdline-tools").join(version).join("bin").join("android"));
+    write_program(&copy.join("cmdline-tools").join(version).join("bin").join("sdkmanager"));
+    write_program(&copy.join("platform-tools").join("adb"));
+    write_program(&copy.join("platform-tools").join("fastboot"));
+    write_the_sdks_record_of_a_package(&copy.join("platform-tools"), "platform-tools");
+    write_the_sdks_record_of_a_package(&copy.join("platforms").join("android-37.0"), "platforms;android-37.0");
+    write_the_sdks_record_of_a_package(&copy.join("build-tools").join("37.0.0"), "build-tools;37.0.0");
+    write_the_sdks_record_of_a_package(&copy.join("ndk").join("29.0.13846066"), "ndk;29.0.13846066");
+    return copy;
+}
+
+/// What:
+/// The line this command says about one copy it keeps for want of the completion marker,
+/// in the words the binary prints.
+/// Why:
+/// The control compares the whole sentence,
+/// so a line that stopped saying the copy is kept, why, or whose hand removes it fails here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function the_line_about_a_kept_copy(copy: string): string
+/// ```
+fn the_line_about_a_kept_copy(copy: &Path) -> String {
+    return format!(
+        "mpm-shadow: kept {}: it carries no completion marker, so nothing shows an install of it finished, and no \
+         lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it",
+        copy.display()
+    );
+}
+
+/// The silence this round ends:
+/// an Android copy an earlier release installed carries every package record and no completion marker,
+/// at a version no known lock names,
+/// and `prune --toolchain` used to keep it without a word about it.
+/// Now the dry run and the real run each say one line naming it,
+/// say that the missing marker is why it is kept,
+/// and say that removing the directory is a person's to do,
+/// and neither deletes anything.
+#[test]
+fn the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_nothing() {
+    let fixture = Fixture::new();
+    // What: the machine-wide lock, naming no tool at all.
+    // Why: a copy is judged in the state no known lock names its version, and this is that state with no row beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), '{"tools":{}}');
+    // ```
+    a_global_lock_naming_nothing(&fixture);
+    let root = global_toolchain_root(&fixture);
+    let copy: PathBuf = an_unmarked_android_copy(&root, "23.0");
+
+    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
+    assert!(
+        text(&dry_run.stderr).contains(&the_line_about_a_kept_copy(&copy)),
+        "a dry run names the copy it keeps for want of a marker: {}",
+        text(&dry_run.stderr)
+    );
+    assert!(copy.is_dir(), "a dry run deletes nothing");
+
+    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
+    assert!(
+        text(&real.stderr).contains(&the_line_about_a_kept_copy(&copy)),
+        "a real run says the same line about the same copy: {}",
+        text(&real.stderr)
+    );
+    assert!(
+        !text(&real.stdout).contains(&copy.display().to_string()),
+        "the copy is kept, so no line of the run's report may say it went: {}",
+        text(&real.stdout)
+    );
+    assert!(
+        copy.join("platform-tools").join("adb").is_file(),
+        "nothing of the copy this run names is taken"
+    );
+}
+
+/// The other half of the same rule,
+/// and the reason the line cannot be keyed to a folder or to a missing marker alone:
+/// a copy a known lock names at its own version stays by the rule this command already had,
+/// so no line may tell a person to consider removing it.
+#[test]
+fn the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names() {
+    let fixture = Fixture::new();
+    fs::create_dir_all(global_config(&fixture)).expect("make the machine-global config");
+    // What: the machine-wide lock, naming the copy's own version.
+    // Why: a version a known lock names is one another tree may run, so this command never judges it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), JSON.stringify({ tools: { 'android-sdk': { request: 'android-sdk@23.0', version: '23.0', route: 'android-sdk', bins: ['android', 'sdkmanager', 'avdmanager', 'adb', 'fastboot'], env: {}, options: { androidPackages: ['platform-tools'] } } } }));
+    // ```
+    fs::write(
+        global_config(&fixture).join(LOCK_FILE_NAME),
+        "{\"tools\":{\"android-sdk\":{\"request\":\"android-sdk@23.0\",\"version\":\"23.0\",\"route\":\"android-sdk\",\"bins\":[\"android\",\"sdkmanager\",\"avdmanager\",\"adb\",\"fastboot\"],\"env\":{},\"options\":{\"androidPackages\":[\"platform-tools\"]}}}}",
+    )
+    .expect("write the machine-wide lock");
+    let root = global_toolchain_root(&fixture);
+    let copy: PathBuf = an_unmarked_android_copy(&root, "23.0");
+
+    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
+    assert!(
+        !text(&real.stderr).contains("mpm-shadow: kept"),
+        "a copy a known lock names is no copy to tell a person about: {}",
+        text(&real.stderr)
+    );
+    assert!(copy.is_dir(), "a version a known lock names stays");
+}
+
+/// The line changes no decision:
+/// a marked Android copy no known lock names is removed exactly as it was before the line existed,
+/// the unmarked one beside it is kept and named,
+/// and the run's report holds the one deletion and not the kept copy.
+#[test]
+fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept() {
+    let fixture = Fixture::new();
+    a_global_lock_naming_nothing(&fixture);
+    let root = global_toolchain_root(&fixture);
+    let unmarked: PathBuf = an_unmarked_android_copy(&root, "23.0");
+    // What: the copy a finished install of this release leaves, which differs from the one above by its marker.
+    // Why: the marker is the whole difference between a copy this walk deletes and one it keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const marked = join(root, 'android-sdk', '24.0');
+    // writeProgram(join(marked, 'cmdline-tools', '24.0', 'bin', 'android'));
+    // writeFileSync(join(marked, COMPLETE_MARKER), 'android-sdk 24.0\n');
+    // ```
+    let marked: PathBuf = root.join("android-sdk").join("24.0");
+    write_program(&marked.join("cmdline-tools").join("24.0").join("bin").join("android"));
+    fs::write(marked.join(COMPLETE_MARKER), "android-sdk 24.0\n")
+        .expect("write the marked copy's completion marker");
+
+    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
+    assert!(
+        text(&dry_run.stderr).contains(&the_line_about_a_kept_copy(&unmarked)),
+        "the copy no marker calls finished is named: {}",
+        text(&dry_run.stderr)
+    );
+    assert!(
+        !text(&dry_run.stderr).contains(&the_line_about_a_kept_copy(&marked)),
+        "a marked copy is judged and removed, so no line may say it is kept: {}",
+        text(&dry_run.stderr)
+    );
+    assert_eq!(
+        text(&dry_run.stdout),
+        format!("would delete {}\n", marked.display()),
+        "the marked copy is the only one this run would take"
+    );
+
+    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
+    assert_eq!(
+        text(&real.stdout),
+        format!("deleted {}\n", marked.display()),
+        "a marked Android copy no known lock names goes, as it did before this line existed"
+    );
+    assert!(!marked.exists(), "the marked copy went");
+    assert!(unmarked.is_dir(), "the copy the line names is kept");
+    assert!(
+        text(&real.stderr).contains(&the_line_about_a_kept_copy(&unmarked)),
+        "the real run says the same line about the copy it keeps: {}",
+        text(&real.stderr)
+    );
 }
 
 /// Writes the lock that names `fixtool` and the program that finishes its install,
@@ -2218,6 +2531,270 @@ fn the_install_over_that_copy_does_not_count_it_unchanged() {
         Some(1),
         "the run ends with a failure rather than reporting a broken SDK as healthy: {summary}{}",
         text(&attempted.stderr)
+    );
+}
+
+//endregion
+
+//region `update <tool id>@<version>`: the request, the lock's row, and the refusals
+
+/// What:
+/// The plan these controls rewrite:
+/// a comment above the file,
+/// a comment beside the row whose request moves,
+/// an order that no alphabetical sort would give,
+/// and trailing commas.
+/// Why:
+/// The command writes one entry's request and keeps every other byte,
+/// so the plan under it has to hold every byte a person would miss:
+/// a plan written as one dense line would pass a write that reformatted the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REWRITE_PLAN = `// The plan of this fixture ...`;
+/// ```
+const REWRITE_PLAN: &str = r#"// The plan of this fixture: people write these comments.
+{
+  "schemaVersion": 1,
+  "tools": {
+    "bin": { "request": "github:marcosnils/bin@0.29.4", "route": "archive", "bins": ["bin"] },
+    // fd finds files; the version below is the one this tree runs.
+    "cargo:fd-find": {
+      "request": "cargo:fd-find@latest",
+      "route": "cargo-binstall",
+      "packageId": "fd-find",
+      "bins": ["fd"],
+    },
+    // Nothing follows this note; it is here to be kept.
+  },
+}
+"#;
+
+/// What:
+/// A fixture whose plan is `REWRITE_PLAN` and whose lock is `OLD_LOCK` signed by this crate.
+/// Why:
+/// `OLD_LOCK` names exactly the two requests `REWRITE_PLAN` holds, so the plan and the lock agree and a
+/// named update has nothing to refuse;
+/// the lock is signed with this crate's own `render_lock` because `update` refuses a lock it did not write.
+/// No version is looked up: an exact version resolves to itself, and the row nothing selects is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rewriteFixture(): Fixture {
+///   const fixture = Fixture.new();
+///   fixture.usePlan(REWRITE_PLAN);
+///   writeFileSync(join(fixture.work(), LOCK_FILE_NAME), OLD_LOCK);
+///   fixture.signLock(fixture.work());
+///   return fixture;
+/// }
+/// ```
+fn rewrite_fixture() -> Fixture {
+    let fixture = Fixture::new();
+    fixture.use_plan(REWRITE_PLAN);
+    fs::write(fixture.work().join(LOCK_FILE_NAME), OLD_LOCK).expect("write the plan's own lock");
+    fixture.sign_lock(&fixture.work());
+    return fixture;
+}
+
+#[test]
+fn update_with_a_version_rewrites_one_request_and_keeps_every_other_byte() {
+    let fixture = rewrite_fixture();
+    let before: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_before: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let updated = fixture.run(&["update", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(
+        updated.status.code(),
+        Some(0),
+        "{}{}",
+        text(&updated.stdout),
+        text(&updated.stderr)
+    );
+    let after: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    assert_eq!(
+        after,
+        before.replace("cargo:fd-find@latest", "cargo:fd-find@12.0.0"),
+        "the plan is the person's file but for the one request"
+    );
+    let lock: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+    )
+    .expect("the lock is JSON");
+    assert_eq!(lock["tools"]["cargo:fd-find"]["version"], "12.0.0");
+    assert_eq!(
+        lock["tools"]["cargo:fd-find"]["request"],
+        "cargo:fd-find@12.0.0"
+    );
+    assert_eq!(
+        lock["tools"]["bin"]["version"], "0.29.4",
+        "the row nothing named keeps its version"
+    );
+    assert_ne!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_before,
+        "the lock's row moved with the request"
+    );
+    assert!(
+        text(&updated.stdout).contains("wrote toolchain.plan.jsonc and toolchain.lock.json"),
+        "the report says which two files moved: {}",
+        text(&updated.stdout)
+    );
+}
+
+#[test]
+fn update_with_a_version_refuses_a_tool_the_plan_does_not_hold() {
+    let fixture = rewrite_fixture();
+    let before: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_before: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let refused = fixture.run(&["update", "cargo:nope@1.0.0"]);
+
+    assert_eq!(
+        refused.status.code(),
+        Some(USAGE_EXIT_CODE),
+        "a name the plan does not hold is a command-line mistake: {}",
+        text(&refused.stderr)
+    );
+    let said = text(&refused.stderr);
+    assert!(
+        said.contains("update names no tool of the plan: cargo:nope"),
+        "the refusal names the tool: {said}"
+    );
+    assert!(
+        said.contains("cargo:fd-find"),
+        "the refusal lists the plan's ids: {said}"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        before,
+        "nothing was written"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_before,
+        "nothing was written"
+    );
+}
+
+#[test]
+fn update_with_a_version_refuses_a_range_holding_a_space() {
+    let fixture = rewrite_fixture();
+    let before: String = fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+
+    let refused = fixture.run(&["update", "cargo:fd-find@12.0.0 beta"]);
+
+    assert_eq!(refused.status.code(), Some(USAGE_EXIT_CODE));
+    assert!(
+        text(&refused.stderr).contains("holds a space in its version"),
+        "{}",
+        text(&refused.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        before,
+        "nothing was written"
+    );
+}
+
+#[test]
+fn a_second_update_with_the_same_version_writes_nothing() {
+    let fixture = rewrite_fixture();
+    let first = fixture.run(&["update", "cargo:fd-find@12.0.0"]);
+    assert_eq!(first.status.code(), Some(0), "{}", text(&first.stderr));
+    let plan_after_first: String =
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_after_first: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let again = fixture.run(&["update", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(again.status.code(), Some(0), "{}", text(&again.stderr));
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        plan_after_first,
+        "the second run at the same version writes no byte of the plan"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_after_first,
+        "nor of the lock"
+    );
+    assert!(
+        text(&again.stdout).contains("is already current"),
+        "{}",
+        text(&again.stdout)
+    );
+}
+
+#[test]
+fn update_with_a_version_in_the_machine_wide_scope_rewrites_the_machines_plan() {
+    let fixture = rewrite_fixture();
+    let machine: PathBuf = global_config(&fixture);
+    fs::create_dir_all(&machine).expect("make the machine's config directory");
+    fs::write(machine.join(PLAN_FILE_NAME), REWRITE_PLAN).expect("write the machine's plan");
+    fs::write(machine.join(LOCK_FILE_NAME), OLD_LOCK).expect("write the machine's lock");
+    fixture.sign_lock(&machine);
+    let tree_before: String =
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+
+    let updated = fixture.run(&["update", "--global", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(
+        updated.status.code(),
+        Some(0),
+        "{}{}",
+        text(&updated.stdout),
+        text(&updated.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(machine.join(PLAN_FILE_NAME)).expect("read"),
+        REWRITE_PLAN.replace("cargo:fd-find@latest", "cargo:fd-find@12.0.0"),
+        "the machine's plan carries the new request"
+    );
+    let machine_lock: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(machine.join(LOCK_FILE_NAME)).expect("read"))
+            .expect("the machine's lock is JSON");
+    assert_eq!(machine_lock["tools"]["cargo:fd-find"]["version"], "12.0.0");
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        tree_before,
+        "the checkout's plan is not the machine's"
+    );
+}
+
+#[test]
+fn outdated_with_a_version_reports_and_writes_nothing() {
+    let fixture = rewrite_fixture();
+    let plan_before: String =
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read");
+    let lock_before: String =
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read");
+
+    let reported = fixture.run(&["outdated", "cargo:fd-find@12.0.0"]);
+
+    assert_eq!(
+        reported.status.code(),
+        Some(1),
+        "outdated exits 1 when the row would move: {}",
+        text(&reported.stdout)
+    );
+    assert!(
+        text(&reported.stdout).contains("would move"),
+        "{}",
+        text(&reported.stdout)
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(PLAN_FILE_NAME)).expect("read"),
+        plan_before,
+        "outdated writes nothing"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.work().join(LOCK_FILE_NAME)).expect("read"),
+        lock_before,
+        "outdated writes nothing"
     );
 }
 

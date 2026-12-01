@@ -2,9 +2,10 @@
 //! Unit tests of the two lines in `what_a_stopped_or_failed_run_prints.rs`:
 //! the one a stopped run prints and the one a failed delivery prints.
 //! Why:
-//! The stopped line is the only place a person learns that the answer was cut and how to read the rest,
+//! The stopped line is the only place a person learns that a stream was cut and how to read the rest,
 //! so each of its facts is pinned here:
 //! the command,
+//! which stream passed the cap,
 //! the cap,
 //! the status,
 //! the real tool's path and every remedy.
@@ -20,6 +21,13 @@ use super::{
     could_not_pass_on,
     did_not_go_line,
     stopped_line,
+};
+
+/// Imports the name of the stream that passed the cap,
+/// which the line says.
+use crate::output_cap::{
+    STREAMS,
+    Stream,
 };
 
 /// Imports the owned operating-system text type,
@@ -73,6 +81,7 @@ fn the_stopped_line_names_the_command_the_cap_the_status_and_the_real_tool() {
         "rg",
         &words(&["-n", "needle", "src"]),
         Path::new("/real/path/rg"),
+        Stream::StandardOutput,
     );
     assert!(line.starts_with("search-shadow: stopped `rg -n needle src`"), "{line}");
     assert!(line.contains("after 8388608 bytes"), "the line must name the cap: {line}");
@@ -82,6 +91,14 @@ fn the_stopped_line_names_the_command_the_cap_the_status_and_the_real_tool() {
     assert!(line.contains("narrower path"), "the line must name a narrower search: {line}");
     assert!(line.contains("run the real tool itself"), "the line must name the real tool as a way to read all of it: {line}");
     assert!(line.contains("terminal"), "the line must say that a terminal is never capped: {line}");
+    assert!(
+        line.contains("bytes of standard output"),
+        "the line must say which stream passed the cap: {line}"
+    );
+    assert!(
+        line.contains("named `limit=output-cap`"),
+        "a cut on standard output keeps the token earlier releases printed: {line}"
+    );
 }
 
 /// The stopped line puts the ways to read less before the way to read all of it,
@@ -96,7 +113,7 @@ fn the_stopped_line_narrows_the_request_before_it_offers_the_real_tool() {
     // ```ts
     // expect(line.indexOf('To read less')).toBeLessThan(line.indexOf('To read all of it'));
     // ```
-    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"), Stream::StandardOutput);
     let read_less: usize = line.find("To read less").expect("the line must offer reading less");
     let read_all: usize = line.find("To read all of it").expect("the line must offer reading all of it");
     assert!(read_less < read_all, "reading less must come first: {line}");
@@ -115,7 +132,7 @@ fn the_stopped_line_says_a_limit_is_per_file() {
     // ```ts
     // expect(line).toContain('per file');
     // ```
-    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"), Stream::StandardOutput);
     assert!(line.contains("per file"), "the line must say the limit is per file: {line}");
 }
 
@@ -131,7 +148,7 @@ fn the_stopped_line_counts_the_output_before_a_file() {
     // ```ts
     // expect(line.indexOf('wc --bytes')).toBeLessThan(line.indexOf('send it to a file'));
     // ```
-    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"), Stream::StandardOutput);
     let count: usize = line.find("wc --bytes").expect("the line must say to count the output");
     let to_file: usize = line.find("send it to a file").expect("the line must offer a file after the count");
     assert!(count < to_file, "the count must come before the file: {line}");
@@ -150,7 +167,7 @@ fn the_stopped_line_says_what_the_output_cap_token_names() {
     // ```ts
     // expect(line).toContain('named `limit=output-cap`');
     // ```
-    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
+    let line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"), Stream::StandardOutput);
     assert!(line.contains("named `limit=output-cap`"), "the token must be named as the cap: {line}");
 }
 
@@ -169,8 +186,8 @@ fn the_stopped_line_names_the_way_of_the_tool_that_ran() {
     // expect(findLine).toContain('-quit');
     // expect(findLine).not.toContain('--max-count');
     // ```
-    let rg_line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"));
-    let find_line: String = stopped_line("find", &words(&[".", "-name", "x"]), Path::new("/real/path/find"));
+    let rg_line: String = stopped_line("rg", &words(&["-n", "needle", "."]), Path::new("/real/path/rg"), Stream::StandardOutput);
+    let find_line: String = stopped_line("find", &words(&[".", "-name", "x"]), Path::new("/real/path/find"), Stream::StandardOutput);
     assert!(rg_line.contains("-m/--max-count"), "rg's own limit must be named: {rg_line}");
     assert!(find_line.contains("-quit"), "find's own way must be named: {find_line}");
     assert!(!find_line.contains("--max-count"), "find has no --max-count: {find_line}");
@@ -188,7 +205,7 @@ fn the_stopped_line_states_the_shipped_figures() {
     // ```ts
     // expect(line).toContain(String(MAX_OUTPUT_BYTES));
     // ```
-    let line: String = stopped_line("find", &words(&[".", "-name", "x"]), Path::new("/real/path/find"));
+    let line: String = stopped_line("find", &words(&[".", "-name", "x"]), Path::new("/real/path/find"), Stream::StandardOutput);
     let cap: String = crate::constants::MAX_OUTPUT_BYTES.to_string();
     let status: String = crate::constants::CAPPED_EXIT_CODE.to_string();
     assert!(line.contains(&cap), "{line}");
@@ -233,7 +250,7 @@ fn the_stopped_line_says_where_the_filelimit_stops_the_walk() {
     // ```ts
     // expect(line).toContain('stops at a folder holding more than N entries');
     // ```
-    let line: String = stopped_line("tree", &words(&["."]), Path::new("/real/path/tree"));
+    let line: String = stopped_line("tree", &words(&["."]), Path::new("/real/path/tree"), Stream::StandardOutput);
     assert!(
         line.contains("stops at a folder holding more than N entries"),
         "the line must say where --filelimit stops the walk: {line}"
@@ -259,7 +276,7 @@ fn the_stopped_line_says_compact_shortens_only_the_table() {
     // ```ts
     // expect(line).toContain('shortens only the table');
     // ```
-    let line: String = stopped_line("tokei", &words(&["."]), Path::new("/real/path/tokei"));
+    let line: String = stopped_line("tokei", &words(&["."]), Path::new("/real/path/tokei"), Stream::StandardOutput);
     assert!(
         line.contains("shortens only the table"),
         "the line must say -C shortens only the table: {line}"
@@ -286,11 +303,181 @@ fn the_stopped_line_says_quiet_drops_lines_the_cap_never_sees() {
     // ```ts
     // expect(line).toContain('only when the output is a terminal');
     // ```
-    let line: String = stopped_line("cloc", &words(&["."]), Path::new("/real/path/cloc"));
+    let line: String = stopped_line("cloc", &words(&["."]), Path::new("/real/path/cloc"), Stream::StandardOutput);
     assert!(
         line.contains("only when the output is a terminal"),
         "the line must say when --quiet's progress lines exist: {line}"
     );
+}
+
+/// A cut on standard error says so,
+/// names its cap and its own count remedy,
+/// and says that the answer was cut where the run stopped.
+#[test]
+fn the_stopped_line_names_standard_error_when_the_messages_passed_the_cap() {
+    // What:     `stopped_line("rg", ..., Stream::StandardError)` is the line the owner's answer asks the build to
+    // propose for a flood of standard error.
+    // Why:      A reader has to learn which stream was cut, that the other stream stopped there too, and how to count
+    // a flood of messages without a file of answers beside them;
+    // a line that kept the answer stream's words would tell them their answer was cut when it was not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = stoppedLine('rg', ['-n', 'needle', '.'], '/real/path/rg', 'standard-error');
+    // expect(line).toContain('bytes of standard error');
+    // expect(line).toContain('named `limit=standard-error-cap`');
+    // expect(line).toContain('2>&1 >/dev/null | wc --bytes');
+    // ```
+    let line: String = stopped_line(
+        "rg",
+        &words(&["-n", "needle", "."]),
+        Path::new("/real/path/rg"),
+        Stream::StandardError,
+    );
+    assert!(line.starts_with("search-shadow: stopped `rg -n needle .`"), "{line}");
+    assert!(
+        line.contains("bytes of standard error"),
+        "the line must say which stream passed the cap: {line}"
+    );
+    assert!(
+        line.contains("named `limit=standard-error-cap`"),
+        "the line must name the cap of the stream that passed: {line}"
+    );
+    assert!(
+        !line.contains("limit=output-cap"),
+        "a cut on standard error must not name standard output's cap: {line}"
+    );
+    assert!(
+        line.contains("standard output was cut where the run stopped"),
+        "the line must say the other stream stopped with the run: {line}"
+    );
+    assert!(
+        line.contains("2>&1 >/dev/null | wc --bytes"),
+        "the count remedy must count the messages alone: {line}"
+    );
+    assert!(
+        line.contains("A standard error a terminal shows is never capped."),
+        "the line must say when this stream is never capped: {line}"
+    );
+    assert!(line.contains("exit status 124"), "the line must name the status: {line}");
+    assert!(line.contains("was dropped"), "the line must say what was cut: {line}");
+}
+
+/// Both streams' lines carry the sentence about a tool that acts,
+/// because such a tool is ended where it stood whichever stream passed.
+#[test]
+fn the_sentence_about_work_left_partway_is_the_same_for_either_stream() {
+    // What:     The same finder is asked for a line about a cut on each of the two streams, and both must carry the
+    // three facts of the sentence.
+    // Why:      The work of a `find -delete -print` stops where the run stops, whether the deletions' output or the
+    // messages beside it filled the run; a sentence that appeared for one stream alone would leave the other's reader
+    // believing the tool had finished.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const stream of STREAMS) { expect(stoppedLine('find', ['.'], path, stream)).toContain('its work is partial'); }
+    // ```
+    for stream in STREAMS {
+        let line: String = stopped_line("find", &words(&["."]), Path::new("/real/path/find"), stream);
+        assert!(
+            line.contains("was ended where it stood"),
+            "the line for {stream:?} must say the command was ended where it stood: {line}"
+        );
+        assert!(
+            line.contains("repeats that work from its start"),
+            "the line for {stream:?} must say a second run repeats the work: {line}"
+        );
+    }
+}
+
+/// The stopped line says that the work of a tool that can also change what it walks is partial,
+/// because a capped `find -delete -print` has done half of what it was asked to do.
+#[test]
+fn the_stopped_line_says_the_work_of_a_tool_that_acts_is_partial() {
+    // What:     `for name in NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK` builds one line for each of the four finders,
+    // and the three assertions are the three facts a reader needs: the command was ended where it stood, its work is
+    // partial, and the same words run again repeat that work from its start.
+    // Why:      Measured 2026-12-01T08:20:26-05:00 with GNU find 4.11.0 over `/usr/share`: the same `find -fprintf FILE
+    // -print` made 237,584 actions run directly and 141,246 through the shadow, which ended 124 with 8,388,608 bytes,
+    // and the line said nothing about the work it had left partway.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK) { expect(stoppedLine(name, ['.'], path)).toContain('its work is partial'); }
+    // ```
+    for name in super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK {
+        let line: String = stopped_line(name, &words(&["."]), Path::new("/real/path/tool"), Stream::StandardOutput);
+        assert!(
+            line.contains("was ended where it stood"),
+            "the line for {name} must say the command was ended where it stood: {line}"
+        );
+        assert!(
+            line.contains("its work is partial"),
+            "the line for {name} must say its work is partial: {line}"
+        );
+        assert!(
+            line.contains("repeats that work from its start"),
+            "the line for {name} must say a second run repeats the work: {line}"
+        );
+    }
+    // What:     `NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.is_empty()` refuses a run in which the loop above visited
+    // nothing, which would leave this test green while no tool's line carried the sentence.
+    // Why:      The loop's assertions are exactly what a missing sentence would fail, so an empty list is the one
+    // change that would hide the defect from this test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK).not.toHaveLength(0);
+    // ```
+    assert!(
+        !super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.is_empty(),
+        "no name gets the sentence about work left partway, so nothing above was checked"
+    );
+}
+
+/// A tool that only reads is told nothing about work,
+/// because it has none to leave partway.
+#[test]
+fn the_stopped_line_says_nothing_about_work_to_a_tool_that_only_reads() {
+    // What:     `for name in SHADOWED_NAMES` visits every name the crate shadows and skips the four the sentence is for,
+    // so the list of tools that only read is derived from the shipped list rather than written here.
+    // Why:      A sentence about half-done work in a `rg` or `du` line would send its reader looking for a change that
+    // never happened, and a name added to the crate later must be told the right thing without this test being edited.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of SHADOWED_NAMES.filter((n) => !NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.includes(n))) { expect(stoppedLine(name, ['.'], path)).not.toContain('its work is partial'); }
+    // ```
+    for name in crate::constants::SHADOWED_NAMES {
+        if super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.contains(name) {
+            continue;
+        }
+        let line: String = stopped_line(name, &words(&["."]), Path::new("/real/path/tool"), Stream::StandardOutput);
+        assert!(
+            !line.contains("its work is partial"),
+            "the line for {name} says the tool left work partway, which it cannot do: {line}"
+        );
+    }
+}
+
+/// Every name that gets the sentence is a name this crate shadows,
+/// so the sentence cannot sit beside a name the crate never runs.
+#[test]
+fn every_name_that_can_also_change_what_it_walks_is_shadowed() {
+    // What:     `SHADOWED_NAMES.contains(name)` asks whether the crate links that name at all.
+    // Why:      A name that is not shadowed can never reach this line, so a row for it would be dead text that reads as
+    // proof the tool is covered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK) expect(SHADOWED_NAMES).toContain(name);
+    // ```
+    for name in super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK {
+        assert!(
+            crate::constants::SHADOWED_NAMES.contains(name),
+            "{name} gets the sentence about partial work but the crate does not shadow it"
+        );
+    }
 }
 
 /// The line a run prints when the tool it killed did not go names the tool,

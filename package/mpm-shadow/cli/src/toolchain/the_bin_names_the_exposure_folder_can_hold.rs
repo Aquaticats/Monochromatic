@@ -48,6 +48,10 @@ use super::install_support::TEMPORARY_PURPOSE;
 /// which a shipped build never answers.
 use super::a_control_plants_a_name_limit::a_planted_name_limit;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The number of bytes the UUID form of a boot identifier takes,
 /// which is the length of the field a hidden or temporary name carries for its boot.
@@ -263,9 +267,9 @@ pub(crate) fn refuse_bin_names_the_exposure_folder_cannot_hold(
             }
             return Err(ToolchainError::config(format!(
                 "the toolchain plan {} declares the bin {bin:?} of {}, {bytes} bytes long, and the file system of the exposure folder {} holds names of at most {longest} bytes, so the `.{bin}.{TEMPORARY_PURPOSE}.<process id>.<start time>.<namespace>.<boot>` name its link is written under before it is renamed (at most {} bytes for that bin) cannot exist there: a bin name that folder can hold is at most {most} bytes, so declare a shorter exposed name in `bins` and the program's own name in `options.binAliases`, or run this scope from a file system whose names hold more bytes",
-                scope.plan_file.display(),
+                shown_in_a_sentence(&scope.plan_file),
                 tool.id,
-                scope.exposure_dir.display(),
+                shown_in_a_sentence(&scope.exposure_dir),
                 bytes + added as u64
             )));
         }

@@ -179,8 +179,35 @@ fn direct_environment(environment: &[(OsString, OsString)]) -> Vec<(OsString, Os
     return variables;
 }
 
+/// The words of the cherry-pick the person types in a checkout a `SQUASH_MSG` an earlier squash left stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PICK_WORDS = ['cherry-pick', 'topic'];
+/// ```
+const PICK_WORDS: &[&str] = &["cherry-pick", "topic"];
+
+/// The path both sides of the pick add,
+/// with text of their own,
+/// which the word pass leaves for the person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ADDED_ON_BOTH = 'added-on-both.md';
+/// ```
+const ADDED_ON_BOTH: &str = "added-on-both.md";
+
+/// The path the branch the squash takes adds,
+/// which is the squash's whole change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SQUASHED_ONLY = 'squashed-only.md';
+/// ```
+const SQUASHED_ONLY: &str = "squashed-only.md";
+
 /// What:
-///  The forward the wrapper makes for the merge `words` behind `prefix`,
+///  The forward the wrapper makes for the command `words` behind `prefix`,
 ///  whose Git children see the invocation's environment and overlay.
 /// Why:
 ///  `watch_before` reads the layout from the wrapper's own steps,
@@ -191,7 +218,8 @@ fn direct_environment(environment: &[(OsString, OsString)]) -> Vec<(OsString, Os
 /// ```ts
 /// const forward = { realGit, arguments, overlay, identity, command, environment, copy: null };
 /// ```
-fn merge_forward(
+fn a_forward(
+    words: &[&str],
     prefix: Vec<OsString>,
     environment: Vec<(OsString, OsString)>,
     overlay: Vec<(OsString, OsString)>,
@@ -202,13 +230,13 @@ fn merge_forward(
     // The subcommand starts where the global options end.
     let subcommand_index: usize = prefix.len();
     let mut arguments: Vec<OsString> = prefix;
-    arguments.extend(MERGE_WORDS.iter().map(|word| {
+    arguments.extend(words.iter().map(|word| {
         return OsString::from(*word);
     }));
     let command: ResolvedCommand = ResolvedCommand {
         arguments: arguments.clone(),
         subcommand_index,
-        subcommand: Some(OsString::from("merge")),
+        subcommand: Some(OsString::from(words[0])),
         route: Route::Direct,
         // A built-in merge runs no shell alias.
         shell_command: None,
@@ -226,7 +254,7 @@ fn merge_forward(
 
 /// What:
 ///  Run the person's own command line through real Git and then the pass the wrapper runs after it,
-///  answering the merge's exit status and the pass's words.
+///  answering the command's exit status and the pass's words.
 /// Why:
 ///   The two steps under test are the wrapper's own:
 ///  the watch before the command and the pass after it,
@@ -238,7 +266,7 @@ fn merge_forward(
 /// ```ts
 /// const watch = watchBefore(forward); const code = run(forward.arguments); return { code, words: resolveAfter(watch, forward, code) };
 /// ```
-fn merge_then_the_pass(
+fn a_command_then_the_pass(
     forward: &CoordinatedForward,
     directory: &Path,
 ) -> (i32, String) {
@@ -256,7 +284,7 @@ fn merge_then_the_pass(
     assert_eq!(
         code,
         1,
-        "the merge stops on its conflict: {}",
+        "the command stops on its conflict: {}",
         String::from_utf8_lossy(answer.output.stderr.as_slice())
     );
     let mut words: Vec<u8> = Vec::new();
@@ -269,7 +297,7 @@ fn merge_then_the_pass(
     );
     assert!(
         matches!(resolution, Resolution::Nothing),
-        "an option the finish does not read leaves the operation stopped"
+        "an operation the pass leaves unfinished stays stopped"
     );
     return (code, String::from_utf8_lossy(words.as_slice()).into_owned());
 }
@@ -385,8 +413,8 @@ fn a_merge_that_names_its_repository_by_git_dir_and_work_tree_gets_the_word_pass
     let parent: PathBuf = fixture("word-pass-named-by-options");
     let named: Named = named_repository(parent.as_path(), "cfg");
     let forward: CoordinatedForward =
-        merge_forward(named.options(), Vec::new(), isolated_overlay());
-    let (_, words): (i32, String) = merge_then_the_pass(&forward, named.work_tree.as_path());
+        a_forward(MERGE_WORDS, named.options(), Vec::new(), isolated_overlay());
+    let (_, words): (i32, String) = a_command_then_the_pass(&forward, named.work_tree.as_path());
     a_person_gets_the_pass(
         named.work_tree.as_path(),
         words.as_str(),
@@ -410,8 +438,9 @@ fn a_merge_that_names_its_repository_by_a_configuration_option_gets_the_word_pas
         OsString::from("-C"),
         repo.as_os_str().to_os_string(),
     ];
-    let forward: CoordinatedForward = merge_forward(prefix, Vec::new(), isolated_overlay());
-    let (_, words): (i32, String) = merge_then_the_pass(&forward, repo.as_path());
+    let forward: CoordinatedForward =
+        a_forward(MERGE_WORDS, prefix, Vec::new(), isolated_overlay());
+    let (_, words): (i32, String) = a_command_then_the_pass(&forward, repo.as_path());
     a_person_gets_the_pass(
         repo.as_path(),
         words.as_str(),
@@ -438,8 +467,8 @@ fn a_merge_that_names_its_repository_by_the_environment_gets_the_word_pass() {
     // The variables of the invocation reach its Git children as the person's own environment does.
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
     overlay.extend(environment.iter().cloned());
-    let forward: CoordinatedForward = merge_forward(Vec::new(), environment, overlay);
-    let (_, words): (i32, String) = merge_then_the_pass(&forward, named.work_tree.as_path());
+    let forward: CoordinatedForward = a_forward(MERGE_WORDS, Vec::new(), environment, overlay);
+    let (_, words): (i32, String) = a_command_then_the_pass(&forward, named.work_tree.as_path());
     // The same two variables read the list of unmerged paths, as the command itself was read.
     let named_by_the_environment: Vec<(OsString, OsString)> = forward.environment.clone();
     a_person_gets_the_pass(
@@ -464,7 +493,7 @@ fn a_merge_that_names_its_repository_by_the_environment_gets_the_word_pass() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { words } = mergeThenThePass(forward); expect(words).toContain('GIT_INDEX_FILE names an index other than the worktree');
+/// const { words } = aCommandThenThePass(forward); expect(words).toContain('GIT_INDEX_FILE names an index other than the worktree');
 /// ```
 #[test]
 fn a_merge_with_an_index_of_its_own_is_told_the_pass_did_not_run() {
@@ -478,10 +507,10 @@ fn a_merge_with_an_index_of_its_own_is_told_the_pass_did_not_run() {
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
     overlay.extend(environment.iter().cloned());
     let prefix: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_os_string()];
-    let forward: CoordinatedForward = merge_forward(prefix, environment, overlay);
+    let forward: CoordinatedForward = a_forward(MERGE_WORDS, prefix, environment, overlay);
     // The index the command writes is the one the person named, so it starts as the worktree's own.
     std::fs::copy(repo.join(".git/index"), index.as_path()).expect("the index the command writes");
-    let (code, words): (i32, String) = merge_then_the_pass(&forward, repo.as_path());
+    let (code, words): (i32, String) = a_command_then_the_pass(&forward, repo.as_path());
     assert_eq!(code, 1, "{words}");
     assert_eq!(
         words, THE_SENTENCE_WITH_AN_INDEX_OF_ITS_OWN,
@@ -490,6 +519,164 @@ fn a_merge_with_an_index_of_its_own_is_told_the_pass_did_not_run() {
     assert!(
         merge_lines(words.as_str()).is_empty(),
         "no part was merged by word: {words}"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  One repository whose pick of `topic` leaves two conflicts,
+///  one the word pass settles and one it leaves,
+///  with a `SQUASH_MSG` an earlier squash merge left standing.
+/// Why:
+///   A pick the pass settles whole is finished by the planned finish,
+///  which writes the message itself;
+///  the question this control is about is reached only while a conflict is left,
+///  because that is when no finish is planned and the write into `MERGE_MSG` is decided on its own.
+///  The branch the squash took changes a file of its own,
+///  so the squash itself is clean and the person's unstaging is what leaves its message standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPickThatLeavesOneConflictBesideAStaleSquashMessage(root: string): { named: Named; messageFile: string };
+/// ```
+fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) -> (Named, PathBuf) {
+    let named: Named = Named {
+        git_dir: root.join("cfg.git"),
+        work_tree: root.join("cfg-worktree"),
+    };
+    std::fs::create_dir_all(named.work_tree.as_path()).expect("the work tree");
+    // The Git directory is made bare, as the layout controls of this file make theirs, and every later command names it
+    //  and its work tree, so the history below lands in the pair the forward will name.
+    git(
+        root,
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            named.git_dir.to_str().expect("a text path"),
+        ],
+    );
+    std::fs::write(
+        named.work_tree.join(tracked(ADJACENT)),
+        corpus(ADJACENT, "base"),
+    )
+    .expect("the base file");
+    named.git(&["add", "--all"]);
+    named.git(&["commit", "--quiet", "--message=base"]);
+    // The branch the squash takes: a file of its own, which conflicts with nothing.
+    named.git(&["switch", "--quiet", "--create", "squashed"]);
+    std::fs::write(named.work_tree.join(SQUASHED_ONLY), b"squashed text\n").expect("their add");
+    named.git(&["add", "--all"]);
+    named.git(&["commit", "--quiet", "--message=squashed"]);
+    // The branch the pick takes: the file the word pass settles and the path it leaves.
+    named.git(&["switch", "--quiet", "--create", "topic", "main"]);
+    std::fs::write(
+        named.work_tree.join(tracked(ADJACENT)),
+        corpus(ADJACENT, "theirs"),
+    )
+    .expect("their file");
+    std::fs::write(named.work_tree.join(ADDED_ON_BOTH), b"their own text\n").expect("their add");
+    named.git(&["add", "--all"]);
+    named.git(&["commit", "--quiet", "--message=theirs"]);
+    named.git(&["switch", "--quiet", "main"]);
+    std::fs::write(
+        named.work_tree.join(tracked(ADJACENT)),
+        corpus(ADJACENT, "ours"),
+    )
+    .expect("our file");
+    std::fs::write(named.work_tree.join(ADDED_ON_BOTH), b"our own text\n").expect("our add");
+    named.git(&["add", "--all"]);
+    named.git(&["commit", "--quiet", "--message=ours"]);
+    // The squash the person ran and then put the index back from, which leaves its message standing.
+    named.git(&["merge", "--squash", "squashed"]);
+    named.git(&["restore", "--staged", "--worktree", "."]);
+    assert!(
+        named.git_dir.join("SQUASH_MSG").exists(),
+        "the message the squash left stands"
+    );
+    assert!(
+        !named.git_dir.join("MERGE_HEAD").exists(),
+        "a squashed merge leaves no merge head"
+    );
+    assert!(
+        !named.work_tree.join(SQUASHED_ONLY).exists(),
+        "the index was put back, so the squash's file is gone"
+    );
+    // The commit a fixture makes starts Git's own housekeeping in the background, and no reading here wants it.
+    named.git(&["config", "maintenance.auto", "false"]);
+    let message_file: PathBuf = named.git_dir.join("MERGE_MSG");
+    return (named, message_file);
+}
+
+/// What:
+///  A cherry-pick that stops beside a `SQUASH_MSG` an earlier squash left,
+///  with one conflict the pass settles and one it leaves,
+///  keeps the pick's message exactly as Git wrote it:
+///  no line of the pass enters it.
+/// Why:
+///   `MERGE_MSG` is the pick's message as well as a merge's,
+///  and Git reads `SQUASH_MSG` before it (measured 2026-12-01 with Git 2.56.1:
+///  a pick beside a stale `SQUASH_MSG` was committed with the squash's whole message),
+///  so the question the pass asks before writing must be about the operation waiting now.
+///  README and `SPEC.md` promise a pick's message keeps the picked commit's without these lines.
+///  One conflict is left on purpose,
+///  because that is when no finish is planned and the write is decided here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { words } = aCommandThenThePass(forward); // the pass settled md1b.md
+/// expect(readFile(MERGE_MSG)).toEqual(before); expect(words).toContain('word-level merge: md1b.md:');
+/// ```
+#[test]
+fn a_pick_beside_a_squash_message_an_earlier_squash_left_gains_no_line() {
+    let parent: PathBuf = fixture("word-pass-pick-beside-a-stale-squash");
+    let (named, message_file): (Named, PathBuf) =
+        a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(parent.as_path());
+    let forward: CoordinatedForward =
+        a_forward(PICK_WORDS, named.options(), Vec::new(), isolated_overlay());
+    let watch: Option<Watch> = watch_before(&forward);
+    let environment: Vec<(OsString, OsString)> = direct_environment(&[]);
+    let answer: QueryAnswer = real_git_within(
+        Path::new(REAL_GIT),
+        Some(named.work_tree.as_path()),
+        environment.as_slice(),
+        forward.arguments.as_slice(),
+        None,
+        FIXTURE_GIT_BOUND,
+    );
+    assert_eq!(
+        answer.output.status.code(),
+        Some(1),
+        "the pick stops on its conflicts: {}",
+        String::from_utf8_lossy(answer.output.stderr.as_slice())
+    );
+    let before: Vec<u8> = std::fs::read(message_file.as_path()).expect("the pick's message");
+    let mut words: Vec<u8> = Vec::new();
+    let resolution: Resolution = resolve_after(
+        watch.as_ref(),
+        &forward,
+        1,
+        &mut words,
+        &mut crate::merge_second_pass_finish_nesting::FinishingDepth::nothing(),
+    );
+    let said: String = String::from_utf8_lossy(words.as_slice()).into_owned();
+    assert!(
+        matches!(resolution, Resolution::Nothing),
+        "the conflict the pass leaves keeps the pick stopped: {said}"
+    );
+    assert!(
+        said.contains("word-level merge: md1b.md: part 1 of"),
+        "the pass settled the one file it could: {said}"
+    );
+    assert_eq!(
+        std::fs::read(message_file.as_path()).expect("the pick's message"),
+        before,
+        "the pick's message is exactly as Git wrote it: {said}"
+    );
+    assert!(
+        named.git_dir.join("SQUASH_MSG").exists(),
+        "the message the squash left stands as Git left it"
     );
     remove(parent.as_path());
 }

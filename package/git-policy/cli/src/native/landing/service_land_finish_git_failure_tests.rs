@@ -165,6 +165,7 @@ fn a_failed_ancestry_question_keeps_the_batch_and_a_clean_no_drops_it() {
         seq: 2,
         new: "e".repeat(40),
         transports: Vec::new(),
+        staging_index: None,
         ..first.clone()
     };
     write_intent(world.context.journal.as_path(), &unknown)
@@ -188,6 +189,7 @@ fn a_failed_ancestry_question_keeps_the_batch_and_a_clean_no_drops_it() {
         seq: 3,
         new: side,
         transports: Vec::new(),
+        staging_index: None,
         ..first
     };
     write_intent(world.context.journal.as_path(), &elsewhere)

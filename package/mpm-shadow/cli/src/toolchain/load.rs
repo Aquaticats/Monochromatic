@@ -54,6 +54,10 @@ use super::the_command_a_remedy_prints::the_command;
 /// Imports the check that every declared bin name fits the exposure folder's file system.
 use super::the_bin_names_the_exposure_folder_can_hold::refuse_bin_names_the_exposure_folder_cannot_hold;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The parsed plan,
 /// the parsed lock when the file exists,
@@ -65,12 +69,19 @@ use super::the_bin_names_the_exposure_folder_can_hold::refuse_bin_names_the_expo
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Loaded = { plan: Plan; lock?: ParsedLock; lockText?: string; revisions: Revisions };
+/// type Loaded = { plan: Plan; planText: string; lock?: ParsedLock; lockText?: string; revisions: Revisions };
 /// ```
 #[derive(Clone, Debug)]
 pub struct Loaded {
     /// The decoded plan.
     pub plan: Plan,
+    /// What:
+    /// The plan file's text as read.
+    /// Why:
+    /// `update <tool id>@<version>` writes one entry's request and keeps every other byte,
+    /// so it splices that text rather than rendering the plan again,
+    /// and the publish that follows compares against the bytes this field holds.
+    pub plan_text: String,
     /// The decoded lock,
     /// or `None` when the file does not exist.
     pub lock: Option<ParsedLock>,
@@ -87,7 +98,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
     let Some(plan_content) = &plan_bytes else {
         return Err(ToolchainError::config(format!(
             "the toolchain plan {} does not exist",
-            scope.plan_file.display()
+            shown_in_a_sentence(&scope.plan_file)
         )));
     };
     let plan_text: String = match String::from_utf8(plan_content.clone()) {
@@ -95,7 +106,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
         Err(error) => {
             return Err(ToolchainError::config(format!(
                 "{} is not valid UTF-8: {error}",
-                scope.plan_file.display()
+                shown_in_a_sentence(&scope.plan_file)
             )));
         }
     };
@@ -125,7 +136,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
             Err(error) => {
                 return Err(ToolchainError::config(format!(
                     "{} is not valid UTF-8: {error}",
-                    scope.lock_file.display()
+                    shown_in_a_sentence(&scope.lock_file)
                 )));
             }
         };
@@ -142,6 +153,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
     };
     return Ok(Loaded {
         plan,
+        plan_text,
         lock,
         lock_text,
         revisions,
@@ -177,7 +189,7 @@ pub fn the_missing_lock_refusal(
 ) -> ToolchainError {
     return ToolchainError::drift(format!(
         "{} does not exist; run `{}` to resolve the plan's tools and write it",
-        lock.display(),
+        shown_in_a_sentence(lock),
         the_command(scope, "update", "")
     ));
 }

@@ -160,30 +160,73 @@ fn the_worktree_after_the_kill(
     ));
 }
 
+/// The words a command uses to name a worktree as one whose ignored state is missing,
+/// copied from the sentence the release writes for it,
+/// `monochromatic-git-policy-cli: <worktree> holds less than <source> ignores`
+/// in `unfilled_notice` (`worktree_copy_unfilled_record_notices.rs`).
+/// Why:
+/// A control that read the whole sentence could not tell which of its two forms it met,
+/// and this fragment is the one every form of that line holds whatever ended the copy.
+const NAMES_THE_WORKTREE_UNFILLED: &str = "holds less than";
+
+/// The words the recovery's own summary uses,
+/// copied from the line `report_recovered` prints (`worktree_copy_recovery.rs`),
+/// `monochromatic-git-policy-cli: recovered ignored-state copies for <count> worktree <noun>.`,
+/// because a command that says it recovered a copy into a worktree which holds none of its ignored state
+/// tells the person the opposite of what stands on disk.
+const SAYS_IT_RECOVERED_A_COPY: &str = "recovered ignored-state copies";
+
 /// A worktree whose copy the ceiling stopped,
 /// killed at one call of the stop,
 /// either holds its ignored entry after the next command in it or is named as unfilled,
 /// and no command calls it a copy the recovery finished.
+/// What the second command adds:
+/// the first command may finish the copy,
+/// so what the record says after it finished is what every later command says.
+/// Why:
+/// A kill between the record's write and the journal's removal leaves a record that says files are missing
+/// beside a journal that still installs the whole stage.
+/// The command that installs that stage ends the record only if the record is named after the journal it read,
+/// so a control that stopped at "the worktree holds its entry" accepted a record that outlived the copy it describes.
 fn owed_copy_recovered(
     fixture: &Fixture,
     worktree: &Path,
     killed: &Output,
 ) -> Result<(), String> {
     let (holds, told): (bool, String) = the_worktree_after_the_kill(fixture, worktree)?;
+    let (holds_after, told_after): (bool, String) = the_worktree_after_the_kill(fixture, worktree)?;
+    if holds != holds_after {
+        return Err(format!(
+            "the two commands after the kill disagree about whether the worktree holds its ignored entry ({holds} then {holds_after}): the first said {told:?} and the second said {told_after:?} (the killed run ended {:?})",
+            killed.status
+        ));
+    }
     if holds {
+        // What: the worktree holds its ignored entry, so nothing may name it as one that holds less.
+        // Why: a line that says files are missing beside the very files it names is the state a person is misled by.
+        for (which, said) in [("the first", &told), ("the second", &told_after)] {
+            if said.contains(NAMES_THE_WORKTREE_UNFILLED) {
+                return Err(format!(
+                    "the worktree holds its ignored entry, and {which} command after the kill still named it as one whose files are missing: {said:?} (the killed run ended {:?})",
+                    killed.status
+                ));
+            }
+        }
         return Ok(());
     }
-    if told.contains("recovered ignored-state copies") {
-        return Err(format!(
-            "the command called a worktree that holds none of its ignored state a recovered copy: {told} (the killed run ended {:?})",
-            killed.status
-        ));
-    }
-    if !told.contains("holds less than") {
-        return Err(format!(
-            "no line named the worktree the copy left unfilled, so nothing says its files are missing: {told} (the killed run ended {:?})",
-            killed.status
-        ));
+    for (which, said) in [("the first", &told), ("the second", &told_after)] {
+        if said.contains(SAYS_IT_RECOVERED_A_COPY) {
+            return Err(format!(
+                "{which} command called a worktree that holds none of its ignored state a recovered copy: {said:?} (the killed run ended {:?})",
+                killed.status
+            ));
+        }
+        if !said.contains(NAMES_THE_WORKTREE_UNFILLED) {
+            return Err(format!(
+                "{which} command named no line for the worktree the copy left unfilled, so nothing says its files are missing: {said:?} (the killed run ended {:?})",
+                killed.status
+            ));
+        }
     }
     return Ok(());
 }

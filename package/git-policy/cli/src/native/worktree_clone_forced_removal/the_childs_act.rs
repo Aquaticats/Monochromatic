@@ -236,11 +236,30 @@ fn the_line_naming_a_child(
     child: &TheDetachedChild,
     receipt: &Path,
 ) -> String {
+    // What: the slot as one shell word, quoted where the text becomes a command and nowhere earlier, and the `--`
+    //       that ends `git worktree remove`'s options before it.
+    // Why:  a slot is a folder name a person typed and may hold a space, a quote, a `$`, a backtick or a line break,
+    //       so printed bare it reaches Git as several operands or as shell syntax, and one that begins with a dash
+    //       reaches it as an option: on Git 2.56.1 `git worktree remove -rf` read `-rf` as options and refused with
+    //       its usage, while `git worktree remove -- -rf` removed that worktree.
+    // Gotcha: this folder may not take `crate::shell_quote` itself,
+    //       because `rust/folder-uses-links` closes it against the folder that holds the quoter and no allow-list
+    //       line may be added, so the line asks the delegation the crate already keeps beside the quoter,
+    //       `lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and
+    //       decides no spelling of its own.
+    //       A slot is a name, so a bare name that begins with a dash cannot dodge the option reading;
+    //       `--` is what makes such a name the operand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(Path.from(request.slot));
+    // ```
+    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its own answer in the receipts folder at {receipt}.\n\
          {can_do}\n\
-         This command ends here with status {status} and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove {slot}` adopts the plan and finishes the removal.\n",
+         This command ends here with status {status} and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove -- {quoted_slot}` adopts the plan and finishes the removal.\n",
         reasons.why(),
         slot = request.slot,
         dataset = request.dataset,
@@ -468,10 +487,14 @@ fn make_the_childs_answer(
     held: &crate::worktree_clone_forced_removal::the_detached_child::TheChildsRequest<'_, ()>,
 ) -> (TheActsAnswer, Vec<String>) {
     let requester: CallerIdentity = held.requester.clone();
-    // What: the plan the child reread from its file, which the act it makes is for.
-    // Why:  the parent's copy of the plan is a memory the fork copied, and the file is what stands
-    //  after the parent is gone, so the act names the plan it read rather than the one it inherited.
+    // What: the answer the child's own reread of the plan made, which no line of this act reads.
+    // Why:  the reread proves a plan stands at the file before anything is ended, and the reader the order hands the
+    //  child answers that proof alone (`removal_act_the_order_asks_for.rs` answers `()`), so no plan field reaches
+    //  this act: it works from the slot, the dataset and the plan's own path that the request carried.
     let _the_plan_the_child_reread: &() = &held.plan;
+    // What: the ancestry the child recorded of the command's session and its ancestors, which this act does not read.
+    // Why:  the protected set is the command's own read and the child sits beneath none of the holders it was handed,
+    //  so the weighing's answer travels to this act unchanged (`others` below), and nothing here decides by the record.
     let _recorded: &RecordedAncestry = held.handed.ancestry;
     // What: one line per holder the act ended, and the sentence of a step that stopped it.
     // Why:  the receipt's fixed fields have no room for them,
@@ -524,22 +547,36 @@ fn make_the_childs_answer(
     let rest: TheRestOfTheAct = request.rest.make_the_rest();
     return match rest {
         // What: an act and a rest that finished, which the receipt files as `done`.
-        // Why:  a done answer is no news for the next command, and the lines say what it ended.
+        // Why:  a done answer is no news for the next command, and the lines say what it ended and destroyed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [{ outcome: 'done' }, lines];
+        // lines.push(...rest.report); return [{ outcome: 'done' }, lines];
         // ```
-        TheRestOfTheAct::Done => (
-            TheActsAnswer {
-                dataset,
-                nonce: requester.nonce.clone(),
-                outcome: ReceiptOutcome::Done,
-                failed_step: None,
-                errno: None,
-            },
-            lines,
-        ),
+        TheRestOfTheAct::Done => {
+            // What: the report the finished rest left, in the lines a removal prints for what it destroyed.
+            // Why:  the command's terminal is gone once the act went to a child,
+            //  and the report is the only trace of a destruction that outlives the removal beyond its
+            //  records, so the child files it beside the lines of its own endings
+            //  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // lines.push(...request.rest.theReportOfTheRest());
+            // ```
+            let report: Vec<String> = request.rest.the_report_of_the_rest();
+            lines.extend(report);
+            (
+                TheActsAnswer {
+                    dataset,
+                    nonce: requester.nonce.clone(),
+                    outcome: ReceiptOutcome::Done,
+                    failed_step: None,
+                    errno: None,
+                },
+                lines,
+            )
+        }
         // What: a step of the rest that refused files a failed answer under the word the design gives
         //       an ending this build did not make, and its own sentence goes among the lines.
         // Why:  the receipt's grammar refuses a failed answer that names no step,

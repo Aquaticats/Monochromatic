@@ -76,6 +76,25 @@ pub(crate) const MOUNT_NAMESPACE_LINK: &str = "mnt";
 ///  a table past this bound is read as one this act could not make,
 ///  so the whole act refuses before any signal,
 ///  rather than ending a task on a guess.
+///  Measured on this workstation on 2026-12-01,
+///  in two runs twelve seconds apart,
+///  by `package/git-policy/cli/doc/the-three-bounds-of-the-forced-act-and-what-each-rests-on-2026-12-01.md`'s
+///  own program beside it:
+///  1,324 and 1,336 tables read,
+///  8,447 and 8,423 bytes and about 107 mapping lines each,
+///  the largest 724,448 bytes in 7,599 lines and 724,600 in 7,601,
+///  and none past this bound in either run,
+///  so the bound holds about 11,000 mapping lines at those 95 bytes a line
+///  and is 1.45 times the largest table met here.
+///  A table past it is refused by the weighing before any signal,
+///  and the sentence names the task,
+///  its namespace,
+///  the file the read stopped on,
+///  and what a person can do about it (`the_live_process_table.rs`).
+///  Not measured:
+///  a browser or a virtual machine whose jar files make a longer table.
+///  A clone one of those holds past the bound refuses the act,
+///  and moving the bound is the owner's to weigh.
 pub(crate) const MAPPINGS_LIMIT: u64 = 1024 * 1024;
 
 /// The suffix the kernel appends to a path that has been removed.

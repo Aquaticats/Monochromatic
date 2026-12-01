@@ -69,7 +69,7 @@ const TABLE_TEXT: &str = include_str!("../../tests/ways_to_read_less_measured/ta
 /// The round measured these four and no others,
 /// and a table that lost one of them has to fail rather than pass quietly.
 /// The sibling a reader might expect is `SHADOWED_NAMES`,
-/// which holds all seventeen names this crate shadows,
+/// which holds every name this crate shadows,
 /// including the searchers and the finders whose rows were measured before.
 ///
 /// In TS you'd write (pseudocode):
