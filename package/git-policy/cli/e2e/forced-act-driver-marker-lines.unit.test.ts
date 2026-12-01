@@ -123,6 +123,28 @@ const ARGUMENT_SEPARATOR = ',';
 const ARGUMENT_CLOSES = ')';
 
 /**
+ What the arm's own last line states its phase count with, which a listing phase must move too.
+ */
+const THE_PHASES_FIELD_OPENS = '("phases", "';
+/**
+ The words the arm's own last line closes that count with.
+ */
+const THE_PHASES_FIELD_CLOSES = '")';
+/**
+ The arm's own test file, which is where its last line and its own phases are written.
+ */
+const THE_ARMS_TEST_FILE = 'the_forced_act_guest_arms_tests.rs';
+/**
+ The phase names the arm writes that are no line of its log of their own: one of the taskless namespace's two words
+ stands in the log, and its control's line is read by the phase and never printed.
+ */
+const THE_PHASES_WITHOUT_A_LOG_LINE_OF_THEIR_OWN: ReadonlySet<string> = new Set([
+  'taskless-namespace',
+  'taskless-namespace-unlistable',
+  'taskless-namespace-control',
+]);
+
+/**
  What:
   The markers the driver's own source lists, one per line of the declaration.
  Why:
@@ -141,7 +163,7 @@ function driverMarkers(source: string,): readonly string[] {
    */
   const opensAt = source
     .indexOf(
-      LIST_OPENS,
+    LIST_OPENS,
     );
   /**
    Where the declaration closes after it opens.
@@ -150,15 +172,15 @@ function driverMarkers(source: string,): readonly string[] {
     ? (-1)
     : source
       .indexOf(
-        LIST_CLOSES,
-        opensAt,
+      LIST_CLOSES,
+      opensAt,
       );
   if ((opensAt === (-1)) || (closesAt === (-1)))
     throw new Error(`the forced-act driver no longer declares EXPECTED_MARKERS as ${LIST_OPENS}...${LIST_CLOSES}`,);
   return source
     .slice(
-      opensAt + LIST_OPENS.length,
-      closesAt,
+    opensAt + LIST_OPENS.length,
+    closesAt,
     )
     .split('\n',)
     .map(function trimmed(line: string,): string {
@@ -166,18 +188,18 @@ function driverMarkers(source: string,): readonly string[] {
         .trim();
     },)
     .filter(function isNoComment(line: string,): boolean {
-      return (line !== '') && !line
-        .startsWith(COMMENT_OPENS,);
+      return (line !== '') && (!line
+        .startsWith(COMMENT_OPENS,));
     },)
     .map(function markerOf(line: string,): string {
       if (!(line
         .startsWith(ENTRY_QUOTE,) && line
-        .endsWith(ENTRY_SEPARATOR,)))
+          .endsWith(ENTRY_SEPARATOR,)))
         throw new Error(`the forced-act driver writes a marker this guard does not read: ${line}`,);
       return line
         .slice(
-          1,
-          line.length - 2,
+        1,
+        -2,
         );
     },);
 }
@@ -211,18 +233,15 @@ function phaseNamesAt({
    */
   const names: string[] = [];
   /**
-   How many brackets of the argument are open, which a comma inside one does not end the argument with.
+   What the scan of the argument has taken so far: how many brackets of it are open, which a comma inside one does not
+   end the argument with, and where the scan stands.
    */
-  let depth = 0;
-  /**
-   Where the scan of the argument stands.
-   */
-  let index = from;
-  while (index < source.length) {
+  const cursor = { depth: 0, at: from, };
+  while (cursor.at < source.length) {
     /**
      The character the scan stands on.
      */
-    const character = source[index] ?? '';
+    const character = source[cursor.at] ?? '';
     if (character === LITERAL_QUOTE) {
       /**
        The literal's text read so far, escapes kept as the source writes them.
@@ -231,7 +250,7 @@ function phaseNamesAt({
       /**
        Where the scan of the literal stands.
        */
-      let scan = index + 1;
+      let scan = cursor.at + 1;
       /**
        Whether the character before the scan was the escape that takes the next one as text.
        */
@@ -249,24 +268,24 @@ function phaseNamesAt({
       }
       if (scan >= source.length)
         throw new Error('a string literal of the forced act\'s phases is never closed',);
-      if (depth === 0)
+      if (cursor.depth === 0)
         names
           .push(
-            text,
+          text,
           );
-      index = scan + LITERAL_QUOTE.length;
+      cursor.at = scan + LITERAL_QUOTE.length;
       continue;
     }
     if (character === '(')
-      depth += 1;
+      cursor.depth += 1;
     else if (character === ARGUMENT_CLOSES) {
-      if (depth === 0)
-        return { names, endsAt: index + 1, };
-      depth -= 1;
+      if (cursor.depth === 0)
+        return { names, endsAt: cursor.at + 1, };
+      cursor.depth -= 1;
     }
-    else if ((character === ARGUMENT_SEPARATOR) && (depth === 0))
-      return { names, endsAt: index + 1, };
-    index += 1;
+    else if ((character === ARGUMENT_SEPARATOR) && (cursor.depth === 0))
+      return { names, endsAt: cursor.at + 1, };
+    cursor.at += 1;
   }
   throw new Error('a `phase_line` call of the forced act\'s arm is never closed',);
 }
@@ -299,8 +318,8 @@ function phaseNamesOf(source: string,): readonly string[] {
      */
     const callAt = source
       .indexOf(
-        PHASE_LINE_OPENS,
-        at,
+      PHASE_LINE_OPENS,
+      at,
       );
     if (callAt === (-1))
       break;
@@ -315,7 +334,7 @@ function phaseNamesOf(source: string,): readonly string[] {
       throw new Error('a `phase_line` call of the forced act\'s arm hands no literal this guard reads',);
     names
       .push(
-        ...read.names,
+      ...read.names,
       );
     at = read.endsAt;
   }
@@ -347,8 +366,8 @@ async function theArmsPhases(): Promise<{
        */
       const name = basename(one,);
       return name
-        .startsWith(THE_ARMS_FILES_OPEN,) && !name
-        .startsWith(THE_RELEASE_STEPS_FILE_OPEN,);
+        .startsWith(THE_ARMS_FILES_OPEN,) && (!name
+          .startsWith(THE_RELEASE_STEPS_FILE_OPEN,));
     },);
   /**
    The phase names read so far.
@@ -367,12 +386,12 @@ async function theArmsPhases(): Promise<{
       throw new Error(`the forced act's arm names no phase in ${file}, so this guard cannot see its phases`,);
     names
       .push(
-        ...read,
+      ...read,
       );
     byFile
       .set(
-        basename(file,),
-        read.length,
+      basename(file,),
+      read.length,
       );
   }
   if (byFile.size === 0)
@@ -473,6 +492,69 @@ function markersNamingNoPhase({
 }
 
 /**
+ The number the arm's own last line states, which is how many phases it ran.
+
+ @param source - the arm's own test source
+
+ @returns the count the arm writes into its `arm-finished` line
+
+ @throws Error when the line states no count this guard reads
+ */
+function thePhasesTheArmStates(source: string,): number {
+  /**
+   Where the arm's last line's fields open, or `-1` when the arm no longer writes it.
+   */
+  const at = source
+    .indexOf(
+    THE_PHASES_FIELD_OPENS,
+    );
+  if (at === (-1))
+    throw new Error(`the forced act's arm states no phase count as ${THE_PHASES_FIELD_OPENS}`,);
+  /**
+   Where the count it states ends.
+   */
+  const end = source
+    .indexOf(
+    THE_PHASES_FIELD_CLOSES,
+    at,
+    );
+  if (end === (-1))
+    throw new Error('the phase count the forced act\'s arm states is never closed',);
+  /**
+   The count as text, which must be a number.
+   */
+  const stated = source
+    .slice(
+    at + THE_PHASES_FIELD_OPENS.length,
+    end,
+    );
+  if (!isADecimalCount(stated,))
+    throw new Error(`the forced act's arm states a phase count this guard does not read: ${stated}`,);
+  return Number(stated,);
+}
+
+/**
+ What:
+  Whether a word is one decimal count and nothing else.
+ Why:
+  The count the arm states is a numeral, and a reading that took any other word for one would compare the arm's own
+  line against a number it never wrote.
+
+ @param word - the text the arm states
+
+ @returns whether every character of it is a decimal digit
+ */
+function isADecimalCount(word: string,): boolean {
+  if (word.length === 0)
+    return false;
+  for (const character of word) {
+    if (!((character >= '0') && (character <= '9')))
+      return false;
+  }
+  return true;
+}
+
+/**
  The phase names the arm's own sources write, read once for every control below.
  */
 const ARMS_PHASES = await theArmsPhases();
@@ -507,6 +589,33 @@ await describe({
         },);
         expect(stray,)
           .toEqual([],);
+      },
+    },),
+    it({
+      name: 'the arm states the number of phases this reading finds',
+      fn: async () => {
+        /**
+         How many phases the arm says it ran, which no control held before this one.
+         */
+        const stated = thePhasesTheArmStates(readFileSync(
+          resolve(
+            THE_ARMS_FOLDER,
+            THE_ARMS_TEST_FILE,
+          ),
+          'utf8',
+        ),);
+        /**
+         The phases the arm prints a log line for, which the two variant words and the control line are not among:
+         one of `taskless-namespace` and `taskless-namespace-unlistable` stands in the log, and
+         `taskless-namespace-control` is read by its phase and never printed.
+         */
+        const printed = ARMS_PHASES.names
+          .filter(function isOneLogLine(phase: string,): boolean {
+            return !THE_PHASES_WITHOUT_A_LOG_LINE_OF_THEIR_OWN
+              .has(phase,);
+          },);
+        expect(new Set(printed,).size,)
+          .toBe(stated,);
       },
     },),
     it({
@@ -623,8 +732,8 @@ await describe({
         try {
           driverMarkers(DRIVER_SOURCE
             .replace(
-              LIST_OPENS,
-              'const EXPECTED_MARKER = [',
+            LIST_OPENS,
+            'const EXPECTED_MARKER = [',
             ),);
         }
         catch (thrown) {
@@ -644,8 +753,8 @@ await describe({
         try {
           driverMarkers(DRIVER_SOURCE
             .replace(
-              "  'FORCEDACT phase=arm-finished',",
-              '  /FORCEDACT phase=arm-finished/',
+            "  'FORCEDACT phase=arm-finished',",
+            '  /FORCEDACT phase=arm-finished/',
             ),);
         }
         catch (thrown) {
