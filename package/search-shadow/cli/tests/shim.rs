@@ -243,7 +243,8 @@ fn run_tool(
 /// working directory,
 /// PATH and extra environment,
 /// with standard input attached to nothing.
-/// `Option<&OsStr>` is a PATH that may be absent (`None`, the sibling of `Some`) or present as operating-system text,
+/// `Option<&OsStr>` is a PATH that may be absent (`None`,
+/// the sibling of `Some`) or present as operating-system text,
 /// which carries any bytes at all.
 /// Why:
 /// Issue 6775 needs a PATH holding bytes that no text type can carry,
@@ -529,13 +530,21 @@ fn exits_127_when_the_real_tool_is_missing() {
 }
 
 /// What:
-/// `fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text()` is issue 6775's first control, run through
-/// the built binary: PATH's first entry ends in byte `0xFF`, the shadow's links stand behind it, and the real tool
+/// `fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text()` is issue 6775's first control,
+/// run through
+/// the built binary:
+/// PATH's first entry ends in byte `0xFF`,
+/// the shadow's links stand behind it,
+/// and the real tool
 /// behind those.
 /// Why:
-/// A PATH is bytes, and `bash` skips an entry it cannot use and runs the tool from the rest of the list (measured);
-/// the shadow used to read the whole value as text, fail, and answer that no real tool was on PATH with status 127.
-/// The tool behind the entry must run with its own standard output, standard error and status.
+/// A PATH is bytes,
+/// and `bash` skips an entry it cannot use and runs the tool from the rest of the list (measured);
+/// the shadow used to read the whole value as text,
+/// fail,
+/// and answer that no real tool was on PATH with status 127.
+/// The tool behind the entry must run with its own standard output,
+/// standard error and status.
 #[test]
 fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text() {
     let (root, path_variable) = make_world();
@@ -583,14 +592,22 @@ fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text() {
 }
 
 /// What:
-/// `fn an_unset_path_says_the_variable_is_missing()` is issue 6775's second control, run through the built binary:
-/// the shadow starts with no PATH variable at all, and the same search runs once PATH is set again.
+/// `fn an_unset_path_says_the_variable_is_missing()` is issue 6775's second control,
+/// run through the built binary:
+/// the shadow starts with no PATH variable at all,
+/// and the same search runs once PATH is set again.
 /// Why:
-/// The absent variable used to be read as the empty text, so the shadow answered that no real tool was on PATH and
+/// The absent variable used to be read as the empty text,
+/// so the shadow answered that no real tool was on PATH and
 /// sent a person to fix a variable that is not there.
-/// The line has to name the state instead, and the status is the one a shell gives a command it cannot find
-/// (measured: `bash -c 'no-such-command'` exits 127, and so does `env --unset=PATH no-such-command`).
-/// The second half is the positive control: the same fixture and arguments, and only PATH put back.
+/// The line has to name the state instead,
+/// and the status is the one a shell gives a command it cannot find
+/// (measured:
+/// `bash -c 'no-such-command'` exits 127,
+/// and so does `env --unset=PATH no-such-command`).
+/// The second half is the positive control:
+/// the same fixture and arguments,
+/// and only PATH put back.
 #[test]
 fn an_unset_path_says_the_variable_is_missing() {
     let (root, path_variable) = make_world();
@@ -637,14 +654,21 @@ fn an_unset_path_says_the_variable_is_missing() {
 
 /// What:
 /// `fn an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs()` guards the byte reading:
-/// PATH starts with an empty entry, and the folder the search stands in holds its own `grep`.
+/// PATH starts with an empty entry,
+/// and the folder the search stands in holds its own `grep`.
 /// Why:
-/// A shell and `execvp` read an empty entry as the folder they stand in (measured: `PATH=":$other" grep` runs
-/// `./grep`), and the shadow skips it on purpose (`find_in_path` says why): the folder a search is pointed at would
-/// otherwise choose the program that runs the search, so a plain file named `grep` in the folder being searched
+/// A shell and `execvp` read an empty entry as the folder they stand in (measured:
+/// `PATH=":$other" grep` runs
+/// `./grep`),
+/// and the shadow skips it on purpose (`find_in_path` says why):
+/// the folder a search is pointed at would
+/// otherwise choose the program that runs the search,
+/// so a plain file named `grep` in the folder being searched
 /// would become the tool.
-/// So the real tool behind the entry runs, and the entry itself is read as nothing.
-/// The guard fails the moment the empty entry is read as the folder, which is the way not taken.
+/// So the real tool behind the entry runs,
+/// and the entry itself is read as nothing.
+/// The guard fails the moment the empty entry is read as the folder,
+/// which is the way not taken.
 #[test]
 fn an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs() {
     let (root, path_variable) = make_world();
@@ -794,7 +818,8 @@ fn run_link(
 /// starts the built binary as `search-shadow link LINKS_DIRECTORY` with its own HOME and XDG_RUNTIME_DIR and either a
 /// PATH of any bytes or no PATH at all.
 /// Why:
-/// Issue 6775 covers a PATH holding bytes that no text type can carry, and a process that holds no PATH,
+/// Issue 6775 covers a PATH holding bytes that no text type can carry,
+/// and a process that holds no PATH,
 /// and `link` reads that value too.
 fn run_link_with_path_variable(
     root: &Path,
@@ -994,7 +1019,8 @@ fn the_link_subcommand_links_a_real_tool_into_an_ordinary_directory() {
 
 /// What:
 /// `fn the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text()` is issue 6775's control for `link`:
-/// PATH's first entry ends in byte `0xFF`, and the real tool stands in the entry behind it.
+/// PATH's first entry ends in byte `0xFF`,
+/// and the real tool stands in the entry behind it.
 /// Why:
 /// `link` reads the same value with the same reader as the search,
 /// so a value that is not text has to link the tools it names instead of answering that PATH holds none.
@@ -1034,7 +1060,8 @@ fn the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text() {
 /// the command starts with no PATH variable at all.
 /// Why:
 /// A report that says every shadowed tool is missing reads as "none of them is installed" unless it says the list
-/// itself is missing, so the run has to name the variable and the names it could not look for.
+/// itself is missing,
+/// so the run has to name the variable and the names it could not look for.
 #[test]
 fn the_link_subcommand_says_path_is_not_set() {
     let (root, _tools_text) = link_world();

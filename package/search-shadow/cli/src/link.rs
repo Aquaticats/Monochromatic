@@ -275,7 +275,11 @@ pub fn surviving_target(executable: &Path) -> PathBuf {
 /// What:
 /// `pub fn link_shadows(...) -> io::Result<LinkReport>` declares a public function.
 /// `io::Result<LinkReport>` is a `Result` that is either `Ok(report)` or `Err(an I/O error)`.
-/// `impl AsRef<OsStr>` is a trait bound: the list may arrive as `&str`, `&String`, `&OsStr` or `&OsString`,
+/// `impl AsRef<OsStr>` is a trait bound,
+/// a promise the caller's type meets:
+/// the list may arrive as `&str`,
+/// `&String`,
+/// `&OsStr` or `&OsString`,
 /// and every one of them lends itself as operating-system text.
 /// Why:
 /// `path_variable` is the PATH to search for real tools.

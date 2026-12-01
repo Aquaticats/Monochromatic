@@ -188,8 +188,11 @@ fn may_the_caller_execute(path: &Path) -> bool {
 /// the path list and a `&Path`) that returns an `Option<PathBuf>`:
 /// `Some(path)` when found and `None` when not (Rust's replacement for returning `undefined`).
 /// `PathBuf` is the owned path (the sibling `&Path` is the borrowed one).
-/// `impl AsRef<OsStr>` is a trait bound (a promise about the type):
-/// the list may arrive as `&OsStr`, `&OsString`, `&str` or `&String`,
+/// `impl AsRef<OsStr>` is a trait bound,
+/// a promise the caller's type meets:
+/// the list may arrive as `&OsStr`,
+/// `&OsString`,
+/// `&str` or `&String`,
 /// and every one of them can lend itself as operating-system text.
 /// Why:
 /// The `link` subcommand calls it once per shadowed name,

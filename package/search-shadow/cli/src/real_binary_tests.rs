@@ -35,12 +35,16 @@ use std::os::unix::fs::{
 /// What:
 /// `use std::ffi::OsString;` imports the owned operating-system text:
 /// a value whose bytes need not be valid UTF-8
-/// (`String`, its text-only cousin, refuses such bytes and `OsStr` is the borrowed form).
+/// (`String`,
+/// its text-only cousin,
+/// refuses such bytes and `OsStr` is the borrowed form).
 /// `use std::os::unix::ffi::OsStringExt;` imports the trait that adds `OsString::from_vec`,
 /// which builds one from raw bytes,
-/// and `OsStrExt` adds `as_bytes`, which reads them back.
+/// and `OsStrExt` adds `as_bytes`,
+/// which reads them back.
 /// Why:
-/// The test of issue 6775 spells a PATH entry whose last byte is `0xFF`, which no text type can hold.
+/// The test of issue 6775 spells a PATH entry whose last byte is `0xFF`,
+/// which no text type can hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,8 +291,10 @@ fn skips_a_link_that_resolves_to_the_shadow() {
 
 /// Missing directories and a directory named like the tool must not stop the search.
 ///
-/// An empty entry is no longer skipped-and-therefore-ignored here: it is the folder a search stands in (see
-/// `tests/shim.rs`, which can stand in a fixture folder without moving this test process's own).
+/// An empty entry is no longer skipped-and-therefore-ignored here:
+/// it is the folder a search stands in (see
+/// `tests/shim.rs`,
+/// which can stand in a fixture folder without moving this test process's own).
 #[test]
 fn ignores_missing_directories_and_directories_named_like_the_tool() {
     let trap = crate::test_scratch::scratch();
@@ -326,8 +332,12 @@ fn answers_none_when_no_directory_holds_the_tool() {
 /// Why:
 ///     The lookup reads the list as operating-system text and splits it at the platform's separator,
 ///     so one entry that is not text costs none of the rest;
-///     the shadow used to read the whole value as text, fail, and answer that no tool was on PATH.
-///     The entry names no folder, which is the shape a shell also skips: nothing on disk can be reached through it,
+///     the shadow used to read the whole value as text,
+///     fail,
+///     and answer that no tool was on PATH.
+///     The entry names no folder,
+///     which is the shape a shell also skips:
+///     nothing on disk can be reached through it,
 ///     and the tool behind it still runs.
 ///
 /// In TS you'd write (pseudocode):
