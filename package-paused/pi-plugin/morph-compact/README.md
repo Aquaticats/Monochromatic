@@ -1,7 +1,41 @@
 # pi-morph-compact
 
+## Status: development paused
+
+Development is paused,
+and has been since `64046360d2` moved the package into the paused tree on 2026-10-29
+(`refactor(*): pause pi-plugin/morph-compact by moving it to package-paused (Refs #1810)`),
+because nothing in the active workspace depended on it.
+The move takes it out of the workspace,
+the mise config roots and every gate;
+`package-paused/README.md` says what that changes
+and how a change here is verified without un-pausing the package.
+Paused is not abandoned,
+and this package resumes by the procedure recorded there.
+
+Commits land here while the package is paused,
+and none of them un-pauses it.
+The five fixes of 2026-11-09 answer the socket tiers and the manifest
+(issues 1482 to 1484 and 1663).
+Issue 816's change of 2026-11-30 spans four commits:
+
+- `e018b6e801` adds the table of port texts the assertion judges.
+- `def7b52b94` walks the port digits instead of matching a pattern.
+- `21efc13c09` records what the replaced pattern read.
+- `b0b44cd26b` brings the assertion to the shape Oxlint asks for.
+
+That change is the one the no-regex audit asks this block to record,
+rather than un-pausing the package as a side effect
+(`doc/audit/regex-necessity/generate.mjs`).
+The site is the address assertion in `src/ipc-socket-tcp.unit.test.ts`.
+It matched `/^127\.0\.0\.1:\d+$/u` under a scoped `no-restricted-syntax/no-regex` disable,
+and it now compares the host half with the literal the server binds
+and walks the port half's digits,
+so the pattern and the disable are both gone,
+and the site carries no exception.
+
 Morph Compact integration for pi:
- replaces default LLM summarization with line-deletion compression at 33K tok/s.
+replaces default LLM summarization with line-deletion compression at 33K tok/s.
 
 ## Setup
 
