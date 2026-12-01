@@ -23,7 +23,8 @@
 //! folder.publish(OriginCleanupRecord.owed({ ...tuples, startedAt: now }));
 //! expect(anExistingCleanupRecord(common, ownName).startedAt).toBe(now);
 //! expect(anArmThatSaysNothing().thePlaceOfTheActBeforeThePlan(question)).toBeUndefined();
-//! expect(theAnswerOfAStop({ kind: 'the-act-went-to-a-child-of-its-own-session', said: line })).toEqual({ lines: line, code: 1 });
+//! const stop = { kind: 'the-act-went-to-a-child-of-its-own-session', said: line };
+//! expect(theAnswerOfAStop(stop)).toEqual({ lines: line, code: 1 });
 //! ```
 
 use super::{
