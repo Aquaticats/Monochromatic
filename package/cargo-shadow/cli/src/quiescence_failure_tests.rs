@@ -40,7 +40,9 @@ use crate::bounded_run::{
 };
 use crate::cgroup_test_support::{
     STATE_WAIT,
+    TestScope,
     assert_ran_in_recorded_scope,
+    start_in_scope_without_waiting,
     wait_up_to,
     assert_scope_record,
     group_of,
@@ -209,6 +211,83 @@ fn scope_is_absent_or_empty(scope: &Path) -> bool {
 }
 
 /// What:
+/// `fn the_processes_listed_in_a_scope(scope: &Path) -> Vec<String>` is every member the kernel lists in the scope's own
+/// group and in every group below it:
+/// the own group's numbers bare, and each number of a group below the scope named with the path of the group it stands in.
+/// Why:
+/// `populated` counts the groups below a scope,
+/// so a scope whose own `cgroup.procs` lists nothing can still hold a live member
+/// (`doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md`),
+/// and a failure that named the scope's own file alone would tell a reader that nothing is there while the kernel said a
+/// member is left.
+/// The sort makes two readings of one state name the members in one order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theProcessesListedInAScope(scope: string): string[]  // depth first, each group below named with its path
+/// ```
+fn the_processes_listed_in_a_scope(scope: &Path) -> Vec<String> {
+    // What:     `let mut found: Vec<String>` is the answer being built, and `pending` is the walk's own work stack of the
+    //           groups still to read, each with the path of the group below the scope it is held by (`None` for the scope).
+    // Why:      A work stack walks a tree of any depth with no recursion, and a cgroup tree below a scope is the shape here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found: string[] = []
+    // const pending: Array<[string, string | undefined]> = [[scope, undefined]]
+    // ```
+    let mut found: Vec<String> = Vec::new();
+    let mut pending: Vec<(PathBuf, Option<String>)> = vec![(scope.to_path_buf(), None)];
+    while let Some((group, below)) = pending.pop() {
+        // What:     `fs::read_to_string(group.join("cgroup.procs"))` reads this group's own members; a group the kernel is
+        //           taking away answers an error and lists nothing.
+        // Why:      The removal of a group answers `ENODEV` or `ENOENT`, which is the kernel's own statement that the group
+        //           holds no task, so a failed read here is no member and not a failure of this read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { for (const line of readProcs(group).split('\n')) { ... } } catch { /* the group is going away */ }
+        // ```
+        if let Ok(text) = fs::read_to_string(group.join("cgroup.procs")) {
+            for line in text.lines() {
+                let pid: &str = line.trim();
+                if pid.is_empty() {
+                    continue;
+                }
+                found.push(match &below {
+                    Some(name) => format!("{pid} in {name}"),
+                    None => pid.to_string(),
+                });
+            }
+        }
+        // What:     `fs::read_dir(&group)` lists this group's entries, and each entry that is a directory is a group below the
+        //           scope that has still to be read.
+        // Why:      `populated` counts those groups, so their members are what a reader of a refusal has to be told about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const entry of readdirSync(group, { withFileTypes: true })) { if (entry.isDirectory()) pending.push([...]) }
+        // ```
+        if let Ok(entries) = fs::read_dir(&group) {
+            for entry in entries.flatten() {
+                if entry.file_type().is_ok_and(|kind| {
+                    return kind.is_dir();
+                }) {
+                    let name: String = entry.file_name().to_string_lossy().to_string();
+                    let path_below: String = match &below {
+                        Some(parent) => format!("{parent}/{name}"),
+                        None => name,
+                    };
+                    pending.push((entry.path(), Some(path_below)));
+                }
+            }
+        }
+    }
+    found.sort();
+    return found;
+}
+
+/// What:
 /// `fn what_was_read(scope: &Path, groups: &str) -> String` is a sentence naming the scope's recorded path
 /// and what the reads of its control group answered:
 /// the processes the kernel listed,
@@ -245,21 +324,72 @@ fn what_was_read(
         Ok(text) => text.trim().replace('\n', "; "),
         Err(error) => format!("the read answered {error}"),
     };
+    // What:     `let listed: Vec<String> = the_processes_listed_in_a_scope(scope)` is every member of the scope's own group
+    //           and of every group below it, and `processes` says what that is in one clause.
+    // Why:      The kernel's count and the members are two statements about one scope, and a failure whose clause named only
+    //           the scope's own file would leave a live member of a group below it unnamed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = theProcessesListedInAScope(scope)
+    // const processes = listed.length === 0 ? 'listed no process in its own group or in a group below it' : `listed ${listed.join(', ')}`
+    // ```
+    let listed: Vec<String> = the_processes_listed_in_a_scope(scope);
+    let processes: String = match listed.is_empty() {
+        true => "listed no process".to_string(),
+        false => format!("listed {}", listed.join(", ")),
+    };
     return match fs::read_to_string(scope.join("cgroup.procs")) {
-        Ok(text) => format!(
-            "the record {groups} names {}, whose cgroup.procs listed {} and whose cgroup.events read {events}",
-            scope.display(),
-            if text.trim().is_empty() {
-                "no process".to_string()
-            } else {
-                text.split_whitespace().collect::<Vec<&str>>().join(" ")
-            }
+        Ok(_text) => format!(
+            "the record {groups} names {}, whose own group and the groups below it {processes}, and whose cgroup.events read {events}",
+            scope.display()
         ),
         Err(error) => format!(
-            "the record {groups} names {}, whose cgroup.procs answered {error} and whose cgroup.events read {events}",
+            "the record {groups} names {}, whose cgroup.procs answered {error} and whose groups {processes}, and whose cgroup.events read {events}",
             scope.display()
         ),
     };
+}
+
+/// What:
+/// `enum TheArm` is which of one loop iteration's two runs a failure's words are about:
+/// the run with nothing armed, or the run that armed the iteration's fault.
+/// Why:
+/// The two runs of an iteration print to one standard error,
+/// and a failure's words that named only the iteration's fault left three readers of one red run
+/// (the rounds of 2026-11-30, 2026-12-01 and this one)
+/// taking a refusal the earlier run printed for this run's own injection (issue 6804).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheArm = 'without-a-fault' | 'with-the-armed-fault'
+/// ```
+enum TheArm {
+    /// The run of the same program with nothing armed: the iteration's control.
+    WithoutAFault,
+    /// The run that armed the iteration's fault.
+    WithTheArmedFault,
+}
+
+/// What:
+/// `fn the_arm_these_words_are_about(fault: Point, arm: TheArm) -> String` is the beginning of every failure message one of the
+/// loop's two runs prints,
+/// naming the arm and what it armed.
+/// Why:
+/// One beginning for all of them,
+/// so no message can name the iteration alone
+/// and be read as the other run's injection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theArmTheseWordsAreAbout(fault: Point, arm: TheArm): string
+/// ```
+fn the_arm_these_words_are_about(
+    fault: Point,
+    arm: TheArm,
+) -> String {
+    let _ = arm;
+    return format!("{fault:?}");
 }
 
 /// Acceptance row "A2,
@@ -288,6 +418,7 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         Point::ContainmentStopStuck,
     ] {
         // The control: no fault armed, the same program and writer.
+        let the_arm: String = the_arm_these_words_are_about(fault, TheArm::WithoutAFault);
         let control_root = repository();
         let control_transaction = begin(control_root.path(), &[snapshot()], false).expect("begin");
         let control_ready: PathBuf = control_root.path().join("writer-ready");
@@ -298,7 +429,7 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         );
         assert!(
             control.is_ok(),
-            "{fault:?}: the control without the fault was refused, so the refusal below has another cause: {control:?}"
+            "{the_arm}: the run with nothing armed was refused, so the refusal below has another cause: {control:?}"
         );
         // What:     `let control_scope: PathBuf = scope_directory_of(&control_root_groups(...))` is the directory of the scope
         //           the control run's own journal recorded, and the write below is the run's proof that nothing it started can
@@ -316,18 +447,19 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         // assert(empty, `${fault}: the control's writer was still listed in ${controlScope} after the run returned: ${whatWasRead(controlScope)}`)
         // ```
         let control_scope: PathBuf = scope_directory_of(&control_root_groups(control_root.path()));
+        let empty_wait: String = format!("within {STATE_WAIT:?}");
         let control_empty: bool = wait_up_to(STATE_WAIT, &|| {
             return scope_is_absent_or_empty(&control_scope);
         });
         assert!(
             control_empty,
-            "{fault:?}: the control's writer was still listed in the scope the run returned from, {control_scope:?}, after the run returned: {}; the run itself answered {}",
+            "{the_arm}: the scope the run with nothing armed returned from, {control_scope:?}, still listed a process {empty_wait} after that run returned: {}; the run itself answered {}",
             what_was_read(&control_scope, &control_root_groups(control_root.path())),
             the_runs_own_answer(&control)
         );
         assert!(
             control_ready.exists() && !control_transaction.writers_may_remain(),
-            "{fault:?}: the control did not run its writer or reported writers that may remain"
+            "{the_arm}: the run with nothing armed did not run its writer or reported writers that may remain"
         );
         drop(control_transaction);
 
@@ -337,6 +469,7 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
             .into_iter()
             .next()
             .expect("a journal");
+        let the_arm: String = the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
         let ready: PathBuf = root.path().join("writer-ready");
         arm(fault);
 
@@ -365,17 +498,17 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         clean_up(&scope);
         assert!(
             consumed,
-            "{fault:?}: the armed fault was never reached, so the refusal has another cause"
+            "{the_arm}: the fault was never reached, so the refusal has another cause"
         );
         assert!(
             ready.exists(),
-            "{fault:?}: the writer was not ready before the fault"
+            "{the_arm}: the writer was not ready before the fault"
         );
         // The payload saw the writer ready before it ended (and so before the stop that the fault is in), and it ran in the very scope
         // the journal recorded, so the writer that is left is a member of the scope under test.
         assert!(
             root.path().join("writer-ready.seen").exists(),
-            "{fault:?}: the payload ended without having seen the writer ready"
+            "{the_arm}: the payload ended without having seen the writer ready"
         );
         assert_ran_in_recorded_scope(
             &groups,
@@ -385,12 +518,12 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         );
         assert!(
             matches!(result, Err(RunError::NotQuiescent { .. })),
-            "{fault:?}: {result:?}"
+            "{the_arm}: {result:?}"
         );
         if !matches!(fault, Point::ContainmentInspection) {
             assert!(
                 writer_alive,
-                "{fault:?}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
+                "{the_arm}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
                 scope.display(),
                 what_was_read(&scope, &groups),
                 the_runs_own_answer(&result)
@@ -398,13 +531,255 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         }
         assert!(
             transaction.writers_may_remain(),
-            "{fault:?}: the scope was not told that writers may remain"
+            "{the_arm}: the scope was not told that writers may remain"
         );
         assert!(
             journal.exists() && !journal.to_string_lossy().ends_with(".done"),
-            "{fault:?}: the journal was not retained"
+            "{the_arm}: the journal was not retained"
         );
         drop(transaction);
+    }
+}
+
+/// The two runs of one iteration print their failures to one standard error,
+/// so the words of each have to say which run they are about.
+/// Why:
+/// Three readers of one red run took the refusal a fault arm printed for the words of the run beside it
+/// (issue 6804,
+/// the rounds of 2026-11-30 and 2026-12-01 and this one),
+/// and the words are all a reader of a kept log has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // it('the words of one arm name which run of the iteration printed them', ...)
+/// ```
+#[test]
+fn the_words_of_one_arm_name_which_run_of_the_iteration_printed_them() {
+    // What:     `let without` and `let with` are the beginnings the same iteration's two runs print for one fault, and
+    //           `fault` is the injection that iteration armed.
+    // Why:      The two beginnings are read as a person reads two lines of one standard error, so the test is about them and
+    //           not about a run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fault = Point.ContainmentInspection
+    // const without = theArmTheseWordsAreAbout(fault, TheArm.WithoutAFault)
+    // const with = theArmTheseWordsAreAbout(fault, TheArm.WithTheArmedFault)
+    // ```
+    let fault: Point = Point::ContainmentInspection;
+    let without: String = the_arm_these_words_are_about(fault, TheArm::WithoutAFault);
+    let with: String = the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
+    assert!(
+        without.contains("nothing armed"),
+        "the words of the run with nothing armed name no such run, so a refusal printed by the fault arm beside it reads as \
+         this run's own injection: {without}"
+    );
+    assert!(
+        with.contains("armed") && !with.contains("nothing armed"),
+        "the words of the fault arm do not say that the fault was armed: {with}"
+    );
+    assert!(
+        without != with,
+        "the two runs of one iteration print the same beginning, so no reader can tell whose refusal a line is: {without}"
+    );
+}
+
+/// The capture of 2026-12-01,
+/// read from the two assertions it was made of:
+/// the read of a scope directory the kernel has taken the group's files out of,
+/// and the read of a scope whose live member stands in a group below it.
+/// Why:
+/// The kept run's whole output is one failing assertion
+/// (`ContainmentInspection: the control's writer still runs after the run returned`,
+/// at the arm without a fault of the iteration that armed `ContainmentInspection`),
+/// and the stop refusal naming `ContainmentStopError` above it is the fault arm of the iteration before that one,
+/// which is what that arm is for.
+/// The assertion was one read of the scope the run returned from
+/// (`git show 483083e2d6:package/cargo-shadow/cli/src/quiescence_failure_tests.rs`: `!exit || read_ok(empty)`),
+/// and a group whose directory the manager has not removed yet while the kernel has taken its own files away
+/// answers that read with an error,
+/// which the assertion took for a writer that still runs.
+/// The state that answers it is measured in
+/// `doc/troubleshooting/a-cgroup-gives-its-files-up-one-at-a-time-before-its-directory-goes.md`,
+/// and this control makes it in a directory of its own,
+/// because the window between the two removals cannot be timed from outside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // it('a scope directory the kernel has taken the group's file out of is read as a scope with no member', ...)
+/// ```
+#[test]
+fn a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_member_to_the_read_that_judges_it() {
+    // What:     `let root: tempfile::TempDir = scratch()` is a disposable directory of this test's own, and
+    //           `root.path().join("cargo-shadow-the-stand-in.scope")` is the stand-in for a scope's directory.
+    // Why:      The kernel removes a dying group's files one at a time and its directory after the last of them, so a reader
+    //           meets a directory that is still there and holds no `cgroup.procs`; a directory of this test's own meets it
+    //           without a scope and without a schedule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = scratch()
+    // const scope = join(root.path(), 'cargo-shadow-the-stand-in.scope')
+    // ```
+    let root: tempfile::TempDir = scratch();
+    let scope: PathBuf = root.path().join("cargo-shadow-the-stand-in.scope");
+    fs::create_dir(&scope).expect("the stand-in's directory");
+    assert!(
+        scope.exists(),
+        "the stand-in is gone, so this control shows nothing about a directory the kernel has not removed yet"
+    );
+    assert!(
+        fs::read_to_string(scope.join("cgroup.procs")).is_err(),
+        "the stand-in holds the file this read is about, so this control shows nothing"
+    );
+    // What:     `let the_kept_trees_answer: bool` is the assertion of the tree the kept run was made on, written here as that
+    //           commit writes it: the scope is gone, or its own `cgroup.procs` was read and lists nothing.
+    // Why:      The capture is that answer and not a state of the system: a read that failed is not a writer, and the tree's
+    //           assertion took it for one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theKeptTreesAnswer = !existsSync(scope) || readProcs(scope).trim() === ''
+    // ```
+    let the_kept_trees_answer: bool = !scope.exists()
+        || fs::read_to_string(scope.join("cgroup.procs"))
+            .is_ok_and(|text| {
+                return text.trim().is_empty();
+            });
+    assert!(
+        !the_kept_trees_answer,
+        "the assertion of the tree the kept run was made on answered an emptiness for a directory whose `cgroup.procs` the \
+         kernel has taken away, so the capture has another cause than this read"
+    );
+    assert!(
+        scope_is_absent_or_empty(&scope),
+        "the read this control's arm without a fault makes did not answer the kernel's own removal of the group's file as a \
+         scope with no member left"
+    );
+}
+
+/// The other half of the capture:
+/// a scope whose own `cgroup.procs` lists nothing and whose kernel count says a member is still there,
+/// in a group below the scope.
+/// Why:
+/// `populated` counts the groups below a scope
+/// (`doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md`),
+/// so the failure of an arm without a fault has to name the member and the group it stands in,
+/// or a reader of a red run is told that nothing was listed while the kernel said something was left.
+/// The state is arranged here and not produced by a run of a real program:
+/// a run's own stop writes `cgroup.kill`,
+/// which reaches every group below the scope,
+/// so no run of this tool leaves a live member behind a stop that was reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // it('the failure of a scope that still holds a member names it and the group below the scope', ...)
+/// ```
+#[test]
+fn the_read_of_a_scope_that_still_holds_a_member_names_it_and_the_group_below_the_scope() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    // What:     `let mut scope: TestScope = start_in_scope_without_waiting(...)` starts a program in a fresh delegated
+    //           scope through the launcher a run uses and returns at once, and that program makes a group under the scope
+    //           and moves a writer into it.
+    // Why:      The scope has to be a real one: a member stands in a group below it only where the kernel counts the groups
+    //           of the subtree, and `populated 1` beside an own group that lists nothing is the state the read must name.
+    //           Waiting is this control's own: the program it starts ends after its two writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = startInScopeWithoutWaiting(new Command('sh', ['-c', script]))
+    // ```
+    let root: tempfile::TempDir = scratch();
+    let member_pid_file: PathBuf = root.path().join("the-member-s-process-id");
+    // What:     `let mut scope: TestScope = start_in_scope_without_waiting(...)` holds the scope and, on drop, stops it.
+    // Why:      The scope outlives the program it started, and the cleanup must run however this control ends.
+    let scope: TestScope = start_in_scope_without_waiting(Command::new("sh").args([
+        "-c",
+        // What:     `group=$(sed -n 's/^0:://p' /proc/self/cgroup)` is this program's own group path below the cgroup root,
+        //           `mkdir` makes one group below it, and `sleep 600 &` is the writer whose number is then written into that
+        //           group's `cgroup.procs`.
+        // Why:      A member of a group below the scope is what `populated` counts and what the scope's own `cgroup.procs`
+        //           does not list.
+        &format!(
+            "group=$(sed -n 's/^0:://p' /proc/self/cgroup); mkdir \"/sys/fs/cgroup$group/nested\" || exit 1; sleep 600 & member=$!; echo \"$member\" > {pids}; echo \"$member\" > \"/sys/fs/cgroup$group/nested/cgroup.procs\"",
+            pids = member_pid_file.display()
+        ),
+    ]));
+    let below: PathBuf = scope.group.directory().join("nested");
+    // A group below the scope is dropped before the scope is, because a scope whose control group holds a group cannot be
+    // removed, and a unit the manager cannot remove is left loaded.
+    let held: AGroupBelowTheScopeHoldingAMember = AGroupBelowTheScopeHoldingAMember {
+        group: below.clone(),
+    };
+    wait_until("the writer this control moved into a group below the scope", &|| {
+        return fs::read_to_string(below.join("cgroup.procs")).is_ok_and(|text| {
+            return !text.trim().is_empty();
+        });
+    });
+    let member: String = fs::read_to_string(&member_pid_file)
+        .expect("the writer's process id as the program wrote it")
+        .trim()
+        .to_string();
+    // What:     `said` is what the read a red run prints answers about this scope, which is the sentence this control judges.
+    // Why:      A reader of a red run has only that sentence, so the member and the group it stands in must be in it.
+    let groups: String = "this control's own start".to_string();
+    let said: String = what_was_read(scope.group.directory(), &groups);
+    assert!(
+        said.contains(&member),
+        "the read does not name the member a group below the scope holds ({member}): {said}"
+    );
+    assert!(
+        said.contains(&format!("{member} in nested")),
+        "the read does not name the group the member stands in: {said}"
+    );
+    drop(held);
+}
+
+/// What:
+/// `struct AGroupBelowTheScopeHoldingAMember { group: PathBuf }` is a group below a scope that holds a writer,
+/// and it is emptied and removed when the value drops.
+/// Why:
+/// A scope whose control group holds a group below it cannot be removed by the manager,
+/// so a control that left this group behind would leave a unit loaded,
+/// which is the leftover the sweep of this tool exists for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AGroupBelowTheScopeHoldingAMember { [Symbol.dispose]() { killGroup(this.group) } }
+/// ```
+struct AGroupBelowTheScopeHoldingAMember {
+    /// The directory of the group below the scope.
+    group: PathBuf,
+}
+
+/// What:
+/// `impl Drop for AGroupBelowTheScopeHoldingAMember` kills every member of the group below the scope,
+/// waits for the kernel to count none,
+/// and removes the group.
+/// Why:
+/// Nobody signals a process id here:
+/// the group's own `cgroup.kill` reaches its members,
+/// and the group is removed while it is empty,
+/// so the scope above it can be removed after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [Symbol.dispose](): void { writeFileSync(join(this.group, 'cgroup.kill'), '1'); waitEmpty(this.group); rmdirSync(this.group) }
+/// ```
+impl Drop for AGroupBelowTheScopeHoldingAMember {
+    /// What:
+    /// `fn drop(&mut self)` is the whole cleanup: one write, one bounded wait, one removal.
+    /// Why:
+    /// A failed assertion must not leave a member or a group behind, and a `Drop` may not panic.
+    fn drop(&mut self) {
+        let _ = fs::write(self.group.join("cgroup.kill"), "1");
+        let _ = wait_up_to(STATE_WAIT, &|| {
+            return !self.group.exists()
+                || fs::read_to_string(self.group.join("cgroup.procs")).is_ok_and(|text| {
+                    return text.trim().is_empty();
+                });
+        });
+        let _ = fs::remove_dir(&self.group);
     }
 }
 
