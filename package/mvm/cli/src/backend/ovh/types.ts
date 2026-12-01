@@ -187,6 +187,20 @@ export const INSTANCE_DELETED_STATUS: OvhInstanceState = 'DELETED';
 export const INSTANCE_DELETING_STATUS: OvhInstanceState = 'DELETING';
 
 /**
+ The status under which the provider holds an instance that a delete only marked
+ deleted, from the schema's `cloud.instance.InstanceStatusEnum`.
+
+ OpenStack's own definition of the same word, which the schema's enum copies, is
+ "marked as deleted but will remain in the cloud for some configurable amount of
+ time. While soft-deleted, an authorized user can restore the server back to
+ normal state. When the time expires, the server will be deleted permanently"
+ (`docs.openstack.org/api-guide/compute/server_concepts.html`, read
+ 2026-11-30). A machine under this status can therefore come back, so nothing
+ may call it gone: a delete that only reached it is a machine that still stands.
+ */
+export const INSTANCE_SOFT_DELETED_STATUS: OvhInstanceState = 'SOFT_DELETED';
+
+/**
  Statuses from which an instance never becomes usable on its own, so a wait for
  it must stop and report the failure.
  */

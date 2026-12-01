@@ -1,16 +1,34 @@
 /**
- Waiting for accepted deletes to take their machines out of the project's listing.
+ Waiting for accepted deletes to take their machines out of the project's listing
+ and out of the provider's own record.
 
  A delete OVHcloud accepts does not end the machine: the instance stays in the
  listing as `DELETING`, then as `DELETED`, and only then does the listing drop it,
  and a machine that is still listed is still billed. So a destroy returns only
- when a read of the listing says the machine is gone.
+ when a read says the machine is gone.
+
+ Two sources say that, and the wait reads both. The project's listing is what the
+ bill follows, so a machine it still names is not gone. A machine it stops naming
+ is read again by its own identifier, because that listing is a whole project's
+ collection and one entry missing from one answer of it is not a machine ended.
+ The provider's own documentation names that second read as the way a delete is
+ confirmed: "the resource transitions to DELETING, the response echoes the
+ instance, and the backend then removes it. Poll GET .../instance/{instanceId}
+ until it returns InstanceDoesNotExist (404) to confirm removal."
+
+ Neither answer ends the wait on its own, and one read of either is not proof: a
+ machine is done when two reads an interval apart both find the listing without it
+ and its own record gone. A provider that lists a machine again after one read
+ called it gone therefore keeps the wait reading, which is what a destroy that
+ answered done has to survive.
 
  A read the provider could not answer is not that answer: it says nothing about
  any machine, so this wait keeps the last state it read and reads again until its
  own deadline. Only a read the provider refused as a wrong request ends the wait
  at once, because no number of repeats mends a missing right or a signature the
- API will not accept.
+ API will not accept. The one refusal that is an answer here is `404` from a
+ machine's own record: it is the provider saying it holds no machine of that
+ identifier, which is the answer its documentation gives for a removed instance.
 
  Which failed read may be sent again, one read as a wait gets it, and the sentence
  counting the reads that failed are `./repeatable-reads.ts`'s: every wait over
@@ -28,7 +46,10 @@ import {
 import {
   OvhApiError,
 } from './api.ts';
-import { listInstances, } from './api-resources.ts';
+import {
+  getInstance,
+  listInstances,
+} from './api-resources.ts';
 import { POLL_INTERVAL_MS, } from './polling.ts';
 import {
   failedReadsSentence,
@@ -37,6 +58,7 @@ import {
 import {
   type OvhInstance,
   INSTANCE_DELETED_STATUS,
+  INSTANCE_SOFT_DELETED_STATUS,
 } from './types.ts';
 
 /**
@@ -52,18 +74,50 @@ const l = tagged({ tag: 'mvm', },);
 //region Constants
 
 /**
- How long to wait for an accepted delete to take the machine out of the
- project's listing.
+ How long to wait for an accepted delete to take a machine out of the project's
+ listing and out of the provider's own record.
 
- Measured on 2026-11-28 against the one project: a delete OVHcloud accepted at
- 11:40:42.648Z was listed as `DELETED` at 11:40:54.346Z, 11.7s later; one
- accepted at 11:52:45.307Z was still `DELETING` at 11:53:01.246Z, 15.9s later;
- and a probe of this round read the listing as absent 19.8s after its own
- accepted delete. Five minutes is more than an order of magnitude past every
- reading, equals the wait a create already gives for a machine to start, and
- costs one read of the project's listing every {@link POLL_INTERVAL_MS}.
+ Measured on 2026-11-30 and 2026-12-01 against the one project, on one `b3-8-flex`
+ machine of this round (`package/mvm/cli/doc/what-an-ovhcloud-destroy-waits-for.md`
+ holds each reading with its clock): the delete OVHcloud accepted at
+ `2026-12-01T00:30:24.620Z` was listed as `DELETING` 9.4s later, was listed as
+ `ACTIVE` *again* 66.1s after that, and was gone from the listing and from its own
+ record at `2026-12-01T00:31:50.367Z`, 85.7s after the delete. The same machine's
+ earlier delete, accepted at `2026-12-01T00:23:16.958Z`, was still listed as
+ `DELETING` 301.3s later, when the first destroy gave up at five minutes, and the
+ machine was gone only at `2026-12-01T00:31:50.367Z`, 513.4s after that first
+ delete: a machine that comes back to `ACTIVE` after a delete makes the whole
+ delete run again. A second machine of the round, whose create did reach `ACTIVE`,
+ was listed as `DELETING` 6.1s after its delete was accepted and was gone 23.0s
+ after it.
+
+ Fifteen minutes is 1.8 times the longest of those waits and 39 times the shortest,
+ so a delete the provider is slow about is not called a machine still standing,
+ while a caller is held for a quarter of an hour at most before the answer that
+ says the machine stands. The three readings of 2026-11-28 put the shortest waits
+ between 11.7s and 19.8s.
  */
-const DELETE_TIMEOUT_MS = 300_000;
+const DELETE_TIMEOUT_MS = 900_000;
+
+/**
+ HTTP status at which the provider says it holds no resource of the identifier a
+ read named.
+
+ The provider's own client maps it to a refusal (`github.com/ovh/python-ovh`,
+ `ovh/client.py`, read on 2026-11-29), and for a machine whose delete was accepted
+ it is the answer that the machine is gone.
+ */
+const STATUS_NOT_FOUND = 404;
+
+/**
+ How many reads in a row must find a machine gone before the wait calls it gone.
+
+ One read is not proof: the provider answers from one project's whole listing and
+ from one machine's own record, and a machine one of them stops naming can be
+ named again by the next answer. Two reads an interval apart, both finding no
+ machine, is what a caller may read as done.
+ */
+const SETTLED_GONE_READS = 2;
 
 //endregion Constants
 
@@ -84,106 +138,220 @@ export type DeletedInstance = {
 };
 
 /**
- One machine the project still lists after its delete was accepted, with the
- status the last read gave it.
+ One machine as the wait last knew it, when its bound passed before two reads in a
+ row found it gone.
  */
-export type StillDeleting = {
+export type StandingMachine = {
   /**
    VM name without the mvm- prefix.
    */
   readonly name: string;
   /**
-   Status the project's listing gave the machine at the last read.
+   The status word the last answering read named, or the empty word when no read
+   named one: the machine was gone from every answer, or no answer came.
    */
   readonly status: string;
+  /**
+   How many reads in a row had found the machine gone when the bound passed, so a
+   reader can tell a machine that stands from one a single read called gone.
+   */
+  readonly goneReads: number;
 };
 
+/**
+ One read of one machine, as the wait got it: gone, still held under the status
+ this read named, or answered nothing this read can use, whose words it carries.
+ */
+type MachineRead =
+  | {
+    readonly kind: 'gone';
+  }
+    | {
+      readonly kind: 'standing';
+      readonly status: string;
+    }
+    | {
+      readonly detail: string;
+      readonly kind: 'unread';
+    };
+
 //endregion Shapes
+
+//region Reading one machine
+
+/**
+ Reads one machine by its own identifier, telling the provider's three answers
+ apart: it still holds the machine under a status, it no longer holds the machine
+ at all, or it answered nothing this read can use.
+
+ A `404` is the machine gone, not a refusal this wait must end on: the identifier
+ was read from the same project's own listing a moment before, so the provider is
+ saying it holds no machine of that identifier.
+
+ @param instance - machine a delete was accepted for
+
+ @returns the answer this read gave
+
+ @throws {@link OvhApiError} when the provider refused the read as a wrong request
+
+ @example
+ ```ts
+ const read = await readOwnRecord({ instance: { id: 'abc', name: 'dev-01' } });
+ ```
+ */
+async function readOwnRecord({
+  instance,
+}: {
+  readonly instance: DeletedInstance;
+},): Promise<MachineRead> {
+  try {
+    /**
+     The machine as one read of its record gave it, or what the provider said
+     instead of an answer.
+     */
+    const read = await readForWait({
+      read: function readOneInstance() {
+        return getInstance({ instanceId: instance.id, },);
+      },
+    },);
+    if (read.kind === 'failed') {
+      return {
+        detail: read.detail,
+        kind: 'unread',
+      };
+    }
+    /**
+     The status this read named, which the standing answer carries.
+     */
+    const { status, } = read.value;
+    if (status === INSTANCE_DELETED_STATUS) {
+      return { kind: 'gone', };
+    }
+    return {
+      kind: 'standing',
+      status,
+    };
+  }
+  catch (error: unknown) {
+    if ((error instanceof OvhApiError) && (error.status === STATUS_NOT_FOUND)) {
+      return { kind: 'gone', };
+    }
+    throw error;
+  }
+}
+
+//endregion Reading one machine
+
+//region What the listing says about one machine
+
+/**
+ Whether the project's listing still names a machine as one that stands.
+
+ A row the listing no longer carries, or one it carries as `DELETED`, is not a
+ machine the bill follows. A row it carries as `SOFT_DELETED` is: that status is
+ OpenStack's mark that a server "will remain in the cloud for some configurable
+ amount of time", so a machine under it can come back and is never called gone
+ here.
+
+ @param row - the machine's row in the listing, `undefined` when it carries none
+
+ @returns whether the listing names a machine that stands
+
+ @example
+ ```ts
+ isListedAsStanding({ row: { status: 'DELETING' } }); // true
+ isListedAsStanding({ row: undefined }); // false
+ ```
+ */
+function isListedAsStanding({
+  row,
+}: {
+  readonly row?: OvhInstance;
+},): boolean {
+  if (row === undefined) {
+    return false;
+  }
+  if (row.status === INSTANCE_DELETED_STATUS) {
+    return false;
+  }
+  return row.status !== INSTANCE_SOFT_DELETED_STATUS;
+}
+
+//endregion What the listing says about one machine
 
 //region What the wait says at its bound
 
 /**
- Says why a wait for accepted deletes gave up: the machines still listed and where
- each stood, every read of the listing that failed and with what, what the bill
- costs, and the two commands that answer it.
+ Says in one line why a wait for accepted deletes gave up: each machine still
+ standing with the status the last read gave it, each machine no read answered
+ for, every read that failed and with what, what the bill costs, and the command
+ that ends it.
 
- A read the provider could not answer says nothing about the machine, so the
- message names the machines no read answered for and gives the status the last
- answering read gave. The count of failed reads is the wait's own, so a reader can
- tell a provider that answered wrongly from one that never answered.
+ The line names every machine and what to run for it, because a reader of a
+ failed destroy needs both: a machine the project still lists bills until it is
+ deleted, and nothing else here ends that bill.
+
+ @param machines - machines the wait had not seen gone on two reads in a row
  
- @param pending - machines the last answering read still listed, each with its status
- 
- @param readFailures - every read of the listing that gave no listing, in the words it gave
+ @param readFailures - every read that gave no answer, in the words it gave
  
  @param timeoutMs - how long the wait had
  
- @param unread - machines no read of the listing answered for
- 
- @returns the sentence the wait throws
+ @returns the one line the wait throws
  
  @example
  ```ts
- destructionTimeoutMessage({ pending: [{ name: 'dev-01', status: 'DELETING' }], readFailures: [], timeoutMs: 300_000, unread: [] });
+ destructionTimeoutMessage({ machines: [{ name: 'dev-01', status: 'DELETING', goneReads: 0 }], readFailures: [], timeoutMs: 300_000 });
  ```
  */
 export function destructionTimeoutMessage({
-  pending,
+  machines,
   readFailures,
   timeoutMs,
-  unread,
 }: {
-  readonly pending: readonly StillDeleting[];
+  readonly machines: readonly StandingMachine[];
   readonly readFailures: readonly string[];
   readonly timeoutMs: number;
-  readonly unread: readonly string[];
 },): string {
   /**
-   Machine names, in the order the wait was given them: those a read still listed,
-   then those no read answered for.
+   What the wait knows about each machine, clause by clause, in the order it was
+   given them.
    */
-  const names = [
-    ...pending.map(function nameOf(entry,) {
-      return entry.name;
-    },),
-    ...unread,
-  ];
-  /**
-   Where each machine the last answering read still listed stood.
-   */
-  const listed = pending.map(function nameAndStatus(entry,) {
-    return `${entry.name} as ${entry.status}`;
+  const known = machines.map(function describeMachine(machine,) {
+    if (machine.goneReads > 0) {
+      return `${machine.name} still stands at OVHcloud, and only one read in a row called it gone`;
+    }
+    if (machine.status === '') {
+      return `${machine.name} still stands at OVHcloud, and no read of it answered in that time`;
+    }
+    return `${machine.name} still stands at OVHcloud as ${machine.status}`;
   },);
   /**
-   What the wait last knew, sentence by sentence, the first naming the machines and
-   the bound.
+   The failed reads, when any read failed, in the words each answer gave.
    */
-  const known = [`deleting ${names.join(', ',)} did not finish within ${String(timeoutMs,)}ms`,];
-  if (pending.length > 0) {
-    known.push(`the last read of the project's listing that answered still named ${listed.join(', ',)}`,);
-  }
-  if (unread.length > 0) {
-    known.push(
-      `the project's listing answered no read for ${unread.join(', ',)} in that time, so where it stood was never read`,
-    );
-  }
-  if (readFailures.length > 0) {
-    known.push(failedReadsSentence({
+  const failures = (readFailures.length === 0)
+    ? []
+    : [failedReadsSentence({
       readFailures,
-      subject: "the project's listing",
-    },),);
-  }
+      subject: "the machine's record or the project's listing",
+    },),];
   /**
    One command per name, so a reader can repeat any of them: a name a destroy
    reaches ends every machine the listing holds under it, so two machines of one
    name need one command and not two.
    */
   const commands = [
-    ...new Set(names,),
+    ...new Set(machines.map(function nameOf(machine,) {
+      return machine.name;
+    },),),
   ].map(function destroyCommand(name,) {
     return `mvm --backend ovh destroy ${name}`;
   },);
-  return `${known.join('; ',)}. OVHcloud bills an instance until it is deleted, so every machine the project still lists is still being paid for. Check the listing with mvm --backend ovh list, and delete again with ${commands.join(', ',)}.`;
+  return `${[
+    `after ${String(timeoutMs,)}ms, ${known.join('; ')}, and OVHcloud bills a machine until it is gone`,
+    ...failures,
+    `so run mvm --backend ovh list, then ${commands.join(', then ')}`,
+  ].join('; ')}, and nothing here calls a machine gone on fewer than two reads of it.`;
 }
 
 //endregion What the wait says at its bound
@@ -191,23 +359,24 @@ export function destructionTimeoutMessage({
 //region Waiting for a delete
 
 /**
- Waits for accepted deletes to take their machines out of the project's
- listing, saying each status once.
+ Waits for accepted deletes to take their machines out of the project's listing
+ and out of the provider's own record, saying each status once.
 
- A machine is gone when the project stops listing it or lists it as
- {@link INSTANCE_DELETED_STATUS}: only then does nothing bill for it and is its
- name free. A machine the project still lists as `DELETING` is still billed, so
- its status is said once and the wait keeps reading. A read the provider could not
- answer is said at `warn`, keeps the last state read, and is counted for the
- message the bound throws.
+ A machine is gone when two reads an interval apart both find it gone: no row of
+ its own in the project's listing, and no status but deleted in its own record. A
+ machine the listing still names is said once with the status the listing gave it,
+ and a machine the listing has let go is read by its own identifier, whose status
+ is said once too. A read the provider could not answer is said at `warn`, keeps
+ the last state read, and is counted for the message the bound throws.
 
- The listing this answers is the read that let the machines go, which is what says
- whether another machine still holds a name one of them carried: a destroy removes
- this host's folder for a name only when no listed machine holds it any more.
+ The listing this answers is the last read that let the machines go, which is what
+ says whether another machine still holds a name one of them carried: a destroy
+ removes this host's folder for a name only when no listed machine holds it any
+ more.
  
  @param instances - machines whose deletes OVHcloud has accepted
  
- @param pollIntervalMs - delay between reads of the listing, {@link POLL_INTERVAL_MS} by default
+ @param pollIntervalMs - delay between reads, {@link POLL_INTERVAL_MS} by default
  
  @param rl - logger for the status lines, a module one by default
  
@@ -221,7 +390,8 @@ export function destructionTimeoutMessage({
 
  @returns every instance of the project, as the read that let the machines go found it
  
- @throws Error from {@link destructionTimeoutMessage} when a machine is still listed at the bound
+ @throws Error from {@link destructionTimeoutMessage} when a machine is still
+ standing at the bound, or when two reads in a row had not yet found it gone
  
  @throws {@link OvhApiError} when a read is refused as a wrong request, which
  repeating cannot mend
@@ -254,7 +424,7 @@ export async function waitUntilDeleted({
     l,
   },);
   /**
-   Deadline after which the wait gives up and names what is still listed,
+   Deadline after which the wait gives up and names what is still standing,
    measured on the clock the caller gave.
    */
   const deadline = now() + timeoutMs;
@@ -263,78 +433,168 @@ export async function waitUntilDeleted({
    */
   const said = new Map<string, string>();
   /**
-   Machines the last read of the listing still held, by instance identifier.
+   Machines the last poll found standing, by instance identifier.
    */
-  const stillListed = new Map<string, StillDeleting>();
+  const standing = new Map<string, StandingMachine>();
   /**
-   Every read that gave no listing, in the words it gave, oldest first.
+   How many reads in a row have found each machine gone, by instance identifier.
+   */
+  const goneReads = new Map<string, number>();
+  /**
+   Every read that gave no answer, in the words it gave, oldest first.
    */
   const readFailures: string[] = [];
+  /**
+   Says one machine's status once, whatever read named it.
+   */
+  function sayStatusOnce({
+    instance,
+    status,
+  }: {
+    readonly instance: DeletedInstance;
+    readonly status: string;
+  },): void {
+    if (said.get(instance.id,) === status) {
+      return;
+    }
+    logger.info(`instance ${instance.name} is ${status}`,);
+    said.set(
+      instance.id,
+      status,
+    );
+  }
   do {
     /**
-     The project's listing as this read found it, or what the provider said instead.
+     Every machine this poll has not yet decided, so a read that failed leaves its
+     machine named in the message the bound throws rather than silently dropped.
+     */
+    standing.clear();
+    for (const instance of instances) {
+      standing.set(
+        instance.id,
+        {
+          name: instance.name,
+          status: said.get(instance.id,) ?? '',
+          goneReads: goneReads.get(instance.id,) ?? 0,
+        },
+      );
+    }
+    /**
+     The project's listing as this poll found it, or what the provider said instead.
      */
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
-    const read = await readForWait({ read: listInstances, },);
-    if (read.kind === 'failed') {
-      readFailures.push(read.detail,);
+    const listing = await readForWait({ read: listInstances, },);
+    if (listing.kind === 'failed') {
+      readFailures.push(listing.detail,);
       logger.warn(
-        `the project's listing gave no read: ${read.detail}; reading it again in ${String(pollIntervalMs,)}ms`,
+        `the project's listing gave no read: ${listing.detail}; reading it again in ${String(pollIntervalMs,)}ms`,
       );
       // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
       await waitFor(pollIntervalMs,);
       continue;
     }
     /**
-     The listing keyed by instance identifier, which is what a delete names.
+     The listing's rows by instance identifier, which is what a delete names.
      */
-    const byId = new Map<string, OvhInstance>();
-    for (const instance of read.value) {
-      byId.set(
-        instance.id,
-        instance,
-      );
-    }
-    stillListed.clear();
-    for (const target of instances) {
+    const byId = new Map(listing.value
+      .map(function keyById(instance,) {
+        return [
+          instance.id,
+          instance,
+        ] as const;
+      },),);
+    for (const instance of instances) {
       /**
-       The machine as this read found it, absent once the project dropped it.
+       This machine's row in the listing, absent once the project dropped it.
        */
-      const current = byId.get(target.id,);
-      if ((current === undefined) || (current.status === INSTANCE_DELETED_STATUS)) {
+      const row = byId.get(instance.id,);
+      if ((row !== undefined) && isListedAsStanding({ row, },)) {
+        sayStatusOnce({
+          instance,
+          status: row.status,
+        },);
+        goneReads.delete(instance.id,);
+        standing.set(
+          instance.id,
+          {
+            name: instance.name,
+            status: row.status,
+            goneReads: 0,
+          },
+        );
         continue;
       }
-      if (current.status !== said.get(target.id,)) {
-        logger.info(`instance ${target.name} is ${current.status}`,);
-        said.set(
-          target.id,
-          current.status,
+      /**
+       This machine as its own record answered, which the listing's silence makes
+       the deciding read.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one machine's record, read after the listing it is checked against
+      const own = await readOwnRecord({ instance, },);
+      if (own.kind === 'unread') {
+        readFailures.push(own.detail,);
+        logger.warn(
+          `the record of ${instance.name} gave no read: ${own.detail}; reading it again in ${String(pollIntervalMs,)}ms`,
+        );
+        goneReads.delete(instance.id,);
+        standing.set(
+          instance.id,
+          {
+            name: instance.name,
+            status: said.get(instance.id,) ?? '',
+            goneReads: 0,
+          },
+        );
+        continue;
+      }
+      if (own.kind === 'standing') {
+        sayStatusOnce({
+          instance,
+          status: own.status,
+        },);
+        goneReads.delete(instance.id,);
+        standing.set(
+          instance.id,
+          {
+            name: instance.name,
+            status: own.status,
+            goneReads: 0,
+          },
+        );
+        continue;
+      }
+      /**
+       How many reads in a row, this one included, have found the machine gone.
+       */
+      const seen = (goneReads.get(instance.id,) ?? 0) + 1;
+      goneReads.set(
+        instance.id,
+        seen,
+      );
+      if (seen < SETTLED_GONE_READS) {
+        standing.set(
+          instance.id,
+          {
+            name: instance.name,
+            status: '',
+            goneReads: seen,
+          },
         );
       }
-      stillListed.set(
-        target.id,
-        {
-          name: target.name,
-          status: current.status,
-        },
-      );
+      else {
+        standing.delete(instance.id,);
+      }
     }
-    if (stillListed.size === 0) {
-      return read.value;
+    if (standing.size === 0) {
+      return listing.value;
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
     await waitFor(pollIntervalMs,);
   } while (now() < deadline);
   throw new Error(
     destructionTimeoutMessage({
-      pending: [...stillListed.values(),],
+      machines: [...standing.values(),],
       readFailures,
       timeoutMs,
-      unread: (stillListed.size === 0)
-        ? instances.map(function nameOf(instance,) {
-          return instance.name;
-        },)
-        : [],
     },),
   );
 }
