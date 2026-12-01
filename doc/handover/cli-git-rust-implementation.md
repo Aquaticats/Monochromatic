@@ -7847,6 +7847,8 @@ and a copy that ended always leaves its record.
   the folder's README holds every run with its link.
   The session's read before that publish found two false sentences in the new file's head,
   which commit `ba802d72d3` corrected first.
+  Owed at once:
+  the staging repository's commit service stopped while nothing is ahead of its remote.
   Owed before the filing question goes to the owner:
   the rounds on the draft and the record,
   two measurements on rented machines,
@@ -7978,9 +7980,16 @@ and a copy that ended always leaves its record.
   one on two `cargo-shadow` controls that fail beside another run of the suite
   (issue 6804),
   and the unmount build's first wave.
-  At 07:48:45,
-  32 rounds ran.
-  The next free prefix is `xw-`.
+  Started after 08:00:
+  four rounds from the gate read of the shadow tools' design choices
+  (`xw-` among them,
+  a measurement of a fresh Android install),
+  one that corrects the unmount build's plan against its gate read,
+  and one on a landing's carry of the staging index's stat data
+  (`xx-`),
+  which waited for issue 6744's merge.
+  At 08:20:55 the starter counted 35 rounds running.
+  The next free prefix is `xy-`.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
   From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
@@ -7996,6 +8005,12 @@ and a copy that ended always leaves its record.
   The machine provider's interface answered 500 from about 05:02 to 06:07 on the same morning:
   one wrapper round ended idle with nothing built,
   and runs again since 06:15:23.
+- **Ready for the owner at 08:30 on 2026-12-01**,
+  each whole in `doc/handover/questions-for-the-owner.md`:
+  whether `ncdu` is exempt from `search-shadow`'s output cap;
+  the veto on an acting `find` being ended at that cap with its work partial;
+  and whether a later command says that a handed-on removal finished.
+  The gate read of the shadow tools' design choices returned at 08:03:47 with no question of its own.
 - **The three gate reads of the morning have returned**.
   What each said to take is in the decision record,
   and built or running.
@@ -8014,6 +8029,41 @@ and a copy that ended always leaves its record.
   The three reviews are scratch,
   under `~/temp/agent/` in folders whose names begin `gate-read-of-`,
   and each lives a day after it was last read or changed.
+- **The build of the read before the first unmount** follows the plan
+  `doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`.
+  Its first wave has run since 2026-12-01T07:41:31-05:00,
+  seven rounds,
+  six of them with a rented machine
+  (`xq-` to `xv-`).
+  A Sonnet reader's gate read of the plan's four open points returned at about 08:14
+  (`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
+  scratch,
+  read whole by the session).
+  What the session takes from it is in the decision record,
+  under its heading on the four points the unmount answer left open,
+  and one question waits in `doc/handover/questions-for-the-owner.md`:
+  whether a later command says that a handed-on removal finished.
+  The read found the plan's later waves unbuildable as written,
+  and one placement that would end a process before a refusal.
+  So no round of the second wave or later starts from the plan as it stands.
+  A round corrects the page first
+  (started at 08:18:21;
+  its name begins `planning-the-build-plan-of-the-read-before-the-first-unmount-is-corrected`),
+  and the second wave's briefs are written from the corrected sections once it has merged.
+  Two first-wave rounds got a note in their inbox at about 08:24,
+  because their plan sections carried a name that no longer exists and a path that is wrong:
+  the round that refuses before it forks,
+  and the round that reads the path holders of the command's own namespace.
+  The round that corrected the package's words on two forces merged as `1e3fed9866`,
+  and named two places where the code and a decision of the owner's disagree:
+  a locked holder that is a service unit of the account's own manager is refused,
+  where the answer of 2026-11-28 has it stopped through the manager first;
+  and no journal line records who a forced removal ended,
+  where the answer of 2026-11-22 makes the journal that record
+  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`).
+  The correcting round places both as rounds.
+  Issue 6744's round merged as `d9d3599ea8`,
+  and `cargo fmt --check` on `main` after it exited 0.
 - **The daily update of 2026-12-01** landed the pnpm lock and not Cargo's:
   its commit `d5b529111a` quotes cargo refusing `sha2`,
   whose `0.11.2` is yanked and whose `0.11.3` it calls unavailable.
