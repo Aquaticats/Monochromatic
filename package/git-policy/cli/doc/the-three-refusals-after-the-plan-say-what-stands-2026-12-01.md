@@ -340,7 +340,10 @@ on the tree this branch ends on:
   (`format-check-after-the-second-merge-2026-12-01T18-43-00.txt`).
 - the repository's linter on every file this round changed,
   with no finding on a line it wrote.
-  The linter's own run of this tree reports findings that stand on lines other rounds wrote,
+  On this record the linter reports nothing at all,
+  after `mise run format:monochromatic-lint` laid its prose out and two breaks the rule refuses were mended by hand.
+  On the Rust files it wrote,
+  every finding it reports stands on a line another round wrote,
   among them a `rust/folder-uses-links` error on `the_acts_shapes_and_endings.rs:477`
   and a `markdown/semantic-line-breaks` error on `the_weighing_the_act_makes_tests.rs:85`.
 
@@ -381,11 +384,13 @@ from `mise exec -- mvm --backend ovh list --prefix vf-`,
 and only that count is kept (`machines-of-this-rounds-prefix-after-the-destroy.txt`).
 The branch was scanned before its last push with
 `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`,
-which read 677 added lines,
-1 new file name and 97 commit message lines,
-saw 8 machines alive in the listing,
+which read 811 added lines,
+1 new file name and 116 commit message lines,
+saw 7 machines alive in the listing,
 named none of them,
-answering `nothing of a refusing class` (`branch-scan-2026-12-01T18-52-00.txt`).
+answering `nothing of a refusing class` (`branch-scan-after-the-final-commit-2026-12-01T18-26-00.txt`).
+The scan before it read 677 added lines and 97 commit message lines of 8 machines alive,
+and answered the same (`branch-scan-2026-12-01T18-52-00.txt`).
 
 ## Step 8: what was not verified, what was chosen outside the brief, and what was not run
 
