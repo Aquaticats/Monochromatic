@@ -231,7 +231,7 @@ That is what makes the `execve` wide enough for the daemon to read the old image
 
 Two changes to `ebpf_prog/opensnitch-procs.c`,
 5 hunks in each of the two patches,
-and 19 lines added and 5 removed in each:
+and 20 lines added and 5 removed in each:
 
 - the table becomes `BPF_MAP_TYPE_LRU_HASH`,
   so an insert is never refused,
@@ -392,10 +392,11 @@ and on what:
   The `stock` arm failed on the asserting step and the `patched` arm passed,
   and both arms' whole output is kept with that analysis.
 - the two other lines were run on 2026-12-01,
-  on three rented OVHcloud machines of the size `b3-8-flex`
+  on four rented OVHcloud machines of the size `b3-8-flex`
   (2 virtual CPUs,
   8000 MiB of memory,
   50 GB of disk),
+  one machine for each arm,
   each created fresh from the Ubuntu 26.04 image with the kernel `7.0.0-28-generic`,
   through the same scripts this workflow calls and in the same order:
   the check out,
@@ -434,10 +435,11 @@ and on what:
     and `with the table full, 0 of 10 tries judged the child as something else`;
     the asserting step ended with status 0.
 
-  So on this machine the fault appeared on 20 of the 20 tries the two `stock`
+  So on these machines the fault appeared on 20 of the 20 tries the two `stock`
   arms made and on none of the 20 the two `patched` arms made,
   and each line showed it with its own kernel program and stopped showing it with its own patch.
-  That is one arm per line on one machine each,
+  That is one `stock` arm and one `patched` arm per line,
+  each on a machine of its own,
   and the fault is a race:
   read it as these machines showing the fault on every try they made,
   not as a rate another machine will meet.

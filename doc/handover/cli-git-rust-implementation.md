@@ -8337,6 +8337,103 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **The writer ran on one member from about 11:30 on 2026-12-01**,
+  which is why rounds were cut so often after that.
+  At the cut of 11:52:00 the pool's own error named its four members:
+  the Qwen plan's and `opencode-go`'s each held by the provider's answer for longer than a day,
+  Synthetic's for less than an hour more,
+  and Neuralwatt's flex member the only one answering,
+  refusing for the moment on its count of requests at once.
+  So about thirty rounds shared the flex pool's slots.
+  Round B2 of the unmount build was cut three times (11:30:48,
+  11:34:23 and 11:48:04),
+  the last two after 2 and 18 turns,
+  with its work pushed;
+  the wrapper merge owner read its branch and its report whole and merged it as `4a1a930181` at 11:55:56,
+  and the units that wait on that merge line start their rounds by themselves.
+  A background wait in the session reads the writer again at 12:20:
+  the count of runs cut in the fifteen minutes before,
+  and which members were still held.
+  Whether to add writer capacity is not asked yet;
+  it is asked if that count stays high once Synthetic's member answers again.
+- **The public OpenSnitch reproduction has its twelfth commit**,
+  `76a7acf`,
+  made at 2026-12-01T11:56:04-05:00 with `[skip ci]` and confirmed on its remote:
+  the workflow takes an upstream line by hand (`v1.7.2`,
+  `v1.8.0`,
+  `master-a1353848`),
+  and the folder holds a second patch for `master`.
+  Before it,
+  the session read the whole difference (kept as `the-whole-difference-before-the-publish.diff`),
+  corrected two counts in the folder on `main` first (`44c6d54b08`:
+  each patch adds 20 lines,
+  not 19;
+  the four counted arms ran on four machines,
+  not three),
+  scanned every file with a script that also finds six planted lines,
+  and compared the two trees blob for blob (16 of 16).
+  The script and its outputs are in `~/temp/agent/opensnitch-public-publish-of-two-more-lines-2026-12-01/`.
+  Three runs were started by hand at 11:56:25:
+  `46697224773` for `v1.7.2`,
+  `46697230101` for `master-a1353848`,
+  and `46697234886` for `v1.8.0`,
+  whose setup script changed.
+  The unit `follow-the-three-runs-of-the-public-opensnitch-workflow-2026-12-01` keeps each run's jobs and log in that folder's `keep/`.
+  Owed after they end:
+  read them,
+  add their links and counts to the README and their lines to the kept log lines on `main`,
+  publish again with `[skip ci]`,
+  re-pin the record's four links to the public head with each confirmed in `agent-browser`,
+  and only then stop the staging copy's commit service.
+  Both patches still carry the thread-exit defect that a running round mends.
+- **What was done from 11:25 to 11:50 on 2026-12-01 with what that hour left**.
+  Round C3 of the unmount build was started (every round of its batch running at 11:30:01),
+  with a note that README and SPEC are round D2's.
+  The gate reader weighed its four other verdicts again after the owner's answer:
+  three stand,
+  and for issue 6821 it asked for a question,
+  recommending a stop.
+  The session took the question's other way,
+  going on and naming the process in the report,
+  with the veto open
+  (decision record,
+  the heading on four Low findings of the forced removal;
+  the reader's whole text is now a page of the package's docs,
+  commits `98f7d5e890` and `8dfd4134b0`).
+  Rounds on issues 6820,
+  6824 and 6825 were started (11:49:41).
+  Three units wait on merges:
+  one starts round B4 when round B2 and the round on issue 6820 have merged;
+  one starts the round on issue 6821 when round B2 has merged;
+  one starts the round on issue 6816 when the round on issue 6820 and round B4 have merged.
+  Their scripts are in `~/temp/agent/briefs-script-of-2026-11-29/` under names that begin `start-round-b4-`,
+  `start-the-round-on-issue-6821-` and `start-the-round-on-issue-6816-`,
+  and each unit ends twelve hours after its start.
+  The two controls that failed in round B6's whole-folder run have issues 6835 and 6836 with a round each,
+  and the XFS point has issue 6837 with a measuring round (all three running at 11:44:06).
+  `cargo-shadow` `0.1.5-alpha.30` was dispatched after a green dry run and is published
+  (release wait ended 11:41:58;
+  logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.30-2026-12-01/keep/`),
+  and a Claude Sonnet reader is on its second-pass read
+  (`~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.30-2026-12-01/keep/review.md` when it ends).
+  Still owed for that release:
+  the nightly update installs it,
+  then the dry run of `lean run` on the real build folder in a unit of its own,
+  then the read's findings go to rounds.
+  The brief of the round on issue 6833 gained `dash` as a shell it measures and builds nothing for.
+  The clock page's two stale wordings are mended (`98aa49c07a`);
+  three line-break findings stand on that page from before.
+  Not started:
+  the round merged as `12fa8ff5ba` made the public OpenSnitch reproduction runnable on two more upstream lines,
+  and publishing that folder and starting its two workflow runs is the session's,
+  by the rules recorded for that repository;
+  the three end-to-end guest drivers that ask the machine listing another way;
+  the layout of the four shadow crates.
+  The writer was held often in this stretch:
+  runs cut by it in a fifteen-minute window were counted at five,
+  twice,
+  with about thirty rounds running,
+  and one run ended on the flex pool's own limit of requests at once.
 - **What the hour from 10:20 to 11:25 on 2026-12-01 left to do**,
   while a dialog with the owner stood and both merge owners went on merging.
   The owner answered at the end of it:
