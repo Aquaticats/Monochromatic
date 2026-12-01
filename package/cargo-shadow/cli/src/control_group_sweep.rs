@@ -672,7 +672,7 @@ fn listed_from(
     // Why: a unit without an age this machine can place is one no grace can decide about, and a zero read as an age
     // would be the machine's whole uptime, which is past every grace.
     let active_for: Option<Duration> = since
-        .filter(|stamp| *stamp > 0)
+        .filter(|stamp| return *stamp > 0)
         .map(Duration::from_micros)
         .and_then(|began| {
             return monotonic.checked_sub(began);

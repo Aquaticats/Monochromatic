@@ -191,7 +191,7 @@ check('the 2026-11-30 table holds two units with more than one stamp, and neithe
 # 6. The crate, against its own files.
 sweep = (CRATE / 'src/control_group_sweep.rs').read_text()
 tests = (CRATE / 'src/control_group_sweep_tests.rs').read_text()
-check('the crate drops a zero stamp before it makes an age', '.filter(|stamp| {' in sweep and '*stamp > 0' in sweep)
+check('the crate drops a zero stamp before it makes an age', '.filter(|stamp| return *stamp > 0)' in sweep)
 check('the crate names this record', 'systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md' in sweep)
 check('the crate no longer calls u64::MAX the never-set value',
       'never set reads `18446744073709551615`' not in sweep)
