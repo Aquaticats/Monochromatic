@@ -12,6 +12,10 @@
 //!  or stopped a push whose transport was chosen (issue 6332).
 //!  Both answers of the rule are controlled here,
 //!  because the no a record gets when its command is gone is the one that keeps a killed command's push running.
+//!  The two readers of the queue are kept apart here too:
+//!  the service's look may ask whether it already holds the values,
+//!  and a command's reading may not,
+//!  because a command's memory holds none of them (issue 6805).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -407,10 +411,12 @@ fn the_journal_line_names_the_record_and_the_next_look() {
 }
 /// What:
 ///  A command's reading of a push record answers only what a command can prove,
-///  beside the service's own look at the same record, which claims it because the values are in the memory that look reads.
+///  beside the service's own look at the same record,
+///  which claims it because the values are in the memory that look reads.
 /// Why:
 ///   The values a push runs with are the memory of the service process that will run it,
-///  and the list a command reads is that of whatever process calls it, which holds nothing for its whole life
+///  and the list a command reads is that of whatever process calls it,
+///  which holds nothing for its whole life
 ///  (`service_push_programs_held_in_memory`).
 ///  So the service's claim below is this control's positive arm:
 ///  it proves the values were in the memory a look reads,
@@ -471,7 +477,8 @@ fn a_command_reads_a_record_as_the_command_that_owes_it_and_never_as_the_service
 }
 
 /// What:
-///  The line a command prints says when the push runs, and never that the commit service has not been handed the programs.
+///  The line a command prints says when the push runs,
+///  and never that the commit service has not been handed the programs.
 /// Why:
 ///   A person reads this line while the service may already hold those values and be one look away from running the push,
 ///  and a command cannot see them,

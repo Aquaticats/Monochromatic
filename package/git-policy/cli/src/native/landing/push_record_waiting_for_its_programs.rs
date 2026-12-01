@@ -24,7 +24,8 @@
 //!  The values are the memory of the service process that will run the push,
 //!  so only that process's own look can tell a record it already holds the values of from one they have not reached
 //!  (`reading_in_the_service`).
-//!  Every other command reads the record too, to say why the push has not been made,
+//!  Every other command reads the record too,
+//!  to say why the push has not been made,
 //!  and its look answers only that the command that asked for the push lives,
 //!  because it never saw those values (`reading_in_a_command`):
 //!  the sentence it prints states the rule and never the state of the service's memory.
@@ -197,7 +198,8 @@ pub(crate) fn reading_in_the_service(
 ///  A command that asked the service's question here would therefore answer that no programs had been handed over for every record,
 ///  whatever the service holds,
 ///  and would say so in a sentence a person reads.
-///  So this reading answers what the queue shows a command: the record waits while the command that asked for its push lives,
+///  So this reading answers what the queue shows a command:
+///  the record waits while the command that asked for its push lives,
 ///  and no more than that.
 ///
 /// In TS you'd write (pseudocode):
@@ -267,8 +269,10 @@ pub(crate) struct Reading {
     /// as `<boot>/<pid>/<birth>`.
     pub(crate) command: String,
     /// Whether the reader proves a look must leave the record where it is:
-    /// for the service, that it holds no values and the command that owes them lives;
-    /// for a command, only that the command lives.
+    /// for the service,
+    /// that it holds no values and the command that owes them lives;
+    /// for a command,
+    /// only that the command lives.
     pub(crate) waits: bool,
 }
 
