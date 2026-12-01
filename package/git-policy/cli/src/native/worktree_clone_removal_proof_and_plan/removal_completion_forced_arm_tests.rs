@@ -380,14 +380,22 @@ struct AHolderHoldingTheClone {
     child: Child,
     /// The task folder the scan names.
     task: PathBuf,
-    /// The namespace the kernel gave that task.
+    /// The mount namespace the kernel gave that task.
+    /// A holder that made no namespace of its own stands where this machine stands, so the
+    /// namespace named here is the machine's first one and holds every task of the machine.
     namespace: String,
     /// The folder the control states as the clone's mount point.
     mount: PathBuf,
 }
 
-/// One holder of this control's own task,
-/// with its working directory in the clone the control states.
+/// What:
+///  One holder of this control's own task,
+///  with its working directory in the clone the control states.
+/// Why:
+///  This is the shape the failing run of 2026-12-01 met:
+///  a child that makes no namespace stands in the machine's first mount namespace,
+///  so the removal's weighing reads every task of the machine and one of them can refuse a read
+///  that is none of this control's business (issue 6836).
 fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
     use std::os::unix::process::CommandExt as _;
     let mount: PathBuf = crate::test_support::fixture(name).join("the-clone");
@@ -568,7 +576,8 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 /// What:
 ///  Two forces hand a holder that is a task of the removal's own unit to the
 ///  child of the act's own session,
-///  and the removal stops with the line that names that child.
+///  and the removal stops with the line that names that child,
+///  with a task no reader may look into standing where the machine's own processes stand.
 /// Why:
 ///  The act runs once,
 ///  after the entry wrote the plan and before the first destroy,
@@ -578,8 +587,28 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 ///  so this is the shape every child of a control has,
 ///  and the ending itself is held where a real child is ended
 ///  (`the_holders_a_force_ends_tests.rs`).
+///  The task this control plants is the shape the failing run of 2026-12-01 met: the weighing read
+///  the tasks of the mount namespace a scan names, one of them answered a read of its descriptors
+///  with `EACCES`, and the removal refused on a task that was none of the control's (issue 6836).
+///  So the control states that shape itself and demands the detach anyway:
+///  no task of the machine's own may decide this control's verdict,
+///  and a removal that reads one is a removal this control refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hidden = aTaskNoReaderMayLookInto(); // a child of this test binary that hid itself
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);
+/// expect(stop.said).toContain('child of its own session');
+/// ```
 #[test]
 fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
+    let ready: PathBuf = crate::test_support::fixture("forced-act-a-task-no-reader-looks-into")
+        .join("it-hid-itself");
+    let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
+    assert!(
+        crate::test_support::wait_until(&|| return ready.exists()),
+        "the task this control plants says it hid itself"
+    );
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
     let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
@@ -627,6 +656,109 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
     );
+    // What: the task this control planted, ended here and proven ended.
+    // Why:  nothing of this control's may outlive it, and the read that refused about it is the
+    //  whole reason it stands there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hidden.kill(); expect(finishedWithin(() => hidden.wait())).toBeDefined();
+    // ```
+    let _killed: std::io::Result<()> = hidden.kill();
+    let ended: Option<std::io::Result<std::process::ExitStatus>> =
+        crate::test_support::finished_within(move || return hidden.wait());
+    assert!(
+        ended.is_some_and(|status| return status.is_ok()),
+        "the task this control planted ended with it"
+    );
+}
+
+/// What:
+///  The variable a started child reads to know it is the body below,
+///  and the file that body says it has hidden itself in.
+/// Why:
+///  The body cannot be told which file to write by anything but the request that starts it,
+///  and a control that ran it without one would park a process with no word of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TASK_NO_READER_LOOKS_INTO = 'CLI_GIT_TEST_A_TASK_NO_READER_LOOKS_INTO';
+/// ```
+const A_TASK_NO_READER_LOOKS_INTO: &str = "CLI_GIT_TEST_A_TASK_NO_READER_LOOKS_INTO";
+
+/// What:
+///  The one test of this binary that is the body of a task no reader may look into,
+///  by the name libtest prints it under.
+/// Why:
+///  The child runs one named test and no other,
+///  and a name that matched no test would end successfully and plant nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_BODY_NO_READER_MAY_LOOK_INTO = 'worktree_clone_removal_proof_and_plan::removal_completion_forced_arm::the_body_no_reader_may_look_into_waits';
+/// ```
+const THE_BODY_NO_READER_MAY_LOOK_INTO: &str = "worktree_clone_removal_proof_and_plan::removal_completion_forced_arm::the_body_no_reader_may_look_into_waits";
+
+/// What:
+///  One task of this control's own that the kernel refuses to describe,
+///  started as a child of this test binary,
+///  which says so in the file it is given.
+/// Why:
+///  `PR_SET_DUMPABLE` is reset by `execve`,
+///  so the state has to be made in a process after its last exec,
+///  which is what the body below does;
+///  and this binary is the one program the crate's controls may start a copy of for a body of
+///  their own (`testing/child_test_process.rs`).
+///  The body is this file's own rather than another module's:
+///  a control that ran a body belonging to another folder would break on that folder's rename of
+///  it, and this body is four lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hidden = started({ exactTest: THE_BODY, environment: [[A_TASK_NO_READER_LOOKS_INTO, ready]], ignored: true, stdout: 'ignore', stderr: 'ignore' });
+/// ```
+fn a_task_no_reader_may_look_into(ready: &Path) -> Child {
+    return crate::child_test_process::started(crate::child_test_process::ChildTest {
+        exact_test: THE_BODY_NO_READER_MAY_LOOK_INTO,
+        environment: &[(A_TASK_NO_READER_LOOKS_INTO, ready.as_os_str())],
+        ignored: true,
+        standard_output: std::process::Stdio::null(),
+        standard_error: std::process::Stdio::null(),
+        ..crate::child_test_process::ChildTest::default()
+    });
+}
+
+/// What:
+///  The body: make this process one no other reader may look into,
+///  say so in the file this body was given,
+///  and wait to be ended.
+/// Why:
+///  `PR_SET_DUMPABLE` 0 is the state the kernel answers `EACCES` for,
+///  which is the answer the failing removal met,
+///  and `execve` resets it,
+///  so the call has to be made here, after the test binary started and with no exec after it.
+///  The process waits rather than ending,
+///  because the control reads it while it is alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ready = process.env[A_TASK_NO_READER_LOOKS_INTO]; if (!ready) return;
+/// prctl(PR_SET_DUMPABLE, 0); writeFileSync(ready, 'ready'); park();
+/// ```
+#[test]
+#[ignore = "the body of the control that plants a task no reader may look into"]
+fn the_body_no_reader_may_look_into_waits() {
+    let Ok(ready) = std::env::var(A_TASK_NO_READER_LOOKS_INTO) else {
+        return;
+    };
+    // SAFETY: `prctl` takes four integers and touches no memory of this process.
+    let refused: libc::c_int = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) };
+    assert_eq!(
+        refused, 0,
+        "this body must become a task no other reader may look into"
+    );
+    std::fs::write(ready.as_str(), b"ready\n").expect("the word that it waits");
+    std::thread::park();
 }
 
 /// What:
