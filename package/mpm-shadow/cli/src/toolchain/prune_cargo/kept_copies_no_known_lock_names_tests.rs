@@ -221,6 +221,43 @@ fn a_copy_that_carries_the_completion_marker_is_not_named() {
     );
 }
 
+/// The marker is what this line's reason stands on, and the second read of a copy's finish is not a substitute for
+/// it:
+/// a marked copy a known lock names at another version,
+/// and whose first declared program a later hand removed,
+/// is kept by the walk (a lock names the folder, and the copy no longer holds that program),
+/// and it must not be named as a copy that carries no completion marker,
+/// because it does carry one and the next install replaces it.
+#[test]
+fn a_marked_copy_missing_a_program_its_lock_declares_is_not_named() {
+    let root: tempfile::TempDir = scratch();
+    // What: the marked copy, holding the program the lock declares at another version.
+    // Why: the walk's finish question is the marker plus that program, and this case takes the program away below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copy = join(root, 'android-sdk', '23.0');
+    // writeProgram(join(copy, 'bin', 'android'));
+    // writeCompletionMarkerWithoutADigest(copy, 'android-sdk', '23.0');
+    // ```
+    let copy: PathBuf = root.path().join("android-sdk").join("23.0");
+    a_program(&copy.join("bin").join("android"));
+    write_completion_marker_without_a_digest(&copy, "android-sdk", "23.0")
+        .expect("write the marker the Android route writes last");
+    // What: the program the lock declares, taken away after the marker was written.
+    // Why: a copy that lost it is one `list` reads as drift, so no line here may tell a person to remove the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.rmSync(join(copy, 'bin', 'android'));
+    // ```
+    fs::remove_file(copy.join("bin").join("android")).expect("take the program away");
+    assert!(
+        the_kept_copies(root.path(), &a_lock_naming(Some("android-sdk"), "26.0", "android")).is_empty(),
+        "a copy that carries the marker is no copy this line is about, whatever its programs show"
+    );
+}
+
 #[test]
 fn a_go_shaped_copy_is_not_named_because_its_route_writes_no_marker() {
     let root: tempfile::TempDir = scratch();
