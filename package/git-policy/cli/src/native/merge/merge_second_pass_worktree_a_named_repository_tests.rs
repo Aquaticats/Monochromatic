@@ -195,6 +195,14 @@ const PICK_WORDS: &[&str] = &["cherry-pick", "topic"];
 /// ```
 const ADDED_ON_BOTH: &str = "added-on-both.md";
 
+/// The path the branch the squash takes adds, which is the squash's whole change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SQUASHED_ONLY = 'squashed-only.md';
+/// ```
+const SQUASHED_ONLY: &str = "squashed-only.md";
+
 /// What:
 ///  The forward the wrapper makes for the command `words` behind `prefix`,
 ///  whose Git children see the invocation's environment and overlay.
@@ -520,10 +528,12 @@ fn a_merge_with_an_index_of_its_own_is_told_the_pass_did_not_run() {
 ///   A pick the pass settles whole is finished by the planned finish, which writes the message itself;
 ///  the question this control is about is reached only while a conflict is left,
 ///  because that is when no finish is planned and the write into `MERGE_MSG` is decided on its own.
+///  The branch the squash took changes a file of its own, so the squash itself is clean and the person's
+///  unstaging is what leaves its message standing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aPickThatLeavesOneConflictBesideAStaleSquashMessage(root: string): { repo: string; gitDir: string };
+/// function aPickThatLeavesOneConflictBesideAStaleSquashMessage(root: string): { named: Named; messageFile: string };
 /// ```
 fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) -> (Named, PathBuf) {
     let named: Named = Named {
@@ -531,8 +541,18 @@ fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) ->
         work_tree: root.join("cfg-worktree"),
     };
     std::fs::create_dir_all(named.work_tree.as_path()).expect("the work tree");
-    named.git(&["init", "--quiet", "--initial-branch=main"]);
-    // The file the word pass settles: both sides edit lines that do not touch.
+    // The Git directory is made bare, as the layout controls of this file make theirs, and every later command names it
+    //  and its work tree, so the history below lands in the pair the forward will name.
+    git(
+        root,
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            named.git_dir.to_str().expect("a text path"),
+        ],
+    );
     std::fs::write(
         named.work_tree.join(tracked(ADJACENT)),
         corpus(ADJACENT, "base"),
@@ -540,13 +560,18 @@ fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) ->
     .expect("the base file");
     named.git(&["add", "--all"]);
     named.git(&["commit", "--quiet", "--message=base"]);
-    named.git(&["switch", "--quiet", "--create", "topic"]);
+    // The branch the squash takes: a file of its own, which conflicts with nothing.
+    named.git(&["switch", "--quiet", "--create", "squashed"]);
+    std::fs::write(named.work_tree.join(SQUASHED_ONLY), b"squashed text\n").expect("their add");
+    named.git(&["add", "--all"]);
+    named.git(&["commit", "--quiet", "--message=squashed"]);
+    // The branch the pick takes: the file the word pass settles and the path it leaves.
+    named.git(&["switch", "--quiet", "--create", "topic", "main"]);
     std::fs::write(
         named.work_tree.join(tracked(ADJACENT)),
         corpus(ADJACENT, "theirs"),
     )
     .expect("their file");
-    // The file the pass leaves: a path both sides add, with text of their own.
     std::fs::write(named.work_tree.join(ADDED_ON_BOTH), b"their own text\n").expect("their add");
     named.git(&["add", "--all"]);
     named.git(&["commit", "--quiet", "--message=theirs"]);
@@ -560,7 +585,7 @@ fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) ->
     named.git(&["add", "--all"]);
     named.git(&["commit", "--quiet", "--message=ours"]);
     // The squash the person ran and then put the index back from, which leaves its message standing.
-    named.git(&["merge", "--squash", "topic"]);
+    named.git(&["merge", "--squash", "squashed"]);
     named.git(&["restore", "--staged", "--worktree", "."]);
     assert!(
         named.git_dir.join("SQUASH_MSG").exists(),
@@ -570,6 +595,10 @@ fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) ->
         !named.git_dir.join("MERGE_HEAD").exists(),
         "a squashed merge leaves no merge head"
     );
+    assert!(
+        !named.work_tree.join(SQUASHED_ONLY).exists(),
+        "the index was put back, so the squash's file is gone"
+    );
     // The commit a fixture makes starts Git's own housekeeping in the background, and no reading here wants it.
     named.git(&["config", "maintenance.auto", "false"]);
     let message_file: PathBuf = named.git_dir.join("MERGE_MSG");
@@ -577,15 +606,16 @@ fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) ->
 }
 
 /// What:
-///  A cherry-pick that stops with one conflict the pass settles and one it leaves,
-///  beside a `SQUASH_MSG` an earlier squash left,
-///  leaves the pick's message exactly as Git wrote it: no line of the pass enters it.
+///  A cherry-pick that stops beside a `SQUASH_MSG` an earlier squash left,
+///  with one conflict the pass settles and one it leaves,
+///  keeps the pick's message exactly as Git wrote it: no line of the pass enters it.
 /// Why:
 ///   `MERGE_MSG` is the pick's message as well as a merge's,
 ///  and Git reads `SQUASH_MSG` before it (measured 2026-12-01 with Git 2.56.1:
 ///  a pick beside a stale `SQUASH_MSG` was committed with the squash's whole message),
-///  so the question the pass asks before writing must answer for the operation waiting now.
+///  so the question the pass asks before writing must be about the operation waiting now.
 ///  README and `SPEC.md` promise a pick's message keeps the picked commit's without these lines.
+///  One conflict is left on purpose, because that is when no finish is planned and the write is decided here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -599,7 +629,6 @@ fn a_pick_beside_a_squash_message_an_earlier_squash_left_gains_no_line() {
         a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(parent.as_path());
     let forward: CoordinatedForward =
         a_forward(PICK_WORDS, named.options(), Vec::new(), isolated_overlay());
-    // The pick's own message, read before the pass runs, so the control can say it was not touched.
     let watch: Option<Watch> = watch_before(&forward);
     let environment: Vec<(OsString, OsString)> = direct_environment(&[]);
     let answer: QueryAnswer = real_git_within(
@@ -630,9 +659,8 @@ fn a_pick_beside_a_squash_message_an_earlier_squash_left_gains_no_line() {
         matches!(resolution, Resolution::Nothing),
         "the conflict the pass leaves keeps the pick stopped: {said}"
     );
-    assert_eq!(
-        merge_lines(said.as_str()).len(),
-        2,
+    assert!(
+        said.contains("word-level merge: md1b.md: part 1 of"),
         "the pass settled the one file it could: {said}"
     );
     assert_eq!(
