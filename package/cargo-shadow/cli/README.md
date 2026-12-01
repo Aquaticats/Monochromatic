@@ -2578,8 +2578,8 @@ What a person needs from this section:
   (Low 7 of the second-pass read of `0.1.5-alpha.26`).
   The times it weighs are the wall clock's,
   and the pass weighs them against the clock its files were written on:
-  every pass keeps the wall second and this machine's own boot second it read
-  in `lean-clock` beside its other records,
+  every pass keeps in `lean-clock` beside its other records the wall second it read
+  and this machine's own boot second it read,
   and the difference of the two moves is the wall clock's own step.
   A step forward is subtracted from every age the pass judges,
   the step stays counted until the clock is put back,
