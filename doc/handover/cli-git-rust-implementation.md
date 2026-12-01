@@ -7918,7 +7918,11 @@ and a copy that ended always leaves its record.
   the driver guard's stand-in,
   which loses a word of a call;
   the writer's router,
-  where a member's refusal of a request for its size ended two runs;
+  where a member's refusal of a request for its size ended two runs on 2026-11-29,
+  before that day's later mends,
+  so that round first shows whether it still can;
+  the same router,
+  where a member's answer "Completion request failed" ended three runs on the evening of 2026-11-30;
   and ten small rounds on what the shadow tools' rounds of the evening left open.
 - **Gate readers out since about 04:20 on 2026-12-01**,
   each a Sonnet second pass that writes `keep/review.md`:
