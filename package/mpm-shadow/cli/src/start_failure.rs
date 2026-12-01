@@ -72,7 +72,8 @@ mod path_commands;
 /// so the words say which interpreter that program names.
 pub use self::cause_and_remedy::being_written_cause_and_remedy;
 /// What:
-/// `pub use self::path_commands::describe_missing_real_mpm;` hands out the message for a PATH with no real `mpm`.
+/// `pub use self::path_commands::describe_missing_real_mpm;` hands out the message for a PATH with no real `mpm`,
+/// and for a PATH that is not set at all.
 /// Why:
 /// `shim.rs` prints it,
 /// and it names this module for the words of every message about a start.
@@ -270,7 +271,7 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
     // What:     A refusal of a shadow is the one arm whose remedy names the `mpm` commands the lookup read.
     // Why:      The list is printed here, so no sentence has to send the reader to a command a shell may reject.
     if matches!(failure.refusal, StartRefusal::Shadow { .. }) {
-        lines.push(self::path_commands::commands_on_path(failure.lookup));
+        lines.push(self::path_commands::commands_on_path(failure.lookup, true));
     }
     lines.push(format!("  what to do: {remedy}"));
     lines.push(format!(
@@ -309,7 +310,7 @@ pub fn describe_nesting_refusal(
             limit = MAX_NESTING,
         ),
         "  cause: a shadow found a shadow (or a launcher of one) on PATH and took it for the real `mpm`, so each started the next; a shadow that starts itself would go on until the host refuses new processes.".to_string(),
-        self::path_commands::commands_on_path(lookup),
+        self::path_commands::commands_on_path(lookup, true),
         format!(
             "  what to do: put the real `mpm` on PATH after the shadow, or remove the `mpm` from the `{SHADOWED_NAME}` commands this run found on PATH that is a shadow, then run the command again."
         ),
