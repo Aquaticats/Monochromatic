@@ -471,8 +471,7 @@ fn measure_what_a_look_costs_where_nothing_stands_and_where_the_folder_does() {
     let root: PathBuf = fixture("look-cost");
     let holder: PathBuf = root.join("holder");
     std::fs::create_dir(holder.as_path()).expect("the folder a removal holds");
-    let parent: std::fs::File =
-        std::fs::File::open(holder.as_path()).expect("the held parent");
+    let parent: std::fs::File = std::fs::File::open(holder.as_path()).expect("the held parent");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("a common directory nothing names");
     let records: TheRecordsPresent<'_> = TheRecordsPresent {
@@ -482,12 +481,8 @@ fn measure_what_a_look_costs_where_nothing_stands_and_where_the_folder_does() {
     let mut empty: Vec<f64> = Vec::with_capacity(LOOK_COST_SAMPLES);
     for _sample in 0..LOOK_COST_SAMPLES {
         let began: std::time::Instant = std::time::Instant::now();
-        let left: Option<String> = the_folder_a_look_finds(
-            &parent,
-            holder.as_path(),
-            name.as_os_str(),
-            &records,
-        );
+        let left: Option<String> =
+            the_folder_a_look_finds(&parent, holder.as_path(), name.as_os_str(), &records);
         empty.push(began.elapsed().as_secs_f64() * 1_000_000.0);
         assert!(left.is_none(), "a name nothing holds is free: {left:?}");
     }
@@ -495,14 +490,13 @@ fn measure_what_a_look_costs_where_nothing_stands_and_where_the_folder_does() {
     for _sample in 0..LOOK_COST_SAMPLES {
         a_writer_puts_the_folder_back(holder.join(name.as_os_str()).as_path());
         let began: std::time::Instant = std::time::Instant::now();
-        let left: Option<String> = the_folder_a_look_finds(
-            &parent,
-            holder.as_path(),
-            name.as_os_str(),
-            &records,
-        );
+        let left: Option<String> =
+            the_folder_a_look_finds(&parent, holder.as_path(), name.as_os_str(), &records);
         standing.push(began.elapsed().as_secs_f64() * 1_000_000.0);
-        assert!(left.is_none(), "the folder a writer left is taken: {left:?}");
+        assert!(
+            left.is_none(),
+            "the folder a writer left is taken: {left:?}"
+        );
     }
     eprintln!(
         "MEASURE a look at a name nothing holds n={} p50={:.3} us max={:.3} us",

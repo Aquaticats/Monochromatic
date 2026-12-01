@@ -120,15 +120,24 @@ use std::path::{
 ///  `identity_at`;
 ///  `worktree_trash_remove.rs`,
 ///  `remove_tree_beneath`).
-///  The count is a choice and not a measurement,
-///  because the frequency it covers was never measured:
+///  What the looks cost is measured,
+///  on one `c3-16-flex` machine on 2026-12-01,
+///  by `measure_what_a_look_costs_where_nothing_stands_and_where_the_folder_does`
+///  over its `LOOK_COST_SAMPLES` samples:
+///  a look at a name nothing holds took 1.173 us at the median and 85.968 us at the slowest,
+///  and a look that finds the folder a writer left and takes it took 283.485 us at the median
+///  and 589.011 us at the slowest,
+///  so three looks cost under a millisecond at the median even when each finds a writer's work.
+///  The count itself is a choice and not a measurement,
+///  because the frequency it covers has no recorded measurement:
 ///  a control cannot time a real writer against a real destroy,
 ///  and the one count of a writer putting the folder back is two of eight runs,
 ///  whose own runs are not recorded
 ///  (`worktree_removal_the_folder_a_removal_left_tests.rs`).
 ///  Whether three is the count to ship,
 ///  and whether the look should keep taking the name until it stays free or a deadline passes,
-///  is the owner's to decide;
+///  is the owner's to decide,
+///  and issue 6808 holds the question;
 ///  no record of this repository decides it.
 ///
 /// In TS you'd write (pseudocode):

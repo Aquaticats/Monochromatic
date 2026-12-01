@@ -140,7 +140,8 @@ fn a_record_past_the_bound_is_refused_with_its_bound_and_its_path() {
     std::fs::create_dir(container.as_path()).expect("container");
     let record: PathBuf = container.join(STAGE_LEFT_OUT_NAME);
     std::fs::write(record.as_path(), a_record_past_the_bound()).expect("a record past the bound");
-    let refused: WorktreeCopyError = left_out_of(container.as_path()).expect_err("a record past the bound");
+    let refused: WorktreeCopyError =
+        left_out_of(container.as_path()).expect_err("a record past the bound");
     assert!(
         refused.0.contains(record.to_string_lossy().as_ref()),
         "the refusal names the record it could not read: {}",
