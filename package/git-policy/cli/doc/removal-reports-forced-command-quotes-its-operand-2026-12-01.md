@@ -521,40 +521,57 @@ and the highest memory the machine printed as its own last line.
   so they are the ones that exercise the changed caller of the report rather than the report alone,
   and one of them reads the printed `git worktree remove --force ../topic`.
 
-Five calls failed for reasons that were not this round's code,
-and what each cost and how it ended:
+Every call this round made to a rented machine,
+with the memory each machine reported and the last line of its own output,
+is in `keep/the-calls-to-a-rented-machine.txt`.
+That record holds 19 calls,
+of which the ones that failed for reasons that were not this round's code are these,
+by cause rather than one row each:
 
-- one `native:rented:test:binary`,
-  first with the filter `binary_worktree_removal_around_a_volume::`
-  and then with `binary::tests::worktree_removal_around_a_volume::`:
-  each ran no test
-  (`Summary [   0.001s] 0 tests run: 0 passed, 1453 skipped`,
+- two calls of `native:rented:test:binary`,
+  the first with the filter `binary_worktree_removal_around_a_volume::`
+  and the second with `binary::tests::worktree_removal_around_a_volume::`,
+  each ran no test:
+  `Summary [   0.001s] 0 tests run: 0 passed, 1453 skipped`,
   `error: no tests to run`,
-  exit 4) because the `native_binary` target's module path starts at its own root,
+  exit 4.
+  The reason is the `native_binary` target's module path:
+  it starts at the target's own root,
   `binary_tests.rs`,
   so the module is `worktree_removal_around_a_volume` with no folder before it.
   The target refuses a filter that names nothing rather than answering green,
-  which is the guard the package's guide asks for.
-- one `native:rented:clippy` after 29 s:
-  `mvm --backend ovh push ... exited 1`,
-  and the push log the driver names read
-  `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`.
-- one `native:rented:test:binary` that could not reach the machine at all:
-  `mvm --backend ovh list exited 1` on the same 500,
-  so the driver treated `xn-r1` as absent and tried to make it.
-  A listing a minute later answered,
-  and it still named `xn-r1` active,
-  so nothing of this round was lost with that call.
+  which is the guard the package's guide asks for,
+  and the third call,
+  with the bare module name,
+  ran 11 tests.
 - one `native:rented:test` at its launcher:
   `mvm --backend ovh exec xn-r1 -- sh ...launch.sh exited 1:`
   `the launcher was refused, so 'xn-r1' started none of rented-action.log.step.sh`.
   A `mvm --backend ovh exec xn-r1 -- hostname` probe answered `mvm-xn-r1`,
   which is the name that launcher's own check compares with,
   so the guest was reachable and the refusal was the call's alone.
-- each of the 500s was retried once,
-  after the minute the brief names,
-  and the retry was green.
+- seven calls the provider's own `500 Internal server error` ended,
+  all of them on `GET /v1/cloud/project/<project>/instance`,
+  which is the listing that decides whether a machine of the round stands:
+  - three stopped at the push,
+    each naming `mvm: OVHcloud ... answered 500` in the push log the driver points at
+    (one `native:rented:clippy` at 29 s,
+    one `native:rented:check` at 324 s,
+    and two attempts of one `native:rented:test` run as a loop);
+  - four stopped earlier,
+    at the listing itself,
+    after which the driver treated the machine as absent and tried to make it again:
+    `mvm --backend ovh list exited 1`,
+    and under it `the guest recipe's create step exited 1`.
+    No such attempt made a second machine:
+    the listing a minute later still named the one machine the round had,
+    with its build folder.
 
+Each of the 500s was retried,
+after the wait the brief names,
+and every retry that reached a machine was green.
+Across the whole round the listing answered the 500 from 08:17:25 to 08:45:38 of that morning,
+by the modification times of the calls' own log files.
 Each failure is in the report because a retry that works does not erase it:
 two provider 500s in an hour are the provider's,
 and the launcher refusal is not explained by anything this round read.
@@ -611,6 +628,56 @@ The repository's linter was run on each of the four changed files
   `cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
   so that reading is incomplete and this record says so rather than calling the run clean.
   The same two findings were true of the earlier quoting round's own lint run.
+
+### The second machine, and the merge that came after
+
+`origin/main` moved again while this record was being written,
+to `245e8d789e` (2026-12-01T07:46:08-05:00),
+and this round merged it as `500ad6f6ff`.
+`git diff --stat 23265e2b06..245e8d789e` names no file of this crate's `src/native/worktree`
+and no file of this round's,
+so nothing this round wrote moved under it.
+
+The check and the clippy were then run again on a second machine,
+`xn-r2`,
+since the first was destroyed when Step 4 ended:
+
+- `native:rented:check` on `500ad6f6ff`:
+  exit 0 in 227 s,
+  5,783 MiB,
+  `Finished dev profile ... in 1m 55s`;
+- `native:rented:clippy` on `500ad6f6ff`:
+  exit 0 in 183 s,
+  5,980 MiB,
+  `Finished dev profile ... in 1m 02s`.
+
+- `native:rented:test` with the filters `worktree_removal_goes_around_a_foreign_volume::`,
+  `source_guard::` and `a_printed_command_and_its_words::` on `500ad6f6ff`:
+  exit 0,
+  `Summary [  18.469s] 271 tests run: 271 passed, 11680 skipped`.
+
+That last call took seven attempts,
+because the provider's listing answered `500 Internal server error` from 08:17:25 to 08:45:38 of that morning,
+by the modification times of the calls' own log files
+(`stat -c %y` on the four `proc_*-stdout.log` and `proc_*-stderr.log`):
+
+- three failed at the push,
+  each with `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`
+  in the push log the driver names;
+- three failed earlier,
+  at the listing that decides whether the machine stands,
+  and the driver then tried to make `xn-r2` again because that listing had failed:
+  `mvm --backend ovh list exited 1`,
+  and under it `the guest recipe's create step exited 1`;
+- the seventh found the listing answering and ran the tests.
+
+Every one of those six printed no summary line,
+so none of them can be read as a run that started no test.
+The retries waited 90 to 120 seconds each,
+which is the wait the brief names for a call of the provider's that fails.
+
+The machine was then destroyed,
+and the listing a minute later answered `no VM begins this round's prefix`.
 
 `pandoc --from=gfm --to=html5` rendered the record once,
 and the render was read:
@@ -683,22 +750,30 @@ Each is a choice with a way not taken beside it.
 
 ## No process, unit, container or guest is left
 
-The machine,
-`xn-r1`,
-was destroyed by `mise run //package/git-policy/cli:native:rented:destroy -- xn-r1`,
-which answered in 73 s `git-policy rented machine: 'xn-r1' is destroyed and nothing of it is left`,
-and a listing a minute later answered `no VM begins this round's prefix`
-(`keep/machine-listing-at-the-end.txt`).
+Both machines this round made were destroyed by its own destroy task,
+and each answered with `git-policy rented machine: '<name>' is destroyed and nothing of it is left`:
+
+- `xn-r1`,
+  in 73 s,
+  after Step 4;
+- `xn-r2`,
+  on its first attempt,
+  after the calls above.
+
+The listing run after the second destroy answered `no VM begins this round's prefix`
+(`keep/machine-listing-at-the-end.txt`),
+which is the line this report's own check is:
+`mise exec -- mvm --backend ovh list --prefix xn-`.
 
 `ps` over this account's processes finds no `native-rented-machine`,
 `mvm`,
-`podman` or `systemd-run` of this round,
-and `systemctl --user list-units --all "run-p*.scope"` holds 132 scopes of earlier rounds,
+`podman` or `systemd-run` of this round.
+`systemctl --user list-units --all "run-p*.scope"` holds 132 scopes of earlier rounds,
 every one of them `failed` or `inactive` and none `running`;
-the 17 this round started are gone from that list entirely,
+the scopes this round started are gone from that list entirely,
 searched by the process numbers their own starts reported.
 `agent-work.slice` is active and holds no unit of this round.
-This round started no container and no guest other than `xn-r1`.
+This round started no container and no guest other than `xn-r1` and `xn-r2`.
 
 ## What is open
 
