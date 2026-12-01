@@ -43,7 +43,6 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     MAPPINGS_LIMIT,
     MOUNT_NAMESPACE_LINK,
     NAMESPACES_FOLDER,
-    ROOT_LINK,
     WORKING_DIRECTORY_LINK,
 };
 use std::ffi::OsStr;
@@ -141,6 +140,7 @@ pub(crate) const SOCKET_INODE_COLUMN: usize = 6;
 /// ```ts
 /// type ASocketTheTableLists = { inode; at };
 /// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ASocketTheTableLists {
     /// The inode the kernel gives this socket,
     /// which is the number a descriptor of it names.

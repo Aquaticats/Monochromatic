@@ -166,7 +166,7 @@ impl AReadThatShowsAPathHolder {
     /// const owners = { 'working-directory': 'working-directory', 'root': 'root', 'open-file': 'open-file', 'mapping': 'mapping' };
     /// return owners[how] ?? undefined;
     /// ```
-    pub fn as_the_act_spells_it(self) -> Option<HowItHolds> {
+    pub(crate) fn as_the_act_spells_it(self) -> Option<HowItHolds> {
         return match self {
             AReadThatShowsAPathHolder::WorkingDirectory => Some(HowItHolds::WorkingDirectory),
             AReadThatShowsAPathHolder::Root => Some(HowItHolds::Root),

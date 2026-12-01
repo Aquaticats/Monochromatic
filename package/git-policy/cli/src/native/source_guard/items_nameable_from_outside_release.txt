@@ -13513,7 +13513,8 @@ landing::service_index_prestage_making_control_window const PARK_VARIABLE
 #   1987ce2c85 fix(git-policy-cli): the controls' fixtures for the path-holder read (the first commit's names)
 #   publishes the pass that finds a path holder of the command's own namespace, its request, the row one holder is
 #       answered as, the read that found it, the three-way answer of one process, the socket a descriptor names, and
-#       the words a sentence says about a read
+#       the words a sentence says about a read. The bridge from a read to the act's own `HowItHolds` stays
+#       `pub(crate)`, because that enum is, and no name outside this crate reaches either of them.
 worktree_clone_forced_removal::the_path_holders_in_the_commands_namespace fn the_path_holders_the_commands_namespace_has
 worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has struct TheCommandsOwnNamespace
 worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field TheCommandsOwnNamespace::records_root
@@ -13532,7 +13533,6 @@ worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn AP
 worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has enum AReadThatShowsAPathHolder
 worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn AReadThatShowsAPathHolder::word
 worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn AReadThatShowsAPathHolder::said
-worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn AReadThatShowsAPathHolder::as_the_act_spells_it
 worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has enum WhatOneTaskShows
 worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn what_one_task_shows
 worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace struct ASocketTheTableLists
