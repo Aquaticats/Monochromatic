@@ -249,6 +249,45 @@ Mend: say it in the README's "What the cap is not" list, or forward standard err
 
 ### M6: the cap kills a tool that is doing work other than printing, and cuts `ncdu` exports, and the stop line tells them the wrong thing
 
+What was decided and what was built,
+noted 2026-12-01T09:50:28-05:00.
+The `ncdu` half of this finding is the owner's to answer,
+and the owner answered it at 2026-12-01T08:32:17-05:00 with "Do not cap ncdu (Recommended)",
+whose text read "when the name is `ncdu`,
+the shadow takes the start it already takes for a terminal",
+and recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-12-01T08:32:17-05:00:
+`ncdu` and the output cap,
+an acting `find` at the cap,
+and a handed-on removal that finished".
+A round built it on branch `feat/search-shadow-cli-ncdu-is-never-capped-so-an-export-arrives-whole`:
+the code with its controls in `7eb89fc35d`,
+and the words in the commit that carries this note.
+The exemption is a named question in `src/output_cap/what_the_cap_applies_to.rs`,
+`cap_never_applies_to`,
+which `cap_applies` asks beside the terminal question,
+so the shim's choice between replacing itself and copying the tool's output is one answer that reads the name the
+shadow was started under and no argument at all.
+The `ncdu` row of `src/output_cap/ways_to_read_less.rs` is gone,
+because the stopped line that would have printed it can no longer be reached;
+the table's tests hold that a row exists exactly for the names a capped run can stop.
+The `ncdu --help` section,
+the README's passage on the cap and the `ncdu` section of `doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md` say the same:
+the run is never capped,
+a cut export would not be a valid one,
+and the number of entries scanned bounds an export instead of the byte bound.
+The sentence this finding read as "it prints no answer for the cap to catch" is replaced by measured numbers:
+in the crate's test image,
+`ncdu -o -` over a fixture of 300,000 entries wrote 9,489,018 bytes through the shadow and 9,489,018 bytes directly,
+both runs ended 0,
+and the export parsed as JSON,
+where before the answer a real `ncdu` export over a fixture of 310,501 entries was cut at 8,388,608 bytes and ended 124
+(measured 2026-12-01T08:33:30-05:00,
+quoted in the `ncdu` section of `doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md`).
+What this note does not cover:
+the acting half of M6 (a `find` that deletes while it prints) is another round's,
+and the stop line's own words about a tool that acts were mended before this round.
+
 Read; the ncdu half rests on its manual.
 
 Where: `src/output_cap.rs:389-393` (`stop(child)` after the line), `src/output_cap/ways_to_read_less.rs:139-143` (the `ncdu` row),
