@@ -6150,6 +6150,13 @@ none is waited out or retried on the moved head yet:
   the service is listened at an abstract name derived from that directory instead,
   and the commit is made (`SPEC.md`,
   "Where the service listens").
+  The home folder's length decides nothing here:
+  the service's socket path is built from the session's runtime directory,
+  `/run/user/<your number>`,
+  which the home folder is no part of,
+  so a home folder whose name is long changes nothing about where the service listens,
+  and every commit goes as it does for anyone else (`SPEC.md`,
+  "Where the service listens").
   An account without user services is still told `loginctl enable-linger`,
   which is also what a session bus with no user manager behind it says.
   A session that names a runtime directory and a program,
