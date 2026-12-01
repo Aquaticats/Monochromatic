@@ -17,6 +17,16 @@
 //! because a guard that held the whole text would be the second copy it exists to find.
 
 /// What:
+/// `source_tree_files` is the crate's one walk of its own sources:
+/// every regular file below a folder,
+/// named relative to it,
+/// sorted,
+/// and never reached through a link.
+/// Why:
+/// A guard that listed the files itself would stop reading a folder a later split adds,
+/// which is how the lean guard went blind to 18 files on 2026-11-27.
+use crate::test_scratch::source_tree_files::source_tree_files;
+/// What:
 /// `fs` is the file system's own functions.
 /// Why:
 /// Each source that holds the words is read to find the line that holds them.
@@ -32,16 +42,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// `source_tree_files` is the crate's one walk of its own sources:
-/// every regular file below a folder,
-/// named relative to it,
-/// sorted,
-/// and never reached through a link.
-/// Why:
-/// A guard that listed the files itself would stop reading a folder a later split adds,
-/// which is how the lean guard went blind to 18 files on 2026-11-27.
-use crate::test_scratch::source_tree_files::source_tree_files;
 
 /// What:
 /// `LEAD_WORDS` is the warning lead in three pieces:
