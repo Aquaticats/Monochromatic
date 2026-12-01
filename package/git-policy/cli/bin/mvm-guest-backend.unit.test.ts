@@ -242,6 +242,93 @@ const TASK_RUN_LINES: readonly string[] = MISE_TOML
   .filter((line: string,): boolean => line.startsWith('run = ',),);
 
 /**
+ The program of a guest driver that a `mise.toml` command line starts, and the symbol saying a line starts none.
+
+ A driver's word is what the line writes after `node e2e/`, read to the space or tab that ends it, so a task that named a
+ backend beside the driver is still found and fails the claim below instead of dropping out of the reading.
+ */
+const NO_DRIVER: unique symbol = Symbol('command line of a task that starts no guest driver');
+
+/**
+ Characters that end a word of a command line, which are every character a line may write between two of its words.
+ */
+const wordEndingCharacters = ' \t\n\r\f\v';
+
+/**
+ What a search of one text inside another answers when the text is not there, as `String#indexOf` gives it.
+ */
+const NOT_FOUND = -1;
+
+/**
+ Whether a text holds a character that ends a word of a command line.
+
+ @param text - the text one word of a command line was read from
+
+ @returns whether any character of the text ends a word
+
+ @example
+ ```ts
+ holdsAWordEnd('node e2e/x-guest.ts'); // false
+ ```
+ */
+function holdsAWordEnd(text: string,): boolean {
+  for (let index = 0; index < text.length; index += 1) {
+    if (wordEndingCharacters.includes(text.charAt(index,),))
+      return true;
+  }
+  return false;
+}
+
+/**
+ The driver program one `mise.toml` command line starts, or {@link NO_DRIVER} for a line that starts none.
+
+ A driver's word is the line's text from `node ` to the end of the driver's own name, and a word a space interrupts is
+ no driver: a line that names two programs starts neither alone.
+
+ @param line - one `run = "..."` line of this package's `mise.toml`
+
+ @returns the `node e2e/<name>-guest.ts` word the line starts, or {@link NO_DRIVER}
+
+ @example
+ ```ts
+ guestDriverOf('run = "node e2e/forced-act-guest.ts"'); // 'node e2e/forced-act-guest.ts'
+ ```
+ */
+function guestDriverOf(line: string,): string | typeof NO_DRIVER {
+  /**
+   The word a task starts a guest driver's program with.
+   */
+  const programWord = 'node ';
+  /**
+   The folder of this package that holds every guest driver, as a task writes it after `node `.
+   */
+  const driverFolder = 'e2e/';
+  /**
+   What a driver program's name ends in, which is how every driver this package starts a guest with is named.
+   */
+  const driverSuffix = '-guest.ts';
+  /**
+   Where the program's own word starts, or {@link NOT_FOUND} for a line that starts no program this way.
+   */
+  const at = line.indexOf(programWord,);
+  if (at === NOT_FOUND)
+    return NO_DRIVER;
+  /**
+   Where the driver's own name ends, or {@link NOT_FOUND} for a program that is no guest driver.
+   */
+  const namedAt = line.indexOf(driverSuffix, at,);
+  if (namedAt === NOT_FOUND)
+    return NO_DRIVER;
+  /**
+   The path the word holds after `node `, which no space may interrupt and which lives in the drivers' own folder.
+   */
+  const path = line.slice(at + programWord.length, namedAt + driverSuffix.length,);
+  if ((!path.startsWith(driverFolder,)) || holdsAWordEnd(path,))
+    return NO_DRIVER;
+  return line.slice(at, namedAt + driverSuffix.length,);
+}
+
+/**
  The tasks of this package's `mise.toml` whose program is a guest driver, one command line each, found whatever else the
  line says.
 
@@ -252,7 +339,7 @@ const TASK_RUN_LINES: readonly string[] = MISE_TOML
  stops a run of the first, and the controls above hold what that refusal says.
  */
 const GUEST_DRIVER_TASK_LINES: readonly string[] = TASK_RUN_LINES
-  .filter((line: string,): boolean => /^run = ".*node e2e\/\S*-guest\.ts.*"$/.test(line,),);
+  .filter((line: string,): boolean => guestDriverOf(line,) !== NO_DRIVER,);
 
 /**
  The flag every backend names itself on, read from one backend's own argument words rather than written a second time.
@@ -271,8 +358,9 @@ await describe({
           /**
            The driver this task starts, which the line finds whatever else the task names beside it.
            */
-          const driver = /node e2e\/\S*-guest\.ts/.exec(line,);
-          expect(line,).toBe(`run = "${String(driver?.[0],)}"`,);
+          const driver = guestDriverOf(line,);
+          expect(driver,).not.toBe(NO_DRIVER,);
+          expect(line,).toBe(`run = "${String(driver,)}"`,);
         }
       },
     },),
@@ -364,7 +452,7 @@ const GUEST_DRIVER_PROGRAMS: readonly string[] = readdirSync(
   },
 )
   .filter((entry: string,): boolean => entry.endsWith('-guest.ts',),)
-  .sort();
+  .toSorted();
 
 /**
  The step word this control gives every driver, which no driver has.
@@ -398,15 +486,17 @@ const VARIABLES_A_REFUSED_RUN_NAMES_NONE: readonly string[] = [
  spawnSync(process.execPath, ['e2e/forced-act-guest.ts', NO_DRIVERS_STEP], { env: environmentWithoutTheBackend() });
  ```
  */
-function environmentWithoutTheBackend(): Readonly<Record<string, string | undefined>> {
+function environmentWithoutTheBackend(): Readonly<NodeJS.ProcessEnv> {
   /**
-   The environment, one name and its value each, which this function removes a name from.
+   The names no driver of this control is given, as a set so each line of the environment is read once.
    */
-  const environment: Record<string, string | undefined> = { ...process.env, };
-  for (const name of VARIABLES_A_REFUSED_RUN_NAMES_NONE) {
-    delete environment[name];
-  }
-  return environment;
+  const refused = new Set(VARIABLES_A_REFUSED_RUN_NAMES_NONE,);
+  return Object.fromEntries(
+    Object.entries(process.env,)
+      .filter(function namesNoRefusedVariable([name,],): boolean {
+        return !refused.has(name,);
+      },),
+  );
 }
 
 await describe({

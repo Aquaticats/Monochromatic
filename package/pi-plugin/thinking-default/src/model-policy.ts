@@ -33,17 +33,19 @@ const HIGH_THINKING_DEFAULT: ThinkingDefaultLevel = 'high';
 /**
  Fragment of pi's `ThinkingLevelMap` consulted by the xhigh availability check.
  
- Pi's `@earendil-works/pi-ai` types each entry as `string` (the provider value
- sent for that level) or `null` (the level is hidden). The `xhigh` entry is
- `string | null` in the catalog, so a structural mirror that accepts real
- models cannot avoid the nullish union.
+ Pi's `@earendil-works/pi-ai` types each entry as the provider value sent for
+ that level, `null` when the model hides the level, or `undefined` when the
+ catalog leaves the key out. `exactOptionalPropertyTypes` is on here, so a
+ structural mirror that accepts a real model must admit all three spellings of
+ "no provider value".
  */
 export type ThinkingLevelMapFragment = {
   /**
-   Provider value for `xhigh`, or `null` when the model hides the level.
+   Provider value for `xhigh`, `null` when the model hides the level, or
+   `undefined` when the catalog leaves it unmapped.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors `@earendil-works/pi-ai`'s `ThinkingLevelMap`, whose `xhigh` entry is `string | null` (`null` marks the level hidden); real models carry `null`, so the mirror cannot avoid the union
-  readonly xhigh?: string | null;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors `@earendil-works/pi-ai`'s `ThinkingLevelMap`, whose `xhigh` entry is `string | null | undefined` (`null` hides the level, `undefined` leaves the key absent); a model pi hands to this policy cannot be passed on otherwise
+  readonly xhigh?: string | null | undefined;
 };
 
 /**

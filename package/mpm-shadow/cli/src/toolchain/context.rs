@@ -461,10 +461,10 @@ impl Context<'_> {
         // reading the second as the first would tell the rest of the run that the toolchain is absent.
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter);
+        // if (outcome.end.theDeadlineEndedIt()) throw theDeadlineFailure(request, outcome.end);
         // ```
-        if let Some(waited) = outcome.ended_at_the_deadline_after {
-            return Err(the_deadline_failure(&request, waited));
+        if outcome.end.the_deadline_ended_it() {
+            return Err(the_deadline_failure(&request, &outcome.end));
         }
         // A question that failed or printed no path proves nothing about where the toolchain is.
         if !outcome.succeeded() {

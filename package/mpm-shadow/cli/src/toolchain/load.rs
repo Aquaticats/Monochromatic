@@ -16,6 +16,10 @@
 //! export function loadAgreeing(scope: Scope): { plan: Plan; lock: Lock }  // throws when they disagree
 //! ```
 
+/// Imports `Path` from `std::path`,
+/// the path a missing lock is named by.
+use std::path::Path;
+
 /// Imports what this module uses from `super::agree`.
 use super::agree::{
     compare,
@@ -41,7 +45,12 @@ use super::publish::{
     revision_of,
 };
 /// Imports `Scope` from `super::scope`.
-use super::scope::Scope;
+use super::scope::{
+    Scope,
+    ScopeKind,
+};
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 /// Imports the check that every declared bin name fits the exposure folder's file system.
 use super::the_bin_names_the_exposure_folder_can_hold::refuse_bin_names_the_exposure_folder_cannot_hold;
 
@@ -90,7 +99,11 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
             )));
         }
     };
-    let plan: Plan = parse_plan(&plan_text, &scope.plan_file.display().to_string())?;
+    let plan: Plan = parse_plan(
+        scope.kind,
+        &plan_text,
+        &scope.plan_file.display().to_string(),
+    )?;
     // What:
     // the refusal of a bin name the exposure folder's file system cannot hold a link's temporary name for.
     // Why:
@@ -116,7 +129,11 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
                 )));
             }
         };
-        lock = Some(parse_lock(&text, &scope.lock_file.display().to_string())?);
+        lock = Some(parse_lock(
+            scope.kind,
+            &text,
+            &scope.lock_file.display().to_string(),
+        )?);
         lock_text = Some(text);
     }
     let revisions: Revisions = Revisions {
@@ -133,23 +150,35 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 
 /// What:
 /// The refusal a command prints for a scope whose lock is not there at all,
-/// naming the file and the two commands that write one.
+/// naming the file and the command that writes one,
+/// in the scope of the run that found no lock.
 /// Why:
 /// `install`,
-/// `list` and `prune --managers` read their own lock before they decide anything,
-/// so a checkout with no lock is refused rather than read as a lock that names nothing;
+/// `list`,
+/// `prune --managers` and `prune --toolchain` read their own lock before they decide anything,
+/// so a scope with no lock is refused rather than read as a lock that names nothing;
 /// `prune --toolchain` deletes version directories and has to refuse the same state with the same words,
-/// because a checkout whose lock is missing says nothing about the versions it wants
+/// because a scope whose lock is missing says nothing about the versions it wants
 /// (F5 of the second-pass read of `0.2.7-alpha.29`).
+/// The sentence is built once here so every one of them says it the same way,
+/// and a machine-wide run's sentence carries `-g`:
+/// `mpm-shadow update` run outside a checkout exits 2 with
+/// `no toolchain.plan.jsonc in <dir> or any parent directory`,
+/// as issue 6402 measured on 2026-11-11.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theMissingLockRefusal = (lock: string): Error => new DriftError(`${lock} does not exist; run \`mpm-shadow update\` to resolve the plan's tools and write it`)
+/// const theMissingLockRefusal = (scope: 'repo' | 'global', lock: string): Error =>
+///   new DriftError(`${lock} does not exist; run \`${theCommand(scope, 'update', '')}\` to resolve the plan's tools and write it`)
 /// ```
-pub fn the_missing_lock_refusal(lock: &std::path::Path) -> ToolchainError {
+pub fn the_missing_lock_refusal(
+    scope: ScopeKind,
+    lock: &Path,
+) -> ToolchainError {
     return ToolchainError::drift(format!(
-        "{} does not exist; run `mpm-shadow update` to resolve the plan's tools and write it",
-        lock.display()
+        "{} does not exist; run `{}` to resolve the plan's tools and write it",
+        lock.display(),
+        the_command(scope, "update", "")
     ));
 }
 
@@ -163,7 +192,8 @@ pub fn the_missing_lock_refusal(lock: &std::path::Path) -> ToolchainError {
 /// Why:
 /// Installing from a lock that does not describe the plan would install the wrong tools,
 /// so the command
-///           refuses and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update`.
+///           refuses and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update`,
+/// in the scope of the run that refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,11 +202,11 @@ pub fn the_missing_lock_refusal(lock: &std::path::Path) -> ToolchainError {
 pub fn load_agreeing(scope: &Scope) -> Result<(Plan, Lock), ToolchainError> {
     let loaded: Loaded = load(scope)?;
     let Some(parsed) = loaded.lock else {
-        return Err(the_missing_lock_refusal(&scope.lock_file));
+        return Err(the_missing_lock_refusal(scope.kind, &scope.lock_file));
     };
     let verdict = compare(&loaded.plan, &parsed);
     if !verdict.is_empty() {
-        return Err(refusal(&verdict));
+        return Err(refusal(scope.kind, &verdict));
     }
     return Ok((loaded.plan, parsed.lock));
 }

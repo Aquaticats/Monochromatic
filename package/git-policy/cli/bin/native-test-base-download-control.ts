@@ -139,10 +139,16 @@ const control = await runCommand({
   deadlineMilliseconds: controlDeadlineMilliseconds,
 });
 
-if (control.stdout.trim() !== '')
-  console.log(control.stdout.trimEnd());
-if (control.stderr.trim() !== '')
-  console.error(control.stderr.trimEnd());
+if (control.stdout
+  .trim()
+  !== '')
+  console.log(control.stdout
+    .trimEnd());
+if (control.stderr
+  .trim()
+  !== '')
+  console.error(control.stderr
+    .trimEnd());
 if (control.status !== 0) {
   console.error(`The control of the gate base image's download step refused what the step did (status ${String(control.status ?? 'none')}, signal ${control.signal ?? 'none'}).`);
   process.exitCode = control.status ?? 1;
