@@ -28,6 +28,24 @@ so those numbers stand here as `<version>`.
 Fourteen of them stand in these files.
 Nothing else of any log was changed.
 
+## What the harness did in place of a runner
+
+A GitHub runner does four things this round had to stand in for,
+and each stand-in is named here so a reader can weigh the runs:
+
+- the first checkout was a copy of `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/` into the workspace,
+  because no repository holds that folder yet;
+  `actions/checkout` would have made a clone of one;
+- the second checkout was `git clone --depth 1 --branch v1.8.0 https://github.com/evilsocket/opensnitch upstream`,
+  which is what `actions/checkout` does for the same inputs;
+- `echo ... >> "$GITHUB_PATH"` became a `PATH` entry the harness exported in every step,
+  and the log shows the plugin it had to find
+  (`command -v protoc-gen-go` answers with its path);
+- `sudo` is the passwordless `sudo` of a `runner` account this round created on the machine,
+  because the image's login account is `ubuntu`;
+  each step ran as `runner` in a session of its own,
+  which is how a workflow's steps are separate shells.
+
 ## The two arms of a fresh machine
 
 - `arm-stock-whole-output.txt`,
