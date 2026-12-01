@@ -194,12 +194,13 @@ fw_tables=$(jq --raw-output '[.. | objects | .Table? // empty] | unique | .[]' \
 # into a search that stops at its first match, and a search that ends before the
 # lister has written its last line leaves the lister on a broken pipe: the
 # pipeline's status is then the lister's, and a rule that is there reads as
-# absent.  Whether that happened is not shown: a hosted job of `v1.8.0` stopped in
-# this step twice on 2026-12-01 with "no rule that queues", and the ruleset it
-# printed 16 ms and 12 ms later held all three such rules, which fits a search
-# that misread them and equally fits rules that arrived as the wait ended.  So the
-# listing is taken whole here, and `ask_in_the_old_form` below asks the old way
-# beside it and prints what each half answered.
+# absent.  That is what stopped this step on hosted runners: in five hosted runs
+# of 2026-12-01 the old form, asked beside this one, said that no rule queued on
+# 88 of 160 askings of the table `inet opensnitch`, each with the lister's status
+# 141, while this form saw the rule at its second try in every one of the ten
+# jobs.  So the listing is taken whole here, and `ask_in_the_old_form` below keeps
+# asking the old way beside it, so that every run shows how often that form would
+# have misread.
 table_queues() {
     local listing
     listing=$(nft list table inet "$1" 2> /dev/null) || return 1
@@ -241,8 +242,9 @@ wait_until_queued() {
 # What: the question in the form this step asked it until 2026-12-01, asked twenty
 # times of every table the configuration names that exists, with what the lister
 # and the search each answered whenever the whole said no.
-# Why: it is the one way to learn on a hosted runner whether the old form misread
-# a rule that was there.  A lister ended by a broken pipe answers 141.
+# Why: it showed on hosted runners that the old form misread a rule that was
+# there, and it keeps showing how often.  A lister ended by a broken pipe answers
+# 141.
 ask_in_the_old_form() {
     local table yes no statuses
     for table in $fw_tables; do
@@ -364,8 +366,11 @@ stop_daemon() {
 # Why: the daemon of `master` at a1353848 (`opensnitchd -version` 1.9.0) was seen
 # to make its table and then no rule that queues, and to stay that way, while the
 # start made right after it put both in place within a second: measured on one
-# rented machine on 2026-12-01, twice, and never with `v1.7.2` or `v1.8.0`.  A
-# start is the arm's setup, not something it measures, so the arm starts the
+# rented machine on 2026-12-01, twice, and never with `v1.7.2` or `v1.8.0`.  That
+# reading was taken with the piped form of the question, which misreads a rule
+# that is there (see `table_queues`), so it does not show that the daemon had made
+# no rule; no hosted job has needed the second start since the listing is taken
+# whole.  A start is the arm's setup, not something it measures, so the arm starts the
 # daemon once more, and the two waits are 15 s each.  What the step found is
 # printed before either wait's failure ends the arm, because a start that did not
 # queue is the only thing a reader of a red hosted run needs to see.
