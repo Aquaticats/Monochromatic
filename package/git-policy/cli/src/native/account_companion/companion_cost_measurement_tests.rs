@@ -40,6 +40,7 @@ use super::{
 };
 use crate::account_companion::companion_deadline::COMPANION_DEADLINE;
 use crate::account_companion::companion_scratch::RuntimeFolder;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
     PathBuf,
@@ -52,6 +53,12 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// The longest one sample's add is waited for:
+/// the deadline the companion beside it is given,
+/// because both terms of the ratio are one add's work on this host and the deadline was measured on it,
+/// so a sample that outlives it is no sample of the work being compared.
+const A_SAMPLE_IS_GIVEN_UP_AT: Duration = COMPANION_DEADLINE;
 
 /// How many rounds the arms are interleaved over.
 const ROUNDS: usize = 5;
@@ -104,20 +111,26 @@ fn time_an_add(
     slot: &Path,
 ) -> Duration {
     let began: Instant = Instant::now();
-    let started = Command::new(binary)
+    let mut command: Command = Command::new(binary);
+    command
         .args(["worktree", "add", "--no-checkout"])
         .arg(slot)
         .current_dir(repository)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+        .stderr(Stdio::null());
+    // The add's own end is waited for within a bound, so an add that hangs costs one sample instead of the whole run,
+    //  and the child is started through the fixtures' own start, so the test thread's fixtures end it however the test ends.
+    let child: std::process::Child =
+        crate::test_support::spawn_owned(&mut command).expect("the add starts");
+    let started: std::io::Result<std::process::ExitStatus> =
+        wait_within(child, A_SAMPLE_IS_GIVEN_UP_AT);
     let taken: Duration = began.elapsed();
     assert!(
         started
             .map(|status| return status.success())
             .unwrap_or(false),
-        "the add at {} failed, so no sample was taken",
+        "the add at {} failed or outlived {A_SAMPLE_IS_GIVEN_UP_AT:?}, so no sample was taken",
         slot.display()
     );
     let _removed = Command::new(binary)
