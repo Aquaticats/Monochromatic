@@ -24,11 +24,12 @@
 //!  a namespace copied from this one holds every mount of it under a number of its own
 //!  (`unshare --mount`),
 //!  and the folder at this path is then this worktree all the same.
-//!  So where no number is shared this rule compares the mount that covers the worktree's path in each table,
-//!  by the device that mount is on (field 3 of a mount-table line,
-//!  `major:minor`)
-//!  and by the root within that filesystem (field 4),
-//!  which are the two fields that name a folder:
+//!  So where no number is shared this rule compares the mount that covers the worktree's path in each table:
+//!  the device that mount is on,
+//!  which is field 3 of a mount-table line and is written `major:minor`,
+//!  and the root within that filesystem,
+//!  which is field 4.
+//!  Those two are what names a folder:
 //!  one filesystem and one directory in it.
 //!  The same two in both tables mean the two paths reach one folder,
 //!  and a folder this command reaches through another filesystem or another root is not this worktree.
@@ -130,9 +131,10 @@ pub(crate) fn stands_in_its_own_mount_namespace(
 /// ```
 struct WrittenTable {
     /// The bytes the kernel answered,
-    /// after the escapes of a mount point or a root are decoded by the parser below.
+    /// which the device is read from.
     text: Vec<u8>,
-    /// Every row of the table, in file order.
+    /// Every row of the table,
+    /// in file order.
     mounts: Vec<MountFacts>,
 }
 
@@ -211,7 +213,8 @@ fn shares_a_mount(
 ///  so no mount number puts the two tables together,
 ///  while the folder at the path is this worktree all the same.
 ///  The device and the root are what says so:
-///  one filesystem, and one directory in it.
+///  one filesystem,
+///  and one directory in it.
 ///  A table that cannot be matched answers no,
 ///  because nothing is proved by a mount nobody found,
 ///  and the caller's other reading then has the last word.

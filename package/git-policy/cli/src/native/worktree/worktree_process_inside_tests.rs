@@ -35,7 +35,8 @@ use std::time::Duration;
 /// What:
 ///  The mount table this command stands in,
 ///  as a fixture writes it for every table a control makes:
-///  the machine's root mount, and the mount of `/proc`.
+///  the machine's root mount,
+///  and the mount of `/proc`.
 /// Why:
 ///  The read compares a process's mount table with this command's own,
 ///  and a process that reaches the worktree through another file system is the one fact that lets a removal go on
@@ -57,7 +58,8 @@ const THE_TABLE_OF_THIS_NAMESPACE: &str = "\
 /// Why:
 ///  A namespace made by copying this one holds the same file systems under numbers of their own,
 ///  and the folder at a path is then still this command's folder;
-///  this table is the other state, where the path leads through another file system,
+///  this table is the other state,
+///  where the path leads through another file system,
 ///  which is the one fact the read answers "outside" on.
 ///  It is a stand-in,
 ///  and the control that starts a real namespace of each kind proves the kernel writes these tables that way
@@ -69,7 +71,8 @@ const ANOTHER_FILE_SYSTEM_AT_THE_WORKTREES_PATH: &str = "\
 
 /// What:
 ///  A mount table of a namespace copied from this one:
-///  this command's own file systems and roots, each mount under a number of its own.
+///  this command's own file systems and roots,
+///  each mount under a number of its own.
 /// Why:
 ///  The folder at the worktree's path is this worktree in such a namespace,
 ///  so the read must not answer "outside" for it.
@@ -1368,10 +1371,16 @@ const A_WORKTREE_OLDER_THAN_ANY_CHILD: Duration = Duration::from_secs(600);
 ///  and it is reset by `execve`,
 ///  so the call has to be made here,
 ///  after the test binary started and with no exec after it.
-///  This body is started with no `unshare` in front of it, because a copy of the mount namespace made inside a
-///  user namespace this account owns leaves the working folder readable
-///  (measured 2026-12-01 on a rented machine: `dumpable=0`, and `cwd`, `root`, `exe` and `ns/mnt` answered
-///  though `fd`, `status` and `mountinfo` were refused).
+///  This body is started with no `unshare` in front of it,
+///  because a copy of the mount namespace made inside a user namespace this account owns
+///  leaves the working folder readable
+///  (measured 2026-12-01 on a rented machine:
+///  `dumpable=0`,
+///  and `cwd`,
+///  `root`,
+///  `exe` and `ns/mnt` answered
+///  though `fd`,
+///  `status` and `mountinfo` were refused).
 ///  The process waits rather than ending,
 ///  because a control reads its entry while it is alive.
 ///

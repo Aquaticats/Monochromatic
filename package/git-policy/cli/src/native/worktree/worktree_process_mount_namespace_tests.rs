@@ -65,7 +65,8 @@ const OUR_MOUNTS: &str = "\
 ///  A copy made by `unshare --mount` holds every mount of the namespace it was copied from,
 ///  and a mount of a copy is a mount of its own with a number of its own,
 ///  which is what makes the two tables share no number while the folder at the path is the same one.
-///  This is a stand-in with made-up numbers, as `OUR_MOUNTS` is.
+///  This is a stand-in with made-up numbers,
+///  as `OUR_MOUNTS` is.
 const A_COPY_OF_OUR_MOUNTS: &str = "\
 300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 301 300 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
@@ -79,7 +80,8 @@ const A_COPY_OF_OUR_MOUNTS: &str = "\
 ///  the worktree's path leads through another file system there,
 ///  so the folder at the path is not this worktree,
 ///  and the device is what says so while the root within it is `/` in both.
-///  It is a stand-in with made-up numbers, as `OUR_MOUNTS` is.
+///  It is a stand-in with made-up numbers,
+///  as `OUR_MOUNTS` is.
 const ANOTHER_FILE_SYSTEM_OVER_THE_WORKTREES_PARENT: &str = "\
 310 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 312 310 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
@@ -95,7 +97,8 @@ const ANOTHER_FILE_SYSTEM_OVER_THE_WORKTREES_PARENT: &str = "\
 ///  so the answer is "not outside",
 ///  which keeps the worktree and loses nothing:
 ///  the control pins that limit of the reading rather than pretending the two fields name a mount.
-///  It is a stand-in with made-up numbers, as `OUR_MOUNTS` is.
+///  It is a stand-in with made-up numbers,
+///  as `OUR_MOUNTS` is.
 const ONE_FILE_SYSTEM_AT_ANOTHER_POINT: &str = "\
 320 299 0:32 / /worktrees rw,relatime - zfs zpcachyos/ROOT/cos/root rw,xattr
 30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
@@ -280,18 +283,19 @@ const ITS_WORKING_FOLDER: &str = "CLI_GIT_TEST_MOUNT_NAMESPACE_FOLDER";
 
 /// What:
 ///  The child body:
-///  change into the folder it is given,
 ///  wait in a mount namespace of its own,
 ///  saying it is ready in the file it is given.
 /// Why:
 ///   Only a real process proves the kernel writes the tables this reading compares:
 ///  a namespace made from this one copies every mount,
 ///  and the copies take numbers of their own while the folder at a path stays the one it was.
+///  It works in the folder the control named because the shell it is started through changed into it,
+///  and not by a call here.
 ///  It is inert unless the control set the variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// if (!process.env.STAND_IN) return; process.chdir(process.env.FOLDER); writeFileSync(ready, 'ready'); park();
+/// if (!process.env.STAND_IN) return; writeFileSync(ready, 'ready'); park();
 /// ```
 #[test]
 #[ignore = "the body of the control that starts a process in a mount namespace of its own"]
@@ -299,8 +303,6 @@ fn a_process_in_another_mount_namespace_waits() {
     let Ok(ready) = std::env::var(STAND_IN_ANOTHER_MOUNT_NAMESPACE) else {
         return;
     };
-    let folder: String = std::env::var(ITS_WORKING_FOLDER).expect("the folder the child works in");
-    std::env::set_current_dir(folder.as_str()).expect("the folder the child works in");
     std::fs::write(ready, b"ready\n").expect("the word that it is waiting");
     std::thread::park();
 }
@@ -330,6 +332,10 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
         ],
         ignored: true,
         running_program: Some(ProgramRunningTheTest {
+            // `unshare` makes the namespace, and the child's own shell changes into the worktree before the test
+            // binary is started: a directory belongs to the whole process, so no source of this crate may change
+            // this one (`source_guard::no_test_changes_the_process_directory_tests`). `$@` is the test binary and
+            // the words it is given, which follow the shell's own name.
             program: "unshare",
             arguments_before_the_test_binary: &[
                 "--user",
@@ -337,6 +343,10 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
                 "--mount",
                 "--propagation",
                 "private",
+                "sh",
+                "-c",
+                "cd \"$CLI_GIT_TEST_MOUNT_NAMESPACE_FOLDER\" && exec \"$@\"",
+                "the-child",
             ],
         }),
         standard_output: std::process::Stdio::null(),
