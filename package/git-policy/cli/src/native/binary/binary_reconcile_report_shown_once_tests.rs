@@ -18,7 +18,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await otherCloneAdvances(); await commitThroughService(); expect(await status()).toContain('git merge --ff-only origin/main');
+//! await otherCloneAdvances(); await commitThroughService(); expect(await status()).toContain('git merge --ff-only -- origin/main');
 //! ```
 
 use super::commit::remove_settled;
@@ -277,7 +277,7 @@ fn a_reconcile_that_could_not_move_the_branch_shows_its_report_once() {
         "the report names the overlapping path: {text}"
     );
     assert!(
-        text.contains("git merge --ff-only origin/main"),
+        text.contains("git merge --ff-only -- origin/main"),
         "the report names the command that finishes the move: {text}"
     );
     // Shown once: the record went with the words, and the command after it says nothing about the merge.

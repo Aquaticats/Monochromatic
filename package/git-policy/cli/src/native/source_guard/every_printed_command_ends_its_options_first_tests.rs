@@ -30,8 +30,11 @@
 //!  the name a segment's own statement bound to one of them, written among the arguments of one `format!`;
 //!  a value with the mark already in front of it, which is a `--` word the segment writes itself or a builder
 //!  earlier in the same segment, since the mark ends the options for every word after it;
-//!  the name a file quoted with the crate's quoter, which the ledger explains;
-//!  a `{}` whose statement quotes with the crate's quoter, which the ledger explains.
+//!  a place the ledger names, under one of the classes below:
+//!  a reason a place needs no mark at all,
+//!  or one of the two groups this round leaves alone
+//!  (issue 6818's folder and the eight folders the layout rule closes).
+//!  The reading of each reason is in `doc/printed-commands-end-their-options-2026-12-01.md`.
 //!
 //! Gotcha:
 //!  The scan reads one line at a time, so a command whose text a line break splits is not read at all.
@@ -110,56 +113,52 @@ const BUILDERS: &[&str] = &[
     "operand_under_a_dot_slash",
 ];
 
-/// The crate's own quoter, which the ledger explains where a printed command names a value it protects from the
-/// shell and no mark is needed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_QUOTER = '::shell_quote';
-/// ```
-const THE_QUOTER: &str = "::shell_quote";
-
 /// One class of printed command that stays without a mark,
 /// and the reason the place needs none.
 ///  An entry names one of these classes, so no entry is left without a reason,
 ///  and a class no entry names is reported as stale.
+///  There are two kinds: the four reasons a place needs no mark at all,
+///  and the two groups the round of 2026-12-01 left alone
+///  (issue 6818's folder and the eight folders the layout rule closes).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const KEPT_CLASSES: readonly [string, string][] = [['unit-name', '...'], ...];
+/// const KEPT_CLASSES: readonly [string, string][] = [['issue-6818-s-folder', '...'], ['a-folder-the-layout-rule-closes', '...']];
 /// ```
 const KEPT_CLASSES: &[(&str, &str)] = &[
     (
         "unit-name",
-        "a systemd unit or socket name this crate composes from its own constants and a slot or a sequence number, and a \
-         unit name's grammar admits no leading dash",
+        "a systemd unit or socket name this crate composes from its own constants, a slot or a sequence number; \
+         systemd reads its words with `getopt_long`, which honours the mark, but every such name here is the crate's own \
+         rather than a word a person typed",
     ),
     (
         "reference-or-commit-id",
-        "a full reference name this crate writes (it begins `refs/`) or a hexadecimal object id, and Git refuses a \
-         reference name beginning with a dash (`git update-ref -d -- -rf` answers \"refusing to update ref with bad \
-         name '-rf'\")",
+        "a full reference name this crate writes (it begins `refs/`) or a hexadecimal object id, which cannot begin with a \
+         dash; a reference Git holds may begin with one (`git update-ref refs/heads/-rf <oid>` exits 0), so the sentences \
+         that print a reference name a person typed take the mark",
     ),
     (
         "the-words-of-a-command",
         "a subcommand word, an option word, or the words of a Git command this crate ran and now quotes back, so the \
-         value is not one operand a person named but the sentence's own skeleton",
+         value is the sentence's own skeleton rather than one operand a person named",
     ),
     (
         "an-option-or-its-value",
-        "the word an option takes as its value, which the program reads as that value whatever it begins with \
-         (`git -C -rf-folder status` answers about the folder `-rf-folder`, not about an option)",
+        "the word an option takes as its value, which the program reads as that value whatever it begins with: \
+         `git -C -rf-folder status` answered about the folder `-rf-folder`, and `git commit -F -rf-msg` read the message \
+         file, where `git -C -- -rf-folder` and `git commit -F -- -rf-msg` both answered `unknown switch`",
     ),
     (
         "a-name-in-another-grammar",
-        "a name another program's grammar decides (a ZFS property, a Git configuration variable, a user or group name \
-         in `chown`, a host name, the several words after `ssh`), or a placeholder the sentence asks the person to \
-         fill, which this crate never prints",
+        "a name another program's grammar decides (a Git configuration variable, an OpenZFS property, a user name in \
+         `chown`, a host name after `ssh`), a placeholder the sentence asks the person to fill rather than one this \
+         crate prints, or Git's own syntax inside a doc sentence (`@{upstream}`, `^{commit}`)",
     ),
     (
         "issue-6818-s-folder",
         "`src/native/worktree_clone_forced_removal/`, which issue 6818 and seven running rounds own; this round changes \
-         no line of it",
+         no line of it, and each of these sentences names a slot or a unit bare",
     ),
     (
         "a-folder-the-layout-rule-closes",
@@ -167,6 +166,13 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
          taking one without a tolerated loop gaining a use \
          (`doc/release-pass-findings-2026-11-27.md`, \"The eight folders the layout rule closes, which is what is \
          left\"); a later round that untangles a loop lowers these counts",
+    ),
+    (
+        "the-program-refuses-the-mark",
+        "the wrapper's own commands, measured: `convert-worktree-to-subvolume` answers a `--` word with \
+         `unknown option --`, and `settle-worktree-clone-record` with \"a `--` separator has nothing after it in this \
+         command\"; the path the conversion sentence prints is absolute as well, so it cannot begin with a dash, and a \
+         slot that begins with one dash reaches the settling command as its slot",
     ),
 ];
 
@@ -195,16 +201,27 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ("health/doctor_zfs_route/registration_checks.rs", 1, "a-folder-the-layout-rule-closes"),
     ("health/doctor_zfs_route/snapshot_directory_checks.rs", 1, "a-folder-the-layout-rule-closes"),
     ("health/doctor_zfs_route/staging_folder_checks.rs", 1, "a-folder-the-layout-rule-closes"),
+    ("invocation/entry.rs", 2, "an-option-or-its-value"),
+    ("invocation/entry_run_forwarded_actions.rs", 1, "an-option-or-its-value"),
     ("invocation/entry_zfs_slot_commands.rs", 4, "the-words-of-a-command"),
     ("invocation/entry_zfs_slot_commands_the_unread_place.rs", 2, "the-words-of-a-command"),
     ("invocation/management_service_settle_earlier_batches.rs", 4, "unit-name"),
     ("invocation/typed_network_command_relay/the_sentence_after_the_refusal.rs", 2, "a-name-in-another-grammar"),
     ("landing/service_land_branch_move_transaction.rs", 1, "a-name-in-another-grammar"),
+    ("landing/service_land_without_its_scratch_reference.rs", 1, "reference-or-commit-id"),
     ("landing/service_messages.rs", 1, "an-option-or-its-value"),
+    ("landing/service_messages.rs", 1, "reference-or-commit-id"),
+    ("landing/service_messages.rs", 2, "the-words-of-a-command"),
+    ("landing/service_replay.rs", 1, "an-option-or-its-value"),
+    ("landing/service_replay.rs", 1, "reference-or-commit-id"),
+    ("landing/the_clause_a_commit_no_reference_proves.rs", 1, "reference-or-commit-id"),
+    ("landing/the_commit_a_side_reference_did_not_keep.rs", 6, "reference-or-commit-id"),
     ("lfs/lfs_pre_push_host_key_refusal.rs", 1, "a-name-in-another-grammar"),
     ("merge/merge_isolation_apply_findings.rs", 1, "reference-or-commit-id"),
+    ("merge/merge_isolation_kept_copies_decisions_outcomes.rs", 1, "reference-or-commit-id"),
     ("merge/merge_isolation_recovery_cleanup.rs", 1, "reference-or-commit-id"),
     ("merge/merge_isolation_recovery_notice.rs", 1, "reference-or-commit-id"),
+    ("merge/merge_isolation_recovery_refusals.rs", 1, "reference-or-commit-id"),
     ("merge/pull_untracked_paths_in_the_way_words.rs", 1, "reference-or-commit-id"),
     ("merge/pull_untracked_paths_in_the_way_words.rs", 3, "the-words-of-a-command"),
     ("push/auto_push_awaiting.rs", 1, "a-name-in-another-grammar"),
@@ -215,6 +232,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ("start_probe/probe_mode_words.rs", 2, "a-folder-the-layout-rule-closes"),
     ("worktree/worktree_clone_partial.rs", 1, "the-words-of-a-command"),
     ("worktree/worktree_dirty_restore_stage_git_questions.rs", 1, "the-words-of-a-command"),
+    ("worktree/worktree_remove_reports.rs", 4, "the-program-refuses-the-mark"),
     ("worktree/worktree_slow_route.rs", 1, "the-words-of-a-command"),
     ("worktree/worktree_snapshot_source_changed_paths.rs", 4, "the-words-of-a-command"),
     ("worktree_clone_add_route/add_plan_stop.rs", 2, "the-words-of-a-command"),
@@ -239,6 +257,8 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ("worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs", 2, "a-folder-the-layout-rule-closes"),
     ("worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs", 4, "a-folder-the-layout-rule-closes"),
     ("worktree_clone_slot_state/slot_state_next_actions.rs", 17, "a-folder-the-layout-rule-closes"),
+    ("worktree_copying/a_bound_slots_removal_sentences.rs", 2, "the-program-refuses-the-mark"),
+    ("worktree_copying/a_worktrees_cleanliness_sentence.rs", 18, "an-option-or-its-value"),
 ];
 
 /// What:
@@ -293,19 +313,17 @@ fn the_name_a_line_binds(line: &str) -> Option<&str> {
 }
 
 /// What:
-///  `the_call_the_window_makes(window)` is the builder or the quoter a binding window calls,
-///  as the word the guard compares with.
+///  `the_call_the_window_makes(window)` is the builder a binding window calls,
+///  as the word the guard compares with,
+///  and nothing when the window calls neither builder.
 /// Why:
-///  The builders are read before the quoter, because their path holds `shell_quote::`
-///  and a search for the bare quoter would otherwise answer for them.
+///  Only the two builders make an operand part, so a binding of the plain quoter is no answer the guard accepts,
+///  and a place that needs no mark says so beside itself.
 fn the_call_the_window_makes(window: &str) -> Option<String> {
     for builder in BUILDERS {
         if window.contains(format!("{builder}(").as_str()) {
             return Some(String::from(*builder));
         }
-    }
-    if window.contains("shell_quote::shell_quote(") {
-        return Some(String::from("shell_quote"));
     }
     return None;
 }
@@ -323,11 +341,14 @@ fn the_arguments_call_a_builder(
     at: usize,
     call: &str,
 ) -> bool {
-    let needle: String = if call == THE_QUOTER {
-        String::from("shell_quote::shell_quote(")
-    } else {
-        format!("{call}(")
-    };
+    // What: the bytes a call of `call` begins with.
+    // Why:  the arguments below the text are searched for the call itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const needle = `${call}(`;
+    // ```
+    let needle: String = format!("{call}(");
     let last: usize = std::cmp::min(lines.len(), at + 8);
     for cursor in at..last {
         let line: &str = lines[cursor];
@@ -513,9 +534,6 @@ fn placeholders_no_mark_protects(root: &Path) -> Result<Vec<String>, String> {
                         continue;
                     }
                     let Some(name) = placeholder.name.as_deref() else {
-                        if the_arguments_call_a_builder(lines.as_slice(), at, THE_QUOTER) {
-                            continue;
-                        }
                         if BUILDERS
                             .iter()
                             .any(|call| return the_arguments_call_a_builder(lines.as_slice(), at, call))
@@ -526,14 +544,11 @@ fn placeholders_no_mark_protects(root: &Path) -> Result<Vec<String>, String> {
                         findings.push(format!("{path}:{} ({{}})", at + 1));
                         continue;
                     };
-                    if let Some(call) = bound.get(name) {
-                        if BUILDERS.contains(&call.as_str()) {
-                            a_mark_stands = true;
-                            continue;
-                        }
-                        if call == "shell_quote" {
-                            continue;
-                        }
+                    if let Some(call) = bound.get(name)
+                        && BUILDERS.contains(&call.as_str())
+                    {
+                        a_mark_stands = true;
+                        continue;
                     }
                     if BUILDERS
                         .iter()

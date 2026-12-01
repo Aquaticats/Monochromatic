@@ -253,7 +253,7 @@ fn run_the_route(
         return Err(StepRefusal::refused(format!(
             "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
             route.destination.display(),
-            crate::shell_quote::shell_quote(route.slot.as_bytes())
+            crate::shell_quote::operand_after_the_end_of_options(route.slot.as_bytes())
         )));
     }
     let names: AddNames = AddNames {

@@ -300,7 +300,8 @@ fn refuse_a_container_that_cannot_serve_clones(facts: &DatasetFacts) -> Result<(
     // ```ts
     // const quotedContainer = shellQuote(container);
     // ```
-    let quoted_container: String = crate::shell_quote::shell_quote(container.as_bytes());
+    let operand_container: String =
+        crate::shell_quote::operand_after_the_end_of_options(container.as_bytes());
     let answer: CheckOutcome = check_dataset(facts);
     return match answer {
         CheckOutcome::Pass {
@@ -315,7 +316,7 @@ fn refuse_a_container_that_cannot_serve_clones(facts: &DatasetFacts) -> Result<(
         CheckOutcome::Unknown {
             reason,
         } => Err(StepRefusal::refused(format!(
-            "the clone container `{container}` cannot be judged from this account: {reason}. No claim, slot, Git registration, snapshot or clone was written. Ways forward: as root, read the container's properties (`zfs get mountpoint,canmount,setuid,devices {quoted_container}`), then run the add again"
+            "the clone container `{container}` cannot be judged from this account: {reason}. No claim, slot, Git registration, snapshot or clone was written. Ways forward: as root, read the container's properties (`zfs get mountpoint,canmount,setuid,devices {operand_container}`), then run the add again"
         ))),
     };
 }
