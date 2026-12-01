@@ -1,5 +1,5 @@
 //! What:
-//! Unit tests of the ripgrep walk policy in `policy.rs`.
+//! Unit tests of the ripgrep walk reader (`walk_reader.rs`) and the ripgrep refusals (`rg_refusal.rs`).
 //! Why:
 //! The parser reads another tool's argument grammar,
 //! so each flag family needs a case that proves the boundary:
