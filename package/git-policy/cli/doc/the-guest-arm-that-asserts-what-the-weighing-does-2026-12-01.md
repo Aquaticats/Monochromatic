@@ -519,7 +519,12 @@ on the merged tree `20c90565c4`:
 - `native:rented:test -- xs-r1 worktree_clone_forced_removal --no-fail-fast`:
   `237 tests run: 236 passed, 1 failed, 11714 skipped`.
   The one failure is
-  `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`,
+  `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`
+  (split at `94109bfd9a`,
+  committed 2026-12-01T12:48:06-05:00,
+  into `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none`,
+  and `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id`,
+  which run on a rented machine since issue 6835),
   whose own text is `TheKernelHasNoListns { errno: 25 }`:
   the guide names exactly this control as one a rented machine cannot run
   (`doc/how-to-write-this-packages-code-and-tests.md`,
