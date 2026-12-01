@@ -1493,7 +1493,7 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   so for that window the command-line tools a person uses are gone;
   no exchange covers that step.
   The packages the earlier run fetched are not removed by it.
-  Both are open,
+  Both limits are open,
   and closing the first needs a record of the packages an install placed.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
