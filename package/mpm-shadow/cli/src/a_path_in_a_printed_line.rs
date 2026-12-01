@@ -20,19 +20,19 @@
 //! Printed bare,
 //! a folder named `a space` made `git worktree unlock <the path>` five words,
 //! so the pasted command named files that are not there,
-//! and a home folder named with a line break turned the one sentence of a record that cannot be read into
-//! five lines,
+//! and a home folder named with a line break turned one sentence into five lines,
 //! the second of which read as a line of the tool's own words
 //! (measured 2026-12-01 in a throwaway account,
 //! `doc/paths-in-the-lines-this-tool-prints-2026-12-01.md`).
 //! The escaping of a sentence is the rule `shadow_identity`'s stop line already shows a path by
-//! (`path_text`, which is `{:?}` over the path),
+//! (`path_text`,
+//! which is `{:?}` over the path),
 //! without the pair of quote characters that delimits a path there,
 //! and with no escaping of a backtick,
 //! because the backticks of a printed sentence are the delimiters of the commands in it.
 //! It is applied to the whole line rather than to a path at the place the path was interpolated,
-//! because the place every word of this crate leaves is one function (`notices::say_on` and its two
-//! siblings),
+//! because the place every word of this crate leaves is one function
+//! (`notices::say_on` and its two siblings),
 //! and a rule that gathered its paths at a hundred interpolations would be a hundred chances to miss one:
 //! a path is not the only text that can end a line,
 //! and `{error}` carries the operating system's own words as well.
@@ -55,7 +55,15 @@ use std::path::Path;
 /// What:
 /// The bytes a POSIX shell leaves alone in a word:
 /// the letters and digits,
-/// and `@`, `%`, `+`, `=`, `:`, `,`, `.`, `/`, `_` and `-`.
+/// and `@`,
+/// `%`,
+/// `+`,
+/// `=`,
+/// `:`,
+/// `,`,
+/// `.`,
+/// `/`,
+/// `_` and `-`.
 /// Why:
 /// A path of only these bytes is written as it is,
 /// which keeps the common path readable,
@@ -71,14 +79,14 @@ fn is_bare_in_a_shell(byte: u8) -> bool {
 
 /// What:
 /// One byte as the ANSI-C quoted form `$'...'` spells it:
-/// `\n`, `\t` and `\r` named,
+/// `\n`,
+/// `\t` and `\r` named,
 /// a backslash and a single quote escaped,
 /// a printable ASCII byte as itself,
 /// and every other byte as `\xHH`.
 /// Why:
-/// A path holding a line break or a terminal escape has no spelling inside single quotes that stays on
-/// one line,
-/// so the printed command would carry the very byte this rule exists to keep out of a printed line;
+/// A path holding a line break or a terminal escape cannot be spelled inside single quotes on one line,
+/// so the printed command would carry the very byte this rule exists to keep out of it;
 /// the `$'...'` form keeps the text on one line and reads back byte for byte.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,7 +139,8 @@ fn needs_an_escape(character: char) -> bool {
 /// Why:
 /// A sentence keeps the text readable as the text it is,
 /// so only the characters that would end the line or drive the terminal are changed.
-/// What is left as it is, and why:
+/// What is left as it is,
+/// and why:
 /// a backslash,
 /// because a printed line carries commands whose own spelling is the shell's business,
 /// and one of those spellings (`$'...'`) is made of backslashes that belong to the shell's grammar
@@ -166,7 +175,8 @@ fn shown_character(character: char) -> String {
 /// A path printed inside a command a person pastes has to arrive as one argument:
 /// a space would split it,
 /// a quote would end the quoting earlier than the reader thinks,
-/// a `;`, a `$( )` or a backquote would run something else,
+/// a `;`,
+/// a `$( )` or a backquote would run something else,
 /// and a line break would end the command.
 /// A path of bare bytes is written as it is;
 /// any other path is written inside single quotes,
@@ -266,15 +276,17 @@ pub fn quoted_for_a_shell(path: &Path) -> String {
 /// A line of prose is shown by passing it as a path,
 /// which is what `notices` does and why this takes a path rather than a text:
 /// the two would otherwise be two rules that could drift apart.
-/// What it leaves as it is, and why:
+/// What it leaves as it is,
+/// and why:
 /// a backslash,
 /// a backtick,
-/// and a character no terminal acts on but a reader cannot see either, such as a soft hyphen,
+/// and a character no terminal acts on but a reader cannot see either,
+/// such as a soft hyphen,
 /// are shown as they are.
-/// A printed line carries commands whose own spelling is the shell's business, so a rule that escaped
-/// every backslash of a line would change the commands in it;
-/// and the backticks of a line are what delimit the commands in it, so escaping them would end those spans
-/// itself.
+/// A printed line carries commands whose own spelling is the shell's business,
+/// so a rule that escaped every backslash of a line would change the commands in it;
+/// and the backticks of a line are what delimit the commands in it,
+/// so escaping them would end those spans itself.
 /// The cost is that the shown form is not one a reader can read back byte for byte,
 /// and that a path holding a backtick still ends the backticked span it stands in:
 /// the report of this round records both,

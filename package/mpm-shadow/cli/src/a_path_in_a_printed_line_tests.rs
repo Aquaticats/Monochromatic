@@ -101,7 +101,8 @@ fn words_from_bash(quoted: &str) -> Vec<Vec<u8>> {
     return words;
 }
 
-/// A path of a plain name is printed as it is, so the common command stays readable.
+/// A path of a plain name is printed as it is,
+/// so the common command stays readable.
 #[test]
 fn a_plain_path_is_one_bare_word() {
     let path: &Path = Path::new("/home/someone/.local/share/monochromatic-dev/toolchain-global");
@@ -109,7 +110,8 @@ fn a_plain_path_is_one_bare_word() {
     assert_eq!(words_from_bash(&quoted_for_a_shell(path)), vec![path.as_os_str().as_bytes().to_vec()]);
 }
 
-/// The empty path is one word a shell reads as the empty text, never no word at all.
+/// The empty path is one word a shell reads as the empty text,
+/// never no word at all.
 #[test]
 fn an_empty_path_is_an_empty_word() {
     let quoted: String = quoted_for_a_shell(Path::new(""));
@@ -144,7 +146,8 @@ fn an_awkward_path_is_one_word_a_shell_reads_back() {
     }
 }
 
-/// A path that is no text at all keeps its bytes, which a shell reads back through the `$'...'` form.
+/// A path that is no text at all keeps its bytes,
+/// which a shell reads back through the `$'...'` form.
 #[test]
 fn a_path_of_bytes_that_are_no_text_keeps_every_byte() {
     let bytes: &[u8] = b"a space \xff and \x1b[31m";
@@ -153,7 +156,8 @@ fn a_path_of_bytes_that_are_no_text_keeps_every_byte() {
     assert_eq!(words_from_bash(&quoted), vec![bytes.to_vec()], "{quoted}");
 }
 
-/// An awkward path is shown with every character nobody can see escaped, and nothing else changed.
+/// An awkward path is shown with every character nobody can see escaped,
+/// and nothing else changed.
 #[test]
 fn an_awkward_path_is_shown_with_the_unseeable_escaped() {
     assert_eq!(shown_in_a_sentence(Path::new("a space")), "a space");
@@ -176,7 +180,8 @@ fn an_awkward_path_is_shown_with_the_unseeable_escaped() {
     assert_eq!(shown_in_a_sentence(Path::new("a\tb\rc")), "a\\tb\\rc");
 }
 
-/// No shown path holds a character a reader cannot see, in any of the awkward values.
+/// No shown path holds a character a reader cannot see,
+/// in any of the awkward values.
 #[test]
 fn no_shown_path_holds_a_character_nobody_can_see() {
     for value in AWKWARD {

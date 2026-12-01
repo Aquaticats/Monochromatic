@@ -89,10 +89,11 @@ use std::time::{
 };
 
 /// Imports the rule a printed line's characters obey,
-/// which keeps a path from ending the line or repainting the terminal,
-/// and the borrowed path type it takes,
-/// because a line of prose and a path are shown by the same rule.
+/// which keeps a path from ending the line or repainting the terminal.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+/// Imports `Path` from `std::path`,
+/// the borrowed path type that rule takes,
+/// because a line of prose and a path are shown by the same rule.
 use std::path::Path;
 
 /// What:

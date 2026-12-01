@@ -190,10 +190,6 @@ use super::{
     publish_staged,
 };
 
-/// Imports the rule a path inside a printed sentence obeys,
-/// which shows every character of it nobody can see.
-use crate::a_path_in_a_printed_line::shown_in_a_sentence;
-
 /// What:
 /// The fields of a hidden sibling's name,
 /// read from the end of the name,
@@ -292,7 +288,7 @@ pub(crate) fn hidden_siblings(directory: &Path) -> Result<Vec<Leftover>, Toolcha
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot list {} for the hidden names an earlier install left: {error}",
-                shown_in_a_sentence(directory)
+                crate::a_path_in_a_printed_line::shown_in_a_sentence(directory)
             )));
         }
     };
@@ -447,8 +443,8 @@ fn put_back_the_copy(
         }
         return Err(ToolchainError::failure(format!(
             "cannot put back the copy at {} that an earlier install had moved aside: {error}; that copy is still there, and nothing was put back at {}",
-            shown_in_a_sentence(replaced),
-            shown_in_a_sentence(version_dir)
+            crate::a_path_in_a_printed_line::shown_in_a_sentence(replaced),
+            crate::a_path_in_a_printed_line::shown_in_a_sentence(version_dir)
         )));
     }
     return Ok(true);

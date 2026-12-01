@@ -12,13 +12,14 @@
 //! the one sentence a record that cannot be read prints came out as five lines,
 //! the second of which read as `mpm-shadow install --global/...`:
 //! the path had written a line of the tool's own words.
-//! And the remedy for a locked worktree whose directory is gone printed
+//! And the remedy for a locked worktree whose directory is gone printed a command,
 //! `git worktree unlock <the path>`,
 //! which a shell read as five or seven words rather than one,
 //! so the command named files that are not there.
 //! Both are held here against what a shell's own parser makes of the text,
 //! and against the escape a printed path carries,
-//! in an account of this test's own: nothing here reads or writes the real `~/.config`,
+//! in an account of this test's own:
+//! nothing here reads or writes the real `~/.config`,
 //! `~/.local` or `~/.cargo`.
 //! What this control does not read:
 //! a path holding a backtick,
@@ -83,11 +84,16 @@ const SYSTEM_PATH: &str = "/usr/bin:/bin";
 /// class Account { home: string; pathOnPath: string; }
 /// ```
 struct Account {
-    /// What: the folder this test's temporary files live in, which it removes when it ends.
-    /// Why: a folder dropped when the account is no longer read keeps a failing run's state away from the next one.
+    /// What:
+    /// the folder this test's temporary files live in,
+    /// which it removes when it ends.
+    /// Why:
+    /// a folder dropped when the account is no longer read keeps a failing run's state away from the next one.
     root: tempfile::TempDir,
-    /// What: the value this account's home folder's name holds.
-    /// Why: the control compares the printed text with the path it built from this value.
+    /// What:
+    /// the value this account's home folder's name holds.
+    /// Why:
+    /// the control compares the printed text with the path it built from this value.
     value: &'static str,
 }
 
@@ -117,14 +123,20 @@ impl Account {
         return account;
     }
 
-    /// What: the account's home folder, whose name ends with the awkward value.
-    /// Why: this is the one folder the binary is told is its account's own.
+    /// What:
+    /// the account's home folder,
+    /// whose name ends with the awkward value.
+    /// Why:
+    /// this is the one folder the binary is told is its account's own.
     fn home(&self) -> PathBuf {
         return self.root.path().join(format!("home{}", self.value));
     }
 
-    /// What: the machine-wide plan's folder.
-    /// Why: the lock step reads the plan before it records the lock, so a plan has to be there.
+    /// What:
+    /// the machine-wide plan's folder.
+    /// Why:
+    /// the lock step reads the plan before it records the lock,
+    /// so a plan has to be there.
     fn config(&self) -> PathBuf {
         return self
             .home()
@@ -133,15 +145,20 @@ impl Account {
             .join("toolchain");
     }
 
-    /// What: the machine-wide plan this account's runs read.
-    /// Why: a plan that declares no tool keeps the run at the lock and record steps, which is where the sentence
-    ///  is printed.
+    /// What:
+    /// the machine-wide plan this account's runs read.
+    /// Why:
+    /// a plan that declares no tool keeps the run at the lock and record steps,
+    /// which is where the sentence is printed.
     fn plan(&self) -> PathBuf {
         return self.config().join("toolchain.plan.jsonc");
     }
 
-    /// What: the machine-wide lock the record is written about.
-    /// Why: the sentence that cannot read the record names this file, and its name holds the awkward value too.
+    /// What:
+    /// the machine-wide lock the record is written about.
+    /// Why:
+    /// the sentence that cannot read the record names this file,
+    /// and its name holds the awkward value too.
     fn lock(&self) -> PathBuf {
         return self.config().join("toolchain.lock.json");
     }
@@ -196,7 +213,8 @@ impl Account {
     /// Why:
     /// A sentence names `mpm-shadow` when it is printed by a machine-wide run,
     /// and this crate's binary is not installed on this machine:
-    /// the folder is the account's own, so nothing here needs an install.
+    /// the folder is the account's own,
+    /// so nothing here needs an install.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -283,7 +301,8 @@ impl Account {
 }
 
 /// What:
-/// Runs one `git` command with `-C folder` and this test's own `PATH`, and fails the control on a refusal.
+/// Runs one `git` command with `-C folder` and this test's own `PATH`,
+/// and fails the control on a refusal.
 /// Why:
 /// The worktree list this control's state rests on is git's own,
 /// so a fixture git refused would build a state a person never sees,
@@ -413,8 +432,8 @@ fn a_path_in_a_printed_sentence_cannot_end_the_line() {
 /// Why:
 /// `git worktree list --porcelain` writes a worktree's path as it is,
 /// so a path holding a line break arrives as two lines and git reports the part before it
-/// (measured 2026-12-01: a worktree named with a line break answered `worktree <the part before the
-/// break>`),
+/// (measured 2026-12-01:
+/// a worktree named with a line break answered `worktree <the part before the break>`),
 /// and a state a person never reaches cannot be the state a control prints.
 /// The line break is held where the crate builds the command itself,
 /// in `a_lock_the_remedy_names_reaches_a_shell_as_one_word`.

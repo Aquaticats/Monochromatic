@@ -457,8 +457,8 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// `git merge --abort`,
 /// and `git checkout HEAD -- <the lock>`,
 /// which puts the committed copy back and clears the unmerged status,
-/// and whose path is quoted for a shell so a folder holding a space or a line break still reaches git as
-/// one word (`crate::a_path_in_a_printed_line::quoted_for_a_shell`)
+/// and whose path is quoted for a shell (`crate::a_path_in_a_printed_line::quoted_for_a_shell`),
+/// so a folder holding a space or a line break still reaches git as one word
 /// (the second-pass read of `0.2.7-alpha.27`,
 /// L1,
 /// whose fixture ran both).

@@ -8,7 +8,8 @@
 //! not about the printer:
 //! a path holding a space must arrive as one word,
 //! a quote must not end a word,
-//! a `;`, a `$( )` or a backquote must run nothing,
+//! a `;`,
+//! a `$( )` or a backquote must run nothing,
 //! and a line break must not end the line.
 //! Comparing the printed text with a string the printer built would prove only that the printer
 //! prints what the printer prints,
@@ -39,8 +40,9 @@ use std::process::{
 /// a single quote and a double quote change which quoting a reader thinks it is inside,
 /// a line break ends the line a person sees,
 /// an escape character changes how a terminal shows the rest of the line,
-/// and `$( )`, `;`, `$` and a soft hyphen are the four shapes a word can run something or change its
-/// bytes.
+/// and `$( )`,
+/// `;`,
+/// `$` and a soft hyphen are the four shapes a word can run something or change its bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,8 +64,7 @@ pub(crate) const HOSTILE_VALUES: [&str; 7] = [
 /// in the order the line prints them.
 /// Why:
 /// Every line of this crate that tells a person to run something puts the command inside backticks,
-/// so a control takes the command from the line it read rather than from a command it composed
-/// itself.
+/// so a control takes the command from the line it read rather than from a command it composed itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,8 +125,7 @@ pub(crate) fn command_of(
 /// The printed text is the whole of what a person pastes,
 /// so its words are what the program receives;
 /// a parser that refuses the shell's own live syntax is what makes "the text holds no `$(`,
-/// `;` or backquote outside quoting" a fact a control can assert rather than a reading of the
-/// printer.
+/// `;` or backquote outside quoting" a fact a control can assert rather than a reading of the printer.
 /// `$'...'` is read because a path holding a control character is printed that way,
 /// which is the one form a POSIX shell cannot spell inside single quotes and keep on one line.
 ///

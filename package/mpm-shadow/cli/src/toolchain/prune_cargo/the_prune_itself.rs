@@ -62,6 +62,9 @@ use super::super::scope::Scope;
 use super::super::segment::RESERVED_TOOL_DIRECTORIES;
 /// Imports the locks the cleanup judges what it deletes by.
 use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the locks this cleanup judges what it deletes by,
+/// the reader of them,
+/// and the record a run writes for a later run.
 use super::super::worktrees::{
     KnownLocks,
     known_locks,

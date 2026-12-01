@@ -2,22 +2,24 @@
 
 Unapproved and non-final.
 The owner declares completion.
-This file is the round's report, one section per step of its task.
+This file is the round's report,
+one section per step of its task.
 It was written before the first measurement and is kept current as the round goes.
 
 The round's task:
 every path `mpm-shadow` prints inside a command a person pastes is quoted for a shell,
 no path can add a line to what the tool prints,
 and a control holds each.
-The finding it starts from is the last item of "What was not verified, and why" of
-`package/mpm-shadow/cli/doc/the-repairs-a-record-that-cannot-be-read-or-written-prints-2026-12-01.md`:
-whether a path holding a newline or a terminal escape reaches a printed line unescaped was not measured,
-and is not mended.
-The repository's rules for this:
+The finding it starts from is the last item of the earlier round's record:
+`package/mpm-shadow/cli/doc/the-repairs-a-record-that-cannot-be-read-or-written-prints-2026-12-01.md`,
+section "What was not verified,
+and why".
+That item says a path holding a newline or a terminal escape was not measured,
+and that it is not mended.
+The repository's rules for this are two quotes.
 "Text crossing syntax boundaries obeys destination grammar:
 encode at final interpolation."
-and
-"Tests for code emitting another syntax include adversarial boundary cases:
+And "Tests for code emitting another syntax include adversarial boundary cases:
 delimiters,
 escapes,
 quotes,

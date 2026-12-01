@@ -311,6 +311,8 @@ fn write_atomically_keeping_mode(
     target: &Path,
     text: &str,
 ) -> Result<(), ToolchainError> {
+    /// Imports the trait that adds `mode` to a file's permissions,
+    /// which the mode below is read through.
     use std::os::unix::fs::PermissionsExt;
     let mode: Option<u32> = match fs::metadata(target) {
         Ok(metadata) => Some(metadata.permissions().mode()),

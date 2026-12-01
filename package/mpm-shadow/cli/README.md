@@ -3023,7 +3023,8 @@ from one list in the code.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
   and a name whose run cannot be judged is printed and left,
-  with words that name which run judges it, or that no run does.
+  with words that name which run judges it,
+  or that no run does.
   Such a run reads three facts before it removes anything:
   its own boot,
   its own process namespace,

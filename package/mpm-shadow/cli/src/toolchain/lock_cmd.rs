@@ -45,6 +45,8 @@ use super::lock::{
 use super::publish::publish_lock;
 /// Imports the sentence about a machine-wide lock this run left current and could not record.
 use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
+/// Imports the command a printed remedy names,
+/// which the machine-wide lock's record carries.
 use super::the_command_a_remedy_prints::the_command;
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
