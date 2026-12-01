@@ -659,7 +659,9 @@ fn an_output_a_terminal_shows_is_never_capped() {
     assert_eq!(output.status.code(), Some(0), "the real tool's own status is kept");
 }
 
-/// A terminal on standard output keeps that stream whole while standard error, which is not a terminal, is capped:
+/// A terminal on standard output keeps that stream whole while standard error,
+/// which is not a terminal,
+/// is capped:
 /// the choice this crate makes for a run whose two streams reach two different destinations.
 #[test]
 fn a_terminal_on_standard_output_keeps_that_stream_and_caps_the_messages() {
@@ -742,6 +744,113 @@ fn a_terminal_on_standard_output_keeps_that_stream_and_caps_the_messages() {
         messages[..(MAX_OUTPUT_BYTES as usize).min(messages.len())].len() as u64,
         MAX_OUTPUT_BYTES,
         "standard error must keep exactly its first bytes before the line: {line}"
+    );
+}
+
+/// A terminal on standard error keeps that stream whole while standard output,
+/// which is a file,
+/// is capped.
+#[test]
+fn a_terminal_on_standard_error_keeps_the_messages_and_caps_the_answer() {
+    // What:     `script --version` asks whether util-linux `script` is on this machine; without it the case cannot be
+    // shown, and it says so by returning.
+    // Why:      The mirror of the case above is the other half of the choice: each stream decides its own cap, so a
+    // terminal on the messages must leave them alone while the answer is counted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (spawnSync('script', ['--version']).error) return;
+    // ```
+    if Command::new("script")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_err()
+    {
+        return;
+    }
+    let (root, path_variable) = make_world();
+    let past_the_cap: u64 = MAX_OUTPUT_BYTES + 4096;
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &format!("{}\n{}\nexit 0", printing(past_the_cap), flooding_standard_error(past_the_cap)),
+    );
+    // What:     The command redirects the shadow's standard output to a file, so the answer is a file and the messages
+    // stay on the pseudo-terminal `script` gave the command.
+    // Why:      `script` puts a terminal on all three streams, so the redirection inside the command is what makes one
+    // stream a file and the other a terminal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawnSync('script', ['--quiet', '--return', '--command', `exec "$SHADOW_RG" X . >"$SHADOW_OUT"`, '/dev/null'], env);
+    // ```
+    let answer_path: PathBuf = root.path().join("answer.txt");
+    let mut command: Command = Command::new("script");
+    command
+        .arg("--quiet")
+        .arg("--return")
+        .arg("--command")
+        .arg("exec \"$SHADOW_RG\" X . >\"$SHADOW_OUT\"")
+        .arg("/dev/null");
+    command.current_dir(root.path());
+    command.env_clear();
+    // The shadow's own directories first, then this machine's PATH so `script` itself is found.
+    command.env("PATH", format!("{path_variable}:{}", host_path()));
+    command.env("HOME", root.path().join("home"));
+    command.env("SHADOW_RG", root.path().join("shadow").join("rg"));
+    command.env("SHADOW_OUT", answer_path.display().to_string());
+    command.stdin(Stdio::null());
+    let output: Output = command.output().expect("run the shadow behind a terminal on standard error");
+    let answer: Vec<u8> = fs::read(&answer_path).expect("read the answer the run wrote to its file");
+    // What:     `script` copies what the pseudo-terminal shows to its own standard output, and its own standard error is
+    // where its diagnostics go, so the messages this run wrote to the terminal are `output.stdout`.
+    // Why:      Reading `output.stderr` here finds `script`'s own complaints and never the stream under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const messages = output.stdout.toString();
+    // ```
+    let messages: String = String::from_utf8_lossy(&output.stdout).to_string();
+
+    assert_eq!(
+        answer.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "a file on standard output is capped, and held {} bytes: {messages}",
+        answer.len()
+    );
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{messages}");
+    assert!(
+        messages.len() as u64 >= past_the_cap,
+        "a stream on a terminal is never capped, and the terminal's stream held {} bytes",
+        messages.len()
+    );
+    // What:     The line the cap prints goes to the shadow's own standard error, which in this shape is the terminal the
+    // caller gave it, and the tool's messages keep arriving there while it is given its five seconds.
+    // Why:      A reader whose terminal shows the messages must still be told that the answer was cut, and the file the
+    // answer went to holds no line at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(messages).toContain('search-shadow: stopped');
+    // expect(messages.length).toBeGreaterThanOrEqual(pastTheCap);
+    // expect(answer.includes('search-shadow: stopped')).toBe(false);
+    // ```
+    let line_at: usize = messages.find("search-shadow: stopped").expect("the terminal must carry the line");
+    assert!(
+        messages[line_at..].contains("bytes of standard output"),
+        "the line must name the stream that passed: {}",
+        &messages[line_at..]
+    );
+    assert!(
+        messages.len() as u64 >= past_the_cap,
+        "every byte the tool wrote to the terminal must arrive: it held {} bytes and the tool wrote {past_the_cap}",
+        messages.len()
+    );
+    assert!(
+        !String::from_utf8_lossy(&answer).contains("search-shadow: stopped"),
+        "the answer's file must hold the answer and no line of the shadow's"
     );
 }
 
