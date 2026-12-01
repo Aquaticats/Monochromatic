@@ -22,6 +22,7 @@ import {
 } from './operation-attempt.ts';
 import type {
   AdvisorAttemptRecord,
+  AdvisorAttemptStartReason,
   AdvisorOperationEnd,
   AdvisorOperationSnapshot,
 } from './operation-types.ts';
@@ -167,8 +168,16 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
    Start one owned attempt; preparation is visible without claiming a provider request already occurred.
    
    @param candidate - selected endpoint and evidence metrics
+   
+   @param startReason - scheduling decision this attempt carries for the rest of its life
    */
-  function start(candidate: AdvisorOperationCandidate,): void {
+  function start({
+    candidate,
+    startReason,
+  }: {
+    readonly candidate: AdvisorOperationCandidate;
+    readonly startReason: AdvisorAttemptStartReason;
+  },): void {
     /**
      Existing records establish bounded recovery count and unique identity.
      */
@@ -186,10 +195,11 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
         + 1,
       requests: [],
       state: 'preparing',
+      startReason,
       startedAtMs: now(),
       usageIncomplete: true,
     },);
-    innerL.debug(`preparing ${candidate.model}; attemptId=${String(id,)}`,);
+    innerL.debug(`preparing ${candidate.model}; attemptId=${String(id,)}; startReason=${startReason}`,);
     active.set(
       id,
       {
@@ -275,7 +285,10 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
           .blockedProviders
           .includes(entry.candidate
             .provider,)))
-        start(entry.candidate,);
+        start({
+          candidate: entry.candidate,
+          startReason: 'no-text-retry',
+        },);
     }
     if (current.reviews
       .length
@@ -291,7 +304,13 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
       if (active.size === 0) {
         if (candidate === NO_ADVISOR_CANDIDATE)
           return finish('exhausted',);
-        start(candidate,);
+        start({
+          candidate,
+          startReason: ledger.snapshot()
+            .attempts
+            .length
+            === 0 ? 'initial' : 'fallback',
+        },);
       }
       /**
        The first logical reviewer call anchors the delay, including authentication.
@@ -309,7 +328,10 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
          */
         const alternate = selectNextCandidate();
         if (alternate !== NO_ADVISOR_CANDIDATE)
-          start(alternate,);
+          start({
+            candidate: alternate,
+            startReason: 'hedge',
+          },);
       }
     }
     /**

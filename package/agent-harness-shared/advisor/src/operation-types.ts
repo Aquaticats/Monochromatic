@@ -76,6 +76,16 @@ export type AdvisorOperationEnd = 'complete' | 'exhausted' | 'deadline' | 'colle
 export type AdvisorRequestState = 'running' | 'answered' | 'failed' | 'cancelled';
 
 /**
+ Why the scheduler started one attempt.
+
+ The ledger cannot derive this from the attempts themselves: a second model
+ started while the first one still runs is an overlap, while one started after
+ the first settled unusable is a fallback, and both read the same from two
+ attempt records.
+ */
+export type AdvisorAttemptStartReason = 'initial' | 'no-text-retry' | 'fallback' | 'hedge';
+
+/**
  One provider request's immutable ledger entry, finalized at its own boundary.
 
  A logical attempt holds one of these per provider request: a model asked again
@@ -173,6 +183,11 @@ export type AdvisorAttemptRecord = {
    Current locally observed state.
    */
   readonly state: AdvisorAttemptState;
+  /**
+   Scheduling decision that started this attempt; absent only on records
+   written before the operation recorded it.
+   */
+  readonly startReason?: AdvisorAttemptStartReason;
   /**
    Preparation start, included in operation deadline.
    */
