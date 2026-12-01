@@ -28,6 +28,10 @@ The crate's lint denies a closure that does not.
 `6636318133` is the README and the clock document.
 `b5f8551abb` is this record.
 `511245823a` answers a passage another round merged into the README while this one ran.
+`bd364d6cb8` counts all four states of that read as answered and names which round answers each.
+`2fc14e7309` and `8835ce9e97` and `34790fadb3` keep this record's numbers true as the suite ran again.
+The last commit of the round widens the clock scan to `SystemTime::now`,
+which is what an advisor's review of the mend named as the one reader the first version missed.
 Three merges of `main` ran and they are `1b9bfcb035` and `c3498b38d0` and `932b00e62a`.
 The second is the tree every number of the suite here was taken on.
 The third brings another round's H-2 answer into the crate and moved no line this round wrote.
@@ -164,12 +168,17 @@ They are `run_mechanism` and the `records` arm of `lean_command`.
 The control that fails when a new consumer reads the wall clock is a scan of the sources.
 It is `no_lean_source_weighs_an_age_against_the_raw_wall_clock` in `src/lean_no_recursion_tests.rs`.
 It walks the crate's own source tree through `source_tree_files`.
-It reads every `.rs` file that is not a test whose name or folder starts `lean_` and it fails on any mention of `now_seconds(`.
-Two files are allowed to name it.
-They are `lean_identity.rs` which defines it and `lean_clock.rs` which reads it once to judge the two clocks.
-The scan names the file it found the call in.
-Red on `main` it named `lean_run/toolchain_step.rs`.
-A new mechanism that reached for the wall clock would be named the same way.
+It reads every `.rs` file that is not a test whose name or folder starts `lean_`.
+It fails on a mention of `now_seconds(` and on a mention of `SystemTime::now`,
+which are the two ways a source of this crate reaches the wall clock.
+Four allowances exist and the control checks each of them against the tree it is written for.
+`lean_identity.rs` defines the accessor and the function over `SystemTime`.
+`lean_clock.rs` reads the accessor once to judge the two clocks.
+`lean_removal/claim_into_trash.rs` stamps a name in the trash with `SystemTime::now` and weighs no age against it.
+The scan names the file and the call it found.
+Red on `main` it named `lean_run/toolchain_step.rs` and `now_seconds(`.
+An advisor's review of this round pointed at the second reader,
+which the first version of the control did not look for.
 
 ## Each mend and its control
 
