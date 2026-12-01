@@ -472,6 +472,40 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
     --collect --property=MemoryMax=512M --property=CPUQuota=100% --property=TasksMax=64 --property=IOWeight=1 node
     <loop> <n> 28800 5000 60 <search folder>/keep/probe-readings-timed-by-hyperfine.jsonl`.
 
+### Wrapper rounds resumed by search on 2026-11-30, from 13:33:18 to 16:35:57 -05:00
+
+Unapproved and non-final.
+Thirty-nine rounds that compile Rust on the workstation were frozen at 13:10:26 with the unit freezer.
+The thirteen of the small crates were resumed at 13:33:18,
+and the twenty-six that build the Git wrapper's crate by this page's search:
+four,
+double while a level is healthy,
+a level held an hour.
+The unit was `bisect-up-the-wrapper-rounds-this-machine-carries-2026-11-30`.
+
+- Four wrapper rounds at once:
+  healthy at 14:34:27.
+- Eight:
+  healthy at 15:35:18,
+  memory available lowest 9.8 GiB,
+  memory stall highest 2.41.
+- Sixteen:
+  judged healthy at 16:35:57 over 120 samples,
+  memory available lowest 10.6 GiB and never under 8 GiB,
+  memory stall highest 3.60 and never at 10.
+  That verdict does not measure sixteen:
+  by then rounds had ended,
+  and only two wrapper rounds were left to resume and run at that level.
+  So eight at once is the highest level this search measured,
+  and sixteen stays unmeasured.
+
+The search ended there with no round paused.
+Since 2026-11-30T17:42:22-05:00 a round builds that crate on a rented machine
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+"One round's check,
+clippy and tests run on a rented machine"),
+so a later count of rounds on this machine counts no build of that crate.
+
 ## Readings
 
 Probe readings on the old drives,
