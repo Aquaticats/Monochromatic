@@ -122,3 +122,23 @@ pub(super) fn remove_a_version_directory(
         Err(error) => Err(partly_removed(path, &error, removed)),
     };
 }
+
+/// What:
+/// What a person does about the copy a `prune --toolchain` moved aside and did not finish removing,
+/// as the failure that leaves it and the line that prints it both say.
+/// Why:
+/// The copy sits under a hidden name,
+/// so a person who reads the path cannot tell from the name alone who removes it,
+/// and the one sentence keeps every message about that name saying the same thing.
+/// Every clause is a fact of the passes beside this file:
+/// the pass over hidden names removes a name whose remover has ended,
+/// it removes a copy a prune moved aside whatever the known locks say,
+/// and it leaves a name whose remover cannot be judged,
+/// which is a name from another process namespace or one an earlier shape wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE =
+///   'the next prune --toolchain in this process namespace, or after a reboot, removes it, and deleting it by hand loses whatever that name holds';
+/// ```
+pub(super) const WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE: &str = "the next `prune --toolchain` in this process namespace, or after a reboot, removes it, and deleting it by hand loses whatever that name holds";

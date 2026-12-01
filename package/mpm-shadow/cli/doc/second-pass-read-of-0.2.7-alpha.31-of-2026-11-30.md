@@ -157,6 +157,52 @@ New or older: new in this release's shape rule (alpha.30 judged any `bin`-bearin
 Mend: have `prune` move a copy to a hidden name (rename, atomic) before it removes it, so a kill leaves a name the hidden pass already judges.
 Read, not run.
 
+##### This round on L-2, 2026-11-30T21:58:50-05:00: confirmed, mended with the finding's own rename, two controls
+
+Unapproved and non-final; the owner declares completion.
+
+**The state as a fixture, and what happened before**: a Go copy no lock names, whose removal this run cannot finish
+because a directory inside its `bin` is one this account may not write.
+Before the change the run unlinked part of the tree where it stood and the failure named the version directory:
+
+```
+the version's name holds no half-removed tree: cannot remove …/toolchain/goserve/1.0.0: Permission denied (os error 13); part of it may be gone
+```
+
+That version directory, with no completion marker and not the `bin`-alone shape, is what no later run judges: the
+listing reads it, `the_copy_finished` answers false, and the pass over hidden names never sees a name that does not
+start with a dot. The log is `red-L-2-guard-out-rename-removed.log` in this round's scratch folder, which expires.
+
+**What happens after**: `prune --toolchain` renames the copy to
+`<tool id>/.<version>.removing.<process id>.<start>.<namespace>.<boot>` and only then unlinks anything inside it, so a
+run killed at any instruction leaves that name. The pass over hidden names removes a name whose run has ended,
+**whatever the known locks say**, because a copy under that purpose was already decided against; and it prints one line
+for a name whose run cannot be judged:
+
+```
+mpm-shadow: left <path>: the run that moved it aside to remove it cannot be judged, so it is not removed; the next `prune --toolchain` in this process namespace, or after a reboot, removes it, and deleting it by hand loses whatever that name holds
+```
+
+**Controls** (all in `src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs` and
+`tests/toolchain.rs`):
+
+- `a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges`: the failing removal above, after
+  which the version's name is gone, the `removing` name holds the remains, and the failure names it. Fails with the
+  rename taken out (the red log above).
+- `a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name`: a finished, vouched copy of a version
+  a lock names under that purpose, and a half-removed one, both removed by the next run.
+- `the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge` (`tests/toolchain.rs`): the one line,
+  read from the real binary's standard error, for a name an earlier shape wrote, which no run can judge.
+
+The purpose is a fourth value of `Holds` (`archive_staging`, `holds_of`), so every reader of a hidden name knows it,
+no install publishes such a copy (`may_be_published` answers false for it), and an install's own recovery removes a
+half-removed one when it installs that tool.
+
+**What is left open by this mend**: an install in another process namespace, or a name an earlier release wrote, is never
+judged by a later run either, and such a copy now waits under the `removing` name for a person, which its line says.
+A finished copy under that purpose is left where it is by an install that recovers another version's copies, and a later
+`prune --toolchain` removes it.
+
 #### L-3: the listing snapshots names, not finish, and the Go route's finish proof is an executable that a running `go install` shows
 
 Where:
@@ -295,6 +341,39 @@ The round chose this on purpose ("no route rather than a route this build does n
 Speculative; recorded so the next format change checks it.
 Mend: treat a present `route` that is not text as unknown.
 Read, not run.
+
+##### This round on L-6, 2026-11-30T21:58:50-05:00: confirmed by reading and by two controls, mended as a keep
+
+Unapproved and non-final; the owner declares completion.
+
+The reading is right and the state is buildable without inventing a lock writer: a row whose `route` is an object is
+what a later format could write, and the two reads split the damage.
+
+**The state as a fixture, and what happened before**: the scope's own lock holds one row whose `route` is
+`{"kind": "a-route-of-a-later-release"}`. Before the change the walk judged the directory that row names as one no lock
+names and deleted the finished copy in it, and the cargo read skipped the row and planned every version of the crate it
+names:
+
+```
+["…/toolchain/newroute-tool/1.0.0"]
+["…/toolchain/cargo/fd-find/1.1.0"]
+```
+
+Both reds are in `red-L-6-guard-out-both-mends-removed.log` in this round's scratch folder, which expires.
+
+**What happens after**: a `route` that is present and not text is read as a route this build does not know.
+The walk keeps the directory it names (`unknown_route_directories`), and the cargo read keeps the version that row names
+under the crate it names, because a version kept costs a directory and a version removed costs an install.
+
+**Controls**: `a_row_whose_route_is_not_text_keeps_its_directory`
+(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) and
+`a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names` (`src/toolchain/prune_cargo_tests.rs`), both green
+in `green-L-6-both-controls.log` and both red with the two mends taken out (the log above).
+
+**One residual, recorded and not mended**: `every_archive_named` still reads a non-text `route` as no archive row, so a
+hidden copy of a tool a later format would name as an archive is judged unnamed and removed, at the cost of one
+download. Closing that has no keep to write, because the pass over hidden names keeps a copy only for a version a lock
+names, and a row this build cannot place does not name a version to it.
 
 #### L-7: the shared toolchain root means one repository's prune removes another repository's finished tools, and the new routes widen that
 

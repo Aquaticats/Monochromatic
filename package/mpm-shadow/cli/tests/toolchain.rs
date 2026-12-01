@@ -1099,6 +1099,45 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
     assert!(only.is_dir(), "a dry run removes nothing: {stderr}");
 }
 
+/// A copy a `prune --toolchain` moved aside to delete and a kill left behind is judged by the next run,
+/// and one whose remover cannot be judged is named in one line that says who removes it and what deleting it by hand
+/// costs.
+/// The name below is the shape an earlier release wrote, which carries no boot and no namespace,
+/// so no run can judge the process that made it.
+#[test]
+fn the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge() {
+    let fixture = Fixture::new();
+    a_global_lock_naming_nothing(&fixture);
+    let tool_directory = global_toolchain_root(&fixture).join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool directory");
+    // What: a copy under the name a prune writes for what it is removing, one file left in it.
+    // Why: that is the state a kill inside a removal leaves once the run that made it can no longer be judged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = toolDirectory.join('.0.13.10.removing.42.100');
+    // mkdirSync(join(takenAside, 'bin'), { recursive: true });
+    // writeFileSync(join(takenAside, 'bin', 'uv'), 'part');
+    // ```
+    let taken_aside: PathBuf = tool_directory.join(".0.13.10.removing.42.100");
+    fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
+    fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
+
+    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains(&format!(
+            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             the next `prune --toolchain` in this process namespace, or after a reboot, removes it, \
+             and deleting it by hand loses whatever that name holds",
+            taken_aside.display()
+        )),
+        "the line says who removes it and what deleting it by hand costs: {stderr}"
+    );
+    assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
 #[test]
 fn the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name() {
     let fixture = Fixture::new();

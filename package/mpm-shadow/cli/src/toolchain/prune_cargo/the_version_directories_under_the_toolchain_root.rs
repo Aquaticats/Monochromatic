@@ -49,8 +49,16 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the question whether a copy carries the completion marker an archive install writes last.
-use super::super::archive_staging::has_complete_marker;
+/// Imports the question whether a copy carries the completion marker an archive install writes last,
+/// the purpose a copy this run moves aside to delete is named with,
+/// the hidden name that purpose is written into,
+/// and the process that name records.
+use super::super::archive_staging::{
+    Owner,
+    REMOVING_PURPOSE,
+    has_complete_marker,
+    hidden_sibling,
+};
 /// Imports the link name that says a tool directory is one this repository publishes.
 use super::super::cargo_installs::CURRENT_LINK_NAME;
 /// Imports `ToolchainError` from `super::super::error`.
@@ -76,8 +84,12 @@ use super::what_the_known_locks_name::{
     NamedByTheLocks,
     NamedCopies,
 };
-/// Imports what a failed run says it removed.
-use super::what_a_failed_run_says_it_removed::remove_a_version_directory;
+/// Imports what a failed run says it removed,
+/// and the sentence a removal that cannot finish leaves about the name it holds the copy at.
+use super::what_a_failed_run_says_it_removed::{
+    WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE,
+    after_removing,
+};
 
 /// Imports every tool directory under the toolchain root,
 /// which the prune lists once for this walk and the one over hidden names.
@@ -560,8 +572,55 @@ pub(super) fn prune_version_directories(
             {
                 continue;
             }
-            if !dry_run && !remove_a_version_directory(&path, removed)? {
-                continue;
+            // What: the hidden name this run moves the copy aside to before it unlinks anything inside it.
+            // Why: a rename is one step, so a run killed at any instruction leaves that name and not a version
+            //  directory part of whose tree is already gone, which no later run judges (L-2 of the second-pass read
+            //  of `0.2.7-alpha.31`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const takenAside = hiddenSibling(path, REMOVING_PURPOSE, here());
+            // ```
+            let taken_aside: PathBuf = hidden_sibling(&path, REMOVING_PURPOSE, Owner::here());
+            if !dry_run {
+                // What: the one step that takes the copy out of the versions the next scan lists.
+                // Why: a copy another prune took first is gone, which is no failure and no deletion of this run.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // try { renameSync(path, takenAside); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+                // ```
+                match fs::rename(&path, &taken_aside) {
+                    Ok(()) => {}
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                    Err(error) => {
+                        return Err(after_removing(
+                            ToolchainError::failure(format!(
+                                "cannot move {} aside to remove it: {error}",
+                                path.display()
+                            )),
+                            removed,
+                        ));
+                    }
+                }
+                // What: the removal itself, which may unlink part of the tree before it stops.
+                // Why: the copy is under a hidden name now, so a run killed here leaves a name the pass over hidden
+                //  names judges, and a removal that fails says what it left and who removes it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // try { rmSync(takenAside, { recursive: true }); } catch (error) { throw new Error(`cannot remove the copy at ${takenAside} that this run moved aside from ${path}: ${error}; ${WHAT_A_LATER_PRUNE_DOES}`); }
+                // ```
+                if let Err(error) = fs::remove_dir_all(&taken_aside) {
+                    return Err(after_removing(
+                        ToolchainError::failure(format!(
+                            "cannot remove the copy at {} that this run moved aside from {}: {error}; {WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE}",
+                            taken_aside.display(),
+                            path.display()
+                        )),
+                        removed,
+                    ));
+                }
             }
             removed.push(path);
         }

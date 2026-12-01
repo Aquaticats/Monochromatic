@@ -31,8 +31,10 @@ use std::path::{
 
 /// Imports the hidden names this tool leaves,
 /// the question whether their installer ended,
-/// and the marker that says whether a copy can be published.
+/// the marker that says whether a copy can be published,
+/// and what a hidden name holds.
 use super::super::super::archive_staging::{
+    Holds,
     Liveness,
     has_vouched_marker,
     hidden_siblings,
@@ -45,8 +47,12 @@ use super::super::super::published_archive::{
     is_finished,
 };
 /// Imports what a failed run leaves behind,
+/// the sentence about a copy a prune moved aside,
 /// and the listing of the tool directories the prune above took before it read any lock.
-use super::super::what_a_failed_run_says_it_removed::after_removing;
+use super::super::what_a_failed_run_says_it_removed::{
+    WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE,
+    after_removing,
+};
 /// Imports the listing type the prune above hands this pass.
 use super::super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
 
@@ -223,6 +229,28 @@ fn the_line_for_a_name_it_cannot_judge(
 }
 
 /// What:
+/// The line `prune --toolchain` prints for a copy it moved aside to delete when the run that moved it cannot be judged.
+/// Why:
+/// The copy is the one thing a kill inside a removal can leave,
+/// and a name of another process namespace, or one an earlier shape wrote,
+/// is never judged,
+/// so a person has to be told which run removes it and what deleting it by hand loses.
+/// It is one line, because a person reads it beside the paths the run did delete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLineForACopyAPruneMovedAside(path: string): string {
+///   return `left ${path}: the run that moved it aside to remove it cannot be judged, so it is not removed; ${WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE}`;
+/// }
+/// ```
+fn the_line_for_a_copy_a_prune_moved_aside(path: &Path) -> String {
+    return format!(
+        "left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; {WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE}",
+        path.display()
+    );
+}
+
+/// What:
 /// Removes (or,
 /// with `dry_run`,
 /// lists) every hidden install whose installer has provably ended,
@@ -301,6 +329,17 @@ pub(super) fn prune_hidden_siblings(
             let first_bin: &str = archive
                 .map(|named| return named.first_bin.as_str())
                 .unwrap_or("");
+            // What: whether this name holds a copy a prune moved aside to delete.
+            // Why: that copy was already decided against,
+            //  so it is removed once its remover has ended whatever the known locks say,
+            //  and a run killed while it removed one leaves nothing that no later run judges
+            //  (L-2 of the second-pass read of `0.2.7-alpha.31`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const aCopyAPruneMovedAside = sibling.holds === Holds.Removing;
+            // ```
+            let a_copy_a_prune_moved_aside: bool = sibling.holds == Holds::Removing;
             match sibling.liveness() {
                 Liveness::Running => continue,
                 Liveness::Unknown => {
@@ -313,6 +352,24 @@ pub(super) fn prune_hidden_siblings(
                     // ```
                     let read: WhatItRead =
                         what_it_read(directory, &sibling.path, &sibling.version, first_bin);
+                    // What: the line about the name this run leaves, which differs for a copy a prune moved aside.
+                    // Why: a name a prune wrote says nothing about an installer,
+                    //  and a person reading it needs to know which run removes it and what deleting it by hand costs.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const line = aCopyAPruneMovedAside ? theLineForACopyAPruneMovedAside(path) : theLineForANameItCannotJudge(namedId, version, path, read);
+                    // ```
+                    let line: String = if a_copy_a_prune_moved_aside {
+                        the_line_for_a_copy_a_prune_moved_aside(&sibling.path)
+                    } else {
+                        the_line_for_a_name_it_cannot_judge(
+                            named_id,
+                            &sibling.version,
+                            &sibling.path,
+                            read,
+                        )
+                    };
                     // What: the crate's notice writer says the line about the name this run leaves
                     //  and drops a write the stream refuses.
                     // Why: the prune goes on to the next name and ends 0, so this line is a notice about
@@ -320,22 +377,23 @@ pub(super) fn prune_hidden_siblings(
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // say(`mpm-shadow: ${theLineForANameItCannotJudge(...)}`);
+                    // say(`mpm-shadow: ${line}`);
                     // ```
-                    crate::notices::say(&format!(
-                        "mpm-shadow: {}",
-                        the_line_for_a_name_it_cannot_judge(
-                            named_id,
-                            &sibling.version,
-                            &sibling.path,
-                            read
-                        )
-                    ));
+                    crate::notices::say(&format!("mpm-shadow: {line}"));
                     continue;
                 }
                 Liveness::Gone => {}
             }
-            let keep: bool = named_version
+            // What: whether this run leaves the copy for that version's own install to publish or remove.
+            // Why: a copy a prune moved aside is no such copy: it was decided against, and a lock that names its version
+            //  afterwards is what a later install acts on, not what keeps bytes this run was told to delete.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const keep = !aCopyAPruneMovedAside && namedVersion && isFinished(path, firstBin) && hasVouchedMarker(path);
+            // ```
+            let keep: bool = !a_copy_a_prune_moved_aside
+                && named_version
                 && is_finished(&sibling.path, first_bin)
                 && has_vouched_marker(&sibling.path);
             if keep {

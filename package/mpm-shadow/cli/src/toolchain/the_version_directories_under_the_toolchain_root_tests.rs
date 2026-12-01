@@ -754,24 +754,25 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
 const ANOTHER_BOOT: &str = "00000000-0000-4000-8000-000000000000";
 
 /// What:
-/// The hidden name an ended install of `tool_directory`'s `version` left:
-/// `.<version>.staging.<process id>.<start>.<namespace>.<boot>`.
+/// The hidden name an ended run of `tool_directory`'s `version` left, for `purpose`:
+/// `.<version>.<purpose>.<process id>.<start>.<namespace>.<boot>`.
 /// Why:
 /// The name is the whole record of who made the copy,
 /// so a control that wants the pass over hidden names to judge the copy has to write one in that shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aNameAnEndedInstallLeft(toolDirectory: string, version: string, boot: string): string {
-///   return toolDirectory + '/' + `.${version}.staging.42.100.7.${boot}`;
+/// function aNameAnEndedInstallLeft(toolDirectory: string, purpose: string, version: string, boot: string): string {
+///   return toolDirectory + '/' + `.${version}.${purpose}.42.100.7.${boot}`;
 /// }
 /// ```
 fn a_name_an_ended_install_left(
     tool_directory: &Path,
+    purpose: &str,
     version: &str,
     boot: &str,
 ) -> PathBuf {
-    return tool_directory.join(format!(".{version}.staging.42.100.7.{boot}"));
+    return tool_directory.join(format!(".{version}.{purpose}.42.100.7.{boot}"));
 }
 
 /// What:
@@ -819,7 +820,12 @@ fn a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_diffe
     let id: &str = "cargo:monochromatic-lint";
     let directory: PathBuf = root.join("cargo-monochromatic-lint");
     fs::create_dir_all(&directory).expect("make the tool's directory");
-    let hidden: PathBuf = a_name_an_ended_install_left(&directory, "0.5.2-alpha.31", ANOTHER_BOOT);
+    let hidden: PathBuf = a_name_an_ended_install_left(
+        &directory,
+        super::archive_staging::STAGING_PURPOSE,
+        "0.5.2-alpha.31",
+        ANOTHER_BOOT,
+    );
     write_a_finished_copy_under_the_hidden_name(&hidden, id, "0.5.2-alpha.31", "monochromatic-lint");
     write_the_scopes_lock(&rig, &a_lock_naming(&[(id, "archive", "0.5.2-alpha.31", &["monochromatic-lint"])]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
@@ -857,6 +863,38 @@ fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
     assert!(
         copy.is_dir(),
         "a row of a route this build does not know names a copy this build cannot place"
+    );
+}
+
+/// A row whose `route` is there and is not text is no row this build reads,
+/// and a newer lock format that changes that field's shape must not make the copies it names look unnamed:
+/// the directory it would name is kept, exactly as a row of a route this build does not know is.
+#[test]
+fn a_row_whose_route_is_not_text_keeps_its_directory() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let copy: PathBuf = write_a_go_copy(&root, "newroute-tool", "1.0.0", &["newroute-tool"]);
+    // What: a lock row whose route is an object, which is the shape a later format could give that field.
+    // Why: the two reads that judge copies have to agree that such a row names something this build cannot place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(rig.scope.root, 'toolchain.lock.json'), JSON.stringify({ tools: { 'newroute-tool': { request: 'newroute-tool@latest', version: '1.0.0', route: { kind: 'a-route-of-a-later-release' }, bins: ['newroute-tool'] } } }));
+    // ```
+    write_the_scopes_lock(
+        &rig,
+        r#"{"tools":{"newroute-tool":{"request":"newroute-tool@latest","version":"1.0.0","route":{"kind":"a-route-of-a-later-release"},"bins":["newroute-tool"]}}}"#,
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "{planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        copy.is_dir(),
+        "a row whose route is not text names a copy this build cannot place"
     );
 }
 
@@ -971,4 +1009,124 @@ fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
         superseded.is_dir(),
         "a directory an unknown route names is no directory this build judges"
     );
+}
+
+/// A removal this run cannot finish leaves the copy under a hidden name and says which one,
+/// because the copy is moved aside in one step before anything in it is unlinked:
+/// a version directory part of whose tree is gone is a state no later run judges.
+#[test]
+fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let victim: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
+    // What: the name this run moves the copy aside to, built from the same owner facts the run writes.
+    // Why: this process is the run, so the name is the one it used, and a control that guessed it would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = hiddenSibling(victim, REMOVING_PURPOSE, here());
+    // ```
+    let taken_aside: PathBuf = super::archive_staging::hidden_sibling(
+        &victim,
+        super::archive_staging::REMOVING_PURPOSE,
+        super::archive_staging::Owner::here(),
+    );
+    // What: a directory inside the copy that this account may not write, so the removal stops partway through it.
+    // Why: a real removal that fails is the one state a kill inside `remove_dir_all` leaves, and no test can kill
+    //  itself at an instruction; it sits inside `bin` so the copy keeps the shape a Go install leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = join(victim, 'bin', 'held'); mkdirSync(held); writeFileSync(join(held, 'inside'), ''); chmodSync(held, 0o500);
+    // ```
+    let held: PathBuf = victim.join("bin").join("held");
+    fs::create_dir(&held).expect("make a directory the removal cannot empty");
+    fs::write(held.join("inside"), "").expect("write a file into it");
+    fs::set_permissions(&held, fs::Permissions::from_mode(0o500)).expect("take its write bit away");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    let failure: super::error::ToolchainError = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect_err("the removal stops partway");
+    // What: the directory with its write bit back, at the place the copy stands now.
+    // Why: the copy was moved aside before the removal failed, so the temporary directory's own cleanup needs the
+    //  permission this control took away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const restore = takenAside.isDirectory() ? join(takenAside, 'bin', 'held') : held;
+    // chmodSync(restore, 0o755);
+    // ```
+    let restore: PathBuf = if taken_aside.is_dir() {
+        taken_aside.join("bin").join("held")
+    } else {
+        held
+    };
+    fs::set_permissions(&restore, fs::Permissions::from_mode(0o755)).expect("give the write bit back");
+    assert!(
+        !victim.exists(),
+        "the version's name holds no half-removed tree: {failure}"
+    );
+    assert!(
+        taken_aside.is_dir(),
+        "the copy waits under a name the pass over hidden names judges: {failure}"
+    );
+    assert!(
+        failure.message.contains(&taken_aside.display().to_string()),
+        "the failure names the name it left: {failure}"
+    );
+    assert!(
+        failure.message.contains("the next `prune --toolchain`"),
+        "the failure says what a person does about it: {failure}"
+    );
+}
+
+/// A copy a prune moved aside and did not remove is removed by the next run whatever the known locks say,
+/// because that copy was already decided against:
+/// a finished, vouched copy of a version a lock names would be kept under any other purpose,
+/// and a half-removed one would be kept for ever.
+#[test]
+fn a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let tool_directory: PathBuf = root.join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool's directory");
+    // What: a finished, vouched copy of a version a lock names, under the name a prune leaves it at.
+    // Why: a purpose-aware keep rule must not keep it, and no arm of the keep rule would catch a half-removed one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const finished = aNameAnEndedInstallLeft(toolDirectory, REMOVING_PURPOSE, '0.13.10', ANOTHER_BOOT);
+    // writeAFinishedCopyUnderTheHiddenName(finished, 'uv', '0.13.10', 'uv');
+    // ```
+    let finished: PathBuf = a_name_an_ended_install_left(
+        &tool_directory,
+        super::archive_staging::REMOVING_PURPOSE,
+        "0.13.10",
+        ANOTHER_BOOT,
+    );
+    write_a_finished_copy_under_the_hidden_name(&finished, "uv", "0.13.10", "uv");
+    // What: the same name for a copy a kill cut in half: no marker and one file left in it.
+    // Why: that is the state a kill inside a removal leaves, and nothing else judges it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const half = aNameAnEndedInstallLeft(toolDirectory, REMOVING_PURPOSE, '0.12.0', ANOTHER_BOOT);
+    // mkdirSync(join(half, 'bin')); writeFileSync(join(half, 'bin', 'uv'), 'part');
+    // ```
+    let half: PathBuf = a_name_an_ended_install_left(
+        &tool_directory,
+        super::archive_staging::REMOVING_PURPOSE,
+        "0.12.0",
+        ANOTHER_BOOT,
+    );
+    fs::create_dir_all(half.join("bin")).expect("make the half-removed copy's bin directory");
+    fs::write(half.join("bin").join("uv"), "part").expect("leave one file of it");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("uv", "archive", "0.13.10", &["uv"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert_eq!(removed.len(), 2, "both names went: {removed:?}");
+    assert!(!finished.exists(), "the finished copy a prune moved aside went");
+    assert!(!half.exists(), "the half-removed copy a prune left went");
 }
