@@ -1380,7 +1380,7 @@ The commit `7ac15b19b4` removed the rest of the source on 2026-10-19 and left
  `package/pi-plugin/auto-mode/src/index.ts` as a documented placeholder
  for the ground-up rebuild in `package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md`.
 The names `realpathOrUnavailable`,
- `REALPATH_UNAVAILABLE` and `tryRealpath` therefore exist nowhere,
+ `REALPATH_UNAVAILABLE` and `tryRealpath` therefore stand nowhere in the code,
  and neither the trusted-directory containment test nor either trusted-temp decision has a surviving copy.
 Three of the issue's criteria ask for a shape the tree no longer has:
  one realpath helper imported by every call site,
@@ -1428,8 +1428,10 @@ No hit came back for `REALPATH_UNAVAILABLE`,
  `isExistingPathUnderTrustedAgentTemp`,
  `timeoutWrappedCursor`,
  `removeAcquired` or `nestedRegisteredRoot`.
-One hit each came back for `wrappedCursor` and `is_regular_entry`,
-  both their definitions.
+The only hits were `wrappedCursor`,
+  defined once and called once,
+ and `is_regular_entry`,
+  defined once and called three times.
 `trustedAgentTempDirs` stands in two troubleshooting records that quote the removed code,
  and `envWrappedCursor` and `niceWrappedCursor` stand in the duplicate-code campaigns entry.
 - `git ls-files --error-unmatch` on each of the four auto-mode files:
