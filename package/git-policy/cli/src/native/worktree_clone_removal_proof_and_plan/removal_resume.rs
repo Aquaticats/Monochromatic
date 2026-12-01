@@ -28,10 +28,6 @@
 //! ```
 
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::{
-    IntentReading,
-    read_intent,
-};
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
@@ -67,6 +63,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
     read_the_recorded_binding,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
+use crate::worktree_clone_removal_proof_and_plan::removal_resume_live_intent::refuse_the_live_intent;
 use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::settle_the_recorded_names;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
@@ -384,51 +381,6 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         lost,
         forced: prepared.forced,
     });
-}
-
-/// What:
-///  Whether the clone's own desired-state property still asks for something a removal may go on
-///  from.
-/// Why:
-///  A plan with no live intent while the head still stands is refused,
-///  because nothing then proves the unmount it claims;
-///  a live `mount` intent is the reattach of a removal that cancelled itself,
-///  so a plan beside it is adopted.
-///  A value this route cannot read authorizes nothing.
-///
-/// # Throws
-/// No intent,
-/// an intent that cannot be read,
-/// or a pool that does not answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// refuseTheLiveIntent(probe, clone);
-/// ```
-pub fn refuse_the_live_intent(
-    probe: &dyn DatasetReader,
-    clone: &str,
-) -> Result<(), RemovalStop> {
-    let identity = probe.identity(clone).map_err(|failure| {
-        return RemovalStop::DoesNotAnswer {
-            object: String::from(clone),
-            reason: failure.message(),
-        };
-    })?;
-    return match read_intent(Some(&identity.properties), clone) {
-        IntentReading::Request(_intent) => Ok(()),
-        IntentReading::Absent => Err(RemovalStop::NoLiveIntent {
-            clone: String::from(clone),
-        }),
-        IntentReading::Inherited {
-            from,
-        } => Err(RemovalStop::NoLiveIntent {
-            clone: format!("{clone} (inherited from {from})"),
-        }),
-        IntentReading::Refused(refusal) => Err(RemovalStop::NoLiveIntent {
-            clone: format!("{clone} ({})", refusal.message()),
-        }),
-    };
 }
 
 /// Controls stay out of the release executable.

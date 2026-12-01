@@ -25,6 +25,7 @@
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::removal_force_refusal_sentences::forced_refusal_sentence;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop_sentences_for_the_holders::the_holders_sentence;
 
 impl RemovalStop {
     /// What:
@@ -207,29 +208,17 @@ impl RemovalStop {
                 "the name `{name}` now holds a dataset with GUID `{live_guid}` and the plan recorded `{recorded_guid}`, so the recorded clone's absence is unproved and nothing is settled. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record` is the command for a slot whose clone cannot be proved gone; no removal settles a reused name."
             ),
             RemovalStop::HoldersSeeTheClone {
-                slot,
-                holders,
-                incomplete,
-            } => format!(
-                "a fresh all-namespace scan still sees this clone held, in {} namespace(s):\n{}\n{incomplete} further read(s) could not be completed. Nothing was destroyed for those holders, the plan keeps every line it had, and the clone stays unmounted. Ways forward: release the holders and run the removal again, which adopts that plan and proves every name in it again before it destroys anything; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended. A scan that sees no holder never proves there is none, this removal carried fewer than two forces, and two forces are the count that hands the holders to the forced arm.",
-                holders.len(),
-                holders.join("\n")
-            ),
+                ..
+            }
+            | RemovalStop::TheForcedActEndedTheHoldersFirst {
+                ..
+            } => the_holders_sentence(self),
             RemovalStop::TheForcedArmMadeNoEnding {
                 said,
             } => String::from(said.as_str()),
             RemovalStop::TheActWentToAChildOfItsOwnSession {
                 said,
             } => String::from(said.as_str()),
-            RemovalStop::TheForcedActEndedTheHoldersFirst {
-                slot,
-                holders,
-                incomplete,
-            } => format!(
-                "a fresh all-namespace scan sees this clone held again, in {} namespace(s), and this removal asked the forced act once, before this scan ran:\n{}\n{incomplete} further read(s) could not be completed. Nothing was destroyed and nothing further was ended: the plan keeps every line it had, and the clone stays unmounted. The scan names a mount namespace that keeps a copy, and it does not say whether the act ended a task there and another took the copy afterwards, or whether the act never named that namespace at all. Ways forward: run `git worktree remove --force --force` again, which asks the holders a fresh scan sees to be ended, and release anything a person holds inside a folder of the clone: no scan of this release names a process that holds the clone through its working directory or an open file in this command's own mount namespace, and no force count ends one; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
-                holders.len(),
-                holders.join("\n")
-            ),
             RemovalStop::TheSnapshotsRemain {
                 names,
             } => format!(

@@ -211,14 +211,15 @@
 //!   the live answer to one holder namespace's tasks:
 //!   every thread group of one mount namespace,
 //!   read from the kernel's own tree under the root the caller names.
+//! - `the_tasks_the_act_weighs.rs`:
+//!   every refusal a read of the holders can prove,
+//!   and every task it proves the act may end,
+//!   with no never-end set, requester or plan,
+//!   which is what lets the removal ask it before it unmounts anything.
 //! - `the_weighing_the_act_makes.rs`:
-//!   every task of every holder namespace a fresh scan named,
-//!   weighed by what each read showed and which half of the never-end set
-//!   spared it,
-//!   in two halves:
-//!   `the_tasks_the_act_weighs` is the reads alone, which the refusals before
-//!   the unmount make too,
-//!   and `the_weighing_the_act_makes` adds the set the act spares.
+//!   the half that needs the plan:
+//!   which half of the never-end set spares each task,
+//!   and which of them the command may not end in place.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the journal line for each ending.
@@ -378,6 +379,7 @@ pub(crate) mod the_detached_child;
 pub mod the_acts_shapes_and_endings;
 
 /// The weighing of the holders one fresh scan named.
+pub mod the_tasks_the_act_weighs;
 pub mod the_weighing_the_act_makes;
 
 /// The live answer to one holder namespace's tasks.

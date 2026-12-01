@@ -37,13 +37,13 @@ use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::{
     FreshHolderScan,
     the_holder_lines,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_act_the_order_asks_for::{
-    TheScanAsTheArmAsksFor,
-    the_holders_the_scan_named,
-};
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::{
+    TheScanAsTheArmAsksFor,
+    the_holders_the_scan_named,
+};
 
 /// What:
 ///  Everything the read before the unmount asks about:

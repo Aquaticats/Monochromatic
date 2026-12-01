@@ -142,10 +142,13 @@
 //!   the entry's own vocabulary:
 //!   its prepared inputs and proof,
 //!   and what it does with a plan that stands.
+//! - `the_scan_as_the_arm_asks_about_it.rs`:
+//!   one fresh holder scan in the two shapes the forced arm is asked about:
+//!   the rows it weighs,
+//!   and the reads that left a namespace's mounts unknown.
 //! - `the_holder_refusals_before_the_unmount.rs`:
 //!   the refusals a two-force removal makes from its own reads
-//!   before it asks the root handler to unmount the clone,
-//!   and the rows its scan hands the forced arm.
+//!   before it asks the root handler to unmount the clone.
 //! - `removal_entry_unmount_and_plan.rs`:
 //!   the steps after a removal's proof that change something outside this process:
 //!   the staging folder the handler binds,
@@ -194,6 +197,12 @@
 //!   and the two answers it can end in.
 //! - `removal_forced_start.rs`:
 //!   where a forced removal starts past a plan it may not read.
+//! - `removal_stop_sentences_for_the_holders.rs`:
+//!   the two sentences a removal prints when a fresh scan still finds the clone
+//!   held.
+//! - `removal_resume_live_intent.rs`:
+//!   whether a standing plan's clone still has the intent a removal may go on
+//!   from.
 //! - `removal_resume.rs`:
 //!   where a removal starts:
 //!   a fresh entry,
@@ -276,6 +285,7 @@ pub mod removal_reads;
 pub mod removal_records_end;
 pub mod removal_report;
 pub mod removal_resume;
+pub mod removal_resume_live_intent;
 pub mod removal_self_cancelling_step;
 pub mod removal_settle;
 pub mod removal_settle_step;
@@ -285,12 +295,14 @@ pub mod removal_staging_folder;
 pub mod removal_start_inputs;
 pub mod removal_stop;
 pub mod removal_stop_sentences;
+pub mod removal_stop_sentences_for_the_holders;
 pub mod started_moment;
 pub mod the_clones_own_objects;
 pub mod the_failed_acts_receipt_line;
 pub mod the_failed_acts_receipt_sentence;
 pub(crate) mod the_holder_refusals_before_the_unmount;
 pub mod the_lock_a_removal_refuses;
+pub(crate) mod the_scan_as_the_arm_asks_about_it;
 pub mod the_self_cancelling_seam;
 pub mod unmount_request;
 
@@ -431,6 +443,7 @@ pub use removal_report::{
     TheRemovalDone,
 };
 pub use removal_resume::start_the_removal;
+pub use removal_resume_live_intent::refuse_the_live_intent;
 pub use removal_settle::{
     RegistrationSettle,
     SettleAnswer,
