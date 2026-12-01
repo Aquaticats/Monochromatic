@@ -1264,9 +1264,16 @@ fn the_bound_on_ending_a_program_is_far_above_the_stops_measured() {
 /// is the CPU per second the grain spends,
 /// and it matches the figure the record writes beside it.
 /// Why:
-/// The grain has no measurement beside it in the release this round mends;
+/// The grain had no measurement beside it in the release this round mends;
 /// this control and the record keep one derivation,
 /// so a changed grain or a changed ask moves a control rather than only a sentence.
+/// Which of the record's two figures it holds:
+/// the nominal one,
+/// the grain's own count of a thousand asks a second,
+/// and not the rate the loop was measured at (911 to 925 asks a second),
+/// because only the nominal figure follows from the grain and the measured cost of one ask.
+/// The measured rate is a fact about how long a pause of a millisecond really lasts,
+/// and `the_readme_and_the_record_state_the_same_two_figures_of_the_grain` holds it against the README and the record.
 #[test]
 fn the_grain_spends_the_cpu_per_second_the_record_says() {
     // What:
@@ -1314,6 +1321,48 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
     assert!(
         (cpu_in_one_deadline - 0.203).abs() < 0.01,
         "the whole deadline costs about 0.2 ms of CPU in this loop: {cpu_in_one_deadline}"
+    );
+    // What:
+    // the same two figures worked out from the rate the loop was measured at,
+    // 911 to 925 asks a second,
+    // rather than from the grain.
+    // Why:
+    // The record holds both, and the README and the record have to say the same thing about them;
+    // a control on the nominal pair alone let the record's 458 asks stand beside a 0.203 ms that only the
+    // nominal pair gives (L-10 of the second pass).
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const measuredAsks = [911, 925]; const measuredCpuMs = measuredAsks.map(a => a * 0.4045 / 1000);
+    // ```
+    let slowest_measured_asks_a_second: f64 = 911.0;
+    let fastest_measured_asks_a_second: f64 = 925.0;
+    let measured_cpu_ms_a_second: f64 =
+        slowest_measured_asks_a_second * the_cost_of_one_ask_measured.as_secs_f64() * 1_000.0;
+    assert!(
+        measured_cpu_ms_a_second > 0.36 && measured_cpu_ms_a_second < 0.38,
+        "the measured rate costs about 0.37 ms of CPU per second: {measured_cpu_ms_a_second}"
+    );
+    // What:
+    // the asks and the CPU one whole deadline costs at the measured rate,
+    // which is the record's 458 asks and the 0.185 ms that follows from it.
+    // Why:
+    // This is the pair the record mixes with the nominal one, and the README and the record must agree on it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const measuredAsksInADeadline = 915 * THE_DEADLINE; const measuredCpuInADeadline = measuredAsksInADeadline * 0.4045 / 1000;
+    // ```
+    let measured_asks_in_one_deadline: f64 =
+        (slowest_measured_asks_a_second + fastest_measured_asks_a_second) / 2.0
+            * THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS.as_secs_f64();
+    let measured_cpu_in_one_deadline: f64 =
+        measured_asks_in_one_deadline * the_cost_of_one_ask_measured.as_secs_f64() * 1_000.0;
+    assert!(
+        (measured_asks_in_one_deadline - 458.0).abs() < 2.0,
+        "the whole deadline is about 458 asks at the measured rate: {measured_asks_in_one_deadline}"
+    );
+    assert!(
+        (measured_cpu_in_one_deadline - 0.185).abs() < 0.005,
+        "the whole deadline costs about 0.185 ms of CPU at the measured rate: {measured_cpu_in_one_deadline}"
     );
 }
 
@@ -1441,5 +1490,77 @@ fn the_readme_quotes_the_sentence_the_deadline_really_prints() {
     assert!(
         !readme.contains("a measurement on this machine"),
         "the README must not claim the measurement describes the reader's machine"
+    );
+}
+
+/// What:
+/// The README's paragraph and the record's section state the same two figures of the grain,
+/// the nominal one and the measured one,
+/// and neither of them writes a figure of one beside a count of the other.
+/// Why:
+/// L-10 of the second pass of `0.2.7-alpha.31`:
+/// the README and the constant said about 915 asks a second and 0.37 ms of CPU per second,
+/// the record and the control said a thousand asks a second and 0.405 ms,
+/// and the record's own 458 asks stood beside a 0.203 ms that only the nominal count gives.
+/// The figures are the measurement's, so only a control that reads both texts can keep them together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const text of [README, RECORD]) { expect(text).toContain('0.405'); expect(text).toContain('911 to 925'); }
+/// ```
+#[test]
+fn the_readme_and_the_record_state_the_same_two_figures_of_the_grain() {
+    // What:
+    // the README the crate ships and the record beside it,
+    // compiled into this test binary so the control reads the files themselves.
+    // Why:
+    // A sentence copied into a control proves nothing about the files a person reads,
+    // and the two texts are what drifted apart.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readme = readFileSync('../../README.md', 'utf8'); const record = readFileSync('../../doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md', 'utf8');
+    // ```
+    let readme: &str = include_str!("../../README.md");
+    let record: &str = include_str!(
+        "../../doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md"
+    );
+    // What:
+    // the figures each text has to hold,
+    // the nominal pair and the measured pair,
+    // with the measured rate written as the range the record took it over.
+    // Why:
+    // The two pairs are what the round agreed to state apart;
+    // a text that loses one of them leaves a reader with the other and no way to tell which is which.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const figures = ['0.405', '0.203', '0.37', '0.185', '911 to 925'];
+    // ```
+    let figures: [&str; 5] = ["0.405", "0.203", "0.37", "0.185", "911 to 925"];
+    for figure in figures {
+        assert!(
+            readme.contains(figure),
+            "the README states the grain's figure {figure}"
+        );
+        assert!(
+            record.contains(figure),
+            "the record states the grain's figure {figure}"
+        );
+    }
+    // What:
+    // whether either text still calls the grain's own count the measured one.
+    // Why:
+    // "about 915 asks a second" was the README's sentence for the nominal grain,
+    // and that wording is what put one figure of the pair beside the other's name.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readme).not.toContain('about 915 asks'); expect(record).not.toContain('about 915 asks');
+    // ```
+    assert!(
+        !readme.contains("about 915 asks"),
+        "the README names the measured rate as a range and the grain's count as a thousand"
+    );
+    assert!(
+        !record.contains("about 915 asks"),
+        "the record names the measured rate as a range and the grain's count as a thousand"
     );
 }

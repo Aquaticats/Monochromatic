@@ -837,12 +837,19 @@ llama-cpu-cli \
   and it is below the question's own deadline,
   so an ended question still costs under 0.6 s.
   While a question whose pipes have closed is awaited before its deadline,
-  the command asks the system whether the program has ended once a millisecond:
-  about 915 asks a second,
-  and 0.37 ms of this command's own CPU per second of waiting,
-  one ask having been measured at 0.4045 microseconds over 2,000 asks on 2026-11-30.
+  the command asks the system whether the program has ended once a millisecond.
+  Two counts of what that costs are in the record,
+  and they differ because a pause of a millisecond really takes a little longer than a millisecond:
+  by the grain alone it is a thousand asks a second,
+  0.405 ms of this command's own CPU per second of waiting,
+  and 500 asks and 0.203 ms in the whole 0.5 s a question may spend there;
+  measured, the same loop made 911 to 925 asks a second,
+  about 0.37 ms of CPU per second,
+  and 458 asks and 0.185 ms in that whole deadline.
+  One ask was measured at 0.4045 microseconds over 2,000 asks on 2026-11-30,
+  and the rates came from ten rounds of three seconds at this grain.
   What that trades is the lag between a program ending and this command noticing it,
-  which is one millisecond.
+  which the grain makes one millisecond and a measured pause makes that little bit more.
   The three measurements,
   their commands and their figures are in the package's record
   `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.

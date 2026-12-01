@@ -852,19 +852,33 @@ fn wait_with_both_readers(
 /// a request with no deadline blocks in `wait` instead),
 /// so the whole of what this figure costs is spent inside one deadline.
 /// It is a trade between two figures,
-/// and both are measured.
+/// and both are measured:
+/// what one ask costs,
+/// and how many asks a second this process really makes.
 /// What it costs:
 /// one ask is a `waitpid` with `WNOHANG`,
 /// measured at 0.4045 microseconds over 2,000 asks against a program that was still running
-/// measured over 2,000 asks against a program that was still running (its record is the same document).
-/// A millisecond between asks is about 915 asks a second while such a program runs,
-/// which is 0.37 milliseconds of this process's own CPU per second,
-/// and the whole 0.5 s a `rustup` question may spend here is 458 asks and 0.19 milliseconds.
-/// A tenfold longer pause would save the difference,
-/// 0.33 milliseconds of CPU per second of waiting.
+/// (its record is `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "What one ask costs, 2,000 asks").
+/// There are two ways to count the second figure,
+/// and the record holds both, so both are given here:
+/// by the grain alone, a millisecond between asks is a thousand asks a second while such a program runs,
+/// which is 0.405 milliseconds of this process's own CPU per second,
+/// and the whole 0.5 s a `rustup` question may spend here is 500 asks and 0.203 milliseconds;
+/// measured, the same loop made 911 to 925 asks a second in the record's ten rounds of three seconds
+/// (the section "The asking loop at two grains, ten rounds of three seconds"),
+/// which is about 0.37 milliseconds of CPU per second and 458 asks and 0.185 milliseconds in one deadline,
+/// because a `sleep` of a millisecond really takes a little longer than a millisecond.
+/// The control `the_grain_spends_the_cpu_per_second_the_record_says` holds the nominal figures,
+/// and says so.
+/// A tenfold longer pause would save the difference between the two grains,
+/// about 0.36 milliseconds of CPU per second of waiting at the grain's own count
+/// and 0.33 at the measured rate.
 /// What it gives up:
 /// a program that ends just after an ask is reported up to one millisecond later,
-/// so this is the lag a longer grain would grow and a shorter one would shrink.
+/// so this is the lag a longer grain would grow and a shorter one would shrink;
+/// a measured round's ask took a little longer than the millisecond it asked for,
+/// so a program's end is reported up to that much later again.
 /// The way not taken is the ten milliseconds above:
 /// it delays that report ten times as far to save a third of a millisecond of CPU per second.
 /// Its own record is `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.

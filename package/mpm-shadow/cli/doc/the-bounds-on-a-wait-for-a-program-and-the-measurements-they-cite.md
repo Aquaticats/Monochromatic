@@ -268,17 +268,29 @@ which is the
 old behaviour and costs no timer at all.
 A millisecond is a thousand asks a second,
 and each ask was measured at 0.4045 microseconds,
-so the asking costs 0.405 ms of this process's own CPU per second of waiting,
-which is four hundredths of one percent of a core.
-The whole 0.5 s a `rustup` question may spend in that loop is 458 asks and 0.203 ms
-of CPU.
+so at that nominal thousand a second the asking costs 0.405 ms of this process's own CPU per second of waiting,
+which is four hundredths of one percent of a core,
+and a whole 0.5 s `rustup` question is 500 asks and 0.203 ms of CPU.
+The measured loop makes fewer asks than the grain alone says,
+because a `sleep` of a millisecond really takes a little longer than a millisecond:
+911 to 925 asks a second,
+which is about 0.37 ms of CPU per second,
+and a whole 0.5 s `rustup` question is 458 asks and 0.185 ms of CPU.
+So the two sentences that stood here before the round of 2026-11-30 that mended L-10 of
+the second pass of `0.2.7-alpha.31` were mixed:
+"a thousand asks a second" and "0.405 ms" belong to the grain,
+and "458 asks" belongs to the measured rate,
+and 458 asks at 0.4045 microseconds is 0.185 ms and not 0.203 ms.
+The control `the_grain_spends_the_cpu_per_second_the_record_says` holds the nominal pair,
+and the README paragraph next to the 100 ms bound holds the measured pair;
+both name which they are.
 What it gives up:
 a program that ends just after an ask is reported up to one
 millisecond later.
 The way not taken is 10 ms,
 which the control arm above measured:
-it would delay that report ten times as far to save 0.365 ms of CPU per second.
-
+it would delay that report ten times as far to save 0.365 ms of CPU per second at the grain's own count
+and 0.33 at the measured rate.
 ### 8 starts in one chain
 
 `MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`,
