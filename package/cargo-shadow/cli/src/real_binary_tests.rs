@@ -777,16 +777,18 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
 }
 
 /// What:
-/// `fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_the_file_it_checked()` holds the two
-/// ways this crate starts a program:
-/// the shim's own start is given a link named after the tool, in a folder made for that start, which points at the open
-/// descriptor of the file that was checked,
-/// and the install step's runner is given the path the program was chosen under,
-/// because a scope's launcher starts the program from a process of its own and cannot name a descriptor of this one.
+///     `fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_the_file_it_checked()` holds
+///     the two ways this crate starts a program.
+///     The shim's own start is given a link named after the tool,
+///     in a folder made for that start,
+///     which points at the open descriptor of the file that was checked.
+///     The install step's runner is given the path the program was chosen under,
+///     because a scope's launcher starts the program from a process of its own and cannot name a descriptor of this one.
 /// Why:
-/// The README says both, and a change that swapped them would leave every other test green:
-/// the shim would start a path a swap could have replaced, and the install step would name a descriptor its launcher
-/// cannot see.
+///     The README says both,
+///     and a change that swapped them would leave every other test green:
+///     the shim would start a path a swap could have replaced,
+///     and the install step would name a descriptor its launcher cannot see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

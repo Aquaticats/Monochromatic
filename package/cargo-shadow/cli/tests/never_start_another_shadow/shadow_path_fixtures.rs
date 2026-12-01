@@ -171,8 +171,9 @@ pub(crate) fn command_for(
 }
 
 /// What:
-/// `fn command_with_arguments(link: &Path, path_folders: &[&Path], arguments: &[&str]) -> Command` is the same command as
-/// `command_for`, with the arguments the caller names instead of the pass-through pair.
+///     `fn command_with_arguments(link: &Path, path_folders: &[&Path], arguments: &[&str]) -> Command` builds the same
+///     command `command_for` builds,
+///     with the arguments the caller names instead of the pass-through pair.
 /// Why:
 /// The arrival tests send one command down each of the two routes a start takes,
 /// and only one of those routes is reached by the pass-through arguments.
