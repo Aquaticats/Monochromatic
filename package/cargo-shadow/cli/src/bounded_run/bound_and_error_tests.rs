@@ -211,6 +211,7 @@ fn a_cargo_call_s_launcher_carries_its_deadline_as_a_property() {
         &Command::new("true"),
         false,
         bound(Duration::from_secs(CARGO_CALL_SECONDS)).scope_runtime_max(),
+        None,
     );
 
     let seconds: u64 = CARGO_CALL_SECONDS + REAP_BOUND.as_secs() + QUIESCE_BOUND.as_secs();
@@ -231,7 +232,7 @@ fn a_deadline_with_a_fraction_of_a_second_keeps_its_microseconds() {
     let planned: ControlGroup = ControlGroup::plan(&route()).expect("a scope name");
     let limit: Duration = Duration::from_millis(1_500);
     let deadline: Duration = bound(limit).scope_runtime_max();
-    let launch: Command = planned.launcher(&route(), &Command::new("true"), false, deadline);
+    let launch: Command = planned.launcher(&route(), &Command::new("true"), false, deadline, None);
 
     let whole: u64 = deadline.as_secs();
     let micros: u32 = deadline.subsec_micros();
@@ -253,6 +254,7 @@ fn a_bound_that_does_not_fit_takes_the_largest_deadline_the_manager_holds() {
         &Command::new("true"),
         false,
         bound(Duration::MAX).scope_runtime_max(),
+        None,
     );
 
     let largest: Duration = Duration::from_micros(i64::MAX as u64);

@@ -7,6 +7,11 @@
 //! With the cap that number names the shadow,
 //! and a signal left unpassed would stop the shadow while the tool kept running with nobody reading its output.
 //! Carrying the signal is what keeps the old behaviour.
+//! A signal the caller had already ignored is not one this shadow records:
+//! `nohup rg PATTERN tree > out.txt &` starts the search with `SIGHUP` ignored,
+//! and a non-interactive shell starts a background job with `SIGINT` and `SIGQUIT` ignored,
+//! so a handler here would be the shadow overruling its caller
+//! (`the_caller_had_it_ignored`).
 //! What was tried first and why it is not here:
 //! `prctl(PR_SET_PDEATHSIG)` asks the kernel for a signal when the parent dies,
 //! and it does not reach a tool of this crate.
@@ -103,19 +108,38 @@ extern "C" fn note_signal(signal: libc::c_int) {
 }
 
 /// What:
-/// `pub fn listen_for_stop_signals()` makes this process record the four carried signals instead of dying of them.
+/// `pub fn listen_for_stop_signals()` makes this process record the four carried signals instead of dying of them,
+/// and leaves one of them alone when the caller had already ignored it.
 /// Why:
 /// A recorded signal is one the shadow can pass on and still report;
 /// a signal that kills the shadow leaves the tool running.
+/// An ignored signal is one the caller does not want to be stopped by,
+/// and an ignored disposition survives the start of a child,
+/// so leaving it ignored is what hands the tool the disposition a direct run hands it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function listenForStopSignals(): void {
-///   for (const signal of CARRIED_SIGNALS) process.on(signal, () => { carried = signal; });
+///   for (const signal of CARRIED_SIGNALS) {
+///     if (theCallerHadItIgnored(signal)) continue;
+///     process.on(signal, () => { carried = signal; });
+///   }
 /// }
 /// ```
 pub fn listen_for_stop_signals() {
     for signal in CARRIED_SIGNALS {
+        // What:     `if the_caller_had_it_ignored(signal) { continue; }` skips the signal whose disposition this
+        // process inherited as "ignore"; `continue` moves on to the next signal of the four.
+        // Why:      Installing a handler there would make the tool's disposition at the start "default" instead of
+        // "ignore", so a hangup the caller had asked to be ignored would end the search.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (theCallerHadItIgnored(signal)) continue;
+        // ```
+        if the_caller_had_it_ignored(signal) {
+            continue;
+        }
         // What:     `libc::sigaction` installs a handler for one signal;
         // `std::mem::zeroed()` gives the record the system expects, filled in below.
         // Why:      The call is `unsafe` because a wrong record would make the kernel jump to a bad address.
@@ -160,7 +184,8 @@ pub fn listen_for_stop_signals() {
             // What:     `libc::sigaction(signal, &action, std::ptr::null_mut())` installs the record for one signal and
             // keeps no copy of the old one;
             // `std::ptr::null_mut()` is "nowhere" for that third argument.
-            // Why:      The old disposition is never restored, because the shadow's own end is the end of the run.
+            // Why:      The old disposition is never restored, because the shadow's own end is the end of the run, and
+            // the only disposition worth keeping is the one this loop skipped.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -169,6 +194,67 @@ pub fn listen_for_stop_signals() {
             libc::sigaction(signal, &action, std::ptr::null_mut());
         }
     }
+}
+
+/// What:
+/// `fn the_caller_had_it_ignored(signal: libc::c_int) -> bool` answers whether the disposition this process inherited
+/// for that signal is "ignore".
+/// Why:
+/// `nohup`,
+/// and a non-interactive shell's `&`,
+/// ignore a signal on purpose for the command they start;
+/// the disposition survives the start of a child,
+/// and this shadow must not turn it into a handler the tool's own start would reset to the default action.
+/// `false` is answered for a call the kernel refuses,
+/// and the loop then installs the handler as it always did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCallerHadItIgnored(signal: number): boolean {
+///   const previous = readDisposition(signal); // null when the system refuses
+///   return previous === 'SIG_IGN';
+/// }
+/// ```
+fn the_caller_had_it_ignored(signal: libc::c_int) -> bool {
+    // What:     `std::mem::zeroed()` is a record of all zeros, the shape `sigaction` writes an answer into;
+    // the `unsafe` is because any bit pattern may not be a valid record, and all zeros is one.
+    // Why:      The call below fills it in, and a field the kernel does not write stays "nothing".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const previous = { handler: 0, mask: [], flags: 0 };
+    // ```
+    let mut previous: libc::sigaction = unsafe { std::mem::zeroed() };
+    // What:     `libc::sigaction(signal, std::ptr::null(), &mut previous)` asks for the disposition without
+    // changing it: a null second argument means "install nothing", and the third receives the current action.
+    // Why:      Reading before writing is what keeps an ignored signal ignored; the call that installs would already
+    // have replaced the disposition it reports.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = sigaction(signal, null, previous);
+    // ```
+    let refused: libc::c_int = unsafe { libc::sigaction(signal, std::ptr::null(), &mut previous) };
+    // What:     `refused != 0` is the system saying it could not answer, which glibc reports as `-1`;
+    // `false` is then the safe answer, so the handler is installed as it always was.
+    // Why:      A refused read is not evidence that the caller ignored the signal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (refused !== 0) return false;
+    // ```
+    if refused != 0 {
+        return false;
+    }
+    // What:     `previous.sa_sigaction == libc::SIG_IGN` compares the reported action with the one number that means
+    // "ignore this signal"; `sa_sigaction` is the record's field for the action, and `SIG_IGN` is its constant.
+    // Why:      That comparison is the whole question this function answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return previous.handler === SIG_IGN;
+    // ```
+    return previous.sa_sigaction == libc::SIG_IGN;
 }
 
 /// What:
@@ -221,7 +307,7 @@ pub fn take_carried_signal() -> Option<libc::c_int> {
 /// Why:
 /// This is the whole point of the part:
 /// `kill <pid>` and `timeout` then end the search as they did before the cap,
-/// and the run reports the signal's code.
+/// and a tool left running with nobody reading its output would keep reading the disk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,6 +319,14 @@ pub fn take_carried_signal() -> Option<libc::c_int> {
 /// }
 /// ```
 pub fn carry_to_the_tool(child: &mut Child) {
+    // What:     `take_carried_signal()?` reads the slot; `let ... else { return; }` ends this call when nothing is
+    // waiting, which is most of the loop's turns.
+    // Why:      A call between signals must touch no process at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const signal = takeCarriedSignal(); if (signal === undefined) return;
+    // ```
     let Some(signal): Option<libc::c_int> = take_carried_signal() else {
         return;
     };
