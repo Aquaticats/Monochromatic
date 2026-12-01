@@ -32,6 +32,16 @@
 //! and the shadow is started through a link whose name is not the tool's,
 //! so a test that read the shadow reads a name the tool does not have.
 //!
+//! The three readings a process list shows arrive in this order while one program replaces another:
+//! the executable link first,
+//! the process's name a moment later,
+//! and the argument area last,
+//! so an empty command line beside the tool's own executable is one instant of a start and not a broken one
+//! (issue 6826;
+//! `doc/troubleshooting/proc-cmdline-is-empty-while-a-replaced-process-puts-its-arguments-in-place.md`).
+//! Each test here therefore waits for the reading it asserts,
+//! with a bound of its own and a failure that says which reading never came and what the last reading was.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // a-shadowed-start-names-the-process.test.ts
@@ -81,6 +91,34 @@ const TOOL_NAME: &str = "rg";
 /// so the shadow's own process name and the tool's process name differ.
 const SHADOW_LINK_NAME: &str = "a-shadow-of-rg";
 
+/// What:
+/// `const POLLS_AT_MOST: u32 = 600;` is how many times a wait here reads a process's `/proc` entry before it gives up.
+/// Its siblings would be an unbounded loop,
+/// or a bound expressed as a deadline alone.
+/// Why:
+/// A bound is what keeps a start that never names its process from hanging the suite,
+/// and a count of polls says the same thing on every machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const POLLS_AT_MOST = 600;
+/// ```
+const POLLS_AT_MOST: u32 = 600;
+
+/// What:
+/// `const POLL_INTERVAL: Duration = Duration::from_millis(5);` is the span between two polls,
+/// so `POLLS_AT_MOST` polls take three seconds.
+/// The sibling would be a bare number at each polling loop.
+/// Why:
+/// A start takes microseconds and a slow machine still finishes one well inside three seconds,
+/// and sleeping between polls leaves the processor to the process being read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const POLL_INTERVAL_MS = 5;
+/// ```
+const POLL_INTERVAL: Duration = Duration::from_millis(5);
+
 /// Reads `/proc/<process>/comm`:
 /// the name the kernel gave the process.
 fn process_name(process: u32) -> Option<String> {
@@ -93,7 +131,7 @@ fn process_name(process: u32) -> Option<String> {
 /// the argument list the process was started with,
 /// each field separated by a NUL byte in the file.
 /// An unreadable file answers no fields,
-/// which is what a process in the instant of being replaced reads as.
+/// and so does a process whose new argument area is not in place yet (`wait_until_the_command_line_names`).
 fn command_line_or_nothing(process: u32) -> Vec<String> {
     let path: PathBuf = PathBuf::from(format!("/proc/{process}/cmdline"));
     let bytes: Vec<u8> = match fs::read(path) {
@@ -177,15 +215,15 @@ fn children_of(process: u32) -> Vec<u32> {
 /// A replacing start swaps the running program in one instant,
 /// and `/proc/<pid>/exe` names the program that is running now,
 /// so this is the one read that says the replacement happened.
-/// The bound is three hundred polls five milliseconds apart,
-/// which is far longer than a start takes and still ends.
+/// The bound is `POLLS_AT_MOST` polls `POLL_INTERVAL` apart,
+/// which is longer than a start takes and still ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function waitUntilRunsRealTool(pid: number, real: string): Promise<boolean> { for (let i = 0; i < 600; i += 1) { if (runningFile(pid) === real) return true; await sleep(5) } return false }
+/// function waitUntilRunsRealTool(pid: number, real: string): boolean { for (let i = 0; i < POLLS_AT_MOST; i += 1) { if (runningFile(pid) === real) return true; sleep(POLL_INTERVAL_MS) } return false }
 /// ```
 fn wait_until_the_process_runs_the_real_tool(process: u32, real: &Path) -> bool {
-    for _attempt in 0..600 {
+    for _attempt in 0..POLLS_AT_MOST {
         // What: `if let Some(running) = running_file(process) && running == real` runs the block when the process
         // runs a file and that file is the real tool's.
         // Why: the two answers are one question, "is this process the tool now".
@@ -194,9 +232,78 @@ fn wait_until_the_process_runs_the_real_tool(process: u32, real: &Path) -> bool 
         {
             return true;
         }
-        std::thread::sleep(Duration::from_millis(5));
+        std::thread::sleep(POLL_INTERVAL);
     }
     return false;
+}
+
+/// What:
+/// `fn wait_until_the_process_is_named(process: u32, name: &str) -> String` waits until `/proc/<process>/comm`
+/// answers `name`,
+/// and answers the name it settled on.
+/// Why:
+/// The kernel gives a process its new name a moment after it gives it the new executable
+/// (`fs/exec.c:1284-1301`),
+/// and a reader of `/proc/<pid>/comm` is not held out of a replacement (`fs/proc/base.c:1731-1740`),
+/// so one reading can meet the shadow's name beside the tool's executable.
+/// Waiting past that name is not a weaker control:
+/// a name that never becomes the tool's ends the wait,
+/// and the caller's failure message names the last reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitUntilTheProcessIsNamed(pid: number, name: string): string { let last = ''; for (let i = 0; i < POLLS_AT_MOST; i += 1) { last = processName(pid) ?? ''; if (last === name) return last; sleep(POLL_INTERVAL_MS) } return last }
+/// ```
+fn wait_until_the_process_is_named(process: u32, name: &str) -> String {
+    let mut last: String = String::new();
+    for _attempt in 0..POLLS_AT_MOST {
+        // What: `process_name(process).unwrap_or_default()` reads the name, and reads an unreadable file as an
+        // empty text, which is what a process in the instant of being replaced answers.
+        // Why: the loop must go on for any name that is not the answer asked for, the absent one included.
+        last = process_name(process).unwrap_or_default();
+        if last == name {
+            return last;
+        }
+        std::thread::sleep(POLL_INTERVAL);
+    }
+    return last;
+}
+
+/// What:
+/// `fn wait_until_the_command_line_names(process: u32, word: &str) -> Vec<String>` reads
+/// `/proc/<process>/cmdline` until its first field is `word`,
+/// and answers the fields of that reading;
+/// a command line that never began with that word answers the fields of the last reading.
+/// Why:
+/// A process that is being replaced has its new executable and its new name before its argument area is in place,
+/// and until then `/proc/<pid>/cmdline` reads as an empty file (`fs/proc/base.c:290-302`):
+/// the reading issue 6826 met once in a whole run of this suite.
+/// An empty reading,
+/// or one whose field is still being put in place,
+/// is that instant and not a verdict;
+/// the wait ends with the word that is there,
+/// so a shadow that hands the tool another word still fails,
+/// after `POLLS_AT_MOST` readings,
+/// with that word in the failure message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitUntilTheCommandLineNames(pid: number, word: string): string[] { let last: string[] = []; for (let i = 0; i < POLLS_AT_MOST; i += 1) { last = commandLineOrNothing(pid); if (last[0] === word) return last; sleep(POLL_INTERVAL_MS) } return last }
+/// ```
+fn wait_until_the_command_line_names(process: u32, word: &str) -> Vec<String> {
+    let mut last: Vec<String> = Vec::new();
+    for _attempt in 0..POLLS_AT_MOST {
+        last = command_line_or_nothing(process);
+        // What: `last.first().map(String::as_str) == Some(word)` asks whether the reading held a first field and
+        // that field is the word expected.
+        // Why: a word still being assembled is another reading rather than a verdict, and a word that is there
+        // but different is what the caller fails on.
+        if last.first().map(String::as_str) == Some(word) {
+            return last;
+        }
+        std::thread::sleep(POLL_INTERVAL);
+    }
+    return last;
 }
 
 /// What:
@@ -209,10 +316,10 @@ fn wait_until_the_process_runs_the_real_tool(process: u32, real: &Path) -> bool 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theToolProcessOf(parent: number, real: string): number | undefined { for (let i = 0; i < 600; i += 1) { for (const child of childrenOf(parent)) { if (runningFile(child) === real) return child } } return undefined }
+/// function theToolProcessOf(parent: number, real: string): number | undefined { for (let i = 0; i < POLLS_AT_MOST; i += 1) { for (const child of childrenOf(parent)) { if (runningFile(child) === real) return child } sleep(POLL_INTERVAL_MS) } return undefined }
 /// ```
 fn the_tool_process_of(parent: u32, real: &Path) -> Option<u32> {
-    for _attempt in 0..600 {
+    for _attempt in 0..POLLS_AT_MOST {
         for child in children_of(parent) {
             if wait_until_the_process_runs_the_real_tool(child, real) {
                 // What: `Some(child)` wraps the number of the child that is running the tool.
@@ -220,7 +327,7 @@ fn the_tool_process_of(parent: u32, real: &Path) -> Option<u32> {
                 return Some(child);
             }
         }
-        std::thread::sleep(Duration::from_millis(5));
+        std::thread::sleep(POLL_INTERVAL);
     }
     // What: `None` is the absent case of `Option`, meaning no child ever ran the real tool.
     // Why: the caller asserts on it instead of reading the name of a process that is not there.
@@ -392,16 +499,19 @@ fn the_kernel_names_the_process_that_runs_the_tool_after_the_tool() {
         "the process read was the shadow itself, so the name below is the shadow's"
     );
 
-    let name: String = process_name(tool).unwrap_or_default();
+    let name: String = wait_until_the_process_is_named(tool, TOOL_NAME);
     assert_eq!(
         name, TOOL_NAME,
-        "the tool's process name was {name:?}, not the tool's name"
+        "the tool's process was never named {TOOL_NAME:?} in {POLLS_AT_MOST} readings {POLL_INTERVAL:?} apart; \
+         the last name read was {name:?}"
     );
-    let fields: Vec<String> = command_line_or_nothing(tool);
+    let fields: Vec<String> = wait_until_the_command_line_names(tool, TOOL_NAME);
     assert_eq!(
         fields.first().map(String::as_str),
         Some(TOOL_NAME),
-        "the tool's first argument was {fields:?}, not the word the caller typed"
+        "the tool's command line never began with {TOOL_NAME:?} in {POLLS_AT_MOST} readings \
+         {POLL_INTERVAL:?} apart, an empty reading being the instant a start is still putting its arguments in \
+         place; the last reading was {fields:?}"
     );
 
     // What: the tool is stopped before the shadow, because a shadow that is gone leaves its child running.
@@ -469,7 +579,7 @@ fn the_replacing_start_names_the_process_after_the_tool() {
     // replacement this test is about, so its number stays the same through both.
     // Why: the test must read the process that runs the tool, and this is it.
     let mut process: u32 = 0;
-    for _attempt in 0..600 {
+    for _attempt in 0..POLLS_AT_MOST {
         let found: Vec<u32> = children_of(script_process);
         if !found.is_empty() {
             // What: `found[0]` is the first child's number, which is the shell `script` started.
@@ -477,7 +587,7 @@ fn the_replacing_start_names_the_process_after_the_tool() {
             process = found[0];
             break;
         }
-        std::thread::sleep(Duration::from_millis(5));
+        std::thread::sleep(POLL_INTERVAL);
     }
     assert_ne!(process, 0, "`script` started no child to read");
 
@@ -488,16 +598,23 @@ fn the_replacing_start_names_the_process_after_the_tool() {
         "the process behind the terminal never ran the real tool at {}",
         real.display()
     );
-    let name: String = process_name(process).unwrap_or_default();
+    // What: the name and the command line are each read until that reading itself is there, because the kernel
+    // sets a replaced process's executable link first, its name a moment later, and its argument area last.
+    // Why: one reading of the command line, made in the instant the new executable appeared, met an empty file
+    // once in a whole run of this suite (issue 6826).
+    let name: String = wait_until_the_process_is_named(process, TOOL_NAME);
     assert_eq!(
         name, TOOL_NAME,
-        "the replaced process's name was {name:?}, not the tool's name"
+        "the replaced process was never named {TOOL_NAME:?} in {POLLS_AT_MOST} readings {POLL_INTERVAL:?} \
+         apart; the last name read was {name:?}"
     );
-    let fields: Vec<String> = command_line_or_nothing(process);
+    let fields: Vec<String> = wait_until_the_command_line_names(process, TOOL_NAME);
     assert_eq!(
         fields.first().map(String::as_str),
         Some(TOOL_NAME),
-        "the replaced process's first argument was {fields:?}, not the word the caller typed"
+        "the replaced process's command line never began with {TOOL_NAME:?} in {POLLS_AT_MOST} readings \
+         {POLL_INTERVAL:?} apart, an empty reading being the instant a replacement is still putting its \
+         arguments in place; the last reading was {fields:?}"
     );
 
     stop(process);
@@ -530,12 +647,12 @@ fn a_start_through_the_descriptor_shows_the_descriptor_number_instead() {
     let mut child: Child = command.spawn().expect("start through the descriptor");
     let process: u32 = child.id();
     let mut name: String = String::new();
-    for _attempt in 0..600 {
+    for _attempt in 0..POLLS_AT_MOST {
         name = process_name(process).unwrap_or_default();
         if name != "a_shadowed_start" && !name.is_empty() {
             break;
         }
-        std::thread::sleep(Duration::from_millis(5));
+        std::thread::sleep(POLL_INTERVAL);
     }
     let number: String = opened.as_raw_fd().to_string();
     assert_eq!(

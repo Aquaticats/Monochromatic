@@ -48,6 +48,10 @@ use super::{
     StartRefusal,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// `const ENOEXEC: i32 = 8` is the number the kernel answers with when a file
 /// is not a program it can start ("Exec format error").
@@ -83,13 +87,13 @@ fn needed_files(program: &Path) -> String {
             interpreter,
         } => format!(
             "the program itself, or the interpreter its first line names (`{}`)",
-            interpreter.display()
+            shown_in_a_sentence(&interpreter)
         ),
         NamedInterpreter::DynamicLinker {
             linker,
         } => format!(
             "the program itself, or its dynamic linker (`{}`), which is the interpreter a compiled program names where a script has its `#!` line",
-            linker.display()
+            shown_in_a_sentence(&linker)
         ),
         NamedInterpreter::NoInterpreter => "the program's own file, which is the only file that start needs: it is a compiled program and names no interpreter".to_string(),
         NamedInterpreter::Unknown => "the program itself, or the interpreter it names, which is the program after `#!` on a script's first line or a compiled program's dynamic linker".to_string(),
@@ -308,6 +312,15 @@ fn system_cause_and_remedy(
     error: &Error,
 ) -> (String, String) {
     let program: String = failure.program.display().to_string();
+    // What: the program's path inside the `chmod` command, as one word a shell reads back.
+    // Why: the remedy is a command a person pastes, and a program whose folder holds a space would otherwise be marked
+    //  with a `chmod` that names words no file has.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = quotedForAShell(failure.program);
+    // ```
+    let quoted: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(failure.program);
     return match error.kind() {
         ErrorKind::WouldBlock => {
             let waited: String = if failure.retry.process_limit.refusals > 0 {
@@ -333,7 +346,7 @@ fn system_cause_and_remedy(
         ErrorKind::PermissionDenied => (
             format!("the operating system denied permission to run the program ({error})"),
             format!(
-                "give the program execute permission (`chmod +x {program}`) and make sure every directory on its path can be searched, then run the command again"
+                "give the program execute permission (`chmod +x {quoted}`) and make sure every directory on its path can be searched, then run the command again"
             ),
         ),
         ErrorKind::NotFound => missing_cause_and_remedy(failure.program, error),
@@ -382,11 +395,11 @@ fn missing_cause_and_remedy(
         } => (
             format!(
                 "`{display}` is there, but the interpreter its first line names (`{}`) is not ({error}): a script is started by that program, and this start finds nothing to start it with",
-                interpreter.display()
+                shown_in_a_sentence(&interpreter)
             ),
             format!(
                 "install the interpreter its first line names (`{}`), or install or upgrade the program again, which writes the whole file and its first line into place, then run the command again",
-                interpreter.display()
+                shown_in_a_sentence(&interpreter)
             ),
         ),
         MissingInterpreter::DynamicLinker {
@@ -394,11 +407,11 @@ fn missing_cause_and_remedy(
         } => (
             format!(
                 "`{display}` is there, but the dynamic linker it names (`{}`) is not ({error}): a compiled program cannot start without it, and this start finds nothing to start the program with",
-                linker.display()
+                shown_in_a_sentence(&linker)
             ),
             format!(
                 "install or upgrade the package that provides `{}`, then run the command again; when that linker belongs to the program's own install, installing or upgrading the program puts it back",
-                linker.display()
+                shown_in_a_sentence(&linker)
             ),
         ),
         MissingInterpreter::SaysNothing => (

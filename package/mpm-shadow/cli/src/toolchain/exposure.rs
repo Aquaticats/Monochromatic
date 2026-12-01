@@ -72,6 +72,10 @@ use self::the_links_no_row_declares::{
     remove_the_links_no_row_declares,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The instant before one removal of the farm's rebuild,
 /// which a build made for controls can plant:
@@ -265,7 +269,7 @@ fn link_the_farm(
     if let Err(error) = fs::create_dir_all(&ctx.scope.exposure_dir) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            ctx.scope.exposure_dir.display()
+            shown_in_a_sentence(&ctx.scope.exposure_dir)
         )));
     }
     for tool in tools {

@@ -920,6 +920,20 @@ fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command
         removal_force: 1,
         quiet: false,
     };
+    // What: the journal the copy leaves before its first entry, naming `node_modules` as a root it
+    //       copies there.
+    // Why:  the folder the writer fills is this program's own leftovers only when a record of this
+    //       program says so, and the journal is that record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await aCopyLeavesItsJournal({ commonDir: common, destinationRoot: worktree, selectedRoots: ['node_modules'] });
+    // ```
+    crate::testing::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
+        common.as_path(),
+        worktree.as_path(),
+        &[b"node_modules"],
+    );
     let written: PathBuf = worktree.clone();
     let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
         Path::new(REAL_GIT),

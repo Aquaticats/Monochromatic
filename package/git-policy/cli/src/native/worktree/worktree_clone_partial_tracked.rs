@@ -80,6 +80,13 @@ pub(crate) struct Tracked {
 /// the ladder's `read-tree -m -u` carries a differing new `HEAD` in afterwards.
 ///
 /// The index entries the ladder already read are handed in rather than parsed again.
+/// The tree is the source's own,
+/// so it comes from the repository's own store and never from a store a command's environment names.
+/// `open_of_the_repository_alone` is what the clean check's reader asks for the same reason,
+/// and the three controls of `binary_worktree_add_source_proof_tests.rs` fail where this rung asks `open` instead,
+/// because a harmless value of `GIT_OBJECT_DIRECTORY`,
+/// `GIT_ALTERNATE_OBJECT_DIRECTORIES` or `GIT_REPLACE_REF_BASE` turned a decline this rung states into the
+/// reader's refusal of a store the source never named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,7 +113,18 @@ pub(crate) fn read_tracked(
             "the source's index has a layout the reader does not know",
         ));
     };
-    let Some(database) = ObjectDatabase::open(source.common_dir.as_path(), None, format) else {
+    // What: the database of this worktree's own files: `open_of_the_repository_alone` keeps every decline the
+    //  repository itself gives and drops the one a command's environment would add.
+    // Why: the paths split here are the source's own, and the question is whether they hold their blobs, not where a
+    //  command's environment sends a read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const database = openObjectDatabaseOfTheRepositoryAlone({ commonDir, format });
+    // ```
+    let Some(database) =
+        ObjectDatabase::open_of_the_repository_alone(source.common_dir.as_path(), None, format)
+    else {
         return Err(String::from(
             "the object database has a layout the reader does not know",
         ));
