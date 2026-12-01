@@ -23,6 +23,13 @@ afterwards,
 and the one background search a probe left was stopped;
 this file is all that remains.
 
+Where this file writes `src/policy.rs` with a line number,
+it names the file as it stood at that release.
+On 2026-12-01 the walk reader moved to `src/walk_reader.rs`
+and the ripgrep refusals to `src/rg_refusal.rs`,
+and `src/policy.rs` kept the invocation record and the choice of policy by tool name
+(`doc/the-policy-file-split-by-what-its-parts-decide.md`).
+
 ## What was read
 
 - Older tag `monochromatic-search-shadow-v0.2.3-alpha.2`:

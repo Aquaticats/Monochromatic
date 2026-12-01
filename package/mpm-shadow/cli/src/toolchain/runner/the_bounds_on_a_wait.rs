@@ -14,7 +14,7 @@
 //! Every figure here is a multiple of a measured one,
 //! and each doc block names the measurement and its record,
 //! so a bound and the sentence that explains it cannot move apart without a control failing.
-//! A reader who asks "why 2 s" or "why 100 ms" finds the measurement beside the value rather than in a report.
+//! A reader who asks "why 2 s" or "why 300 ms" finds the measurement beside the value rather than in a report.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,7 +22,7 @@
 //! export const A_WAIT_LONGER_THAN_ORDINARY_MS = 2000;
 //! export const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS_MS = 500;
 //! export const THE_SLOWEST_HONEST_ANSWER_MEASURED_MS = 34.559;
-//! export const THE_BOUND_ON_ENDING_A_PROGRAM_MS = 100;
+//! export const THE_BOUND_ON_ENDING_A_PROGRAM_MS = 300;
 //! export const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES_MS = 1;
 //! ```
 
@@ -155,33 +155,45 @@ pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(3
 /// Without this bound the deadline would end the program and then wait for it for ever,
 /// printing nothing,
 /// which is the silence the deadline exists to end.
-/// Where the figure comes from,
-/// measured on this machine on 2026-11-30:
-/// the wait `kill()` followed by `wait()` for an ordinary program took 0.1830 ms at the median and 4.5965 ms at the slowest over 600 rounds for a program that had closed both pipes,
-/// and 0.1903 ms and 5.8619 ms over 600 rounds for one that had not
-/// which is 1,200 waits in all,
-/// and both figures are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-/// 100 ms is 17 times the slowest of those 1,200 waits,
-/// which is the room an ordinary stop keeps against a machine slower than the one measured,
-/// and it is below the 500 ms a question waits before it is stopped at all,
-/// so a whole ended question still costs under 0.6 s.
+/// Where the figure comes from:
+/// two measurements of stops on this machine,
+/// both in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// The first was of stand-ins,
+/// on 2026-11-30:
+/// 1,200 waits,
+/// 600 for a program that had closed both pipes and 600 for one that had not,
+/// took 0.1830 ms and 0.1903 ms at the medians and 4.5965 ms and 5.8619 ms at the slowest.
+/// The second was of the program this bound is really about,
+/// the installed repository link check,
+/// on 2026-12-01:
+/// 2,226 stops of it took 0.2768 ms at the median and 26.1044 ms at the slowest,
+/// and one of them was in an uninterruptible wait when it was stopped and took 17.5065 ms.
+/// So the slowest stop measured of any program is 26.1044 ms,
+/// and 300 ms is 11.5 times it;
+/// of the slowest stop of a program that was in an uninterruptible wait,
+/// 36.1044 ms,
+/// it is 8.3 times.
+/// What it gives up:
+/// a stop that would have been answered after 300 ms is reported as unanswered,
+/// which the failure sentence says in words rather than hiding.
 /// What it does not cover,
 /// and cannot:
-/// a program the kernel is holding does not end in any bound.
-/// No control on this machine produced that state:
-/// it needs a stalled disk or a file system whose server has stopped,
-/// and the synthetic load that would stall one is banned.
+/// a program the kernel is holding in a call that never returns does not end in any bound;
+/// no control on this machine holds one there on purpose,
+/// the two stops that happened to be in that state there held it for under 20 ms,
+/// and the synthetic load that would stall a disk is banned.
 /// So this is not a bound on the kernel,
 /// it is the point at which this command stops asking and says the program may still be running.
-/// What it gives up:
-/// a stop that would have been answered after 200 ms is reported as unanswered,
-/// which the failure sentence says in words rather than hiding.
+/// The way not taken is the 100 ms this bound was before the round of 2026-12-01,
+/// which is 3.8 times the slowest stop of that program measured:
+/// the margin that leaves an honest answer is worth the extra 200 ms a stop that the system answers
+/// quickly does not spend.
 /// Its own record is `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_BOUND_ON_ENDING_A_PROGRAM = 100;
+/// const THE_BOUND_ON_ENDING_A_PROGRAM = 300;
 /// ```
-pub const THE_BOUND_ON_ENDING_A_PROGRAM: Duration = Duration::from_millis(100);
+pub const THE_BOUND_ON_ENDING_A_PROGRAM: Duration = Duration::from_millis(300);
 
 /// What:
 /// How long the wait pauses between asks whether a program that closed its pipes has exited,

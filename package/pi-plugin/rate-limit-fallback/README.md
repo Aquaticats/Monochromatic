@@ -616,6 +616,14 @@ and `doc/captures.md` records how a new wording is added once a capture exists.
 `src/size-refusal.unit.test.ts` holds both readings,
 and the command-line check measures an unrecognised 400 ending a turn unchanged.
 
+The suite also replays the refusal the way the runs met it:
+the installed Completions adapter answers with the member's own status 400 and a body whose `error`
+field carries the text,
+so the pool reads what Pi's adapter composed rather than a text the suite typed.
+It holds that shape for the writer and the reviewer pool,
+and for a refusing member that stands second in the order,
+and `doc/captures.md` records the body shapes measured through that adapter.
+
 The size a member refused is remembered against that member for the session:
 it is not asked for a request that size or larger,
 while every request below it is asked as before.

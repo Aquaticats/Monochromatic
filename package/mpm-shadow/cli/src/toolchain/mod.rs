@@ -400,6 +400,12 @@ mod install_rust_android_tests;
 #[cfg(test)]
 mod the_android_marker_an_install_writes_last_tests;
 
+/// The unit tests of what an `android-sdk` copy a package step did not finish is read as,
+/// by `list` and by the install that follows it,
+/// when every program the row declares landed before the step ended.
+#[cfg(test)]
+mod the_packages_a_failed_package_step_left_tests;
+
 /// The unit tests of `install`,
 /// the exposure directory and the postinstall steps.
 #[cfg(test)]

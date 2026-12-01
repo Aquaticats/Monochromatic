@@ -163,6 +163,7 @@ use crate::catalog_warning::warn_about_manifest;
 use crate::constants::{
     CATALOG_MARKER,
     MANIFEST_NAME,
+    WARNING_LEAD,
 };
 /// What:
 /// `use crate::git_base::{explicit_base_from_environment, git_lock_reader_at, resolve_trust_base};` imports `base_from_environment`,
@@ -589,7 +590,7 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     if let Some(text) = warning {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!("cargo-shadow: warning: {text}");
+        eprintln!("{WARNING_LEAD}{text}");
     }
     // Typed binding: `catalog_text: String`.
     let catalog_text: String = std::fs::read_to_string(catalog_root.join(CATALOG_MARKER))

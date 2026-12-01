@@ -56,15 +56,21 @@ use crate::bounded_run::{
     output_within,
 };
 /// What:
-/// `use crate::constants::LOCKFILE_NAME;` imports `LOCKFILE_NAME` from another module of this crate so this file can name it unqualified.
+/// `use crate::constants::LOCKFILE_NAME;` imports the lockfile name every crate root carries.
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
 /// Why:
-/// `LOCKFILE_NAME` is needed by the derive or macro expansions of this file.
+/// The reader looks for that file in each root,
+/// and the line it prints when Git does not answer begins with that lead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { LOCKFILE_NAME } from 'crate/constants';
+/// import { WARNING_LEAD } from 'crate/constants';
 /// ```
-use crate::constants::LOCKFILE_NAME;
+use crate::constants::{
+    LOCKFILE_NAME,
+    WARNING_LEAD,
+};
 /// What:
 /// `use crate::git_refs::NativeEnvironment;` imports the description of where the user configuration lives and whether the environment forbids reading the files.
 /// Why:
@@ -213,7 +219,7 @@ pub fn git_lock_reader_at(
             ) => {
                 // Macro `eprintln!`: builds or prints text (or a list) from a template.
                 eprintln!(
-                    "cargo-shadow: warning: {error}; the lockfile is treated as absent at the base, so every version in it is checked"
+                    "{WARNING_LEAD}{error}; the lockfile is treated as absent at the base, so every version in it is checked"
                 );
                 // Constructor `String::new()`: an empty owned collection or a boxed value.
                 String::new()
@@ -332,7 +338,7 @@ pub(crate) fn is_git_ignored_with(
             let _ = child.wait();
             // Macro `eprintln!`: writes one line to standard error, which is the log this crate already writes.
             // Why: this stop used to leave no trace at all, so nobody reading a run could tell that Git never answered.
-            eprintln!("cargo-shadow: warning: {}", check_ignore_stop(relative, limit));
+            eprintln!("{WARNING_LEAD}{}", check_ignore_stop(relative, limit));
             return false;
         }
         std::thread::sleep(Duration::from_millis(2));

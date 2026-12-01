@@ -63,6 +63,22 @@ fn the_deadline_sentence_says_whether_the_stop_was_answered() {
         at_the_deadline_after: THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS + THE_BOUND_ON_ENDING_A_PROGRAM,
         stopped_for: THE_BOUND_ON_ENDING_A_PROGRAM,
     };
+    // What:
+    // the figure the sentence opens with,
+    // one decimal place of how long the command waited before the deadline ended the wait,
+    // which is the deadline and then the stop's own bound,
+    // worked out from the same two constants the sentence prints.
+    // Why:
+    // A literal "0.6 s" here moved apart from the constants the moment the bound changed,
+    // and the sentence is the behaviour this control holds.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theWaitTheSentenceNames = ((THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS + THE_BOUND_ON_ENDING_A_PROGRAM) / 1000).toFixed(1) + ' s';
+    // ```
+    let the_wait_the_sentence_names: String = format!(
+        "{:.1} s",
+        (THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS + THE_BOUND_ON_ENDING_A_PROGRAM).as_secs_f64()
+    );
     let quiet: String = super::super::install_support::the_deadline_failure(&request, &answered).message;
     let loud: String = super::super::install_support::the_deadline_failure(&request, &unanswered).message;
     assert!(
@@ -74,7 +90,7 @@ fn the_deadline_sentence_says_whether_the_stop_was_answered() {
         "a stop nothing acted on says the program may still be running and why: {loud}"
     );
     assert!(
-        loud.contains("0.6 s"),
+        loud.contains(&the_wait_the_sentence_names),
         "the sentence gives the wait this command really made, not only the bound: {loud}"
     );
     // What:

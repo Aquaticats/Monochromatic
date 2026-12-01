@@ -3217,18 +3217,26 @@ is declared in `src/lib.rs`.
 `tests/shim.rs` starts the built binary as `cargo` against a fake cargo.
 One install case runs the real cargo against a path-only workspace and skips with a message when no cargo is on PATH.
 
-Two guards read this crate's own sources:
+Three guards read this crate's own sources:
 the ban on a lean tool starting cargo or itself (`src/lean_no_recursion_tests.rs`),
-and the guard of the lazy trace (`src/bounded_run_trace_guard_tests.rs`).
-Both read them through `src/test_scratch/source_tree_files.rs`,
+the guard of the lazy trace (`src/bounded_run_trace_guard_tests.rs`),
+and the check that every warning takes its lead from one constant (`src/one_warning_lead_tests.rs`).
+The third is the rule that the words `cargo-shadow: warning: ` are typed once,
+in `src/constants.rs`,
+and that every other place prints `WARNING_LEAD` from there;
+it fails on any line that spells them again,
+and its own search text is assembled from pieces so the guard is not a second copy.
+All three read them through `src/test_scratch/source_tree_files.rs`,
 which visits each file once and never enters a symbolic link,
 because `AGENTS.md` rules `LYD`,
 `LYL` and `LYF` put a `uses/` folder of links in a crate's source folders.
-Both compare what they read with what the tree holds:
+The first two compare what they read with what the tree holds:
 a `.rs` file that is not a test and whose own name or a folder above it starts `lean_`,
 at any depth,
 fails the lean guard when it was not read,
 and a production source that writes a trace event and is not one of the trace guard's files fails that guard.
+The third needs no list of its own:
+it judges every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
 the splits moved lean code into `lean_idle_trees`,
