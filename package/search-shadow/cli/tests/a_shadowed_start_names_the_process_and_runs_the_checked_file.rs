@@ -350,10 +350,7 @@ fn a_shadowed_grep_version_line_is_the_real_tools_and_the_callers_word() {
     let direct_text: String = String::from_utf8_lossy(&direct.stdout).to_string();
     // What: the announcement adds exactly one line after the real tool's own output, so the real tool's
     // output must be there byte for byte and the line after it must be the only addition.
-    let added: &str = match shadowed_text.strip_prefix(&direct_text) {
-        Some(found) => found,
-        None => "",
-    };
+    let added: &str = shadowed_text.strip_prefix(&direct_text).unwrap_or_default();
     assert!(
         !added.is_empty(),
         "the real tool's own version output is not the start of the shadowed run's output:\n{shadowed_text}"
