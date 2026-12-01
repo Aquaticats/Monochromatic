@@ -9,8 +9,9 @@
  It writes the same finding the watch prints for an open call, into `overdue-call.txt` in the run folder: a reader of the folder,
  `check-in-on-pi-runs`, and a start of any run meet it without having started a watch. It says the same line, with the run named in
  front of it, on the driver's own standard error, which is the run's unit journal: a session that reads a unit's journal meets a
- stuck run there, and `AGENTS.md` rule `LOG` asks a branch of a watch to leave a trace behind. Nothing here ends, signals or steers
- anything.
+ stuck run there, and `AGENTS.md` rule `LOG` asks a branch of a watch to leave a trace behind. It also starts one desktop
+ notification carrying that line, once for each naming, through the channel its caller hands in: the owner's answer of 2026-12-01
+ asks for it, and the notice reaches someone who is not reading a journal. Nothing here ends, signals, steers or records anything.
 
  The limit is the one the watch computes, read from the finished runs of the runs folder the run folder belongs to: it is never
  written down here, and a runs folder holding no finished call sets none.
