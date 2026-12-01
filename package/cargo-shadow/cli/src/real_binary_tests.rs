@@ -709,7 +709,7 @@ fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_re
     std::fs::copy("/usr/bin/echo", &chosen).expect("a compiled stand-in for the real cargo");
     std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
         .expect("set the mode");
-    let vetted = crate::real_binary::vet(&chosen)
+    let vetted = crate::real_binary::vet(&chosen, std::ffi::OsStr::new("cargo"))
         .expect("a program that is not the shadow passes the check");
     let swapped: PathBuf = chosen.clone();
     crate::real_binary::after_check_for_test(Some(std::rc::Rc::new(move || {
@@ -752,7 +752,8 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
     let chosen: PathBuf = directory.path().join(NAME);
     write_program(directory.path(), EXECUTABLE_MODE);
     let vetted =
-        crate::real_binary::vet(&chosen).expect("a script that is not the shadow passes the check");
+        crate::real_binary::vet(&chosen, std::ffi::OsStr::new("cargo"))
+            .expect("a script that is not the shadow passes the check");
     let swapped: PathBuf = chosen.clone();
     crate::real_binary::after_check_for_test(Some(std::rc::Rc::new(move || {
         let link: PathBuf = swapped.with_extension("swap");

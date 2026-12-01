@@ -2617,4 +2617,17 @@ see [Choosing a machine's size](#choosing-a-machines-size).
 - Serial console auto-login (disconnect with `Ctrl+]`)
 - Outbound internet access through QEMU user-mode networking (SLIRP),
   which `--network none` takes away by leaving the network device out of the definition;
-  `--network user` names this default and changes nothing
+  `--network user` names this default and changes nothing.
+  The networked default is a pick of the project,
+  not a property of the code,
+  and it stands with the owner's veto open
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Eight saved questions that are not asked,
+  and what stands in their place"):
+  the owner asked for a built-in way to switch the network off,
+  not for guests to start without one,
+  and a flipped default would stop the guest recipes that download packages inside the guest.
+  Striking it means changing `DEFAULT_NETWORK_MODE` in `src/network-mode.ts`,
+  the three definitions the bakes write in `src/template-definition.ts`,
+  a rule for a rented machine (where `none` is refused) and for a clone (which takes the user-mode device),
+  and these lines.
