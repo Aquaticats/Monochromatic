@@ -101,6 +101,7 @@ pub const ARCHIVE_SUFFIXES: [&str; 6] = [".tar.gz", ".tgz", ".tar.xz", ".tar.bz2
 /// export function artifactForHost(tool: LockedTool, platform: string): Artifact  // throws
 /// ```
 pub fn artifact_for_host<'a>(
+    scope: super::scope::ScopeKind,
     tool: &'a LockedTool,
     platform: &str,
 ) -> Result<&'a Artifact, ToolchainError> {
@@ -110,9 +111,10 @@ pub fn artifact_for_host<'a>(
         }
     }
     return Err(ToolchainError::failure(format!(
-        "the toolchain lock has no artifact for {} on {platform}; run `mpm-shadow update` on a machine that resolves it, \
+        "the toolchain lock has no artifact for {} on {platform}; run `{}` on a machine that resolves it, \
          or add the platform to the plan",
-        tool.declaration.id
+        tool.declaration.id,
+        super::the_command_a_remedy_prints::the_command(scope, "update", "")
     )));
 }
 
