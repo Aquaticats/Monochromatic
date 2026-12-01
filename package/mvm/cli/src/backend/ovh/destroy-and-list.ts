@@ -10,6 +10,11 @@
  clone could have left, and removes the folders under names no instance carries
  any more.
 
+ The one read of the project's listing that resolves the word a destroy was given
+ goes through `./resolving-reads.ts`: a read the provider did not answer is sent
+ again, three reads at most, and a bound every read failed at ends the destroy
+ before any delete is sent, saying that no machine was touched.
+
  @module
  */
 
@@ -28,7 +33,6 @@ import {
   deleteInstance,
   deleteSnapshot,
   listFlavors,
-  listInstances,
   listSnapshots,
 } from './api-resources.ts';
 import { validateOvhName, } from './config.ts';
@@ -41,6 +45,7 @@ import {
   type OvhDestroyTarget,
 } from './destroy-target.ts';
 import {
+  listInstancesForResolution,
   listMvmInstances,
   mvmNamedIn,
 } from './instances.ts';
@@ -84,7 +89,8 @@ const l = tagged({ tag: 'mvm', },);
  @throws Error when no instance and no folder has that name, when the word names a
  machine two ways and the caller asked for no reading, when the identifier reading
  names an identifier no machine the backend owns carries, when the folder holds a
- local machine's records, or when the project still lists a deleted machine after
+ local machine's records, when the project's listing gave no answer to any read of
+ it, or when the project still lists a deleted machine after
  {@link waitUntilDeleted}'s own bound (`DELETE_TIMEOUT_MS` in `./delete-wait.ts`)
 
  @example
@@ -106,8 +112,11 @@ export async function ovhDestroy({
   },);
   /**
    The project's listing, which is where both readings of the word are looked up.
+   It is read through `./resolving-reads.ts`'s bound, so a listing the provider
+   did not answer ends this destroy before any delete is sent, with the sentence
+   that says no machine was touched and the command can be run again.
    */
-  const listed = await listInstances();
+  const listed = await listInstancesForResolution();
   /**
    The reading taken, the machines it ends and the name this host's folder carries.
    */

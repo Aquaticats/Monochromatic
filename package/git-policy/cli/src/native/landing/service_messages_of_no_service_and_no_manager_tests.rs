@@ -55,6 +55,42 @@ fn the_words_name_the_program_and_both_limits() {
 }
 
 /// What:
+///  The sentence leads with the way forward that fits a session with no manager to ask,
+///  and names the limit on open files after it,
+///  as what the program of a manager that could not be asked may meet.
+/// Why:
+///   The route reaches this sentence only where no bus answered,
+///  and a program that a manager starts and that cannot load leaves a start the manager reports,
+///  not this state;
+///  so the account's own way to a manager is what a person in this state acts on first,
+///  and the limit is the second thing to look at (issue 6815).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = words();
+/// expect(said.indexOf(LINGER_COMMAND)).toBeLessThan(said.indexOf('ulimit -n'));
+/// ```
+#[test]
+fn the_way_to_a_manager_leads_and_the_limit_follows_it() {
+    let said: String = words();
+    let manager: Option<usize> = said.find(LINGER_COMMAND);
+    let account_limit: Option<usize> = said.find("ulimit -n");
+    let service_limit: Option<usize> = said.find(DEFAULT_OPEN_FILES_COMMAND);
+    assert!(
+        manager.is_some() && account_limit.is_some() && service_limit.is_some(),
+        "the sentence names the account's own way to a manager and both limits: {said}"
+    );
+    assert!(
+        manager < account_limit,
+        "the account's own way to a manager leads, and the limit on open files follows it: {said}"
+    );
+    assert!(
+        manager < service_limit,
+        "the account's own way to a manager leads, and the limit the service is given follows it: {said}"
+    );
+}
+
+/// What:
 ///  The sentence says the commit was not made,
 ///  offers the account's own way to a manager,
 ///  and says nothing in the repository changed.
