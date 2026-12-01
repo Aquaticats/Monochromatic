@@ -5472,3 +5472,69 @@ the option chosen on 2026-11-30),
 the mount-point answer and the clock answer of 2026-12-01,
 and the standing word on picks that destroy nothing.
 None of them decides a time bound on the record.
+
+### A lookup candidate whose identity cannot be read, in the four shadow tools: what the session takes, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T09:56:16-05:00 by the coordinating session.
+No question went to the owner.
+
+Each shadow tool looks along `PATH` for the real tool and passes over a candidate it can see is a shadow.
+A candidate it cannot open to read,
+such as an execute-only copy of a shadow,
+gives no verdict and is chosen.
+The copy then stops itself at the arrival stop with status 2,
+and a real tool further along `PATH` does not run
+(measured for `pnpm-shadow` by the round on issue 6767,
+merge `51115b0ce9`).
+The session had briefed a round to pass such a candidate over,
+and stopped it before it started,
+because no record decided that.
+A Claude Sonnet reader then read the four crates and the records,
+and the session read its review whole
+(`~/temp/agent/gate-read-of-what-the-shadow-tools-lookup-does-with-a-candidate-it-cannot-read-2026-12-01/keep/review.md`,
+scratch,
+last edited 2026-12-01T09:54:35-05:00,
+nothing run:
+the other three crates are read from the source).
+
+What the review found:
+
+- The crates' own promises decide against passing such a candidate over.
+  `search-shadow`'s README says an unreadable candidate "is chosen",
+  as a shell's own search runs the first program the account may execute,
+  and its control puts an execute-only candidate before a readable real tool and expects the first.
+  `cargo-shadow` has two controls whose only real `cargo` is execute-only.
+- The owner answered the nearest question on 2026-11-04,
+  for a launcher with no record that leads back to `cargo-shadow`:
+  the shadow reached stops at once,
+  and its message lets a person act
+  (`doc/planning/cargo-shadow-update.md`,
+  option A).
+- Passing over takes a working tool from a person who has no repair,
+  where the real tool is execute-only and owned by another account.
+  Passing over only when a readable real tool stands later runs another program than `PATH` order names,
+  with no line.
+- Nothing shipped makes an execute-only shadow:
+  the only mode the tools set on a program is `0o755`.
+
+What the session takes:
+
+- What a lookup chooses does not change in any of the four tools.
+- The stop line every shadow prints gains one sentence when the stopped copy cannot read its own file.
+  It says what the copy knows:
+  that its file cannot be read,
+  that a search meeting such a file cannot see what it is,
+  and how to mend it.
+  It never says a search chose the copy,
+  because a wrapper script reaches the same stop with no search.
+- `cargo-shadow`'s own longer message,
+  which carries the path its lookup chose,
+  may say that more firmly.
+- `cargo-shadow` and `mpm-shadow` gain the README section the other two have.
+- No signature of the shared folder changes,
+  and no new field goes into the arrival marker,
+  which three installed releases would misread.
+
+The one way the owner may still choose instead is in `doc/handover/questions-for-the-owner.md`,
+under its heading on a shadow copy that cannot be read.
