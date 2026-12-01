@@ -11,37 +11,26 @@ import type {
   TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { refusalOf, } from './attempt-refusal.ts';
 import { memberOptions, } from './member-attempt-options.ts';
 import {
   admissionOf,
 } from './member-admission.ts';
 import {
   capacityOf,
-  noteFailedRequest,
-  noteRateLimit,
-  noteSizeRefusal,
   occupySeat,
-  readAtRefusal,
 } from './member-capacity.ts';
+import {
+  failureDecision,
+  MOVES_ON,
+} from './member-failure-decision.ts';
 import type { Member, } from './model-pools.ts';
 import {
   noteAdmission,
   type PoolObservations,
 } from './pool-observations.ts';
-import { policyStopMessage, } from './policy-stop-message.ts';
 import {
-  NO_SERVER_ERROR_STATUS,
-  NO_TRANSPORT_CODE,
-} from './provider-wire-text.ts';
-import {
-  hasOpenAiPolicyOpening,
   headerReset,
-  isPolicyStop,
-  isSizeRefusal,
-  refusalReset,
   type ResponseEvidence,
-  FAILED_REQUEST_HOLD_MS,
 } from './rate-limit-evidence.ts';
 import {
   PoolDispatchError,
@@ -264,183 +253,36 @@ export async function* attemptOf({
         committed = true;
         continue;
       }
+      // What this answer means for the request is one policy, decided in one place: it either moves
+      // the request on with the same transcript, or ends it here with the event the caller reads.
       /**
-       A 429 or a transient status takes precedence over generic policy labels, but not OpenAI's
-       policy opening; a transport failure carries neither.
+       Event that ends the request here, or {@link MOVES_ON} when the member handed it on.
        */
-      const refusal = refusalOf({
-        message: event.error,
-        ...(evidence.status === undefined ? {} : { status: evidence.status, }),
+      const decision = await failureDecision({
+        event,
+        label,
+        provider: physical.provider,
+        afterOutput: committed || (event.error
+          .content
+          .length
+          > 0),
+        evidence,
+        capacity,
+        observations,
+        requestTokens,
+        registry: session.registry,
+        model: physical,
+        poolId,
+        ...supplied,
       },);
-      if (isPolicyStop({
-        message: event.error,
-        rateLimited: refusal.rateLimited,
-        transient: refusal.transient,
-      },)) {
-        /**
-         Terminal record naming the member and keeping the advisory, with retry wording removed so
-         Pi's own retry classifier does not restart this request.
-         */
-        const stopped = {
-          ...event,
-          error: {
-            ...event.error,
-            errorMessage: policyStopMessage({
-              memberLabel: label,
-              message: event.error
-                .errorMessage
-                ?? '',
-            },),
-          },
-        };
-        /**
-         Items the terminal message carries; Pi saw no output while this is zero.
-         */
-        const terminalItems = event.error
-          .content
-          .length;
-        if ((!committed) && (terminalItems === 0)
-          && (physical.provider === 'openai')
-          && hasOpenAiPolicyOpening(event.error,))
-          {
-          // Pi has seen no output, so the same transcript may still be answered further along.
-          // Only the OpenAI provider's own opening moves on; another member's content stop, even
-          // one that opens with the same sentence, ends the request at that member.
-          rl.debug(`${poolId}: ${label} stopped the request under its content policy before output; trying the next member: ${event.error
-            .errorMessage
-            ?? ''}`,);
-          observations.policyStop = stopped;
-          return false;
-        }
-        if (buffered.start !== undefined)
-          yield buffered.start;
-        lease.release();
-        yield stopped;
-        return true;
-      }
-      /**
-       A provider that cannot serve this request now, but may serve the next: the owner's decision
-       of 2026-11-19 moves it on like a 429, so Pi's own retry never restarts at that member.
-       */
-      if (refusal.transient && (!committed)
-        && (event.error
-          .content
-          .length
-          === 0))
-        {
-        signal?.throwIfAborted();
-        /**
-         Observation time used to compare provider deadlines.
-         */
-        const movedAt = Date.now();
-        if (evidence.resetAt > movedAt)
-          capacity.retryAt = Math.max(
-            capacity.retryAt,
-            evidence.resetAt,
-          );
-        else if (refusal.serverError !== NO_SERVER_ERROR_STATUS) {
-          // The member's own serving failed and it named no time to come back, so the pool holds it
-          // for a while of its own: otherwise the very next request hands it the attempt again, which
-          // on 2026-11-30 is what ended three rounds on one member's 500.
-          noteFailedRequest({
-            capacity,
-            now: movedAt,
-          },);
-          rl.warn(`${poolId}: ${label} answered HTTP ${String(refusal.serverError,)} before any output; holding it ${FAILED_REQUEST_HOLD_MS} ms and trying the next member`,);
-          observations.lastRefusal = event;
-          return false;
-        }
-        rl.debug(`${poolId}: ${label} refused with a transient provider status before output; trying the next member`,);
-        observations.lastRefusal = event;
+      if (decision === MOVES_ON)
         return false;
+      if (buffered.start !== undefined) {
+        yield buffered.start;
+        delete buffered.start;
       }
-      if (refusal.rateLimited && (!committed)
-        && (event.error
-          .content
-          .length
-          === 0))
-        {
-        signal?.throwIfAborted();
-        /**
-         Observation time used to compare provider deadlines.
-         */
-        const now = Date.now();
-        /**
-         Earliest time this member should be reconsidered after the refusal.
-         */
-        const retryAt = evidence.resetAt > now
-          ? evidence.resetAt
-          : refusalReset({
-            provider: physical.provider,
-            message: event.error,
-            now,
-          },);
-        // Read the provider's own quota now that it refused, bounded by the read's deadline. The
-        // evidence describes the plan at the moment of refusal and governs the next admission.
-        await readAtRefusal({
-          capacity,
-          registry: session.registry,
-          model: physical,
-          ...supplied,
-        },);
-        signal?.throwIfAborted();
-        noteRateLimit({
-          capacity,
-          provider: physical.provider,
-          errorMessage: event.error
-            .errorMessage
-            ?? '',
-          retryAt,
-        },);
-        rl.debug(`${poolId}: ${label} returned HTTP 429 before output`,);
-        observations.lastRefusal = event;
-        return false;
-      }
-      /**
-       A request that never reached the member, which the owner's decision covers by the same rule:
-       nothing was shown, so another member may answer, and Pi's own retry would ask the same
-       unreachable member again.
-       */
-      if ((refusal.unreachableCode !== NO_TRANSPORT_CODE) && (!committed)
-        && (event.error
-          .content
-          .length
-          === 0))
-        {
-        signal?.throwIfAborted();
-        noteFailedRequest({
-          capacity,
-          now: Date.now(),
-        },);
-        rl.warn(`${poolId}: ${label} could not be reached before any output (${refusal.unreachableCode}); holding it ${FAILED_REQUEST_HOLD_MS} ms and trying the next member`,);
-        observations.lastRefusal = event;
-        return false;
-      }
-      // A refusal for the size of the request is the member saying what it holds, not a failure of
-      // the request: another member may still hold it, exactly as after a 429. The size it refused is
-      // recorded against this member, so the next request of that size or larger is not asked of it.
-      if (isSizeRefusal({ message: event.error, },) && (!committed)
-        && (event.error
-          .content
-          .length
-          === 0))
-        {
-        signal?.throwIfAborted();
-        noteSizeRefusal({
-          capacity,
-          requestTokens,
-        },);
-        rl.debug(`${poolId}: ${label} refused this request of ${String(requestTokens)} estimated tokens for its size before output; trying the next member`,);
-        observations.lastRefusal = event;
-        observations.sizeRefusal = {
-          label,
-          window: physical.contextWindow,
-        };
-        return false;
-      }
-      // A terminal failure Pi may not re-ask elsewhere: the request ends at this member.
       lease.release();
-      yield event;
+      yield decision;
       return true;
     }
     throw new PoolDispatchError(`${label} closed without a terminal assistant event`,);
