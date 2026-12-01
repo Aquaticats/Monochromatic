@@ -31,6 +31,7 @@ import {
   textOf,
 } from './read-pi-fields.ts';
 import { startRunTallies, } from './run-tallies.ts';
+import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 
 /**
  The events worth a feed line of their own detail: a compaction of the session, how it ended, Pi's own automatic retry and whether
@@ -92,6 +93,11 @@ export type ObservedPiRun = {
   readonly toolHistogram: () => Readonly<Record<string, number>>;
   readonly toolErrors: () => readonly PiRecord[];
   readonly dialogs: () => readonly PiRecord[];
+
+  /**
+   The calls Pi started and has not ended, oldest first, which is what a run's own naming of a call past the limit reads.
+   */
+  readonly openCalls: () => readonly OpenToolCall[];
   readonly observe: (observation: EventObservation,) => void;
 
   /**
@@ -447,6 +453,7 @@ export function startObservingPiRun({
     toolHistogram: tallies.toolHistogram,
     toolErrors: tallies.toolErrors,
     dialogs: tallies.dialogs,
+    openCalls: tallies.openCalls,
     observe,
     countPromptHandled: function countPromptHandled(): void {
       state.settled += 1;

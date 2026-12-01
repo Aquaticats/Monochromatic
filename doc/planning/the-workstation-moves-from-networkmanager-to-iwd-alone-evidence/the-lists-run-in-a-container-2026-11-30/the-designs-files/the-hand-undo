@@ -18,13 +18,19 @@ else
 			exit 1; }
 fi
 
-# The files this design added, by their literal paths.  The network's own file is a glob, so its name,
-# which is the network's, is never printed.
+# The files this design added, by their literal paths.  The network's own file is the one file whose path is
+# read from a record: the mover wrote it, iwd names it after the network, and a glob over /var/lib/iwd would take
+# the file of a network the owner joined with `iwctl`, which this design did not write.  The record is checked to
+# be non-empty first, so a missing record deletes nothing.
 # The refresh goes first, because a running path unit whose service file has just gone fails on its next
 # attempt, and nothing writes the marker after this.
 systemctl disable --now iwd-alone-copies.path || true
 rm -f /etc/iwd/main.conf
-rm -f /var/lib/iwd/*.psk
+if [ -s /var/lib/iwd-alone/moved-file ]; then
+	rm -f "$(cat /var/lib/iwd-alone/moved-file)" ||
+		echo "the network file this design wrote could not be removed; its path is in" >&2
+fi
+rm -f /var/lib/iwd-alone/moved-file
 rm -f /etc/systemd/system/iwd-wait-online.service
 rm -f /etc/systemd/system/iwd-alone-way-back.service
 rm -f /etc/systemd/system/iwd-alone-way-back.timer
