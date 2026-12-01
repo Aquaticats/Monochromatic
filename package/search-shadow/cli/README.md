@@ -137,18 +137,31 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and a line starting with `#` is ignored.
   So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
   and `--no-config` on the command line stops both reads.
-  The shadow reads the file only when it is a regular file whose bytes are valid UTF-8,
-  and it declines to decide when it cannot:
-  a missing file is one it cannot see into,
-  and so are a file it may not read
-  and a pipe or a device,
-  so the real ripgrep decides,
-  as it does for a flag word the shadow cannot place.
+  The bytes are split as bytes,
+  because that is what ripgrep parses:
+  a line that is not valid UTF-8 is still one argument,
+  and a byte that is not text on a comment line costs nothing.
+  A file that cannot be read adds no word,
+  and costs the refusals nothing either:
+  ripgrep itself warns about a missing file,
+  a file this user may not read,
+  and a directory,
+  then searches with the command line alone,
+  so the three refusals stand whatever that file's state is:
+  `rg -rl PATTERN`,
+  a pipe beside a named path,
+  and a `--hidden` walk with no path are refused exactly as they are with no file named at all,
+  while a search that names its path still runs.
+  The message names the file and says it could not be read.
   What that leaves open:
-  a configuration file that is not a regular file can add a widening flag the shadow never saw,
-  and a regular file that changes between the shadow's read and ripgrep's read can too.
-  A file ripgrep itself cannot read makes ripgrep warn and search without it,
-  so nothing it holds can widen that run.
+  a pipe,
+  a socket or a device named by that variable holds words ripgrep applies,
+  and the shadow must not read them,
+  since a second reader would take the bytes ripgrep then misses.
+  So a pipe refusal or a wide-walk refusal beside one would rest on a word the shadow never saw,
+  and is not made,
+  while a `-r` a person typed is refused there as everywhere.
+  A regular file that changes between the shadow's read and ripgrep's read can differ in the same way.
 - Refuses neither of those when the argument list holds a flag it does not know:
   a long flag outside ripgrep's own manual,
   or a one-letter flag ripgrep does not have.
@@ -584,7 +597,14 @@ So a run whose standard output is not a terminal passes that output through the 
   and the shadow copies the bytes on while the count is under 8,388,608 bytes (8 MiB).
 - Past the cap the shadow closes the pipe,
   writes one line to standard error,
-  gives the tool five seconds to end and kills it after that.
+  gives the tool five seconds to end,
+  kills it after that,
+  and waits 300 ms for the system to report the killed tool gone.
+  A tool still there at that bound is named in a second line,
+  with the program's path,
+  its process number and the bound,
+  because a kill is a request and the kernel acts on it when the call the tool is inside returns;
+  the run still ends 124.
   The line names the command,
   the cap (and the name of that cap,
   `limit=output-cap`),
@@ -641,6 +661,10 @@ So a run whose standard output is not a terminal passes that output through the 
   the shadow stops copying,
   the tool finds its pipe closed,
   and the run keeps the tool's own status and adds no line.
+  The one exception is a tool the system does not report gone inside the 300 ms after the kill:
+  that tool may still be running,
+  so the shadow prints the line about it and ends `1`,
+  which is what it already ends when a tool it had to kill reported nothing.
 - An output that cannot be written (a full disk) ends with the tool's own failure code,
   or `1` when the tool reported success,
   and one line naming what it failed on,
@@ -786,6 +810,9 @@ which is more than two thousand times the longest of 45 measured closes (2.30 ms
 2026-11-30T18:57:27-05:00) and the grace this repository's Git wrapper already gives a killed push;
 the stop looks at the tool every ten milliseconds,
 a hundredth of a second;
+the wait after the kill gives up after 300 ms,
+which is 454 times the slowest of 900 stops of `rg`,
+`grep` and `find` measured as this crate kills them (`doc/the-bounds-on-the-stop-of-a-tool-the-cap-caught.md`);
 and the copy reads 65,536 bytes at once,
 the default size of a Linux pipe buffer.
 
@@ -1055,6 +1082,8 @@ which holds the locked ripgrep.
   (the arrival stop in "Never starts a shadow").
 - `124`:
   the cap stopped the real tool after it printed past 8,388,608 bytes.
+  It is `124` whether the killed tool was reported gone or not;
+  the line about a tool that did not go says which.
 - `1`:
   the real tool's output could not be written (a full disk,
   an input/output error),

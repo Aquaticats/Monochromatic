@@ -1,6 +1,7 @@
 //! What:
-//! The two lines the cap writes to standard error:
+//! The three lines the cap writes to standard error:
 //! the one a run the cap stopped prints,
+//! the one a run whose killed tool did not go prints,
 //! and the one a run whose output could not be delivered prints.
 //! Why:
 //! A shortened answer that does not say so is the failure this crate exists to prevent
@@ -8,13 +9,17 @@
 //! so the first line names the command,
 //! the cap,
 //! what was dropped,
-//! and every way to read the rest,
-//! and the second names what the output failed on.
+//! and every way to read the rest;
+//! the second says that the tool the shadow killed is still there,
+//! with its process number,
+//! because a tool left behind keeps reading the disk with nobody watching its output;
+//! and the third names what the output failed on.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // what-a-stopped-or-failed-run-prints.ts
 //! export function stoppedLine(name: string, args: string[], real: string): string { ... }
+//! export function didNotGoLine(name: string, real: string, process: number): string { ... }
 //! export function couldNotPassOn(real: string, cause: string): string { ... }
 //! ```
 
@@ -37,6 +42,11 @@ use crate::constants::{
 /// Imports the sentence of the tool that ran,
 /// because each shadowed tool offers a different way to print less.
 use super::ways_to_read_less::ways_to_read_less;
+
+/// Imports the bound on waiting for a tool the cap killed,
+/// so the line a person reads cannot drift from the figure the code waits,
+/// which is the repository's rule that a shipped limit cites its measurement beside the value.
+use super::stopping_the_tool::STOP_KILL_BOUND;
 
 /// What:
 /// `pub fn stopped_line(name: &str, arguments: &[OsString], real: &Path) -> String` builds the line a run the cap
@@ -123,6 +133,54 @@ pub fn stopped_line(
 }
 
 /// What:
+/// `pub fn did_not_go_line(name: &str, real: &Path, process: u32) -> String` builds the line a run prints when the tool
+/// the cap killed was not reported gone inside `STOP_KILL_BOUND`.
+/// Why:
+/// The shadow ends while that tool may still be running,
+/// so somebody has to be told:
+/// which tool was killed (the name the person typed and the program the lookup chose),
+/// that it did not go,
+/// the process number to look up,
+/// and how long it was given.
+/// A run that said nothing here would leave a tool reading the disk with nobody reading its output,
+/// which is the failure the carried signal exists to prevent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function didNotGoLine(name: string, real: string, process: number): string {
+///   return `search-shadow: \`${name}\` was still there ${STOP_KILL_BOUND} ms after the \`SIGKILL\` ... process ${process} ...`;
+/// }
+/// ```
+pub fn did_not_go_line(
+    name: &str,
+    real: &Path,
+    process: u32,
+) -> String {
+    // What:     `STOP_KILL_BOUND.as_millis()` is the shipped bound as a whole number of milliseconds, and it is printed
+    // rather than typed so the sentence and the wait read one figure.
+    // Why:      A person deciding whether to look the process up needs to know how long it was given to end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const boundMs = STOP_KILL_BOUND;
+    // ```
+    let bound_in_milliseconds: u128 = STOP_KILL_BOUND.as_millis();
+    // What:     This tail is the line: `{name}` is the tool the person typed, `{real}` is the program the `PATH` lookup
+    // chose, `{process}` is the number the signal was sent to, and the two commands are the checks a person can make.
+    // Why:      Every sentence is a thing the reader can act on: what was killed, that it did not go, that nothing reads
+    // its output any more, how to look at it, and how to end it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `search-shadow: \`${name}\` was still there ${boundMs} ms after the \`SIGKILL\` the shadow sent it, so the real tool at ${real}, process ${process}, may still be running. ...`;
+    // ```
+    return format!(
+        "search-shadow: `{name}` was still there {bound_in_milliseconds} ms after the `SIGKILL` the shadow sent it, so the real tool at {}, process {process}, may still be running: the kernel has not released it, and this shadow ends without it. Nothing is reading its output any more, so a tool that is still writing ends at its next write, and one the kernel is holding ends when the call it is inside returns. Look at it with `ps --pid {process}`, and end it with `kill -9 {process}` if it should not be there.",
+        real.display(),
+    );
+}
+
+/// What:
 /// `pub fn could_not_pass_on(real: &Path, cause: &str) -> String` builds the line a run prints when the real tool's
 /// output could not be delivered to whoever asked for it.
 /// Why:
@@ -156,7 +214,7 @@ pub fn could_not_pass_on(
     );
 }
 
-/// The unit tests of the two lines.
+/// The unit tests of the three lines.
 #[cfg(test)]
 #[path = "what_a_stopped_or_failed_run_prints_tests.rs"]
 mod tests;
