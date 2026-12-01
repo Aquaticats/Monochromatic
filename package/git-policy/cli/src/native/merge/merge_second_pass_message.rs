@@ -12,7 +12,11 @@
 //!  append the block themselves;
 //!  a merge Git stopped keeps its prepared message in `MERGE_MSG`,
 //!  and the commit that concludes it is made by whatever command comes next,
-//!  so the block is written into that file instead.
+//!  so the block is written into that file instead,
+//!  and only while the operation waiting in the checkout is a merge:
+//!  a pick,
+//!  a revert and a rebase read the same file for their own commit,
+//!  and their messages keep the picked commit's without these lines.
 //!  Every place that words the block lives here,
 //!  so no two of those callers can write it differently.
 //!
@@ -20,7 +24,7 @@
 //! ```ts
 //! const block = partLinesBlock(merged); // string | undefined
 //! const message = messageWithTheBlock(prepared, block);
-//! keepThePassLines(gitDir, merged); // writes the block into MERGE_MSG
+//! if (aMergeIsWaiting(gitDir, operation)) keepThePassLines(gitDir, merged); // writes the block into MERGE_MSG
 //! ```
 
 /// What a stopped operation is,
@@ -52,14 +56,52 @@ use std::path::Path;
 pub(crate) const PREPARED_MESSAGE: &str = "MERGE_MSG";
 
 /// The pseodoref a merge leaves while it waits,
-/// and the message a squashed merge leaves,
-/// either of which says a merge in this checkout is waiting for its commit.
+/// which no other stopped operation writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MERGE_WAITING_FILES = ['MERGE_HEAD', 'SQUASH_MSG'];
+/// const THE_MERGE_HEAD = 'MERGE_HEAD';
 /// ```
-pub(crate) const MERGE_WAITING_FILES: &[&str] = &["MERGE_HEAD", "SQUASH_MSG"];
+pub(crate) const THE_MERGE_HEAD: &str = "MERGE_HEAD";
+
+/// The message a squashed merge leaves,
+/// which is the only sign of a squash in progress,
+/// because a squash writes no merge head.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SQUASHED_MERGE_MESSAGE = 'SQUASH_MSG';
+/// ```
+pub(crate) const THE_SQUASHED_MERGE_MESSAGE: &str = "SQUASH_MSG";
+
+/// What:
+///  The words of the commands whose commit reads a merge's prepared message.
+/// Why:
+///  A pull runs a merge or a rebase as its child and both write the prepared message,
+///  so the word alone cannot say which one stopped;
+///  but a pick or a rebase never is a merge,
+///  and a pick told `--no-commit` leaves no state file of its own to tell them apart,
+///  so the word is what keeps a merge's lines out of a pick's message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MERGE_OPERATIONS = ['merge', 'pull'];
+/// ```
+pub(crate) const MERGE_OPERATIONS: &[&[u8]] = &[b"merge", b"pull"];
+
+/// What:
+///  The directories a rebase or an `am` keeps while it waits.
+/// Why:
+///  A `pull` runs either a merge or a rebase,
+///  and one of these standing says the rebase stopped,
+///  so a message a squash left is no merge waiting for it;
+///  `merge_second_pass_finish::operation_in_progress` reads the same two names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REBASE_STATE = ['rebase-merge', 'rebase-apply'];
+/// ```
+pub(crate) const REBASE_STATE: &[&str] = &["rebase-merge", "rebase-apply"];
 
 /// What:
 ///  The block a merge's commit message gains when the word-level pass settled parts of it,
@@ -248,22 +290,56 @@ pub(crate) fn prepare_the_message(
 }
 
 /// What:
-///  Whether a merge is waiting in this checkout for the commit that concludes it.
+///  Whether the operation `operation` that has just stopped is a merge waiting for the commit that concludes it.
 /// Why:
-///   A cherry-pick or a revert keeps its own message in the same file,
+///   A cherry-pick,
+///  a revert and a rebase write their commit's message into the same prepared file a merge does,
 /// and the pass runs on those too;
-///  only a merge leaves `MERGE_HEAD`,
-/// and only a squashed merge leaves `SQUASH_MSG`,
-///  so this is the question that keeps a pick's commit free of a merge's lines.
+///  only a merge leaves a merge head,
+/// and only a squashed merge leaves a message and no head,
+///  so the word is what says a merge stopped,
+///  and the state says whether it still waits.
+///  The state alone cannot answer it:
+///  a pick told `--no-commit` leaves the prepared message and nothing else
+///  (measured 2026-12-01 with Git 2.56.1),
+///  while Git reads `SQUASH_MSG` before `MERGE_MSG` at any commit
+///  (measured the same day:
+///  a pick beside a `SQUASH_MSG` an earlier squash left was committed with the squash's whole message as its subject).
+///  The state is read from the worktree's own Git directory,
+///  the one Git resolves these names in:
+///  `SQUASH_MSG`,
+///  `MERGE_MSG` and `MERGE_HEAD`,
+///  a linked worktree's `.git/worktrees/<name>` included
+///  (measured the same day).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aMergeIsWaiting = (gitDir: string): boolean => MERGE_WAITING_FILES.some((name) => existsSync(join(gitDir, name)));
+/// function aMergeIsWaiting(gitDir: string, operation: string): boolean {
+///   if (!MERGE_OPERATIONS.includes(operation)) return false;
+///   if (existsSync(join(gitDir, THE_MERGE_HEAD))) return true;
+///   if (REBASE_STATE.some((name) => existsSync(join(gitDir, name)))) return false;
+///   return existsSync(join(gitDir, THE_SQUASHED_MERGE_MESSAGE));
+/// }
 /// ```
-pub(crate) fn a_merge_is_waiting(git_dir: &Path) -> bool {
-    return MERGE_WAITING_FILES
-        .iter()
-        .any(|name| return git_dir.join(name).exists());
+pub(crate) fn a_merge_is_waiting(
+    git_dir: &Path,
+    operation: &[u8],
+) -> bool {
+    // The word is what says whether a merge is the operation waiting at all.
+    if !MERGE_OPERATIONS.contains(&operation) {
+        return false;
+    }
+    // A merge that stopped leaves its head, and a squashed merge leaves a message and no head.
+    if git_dir.join(THE_MERGE_HEAD).exists() {
+        return true;
+    }
+    // A pull runs whichever of the two its own state names, so a rebase's state rules a merge out.
+    for name in REBASE_STATE {
+        if git_dir.join(*name).exists() {
+            return false;
+        }
+    }
+    return git_dir.join(THE_SQUASHED_MERGE_MESSAGE).exists();
 }
 
 /// What:
