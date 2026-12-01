@@ -1,7 +1,7 @@
 //! Unit tests of the repository link cause:
 //! nothing is asked without an identity file or for a path elsewhere,
 //! the check's message comes through,
-//! and a check that hangs is killed at the deadline.
+//! and a check that hangs is killed at the deadline and then waited for under a bound.
 
 use std::fs;
 use std::path::{
@@ -17,7 +17,9 @@ use super::{
     CHECK_RELATIVE_PATH,
     IDENTITY_RELATIVE_PATH,
     LinkVerdict,
+    THE_BOUND_ON_ENDING_THE_CHECK,
     repository_link_verdict,
+    repository_link_verdict_with_the_clock_given,
     under_repository_link,
 };
 use crate::toolchain::fixture_programs::write_program;
@@ -241,4 +243,151 @@ fn a_ready_answer_is_not_asked_for_again() {
     }
     let starts: String = fs::read_to_string(home.started_marker()).expect("the marker");
     assert_eq!(starts.lines().count(), 1, "{starts}");
+}
+
+/// What:
+/// A clock that moves itself forward by `by` on every reading,
+/// so a control can say "the stop has had its bound" without waiting a tenth of a second for it.
+/// Why:
+/// The wait after a stop reads the clock before each ask and once at the stop itself,
+/// so a clock that advances per reading lets the bound run out while the check program is real.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aClockThatJumpsBy(by: number): () => Instant { let elapsed = 0; const base = Instant.now(); return () => { elapsed += by; return base.add(elapsed); }; }
+/// ```
+fn a_clock_that_jumps_by(by: Duration) -> impl Fn() -> Instant {
+    // What:
+    // the moment this clock began,
+    // and how far it has moved since.
+    // Why:
+    // Every reading has to be later than the one before it,
+    // and `Instant` cannot be built from a number on this machine's standard library.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = Instant.now(); let elapsed = 0;
+    // ```
+    let base: Instant = Instant::now();
+    let elapsed: std::cell::Cell<Duration> = std::cell::Cell::new(Duration::ZERO);
+    return move || {
+        let next: Duration = elapsed.get() + by;
+        elapsed.set(next);
+        return base + next;
+    };
+}
+
+/// What:
+/// A check that does not answer and whose program the system then reports gone
+/// is still reported as a check that did not answer,
+/// and the sentence says nothing about a program that is still there.
+/// Why:
+/// This is the ordinary hanging check on an ordinary host:
+/// the stop is answered at once,
+/// and the sentence must not claim the program may still be running,
+/// or every hanging check would be worded as a state no control produced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(sentence).toContain('did not answer'); expect(sentence).not.toContain('still there');
+/// ```
+#[test]
+fn a_check_the_stop_ends_is_reported_as_a_check_that_did_not_answer() {
+    let home = Home::new();
+    home.record_identity();
+    home.install_check("exec sleep 30");
+    let verdict: LinkVerdict = repository_link_verdict(
+        home.path(),
+        home.link().join("x").as_path(),
+        Duration::from_millis(100),
+    );
+    let LinkVerdict::NotReady {
+        message,
+    } = verdict
+    else {
+        panic!("not ready expected, got {verdict:?}")
+    };
+    assert!(message.contains("did not answer"), "{message}");
+    assert!(
+        !message.contains("still there"),
+        "the check ended when this command stopped it, so the sentence must not say it may still be running: {message}"
+    );
+}
+
+/// What:
+/// A check program the system does not report gone is not waited for:
+/// the launcher answers within the bound after its stop,
+/// and its sentence says the check may still be running.
+/// Why:
+/// This is M-1 of the second pass of `0.2.7-alpha.31`:
+/// the released wait sent `SIGKILL` and then called `wait(2)`,
+/// which takes no timeout,
+/// so a check the kernel was holding inside an uninterruptible call held the launcher too,
+/// printing nothing and never starting the person's program.
+/// No control on this machine can put a program in that state
+/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "What was not reproduced, and why"),
+/// so this control moves the clock instead and reads the two facts the bound buys:
+/// the wait returns at its bound,
+/// and the sentence says the program may still be there.
+/// The check program is real and is really stopped,
+/// and the clock is what makes the system's answer arrive after the bound,
+/// so the control needs no state this machine cannot produce and no waiting of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const started = Instant.now(); const verdict = repositoryLinkVerdictWithTheClockGiven(home, path, deadline, clock); expect(started.elapsed()).toBeLessThan(1 s); expect(sentence).toContain('still there');
+/// ```
+#[test]
+fn a_check_the_system_does_not_report_gone_is_not_waited_for() {
+    let home = Home::new();
+    home.record_identity();
+    home.install_check("exec sleep 30");
+    // What:
+    // the clock the wait reads,
+    // which passes the bound on the first reading after the stop is sent.
+    // Why:
+    // The state under test is the system not reporting the program gone,
+    // and no program on this machine stays unreported for a measured bound;
+    // the clock is the only part of that state a control can state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const clock = aClockThatJumpsBy(THE_BOUND_ON_ENDING_THE_CHECK + 1);
+    // ```
+    let clock = a_clock_that_jumps_by(THE_BOUND_ON_ENDING_THE_CHECK);
+    let started: Instant = Instant::now();
+    let verdict: LinkVerdict = repository_link_verdict_with_the_clock_given(
+        home.path(),
+        home.link().join("x").as_path(),
+        Duration::from_millis(100),
+        &clock,
+    );
+    let took: Duration = started.elapsed();
+    // What:
+    // how long the launcher waited on the wall clock,
+    // which must stay well inside the bound the sentence names.
+    // Why:
+    // The bound is what a person's wait is measured against,
+    // and a wait that did not return would pass every assertion about the sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(took).toBeLessThan(1_000);
+    // ```
+    assert!(
+        took < Duration::from_secs(1),
+        "the wait after the stop returned inside its bound: {took:?}"
+    );
+    let LinkVerdict::NotReady {
+        message,
+    } = verdict
+    else {
+        panic!("not ready expected, got {verdict:?}")
+    };
+    assert!(message.contains("did not answer"), "{message}");
+    assert!(
+        message.contains("still there") && message.contains("may still be in the process table"),
+        "the sentence says the check program may still be running: {message}"
+    );
 }

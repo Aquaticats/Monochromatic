@@ -56,8 +56,63 @@ pub const CHECK_DEADLINE: Duration = Duration::from_secs(10);
 /// A not-ready answer is never remembered.
 static KNOWN_READY: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
 
-/// How often the wait for the check program looks at it.
+/// What:
+/// How often the wait for the check program looks at it before its deadline.
+/// Why:
+/// The loop it belongs to asks the system whether the program has ended,
+/// which is one `waitpid` with `WNOHANG`,
+/// measured at 0.4045 microseconds an ask
+/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "What one ask costs, 2,000 asks"),
+/// so ten milliseconds is about a hundred asks a second and 0.04 ms of this process's own CPU per second of waiting.
+/// A pause of that length really takes a little longer than it asks for
+/// (`std::thread::sleep` promises at least the time it is given,
+/// and that record's section "How far a pause overshoots, 800 pauses" measured pauses of 1,
+/// 2,
+/// 4 and 8 ms at 5.6 to 9 percent over what they asked),
+/// so the check's 10 s deadline is acted on at most about a hundredth of a second after it passes,
+/// a thousandth of the deadline itself and a tenth of the bound the stopped program is then given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CHECK_POLL = 10; // ms
+/// ```
 const CHECK_POLL: Duration = Duration::from_millis(10);
+
+/// What:
+/// How long the wait keeps asking whether the check program it stopped has gone,
+/// before it stops asking and answers that the check did not answer.
+/// Why:
+/// A stop is a request and not a fact:
+/// a program inside an uninterruptible call the kernel put it in acts on `SIGKILL` only when that call returns
+/// (`signal(7)`,
+/// section "Execution of signal handlers",
+/// and `proc_pid_stat(5)` field 3,
+/// `D`,
+/// "Waiting in uninterruptible disk sleep"),
+/// and a wait for its status has no bound of its own (`wait(2)` takes no timeout).
+/// The check's own deadline is on a path the check takes when the drive it asks about may be away,
+/// which is exactly the state that can hold the program,
+/// so a wait for the program itself after the deadline would be the silence the deadline exists to end.
+/// Where the figure comes from:
+/// it is `THE_BOUND_ON_ENDING_A_PROGRAM`,
+/// the runner's bound on the same wait after the same kind of stop,
+/// which rests on 1,200 stops of ordinary programs measured on this machine on 2026-11-30
+/// (0.1830 ms and 0.1903 ms at the medians and 4.5965 ms and 5.8619 ms at the slowest,
+/// the same record's section "The wait after a stop, 1,200 waits"),
+/// and 100 ms is 17 times the slowest of them.
+/// What it gives up, and what no bound can do:
+/// a stop the kernel answers after 200 ms is reported as unanswered,
+/// and a check the kernel is holding does not end in any bound;
+/// this is the point at which this check stops asking, and the sentence says the program may still be there.
+/// The measurement was taken of `sh` and `sleep` stand-ins and not of this check program,
+/// whose stop no run here timed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_BOUND_ON_ENDING_THE_CHECK = 100; // ms, the runner's own bound on the same wait
+/// ```
+const THE_BOUND_ON_ENDING_THE_CHECK: Duration = super::runner::THE_BOUND_ON_ENDING_A_PROGRAM;
 
 /// What:
 /// What asking the repository link check came to.
@@ -191,26 +246,152 @@ fn home_is_known_ready(home: &Path) -> bool {
     return false;
 }
 
+/// What:
+/// What asking the installed check came to,
+/// with the three states its wait can end in kept apart.
+/// Why:
+/// Only the first is an answer.
+/// The other two say the check did not answer and differ in whether its program is still there,
+/// and the sentence a person reads has to say which of the two it is:
+/// one is a program this command ended,
+/// the other is a program the kernel is holding and this command stopped waiting for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheChecksAnswer = { kind: 'answered'; status: ExitStatus } | { kind: 'did-not-answer'; stillThere: boolean };
+/// ```
+enum TheChecksAnswer {
+    /// The check ended inside the deadline,
+    /// with the status it gave.
+    Answered(std::process::ExitStatus),
+    /// The deadline passed and the stop was sent;
+    /// `still_there` says whether the system had still not reported the program gone
+    /// `THE_BOUND_ON_ENDING_THE_CHECK` after that stop.
+    DidNotAnswer {
+        /// Whether the program was still there when this command stopped asking.
+        still_there: bool,
+    },
+}
+
+/// What:
 /// Waits for a started check program until the deadline,
-/// and returns its exit status,
-/// or nothing when the deadline passed (the program is killed).
+/// reads it from the clock `now` hands in,
+/// and answers what became of it,
+/// ending it and waiting for it under `THE_BOUND_ON_ENDING_THE_CHECK` when the deadline passes.
+/// Why:
+/// The deadline is the only thing that ends a check that does not answer,
+/// and the wait that follows the stop is bounded because a program the kernel is holding does not end in any bound;
+/// the clock is a parameter so a control can move it rather than wait for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForCheck(child: Child, deadline: number, now: () => Instant): TheChecksAnswer
+/// ```
 fn wait_for_check(
     child: &mut std::process::Child,
     deadline: Duration,
-) -> Option<std::process::ExitStatus> {
-    let give_up_at: Instant = Instant::now() + deadline;
+    now: &dyn Fn() -> Instant,
+) -> TheChecksAnswer {
+    // What:
+    // the moment the check's deadline falls,
+    // read from the clock handed in.
+    // Why:
+    // Every reading below is compared with this one,
+    // and a control that moves the clock moves this moment with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const giveUpAt = now() + deadline;
+    // ```
+    let give_up_at: Instant = now() + deadline;
     loop {
         match child.try_wait() {
-            Ok(Some(status)) => return Some(status),
+            Ok(Some(status)) => return TheChecksAnswer::Answered(status),
             Ok(None) => {}
-            Err(_unknown) => return None,
+            Err(_unknown) => {
+                return TheChecksAnswer::DidNotAnswer {
+                    still_there: false,
+                };
+            }
         }
-        if Instant::now() >= give_up_at {
-            let _killed = child.kill();
-            let _reaped = child.wait();
-            return None;
+        if now() >= give_up_at {
+            return the_wait_after_the_stop(child, now);
         }
         std::thread::sleep(CHECK_POLL);
+    }
+}
+
+/// What:
+/// Sends the stop to a check program that outlived its deadline,
+/// asks the system whether it has gone for at most `THE_BOUND_ON_ENDING_THE_CHECK`,
+/// and answers which of the two ways that came out.
+/// Why:
+/// This is the whole of the defect this wait had:
+/// the released code sent the stop and then waited for the program with `wait(2)`,
+/// which takes no timeout,
+/// so a check the kernel was holding held the launcher too,
+/// with nothing printed and the person's own program never started.
+/// The bound is read before each ask and not after it,
+/// so a clock that has already spent the bound answers at once
+/// rather than spending one more ask on a program the system has not reported gone.
+/// What it does not do:
+/// reap the program when the bound runs out.
+/// That program is the state the sentence describes,
+/// and it ends when the kernel's call returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWaitAfterTheStop(child: Child, now: () => Instant): TheChecksAnswer { child.kill(); const asked = now(); for (;;) { if (now() - asked >= THE_BOUND_ON_ENDING_THE_CHECK) return { kind: 'did-not-answer', stillThere: true }; const status = child.tryWait(); if (status !== undefined) return { kind: 'did-not-answer', stillThere: false }; sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES); } }
+/// ```
+fn the_wait_after_the_stop(
+    child: &mut std::process::Child,
+    now: &dyn Fn() -> Instant,
+) -> TheChecksAnswer {
+    // What:
+    // the attempt to end the program,
+    // whose refusal is dropped.
+    // Why:
+    // A program that ended between the deadline and this line answers a refusal here,
+    // and that is not a failure:
+    // the asks below read the status it already gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { child.kill(); } catch { /* it ended first; the asks below read its status */ }
+    // ```
+    let _killed = child.kill();
+    // What:
+    // the moment this command asked the program to end,
+    // which is where the bound is measured from.
+    // Why:
+    // A person's wait is the deadline plus however long the stop took to be answered,
+    // and the sentence says the second figure from this moment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = now();
+    // ```
+    let asked: Instant = now();
+    loop {
+        if now().duration_since(asked) >= THE_BOUND_ON_ENDING_THE_CHECK {
+            return TheChecksAnswer::DidNotAnswer {
+                still_there: true,
+            };
+        }
+        match child.try_wait() {
+            Ok(Some(_status)) => {
+                return TheChecksAnswer::DidNotAnswer {
+                    still_there: false,
+                };
+            }
+            Ok(None) => {}
+            Err(_unknown) => {
+                return TheChecksAnswer::DidNotAnswer {
+                    still_there: false,
+                };
+            }
+        }
+        std::thread::sleep(super::runner::THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
     }
 }
 
@@ -231,6 +412,27 @@ pub fn repository_link_verdict(
     home: &Path,
     path: &Path,
     deadline: Duration,
+) -> LinkVerdict {
+    return repository_link_verdict_with_the_clock_given(home, path, deadline, &Instant::now);
+}
+
+/// What:
+/// The same verdict,
+/// with the clock the wait reads handed in rather than read from the process.
+/// Why:
+/// The wait's last state, a check the system does not report gone,
+/// needs a program the kernel is holding, which no control on this machine can produce,
+/// so a control moves the clock instead and reads the sentence this function prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repositoryLinkVerdictWithTheClockGiven(home: string, path: string, deadline: number, now: () => Instant): LinkVerdict
+/// ```
+fn repository_link_verdict_with_the_clock_given(
+    home: &Path,
+    path: &Path,
+    deadline: Duration,
+    now: &dyn Fn() -> Instant,
 ) -> LinkVerdict {
     if !home.join(IDENTITY_RELATIVE_PATH).is_file() || !under_repository_link(home, path) {
         return LinkVerdict::NotConfigured;
@@ -253,13 +455,62 @@ pub fn repository_link_verdict(
             };
         }
     };
-    let Some(status) = wait_for_check(&mut child, deadline) else {
-        return LinkVerdict::NotReady {
-            message: format!(
-                "the repository link check did not answer within {} s, so the state of the repository is unknown",
-                deadline.as_secs_f64()
-            ),
-        };
+    // What:
+    // what the wait for the check came to,
+    // which is either its status or the fact that it did not answer,
+    // with whether its program is still there.
+    // Why:
+    // The three states print different sentences,
+    // and the last one is the state a bound cannot remove and words can still describe honestly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = waitForCheck(child, deadline, now);
+    // ```
+    let answer: TheChecksAnswer = wait_for_check(&mut child, deadline, now);
+    // What:
+    // the status to judge,
+    // or the message that says the check did not answer.
+    // Why:
+    // A check that did not answer is not a check that said no,
+    // so the two are told apart before the status is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let status: ExitStatus; if (answer.kind === 'did-not-answer') return { kind: 'not-ready', message: theSentence(answer) }; else status = answer.status;
+    // ```
+    let status: std::process::ExitStatus = match answer {
+        TheChecksAnswer::Answered(status) => status,
+        TheChecksAnswer::DidNotAnswer {
+            still_there,
+        } => {
+            // What:
+            // the sentence about a check that did not answer,
+            // which says whether the program it started is still there.
+            // Why:
+            // A launcher that says only "did not answer" leaves a person unable to tell a program that ended from one the kernel is holding,
+            // and the second is the one that explains why the launcher took as long as it did.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const message = `the repository link check did not answer within ${seconds(deadline)} s, so the state of the repository is unknown` + (still_there ? `, and it was still there ${milliseconds(THE_BOUND_ON_ENDING_THE_CHECK)} ms after this command stopped it: a program the kernel is holding inside a call acts on no signal until that call returns, so it may still be in the process table and ends when that call does` : '');
+            // ```
+            let still_there_clause: String = match still_there {
+                true => format!(
+                    ", and it was still there {} ms after this command stopped it: a program the kernel is holding inside \
+                     a call acts on no signal until that call returns, so it may still be in the process table and ends \
+                     when that call does",
+                    THE_BOUND_ON_ENDING_THE_CHECK.as_millis()
+                ),
+                false => String::new(),
+            };
+            return LinkVerdict::NotReady {
+                message: format!(
+                    "the repository link check did not answer within {} s, so the state of the repository is unknown{still_there_clause}",
+                    deadline.as_secs_f64()
+                ),
+            };
+        }
     };
     if status.success() {
         if let Ok(mut known) = KNOWN_READY.lock() {
