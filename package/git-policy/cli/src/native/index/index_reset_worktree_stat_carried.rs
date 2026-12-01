@@ -343,6 +343,6 @@ impl WorktreeStatSource for CarriedStat<'_> {
         if let Some(carried) = self.carried(path, blob, mode) {
             return Some(carried);
         }
-        return None;
+        return self.proof.recorded(path, blob, mode);
     }
 }
