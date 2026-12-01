@@ -6825,7 +6825,7 @@ What it never ends is the never-end set:
   what it spares is the control group its own line printed,
   which a container's own cgroup namespace makes the root of that container.
   Every task of the container is therefore one the removal hands to the child,
-  instead of its ending one in the command's own process
+  instead of its being ended in the command's own process
   (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
   `runs_in_the_units_cgroup`).
   Every other group of that container sits below its root,
