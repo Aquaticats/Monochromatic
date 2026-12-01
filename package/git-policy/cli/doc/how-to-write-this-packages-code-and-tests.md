@@ -1999,14 +1999,18 @@ each with `--no-fail-fast` from the second on:
 - run 3 passed both;
 - run 4 failed the guard control and passed the process control,
   whose mend was already in its tree;
-- runs 5 to 8 passed both.
+- runs 5 to 9 passed both.
 
-A whole run's six failures on the tree these last two runs were made from are four stale expectations
-(three in `worktree_copying` and one in `account_companion`),
-the two controls this machine cannot run,
-and one more family's flakiness when it shows.
-Run 5's was `conflict::discarded_prune::guard_tests::passes_emptying_one_directory_together_audit_every_copy_once`,
-whose own output was `EntryUnreadable` and "it was replaced while it was being read".
-That control is another round's question and was left as it stands.
+On the tree the last three runs were made from,
+a whole run's failures are four stale expectations,
+three in `worktree_copying` and one in `account_companion`,
+and the two controls this machine cannot run.
+Another family's own work can add one,
+as it did twice here:
+`conflict::discarded_prune::guard_tests::passes_emptying_one_directory_together_audit_every_copy_once` in run 5,
+whose own output was `EntryUnreadable` and "it was replaced while it was being read",
+and `worktree_clone_forced_removal::removal_progress_file::tests::each_stage_advances_the_counter_and_is_read_back`
+in run 9.
+Each of those is its own module's question and was left as it stands.
 The two `source_guard` expectations above are gone from that tree:
 `main`'s own rounds mended them before this branch took `637001ae89`.
