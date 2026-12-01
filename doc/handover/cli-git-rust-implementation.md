@@ -8084,8 +8084,8 @@ and a copy that ended always leaves its record.
   Issue 6744's round merged as `d9d3599ea8`,
   and `cargo fmt --check` on `main` after it exited 0.
 - **A failure nobody can show is not filed.**
-  A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01
-  (`the_replacing_start_names_the_process_after_the_tool`)
+  A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01,
+  the test `the_replacing_start_names_the_process_after_the_tool`,
   and cited a log that a later run had written over:
   the log reads `282 passed`,
   and the run's feed holds no failing line.
