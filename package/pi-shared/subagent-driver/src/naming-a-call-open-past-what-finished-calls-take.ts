@@ -67,12 +67,27 @@ export async function sayTheCallPastTheLimit(line: string,): Promise<void> {
   /**
    The logger of this module's own lines, tagged with the name of the function that writes them.
    */
-  const l = tagged({ tag: sayTheCallPastTheLimit.name, l: driverLogger, },);
+  const l = tagged({
+    l: driverLogger,
+    tag: sayTheCallPastTheLimit.name,
+  },);
   l.error(line,);
   // The line leaves before the caller goes on: the sink holds a record for one microtask before it writes it, and a run puts itself
   // away moments after naming a call, so a line left to a later tick could outlive nothing.
   await l.flush();
 }
+
+/**
+ Says one named call where a reader of the run's journal meets it.
+
+ @param line - the line the run folder's file holds for this call, with the run named in front of it
+
+ @example
+ ```ts
+ const say: SayNamed = sayTheCallPastTheLimit;
+ ```
+ */
+export type SayNamed = (line: string) => Promise<void>;
 
 /**
  What names the calls a run holds open past the limit.
@@ -200,18 +215,6 @@ export function overdueCallLineOf({
 function keyOfCall(openCall: OpenToolCall,): string {
   return `${openCall.tool}@${String(openCall.startedMilliseconds,)}`;
 }
-
-/**
- Says one named call where a reader of the run's journal meets it.
-
- @param line - the line the run folder's file holds for this call, with the run named in front of it
-
- @example
- ```ts
- const say: SayNamed = sayTheCallPastTheLimit;
- ```
- */
-export type SayNamed = (line: string) => Promise<void>;
 
 /**
  Starts naming the calls this run holds open past the limit.
@@ -409,10 +412,10 @@ export function startNamingOverdueCalls({
        */
       const runName = basename(runFolder,);
       // The journal is told after the file holds the line, so a naming the folder could not keep is not one the journal claims, and
-      // is told once per call, as the file is written once.
-      for (const line of lines) {
+      // is told once per call, as the file is written once. Each line is independent of the others, so they are said together.
+      await Promise.all(lines.map(async function sayOne(line,) {
         await sayNamed(`${runName}: ${line}`,);
-      }
+      },),);
     },
   };
 }
