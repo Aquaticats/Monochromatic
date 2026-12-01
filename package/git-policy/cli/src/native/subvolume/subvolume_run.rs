@@ -47,6 +47,39 @@ use std::time::Instant;
 pub const INDEX_LOCK: &str = ".git/index.lock";
 
 /// What:
+///  The folder this program keeps its record of the processes it starts in,
+///  as a path relative to a checkout:
+///  `.git/cli-git-lock-holders`.
+/// Why:
+///   Every start of this program writes one record per process there,
+///  and the next start in that repository removes the records of the processes that ended
+///  (`lock_holder_records.rs`, `lock_holder_record_reads.rs`).
+///  So the old tree keeps the record of the migration,
+///  the new tree receives its copy,
+///  and a command run in the checkout removes that copy while the old tree keeps its own:
+///  a pass that compares the two trees would read the difference as a file the person deleted
+///  and hold the deletion of the old tree back, which is the refusal of issue 6827.
+///  A record is the bookkeeping of the commands of one tree,
+///  never a late write of the person's to carry or to count,
+///  and no tree pass has anything to say about it.
+///  The spelling comes from the writer itself,
+///  so the folder the migration leaves alone and the folder the wrapper fills cannot drift apart.
+/// Gotcha:
+///  This is the common Git directory of a checkout that is the main worktree.
+///  A linked worktree keeps its records in the common directory of the checkout that hosts it,
+///  which lies outside the tree being migrated,
+///  so no path inside this tree holds them there,
+///  and this exclusion names nothing when the checkout is a linked worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = folderOf('.git'); // '.git/cli-git-lock-holders'
+/// ```
+fn own_record_folder() -> PathBuf {
+    return crate::lock_holder_records::folder_of(Path::new(".git"));
+}
+
+/// What:
 ///  The paths recorded in the plain file at `path`,
 /// read line by line from a handle opened without waiting.
 /// Why:
@@ -257,6 +290,7 @@ impl Run<'_> {
                 excluded: &[],
                 created_since: None,
             },
+            &[],
         );
     }
 
@@ -272,6 +306,10 @@ impl Run<'_> {
     /// A file the new root lacks that is older than the catch-up
     ///  was deleted there on purpose and stays deleted.
     /// Unreadable files found are recorded like any other pass.
+    ///  The folder of this program's own lock-holder records is left alone whole,
+    ///  because a record the checkout no longer holds is litter a later start of this program swept,
+    ///  never a file the person deleted:
+    ///  `own_record_folder()`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -284,6 +322,7 @@ impl Run<'_> {
         destination: &Path,
         since: i64,
     ) -> Result<SyncStats, MigrateError> {
+        let own_records: [PathBuf; 1] = [own_record_folder()];
         let stats: SyncStats = self.pass_core(
             label,
             source,
@@ -294,6 +333,7 @@ impl Run<'_> {
                 excluded: &[],
                 created_since: Some(since),
             },
+            own_records.as_slice(),
         )?;
         self.record_unreadable(label, &stats)?;
         self.record_left_out(&stats)?;
@@ -304,7 +344,9 @@ impl Run<'_> {
     }
 
     /// The pass itself:
-    /// the lock files of both trees are added to the excluded paths,
+    /// the lock files of both trees,
+    /// and everything `besides_the_locks` names,
+    /// are added to the excluded paths,
     /// and the counts are reported.
     fn pass_core(
         &mut self,
@@ -312,9 +354,11 @@ impl Run<'_> {
         source: &Path,
         destination: &Path,
         requested: SyncOptions<'_>,
+        besides_the_locks: &[PathBuf],
     ) -> Result<SyncStats, MigrateError> {
         let mut excluded: Vec<PathBuf> = relative_lock_paths(source);
         excluded.extend(relative_lock_paths(destination));
+        excluded.extend_from_slice(besides_the_locks);
         excluded.sort();
         excluded.dedup();
         let started: Instant = Instant::now();

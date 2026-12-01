@@ -463,7 +463,7 @@ fn the_removal_is_not_held_back_by_the_lock_holder_record_of_the_migration() {
         names_of(&written),
         "nothing sweeps the old tree, so its copy of the record stands"
     );
-    let mut record: std::fs::File = std::fs::File::options()
+    let record: std::fs::File = std::fs::File::options()
         .write(true)
         .open(written[0].as_path())
         .expect("the record opens for the time this control gives it");
