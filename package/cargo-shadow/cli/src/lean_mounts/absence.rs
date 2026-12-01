@@ -94,6 +94,9 @@ pub enum WhyNotConfirmed {
     /// The folder that held the path is a symbolic link whose target is not there,
     /// so what it named is not reachable at all.
     ALinkLeadsNowhere,
+    /// The folder itself is not there at all,
+    /// so the file system it is meant to hold may be away and everything of it is out of reach.
+    TheFolderIsNotThere,
     /// The table of the file systems mounted in this process could not be read,
     /// so no folder can be told from a mount point nothing is mounted at.
     TheMountTableCouldNotBeRead,
@@ -214,6 +217,14 @@ impl Absence {
                 ),
                 String::from(
                     "mount the file system and run again, or remove that link if nothing will be behind it again, and the next pass then reads the file it held as absent",
+                ),
+            ),
+            WhyNotConfirmed::TheFolderIsNotThere => (
+                format!(
+                    "the folder {named} is not there at all, so the file system it is meant to hold may be away and every ledger and pin file of it is out of reach"
+                ),
+                String::from(
+                    "mount the file system and run again, or create that folder if it is what went, and the next pass then reads the ledgers it holds",
                 ),
             ),
             WhyNotConfirmed::TheMountTableCouldNotBeRead => (
@@ -526,6 +537,22 @@ pub(super) fn file_system_not_mounted_at(
         return Some(Absence::MaybeNotMounted {
             folder: point,
             why,
+        });
+    }
+    // What: `crate::lean_identity::missing(folder)` says the folder itself is not there at all, which no reading above has named.
+    // Why: a build base whose own folder went with its dataset is that state,
+    // and its ledgers are unreachable rather than empty, so the nightly one of them pins was retired with no line about the base
+    // (the state the second-pass read of `0.1.5-alpha.28` named as the third reader's Medium 3,
+    // and the one the README names as a mount point whose folder went with its dataset and that no line of the record names).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (missing(folder)) return { kind: 'maybe-not-mounted', folder, why: 'the-folder-is-not-there' };
+    // ```
+    if crate::lean_identity::missing(folder) {
+        return Some(Absence::MaybeNotMounted {
+            folder: folder.to_path_buf(),
+            why: WhyNotConfirmed::TheFolderIsNotThere,
         });
     }
     if matches!(remembered, DeclaredMounts::NotRead(_)) {

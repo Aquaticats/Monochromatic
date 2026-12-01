@@ -302,6 +302,7 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
         WhyNotConfirmed::APassSawItMounted,
         WhyNotConfirmed::TheFolderHoldsNothing,
         WhyNotConfirmed::ALinkLeadsNowhere,
+        WhyNotConfirmed::TheFolderIsNotThere,
         WhyNotConfirmed::TheMountTableCouldNotBeRead,
         WhyNotConfirmed::TheRecordCouldNotBeRead,
     ] {
@@ -806,6 +807,65 @@ fn a_folder_that_is_no_mount_point_and_holds_entries_is_still_gone_through_a_lin
     let link: PathBuf = symlinked(root.path(), "link", &plain);
     install(MountTable::from_parts(nothing(), nothing(), nothing()));
     assert_eq!(super::absence_of(&link.join("ws")), Absence::Gone);
+}
+
+//endregion
+
+//endregion
+
+//region A folder a pass asks about that is not there at all
+
+#[test]
+fn a_build_base_whose_own_folder_is_not_there_may_be_a_file_system_that_is_away() {
+    // What: the question about a folder that is there, asked about a folder that is not there at all and that no register and no line
+    // of the record names.
+    // Why: a build base whose own folder went with its dataset is that state, and its ledgers are out of reach rather than empty, so
+    // the nightly one of them pins was retired with no line about the base
+    // (the third reader's Medium 3 on `0.1.5-alpha.28`, and the state the README names as a mount point whose folder went with its
+    // dataset and that no line of the record names).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([]), declared: names([]), remembered: names([]) }); assert(fileSystemNotMountedAt(join(root, 'away-base'))?.why === 'the-folder-is-not-there');
+    // ```
+    let root = scratch();
+    fs::create_dir_all(root.path().join("other")).expect("a folder beside the base that was never one");
+    fs::write(root.path().join("other").join("something"), "").expect("an entry of it");
+    let base: PathBuf = root.path().join("away-base");
+    install(MountTable::from_parts(nothing(), nothing(), nothing()));
+    let absence: Option<Absence> = super::absent_file_system_at(&base);
+    assert_eq!(
+        absence,
+        Some(Absence::MaybeNotMounted {
+            folder: base.clone(),
+            why: WhyNotConfirmed::TheFolderIsNotThere,
+        })
+    );
+    let why: String = absence.and_then(|found| {
+        return found.why_not_confirmed();
+    }).unwrap_or_default();
+    assert!(
+        why.contains(&format!("{}", base.display())) && why.contains("not there at all"),
+        "the sentence names the base and the state: {why}"
+    );
+}
+
+#[test]
+fn a_folder_that_is_there_and_that_nothing_names_is_no_absent_file_system() {
+    // What: the control of the state above: the same question about a folder that is there, with nothing naming it.
+    // Why: a rule that kept every base would never retire a nightly on a machine whose build folder is a plain folder, and the
+    // question above was only widened for the folder that is not there at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(base); writeFileSync(join(base, 'x'), ''); install({ mounted: names([]), declared: names([]), remembered: names([]) }); assert(fileSystemNotMountedAt(base) === undefined);
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("away-base");
+    fs::create_dir_all(&base).expect("a folder that is there");
+    fs::write(base.join("something"), "").expect("an entry of it");
+    install(MountTable::from_parts(nothing(), nothing(), nothing()));
+    assert_eq!(super::absent_file_system_at(&base), None);
 }
 
 //endregion

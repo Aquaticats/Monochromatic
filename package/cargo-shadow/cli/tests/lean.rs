@@ -1173,4 +1173,63 @@ fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
     assert!(stepped_tree.exists(), "the tree is still there after the real pass");
 }
 
+
+//region A build base whose own folder went with its dataset
+
+/// A build base whose own folder went with its dataset,
+/// one of the five states the second-pass read of `0.1.5-alpha.28` names:
+/// nothing names the base,
+/// its ledgers are out of reach rather than empty,
+/// and the nightly a pin file under it names was retired with no line about the base.
+/// The first arm has the base, its ledger and the pin file, and shows the same fixture keeping the nightly.
+#[test]
+fn a_build_base_whose_own_folder_is_not_there_retires_no_nightly_and_the_line_names_it() {
+    let world: World = make_mount_world();
+    let installed: PathBuf = add_installed_nightly(&world);
+    let workspace: PathBuf = base_of(&world).join("a").join("ws");
+    std::fs::create_dir_all(&workspace).expect("the workspace on the dataset");
+    pin_the_nightly(&workspace);
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    age_everything(&tree, TEN_DAYS);
+    // What: the base, its ledger and the pin file the ledger leads to are all there, so the pin is read and the nightly is kept.
+    // Why: this is the arm that shows the fixture's pin reaches the nightly at all.
+    let with_base: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let keeping: String = everything(&with_base);
+    assert_eq!(with_base.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("would retire 0"),
+        "the pin file of the workspace the ledger names keeps the nightly: {keeping}"
+    );
+    // What: the base's own folder goes, which is the state: its dataset is away and the mount point went with it.
+    // Why: the pin file is out of reach and not absent, and a nightly retired on that reading is one download and every rebuild of
+    // its trees.
+    std::fs::remove_dir_all(base_of(&world)).expect("the base's own folder goes with its dataset");
+    let without: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let frozen: String = everything(&without);
+    assert_eq!(without.status.code(), Some(0), "{frozen}");
+    assert!(
+        frozen.contains("would retire 0"),
+        "no nightly is retired while the base's own folder is not there: {frozen}"
+    );
+    assert!(
+        frozen.contains(&format!("{}", base_of(&world).display()))
+            && frozen.contains("not there at all"),
+        "the line names the base and the state: {frozen}"
+    );
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "no uninstall was started: {}",
+        started(&world)
+    );
+    assert!(installed.is_dir(), "the nightly is still installed");
+}
+
 //endregion
