@@ -112,20 +112,27 @@ and `--remove`) ended with exit 1 on this workstation:
 Error: <package folder> is not a Git checkout ({"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"require-root","severity":"error","code":"require-root/not-at-root","message":"monochromatic-git-policy-cli: not at the root of the git repository. Repo root is <the checkout> but effective cwd is <package folder>. ...","fix":"none"})
 ```
 
-The command defaulted the main checkout to the folder it was started in, which `mise` sets to the
-package's own folder, and asked `git rev-parse --absolute-git-dir` and `--git-common-dir` there.
-With `--repository=<the main checkout>` the same task installed both units and its check passed, so
-only the default was wrong (issue 6796).
+The command defaulted the main checkout to the folder it was started in,
+which `mise` sets to the package's own folder,
+and asked `git rev-parse --absolute-git-dir` and `--git-common-dir` there.
+With `--repository=<the main checkout>` the same task installed both units and its check passed,
+so only the default was wrong (issue 6796).
 
-The command now finds the checkout from the folder its own code lies in, by the same walk the two
-consumers above use (`package/pi-shared/subagent-driver/src/checkout-of-a-command.ts`), and asks Git
-only at that checkout's root. A worktree of the checkout answers the checkout the worktree was made
-from, because the units may name neither a worktree nor a path removed with a run, and a worktree
-named with `--repository` is still refused.
+The command now finds the checkout from the folder its own code lies in,
+by the same walk the two consumers above use
+(`package/pi-shared/subagent-driver/src/checkout-of-a-command.ts`),
+and asks Git only at that checkout's root.
+A worktree of the checkout answers the checkout the worktree was made from,
+because the units may name neither a worktree nor a path removed with a run,
+and a worktree named with `--repository` is still refused.
 
-Two controls were added, because neither kind the package had would have caught it:
-`package/pi-shared/subagent-driver/src/the-pi-plugins-rebuild-unit-command.unit.test.ts` gives the
-command a stand-in Git that refuses a question asked below a checkout's root, and
-`package/pi-shared/subagent-driver/src/the-main-checkout-the-rebuild-unit-command-finds.unit.test.ts`
-runs the real command on the real checkout, through the README's own `mise` line started in the
-package folder, with the wrapper as its `git`.
+Two controls were added,
+because neither kind the package had would have caught it.
+The first control,
+`package/pi-shared/subagent-driver/src/the-pi-plugins-rebuild-unit-command.unit.test.ts`,
+gives the command a stand-in Git that refuses a question asked below a checkout's root.
+The second control,
+`package/pi-shared/subagent-driver/src/the-main-checkout-the-rebuild-unit-command-finds.unit.test.ts`,
+runs the real command on the real checkout,
+through the README's own `mise` line started in the package folder,
+with the wrapper as its `git`.

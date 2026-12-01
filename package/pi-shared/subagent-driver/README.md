@@ -398,8 +398,10 @@ and they find it from the folder the command's own code lies in:
 the walk up to the nearest folder a checkout marks,
 then the Git directory every worktree of it shares
 (`src/checkout-of-a-command.ts`).
-So the task works wherever `mise` starts it, in the package's own folder,
-and in any worktree of the checkout, whose markers answer the checkout itself,
+So the task works wherever `mise` starts it,
+in the package's own folder,
+and in any worktree of the checkout,
+whose markers answer the checkout itself,
 which is the folder that outlives the run.
 `--repository <path>` names another checkout,
 and a worktree named that way is refused,
@@ -407,7 +409,7 @@ because a worktree is removed with the run that works in it.
 Git is asked only at that checkout's root:
 this repository's wrapper answers nowhere else
 (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`),
-which is what ended the task with "`<package folder>` is not a Git checkout"
+and that refusal ended the task with "`<package folder>` is not a Git checkout",
 until 2026-11-30 (issue 6796).
 `--home <path>` names an account other than the one running the command,
 and every path is derived from that home rather than from `$XDG_CONFIG_HOME`,
