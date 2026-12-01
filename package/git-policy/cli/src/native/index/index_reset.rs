@@ -35,6 +35,7 @@ use crate::index_full::{
     SKIP_WORKTREE,
 };
 use crate::index_reset_path_names::path_is_plain;
+use crate::index_reset_selection::selected_paths;
 use crate::index_reset_worktree_stat_source::WorktreeStat;
 use crate::index_settings::{
     IndexSettings,
@@ -350,11 +351,8 @@ pub fn reset_paths(
     for entry in tree {
         paths.push(entry.path.clone());
     }
-    for entry in &index.entries {
-        if selected(entry.path.as_slice(), names) {
-            paths.push(entry.path.clone());
-        }
-    }
+    // The index's own entries the change list takes, appended beside the tree's, which the sort below puts in one order.
+    paths.extend(selected_paths(index.entries.as_slice(), names));
     paths.sort();
     paths.dedup();
     let mut edit: Edit<'_> = Edit {

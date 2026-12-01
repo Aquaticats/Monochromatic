@@ -1540,3 +1540,75 @@ fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
     );
     finish(scene);
 }
+
+/// A change list that names a file,
+/// a directory,
+/// a name that is only the beginning of two other paths and not their directory,
+/// a name the index does not hold,
+/// and a name given twice,
+/// resets what `git reset` resets.
+#[test]
+fn a_change_list_of_a_file_a_directory_a_prefix_an_absent_and_a_repeated_name_resets_what_git_resets() {
+    // The first commit's files: `a` beside `a.txt` and `ab/c`, so `a` begins two other paths without being their
+    // directory, a directory `d` with two files, and a file `z`.
+    let files: [(&str, &[u8], bool); 6] = [
+        ("a", b"a one\n", false),
+        ("a.txt", b"a text one\n", false),
+        ("ab/c", b"c one\n", false),
+        ("d/x", b"x one\n", false),
+        ("d/y", b"y one\n", false),
+        ("z", b"z one\n", false),
+    ];
+    // The second commit's edits, which make every entry of the first commit a change the reset makes rather than a
+    // no-op, so the case reaches the scan for every entry.
+    let edits: Vec<Edit<'_>> = vec![
+        Edit::Put {
+            path: "a",
+            mode: "100644",
+            content: b"a two\n",
+        },
+        Edit::Put {
+            path: "a.txt",
+            mode: "100644",
+            content: b"a text two\n",
+        },
+        Edit::Put {
+            path: "ab/c",
+            mode: "100644",
+            content: b"c two\n",
+        },
+        Edit::Put {
+            path: "d/x",
+            mode: "100644",
+            content: b"x two\n",
+        },
+        Edit::Put {
+            path: "d/y",
+            mode: "100644",
+            content: b"y two\n",
+        },
+        Edit::Put {
+            path: "z",
+            mode: "100644",
+            content: b"z two\n",
+        },
+    ];
+    let scene: Scene = scene(
+        "index-reset-the-selections-list",
+        &Plan {
+            files: files.as_slice(),
+            edits: edits.as_slice(),
+            ..Plan::default()
+        },
+    );
+    // The change list: a directory's name, a file's, a name the index does not hold, a name given twice, and none of
+    // them in path order, which a caller's list may be.
+    let names: Vec<Vec<u8>> = named(&["d", "a", "absent", "z", "a"]);
+    same_as_git_but_for_the_recorded_stat_data(
+        &scene,
+        IndexPaths::Named(names.as_slice()),
+        names.as_slice(),
+        "a file, a directory, a prefix, an absent name and a repeated name",
+    );
+    finish(scene);
+}
