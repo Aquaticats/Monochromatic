@@ -229,7 +229,7 @@ function miseLinesOf(): readonly string[] {
         path: '/root/mise.tar.gz',
       },
     },),
-    `  tar --extract --gzip --file /root/mise.tar.gz --directory ${RENTED_MISE_PREFIX}`,
+    `  tar --extract --gzip --file /root/mise.tar.gz --directory ${RENTED_MISE_PREFIX} --strip-components=1`,
     '  rm --force /root/mise.tar.gz',
     'fi',
     `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,
