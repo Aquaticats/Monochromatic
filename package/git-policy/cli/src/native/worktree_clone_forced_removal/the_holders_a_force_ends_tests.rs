@@ -256,13 +256,13 @@ fn a_holder_in_the_removal_s_own_group_takes_the_detach() {
     table.holding(pid, 1, pid, pid, held.started, "sleep");
     let mount: PathBuf = common.join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
-    let group: String = the_group_the_never_end_set_spares();
+    let own_group: String = the_group_the_never_end_set_spares();
     let task: PathBuf = a_task_of_the_table(
         table.root.as_path(),
         pid,
         mount.as_path(),
         "mnt:[4026532011]",
-        group.as_str(),
+        own_group.as_str(),
     );
     let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
         at: String::from("namespace mnt:[4026532011] holds it at the control's own folder"),
@@ -349,13 +349,13 @@ fn a_holder_in_the_commands_own_session_takes_the_detach() {
     table.holding(1, 0, 1, 1, 1, "a fixture");
     let mount: PathBuf = common.join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
-    let group: String = the_group_the_never_end_set_spares();
+    let own_group: String = the_group_the_never_end_set_spares();
     let task: PathBuf = a_task_of_the_table(
         table.root.as_path(),
         holder_pid,
         mount.as_path(),
         "mnt:[4026532011]",
-        group.as_str(),
+        own_group.as_str(),
     );
     let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
         at: String::from("namespace mnt:[4026532011] holds it at the control's own folder"),
