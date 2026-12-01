@@ -436,7 +436,8 @@ and then the plan ends with one line.
 The test is the place the address names,
 asked with `symlink_metadata`:
 it proves nothing through a symbolic link and nothing through an empty directory,
-which is a mount point while its drive is away.
+which is a mount point while its drive is away
+(`package/git-policy/cli/src/native/push/push_address_that_cannot_be_a_remote.rs:506-560`).
 The round merged as `76c021bb21`.
 
 The choice:
