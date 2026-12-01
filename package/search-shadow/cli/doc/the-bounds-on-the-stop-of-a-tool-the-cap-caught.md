@@ -5,7 +5,7 @@ Written by the round that mended H1 of
 on 2026-12-01.
 **Unapproved and non-final**:
 the owner declares completion.
-What is open is named in the last section.
+What is open is named in the last two sections.
 
 The repository's rule is that a shipped limit cites a workload measurement or an owner decision beside its value.
 This document holds the measurement the cap's stop now cites,
@@ -477,14 +477,46 @@ and the package's own `mise run //package/search-shadow/cli:test` runs them with
 - 300 ms is 454 times the slowest stop of this crate's tools and 11.5 times the slowest stop of any program measured on this machine.
   Nothing measured here says how far past 300 ms a machine loaded far harder than this one could push an ordinary stop;
   a later round that sees one reported as unanswered should take the figure again.
-- A capped run that reports the tool as still there ends 124 and leaves the tool to the kernel.
-  Whether the shadow should then stop its whole process group,
-  which the README's `SIGKILL` paragraph already describes,
-  is a question this round did not decide:
-  the tool is the shadow's child,
-  its descendants are not signalled by anything here,
-  and signalling a group the caller shares would be a decision about the caller's other processes.
-- The line the reader that left now prints,
+- The descendants of a stopped tool are not signalled:
+  `stop` kills the tool's own process number,
+  and `carry_to_the_tool` signals only a child it has not reaped.
+  A descendant that inherited the closed pipe meets `EPIPE` at its next write,
+  and one that never writes goes on.
+  That is finding L7 of [the second pass of 0.2.3-alpha.4](second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md),
+  a separate design about starting the tool in a process group of its own,
+  which would change how a terminal's interrupt reaches it and the measured claim in the README's `SIGKILL` paragraph.
+
+## What the project took, and what that leaves open
+
+Recorded at 2026-12-01T08:06:11-05:00,
+open to the owner's veto,
+in
+[the owner's answers of 2026-11-29](../../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
+section "The shadow tools' design choices of 2026-12-01:
+what the session takes,
+with the owner's veto open".
+The three points this document had left open are those three:
+
+- The line the reader that left prints,
   where it printed none,
-  is this round's pick and no record of the project decides it,
-  so the owner may want it the other way.
+  stays.
+  It appears only when a killed tool is still there 300 ms later,
+  which is the state this document exists for:
+  a tool left running with nobody reading its output.
+- A capped run ends 124,
+  whether the tool the cap killed went or not,
+  because the answer was cut either way;
+  a script that wants to know the difference reads the line.
+  The two paths that keep the tool's own status keep it,
+  and a tool that did not go has none to keep,
+  so those end 1.
+- The shadow's process group is not signalled.
+  The tool is in the caller's group,
+  so a signal to the group would reach the caller's own processes,
+  and a second signal to a tool the kernel holds changes nothing for it.
+
+So what is open here is the bound's own measurement,
+the figure's behaviour under a load heavier than any measured here,
+and the descendants of a stopped tool.
+What was taken is in the decision record,
+and the owner may veto any of it there.

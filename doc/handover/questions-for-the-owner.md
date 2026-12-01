@@ -18,6 +18,44 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: a single read of the machine listing is sent again when the provider gives no usable answer (recorded 2026-12-01T09:30:50-05:00)
+
+`mvm push`,
+`exec` and `pull` find an OVHcloud machine by listing the project's machines once.
+On 2026-12-01 that listing answered 500 five times in one round,
+and each command ended there,
+while the same command a minute later worked
+(issue 6830;
+the record is `package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`).
+The package already sends a failed read again inside a wait,
+and says nothing of a single read.
+The session's pick,
+given to the round on issue 6830 as a suggestion:
+the single read is sent again by the same rule,
+inside a bound the round can cite a reason for;
+a request that creates,
+changes or destroys a machine is never sent twice.
+If the round can cite no bound,
+it builds no second read,
+and the failure line says instead that the listing failed,
+that the machine was not touched,
+and that the command can be run again.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: the other takings of the gate read of the shadow tools' design choices (recorded 2026-12-01T08:06:11-05:00)
+
+The decision record lists them under its heading on the shadow tools' design choices of 2026-12-01:
+the cut stays at exact bytes;
+an Android copy with no completion marker stays kept and `prune` says so;
+the line for a tool that did not go stays on two more paths;
+the status stays 124;
+the process group is not signalled.
+To veto any of them,
+write under this heading which one and what you want,
+or say so in the session.
+
 ## Veto open: hand-built templates stay in mvm's data folder (recorded 2026-11-29T21:17:21-05:00)
 
 The owner chose the cache folder for mvm's images on a question that called every file there one that can be fetched again.

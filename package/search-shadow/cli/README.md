@@ -52,6 +52,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   in `src/real_binary.rs`,
   replace this process with the program,
   in `src/exec_directly.rs`,
+  which also puts the pipe signal back to its default action as the standard library's own start does,
+  so `egrep PATTERN FILE | head -1` ends the real tool quietly with `SIGPIPE` as it does without the shadow,
   and,
   in `src/output_cap/carrying_a_stop_signal.rs`,
   let a stop signal be recorded instead of ending the shadow and carry it to the tool.
@@ -500,6 +502,14 @@ so the rule has three parts that do not depend on either:
   and a marker from a release that named no tool.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
+  The quote is what `0.2.3-alpha.3` printed;
+  the line has changed since,
+  and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+  lists the programs of both names,
+  and says that a count of starts reached the cap,
+  that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+  and what a chain a person meant to run does about it
+  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A script the real tool runs is further down and passes,
   so `grep` called from inside `rg`'s own children still works,
   and a script that reaches another tool of the family passes too.
@@ -654,9 +664,18 @@ So a run whose standard output is not a terminal passes that output through the 
   `SIGTERM`,
   `SIGHUP`,
   `SIGQUIT`) is carried to the tool,
-  and the run ends with `128 + signal`,
-  which is the code a shell printed for the same stop before the cap.
+  and the run then ends the way the tool ends:
+  a tool a signal ended is a run a signal ended,
+  so the shadow puts that signal's default action back and raises it on itself,
+  and a parent reads a death by the signal exactly as it does without the shadow
+  (a shell still prints `128 + signal` for it).
   A tool left running with nobody reading its output would keep reading the disk.
+- A signal the caller had already ignored stays ignored:
+  that is what `nohup`,
+  and a non-interactive shell's `&`,
+  leave behind,
+  and the tool inherits the disposition as it does when the caller starts it itself,
+  so `nohup rg PATTERN tree > out.txt &` survives the terminal's hangup.
 - A reader that stops listening (`rg PATTERN | head`) is not the cap:
   the shadow stops copying,
   the tool finds its pipe closed,
@@ -684,9 +703,34 @@ What the cap is not:
   The walk runs,
   its head arrives,
   and the status says the answer is only its beginning.
+- Not a stop that lets a tool finish its work.
+  A tool that also changes what it walks is ended where it stood once its output passes the cap,
+  so its work is partial,
+  and running the same command again repeats that work from its start:
+  measured 2026-12-01T08:20:26-05:00,
+  GNU find 4.11.0 walked `/usr/share` with `-fprintf FILE '%p\n' -print`,
+  where the action wrote one line to a file for each path and `-print` printed it.
+  The direct run made 237,584 actions in 13,877,117 bytes;
+  through the shadow 141,246 actions ran,
+  in the 8,388,608 bytes that passed,
+  and the run ended `124`.
+  A tool that acts and prints nothing on standard output is never capped,
+  because nothing reaches the cap:
+  the same `find` with `-fprintf` and no `-print` made all 237,584 actions through the shadow and ended 0.
 - Not line-aware.
   It counts bytes,
   so the cut can fall inside a line and the last line on standard output may be incomplete.
+  A consumer that acts on lines acts on that fragment:
+  `find DIR -type f -print | xargs rm` and `rg -l PATTERN DIR | xargs rm` are handed a path that is only the
+  beginning of a longer one.
+  A pipeline answers with the status of its last command,
+  so the `124` is lost unless the shell keeps it with `set -o pipefail`,
+  or the caller reads `${PIPESTATUS[0]}` under `bash`:
+  measured 2026-12-01T08:30:31-05:00,
+  one capped run piped into `xargs --no-run-if-empty printf '<%s>\n'` ended 0,
+  and the last thing the consumer acted on was the two bytes `/s` of a cut `/some/path/of/the/walk`;
+  the same pipeline ended `124` with `set -o pipefail` and with `${PIPESTATUS[0]}`.
+  In that run the one line on standard error was the only mark that the command had been stopped early.
 - Not a bound on standard error.
   The tool's standard error reaches the caller unchanged,
   so a tool that floods it is not limited.
@@ -1084,6 +1128,14 @@ which holds the locked ripgrep.
   the cap stopped the real tool after it printed past 8,388,608 bytes.
   It is `124` whether the killed tool was reported gone or not;
   the line about a tool that did not go says which.
+  It is a status and not a signal because the shadow is what ended the tool,
+  and no signal of the caller's ended the run.
+- No code at all:
+  a signal the caller sent ended the run,
+  and the shadow ends by that signal as the real tool does,
+  so a parent that reads `WIFSIGNALED` (a shell,
+  Python's `subprocess`,
+  Node's `child_process`) sees what it sees without the shadow.
 - `1`:
   the real tool's output could not be written (a full disk,
   an input/output error),

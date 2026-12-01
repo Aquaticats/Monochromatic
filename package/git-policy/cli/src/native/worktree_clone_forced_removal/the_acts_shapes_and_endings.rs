@@ -1,7 +1,7 @@
 //! What:
 //!  The shapes the act's caller and its child both speak in,
 //!  and the signal stage that ends the ones the command may end here,
-//!  with the line a person reads and the journal line for each ending.
+//!  with the line a person reads and the `blocker-ended` line for each ending.
 //! Why:
 //!  The act and the child that takes the protected set out of the command's session
 //!  both weigh holders and both end them,
@@ -59,7 +59,7 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
 ///  the pin of the requester is the authority of every signal,
 ///  and a holder that outlasted `SIGKILL` or could not be proved stops the act
 ///  with the word the design gives it rather than going on.
-///  A holder the never-end set spared refuses the whole act,
+///  A holder the never-end set's own half holds refuses the whole act,
 ///  and the one half that is a route is the requester's own unit read by the
 ///  child the command detached:
 ///  the child sits in neither the recorded session nor the recorded ancestry,
@@ -70,9 +70,10 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
 ///  command word,
 ///  the namespace it stood in and the read that showed it held
 ///  the clone,
-///  and the journal's own `blocker-ended` line,
-///  which the design makes the
-///  record of who a forced removal ended.
+///  and the `blocker-ended` line,
+///  which the design makes the record of who a forced removal ended,
+///  and which the report prints or the child's lines file carries,
+///  because this build writes no journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,7 +171,7 @@ pub(super) fn end_here(
     // const ended: string[] = []; const left: string[] = [];
     // for (const [blocker, result] of stage.endings) { ... }
     // ```
-    // What: the journal's two repeated fields, the clone and the request the act answers.
+    // What: the two repeated fields of the `blocker-ended` line, the clone and the request the act answers.
     // Why:  a line without its request could not be tied to what asked for it, and the request of record is the one
     //  the plan holds, which the act's own identity carries.
     //
@@ -193,8 +194,9 @@ pub(super) fn end_here(
         };
         match result {
             // What: a holder this removal ended, by the ask, by the kill, or by having gone on its own.
-            // Why:  a person reads which process went, what it was, where it stood and how it went, and the journal
-            //  keeps the same facts in the record's own fields; a holder that left on its own is no failure of the act.
+            // Why:  a person reads which process went, what it was, where it stood and how it went, and the
+            //  `blocker-ended` line keeps the same facts in the record's own fields; a holder that left on its own is no
+            //  failure of the act.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -318,8 +320,8 @@ fn the_line_of_one_ending(
 /// What:
 ///  The signals one ending answers.
 /// Why:
-///  The journal's `signals` field is what says whether the holder left on the
-///  ask or had to be killed,
+///  The `blocker-ended` line's `signals` field says how the holder left,
+///  on the ask or by the kill,
 ///  and a holder the kernel reported gone was sent none.
 ///
 /// In TS you'd write (pseudocode):

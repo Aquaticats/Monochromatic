@@ -246,7 +246,7 @@ fn publishing_refuses_when_the_plan_changed_after_it_was_read() {
     )
     .expect("concurrent edit");
     let before = fs::read_to_string(&scope.lock_file).expect("read");
-    let error = publish_lock(&scope, &revisions, "{}").expect_err("the plan moved");
+    let error = publish_lock(&scope, &revisions, "{}", "").expect_err("the plan moved");
     assert!(error.message.contains("toolchain.plan.jsonc"), "{error}");
     assert!(error.message.contains("run the command again"), "{error}");
     assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
@@ -261,6 +261,7 @@ fn publishing_refuses_when_the_lock_changed_after_it_was_read() {
         &scope,
         &revisions,
         &render_lock(&super::fixtures::sample_lock()),
+        "",
     )
     .expect_err("the lock moved");
     assert!(error.message.contains("toolchain.lock.json"), "{error}");
@@ -274,7 +275,7 @@ fn publishing_refuses_when_the_lock_changed_after_it_was_read() {
 fn publishing_with_unchanged_revisions_writes_the_text_and_leaves_no_temporary_file() {
     let (_directory, scope, _env) = sample_scope_on_disk();
     let revisions = read_revisions(&scope).expect("revisions");
-    publish_lock(&scope, &revisions, "new text\n").expect("published");
+    publish_lock(&scope, &revisions, "new text\n", "").expect("published");
     assert_eq!(
         fs::read_to_string(&scope.lock_file).expect("read"),
         "new text\n"
@@ -295,7 +296,7 @@ fn a_lock_published_when_none_existed_needs_the_missing_revision_to_still_be_mis
     let revisions = read_revisions(&scope).expect("revisions");
     assert_eq!(revisions.lock.0, None);
     fs::write(&scope.lock_file, "raced into existence").expect("concurrent create");
-    assert!(publish_lock(&scope, &revisions, "mine").is_err());
+    assert!(publish_lock(&scope, &revisions, "mine", "").is_err());
 }
 
 #[test]
@@ -322,7 +323,7 @@ fn a_publish_waits_for_the_holder_of_the_scope_lock() {
     let publisher_released = Arc::clone(&released);
     let publisher_scope = scope.clone();
     let publisher = std::thread::spawn(move || {
-        publish_lock(&publisher_scope, &revisions, "after the holder\n").expect("published");
+        publish_lock(&publisher_scope, &revisions, "after the holder\n", "").expect("published");
         return publisher_released.load(Ordering::SeqCst);
     });
     std::thread::sleep(Duration::from_millis(200));

@@ -144,6 +144,40 @@ pub fn the_command_in_a_checkout(
     return format!("{TREE_PROGRAM_NAME} {verb} {arguments}");
 }
 
+/// What:
+/// The step a repair names after the record of the locks this tool has read or written is mended:
+/// the command that run was,
+/// run again.
+/// Why:
+/// A record that cannot be read or written is mended by a hand, not by a verb of this tool,
+/// and every verb that reaches the record writes the machine-wide lock's line in it when its own step runs:
+/// `install` and `update` as their lock step ends, and a prune when it records the lock it read.
+/// So the command that records the lock a person still needs is the command they were running, and the sentence
+/// names it rather than the words "the command again" that left them nothing to paste.
+/// A caller that knows no command line (a test, a caller that is not a verb of this tool) passes an empty text, and
+/// the sentence keeps the older words rather than printing a command nobody ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStepsAfterTheRecordIsMended(command: string): string {
+///   return command === '' ? 'then run the command again' : `then run ${command} again`;
+/// }
+/// ```
+pub fn the_steps_after_the_record_is_mended(command: &str) -> String {
+    // What: a caller that knows no command line, which is a test or a step that is not a verb of this tool.
+    // Why: printing a command this run never was would be a sentence a person cannot carry out, so the older words
+    //  stand where the run's own words are not known.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (command === '') return 'then run the command again';
+    // ```
+    if command.is_empty() {
+        return String::from("then run the command again");
+    }
+    return format!("then run `{command}` again");
+}
+
 /// The unit tests of the command a remedy prints.
 #[cfg(test)]
 #[path = "the_command_a_remedy_prints_tests.rs"]
