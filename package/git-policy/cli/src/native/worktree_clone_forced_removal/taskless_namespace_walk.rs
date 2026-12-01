@@ -229,7 +229,7 @@ pub struct TasklessNamespace {
     ///  The namespace's own kernel identity,
     ///  such as `mnt:[4026532409]`.
     /// Why:
-    ///  The journal and the refusal name a namespace by this,
+    ///  The act's lines and the refusal name a namespace by this,
     ///  which is the same spelling the scan and a `/proc` link give.
     pub identity: String,
     /// What:

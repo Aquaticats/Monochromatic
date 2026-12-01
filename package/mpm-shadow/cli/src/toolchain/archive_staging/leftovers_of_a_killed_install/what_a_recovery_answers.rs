@@ -36,10 +36,14 @@ use std::path::PathBuf;
 /// Imports the error type the recovery answers with.
 use super::super::super::error::ToolchainError;
 
-/// Imports the owner of a hidden sibling and its liveness question.
+/// Imports the owner of a hidden sibling,
+/// its liveness question,
+/// and why that question can conclude nothing,
+/// which the line about a copy a prune moved aside needs.
 use super::super::the_owner_of_a_hidden_sibling::{
     Liveness,
     Owner,
+    WhyItCannotBeJudged,
 };
 /// Imports the three purposes an install writes,
 /// the purpose a prune writes,
@@ -314,7 +318,7 @@ impl Leftover {
     pub(crate) fn liveness(&self) -> Liveness {
         return match &self.owner {
             Some(owner) => owner.liveness(),
-            None => Liveness::Unknown,
+            None => Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace),
         };
     }
 }
