@@ -2386,3 +2386,23 @@ with `crun: open io.weight for writing: No such file or directory`.
   and its four bounds,
   each read back from inside a running container
   (`bin/native-rented-gate-images.ts`).
+- A procfs of a control's own,
+  on a machine whose kernel predates the exemption `subset=pid` has.
+  Four controls mount a restricted procfs in a PID namespace of their own,
+  and this machine's Ubuntu 24.04 kernel answers
+  `a procfs of this PID namespace is mounted at /proc: Operation not permitted`,
+  which is the kernel's "mount too revealing" rule over the paths the engine masks
+  (`doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`).
+  Measured on 2026-12-01 in the gate's own image and bounds:
+  with the confinement on,
+  the pin control of `worktree_clone_forced_removal::blocker_end` is refused by AppArmor;
+  with it off,
+  that kernel rule refuses it;
+  and with `--security-opt unmask=ALL` added,
+  it passes.
+  That option is not taken here:
+  it hands a gate container's root the host's own `/proc/sys`,
+  `/proc/kcore` and `/proc/keys`,
+  and the branch for this issue keeps the engine rootful,
+  so the change belongs to a round that decides the container's mode and its record,
+  not to this one.
