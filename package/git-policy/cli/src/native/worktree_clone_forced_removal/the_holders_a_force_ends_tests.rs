@@ -10,10 +10,9 @@
 //!  and no control reads a process it did not start or signals one.
 //!  The session and the ancestry are a fixture's own process table,
 //!  because this machine's session leader is no process a control may end.
-//!  The group the never-end set spares is the one this machine printed for the command the act
-//!  runs in,
-//!  because the act reads that group for itself and a fixture's own word for it would leave the
-//!  verdict to where the runner stands (issue 6823).
+//!  The group the never-end set spares is the one this machine printed for the command the act runs in,
+//!  because the act reads that group for itself,
+//!  and a fixture's own word for it would leave the verdict to where the runner stands (issue 6823).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -491,8 +490,9 @@ fn a_stat_line(
 ///  (issue 6823).
 ///  The control states the group in the one shape every such runner prints,
 ///  which is the group the act reads,
-///  so one verdict holds where the runner's group is a unit's, a group that names no unit and a
-///  root.
+///  so the verdict is the detach where the runner's group is a unit's,
+///  a group that names no unit,
+///  and the root of its hierarchy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
