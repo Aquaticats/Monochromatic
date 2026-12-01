@@ -522,14 +522,14 @@ async function treeStepsFixture(): Promise<TreeStepsFixture> {
 
  @returns the exit status and every line it printed, on both streams
 
- @throws Error when the program could not be started at all
+ @throws Error when the program could not be started at all, or ended by a signal rather than by exiting
 
  @example
  ```ts
  theShellProgramRun({ program: 'printf one' });
  ```
  */
-function theShellProgramRun({ program, }: { readonly program: string; },): { readonly status: number | null; readonly output: string } {
+function theShellProgramRun({ program, }: { readonly program: string; },): { readonly status: number; readonly output: string } {
   /**
    The run, which the bound above ends however the program ends.
    */
@@ -547,6 +547,10 @@ function theShellProgramRun({ program, }: { readonly program: string; },): { rea
   );
   if (run.error !== undefined)
     throw run.error;
+  // A program this harness runs exits: one that ends by a signal is no answer to any case here, so it fails loud
+  // rather than arriving as a status the case would read as an ordinary ending.
+  if (run.status === null)
+    throw new Error(`the shell program ended by a signal: ${run.stdout}${run.stderr}`);
   return {
     status: run.status,
     output: `${run.stdout}${run.stderr}`,
@@ -598,7 +602,7 @@ function archiveTheWorktree(fixture: TreeStepsFixture,): void {
  runTheTreeSteps(fixture);
  ```
  */
-function runTheTreeSteps(fixture: TreeStepsFixture,): { readonly status: number | null; readonly output: string } {
+function runTheTreeSteps(fixture: TreeStepsFixture,): { readonly status: number; readonly output: string } {
   return theShellProgramRun({
     program: [
       'set -eu',
@@ -615,18 +619,26 @@ function runTheTreeSteps(fixture: TreeStepsFixture,): { readonly status: number 
 
  @param output - every line the tree steps printed
 
- @returns the line, or nothing when the steps printed none of them
+ @returns the line
+
+ @throws Error when the steps printed no such line, which is what a call that says nothing about its unpack does
 
  @example
  ```ts
  changedSourcesLineOf({ output: 'RENTED-MACHINE: sources changed since the last unpack: none' });
  ```
  */
-function changedSourcesLineOf({ output, }: { readonly output: string; },): string | undefined {
-  return output.split('\n',)
+function changedSourcesLineOf({ output, }: { readonly output: string; },): string {
+  /**
+   The line, which a call that says nothing about the times it gave printed none of.
+   */
+  const found = output.split('\n',)
     .find(function startsTheLine(line: string,): boolean {
       return line.startsWith(CHANGED_SOURCES_LINE_START,);
     },);
+  if (found === undefined)
+    throw new Error(`no line starts '${CHANGED_SOURCES_LINE_START}':\n${output}`);
+  return found;
 }
 
 /**
@@ -665,9 +677,15 @@ async function setTheTimeOf({
   readonly millisecondsAgo: number;
 },): Promise<void> {
   /**
+   How many milliseconds a second holds, which is the precision an archive keeps of a file's time.
+   */
+  const millisecondsInASecond = 1_000;
+  /**
    The moment the file is declared to have changed at, in whole seconds.
    */
-  const changedAt = new Date(Math.floor((Date.now() - millisecondsAgo) / 1000,) * 1000,);
+  const changedAt = new Date(
+    Math.floor((Date.now() - millisecondsAgo) / millisecondsInASecond,) * millisecondsInASecond,
+  );
   await utimes(
     path,
     changedAt,
@@ -910,6 +928,8 @@ await describe({
             expect(script,).toContain(`export CLI_GIT_TEST_ROOT=${RENTED_BTRFS_ROOT}`,);
             expect(script,).toContain('ulimit -n "$(ulimit -Hn)"',);
             expect(script,).toContain(`: > ${RENTED_MEMORY_SAMPLES_FILE}`,);
+            expect(script,).toContain(CHANGED_SOURCES_LINE_START,);
+            expect(script,).toContain(RENTED_REPOSITORY_DIR,);
           },
         },),
         it({
@@ -1100,12 +1120,20 @@ await describe({
             },);
             archiveTheWorktree(fixture,);
             expect(runTheTreeSteps(fixture,).status,).toBe(0,);
-            expect(await modifiedMillisecondsOf(join(
+            /**
+             The time the changed source arrived with on the machine.
+             */
+            const arrivedAt = await modifiedMillisecondsOf(join(
               fixture.machineRoot,
               'repository',
               'src',
               'a.rs',
-            ),),).toBeGreaterThan(await modifiedMillisecondsOf(buildOutput,),);
+            ),);
+            /**
+             The time the build that must compile it wrote its own output at.
+             */
+            const buildWroteAt = await modifiedMillisecondsOf(buildOutput,);
+            expect(arrivedAt,).toBeGreaterThan(buildWroteAt,);
           },
           timeout: TREE_STEPS_TIMEOUT_MS,
         },),
@@ -1140,9 +1168,8 @@ await describe({
              The line that call printed about the sources it gave a time to.
              */
             const changedLine = changedSourcesLineOf({ output: changedCall.output, },);
-            expect(changedLine,).toBeDefined();
-            expect(changedLine ?? '',).toContain('src/a.rs',);
-            expect(changedLine ?? '',).not.toContain('src/b.rs',);
+            expect(changedLine,).toContain('src/a.rs',);
+            expect(changedLine,).not.toContain('src/b.rs',);
             /**
              What a call that unpacks the tree the one before it unpacked printed, which changed nothing.
              */
@@ -1152,8 +1179,7 @@ await describe({
              The line that call printed.
              */
             const unchangedLine = changedSourcesLineOf({ output: unchangedCall.output, },);
-            expect(unchangedLine,).toBeDefined();
-            expect(unchangedLine ?? '',).toContain('none',);
+            expect(unchangedLine,).toContain('none',);
           },
           timeout: TREE_STEPS_TIMEOUT_MS,
         },),
@@ -1187,12 +1213,22 @@ await describe({
               'src',
               'b.rs',
             );
-            expect(await modifiedMillisecondsOf(untouched,),).toBeLessThan(await modifiedMillisecondsOf(buildOutput,),);
-            expect(Math.floor((await modifiedMillisecondsOf(untouched,)) / 1000,),).toBe(Math.floor((await modifiedMillisecondsOf(join(
+            /**
+             The time the machine's copy of the source carries, and the time the worktree's copy carries.
+             */
+            const arrivedAt = await modifiedMillisecondsOf(untouched,);
+            const writtenInTheWorktreeAt = await modifiedMillisecondsOf(join(
               fixture.worktree,
               'src',
               'b.rs',
-            ),)) / 1000,),);
+            ),);
+            /**
+             How many milliseconds a second holds, so the two times are compared where an archive keeps them.
+             */
+            const millisecondsInASecond = 1_000;
+            expect(arrivedAt,).toBeLessThan(await modifiedMillisecondsOf(buildOutput,),);
+            expect(Math.floor(arrivedAt / millisecondsInASecond,),)
+              .toBe(Math.floor(writtenInTheWorktreeAt / millisecondsInASecond,),);
           },
           timeout: TREE_STEPS_TIMEOUT_MS,
         },),
@@ -1238,13 +1274,17 @@ await describe({
              */
             const call = runTheTreeSteps(fixture,);
             expect(call.status,).toBe(0,);
-            expect(changedSourcesLineOf({ output: call.output, },) ?? '',).toContain('src/added.rs',);
-            expect(await modifiedMillisecondsOf(join(
+            expect(changedSourcesLineOf({ output: call.output, },),).toContain('src/added.rs',);
+            /**
+             The time the added file arrived with on the machine.
+             */
+            const arrivedAt = await modifiedMillisecondsOf(join(
               fixture.machineRoot,
               'repository',
               'src',
               'added.rs',
-            ),),).toBeGreaterThan(await modifiedMillisecondsOf(buildOutput,),);
+            ),);
+            expect(arrivedAt,).toBeGreaterThan(await modifiedMillisecondsOf(buildOutput,),);
           },
           timeout: TREE_STEPS_TIMEOUT_MS,
         },),
@@ -1271,13 +1311,7 @@ await describe({
              */
             const call = runTheTreeSteps(fixture,);
             expect(call.status,).toBe(0,);
-            expect(changedSourcesLineOf({ output: call.output, },) ?? '',).toContain('none',);
-            expect(await modifiedMillisecondsOf(join(
-              fixture.machineRoot,
-              'repository',
-              'src',
-              'b.rs',
-            ),),).toBeLessThan(Date.now(),);
+            expect(changedSourcesLineOf({ output: call.output, },),).toContain('none',);
           },
           timeout: TREE_STEPS_TIMEOUT_MS,
         },),
@@ -1298,13 +1332,17 @@ await describe({
              */
             const call = runTheTreeSteps(fixture,);
             expect(call.status,).toBe(0,);
-            expect(changedSourcesLineOf({ output: call.output, },) ?? '',).toContain('every file',);
-            expect(await modifiedMillisecondsOf(join(
+            expect(changedSourcesLineOf({ output: call.output, },),).toContain('every file',);
+            /**
+             The time every file a machine holding no earlier tree unpacked is given.
+             */
+            const arrivedAt = await modifiedMillisecondsOf(join(
               fixture.machineRoot,
               'repository',
               'src',
               'a.rs',
-            ),),).toBeGreaterThanOrEqual(startedAt,);
+            ),);
+            expect(arrivedAt,).toBeGreaterThanOrEqual(startedAt,);
           },
           timeout: TREE_STEPS_TIMEOUT_MS,
         },),

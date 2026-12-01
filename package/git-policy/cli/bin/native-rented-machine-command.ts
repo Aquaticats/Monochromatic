@@ -202,11 +202,82 @@ export function actionWordsLineOf({ words, }: { readonly words: readonly string[
 }
 
 /**
- The lines one call runs to replace the machine's tree with the pushed snapshot.
+ The width of one `sha256sum` line's checksum, in characters.
 
- The tree is replaced whole rather than updated in place, so a file the round deleted leaves nothing behind. `tar`
- gives every file the modification time it has in the worktree, which is what the build folder being kept from call to
- call rests on: a source whose time is still the one the machine built stays fresh.
+ Sixty-four is sha256's own width and not a choice of this script, and a manifest is read by counting past it.
+ */
+const SHA256_CHECKSUM_LENGTH = 64;
+
+/**
+ The two spaces `sha256sum` writes between a file's checksum and its name.
+ */
+const SHA256_CHECKSUM_SEPARATOR = '  ';
+
+/**
+ Where a manifest line's path begins, counted from one, as `awk`'s `substr` counts: past the checksum and its two
+ spaces.
+ */
+const MANIFEST_PATH_FROM = SHA256_CHECKSUM_LENGTH
+  + SHA256_CHECKSUM_SEPARATOR.length
+  + 1;
+
+/**
+ What a call says when the tree it unpacked is the one the call before it unpacked.
+ */
+const NOTHING_CHANGED_SAID =
+  `${CHANGED_SOURCES_LINE_START}: none (every file keeps the time the last call gave it)`;
+
+/**
+ What a call says when this machine holds no tree from an earlier call, so nothing can be compared with it.
+ */
+const NO_EARLIER_TREE_SAID =
+  `${CHANGED_SOURCES_LINE_START}: every file, because this machine holds no tree from an earlier call`;
+
+/**
+ What stands between the line's label and the paths it names.
+ */
+const CHANGED_SOURCES_SAID_BEFORE_THE_LIST = ': ';
+
+/**
+ What follows the paths a call gave the time of this unpack and nothing else.
+ */
+const CHANGED_SOURCES_SAID_AFTER_THE_LIST = ' (given the time of this unpack)';
+
+/**
+ The `awk` program that writes the paths whose content differs from the manifest of the last unpack, one per line.
+
+ The first file is the manifest of the last unpack and the second the manifest of this one, both read in that order, so
+ `NR == FNR` tells the two apart. A path the last unpack did not hold is new, and a path whose checksum differs changed:
+ both are written, and a path whose checksum is the same is not. A path the round deleted is in the first file and not
+ the second, so it is never written: Cargo treats a file its dep-info names and the tree no longer holds as changed
+ with no help from here (`src/compiler/fingerprint/mod.rs`, `StaleItem::MissingFile`).
+ */
+const CHANGED_SOURCES_AWK = [
+  `NR == FNR { checksumOfTheLastUnpack[substr($0, ${String(MANIFEST_PATH_FROM,)})] = substr($0, 1, ${String(SHA256_CHECKSUM_LENGTH,)}); next }`,
+  `{ path = substr($0, ${String(MANIFEST_PATH_FROM,)}); if (checksumOfTheLastUnpack[path] != substr($0, 1, ${String(SHA256_CHECKSUM_LENGTH,)})) print path }`,
+].join(' ',);
+
+/**
+ The lines one call runs to replace the machine's tree with the pushed snapshot, and to give the files a time Cargo's
+ answer is right for.
+
+ The tree is replaced whole rather than updated in place, so a file the round deleted leaves nothing behind, and the
+ build folder is kept from call to call, so a second call compiles only what changed. `tar` gives every file the
+ modification time it has in the worktree, and that time is the whole of Cargo's answer for a source: a source is
+ compiled when its own time is after the time of the dep-info file the build wrote (`find_stale_file`,
+ `src/compiler/fingerprint/mod.rs` at the toolchain this repository pins). A worktree's own time is written by something
+ else, so a source changed while an earlier call's build was still running can carry a time that build already passed,
+ and the call after it then compiles nothing and reports success for a tree the round has since changed (issue 6838,
+ measured on 2026-12-01).
+
+ So each file whose content differs from the tree the last unpack left is given this unpack's time, and every other file
+ keeps the time the archive gave it, which is a time the last build already compiled. A change cannot arrive older than
+ the build that has to compile it, and a call that changed nothing still compiles nothing.
+
+ What the comparison reads is a manifest of content checksums, kept beside the tree rather than in it, because the tree
+ itself is replaced: a file the machine already had with the same content is a file Cargo has already built, whatever
+ its time says. The manifest is taken from the tree this call unpacked and becomes the next call's comparison, so a call
+ that ends for any reason leaves the machine holding the tree and the manifest of that tree.
 
  @param machineRoot - the folder a rented machine keeps the tree and the build folder in
 
@@ -230,12 +301,47 @@ export function treeStepsLinesOf({
    The tree's folder on the machine this call drives.
    */
   const repositoryDir = repositoryDirOf({ machineRoot, },);
+  /**
+   The manifest of the tree the call before this one unpacked, which this call compares its own tree with.
+   */
+  const lastUnpackManifest = `${machineRoot}/tree-manifest-of-the-last-unpack.txt`;
+  /**
+   The manifest of the tree this call unpacked, which becomes the comparison the next call makes.
+   */
+  const thisUnpackManifest = `${machineRoot}/tree-manifest-of-this-unpack.txt`;
+  /**
+   The paths whose content changed, one per line, which this call gives the time of its own unpack.
+   */
+  const changedSourcesFile = `${machineRoot}/changed-sources-this-unpack-gave-a-time.txt`;
   return [
     // The path is written out rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule
     // `RLW`).
     `rm --recursive --force ${repositoryDir}`,
     `mkdir --parents ${repositoryDir}`,
     `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${repositoryDir}`,
+    `cd ${repositoryDir}`,
+    // One line per file: the checksum `sha256sum` writes, its two spaces, and the path below the tree's folder. The
+    // names go in NUL-separated so a name holding a space or a quote is still one name (`AGENTS.md` rule `STB`).
+    `find . -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > ${thisUnpackManifest}`,
+    `if [ -s ${lastUnpackManifest} ]; then`,
+    `  awk '${CHANGED_SOURCES_AWK}' ${lastUnpackManifest} ${thisUnpackManifest} > ${changedSourcesFile}`,
+    // The files whose content changed are the ones given this unpack's time, and each one is named on the line below, so
+    // a reader of a kept log can tell a build of this tree from a build Cargo skipped.
+    `  while IFS= read -r changed_source; do touch -- "$changed_source"; done < ${changedSourcesFile}`,
+    `  if [ -s ${changedSourcesFile} ]; then`,
+    `    printf '%s\\n' "${CHANGED_SOURCES_LINE_START}${CHANGED_SOURCES_SAID_BEFORE_THE_LIST}$(paste --serial --delimiters=', ' < ${changedSourcesFile})${CHANGED_SOURCES_SAID_AFTER_THE_LIST}"`,
+    `  else`,
+    `    printf '%s\\n' ${shellQuote(NOTHING_CHANGED_SAID,)}`,
+    `  fi`,
+    `else`,
+    // A machine that holds a build folder but no manifest from an earlier call cannot tell a changed file from an
+    // unchanged one, so every file is given this unpack's time: that compiles more than it must, and never less.
+    `  find . -type f -exec touch -- {} +`,
+    `  printf '%s\\n' ${shellQuote(NO_EARLIER_TREE_SAID,)}`,
+    `fi`,
+    // The comparison this call made is the one the next call makes, taken before the action runs so a call that ends
+    // inside its build leaves the machine holding the tree and the manifest of that tree.
+    `mv --force ${thisUnpackManifest} ${lastUnpackManifest}`,
   ];
 }
 
