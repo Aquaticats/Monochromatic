@@ -45,8 +45,12 @@ use std::process::{
 /// which the announcement reports after adding its own line or section.
 use crate::child_exit::shell_exit_code;
 
-/// Imports the line a refused start prints.
-use crate::refused_start::describe_refused_start;
+/// Imports the line a refused start prints,
+/// and the reason it describes.
+use crate::refused_start::{
+    RefusedStart,
+    StartFault,
+};
 /// Imports the check of the chosen program and the arrival marker of its start.
 use crate::shadow_identity::{
     StartMode,
@@ -407,7 +411,15 @@ pub fn run_announced(
         // What:     `Err(refusal)` is the start check's refusal, printed as the one line this crate prints for it.
         // Why:      The announcement needs a child, so this instance is still here to say what it found.
         Err(refusal) => {
-            eprintln!("{}", describe_refused_start(real, &refusal.to_string()));
+            // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the
+            // reason together, and `.line()` is the one text both start paths print.
+            // Why:      The spawn path and the exec path must read the same for the same fault.
+            let refused: RefusedStart = RefusedStart {
+                tool: name.to_string(),
+                program: real.to_path_buf(),
+                fault: StartFault::from(refusal),
+            };
+            eprintln!("{}", refused.line());
             return EXEC_FAILED_EXIT_CODE;
         }
     };
@@ -417,7 +429,16 @@ pub fn run_announced(
     let status: ExitStatus = match command.status() {
         Ok(status) => status,
         Err(error) => {
-            eprintln!("{}", describe_refused_start(real, &error.to_string()));
+            // What:     `StartFault::System { error }` is the system's own answer to the child start.
+            // Why:      The same fault as a failed `execve` reads the same way here.
+            let refused: RefusedStart = RefusedStart {
+                tool: name.to_string(),
+                program: real.to_path_buf(),
+                fault: StartFault::System {
+                    error,
+                },
+            };
+            eprintln!("{}", refused.line());
             return EXEC_FAILED_EXIT_CODE;
         }
     };

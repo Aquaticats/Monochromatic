@@ -175,7 +175,7 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
     },
     Harness {
         file: "testing/fixture_executable.rs",
-        line: 60,
+        line: 62,
         call: ".wait(",
         why: "the writer of a fixture executable, which item 35's survey named at line 50 and left to the harness's five \
               minutes",
