@@ -119,10 +119,14 @@ export async function prepareTheGate({ chosen, }: { readonly chosen: GuestFacts;
 
  This is the one step of a rented gate that stays root, and the reason is the engine the gate's own steps start. The four
  everyday actions are handed to the account because the crate's controls are written for one; a gate's containers are not,
- they are started by `podman`, and rootless podman needs subuid and subgid ranges the image's account has none of and a
- delegated cgroup tree for the `--memory`, `--cpus` and `--pids-limit` bounds the gate's own record sizes. A machine rented
- for a gate is its own, so nothing but this call reads what it writes, and the containers' own tests run as the image's
- `1000:1000` exactly as they do here.
+ and this step keeps the engine rootful because that is the mode whose bounds need nothing else prepared: read back from
+ inside a running container, `--memory`, `--cpus`, `--pids-limit` and `--blkio-weight` all land in its own control-group
+ files (measured on a rented machine on 2026-12-01). A rootless engine on that machine refuses the gate's
+ `--blkio-weight=10` outright (`crun: open io.weight for writing: No such file or directory`), because the image's
+ `user@.service` delegates `pids memory cpu` to an account and not `io`: that mode would need a delegated `io` controller
+ and a login session of the account's own before it could carry the gate's bounds at all. Its other price is the engine's
+ AppArmor confinement of a rootful container, which `bin/native-rented-gate-images.ts` turns off for the gate's containers
+ on the grounds measured there. A machine rented for a gate is its own, so nothing but this call reads what it writes.
 
  @param chosen - the machine the call drives and its host-side log folder
 
