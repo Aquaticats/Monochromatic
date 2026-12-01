@@ -26,9 +26,10 @@ use crate::test_support::{
     shown_notices,
 };
 use crate::testing::a_printed_command_and_its_words::{
-    HOSTILE_VALUES,
     command_of,
+    every_value,
     expect_words,
+    path_of,
 };
 use crate::worktree_removal_only_deletions::Reported;
 use std::path::PathBuf;
@@ -119,7 +120,7 @@ fn the_refusal_beside_a_volume_names_both_ways_on() {
     let left: Vec<Boundary> = two_volumes(target.as_path());
     let report: String = refused_beside_a_volume_report(
         target.as_path(),
-        "../wt",
+        Path::new("../wt"),
         left.as_slice(),
         BesideAVolume {
             reason: "notes.txt is untracked and not ignored",
@@ -180,7 +181,7 @@ fn a_refusal_beside_a_volume_over_missing_entries_names_force_and_no_move() {
     let left: Vec<Boundary> = two_volumes(target.as_path());
     let report: String = refused_beside_a_volume_report(
         target.as_path(),
-        "wt",
+        Path::new("wt"),
         left.as_slice(),
         BesideAVolume {
             reason: "tracked.txt is missing from the worktree",
@@ -226,7 +227,7 @@ fn a_refusal_beside_a_volume_with_a_record_names_the_record() {
     let left: Vec<Boundary> = two_volumes(target.as_path());
     let report: String = refused_beside_a_volume_report(
         target.as_path(),
-        "wt",
+        Path::new("wt"),
         left.as_slice(),
         BesideAVolume {
             reason: "notes.txt is untracked and not ignored",
@@ -285,11 +286,12 @@ fn every_way_on_a_refusal_offers_keeps_the_operand_as_one_word() {
         (false, Reported::Nothing),
         (false, Reported::Something),
     ];
-    for operand in HOSTILE_VALUES {
+    for value in every_value() {
+        let operand: PathBuf = path_of(value.as_slice());
         for (begun, reported) in states {
             let report: String = refused_beside_a_volume_report(
                 target.as_path(),
-                operand,
+                operand.as_path(),
                 left.as_slice(),
                 BesideAVolume {
                     reason: "notes.txt is untracked and not ignored",
@@ -300,22 +302,22 @@ fn every_way_on_a_refusal_offers_keeps_the_operand_as_one_word() {
             let command: String = command_of(report.as_str(), "git worktree remove --force");
             // What: the words the command has to read as: the program, its two words and its option, then the operand.
             // Why:  one assertion says the operand reached the end of the command as exactly one word of exactly the
-            //       bytes the person typed.
+            //       bytes the person typed, including a path that is no text at all.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const expected = ['git', 'worktree', 'remove', '--force', operand].map((w) => Buffer.from(w));
+            // const expected = ['git', 'worktree', 'remove', '--force'].map((w) => Buffer.from(w)).concat([value]);
             // ```
-            let expected: Vec<Vec<u8>> = vec![
+            let mut expected: Vec<Vec<u8>> = vec![
                 b"git".to_vec(),
                 b"worktree".to_vec(),
                 b"remove".to_vec(),
                 b"--force".to_vec(),
-                operand.as_bytes().to_vec(),
             ];
+            expected.push(value.clone());
             expect_words(command.as_str(), expected.as_slice()).unwrap_or_else(|error| {
                 panic!(
-                    "the line for begun={begun} reported={reported:?} and operand {operand:?}: {error}"
+                    "the line for begun={begun} reported={reported:?} and operand {value:?}: {error}"
                 )
             });
         }
@@ -608,7 +610,7 @@ fn a_refusal_beside_a_volume_over_an_unchanged_tree_names_the_proof_and_no_missi
     let left: Vec<Boundary> = two_volumes(target.as_path());
     let report: String = refused_beside_a_volume_report(
         target.as_path(),
-        "wt",
+        Path::new("wt"),
         left.as_slice(),
         BesideAVolume {
             reason: "tracked.txt is as new as the index, so its stat fields prove nothing",
