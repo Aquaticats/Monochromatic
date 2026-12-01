@@ -33,6 +33,17 @@ and no release binary was run.
 Every finding is marked "read,
 not run".
 
+A `src/toolchain/install_support.rs:<line>` below is a line of the newer release this pass read.
+The round of 2026-12-01 split that file (commit `c104fd55d2`),
+and each part now sits in a file of its own under `src/toolchain/install_support/`:
+the artifact row of this host in `the_artifact_row_of_this_host.rs`,
+the failure a run becomes in `the_failure_a_run_becomes.rs`,
+the download the lock checks in `the_download_a_lock_checks.rs`,
+the archive an installer unpacks in `the_archive_an_installer_unpacks.rs`,
+and the execute bits of an unpacked file in `the_execute_bits_of_unpacked_files.rs`,
+each part re-exported by `install_support.rs`.
+No line number below moved with them.
+
 ## The two tags
 
 - Older:
