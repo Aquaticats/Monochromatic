@@ -195,12 +195,21 @@ a dataset name and a request nonce of the shapes the crate states.
   or 2.33 times `LINES_LIMIT`,
 - endings `LINES_LIMIT` holds at that size:
   439,
-- and the fourth line of the count is one for the step that stopped the rest,
-  which one act files at most a few of.
+The count is the endings alone.
+Two more kinds of line reach the same file,
+and neither is in that figure:
+the one a step that stopped the rest files,
+which one act files at most a few of,
+and the report of what a finished removal destroyed,
+which `the_childs_act.rs:545` appends one line per thing the plan records.
+Nothing measured those,
+so a real act's file is larger than the figure above,
+and it reaches the bound sooner.
 
 So the reason `LINES_LIMIT` carried until this page,
 that "a bound of a few thousand holders is far above any act",
-was wrong twice over:
+was wrong twice over,
+and it was wrong before the round that gave the file a removal's report:
 the number of endings one act may end is 1,024 and not a few thousand,
 and the file holds 439 of them and not thousands.
 A full act's own record is one this reader refuses,
