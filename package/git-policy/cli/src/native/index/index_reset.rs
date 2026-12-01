@@ -74,22 +74,6 @@ fn index_mode(mode: u32) -> u32 {
     };
 }
 
-/// Whether the path is one a literal pathspec `name` selects:
-/// the name itself or anything below it.
-fn selected(
-    path: &[u8],
-    names: &[Vec<u8>],
-) -> bool {
-    for name in names {
-        if path == name.as_slice()
-            || (path.starts_with(name.as_slice()) && path.get(name.len()) == Some(&b'/'))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
 /// The position of the first entry whose path is not before `path`.
 fn first_at(
     entries: &[FullEntry],
