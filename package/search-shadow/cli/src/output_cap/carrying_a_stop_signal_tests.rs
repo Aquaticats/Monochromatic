@@ -19,8 +19,7 @@ use super::{
     take_carried_signal,
 };
 
-/// Imports `Child` (a started process)
-/// and `Command` with `Stdio`,
+/// Imports `Child` (a started process) and `Command` with `Stdio`,
 /// because one case must start and collect a real child to prove it is not signalled.
 use std::process::{
     Child,

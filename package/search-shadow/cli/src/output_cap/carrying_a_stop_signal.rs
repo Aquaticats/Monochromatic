@@ -30,8 +30,7 @@
 /// the started real tool the signal is carried to.
 use std::process::Child;
 
-/// Imports `AtomicI32` (a number two threads or a signal handler and the program can share safely)
-/// and `Ordering`,
+/// Imports `AtomicI32` (a number two threads or a signal handler and the program can share safely) and `Ordering`,
 /// which says how strictly the two sides see each other's writes.
 use std::sync::atomic::{
     AtomicI32,

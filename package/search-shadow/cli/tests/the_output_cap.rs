@@ -2,14 +2,16 @@
 //! Process-level tests of the output cap:
 //! the same built `search-shadow` binary started through a symlink named `rg`,
 //! with a stand-in "real" tool on `PATH` that prints a chosen number of bytes,
-//! so the byte boundary, the terminal exception, the exit codes and the two ways an
-//! output can be lost are shown on real processes.
+//! so the byte boundary,
+//! the terminal exception,
+//! the exit codes and the two ways an output can be lost are shown on real processes.
 //! Why:
 //! The unit tests prove the copy and the stop.
-//! Only a real run shows that the shim reaches the cap at all, that the caller's status
-//! is the one a script would see, and that a terminal is never touched.
-//! Every fixture here has its own `PATH` made of two temporary directories, so nothing
-//! of this machine's shadows or tools takes part.
+//! Only a real run shows that the shim reaches the cap at all,
+//! that the caller's status is the one a script would see,
+//! and that a terminal is never touched.
+//! Every fixture here has its own `PATH` made of two temporary directories,
+//! so nothing of this machine's shadows or tools takes part.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,7 +25,8 @@
 #[path = "written_programs/through_a_child_process.rs"]
 mod through_a_child_process;
 
-/// Imports the file-system module (write scripts, make links).
+/// Imports the file-system module (write scripts,
+/// make links).
 use std::fs;
 
 /// Imports the owned operating-system text type,
@@ -37,8 +40,7 @@ use std::path::{
 };
 
 /// Imports `Command` (start a program),
-/// `Output` (its collected result)
-/// and `Stdio` (what its standard streams are attached to).
+/// `Output` (its collected result) and `Stdio` (what its standard streams are attached to).
 use std::process::{
     Child,
     Command,
@@ -46,8 +48,8 @@ use std::process::{
     Stdio,
 };
 
-/// Imports the cap, the status a capped run ends with and the status of a run whose output could not be
-/// delivered,
+/// Imports the cap,
+/// the status a capped run ends with and the status of a run whose output could not be delivered,
 /// so the tests name the shipped figures instead of a literal.
 use search_shadow::constants::{
     CAPPED_EXIT_CODE,
@@ -102,8 +104,8 @@ fn write_script(
 /// which the caller keeps alive so it is not deleted early,
 /// and the `PATH` text.
 /// Why:
-/// Every case starts from the same arrangement, and a fixture of its own is what keeps this machine's shadows out of
-/// the run.
+/// Every case starts from the same arrangement,
+/// and a fixture of its own is what keeps this machine's shadows out of the run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,7 +158,8 @@ fn make_world() -> (tempfile::TempDir, String) {
 /// `fn run_tool(root: &Path, name: &str, arguments: &[OsString], path_variable: &str) -> Output` runs the shadow link
 /// of one tool with the given arguments and answers what the caller saw.
 /// Why:
-/// Every case differs in the arguments and in the stand-in's body, and nothing else.
+/// Every case differs in the arguments and in the stand-in's body,
+/// and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,8 +209,9 @@ fn texts(items: &[&str]) -> Vec<OsString> {
 /// What:
 /// `fn printing(bytes: u64) -> String` is a stand-in body that writes exactly that many `a` bytes on standard output.
 /// Why:
-/// The cap turns on an exact byte count, so a case must choose the count rather than a size class, and `a` survives
-/// every terminal between the tool and the test.
+/// The cap turns on an exact byte count,
+/// so a case must choose the count rather than a size class,
+/// and `a` survives every terminal between the tool and the test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,7 +222,8 @@ fn printing(bytes: u64) -> String {
 }
 
 /// An output of exactly the cap is not past it:
-/// it arrives whole, the run keeps the tool's own status and nothing is said on standard error.
+/// it arrives whole,
+/// the run keeps the tool's own status and nothing is said on standard error.
 #[test]
 fn an_output_of_exactly_the_cap_arrives_whole() {
     let (root, path_variable) = make_world();
@@ -279,8 +284,8 @@ fn every_shadowed_tool_is_capped_the_same_way() {
 }
 
 /// A terminal shows the whole output:
-/// the cap is for an output nothing is watching, so with a terminal on standard output the shadow still replaces
-/// itself with the real tool and prints everything.
+/// the cap is for an output nothing is watching,
+/// so with a terminal on standard output the shadow still replaces itself with the real tool and prints everything.
 #[test]
 fn an_output_a_terminal_shows_is_never_capped() {
     // What:     `Command::new("script").arg("--version")` asks whether util-linux `script` is on this machine; without
@@ -346,7 +351,8 @@ fn an_output_a_terminal_shows_is_never_capped() {
 /// What:
 /// `fn host_path() -> String` answers this test process's own `PATH`.
 /// Why:
-/// The case that needs a terminal asks `script` for one, and `script` is looked up on the child's `PATH`.
+/// The case that needs a terminal asks `script` for one,
+/// and `script` is looked up on the child's `PATH`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,10 +381,12 @@ fn a_search_under_the_cap_keeps_the_tools_own_exit_code() {
 
 /// What:
 /// `fn run_with_an_early_close(program: &Path, root: &Path, path_variable: &str) -> (i32, String)` runs a program with
-/// its standard output on a pipe, reads one chunk, closes the pipe and answers the status with the standard error.
+/// its standard output on a pipe,
+/// reads one chunk,
+/// closes the pipe and answers the status with the standard error.
 /// Why:
-/// `rg PATTERN | head` is the ordinary case of a reader that stops listening, and only a real closed pipe shows what
-/// the tool's status and the shadow's own line are then.
+/// `rg PATTERN | head` is the ordinary case of a reader that stops listening,
+/// and only a real closed pipe shows what the tool's status and the shadow's own line are then.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,7 +450,9 @@ fn a_reader_that_stops_listening_keeps_the_tools_own_status() {
 }
 
 /// An output that cannot be delivered is not a complete answer:
-/// the run fails, says what it failed on, and keeps the real tool's own failure when the tool reported one.
+/// the run fails,
+/// says what it failed on,
+/// and keeps the real tool's own failure when the tool reported one.
 #[test]
 fn an_output_that_cannot_be_delivered_fails_and_says_why() {
     let (root, path_variable) = make_world();
@@ -515,7 +525,8 @@ fn run_with_stdout_on_the_full_device(
 }
 
 /// A refused walk is refused before the cap:
-/// the caller reads the refusal alone, with the refusal's status and no line about an output.
+/// the caller reads the refusal alone,
+/// with the refusal's status and no line about an output.
 #[test]
 fn a_refused_walk_prints_its_refusal_and_never_the_cap() {
     let (root, path_variable) = make_world();
@@ -541,11 +552,12 @@ fn a_refused_walk_prints_its_refusal_and_never_the_cap() {
 
 /// What:
 /// `fn start_standing_tool(root: &Path, path_variable: &str) -> (Child, PathBuf)` starts the `rg` shadow link with a
-/// stand-in that writes its own process number and then sleeps, with standard output on a file so the cap is on.
+/// stand-in that writes its own process number and then sleeps,
+/// with standard output on a file so the cap is on.
 /// It answers the started shadow and the path of the file the stand-in writes its number into.
 /// Why:
-/// A signal can only be shown on a search that is still running, and the tool's own process number is what proves the
-/// tool ended.
+/// A signal can only be shown on a search that is still running,
+/// and the tool's own process number is what proves the tool ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -593,9 +605,11 @@ fn start_standing_tool(
 
 /// What:
 /// `fn wait_for_the_tool(pid_file: &Path) -> Option<i32>` waits up to five seconds for the stand-in to write its process
-/// number, and answers it.
+/// number,
+/// and answers it.
 /// Why:
-/// The signal must arrive while the search is running, and the number is what the case checks afterwards.
+/// The signal must arrive while the search is running,
+/// and the number is what the case checks afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -617,8 +631,8 @@ fn wait_for_the_tool(pid_file: &Path) -> Option<i32> {
 /// What:
 /// `fn still_running(process_number: i32) -> bool` answers whether that process is still in the process table.
 /// Why:
-/// A tool that outlives the shadow is the defect the carried signal prevents, and the process table is where that
-/// shows.
+/// A tool that outlives the shadow is the defect the carried signal prevents,
+/// and the process table is where that shows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -689,7 +703,9 @@ fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
 }
 
 /// The control for a carried signal:
-/// the same stand-in run directly, stopped by the same signal, gives the same shell code.
+/// the same stand-in run directly,
+/// stopped by the same signal,
+/// gives the same shell code.
 #[test]
 fn the_same_signal_to_the_tool_alone_gives_the_same_shell_code() {
     use search_shadow::child_exit::shell_exit_code;
@@ -723,7 +739,8 @@ fn the_same_signal_to_the_tool_alone_gives_the_same_shell_code() {
     assert_eq!(child.id() as i32, direct_number, "the stand-in kept its process number through `exec`");
 }
 
-/// A search that a script of the family hands on is capped once, by the shadow the caller started.
+/// A search that a script of the family hands on is capped once,
+/// by the shadow the caller started.
 #[test]
 fn a_search_the_grep_family_hands_on_is_capped_once() {
     let (root, path_variable) = make_world();

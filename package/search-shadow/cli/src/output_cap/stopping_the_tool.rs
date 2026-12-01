@@ -5,10 +5,10 @@
 //! Why:
 //! Closing the reading end of the pipe is what ends a tool that is writing (its next write fails),
 //! and a tool that finds its pipe closed ended in under a millisecond in every case measured on this machine
-//! (`keep/pipe-close-latency.txt`:
-//! 45 of 45 runs of `rg`,
+//! (45 of 45 runs of `rg`,
 //! `find` and `du` over this checkout,
-//! longest 2.30 ms).
+//! longest 2.30 ms,
+//! 2026-11-30T18:57:27-05:00).
 //! A tool can also be somewhere else entirely (a hung network file system,
 //! a directory the kernel cannot read),
 //! and the shadow must not wait for that forever
@@ -72,8 +72,7 @@ pub const STOP_GRACE: Duration = Duration::from_secs(5);
 /// The stop must notice a tool that ended by itself quickly,
 /// and ten milliseconds is a hundredth of a second:
 /// a tool that ends in the measured 2.30 ms is seen on the first or second look,
-/// and the machine is asked about the
-/// tool a hundred times a second rather than in a spin.
+/// and the machine is asked about the tool a hundred times a second rather than in a spin.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

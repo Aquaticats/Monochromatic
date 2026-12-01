@@ -731,8 +731,7 @@ mise run //package/search-shadow/cli:test:container
 
 ## Owner answers of 2026-11-10
 
-- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited
-  too,
+- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited too,
   the owner answered at 2026-11-10T08:23:02-05:00:
   "Cap its output (Recommended)".
   So the shadow caps the real tool's own output,
