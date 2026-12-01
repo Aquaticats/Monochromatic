@@ -167,7 +167,18 @@ fn missing_remedy(lookup: &Lookup) -> String {
         match &candidate.skipped_because {
             Some(SkipReason::NoExecuteBit {
                 ..
-            }) => steps.push(format!("make `{path}` runnable (`chmod +x {path}`)")),
+            }) => {
+                // What: the program's path inside the `chmod` command, as one word a shell reads back.
+                // Why: the step is a command a person pastes, and `PATH` is the account's own: a folder holding a space
+                //  would make `chmod +x` mark two files that are not there.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const quoted = quotedForAShell(candidate.path);
+                // ```
+                let quoted: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(&candidate.path);
+                steps.push(format!("make `{path}` runnable (`chmod +x {quoted}`)"));
+            }
             Some(SkipReason::Directory) => steps.push(format!(
                 "replace the directory `{path}` with the real `{SHADOWED_NAME}`, or take its directory off PATH"
             )),

@@ -323,12 +323,17 @@ pub(crate) fn the_words_from_bash(printed: &str) -> Vec<Vec<u8>> {
         "bash refuses {printed:?}: {}",
         String::from_utf8_lossy(ran.stderr.as_slice())
     );
-    let mut words: Vec<Vec<u8>> = Vec::new();
-    for word in ran.stdout.split(|byte| return *byte == 0) {
-        if word.is_empty() {
-            continue;
-        }
-        words.push(word.to_vec());
+    // What: the words the script wrote, which are the bytes between the NULs.
+    // Why: the last NUL closes the last word, so the piece after it is the empty remainder and not a word.
+    let mut words: Vec<Vec<u8>> = ran
+        .stdout
+        .split(|byte| return *byte == 0)
+        .map(|word| return word.to_vec())
+        .collect();
+    // What: the empty piece after the last NUL, dropped.
+    // Why: an empty word of the command's own is written as one NUL, and that one is a word.
+    if words.last().is_some_and(|word| return word.is_empty()) {
+        words.pop();
     }
     return words;
 }

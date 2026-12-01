@@ -88,6 +88,13 @@ use std::time::{
     Instant,
 };
 
+/// Imports the rule a printed line's characters obey,
+/// which keeps a path from ending the line or repainting the terminal,
+/// and the borrowed path type it takes,
+/// because a line of prose and a path are shown by the same rule.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+use std::path::Path;
+
 /// What:
 /// The longest this writer waits for a non-blocking stream to take the bytes it refused.
 /// Why:
@@ -471,7 +478,7 @@ pub(crate) fn say_on(
     // ```ts
     // const words = `${line}\n`;
     // ```
-    let words: String = format!("{line}\n");
+    let words: String = format!("{}\n", shown_in_a_sentence(Path::new(line)));
     // What: hands both to the one writer, which drops a refusal; the notice path ignores what the write
     //  answers, because there is nowhere left to say it.
     // Why: the wait for a non-blocking stream and the handling of every error kind live in that one place.
@@ -493,7 +500,11 @@ pub(crate) fn say_on(
 /// A command's report is the toolchain lock's text,
 /// the lock check's own words or the IDE launcher's
 /// JSON document,
-/// all of which already carry their line ends;
+/// all of which already carry their line ends
+/// and whose structure is the reader's grammar rather than a sentence's;
+/// what a report says about a path is shown where the path is interpolated
+/// (`crate::a_path_in_a_printed_line::shown_in_a_sentence`), because a report's own line ends and a
+/// character a path carries are one and the same byte by the time either reaches this writer;
 /// writing the text as it is keeps one line's bytes in one write
 /// (`say` is for a single line),
 /// and a stream that refuses it must not end the command,
@@ -590,7 +601,7 @@ pub(crate) fn report_line_on(
     // ```ts
     // const words = `${line}\n`;
     // ```
-    let words: String = format!("{line}\n");
+    let words: String = format!("{}\n", shown_in_a_sentence(Path::new(line)));
     // What: the one writer, with the same reporting rule.
     // Why: the stream cannot change what the command did, and the one line about the loss is what a
     //  caller reads instead of the report.

@@ -124,15 +124,25 @@ pub(super) fn adding_the_copy_this_build_cannot_publish(
     let Some(copy) = a_finished_copy_this_build_cannot_publish(version_dir, first_bin) else {
         return error;
     };
+    // What: the copy's folder and the version's folder inside the printed `cp` command, each as one word a shell reads
+    //  back.
+    // Why: the step is a command a person pastes, and both folders are under the account's toolchain root, whose name
+    //  may hold a space, so a bare path made `cp` copy from and to words no folder has.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedCopy = quotedForAShell(copy);
+    // const quotedVersion = quotedForAShell(versionDir);
+    // ```
+    let quoted_copy: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(&copy);
+    let quoted_version: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(version_dir);
     return ToolchainError {
         kind: error.kind,
         message: format!(
-            "{}; a finished copy of {} {} sits under the hidden name {}, whose installer this build cannot judge, so no install of this build publishes it; the version comes back from a download that matches this lock's SHA-256 and that the install can keep, or by copying that copy's contents into {} by hand (`cp --archive {}/. {}`), which checks none of its bytes against the lock",
+            "{}; a finished copy of {} {} sits under the hidden name {}, whose installer this build cannot judge, so no install of this build publishes it; the version comes back from a download that matches this lock's SHA-256 and that the install can keep, or by copying that copy's contents into {} by hand (`cp --archive {quoted_copy}/. {quoted_version}`), which checks none of its bytes against the lock",
             error.message,
             tool.declaration.id,
             tool.version,
-            copy.display(),
-            version_dir.display(),
             copy.display(),
             version_dir.display()
         ),

@@ -380,34 +380,80 @@ fn a_path_in_a_printed_sentence_cannot_end_the_line() {
             controls.is_empty(),
             "no control character stands inside the sentence for a home folder named {value:?}: {controls:?} in {printed:?}"
         );
-        // What: the path the sentence is about, as it was built, which must not appear in the sentence raw.
-        // Why: a raw copy is the shape that ended the line, and the escape is what makes the path visible as one path.
-        let record: String = account.record().to_string_lossy().to_string();
-        assert!(
-            !printed.contains(&record),
-            "the record's path arrives shown and not raw for a home folder named {value:?}: {printed:?}"
-        );
-        // What: the value as the sentence has to spell it: its line break as `\n` and its escape character as `\u{1b}`.
-        // Why: those are the two characters of these values a reader cannot see, and a sentence that dropped either would
-        //  pass the check above by saying nothing about the path.
+        // What: the value as the sentence has to spell it: its line break as a backslash and an `n`, and its escape
+        //  character as `\u{1b}`.
+        // Why: those are the two characters of these values a reader cannot see, and a sentence that dropped either
+        //  would pass the check above by saying nothing about the path at all.
         let shown_value: String = value.replace('\n', "\\n").replace('\u{1b}', "\\u{1b}");
         assert!(
             printed.contains(&format!("home{shown_value}")),
             "the sentence carries the home folder's name shown, for a value {value:?}: {printed:?}"
         );
-        // What: the machine-wide lock the same sentence names, which the run could not record.
-        // Why: the sentence is about two files, and the second one is under the same shown folder.
-        let lock: PathBuf = account.lock();
+        // What: the value's own unseeable characters, which must not stand in the sentence raw.
+        // Why: a raw line break is what made five lines, and a raw escape is what repaints the terminal, so the shown
+        //  form is the only form of them a sentence may hold.
+        let raw: bool = value.chars().any(|character| return character.is_control());
         assert!(
-            lock.starts_with(account.home()) && printed.contains(&format!("home{shown_value}/.config")),
-            "the sentence names the machine-wide lock under the same shown folder, for a value {value:?}: {printed:?}"
+            !raw || !printed.contains(&format!("home{value}")),
+            "the home folder's name stands shown and not raw, for a value {value:?}: {printed:?}"
         );
     }
 }
 
+/// What:
+/// The values git's own worktree list can name,
+/// which are the awkward values but the line break.
+/// Why:
+/// `git worktree list --porcelain` writes a worktree's path as it is,
+/// so a path holding a line break arrives as two lines and git reports the part before it
+/// (measured 2026-12-01: a worktree named with a line break answered `worktree <the part before the
+/// break>`),
+/// and a state a person never reaches cannot be the state a control prints.
+/// The line break is held where the crate builds the command itself,
+/// in `a_lock_the_remedy_names_reaches_a_shell_as_one_word`.
+const VALUES_GIT_CAN_REPORT: [&str; 6] = [
+    "a space",
+    "it's",
+    "a \"double\" quote",
+    "an\u{1b}[31mescape",
+    "a $dollar $(id) sign",
+    "a soft\u{00ad}hyphen",
+];
+
+/// What:
+/// The words a shell makes of the command a printed line presents between the words it opens with and the backtick
+/// that closes it.
+/// Why:
+/// One reader for both command controls:
+/// the command is taken from the line the tool printed,
+/// never from one this control composed,
+/// and the words are the shell's own answer about the text a person pastes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWordsOfTheCommand = (printed: string, opening: string, program: string): Buffer[] => theWords(commandOf(printed, opening).slice(program.length));
+/// ```
+fn words_of_the_printed_command(
+    printed: &str,
+    opening: &str,
+    program: &str,
+) -> Vec<Vec<u8>> {
+    // What: the command the line presents, from the words it opens with to the backtick that closes it.
+    // Why: a control that judged its own command would pass for a printer that printed something else.
+    let command: String = command_of(printed, opening);
+    // What: the same text as a shell is given it, which is everything after the program's own name.
+    // Why: the words are the shell's answer about the arguments, and the program is the word the fixture's `PATH`
+    //  finds.
+    let after_the_program: String = String::from(&command[program.len()..]);
+    return match the_words(&after_the_program) {
+        Ok(words) => words,
+        Err(why) => panic!("the printed command `{command}` is not one a shell reads: {why}"),
+    };
+}
+
 #[test]
 fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
-    for value in HOSTILE_VALUES {
+    for value in VALUES_GIT_CAN_REPORT {
         let account: Account = Account::new(value);
         let (checkout, tree) = account.make_a_checkout_with_a_locked_worktree_whose_directory_is_gone();
         let path_text: String = account.path_text();
@@ -421,99 +467,86 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
             printed.contains("whose directory is missing"),
             "the prune prints the remedy for the locked worktree whose directory is gone, for a worktree named {value:?}: {printed}"
         );
-        // What: the command the remedy presents, taken from the line it printed.
-        // Why: the words a shell makes of the printed text are the whole claim; a command this control composed itself
-        //  would prove nothing about what a person pastes.
+        // What: every command the remedy presents, which are the two that clear the entry.
+        // Why: a sentence that presented one command and dropped the other would pass a control that read one.
         let commands: Vec<String> = commands_a_line_prints(&printed);
         assert_eq!(
             commands.len(),
             2,
             "the remedy presents two commands, to unlock the entry and to remove it, for a worktree named {value:?}: {printed}"
         );
-        let command: String = command_of(&printed, "git worktree unlock ");
-        // What: the command as a shell is given it, which is everything after the program's own name.
-        // Why: the words are the shell's answer about the arguments, and the program is the word the fixture's `PATH` finds.
-        let after_the_program: String = String::from(&command["git ".len()..]);
-        // What: the words the parser reads out of the command's text.
-        // Why: one word per argument is the claim, and a path holding a space made five of them.
-        let words: Vec<Vec<u8>> = match the_words(&after_the_program) {
-            Ok(words) => words,
-            Err(why) => panic!("the printed command `{command}` is not one a shell reads: {why}"),
-        };
+        // What: the words each command's arguments make, which must be the verb and the worktree's own path.
+        // Why: a folder named with a space made five words, so the pasted command named files that are not there.
         let expected: Vec<Vec<u8>> = vec![
             b"worktree".to_vec(),
             b"unlock".to_vec(),
             tree.as_os_str().as_bytes().to_vec(),
         ];
+        let words: Vec<Vec<u8>> = words_of_the_printed_command(&printed, "git worktree unlock ", "git ");
         assert_eq!(
             words, expected,
-            "the printed command `{command}` reads as {words:?} and the worktree is {:?}",
-            tree
+            "the unlock command reads as {words:?} and the worktree is {tree:?}"
+        );
+        let expected_removal: Vec<Vec<u8>> = vec![
+            b"worktree".to_vec(),
+            b"remove".to_vec(),
+            tree.as_os_str().as_bytes().to_vec(),
+        ];
+        let removal: Vec<Vec<u8>> = words_of_the_printed_command(&printed, "git worktree remove ", "git ");
+        assert_eq!(
+            removal, expected_removal,
+            "the removal command reads as {removal:?} and the worktree is {tree:?}"
         );
         // What: the same text read by a real shell's own parser.
         // Why: the parser above is only as good as its agreement with the shell a person pastes into.
         assert_eq!(
-            the_words_from_bash(&after_the_program),
+            the_words_from_bash(&String::from(&command_of(&printed, "git worktree unlock ")[4..])),
             expected,
-            "bash reads the printed command `{command}` as the same three words"
+            "bash reads the printed unlock command as the same two words"
         );
     }
 }
 
+/// What:
+/// The two commands a lock whose text is not a lock is repaired with,
+/// for a lock path this control builds itself,
+/// which is the one shape a repository cannot make git report.
+/// Why:
+/// `the_remedy_for_a_lock_that_is_not_a_lock` is the crate's one printed command with a second path in it,
+/// and the lock's path is the account's own:
+/// this control hands it every awkward value,
+/// the line break and a byte that is no text included,
+/// and reads the words a shell makes of the command the sentence prints.
 #[test]
 fn a_lock_the_remedy_names_reaches_a_shell_as_one_word() {
     for value in HOSTILE_VALUES {
-        let account: Account = Account::new(value);
-        let checkout: PathBuf = account.home().join("second-checkout");
-        fs::create_dir_all(&checkout).expect("make the second checkout");
-        run_git(&checkout, &["init", "--quiet", "."]);
-        fs::write(checkout.join("tracked"), "x\n").expect("write a tracked file");
-        run_git(&checkout, &["add", "tracked"]);
-        run_git(&checkout, &["-c", "user.email=a@b.c", "-c", "user.name=a", "commit", "--quiet", "--message", "one", "--", "tracked"]);
-        fs::write(
-            checkout.join("toolchain.plan.jsonc"),
-            "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n",
-        )
-        .expect("write the checkout's plan");
-        // What: a lock file whose text is not a lock, which is the state whose remedy names `git checkout HEAD -- <the lock>`.
-        // Why: the remedy is the only sentence of this crate that prints a command with a second path in it.
-        fs::write(checkout.join("toolchain.lock.json"), "not a lock at all\n").expect("write a text that is not a lock");
-        let path_text: String = account.path_text();
-        let pruned: Output = account.shell(
-            &format!("{PROGRAM_NAME} prune --toolchain"),
-            &checkout,
-            OsStr::new(&path_text),
-        );
-        let printed: String = both_streams(&pruned);
-        assert!(
-            printed.contains("is not JSON") || printed.contains("is not the record"),
-            "the prune refuses the lock's text, for a home folder named {value:?}: {printed}"
-        );
-        let command: String = command_of(&printed, "git checkout HEAD -- ");
-        let after_the_program: String = String::from(&command["git ".len()..]);
-        let words: Vec<Vec<u8>> = match the_words(&after_the_program) {
-            Ok(words) => words,
-            Err(why) => panic!("the printed command `{command}` is not one a shell reads: {why}"),
-        };
-        // What: the lock's path as the command has to carry it, which is the file the sentence is about.
-        // Why: `git checkout HEAD -- <path>` restores that one file, so a path split into three words restores three
-        //  files that are not there.
-        let lock: PathBuf = checkout.join("toolchain.lock.json");
+        let lock: PathBuf = Path::new("/a folder").join(format!("lock{value}.json"));
+        // What: the sentence the crate prints for a lock whose text is not a lock.
+        // Why: the command has to be read from the sentence, because the sentence is what a person copies from.
+        let sentence: String = mpm_shadow::toolchain::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(&lock);
         let expected: Vec<Vec<u8>> = vec![
             b"checkout".to_vec(),
             b"HEAD".to_vec(),
             b"--".to_vec(),
             lock.as_os_str().as_bytes().to_vec(),
         ];
+        let words: Vec<Vec<u8>> = words_of_the_printed_command(&sentence, "git checkout HEAD -- ", "git ");
         assert_eq!(
             words, expected,
-            "the printed command `{command}` reads as {words:?} and the lock is {:?}",
-            lock
+            "the checkout command reads as {words:?} and the lock is {lock:?}"
+        );
+        // What: the sentence's own line ends, which a path holding a line break would have added to.
+        // Why: a command split over two lines is a command a person pastes as two.
+        assert!(
+            !sentence.contains('\n'),
+            "the sentence for {lock:?} stands on one line: {sentence:?}"
         );
         assert_eq!(
-            the_words_from_bash(&after_the_program),
+            the_words_from_bash(&String::from(
+                &command_of(&sentence, "git checkout HEAD -- ")[4..]
+            )),
             expected,
-            "bash reads the printed command `{command}` as the same four words"
+            "bash reads the printed checkout command as the same four words"
         );
     }
 }

@@ -308,6 +308,15 @@ fn system_cause_and_remedy(
     error: &Error,
 ) -> (String, String) {
     let program: String = failure.program.display().to_string();
+    // What: the program's path inside the `chmod` command, as one word a shell reads back.
+    // Why: the remedy is a command a person pastes, and a program whose folder holds a space would otherwise be marked
+    //  with a `chmod` that names words no file has.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = quotedForAShell(failure.program);
+    // ```
+    let quoted: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(failure.program);
     return match error.kind() {
         ErrorKind::WouldBlock => {
             let waited: String = if failure.retry.process_limit.refusals > 0 {
@@ -333,7 +342,7 @@ fn system_cause_and_remedy(
         ErrorKind::PermissionDenied => (
             format!("the operating system denied permission to run the program ({error})"),
             format!(
-                "give the program execute permission (`chmod +x {program}`) and make sure every directory on its path can be searched, then run the command again"
+                "give the program execute permission (`chmod +x {quoted}`) and make sure every directory on its path can be searched, then run the command again"
             ),
         ),
         ErrorKind::NotFound => missing_cause_and_remedy(failure.program, error),
