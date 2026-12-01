@@ -13,9 +13,9 @@ await describe({ name: '', children: [
   ),
   it({ name: 'progress exposes no provider payload or premature review text', fn: async (): Promise<void> => {
     const ledger = createAdvisorOperationLedger({ startedAtMs: 0, deadlineAtMs: 100, },);
-    ledger.record({ id: 1, model: 'p/a', provider: 'p', attempt: 1, state: 'failed', startedAtMs: 0,
-      contextChars: 20, estimatedInputTokens: 5, truncated: false, usageIncomplete: true, requests: [],
-      diagnostic: 'PRIVATE_PROVIDER_PAYLOAD', },);
+    ledger.record({ id: 1, model: 'p/a', provider: 'p', attempt: 1, recovery: 'initial', state: 'failed',
+      startedAtMs: 0, contextChars: 20, estimatedInputTokens: 5, truncated: false, usageIncomplete: true,
+      requests: [], diagnostic: 'PRIVATE_PROVIDER_PAYLOAD', },);
     ledger.blockProvider('p',);
     ledger.collect({ review: { attemptId: 2, model: 'q/b', text: 'PRIVATE_REVIEW_TEXT', lengthLimited: false, }, collectionEndsAtMs: 50, },);
     const progress = formatAdvisorProgress({ operation: ledger.snapshot(), now: 25, },);

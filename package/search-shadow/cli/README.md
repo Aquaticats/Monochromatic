@@ -223,6 +223,34 @@ its modes come from the mount,
 which usually gives every file execute rights,
 and the check answers about the caller's right on that file system.
 
+Three things about the list itself decide what that walk even sees.
+
+With `PATH` not set at all there is no list to walk:
+the shadow prints one line saying so and ends `127`,
+and it keeps no default path of its own.
+A shell does not behave that way:
+`env` and `/bin/sh` fall back to a list of their own and still find `/usr/bin/rg`
+(measured 2026-11-30T21:20:39-05:00 with `env --ignore-environment`,
+which ran `/usr/bin/rg` where the shadow answered with its line and `127`).
+
+An entry holding bytes that are not valid text is read as those bytes:
+the shadow splits the value into entries without decoding them,
+so such an entry is looked up like any other and is skipped when no folder of that name exists,
+and the rest of the list is still searched
+(measured the same minute:
+a `PATH` whose first entry ends in byte `0xFF`;
+the shadow ran `/usr/bin/rg` with the search's own status).
+
+An empty entry is skipped on purpose,
+which is a deliberate difference from a shell.
+A shell and `execvp` read an empty entry as the folder the search stands in,
+so a plain file named `rg` there would become the program that runs the search;
+the shadow's rule would then be chosen by the folder a search was pointed at.
+The one case this loses is a tool reachable only through the empty entry.
+Measured the same minute:
+with `PATH=:/usr/bin` in a folder holding a script named `rg`,
+`env` ran the script and the shadow ran `/usr/bin/rg`.
+
 The identity check still wins over that answer:
 a candidate that carries the shadow identity,
 or leads to one through a launcher record,
@@ -397,7 +425,10 @@ so the rule has three parts that do not depend on either:
   and it stops when the name it runs as is the name the marker holds:
   looking the real tool up again would reach this very program once more.
   It does nothing,
-  prints one line naming both shadows and the tool,
+  prints one line naming both shadows,
+  the tool,
+  the stopped program by its own path,
+  and every program of that name that the `PATH` it was given holds,
   and exits with status 2.
   A chain that keeps changing names stops the same way once it has made eight shadow starts,
   which is what ends a ring of programs that hand the search to one another with an `exec`.
@@ -475,14 +506,37 @@ So a run whose standard output is not a terminal passes that output through the 
   writes one line to standard error,
   gives the tool five seconds to end and kills it after that.
   The line names the command,
-  the cap,
+  the cap (and the name of that cap,
+  `limit=output-cap`),
   the status and the real tool's own path,
-  then both ways forward:
+  then the ways forward in the order of what they cost:
   read less (a narrower path,
-  or the tool's own limit such as `--max-count`,
-  `--files-with-matches` or `-maxdepth`),
+  then the sentence of the tool that ran,
+  which names the options that tool's own `--help` gives and says what each one limits),
   or read all of it with the real tool itself,
-  whose output may go to a file.
+  counting the whole answer first (`| wc --bytes`) and writing it to a file only when there is room for that many bytes.
+  A stopped `rg` run prints the line below.
+  It was measured 2026-11-30T21:32:15-05:00 over a 7,000,000-byte file of matching lines,
+  and the same search counted first is 8,638,895 bytes:
+
+  ```text
+  search-shadow: stopped `rg -n needle world/big.txt` after 8388608 bytes of output (the shadow's output cap, named `limit=output-cap`, exit status 124). Everything the real tool printed past that cap was dropped, so the output above is only its beginning, and its last line may be cut. To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: `-g/--glob GLOB` searches fewer files, `-m/--max-count NUM` limits the matching lines per file searched, `-M/--max-columns NUM` shortens long lines, and `-l/--files-with-matches` prints one path per matching file. To read all of it, run the real tool itself, whose path is /usr/bin/rg; count the whole answer first, as `/usr/bin/rg ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.
+  ```
+
+  The same run of `grep` names `grep`'s own options (measured the same minute),
+  and each of the seventeen shadowed names has a sentence of its own,
+  whose backing is the help text quoted in `doc/what-each-shadowed-tools-own-help-offers-to-print-less.md`.
+  Reading less never means a file:
+  a file is the shape of the incident the cap answers,
+  whose search wrote 13,328,044,032 bytes into a 16 GiB tmpfs.
+  How much a tool's own limit limits is that tool's business,
+  and the line says it per file where that is what the help says:
+  `rg -m` and `grep -m` count matching lines per file,
+  so a search that matches in many files still prints one line from each
+  (`grep -m 1 m f1.txt f2.txt` printed `f1.txt:m` and `f2.txt:m`;
+  measured 2026-11-30T21:08:31-05:00),
+  and `find -maxdepth` bounds how deep the walk goes,
+  not how many paths it prints at that depth.
   The exit code is `124`,
   `timeout(1)`'s convention for a command it stopped.
 - Standard output keeps exactly the first 8,388,608 bytes the tool printed,
@@ -533,11 +587,33 @@ What the cap is not:
   and the line on standard error names that path.
 - Not a stop that survives `SIGKILL`.
   No program can handle that signal,
-  so `kill -9` of the shadow ends the shadow and leaves the tool it started running with nobody reading its pipe;
+  so `kill -9` of the shadow's own process number ends the shadow and leaves the tool it started running with nobody reading its pipe:
   a tool that writes ends at its next write,
   and one that is quiet keeps reading the disk.
+  A `SIGKILL` sent to the search's whole process group is the other matter,
+  because the tool is not moved out of the shadow's group:
+  it ends too.
+  Measured 2026-11-30T21:05:43-05:00 with a stand-in `rg` that prints one byte past the cap and then sleeps,
+  three runs per shape,
+  the shadow started as the leader of a process group of its own:
+
+  - `kill -9 <shadow pid>`,
+    with the cap fired 8 to 12 ms into the run:
+    the tool was still in the process table half a second later,
+    and still there three seconds later,
+    in three runs of three;
+  - `kill -9 -- -<process group>`,
+    with the cap fired 8 to 12 ms into the run:
+    the tool was gone half a second later,
+    in three runs of three;
+  - a stand-in that keeps writing and gets no signal at all:
+    it had already ended when the cap's line was read,
+    the shadow ended by itself with `124`,
+    in three runs of three,
+    which is the shape a `SIGKILL` cannot make worse.
+
   Measured 2026-11-30T19:46:44-05:00 with a stand-in tool that writes its own process number and sleeps:
-  a second after the `SIGKILL` the tool is gone in the run without the cap and still there in the capped one.
+  a second after a `SIGKILL` of the shadow's own number the tool is gone in the run without the cap and still there in the capped one.
   `SIGINT`,
   `SIGTERM`,
   `SIGHUP` and `SIGQUIT` are carried and end the tool with the shadow.

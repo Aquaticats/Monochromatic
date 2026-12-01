@@ -51,6 +51,15 @@ use super::cargo_record::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Imports `ScopeKind` from `super::scope`,
+/// which chooses the lock the old-copy hint names.
+use super::scope::ScopeKind;
+/// Imports the two builders of the command a remedy prints,
+/// so the hint names the upgrade of the scope the run belongs to.
+use super::the_command_a_remedy_prints::{
+    the_command,
+    the_command_in_a_checkout,
+};
 /// Imports what this module uses from `super::layout`.
 use super::layout::{
     applies_to_family,
@@ -201,7 +210,13 @@ fn kept_plan(
 
 /// Why a copy is kept before any link is looked at,
 /// or `None` when the managed copy is good enough to move links to.
+/// `scope` is the scope of the run that prints the reason,
+/// because the upgrade it names is that scope's own:
+/// a machine-wide `install` prints this line too,
+/// and `mpm update` pasted outside a checkout exits 2 instead of moving the lock
+/// (M-2 of the second-pass read of `0.2.7-alpha.31`).
 fn precondition_reason(
+    scope: ScopeKind,
     tool: &LockedTool,
     candidate: &Candidate,
     recorded: Option<&RecordedInstall>,
@@ -230,12 +245,29 @@ fn precondition_reason(
     if let Some(install) = recorded
         && compare_versions(&install.version, version) == Ordering::Greater
     {
+        // What: which lock this run upgrades, and with which command, in the run's own scope.
+        // Why: the same line is printed by `install` in a checkout and by `install --global`,
+        //  and only one of the two commands works in each shell.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [which, command] = scope === 'global'
+        //   ? ["this machine's global lock", theCommand('global', 'update', word)]
+        //   : ["this tree's lock", theCommandInACheckout('update', word)];
+        // ```
+        let word: String = shell_word(&tool.declaration.id);
+        let (which_lock, command): (&str, String) = match scope {
+            ScopeKind::Repo => ("this tree's lock", the_command_in_a_checkout("update", &word)),
+            ScopeKind::Global => (
+                "this machine's global lock",
+                the_command(ScopeKind::Global, "update", &word),
+            ),
+        };
         return Some(format!(
-            "cargo's record says it is {} {}, newer than the managed {version}; upgrade this tree's lock with `mpm update {}` \
+            "cargo's record says it is {} {}, newer than the managed {version}; upgrade {which_lock} with `{command}` \
              so the newest copy is the managed one",
             install.crate_name,
-            install.version,
-            shell_word(&tool.declaration.id)
+            install.version
         ));
     }
     return None;
@@ -373,6 +405,7 @@ fn plan_cargo_bin_copies(
                 the_toolchains_bin.as_deref(),
             );
             if let Some(reason) = precondition_reason(
+                ctx.scope.kind,
                 tool,
                 &candidate,
                 recorded,
