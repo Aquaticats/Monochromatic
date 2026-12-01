@@ -305,7 +305,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
         if installer == Some(Liveness::Running) {
             continue;
         }
-        if installer == Some(Liveness::Unknown) {
+        if matches!(installer, Some(Liveness::Unknown(_))) {
             left.push(name.clone());
             continue;
         }

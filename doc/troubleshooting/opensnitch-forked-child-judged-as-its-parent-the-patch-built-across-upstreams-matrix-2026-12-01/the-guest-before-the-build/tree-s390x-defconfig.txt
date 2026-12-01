@@ -1,0 +1,3 @@
+defconfig status=0
+[...]
+defconfig status=0

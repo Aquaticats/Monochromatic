@@ -101,14 +101,24 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// as the real `grep`",
 /// so the real tool was never started and no marker naming the real tool exists in that run;
 /// the count of two is read from that line and not from a marker,
-/// and the release that ran it predates the marker field that counts starts (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// and the release that ran it predates the marker field that counts starts (`package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// the section "The longest honest chain,
 /// two starts").
-/// Eight is four times that,
-/// which leaves room for two more hand-overs of the same shape before a stop that would have been a loop.
+/// Since merge `6d274caacf` the count survives a hand-off through a child,
+/// so it counts nesting across all four tools rather than the starts of one process,
+/// and the nesting this repository's own tasks make was measured for it on 2026-12-01:
+/// three of the repository's tasks ran with the built shadows first on `PATH`
+/// and a logging stand-in for the real program after them,
+/// and the deepest count any start of them inherited was one shadow start,
+/// with the shadowed program started six processes from the first
+/// (the same record,
+/// the section "The nesting this repository's tasks make,
+/// one shadow start").
+/// Eight is four times the two starts of that recorded chain,
+/// and eight times the deepest nesting measured.
 /// It is not a measurement of a longer chain nobody has written:
 /// no record of one was found in `package/search-shadow`,
-/// this package's `doc/` or its README,
+/// `package/pnpm-shadow/cli/doc/` or its README,
 /// and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
 /// written there as a delegated pick under the owner's rule that nothing waits without end.
 ///
@@ -119,6 +129,26 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 pub const MAX_ARRIVAL_HOPS: u32 = 8;
 
 /// What:
+/// The deepest nesting of shadow starts this repository's own tasks were measured to make:
+/// one,
+/// counted from the marker each start hands the program it runs.
+/// Why:
+/// The count is now of nesting across all four tools,
+/// so the figure `MAX_ARRIVAL_HOPS` is judged against has to be of that quantity and not of a rename chain;
+/// the runs,
+/// the tasks and the depths are in
+/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// the section "The nesting this repository's tasks make,
+/// one shadow start".
+/// A control holds the shipped bound above eight times this,
+/// so a bound that shrank toward a nesting that really happens would fail the build rather than only the sentence beside it.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_DEEPEST_NESTING_MEASURED = 1;
+/// ```
+pub const THE_DEEPEST_NESTING_MEASURED: u32 = 1;
+
+/// What:
 /// The longest chain of shadow starts this tool's own name mapping was run to make:
 /// two,
 /// under the name `egrep` and then under the name `grep` that the system's own script handed it.
@@ -127,7 +157,7 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// and the figure is what one run printed rather than a reading of the code:
 /// the run,
 /// and the line its count is read from,
-/// are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// are in `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and that line is a refusal and not a marker naming the real tool.
 /// A control holds the shipped bound above four times this,
 /// so a bound that shrank toward a real chain would fail the suite rather than only the sentence beside it.
