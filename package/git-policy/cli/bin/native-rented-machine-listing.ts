@@ -47,7 +47,7 @@ type NotListedMachine = {
 /**
  A listing whose command failed, so which machines stand is something this call does not know.
  */
-type UnreadableListing = {
+export type UnreadableListing = {
   /**
    Marks the answer: the listing could not be read.
    */
@@ -102,6 +102,35 @@ function whatTheCommandSaid({ answer, }: { readonly answer: GateCommandOutcome; 
   if (answer.problem !== undefined)
     return `it never ran: ${answer.problem}`;
   return `it exited ${String(answer.status,)} and wrote nothing`;
+}
+
+/**
+ The refusal one caller reads when the listing that names its machine could not be read.
+
+ The sentence is one for every caller, because the question and the answer are one: it names the machine the call asked
+ about, the listing command as a person would type it, the last lines that command wrote, and the fact that running the
+ same call again is safe, since the listing is the only thing that failed. Each caller throws it in the error class that
+ caller already throws, so this module never picks one for it.
+
+ @param name - the machine the call names
+
+ @param listing - the answer whose `command` and `said` the sentence quotes
+
+ @returns the sentence a person reads
+
+ @example
+ ```ts
+ throw new RentedMachineError(refusalOfAListingThatCouldNotBeRead({ name: 'zh-r1', listing }));
+ ```
+ */
+export function refusalOfAListingThatCouldNotBeRead({
+  name,
+  listing,
+}: {
+  readonly name: string;
+  readonly listing: UnreadableListing;
+},): string {
+  return `could not read whether '${name}' stands, so this call created nothing: ${listing.command} failed and said:\n${listing.said}\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.`;
 }
 
 /**

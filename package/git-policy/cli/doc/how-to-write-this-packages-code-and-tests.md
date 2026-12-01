@@ -1838,6 +1838,118 @@ so a round ends with `native:rented:destroy`.
 A machine an interrupted call left behind is deleted by the same task,
 by its name.
 
+### What a call gives the files it unpacks, and the one line that says which
+
+`tar --extract` gives each file the modification time the round's worktree last wrote it,
+in `treeStepsLinesOf` (`bin/native-rented-machine-command.ts`).
+Cargo compiles a source only when that time is after the dep-info file the last build wrote,
+as the record of the trap walks through with Cargo's own source:
+[the record of the trap][issue-6838-record].
+A source changed in the worktree while an earlier call's build was running therefore arrives older than that build,
+and a call can report success having compiled nothing (issue 6838).
+
+Every call now writes a manifest of the sha256 checksum of every file it unpacked,
+compares it with the manifest the last call of **that action** left,
+and gives the files whose content differs the machine's own time.
+Every other file keeps the time the archive gave it.
+The comparison is kept per action because Cargo keeps a fingerprint per unit:
+an action's build answer is no answer about another action's units.
+A call adopts its own comparison only once its `cargo` line ended zero
+(`treeManifestAdoptionLineOf`),
+so a build that failed or was interrupted leaves the changed files to be given a time again.
+A machine that holds a build folder and no manifest for that action cannot tell the two apart,
+so it gives every file the time of its unpack,
+which compiles more than it must and never less.
+A tree holding a file name `sha256sum` writes escaped (a backslash or a newline) is refused by a line naming the count,
+rather than compared wrongly.
+The comparison is one pass of `find` and `sha256sum` over the tree:
+measured on 2026-12-01 at 139 milliseconds,
+over `5,149` files of `65,556,723` bytes on a `c3-16-flex` machine.
+
+Every call prints one line about it,
+and a round reads that line in its kept log:
+
+```text
+RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/foundation/iso_time.rs (given the time of this unpack)
+RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)
+RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
+```
+
+**The rule a round follows:**
+a green run counts only where the call's log names the sources the round changed since the last call,
+and shows the crate compiled after the round's last change to it,
+not because the call ended zero.
+A source the round changed while a call was running is named by the next call.
+A line that says none changed while the round has changed a source is a defect to report,
+and no round touches its sources to make a call compile them.
+A compile of the crate,
+read alone,
+is not evidence that the tree changed.
+
+#### What each way of mending it cost
+
+Measured on 2026-12-01 on one `c3-16-flex` machine this round made and destroyed,
+with the arms alternating in the same round,
+each arm a source changed and given a time before the machine's last build,
+and the spread on unchanged input measured first:
+three calls with the tree byte-identical between them took `117,269`,
+`122,508` and `125,423` milliseconds of call,
+a spread of `8,154` milliseconds,
+or 6.5 percent of the middle,
+and 19.95,
+20.12 and 20.62 seconds inside `cargo`.
+
+- **the flow as `main` has it:**
+  `92,068` and `128,892` milliseconds of call,
+  0.17 seconds inside `cargo` both times,
+  and no `Checking` line.
+  It is the cheapest and it is wrong:
+  the crate was never compiled,
+  and the call reported success for a tree that had changed.
+- **every file given the time of the unpack:**
+  `166,046` and `153,466` milliseconds of call,
+  55.51 and 55.83 seconds inside `cargo`,
+  the crate compiled and every path crate with it.
+- **only the files whose content changed:**
+  `138,443` and `130,260` milliseconds of call,
+  20.28 and 19.92 seconds inside `cargo`,
+  the crate compiled and nothing else.
+
+As ratios to that round's control arm:
+every file took 1.80 and 1.19 of the control arm's call,
+and only the changed files 1.50 and 1.01.
+The call's own overhead varies more than the difference between the ways,
+the machine check,
+the preparation's answers,
+the snapshot,
+the push and the log included:
+the two control calls took `92,068` and `128,892` milliseconds,
+a spread of 40 percent,
+so the wall time does not separate them.
+Cargo's own line does:
+0.17 seconds for a call that compiled nothing and was stale,
+20.1 seconds for the crate alone,
+which is the compile the change asked for,
+and 55.6 seconds for the whole tree,
+which is 2.8 times as much.
+The way taken is the third one:
+it never reports a changed tree as fresh,
+and it pays the crate's own recompile and no more.
+A call on a machine that holds no manifest for its action gives every file the time of its unpack,
+which is a cold build of the crate and every path crate.
+Measured on 2026-12-01 on one new `c3-16-flex` machine with the merged tree:
+`check` 1m 48s of `cargo`,
+whose first call also made and prepared the machine,
+`clippy` 1m 28s on its own first call there,
+and `test` with the filter `foundation::iso_time` 2m 14s,
+whose run started 7 tests of `12,040`,
+all passing.
+That is the cost a round pays once per action per machine,
+and it replaces an answer that came from another action's build.
+
+[issue-6838-record]:
+../../../../doc/troubleshooting/a-rented-machines-unpack-keeps-each-files-own-time-and-cargo-compiles-nothing.md
+
 ### What a rented machine is prepared with
 
 The preparation installs the packages both test targets' controls use,
@@ -2315,6 +2427,21 @@ and a name outside it is refused before anything reaches a provider.
 The size is a word the provider's catalogue names:
 `mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
 
+The gate's two containers are started by `bin/native-rented-gate-program.ts`.
+Their bounds are the gate's own measured ones
+plus one option the machine's engine needs:
+`--security-opt apparmor=unconfined`.
+A rented machine runs the engine as root,
+and a rootful engine installs its default container profile into the kernel,
+whose `deny mount,` answers `EACCES` to every mount a control makes in a namespace of its own.
+Sixty-eight of the crate's controls read that as `errno: 13` from `MountTmpfs`,
+and the executable's own read it as the sentence `unshare` prints,
+`unshare: cannot change root filesystem propagation: Permission denied`.
+A rootless engine cannot load that profile at all,
+so this is the confinement the gate's containers already have on this workstation.
+`doc/troubleshooting/podman-apparmor-profile-refuses-a-mount-in-the-container.md`
+holds the source lines and the four arrangements measured on a rented machine.
+
 ### What a gate's machine is prepared with
 
 A gate's steps are the gate's own modules,
@@ -2343,6 +2470,28 @@ and each needs a program the four everyday actions never start:
 Each piece asks whether it is already there,
 so a second call costs a few answers.
 
+Nothing is prepared for the confinement of the gate's containers:
+the engine's container profile is turned off at the container's own start
+(`--security-opt apparmor=unconfined`,
+`bin/native-rented-gate-images.ts`),
+so one line of a start decides it and a machine needs nothing re-prepared to change its mind.
+The three ways round the profile were measured on a rented machine on 2026-12-01,
+and each costs more than the start line:
+keep the profile and lose the controls (what the gate on `main` did,
+70 refusals);
+load a profile of the project's own without `deny mount,`
+(a file to keep level with the engine's template,
+which moves with the engine's release);
+or run the engine rootless,
+which on that machine needs `uidmap` for `newuidmap`,
+which the image ships none of,
+though `/etc/subuid` and `/etc/subgid` already hold `ubuntu:100000:65536`;
+a `Delegate=` drop-in adding the `io` controller,
+which the image's `user@.service` does not delegate;
+and a login session of the account's own,
+because without the `io` controller the engine refuses the gate's own `--blkio-weight=10`
+with `crun: open io.weight for writing: No such file or directory`.
+
 ### What a rented gate does not carry
 
 - The workstation's `systemd` unit caps.
@@ -2363,3 +2512,35 @@ so a second call costs a few answers.
   (`bin/native-test-containerfile.ts`),
   so the controls that need one print a line naming themselves and pass,
   on a rented machine exactly as here.
+- AppArmor confinement of the gate's own containers.
+  The engines confine a container only when they run as root,
+  and this workstation's engine runs as the account,
+  so the gate's containers are unconfined on both machines:
+  the rented gate asks for it with `--security-opt apparmor=unconfined`,
+  and a workstation gate has it because a rootless engine refuses to load the profile.
+  What the gate keeps is its own seccomp profile,
+  the capabilities the engine drops,
+  `--network=none`,
+  and its four bounds,
+  each read back from inside a running container
+  (`bin/native-rented-gate-images.ts`).
+- A procfs of a control's own,
+  on a machine whose kernel predates the exemption `subset=pid` has.
+  Four controls mount a restricted procfs in a PID namespace of their own,
+  and this machine's Ubuntu 24.04 kernel answers
+  `a procfs of this PID namespace is mounted at /proc: Operation not permitted`,
+  which is the kernel's "mount too revealing" rule over the paths the engine masks
+  (`doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`).
+  Measured on 2026-12-01 in the gate's own image and bounds:
+  with the confinement on,
+  the pin control of `worktree_clone_forced_removal::blocker_end` is refused by AppArmor;
+  with it off,
+  that kernel rule refuses it;
+  and with `--security-opt unmask=ALL` added,
+  it passes.
+  That option is not taken here:
+  it hands a gate container's root the host's own `/proc/sys`,
+  `/proc/kcore` and `/proc/keys`,
+  and the branch for this issue keeps the engine rootful,
+  so the change belongs to a round that decides the container's mode and its record,
+  not to this one.
