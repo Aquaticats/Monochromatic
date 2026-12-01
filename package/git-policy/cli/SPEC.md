@@ -6782,8 +6782,8 @@ and the read that answers it is the preflight's
 (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
 `holder_preflight.rs`'s `plan_the_forced_removal`),
 which no command reaches in this release:
-what a command's own act refuses in place is the never-end set's own half,
-the command itself,
+one half of the never-end set is ended by no count,
+which is the command itself,
 every process above the command's own unit,
 and the machine's first process.
 The set's other half,
@@ -7189,7 +7189,7 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   or the namespace it is in is one the kernel locked,
   where every task of it counts because its tasks are what free the copy;
   and its control-group line is read,
-  because a task whose group is unknown could be one a removal never ends.
+  because a task whose group is unknown could be one the removal spares.
   It refuses the whole act when a record cannot be read,
   when a namespace's tasks cannot be listed,
   when no task of a namespace that is not locked is shown to hold it,
@@ -7259,6 +7259,8 @@ The arm's table has one caller of its own,
 `src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`,
 whose `before_the_removal_acts` asks the act's own caller:
 the act weighs each holder by the account its task runs as,
+by the user namespace that owns its mounts,
+and by its own control-group line,
 ends the ones the table ends by ending their blockers through their own pins,
 and answers with the lines of what it ended or with the sentence naming what it could not.
 It does not end a holder and then stop for a table row that owes an arm:
