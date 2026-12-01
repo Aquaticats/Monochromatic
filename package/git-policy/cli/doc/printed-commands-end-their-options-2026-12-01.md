@@ -507,6 +507,7 @@ The listing run afterwards answered `no VM begins this round's prefix`
 `ps` over this account's processes finds no `native-rented-machine`, `mvm`, `podman` or `systemd-run` of this round:
 the `systemd-run` processes it lists are the other rounds' Pi drivers, each waiting on a unit named for its own issue.
 `systemctl --user --no-ask-password list-units --all 'run-p*.scope'` names eight scopes still running, and their process
-numbers are all later than the last scope this round started (`run-p4067056-i37628265.scope`, the listing above), so
-none is this round's: every scope it started ended with its own call, and the process tool reported each one's exit.
+numbers are all later than the last scope this round started
+(`run-p4067056-i37628265.scope`, the listing above), so none is this round's:
+every scope it started ended with its own call, and the process tool reported each one's exit.
 This round started no container and no guest other than `wd-r1`.
