@@ -1839,14 +1839,15 @@ fn half_checked_out_worktree_setup(fixture: &Fixture) -> PathBuf {
 
 /// What:
 ///  The whole promise for a worktree whose own checkout the kill cut short:
-///  the next commands name it and give the command that finishes it,
-///  and running that command and then a command in the worktree leaves it whole,
-///  holding the ignored state of its source.
+///  the next commands either finish that checkout themselves and make the copy,
+///  or name the worktree as possibly incomplete with the command that finishes it,
+///  and either way the worktree ends whole and holding the ignored state of its source.
 /// Why:
 ///   The state is planted rather than reached by a kill,
 ///   so this control holds in every run of the target and on every file system,
 ///   and it fails when the wrapper stops naming that state,
-///   or when the command it prints stops finishing it.
+///   when the recovery stops finishing a checkout that stands provably as the add's own,
+///   or when the command the report prints stops finishing it.
 #[test]
 fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_prints_finishes_it() {
     let fixture: Fixture = fixture("half-checked-out");
@@ -1859,29 +1860,50 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
         worktree.as_path(),
         &["rev-parse", "--is-inside-work-tree"],
     );
-    let told: String = format!(
+    let mut told: String = format!(
         "{}{}",
         String::from_utf8_lossy(status.stderr.as_slice()),
         String::from_utf8_lossy(inside.stderr.as_slice())
     );
-    let finished: super::support::Observed =
-        run_unsettled(&fixture, worktree.as_path(), FINISH_THE_CHECKOUT);
-    let after: super::support::Observed = run_unsettled(
-        &fixture,
-        worktree.as_path(),
-        &["rev-parse", "--is-inside-work-tree"],
-    );
+    let mut finished: Option<super::support::Observed> = None;
+    let mut after: Option<super::support::Observed> = None;
+    if told.contains("registered and possibly incomplete") {
+        finished = Some(run_unsettled(
+            &fixture,
+            worktree.as_path(),
+            FINISH_THE_CHECKOUT,
+        ));
+        if let Some(answer) = finished.as_ref() {
+            told.push_str(String::from_utf8_lossy(answer.stderr.as_slice()).as_ref());
+        }
+        after = Some(run_unsettled(
+            &fixture,
+            worktree.as_path(),
+            &["rev-parse", "--is-inside-work-tree"],
+        ));
+        if let Some(answer) = after.as_ref() {
+            told.push_str(String::from_utf8_lossy(answer.stderr.as_slice()).as_ref());
+        }
+    }
+    let whole: super::support::Observed =
+        super::support::run_direct(&fixture, worktree.as_path(), &["status", "--porcelain=v1"]);
     let source_state: std::collections::BTreeMap<Vec<u8>, String> =
         ignored_state(&fixture, repo.as_path());
     let worktree_state: std::collections::BTreeMap<Vec<u8>, String> =
         ignored_state(&fixture, worktree.as_path());
     let verdict: Result<(), String> = (|| {
         for (command, answer) in [
-            ("the next command in the repository", &status),
-            ("a command in the worktree Git registered", &inside),
-            ("the command the report gives", &finished),
-            ("a command in the worktree once its checkout is finished", &after),
+            ("the next command in the repository", Some(&status)),
+            ("a command in the worktree Git registered", Some(&inside)),
+            ("the command the report gives", finished.as_ref()),
+            (
+                "a command in the worktree once its checkout is finished",
+                after.as_ref(),
+            ),
         ] {
+            let Some(answer) = answer else {
+                continue;
+            };
             if answer.code != Some(0) {
                 return Err(format!(
                     "{command} must answer, exit {:?}: {}",
@@ -1890,16 +1912,29 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
                 ));
             }
         }
-        require_the_finish_line(told.as_str(), worktree.as_path())?;
+        if finished.is_some() {
+            require_the_finish_line(told.as_str(), worktree.as_path())?;
+        }
+        if !told.contains("finished the checkout an interrupted `git worktree add` left incomplete") {
+            return Err(format!(
+                "a command must name the checkout an interrupted add left incomplete in {}: the next commands said {told:?}",
+                worktree.display()
+            ));
+        }
+        if whole.code != Some(0) || !whole.stdout.is_empty() {
+            return Err(format!(
+                "the worktree must hold every tracked file once the commands ran, exit {:?}: {}",
+                whole.code,
+                String::from_utf8_lossy(whole.stdout.as_slice())
+            ));
+        }
         if source_state == worktree_state {
             return Ok(());
         }
         return Err(format!(
-            "the worktree must hold the ignored state of its source once the report's command ran: missing {:?}, extra {:?}; the commands said {:?} and {:?}",
+            "the worktree must hold the ignored state of its source once the commands ran: missing {:?}, extra {:?}; the commands said {told:?}",
             names_missing(&source_state, &worktree_state),
-            names_missing(&worktree_state, &source_state),
-            String::from_utf8_lossy(finished.stderr.as_slice()),
-            String::from_utf8_lossy(after.stderr.as_slice())
+            names_missing(&worktree_state, &source_state)
         ));
     })();
     remove_settled(&fixture);
