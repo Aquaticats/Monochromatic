@@ -237,51 +237,70 @@ which is better than a silent wait.
 Read,
 not run.
 
-What the round of 2026-11-30 did with it, in commit `c5628f5c87`.
+What the round of 2026-11-30 did with it,
+in commit `c5628f5c87`.
 
-Confirmed, and mended.
+Confirmed,
+and mended.
 What the reader could only recall is now established from the kernel's own documentation,
 and the passages are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
 `signal(7)` (man-pages 6.20) says a pending signal is acted on at "a transition from kernel-mode to user-mode execution",
 so a program inside an uninterrupted kernel call makes no such transition and its `SIGKILL` stays pending;
-the same page says `SIGKILL` "cannot be caught, blocked, or ignored",
+the same page says `SIGKILL` "cannot be caught,
+blocked,
+or ignored",
 which is about being blockable and not about being acted on.
 `Documentation/scheduler/completion.rst` states the difference the code depends on:
 the plain wait "is to wait without a timeout and to mark the task as uninterruptible",
 while the `_killable` variant "will return -ERESTARTSYS if it is interrupted";
-and `proc_pid_stat(5)` names that state `D`, "Waiting in uninterruptible disk sleep".
+and `proc_pid_stat(5)` names that state `D`,
+"Waiting in uninterruptible disk sleep".
 
-The code: `end_the_program_at_its_deadline` no longer calls `child.wait()`.
+The code:
+`end_the_program_at_its_deadline` no longer calls `child.wait()`.
 It sends the stop and then asks the system whether the program has gone,
-for at most `THE_BOUND_ON_ENDING_A_PROGRAM` (100 ms), and answers one of two states it could not tell apart before:
-the program was stopped within the bound, or it was still there when the bound ran out.
-The answer carries a state rather than an `Option`, so "no deadline ended it, but a stop it did not answer" cannot be built,
-and a program that was never reported gone carries the death by `SIGKILL` as its status, which is a failure in every caller.
+for at most `THE_BOUND_ON_ENDING_A_PROGRAM` (100 ms),
+and answers one of two states it could not tell apart before:
+the program was stopped within the bound,
+or it was still there when the bound ran out.
+The answer carries a state rather than an `Option`,
+so "no deadline ended it,
+but a stop it did not answer" cannot be built,
+and a program that was never reported gone carries the death by `SIGKILL` as its status,
+which is a failure in every caller.
 
 The sentence a person reads in that second state says the program was still there
 however many seconds after the command asked it to end,
 that a program the kernel is holding inside a call acts on no signal until that call returns,
 and that it may still be in the process table and ends when that call does.
 
-The bound: 100 ms is 17 times the slowest of 1,200 stops measured on 2026-11-30
-(medians 0.1830 ms and 0.1903 ms, slowest samples 4.5965 ms and 5.8619 ms),
+The bound:
+100 ms is 17 times the slowest of 1,200 stops measured on 2026-11-30
+(medians 0.1830 ms and 0.1903 ms,
+slowest samples 4.5965 ms and 5.8619 ms),
 and it is below the question's own 0.5 s deadline,
 so an ended question costs under 0.6 s and names what it is doing.
 
-The controls: `a_program_the_stop_ends_is_reported_stopped_within_the_bound`,
+The controls:
+`a_program_the_stop_ends_is_reported_stopped_within_the_bound`,
 `a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for`,
 `the_bound_on_ending_a_program_is_far_above_the_stops_measured`
 and `the_deadline_sentence_says_whether_the_stop_was_answered`.
-With the shipped `child.wait()` put back in place, in a scratch copy of the crate,
+With the shipped `child.wait()` put back in place,
+in a scratch copy of the crate,
 the second one fails with `StoppedAtTheDeadline(199.99991ms)`,
 which is the old wait returning a status for a program that was never reported gone.
 
-What was not reproduced, and why it is a property of this machine:
+What was not reproduced,
+and why it is a property of this machine:
 a program the kernel really holds.
-This round may write only to ZFS, which no block-layer throttle of a scope or container reaches;
+This round may write only to ZFS,
+which no block-layer throttle of a scope or container reaches;
 the one block-device-backed filesystem is outside the folders a run may write to
 and the raw device is not readable by this account;
-and a FUSE request wait, which is reachable, is `wait_event_killable` in `fs/fuse/dev.c`,
+and a FUSE request wait,
+which is reachable,
+is `wait_event_killable` in `fs/fuse/dev.c`,
 so a `SIGKILL` would end that stand-in instead of leaving it held.
 The record above states this rather than implying a run it did not make.
 
@@ -658,15 +677,23 @@ say "in a measurement on the machine this tool was built on" or name the record.
 Read,
 not run.
 
-What the round of 2026-11-30 did with it, in commit `aef38a5fd8`.
+What the round of 2026-11-30 did with it,
+in commit `aef38a5fd8`.
 
-Confirmed, and mended.
-The sentence now says the measurement was taken "for this release, on one machine, on 2026-11-30",
+Confirmed,
+and mended.
+The sentence now says the measurement was taken "for this release,
+on one machine,
+on 2026-11-30",
 and adds that a machine whose ordinary answers are slower than that one's gets less room than the 14 times.
-The reader's own alternative, "the machine this tool was built on", was not taken:
-the release is built on a runner, so that would have named a machine the measurement never ran on.
+The reader's own alternative,
+"the machine this tool was built on",
+was not taken:
+the release is built on a runner,
+so that would have named a machine the measurement never ran on.
 The control `the_readme_quotes_the_sentence_the_deadline_really_prints` reads `README.md`
-and holds it to the sentence this code builds, word for word,
+and holds it to the sentence this code builds,
+word for word,
 and asserts the words "a measurement on this machine" are gone;
 it was red before the words changed and green after.
 
@@ -791,24 +818,35 @@ or word the README and the message as "pauses of at most N ms in total".
 Read,
 not run.
 
-What the round of 2026-11-30 did with it, in commit `c5628f5c87`.
+What the round of 2026-11-30 did with it,
+in commit `c5628f5c87`.
 
-Confirmed, and mended with both of the reader's suggestions at once.
-The measured wait is now reported, and the asked pauses are reported as their own figure.
-`RetryTally` carries `paused`, the sum the budget rules on, and `waited`,
-the time from that cause's first refusal to the answer, read from `Instant`.
-The line says "it started 23 ms after the first refusal, of which 15 ms were the pauses it asked for",
+Confirmed,
+and mended with both of the reader's suggestions at once.
+The measured wait is now reported,
+and the asked pauses are reported as their own figure.
+`RetryTally` carries `paused`,
+the sum the budget rules on,
+and `waited`,
+the time from that cause's first refusal to the answer,
+read from `Instant`.
+The line says "it started 23 ms after the first refusal,
+of which 15 ms were the pauses it asked for",
 and the two failure notes of the same cause say it the same way.
-What made the difference visible: each of the four pauses was measured taking longer than it asked for,
+What made the difference visible:
+each of the four pauses was measured taking longer than it asked for,
 1.0558 ms for the 1 ms pause and 8.0585 ms for the 8 ms one at the medians of 200 rounds,
 so the four medians add up to 15.2276 ms against the 15 ms asked
 (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`).
-The budget itself is unchanged: it holds the pauses,
+The budget itself is unchanged:
+it holds the pauses,
 because that is what the stopping rule can spend without waiting.
-The controls: `the_line_states_the_wait_that_happened_and_not_the_pauses_it_asked_for`
+The controls:
+`the_line_states_the_wait_that_happened_and_not_the_pauses_it_asked_for`
 makes one pause take four times what it asked for and holds the line to the measured figure,
 and the integration tests that read the message now assert the asked pauses against the budget,
-and that the wait is at least as long as the pauses inside it, which is the state the old figure hid.
+and that the wait is at least as long as the pauses inside it,
+which is the state the old figure hid.
 
 #### L-8: two bounds have no measurement or owner decision beside them
 
@@ -828,16 +866,23 @@ The repository's rule for shipped limits is a measurement or an owner decision b
 Read,
 not run.
 
-What the round of 2026-11-30 did with it, in commit `c5628f5c87`.
+What the round of 2026-11-30 did with it,
+in commit `c5628f5c87`.
 
-Confirmed, both bullets, and mended.
+Confirmed,
+both bullets,
+and mended.
 
 `MAX_ARRIVAL_HOPS = 8` now cites a measurement of the honest chain this family really makes:
-the installed `search-shadow` run as `egrep`, with its own `grep` shadow on `PATH` and the system's
+the installed `search-shadow` run as `egrep`,
+with its own `grep` shadow on `PATH` and the system's
 `/usr/bin/egrep` (a 102-byte script ending in `exec grep -E "$@"`) as the program it starts,
-made two shadow starts and was stopped by the same-name rule, not by the count.
-Eight is four times those two, which leaves room for two more hand-overs of that shape.
-The comment also says what it is not: a measurement of a longer chain nobody has written,
+made two shadow starts and was stopped by the same-name rule,
+not by the count.
+Eight is four times those two,
+which leaves room for two more hand-overs of that shape.
+The comment also says what it is not:
+a measurement of a longer chain nobody has written,
 and the launcher's `MAX_LAUNCHER_HOPS` is the same figure written as a delegated pick.
 
 `THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES = 1 ms` now carries its two sides.
@@ -845,16 +890,19 @@ One ask of `try_wait` was measured at 0.4045 microseconds over 2,000 asks agains
 so a millisecond grain is a thousand asks a second and 0.405 ms of this process's own CPU per second of waiting,
 four hundredths of one percent of a core,
 and the whole 0.5 s a `rustup` question may spend in the loop is 458 asks and 0.203 ms.
-What it gives up is stated against it: a program that ends just after an ask is reported up to one millisecond later,
+What it gives up is stated against it:
+a program that ends just after an ask is reported up to one millisecond later,
 and the 10 ms arm measured in the same rounds would delay that ten times as far to save 0.365 ms of CPU per second.
 
 The second half of the reader's bullet is answered in the code rather than in a figure:
 a request with no deadline no longer reaches that loop at all.
 `wait_with_both_readers` waits for the status with the system's blocking wait when the request has no deadline,
-so the millisecond asking runs only inside a request that has one, at most for its 0.5 s deadline,
+so the millisecond asking runs only inside a request that has one,
+at most for its 0.5 s deadline,
 which is the state the grain's cost is bounded by.
 The control `a_request_with_no_deadline_is_waited_for_without_asking` runs a program that closes both pipes
-and then keeps running for half a second, and holds that no deadline ended it and no timer was needed;
+and then keeps running for half a second,
+and holds that no deadline ended it and no timer was needed;
 `the_grain_spends_the_cpu_per_second_the_record_says` holds the derivation from the measured cost of one ask.
 
 #### L-9: documentation that the change left behind

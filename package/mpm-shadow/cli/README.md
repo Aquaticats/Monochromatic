@@ -834,13 +834,17 @@ llama-cpu-cli \
   600 of a stand-in that had closed both its pipes and 600 of one that had not,
   whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms:
   the bound is 17 times the slowest of them,
-  and it is below the question's own deadline, so an ended question still costs under 0.6 s.
+  and it is below the question's own deadline,
+  so an ended question still costs under 0.6 s.
   While a question whose pipes have closed is awaited before its deadline,
   the command asks the system whether the program has ended once a millisecond:
-  about 915 asks a second, and 0.37 ms of this command's own CPU per second of waiting,
+  about 915 asks a second,
+  and 0.37 ms of this command's own CPU per second of waiting,
   one ask having been measured at 0.4045 microseconds over 2,000 asks on 2026-11-30.
-  What that trades is the lag between a program ending and this command noticing it, which is one millisecond.
-  The three measurements, their commands and their figures are in
+  What that trades is the lag between a program ending and this command noticing it,
+  which is one millisecond.
+  The three measurements,
+  their commands and their figures are in the package's record
   `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
   The bound rests on a measurement of the two real questions,
   taken on 2026-11-30 in two runs of 300 rounds each:
@@ -3734,7 +3738,8 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   The budget holds the pauses the retry asks for and not the time the tries really took:
   `std::thread::sleep` promises at least the time it is given,
   so the message names the two figures apart,
-  "it started 23 ms after the first refusal, of which 15 ms were the pauses it asked for",
+  "it started 23 ms after the first refusal,
+  of which 15 ms were the pauses it asked for",
   and the second is the one the budget rules on.
   The message says the file is the program or the interpreter the program names,
   which is the program after `#!` on a script's first line or a compiled program's dynamic linker,
