@@ -1,5 +1,5 @@
 //! What:
-//!  The handler's journal lines for one forced act:
+//!  The lines the design gives the handler's journal for one forced act:
 //!  what each blocker's end was,
 //!  what each propagation change was,
 //!  what became of each destination directory,
@@ -10,11 +10,18 @@
 //! Why:
 //!  The records record decided that the handler's journal lines are the record
 //!  of who a forced removal ended,
-//!  so these lines are the only place that record exists
+//!  and the design builds them to say so
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The act's mechanism",
 //!  and "The record of who a forced removal ended,
 //!  and the questions left").
+//!  This build's act runs in the wrapper's own process and writes no journal,
+//!  so the lines here are what the act puts among the lines of its report,
+//!  which the removal prints where the act stays in the command,
+//!  and which the detached child files in its lines file where the act went to the child:
+//!  that is where the record stands.
+//!  No journal is written for any of them,
+//!  which the alpha.59 second-pass read's finding M7 records.
 //!  One line carries one event with every field the design lists,
 //!  and each value is quoted so a path or a command word with a space cannot
 //!  split a line,
@@ -32,7 +39,7 @@ use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 
 /// The prefix every line of one forced act carries,
-/// so one journal can be read for the act alone.
+/// so one act's lines can be read apart from another's.
 pub const LINE_PREFIX: &str = "forced-removal";
 
 /// What:
@@ -64,7 +71,7 @@ pub fn quoted(text: &str) -> String {
 ///  The two fields every line of one act repeats:
 ///  the dataset and the request's nonce.
 /// Why:
-///  A journal holds every act of every clone,
+///  The lines of every act of every clone can stand together in one file,
 ///  and a line without its request could not be tied to what asked for it.
 ///
 /// In TS you'd write (pseudocode):
@@ -277,7 +284,7 @@ pub struct AStoppedUnit<'a> {
 ///  with each task's end and the manager's one answer about the unit
 ///  afterwards.
 /// Why:
-///  The record of who a forced removal ended is the journal alone,
+///  The record of who a forced removal ended is these lines alone,
 ///  so a task the act ended because the manager's stop did not end it needs a
 ///  line of its own,
 ///  carrying the state the stop met and the answer that may explain a unit
@@ -543,7 +550,7 @@ impl TheActsJournal<'_> {
 ///  One act's lines as one text,
 ///  each on its own line.
 /// Why:
-///  A journal is written a line at a time,
+///  Every line stands on its own,
 ///  and a caller that built its own newlines could join two events into one.
 ///
 /// In TS you'd write (pseudocode):
@@ -560,7 +567,7 @@ pub fn as_a_block(lines: &[String]) -> String {
 }
 
 /// What:
-///  The dataset's canonical name for a journal,
+///  The dataset's canonical name for one of these lines,
 ///  which is the GUID's own file name.
 /// Why:
 ///  A line must name the clone the same way the receipt's file does,

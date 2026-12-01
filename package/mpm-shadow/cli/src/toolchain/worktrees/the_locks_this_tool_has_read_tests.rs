@@ -158,10 +158,18 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
         "the reader's answer names what the record holds: {why}"
     );
     let lock: PathBuf = PathBuf::from("/a/folder/toolchain.lock.json");
-    let unreadable: String = record(&folder, &lock).expect("a record this run cannot read is a sentence");
+    let unreadable: String = record(&folder, &lock, "mpm-shadow prune --toolchain").expect("a record this run cannot read is a sentence");
     assert!(
         unreadable.contains(named) && unreadable.contains("could not be read"),
         "the sentence names the record and why: {unreadable}"
+    );
+    // What: the mend and then the step to run, in that order, each naming its file.
+    // Why: a sentence that said "run the command again" left a person with nothing to paste,
+    //  and the record it names is the file they have to make readable.
+    assert!(
+        unreadable.contains(&format!("make {} readable as this tool's record", file.display()))
+            && unreadable.contains("then run `mpm-shadow prune --toolchain` again"),
+        "the sentence names the record to mend and then the step to run: {unreadable}"
     );
     // What: a folder this account may read and not write, with no record in it yet.
     // Why: that is a first run on an account that may not make the record, and the sentence for it names the folder
@@ -169,11 +177,16 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
     let locked: PathBuf = directory.path().join("locked");
     fs::create_dir_all(&locked).expect("make the folder no run may write into");
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o500)).expect("take its write bit away");
-    let unmakeable: String = record(&locked.join("state"), &lock).expect("a record this run cannot make is a sentence");
+    let unmakeable: String = record(&locked.join("state"), &lock, "mpm-shadow prune --toolchain").expect("a record this run cannot make is a sentence");
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).expect("give the folder its write bit back");
     assert!(
         unmakeable.contains("cannot create") && unmakeable.contains(named),
         "the sentence names the record it could not make: {unmakeable}"
+    );
+    assert!(
+        unmakeable.contains(&locked.join("state").display().to_string())
+            && unmakeable.contains("then run `mpm-shadow prune --toolchain` again"),
+        "the sentence names the folder to put right and then the step to run: {unmakeable}"
     );
     // What: a state folder this account may read and not write, holding a record that names another lock, with a lock
     //  still to add.
@@ -182,16 +195,20 @@ fn every_sentence_about_the_record_names_the_locks_a_run_read_or_wrote() {
     let unwritable: PathBuf = directory.path().join("read-only");
     fs::create_dir_all(&unwritable).expect("make the state folder");
     assert_eq!(
-        record(&unwritable, &lock),
+        record(&unwritable, &lock, "mpm-shadow prune --toolchain"),
         None,
         "the record is written while the account may write the folder"
     );
     fs::set_permissions(&unwritable, fs::Permissions::from_mode(0o500)).expect("take its write bit away");
     let another: PathBuf = PathBuf::from("/a/folder/other.lock.json");
-    let unwritten: String = record(&unwritable, &another).expect("a record this run cannot write is a sentence");
+    let unwritten: String = record(&unwritable, &another, "mpm-shadow prune --toolchain").expect("a record this run cannot write is a sentence");
     fs::set_permissions(&unwritable, fs::Permissions::from_mode(0o700)).expect("give the folder its write bit back");
     assert!(
         unwritten.contains("cannot write the record") && unwritten.contains(named),
         "the sentence names the record it could not write: {unwritten}"
+    );
+    assert!(
+        unwritten.contains("then run `mpm-shadow prune --toolchain` again"),
+        "the sentence ends with the step to run: {unwritten}"
     );
 }

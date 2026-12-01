@@ -175,6 +175,7 @@ pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
 pub(crate) use self::the_owner_of_a_hidden_sibling::{
     Liveness,
     Owner,
+    WhyItCannotBeJudged,
     is_boot_id,
 };
 

@@ -1406,3 +1406,137 @@ fn a_repository_with_a_skipped_hash_equals_git() {
     );
     finish(scene);
 }
+
+/// What:
+///  One landing whose change list names 34 paths in two directories,
+///  and the tree reads its walk makes:
+///  one read of the root tree and one of each directory's tree,
+///  and no more for the names beyond the first in a directory.
+/// Why:
+///   The walk is asked for one name per changed path,
+///  so a walk that descends from the root again for every name reads and parses a directory's whole tree
+///  once per name inside it,
+///  which was 2,517 ms of one landing of 4,096 paths
+///  ([issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744)).
+///  The counts show the walk reading each tree once instead of once per name,
+///  and the comparison with `git reset` shows the same walk answering the same entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = walkWork(); const done = landingReset({ names }); const after = walkWork();
+/// assert(after.trees - before.trees === 3); // one root and two directories, not one per name
+/// assert(after.entries - before.entries === 42); // the three trees' own entries
+/// ```
+#[test]
+fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
+    // The files the test adds to each of the two directories,
+    // which is also how many of that directory's paths the change list names.
+    const ADDED: usize = 16;
+    // The two directories the change list names, one of which the base commit already holds and one it does not.
+    let directories: [&str; 2] = ["d", "e"];
+    // The added files' paths, owned here so that the plan's slices below lend them rather than a path that has gone.
+    let mut added: Vec<String> = Vec::new();
+    for directory in directories {
+        for number in 0..ADDED {
+            added.push(format!("{directory}/p{number}"));
+        }
+    }
+    // The first commit's files: the base commit's own, and the added ones.
+    let mut files: Vec<(&str, &[u8], bool)> = BASE.to_vec();
+    for path in &added {
+        files.push((path.as_str(), b"one\n", false));
+    }
+    // The second commit's edits, which move every added file so that each is a change the reset makes.
+    let mut edits: Vec<Edit<'_>> = Vec::new();
+    for path in &added {
+        edits.push(Edit::Put {
+            path: path.as_str(),
+            mode: "100644",
+            content: b"two\n",
+        });
+    }
+    // The names the landing resets: one per added file, and one absent name in each directory, so the walk answers
+    // entries and absences from the same three trees. The list is not in path order, which a caller's need not be.
+    let mut names: Vec<Vec<u8>> = added
+        .iter()
+        .map(|path| {
+            return path.as_bytes().to_vec();
+        })
+        .collect();
+    for directory in directories {
+        // A name the commit does not hold, which the walk must answer with nothing and no extra tree read.
+        names.push(format!("{directory}/absent").into_bytes());
+    }
+    let scene: Scene = scene(
+        "index-reset-reads-a-tree-once",
+        &Plan {
+            files: files.as_slice(),
+            edits: edits.as_slice(),
+            ..Plan::default()
+        },
+    );
+    // What the walk of this thread had read before the landing, so what this landing reads can be told from another
+    // control's reads.
+    let (reads_before, parsed_before): (u64, u64) = crate::index_reset_tree::walk_work();
+    let copy: PathBuf = copy_of(&scene);
+    git_reset(scene.repo.as_path(), scene.new.as_str(), names.as_slice());
+    let done: bool = landing_reset(
+        &git_context(),
+        copy.as_path(),
+        scene.new.as_str(),
+        IndexPaths::Named(names.as_slice()),
+    );
+    let (reads_after, parsed_after): (u64, u64) = crate::index_reset_tree::walk_work();
+    assert!(done, "the in-process update declined");
+    // The root tree and the two directories' trees: three reads for every name,
+    // where a descent per name reads one tree per component of every name.
+    assert_eq!(
+        reads_after - reads_before,
+        3,
+        "the walk read {} trees for {} names",
+        reads_after - reads_before,
+        names.len()
+    );
+    // Each tree's own entry count, taken from the two lists the scene was planned with: the root tree holds the base
+    // commit's files that stand at the top and one entry for each directory, and each directory's tree holds the base
+    // commit's files below it and the files this test added.
+    let at_the_top: u64 = BASE
+        .iter()
+        .filter(|file| {
+            return !file.0.contains('/');
+        })
+        .count() as u64;
+    // Each directory's own tree: the base commit's files below it, which the first commit holds and the second leaves
+    // where they are, and the files this test added to it.
+    let below_each: Vec<u64> = directories
+        .iter()
+        .map(|directory| {
+            // The prefix one directory's own files begin with.
+            let prefix: String = format!("{directory}/");
+            let below = BASE
+                .iter()
+                .filter(|file| {
+                    return file.0.starts_with(prefix.as_str());
+                })
+                .count();
+            return (below + ADDED) as u64;
+        })
+        .collect();
+    let expected: u64 = at_the_top + directories.len() as u64 + below_each.iter().sum::<u64>();
+    assert_eq!(
+        parsed_after - parsed_before,
+        expected,
+        "the walk parsed {} entries for {} names",
+        parsed_after - parsed_before,
+        names.len()
+    );
+    // The walk's answer is the one `git reset` gives: the two indexes differ only in the stat data the landing records.
+    assert_eq!(
+        without_stat_data(index_bytes(scene.repo.as_path()).as_slice()),
+        without_stat_data(index_bytes(copy.as_path()).as_slice()),
+        "the landing's index differs from Git's beyond the stat data\nGit:\n{}\nin process:\n{}",
+        listing(scene.repo.as_path()),
+        listing(copy.as_path())
+    );
+    finish(scene);
+}
