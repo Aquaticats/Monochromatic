@@ -12,6 +12,13 @@ so no account name is kept here.
 The page is unapproved and not final,
 and so is every file here.
 
+Every identifier of the version-4 shape in the measured outputs is masked,
+the commit service's request identities as `<request id>` and the landing's private copy directory as
+`<private copy id>`,
+so that the branch's scan reads as clean for whoever reads it next;
+none of them names a machine,
+which the throwaway repositories they came from were never on.
+
 ## What each file holds
 
 - `gate-read-of-2026-11-30-a-second-pass-read.md`:
@@ -87,6 +94,46 @@ and so is every file here.
 - `measured-2026-11-30-gitlink-probe.txt`:
   a gitlink written with `git update-index --cacheinfo`,
   and what the `git add --all` after it does to it.
+- `gate-read-of-2026-11-30-question-5-of-the-six-wrapper-questions.md`:
+  the gate read of six saved questions about the wrapper,
+  written by a Claude Sonnet reader at about 19:50 (-05:00) on 2026-11-30.
+  It moved here from the reader's scratch folder,
+  which expires,
+  and its text is unchanged apart from line breaks the repository's linter applied:
+  its rendering is byte-identical to the file it was copied from,
+  checked with `pandoc --from=gfm --to=html5` on both.
+  It was searched for this host's name,
+  an address and an account name,
+  and holds none.
+  Only its Question 5 section is about this page,
+  and the page answers that section in "The gate read of the six saved questions,
+  of 2026-11-30,
+  on this question,
+  finding by finding".
+- `index-stat-carry-per-route.ts`:
+  the script of the run of 2026-11-30 that measured what a commit's own staging index records,
+  run with `node`.
+  It copies every index file the wrapper stages a commit into,
+  before the service removes the attempt's tree,
+  and compares each entry's ten recorded fields with the file's `lstat` after the landing,
+  then edits one file and compares again as its own control.
+- `measured-2026-11-30-index-stat-carry-route-*.out`:
+  that script's five runs:
+  `a` is one wrapped `git commit --all` of 4,096 rewritten paths,
+  `b` one wrapped `git commit --amend` of the same,
+  `c` one wrapped `git commit` that concludes a merge,
+  `d` an `--all` commit of 16 paths the wrapper's formatter rewrote,
+  and `e` one wrapped `git merge --no-ff`.
+  Each holds the captured versions of every index file the poller saw,
+  with their sizes and digests,
+  then the two counts of the comparison,
+  the landed index's own count,
+  and the control's.
+- `measured-2026-11-30-index-stat-carry-command-lines.txt`:
+  the exact commands of that measurement,
+  the versions of the wrapper and of native Git,
+  the load average read beside it,
+  and what each route answered.
 - `measured-2026-11-30-command-lines.txt`:
   the exact commands of both rounds,
   their exit statuses,
