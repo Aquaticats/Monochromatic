@@ -2421,8 +2421,9 @@ Six mechanisms
   `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s) judged on that evidence, whether they went, were kept inside their period, or were skipped; the seven-day bar reaches these and the twenty-one-day bar does not`
   (Medium 3 of the second-pass read of `0.1.5-alpha.22`).
   A workspace counts as gone only when its absence is confirmed:
-  a path whose metadata cannot be read (a directory this user may not search,
-  an I/O error)
+  a path whose metadata cannot be read,
+  an entry under a directory this user may not search,
+  or an I/O error,
   may be a live workspace,
   so the tree stays,
   and the ledger that names such a workspace keeps the tree holding it.
@@ -2434,11 +2435,16 @@ Six mechanisms
   the source a dependency file lists and the registered checkout all read as confirmed gone
   and the tree went at the seven-day bar while the nightly their lock pins was retired
   (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
-  Four facts are what the pass can tell that state by,
+  Five facts are what the pass can tell that state by,
   without mounting anything
   (`src/lean_mounts.rs` and the rule in `src/lean_mounts/absence.rs`):
-  a folder at or above the path is a mount point of `/proc/self/mountinfo`,
+  a folder at or above the path is the root of a mount now,
+  which the kernel answers about one folder
+  (`statx(2)` and `STATX_ATTR_MOUNT_ROOT`,
+  `src/lean_mounts/is_a_file_system_mounted_there_now.rs`),
   so a file system is mounted there and what is missing below it is missing;
+  the mount table this pass read named such a folder and the kernel says no file system is mounted at it now,
+  so that file system left while the pass ran and what is missing below it may be on it;
   a register of mounts (`/etc/fstab`) names such a folder,
   so a file system is meant to be there;
   a pass of this tool saw a file system mounted at such a folder,
@@ -2467,8 +2473,25 @@ Six mechanisms
   so trees under it went at the seven-day bar and a registered worktree below it was dropped with the nightly it pinned).
   So every folder at or above a path is asked about,
   deepest first,
-  and a folder the mount table names is passed over:
+  and a folder the kernel says a file system is mounted at now is passed over:
   what is missing below a mounted file system is missing.
+  A folder the mount table named when the pass started and that the kernel says has no file system mounted at it now
+  is the state a pass cannot see from its own reading:
+  the file system was unmounted while the pass ran,
+  a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
+  and what is missing below such a folder is kept by that pass and named in its line,
+  with the remedy that the next pass reads the mount table when it starts.
+  Every pass asks the kernel about a folder at the moment it would otherwise answer on the table alone,
+  which costs one `statx` of one path:
+  a pass over 40,000 trees costs 1.0251 times the pass before this one,
+  measured on a rented machine
+  (`doc/the-file-system-that-left-during-a-pass-2026-12-01.md`,
+  section "Step 4").
+  What is left open is the window between that question and the removal:
+  the locks,
+  the second activity read,
+  the process scan and the rename all follow the question,
+  so a file system unmounted inside them is still removed.
   A path whose entry is there is asked about the same way,
   because a bare mount point is an ordinary folder that holds whatever a build wrote into it while its file system was away,
   and `Present` there would be the copy the outage made and not the file system:
