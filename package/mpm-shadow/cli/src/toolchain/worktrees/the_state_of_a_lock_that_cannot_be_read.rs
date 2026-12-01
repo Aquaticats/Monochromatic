@@ -39,6 +39,10 @@ use super::the_machine_wide_lock_that_is_not_there::{
     the_folder_above,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The words for a lock path that is there and whose bytes could not be read because the read said "no such file",
 /// or nothing when the path itself is not there.
@@ -90,8 +94,8 @@ pub fn the_state_of_a_lock_that_is_there_and_cannot_be_read_through(
                 } => Some(format!(
                     "is behind {}, which is a symbolic link whose target {} is not there, so the lock behind it \
                      cannot be read",
-                    link.display(),
-                    target.display()
+                    shown_in_a_sentence(&link),
+                    shown_in_a_sentence(&target)
                 )),
                 _ => None,
             };
@@ -104,7 +108,7 @@ pub fn the_state_of_a_lock_that_is_there_and_cannot_be_read_through(
         let target: PathBuf = fs::read_link(file).unwrap_or_else(|_| return file.to_path_buf());
         return Some(format!(
             "is a symbolic link whose target {} is not there, so the lock it points at cannot be read",
-            target.display()
+            shown_in_a_sentence(&target)
         ));
     }
     return Some(format!("is there and cannot be read ({error})"));

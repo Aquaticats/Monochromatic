@@ -48,6 +48,10 @@ use crate::real_binary::Lookup;
 /// which the message reports.
 use crate::start_retry::RetryReport;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The cause and the remedy of a start that did not happen,
 /// one arm per kind of refusal,
@@ -265,7 +269,7 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
         format!("  command you ran: {command}"),
         format!(
             "  program it tried to start: {} ({})",
-            failure.program.display(),
+            shown_in_a_sentence(failure.program),
             program_note(failure.refusal)
         ),
         format!(
@@ -330,7 +334,7 @@ pub fn describe_nesting_refusal(
         // Why:      A person has to know how deep the chain is and where the bound is before the ways out mean anything.
         format!(
             "mpm-shadow: refusing to start {} for `{command}`: this mpm-shadow was started by another mpm-shadow (nesting level {depth}, limit {limit}).",
-            program.display(),
+            shown_in_a_sentence(program),
             limit = MAX_NESTING,
         ),
         // What:     The cause names the variable, its value and the limit, and says a chain this deep is what the count

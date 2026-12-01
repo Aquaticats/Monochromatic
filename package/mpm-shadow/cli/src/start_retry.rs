@@ -69,6 +69,10 @@ use std::path::Path;
 /// a pause and a total are all measured in.
 use std::time::Duration;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// How long refused starts may pause in total,
 /// for the cause that is a host at its process or its task limit.
@@ -767,7 +771,7 @@ pub fn retry_line(
     };
     return Some(format!(
         "mpm-shadow: starting {} was refused {} times {why}; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
-        program.display(),
+        shown_in_a_sentence(program),
         tally.refusals,
         tally.waited.as_millis(),
         tally.paused.as_millis()
