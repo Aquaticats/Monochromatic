@@ -134,8 +134,7 @@ export function refusalOf({
       : NO_SERVER_ERROR_STATUS,
     // A 429 is a rate limit and is read by its own rule, which holds the member for the time the
     // provider named; a spent balance is a state of the account rather than of this request.
-    spentQuota: (refusalStatus !== NO_SPENT_QUOTA_STATUS) && (!rateLimited)
-      && isSpentQuotaStatus(refusalStatus,)
+    spentQuota: ((!rateLimited) && isSpentQuotaStatus(refusalStatus,))
       ? refusalStatus
       : NO_SPENT_QUOTA_STATUS,
     unreachableCode: (rateLimited || transient)
