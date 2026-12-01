@@ -238,7 +238,7 @@ whose count has reached those eight shadow starts,
 stops the start that reaches it,
 because a `pnpm` script on `PATH` that runs this shadow as a child of its own is a process the marker does not name,
 and the count is what ends the ring it makes.
-Measured 2026-12-01 against the built shadow,
+Measured 2026-11-30T21:12:58-05:00 against the built shadow,
 in a scope with a process limit so a ring the rule does not end was cut short by the scope:
 that script made the shadow start itself 62 times,
 every start's marker counting `hop=1`,

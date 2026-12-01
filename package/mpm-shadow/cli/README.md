@@ -3799,7 +3799,7 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   indirect recursion through programs the real `mpm` runs,
   and a chain that changes its name at every start,
   which reaches this count's refusal at its fourth level.
-  Measured 2026-12-01 against the built shadow:
+  Measured 2026-11-30T21:12:58-05:00 against the built shadow:
   a program named `mpm` on `PATH` that runs this shadow as a child of its own is a process the shared arrival marker does not name,
   so the marker's name does not decide it,
   and this count does,

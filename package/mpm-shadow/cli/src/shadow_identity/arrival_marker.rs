@@ -12,7 +12,8 @@
 //! and the count decides for any process that inherits the marker:
 //! a count at its cap stops the start whoever the marker was written for,
 //! which is what ends a ring a program the starter ran makes by running this shadow as a child of its own
-//! (measured 2026-12-01: such a `cargo` started this shadow 62 times before the scope refused another process,
+//! (measured 2026-11-30T21:12:10-05:00:
+//! such a `cargo` started this shadow 62 times before the scope refused another process,
 //! and every start's marker counted `hop=1`).
 //!
 //! In TS you'd write (pseudocode):
@@ -66,7 +67,8 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// so a count of starts is what ends it;
 /// it is `u32` because it is written into the marker as decimal text and parsed back,
 /// and a narrower width would need a conversion at each side while a wider one buys nothing.
-/// Where eight comes from, and what it does not rest on:
+/// Where eight comes from,
+/// and what it does not rest on:
 /// the longest honest chain this tool's own name mapping makes was measured on 2026-11-30,
 /// by running the installed `search-shadow` under its `egrep` name with `PATH` holding its own `grep` shadow
 /// and the system's `/usr/bin/egrep`,
@@ -77,7 +79,8 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// Eight is four times that,
 /// which leaves room for two more hand-overs of the same shape before a stop that would have been a loop.
 /// It is not a measurement of a longer chain nobody has written:
-/// no record of one was found in `package/search-shadow`, this package's `doc/` or its README,
+/// no record of one was found in `package/search-shadow`,
+/// this package's `doc/` or its README,
 /// and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
 /// written there as a delegated pick under the owner's rule that nothing waits without end.
 ///
@@ -94,9 +97,12 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// Why:
 /// `MAX_ARRIVAL_HOPS` is a limit someone has to be able to judge against what real chains do,
 /// and the figure is a measurement rather than a reading of the code:
-/// the run that took it, and what it printed, are in
+/// the run that took it,
+/// and what it printed,
+/// are in
 /// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-/// A control holds the shipped bound above four times this, so a bound that shrank toward a real
+/// A control holds the shipped bound above four times this,
+/// so a bound that shrank toward a real
 /// chain would fail the suite rather than only the sentence beside it.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +142,8 @@ pub enum ArrivalStop {
     TooManyHops,
     /// The marker reached this process through a program in between,
     /// and the chain it counts has made as many shadow starts as one chain may.
-    /// The marker names the process the starter began, which is this process's parent or further up,
+    /// The marker names the process the starter began,
+    /// which is this process's parent or further up,
     /// so the count is what says this start is the one that ends the ring.
     TooManyHopsThroughAnotherProcess,
     /// The marker was written by a release that did not say which tool it looked up,
@@ -529,7 +536,8 @@ pub fn parse_arrival(text: &str) -> Option<Arrival> {
 /// Why:
 /// The count is the one thing in the marker that bounds a chain whose names never repeat,
 /// and a hand-off through a program the starter began first runs this shadow as that program's child:
-/// the name the marker holds is not this process's to stop on, and only the count ends that ring.
+/// the name the marker holds is not this process's to stop on,
+/// and only the count ends that ring.
 /// A marker that names no count is read as no count at all,
 /// which is the smallest number rather than a stop.
 ///

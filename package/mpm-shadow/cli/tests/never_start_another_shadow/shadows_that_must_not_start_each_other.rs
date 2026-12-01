@@ -370,9 +370,11 @@ fn a_start_refused_because_the_program_is_a_shadow_says_what_was_found_and_what_
 /// the count the shared marker carries reaches its cap at eight shadow starts,
 /// and this crate's own nesting depth refuses at four,
 /// so the ring ends on the tighter one.
-/// Measured 2026-12-01 against the built shadow: four starts of the script on `PATH`,
+/// Measured 2026-11-30T21:12:58-05:00 against the built shadow:
+/// four starts of the script on `PATH`,
 /// then the nesting refusal.
-/// The fixture's own bound stands past both, so a run that neither bound ended fails here
+/// The fixture's own bound stands past both,
+/// so a run that neither bound ended fails here
 /// instead of hanging the suite or leaving a ring behind.
 #[test]
 fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_nesting_bound() {

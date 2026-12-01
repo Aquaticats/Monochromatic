@@ -409,12 +409,12 @@ so the rule has three parts that do not depend on either:
   so that hand-off ends the ring at the eighth start as well.
   Measured 2026-11-30 with two stand-in tools that hand `egrep` to `fgrep`:
   the second start's marker reads `hop=2` through an `exec` and `hop=1` through a child start in the release before this one.
-  Measured 2026-12-01 against the built shadow:
+  Measured 2026-11-30T21:12:58-05:00 against the built shadow:
   a marker naming no process of this start,
   with `hop=5`,
   is written as `hop=6` by the next start on both routes,
   `exec` under a terminal and the capped child start into a pipe.
-  Measured 2026-12-01 against the built shadow,
+  Measured 2026-11-30T21:12:58-05:00 against the built shadow,
   in a scope with a process limit so a ring the rule did not end was cut short by the scope:
   a `grep` script on `PATH` that ran this shadow as its child made the shadow start itself 31 times,
   every start's marker counting `hop=1`,

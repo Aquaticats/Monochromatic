@@ -430,10 +430,12 @@ const THE_FIXTURES_OWN_BOUND: u32 = MAX_ARRIVAL_HOPS + 4;
 /// Why:
 ///     The marker names the process the shadow started,
 ///     and the shadow the script starts is a process past it:
-///     measured 2026-12-01 against the built shadow without this round's change,
-///     such a script made the shadow start itself 62 times, every start's marker counting `hop=1`,
+///     measured 2026-11-30T21:12:58-05:00 against the built shadow without this round's change,
+///     such a script made the shadow start itself 62 times,
+/// every start's marker counting `hop=1`,
 ///     until the scope it ran in refused another process.
-///     The count is what ends that ring, and the line says the marker came through a program in between.
+///     The count is what ends that ring,
+/// and the line says the marker came through a program in between.
 #[test]
 fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints() {
     let root: tempfile::TempDir = scratch();

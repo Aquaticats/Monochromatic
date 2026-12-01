@@ -722,7 +722,7 @@ the marker names the process the start began,
 the shadow the program after it starts is a process past that one,
 the name the marker holds is not that shadow's to stop on,
 and the count is.
-Measured 2026-12-01 against the built shadow,
+Measured 2026-11-30T21:12:58-05:00 against the built shadow,
 in a scope with a process limit so a ring the rule does not end is cut short:
 a `cargo` script on `PATH` that ran this shadow as its child made the shadow start itself 62 times,
 every start's marker counting `hop=1`,

@@ -399,7 +399,7 @@ fn an_egrep_version_request_adds_one_line_beside_the_real_tools_output() {
 /// Why:
 /// The marker names the process the shadow started,
 /// and the shadow the script starts is a process past it:
-/// measured 2026-12-01 against the built shadow without this round's change,
+/// measured 2026-11-30T21:12:58-05:00 against the built shadow without this round's change,
 /// such a script made the shadow start itself 31 times before the scope it ran in refused another process,
 /// and the ring's own bound is what a run without the cap meets here.
 #[test]

@@ -492,12 +492,8 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     }
     // The same marker, handed on through a program this shadow's chain started: an `mpm` script that runs this shadow as a
     // child of its own is a process the marker does not name, so the count is what ends the ring it makes.
-    if let Some(arrival) = arrival_handed_on_at_its_cap() {
-        crate::notices::say(&arrival_line(
-            SHADOWED_NAME,
-            &arrival,
-            ArrivalStop::TooManyHopsThroughAnotherProcess,
-        ));
+    if let Some(handed_on) = arrival_handed_on_at_its_cap() {
+        crate::notices::say(&arrival_line(SHADOWED_NAME, &handed_on, ArrivalStop::TooManyHopsThroughAnotherProcess));
         return ARRIVAL_EXIT_CODE;
     }
     let path_variable: String = env::var("PATH").unwrap_or_default();
