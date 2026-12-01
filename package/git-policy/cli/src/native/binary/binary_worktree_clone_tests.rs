@@ -26,6 +26,8 @@ use super::support::{
     first_physical_extent,
     fixture,
     git,
+    on_a_filesystem_with_no_whole_tree_limit,
+    on_a_filesystem_with_the_whole_tree_limit,
     on_a_reflink_capable_fixture,
     remove,
     repository,
@@ -200,11 +202,25 @@ fn an_older_target_commit_is_cloned_and_updated() {
 /// nothing:
 /// Git's checkout runs and the log names no clone.
 /// The control needs a root the rung could serve on,
-/// so its answer is the limit's and not a filesystem's refusal.
+/// so its answer is the limit's and not a filesystem's refusal,
+/// and a root whose filesystem gives the limit a value at all:
+/// the project dropped the whole-tree limit on btrfs,
+/// because the round that measured the dirty shapes there found the clone no slower than Git's own checkout on
+/// every one
+/// (`doc/decision/cli-git-clone-rung-four-answers-after-the-alpha-45-release-pass.md`,
+/// "The dirty-tree limit on Btrfs (D2)"),
+/// so a dirty source on a btrfs root is cloned whatever its size and this control has no route to state there.
 #[test]
 fn a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned() {
     let fixture: Fixture = fixture("clone-dirty");
     if !on_a_reflink_capable_fixture(
+        &fixture,
+        "a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned",
+    ) {
+        remove(&fixture);
+        return;
+    }
+    if !on_a_filesystem_with_the_whole_tree_limit(
         &fixture,
         "a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned",
     ) {
@@ -237,6 +253,70 @@ fn a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned() {
         tracked_content(&fixture, plain.as_path()),
         tracked_content(&fixture, fixture.root.join("control").as_path()),
         "Git's own checkout wrote the worktree"
+    );
+    assert_eq!(
+        git(
+            &fixture,
+            plain.as_path(),
+            &["status", "--porcelain=v1", "--untracked-files=all"]
+        )
+        .stdout,
+        b"",
+        "clean on the first status"
+    );
+    remove(&fixture);
+}
+
+/// A source whose only tracked change leaves its tree below the whole-tree limit is cloned:
+/// the project gives a btrfs root no such limit,
+/// because the round that measured the dirty shapes there found the clone no slower than Git's own checkout on
+/// every one,
+/// so a source with changes is cloned whatever its size and the log names the clone.
+/// The control needs a root the rung could serve on and a root the decision exempted,
+/// so its answer is that decision's and not a filesystem's refusal.
+#[test]
+fn a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limit_is_cloned() {
+    let fixture: Fixture = fixture("clone-dirty-no-limit");
+    if !on_a_reflink_capable_fixture(
+        &fixture,
+        "a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limit_is_cloned",
+    ) {
+        remove(&fixture);
+        return;
+    }
+    if !on_a_filesystem_with_no_whole_tree_limit(
+        &fixture,
+        "a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limit_is_cloned",
+    ) {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = ordinary_repository(&fixture);
+    // The same shape as the control above: one tracked change, and the tree's few hundred kilobytes well below any
+    // whole-tree limit this build could hold.
+    std::fs::write(repo.join("shared.txt"), b"the person's edit\n").expect("the edit");
+    let created: Observed = run_wrapped_verbose(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "plain", "../plain"],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    let plain: PathBuf = fixture.root.join("plain");
+    assert!(
+        stderr_of(&created).contains(format!("clones served {}", plain.display()).as_str()),
+        "the clone rung served a source with changes on a root the decision exempted: {}",
+        stderr_of(&created)
+    );
+    let control: Observed = run_direct(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "control", "../control"],
+    );
+    assert_eq!(control.code, Some(0), "{}", stderr_of(&control));
+    assert_eq!(
+        tracked_content(&fixture, plain.as_path()),
+        tracked_content(&fixture, fixture.root.join("control").as_path()),
+        "the bytes are Git's own checkout's"
     );
     assert_eq!(
         git(

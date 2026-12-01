@@ -586,7 +586,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         } => {
             crate::notices::say(&format!(
                 "mpm-shadow: started {} for `{}` but waiting for it failed ({error}); whether the command finished is unknown, and the post-run cleanup did not run",
-                program.display(),
+                crate::a_path_in_a_printed_line::shown_in_a_sentence(&program),
                 command_line(&arguments)
             ));
             return EXEC_FAILED_EXIT_CODE;

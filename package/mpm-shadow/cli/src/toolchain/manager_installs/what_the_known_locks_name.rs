@@ -84,6 +84,10 @@ use super::the_uv_name::the_uv_name;
 /// so two locks that spell one toolchain two ways agree about which toolchain it is.
 use super::what_a_rustup_name_names::the_directory_a_channel_resolves_to;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The route text a lock row holds for each manager that installs outside the toolchain root,
 /// in declaration order;
 /// `names_in_lock` reads this one table.
@@ -314,7 +318,7 @@ pub fn named_installs(
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
                     "the --lock file {} cannot be read: {error}; no manager install was removed",
-                    file.display()
+                    shown_in_a_sentence(file)
                 )));
             }
             // What: a lock git reported that exists and cannot be read.
@@ -452,7 +456,9 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// so the remedy names the two commands that do work there:
 /// `git merge --abort`,
 /// and `git checkout HEAD -- <the lock>`,
-/// which puts the committed copy back and clears the unmerged status
+/// which puts the committed copy back and clears the unmerged status,
+/// and whose path is quoted for a shell (`crate::a_path_in_a_printed_line::quoted_for_a_shell`),
+/// so a folder holding a space or a line break still reaches git as one word
 /// (the second-pass read of `0.2.7-alpha.27`,
 /// L1,
 /// whose fixture ran both).
@@ -473,11 +479,19 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// function theRemedyForALockThatIsNotALock(file: Path): string
 /// ```
 pub fn the_remedy_for_a_lock_that_is_not_a_lock(file: &Path) -> String {
+    // What: the lock's path as one word a shell reads back, which is what git is given as the pathspec.
+    // Why: this is the crate's one printed command that names a file whose folder is the account's own, and a folder
+    //  named with a space made the pathspec three words that name nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quoted = quotedForAShell(file);
+    // ```
+    let quoted: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(file);
     return format!(
         "finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with \
-         `git checkout HEAD -- {}` where that checkout is; a lock that a write that died cut short is put back from \
-         the copy you keep of it, which is also how the machine-wide lock is repaired, since it is in no checkout",
-        file.display()
+         `git checkout HEAD -- {quoted}` where that checkout is; a lock that a write that died cut short is put back from \
+         the copy you keep of it, which is also how the machine-wide lock is repaired, since it is in no checkout"
     );
 }
 

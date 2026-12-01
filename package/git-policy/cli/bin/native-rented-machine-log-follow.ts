@@ -64,10 +64,16 @@ export type LogPage = {
 };
 
 /**
- Read the whole lines of one page, the status line it ends with, and what a caller may print.
+ Read the whole lines of one page, the status line it holds, and what a caller may print.
 
  The status line is kept out of what is printed: it is this package's own marker rather than the action's output, and
  the caller reads the action's status instead of a line of text.
+
+ The marker is looked for anywhere in the page, not only at its end. A script whose own children outlive it, which is what a
+ gate's checks are, keeps writing into the same file after the launcher has marked the script's end, and a follower that
+ asked for the marker to be the page's last line never saw it: measured on 2026-12-01, a rented gate's launcher wrote
+ `DONE=1` and the call kept asking for two hours while three checks appended their own output after it. What follows the
+ marker is a straggler's, and this reader drops it.
 
  @param chunk - everything the machine answered from the line asked for
 
@@ -103,16 +109,26 @@ export function logPageOf({ chunk, }: { readonly chunk: string; },): LogPage {
   const lines = complete.split(LINE_END,);
   lines.pop();
   /**
-   The last of those lines, which is the status line once the script has ended.
+   Where the status line stands, which is no place at all until the script has ended.
    */
-  const lastLine = lines.at(-1,) ?? '';
+  const statusAt = lines.findIndex(function namesTheStatus(line: string,): boolean {
+    return endedLineHolds({ text: line, },);
+  },);
+  if (statusAt === (-1))
+    return {
+      text: complete,
+      lines: lines.length,
+      ended: { found: false, },
+    };
+  /**
+   The status line itself, which carries the marker and the status.
+   */
+  const statusLine = lines[statusAt] ?? '';
   /**
    The status that line names, absent for a line with the marker and no number: such a line is the action's own output
    rather than this package's status line, and the wait below keeps asking rather than ending on it.
    */
-  const ended: DoneStatus = endedLineHolds({ text: lastLine, },)
-    ? doneStatusOf({ text: lastLine, },)
-    : { found: false, };
+  const ended: DoneStatus = doneStatusOf({ text: statusLine, },);
   if (!ended.found)
     return {
       text: complete,
@@ -120,17 +136,19 @@ export function logPageOf({ chunk, }: { readonly chunk: string; },): LogPage {
       ended,
     };
   /**
-   The status line's own length, with the newline that ends it.
+   Every line before the status line, which are the action's own.
    */
-  const statusLineLength = lastLine.length + LINE_END.length;
+  const printable = lines.slice(
+    0,
+    statusAt,
+  );
   return {
     // The status line is this package's own marker rather than the action's output, so a caller reads the action's
     // status instead of a line of text.
-    text: complete.slice(
-      0,
-      complete.length - statusLineLength,
-    ),
-    lines: lines.length,
+    text: printable.length === 0 ? '' : `${printable.join(LINE_END,)}${LINE_END}`,
+    // The lines counted are the ones before the marker and the marker itself, which is where the next ask would start
+    // were the wait to go on.
+    lines: printable.length + 1,
     ended,
   };
 }

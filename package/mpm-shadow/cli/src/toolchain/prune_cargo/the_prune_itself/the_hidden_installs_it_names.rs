@@ -58,6 +58,10 @@ use super::super::what_a_failed_run_says_it_removed::{
 /// Imports the listing type the prune above hands this pass.
 use super::super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// What a `prune --toolchain` run read at a hidden name whose installer it cannot judge:
 /// no finished copy at all,
@@ -202,7 +206,7 @@ fn the_line_for_a_name_it_cannot_judge(
     // ```
     let start: String = format!(
         "left {}: the installer that made it cannot be judged, so it is not removed",
-        path.display()
+        shown_in_a_sentence(path)
     );
     // What: `match` on the five answers, each of which is a different read of the same directory.
     // Why: a sentence that names a copy the run did not read is the fault this wording exists to avoid.
@@ -255,7 +259,7 @@ fn the_line_for_a_copy_a_prune_moved_aside(
 ) -> String {
     return format!(
         "left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; {}",
-        path.display(),
+        shown_in_a_sentence(path),
         what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(why))
     );
 }
@@ -422,7 +426,7 @@ pub(super) fn prune_hidden_siblings(
                         return Err(after_removing(
                             ToolchainError::failure(format!(
                                 "cannot remove the hidden install at {}: {error}",
-                                sibling.path.display()
+                                shown_in_a_sentence(&sibling.path)
                             )),
                             removed,
                         ));
