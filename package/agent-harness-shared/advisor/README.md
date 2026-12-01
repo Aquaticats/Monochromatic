@@ -368,6 +368,28 @@ and the snapshot says its accounting may be incomplete.
 and `src/advisor-client.ts` reports a request's settlement before anything
 decides whether to send another one.
 
+## Why an attempt started
+
+An attempt carries `startReason`,
+ one of `initial`,
+`no-text-retry`,
+`fallback`,
+ or `hedge`.
+The scheduler writes it when it starts the attempt,
+ because no reader can recover it later:
+ a second model started while the first still runs is an overlap,
+ while one started after the first settled unusable is a fallback,
+ and both leave the same two attempt records.
+`src/operation-progress.ts` and `src/rendering-operation.ts` read it through one wording table,
+ so a transient row and a collapsed result name a recovery the same way.
+The field is optional in the published record and in the validator both renderers use,
+ so a session persisted before the ledger recorded the decision still renders,
+ and a decision a later version adds reads as no label rather than as a guess.
+Which failures are recoverable,
+ and what a recovery is called,
+ stays the recovery policy's decision;
+this record only says which scheduling decision started an attempt.
+
 ## Config policy
 
 `defaultReviewerModel` stays user config only,

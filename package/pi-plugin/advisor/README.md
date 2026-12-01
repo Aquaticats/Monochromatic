@@ -268,11 +268,29 @@ Tool progress contains model identities,
  attempt states,
  context sizes,
  reasoning level names,
- and remaining timing bounds.
+ elapsed time,
+ remaining timing bounds,
+ and the reason the scheduler started an attempt.
+The reason names the operation's first dispatch,
+ a same-model retry after a response with no visible text,
+ a fallback after an unusable attempt,
+ or an overlapping reviewer the launch delay started.
+The scheduler records it on the attempt it starts,
+ because the ledger cannot tell a fallback from an overlap by itself:
+ both read as a second model with a second attempt.
+ The final collapsed result names the same reasons,
+ so the transient row is not the only place they appear.
 Partial updates exclude provider diagnostics,
  serialized evidence,
  and review text.
 Final results retain the operation ledger and display every attempted model.
+
+Probe of the rule above,
+ measured on this branch with `mise run //package/pi-plugin/advisor:verify:host`:
+ a fallback reads `fallback to this model`,
+ a no-text retry reads `retry after no visible text`,
+ and a provider that never answers leaves a row naming `fixture-credit/a attempt 1: running`
+ with its remaining deadline.
 
 The ledger records one immutable entry per provider request.
 An attempt holds the requests it sent.
@@ -456,6 +474,9 @@ It verifies actual tool results,
  metadata-only progress,
  straggler cancellation,
  and successful and failed slash-command records.
+A slow provider keeps its row readable while it waits
+ and a response with no visible text asks its model again,
+ which the run reads back from the host's own partial updates.
 It supplies no ambient credentials or live conversation,
  bounds captured output,
  and rejects child stderr.
