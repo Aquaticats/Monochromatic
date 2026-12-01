@@ -3000,9 +3000,11 @@ the child starts a session of its own,
 rereads the plan,
 makes the act and the rest of the removal,
 and files its receipt,
-and the command stops with the line that names the child,
+and the command stops with the line that names the reason the weighing found,
+the child,
 what the command had already done
 (unmounting the clone and writing the plan),
+what a person can do about the holder,
 the receipt's file,
 and the status it ends with,
 which is `1`.

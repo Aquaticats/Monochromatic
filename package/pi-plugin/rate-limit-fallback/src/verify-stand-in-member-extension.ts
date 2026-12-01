@@ -54,6 +54,11 @@ const REFUSING_523 = 'refuse-523';
 const REFUSING_500 = 'refuse-500';
 
 /**
+ Behaviour whose head member answers the recorded 402, that its quota is spent, before any output.
+ */
+const REFUSING_402 = 'refuse-402';
+
+/**
  Behaviour whose every member refuses with the recorded size refusal once a request outgrows what it
  holds.
 
@@ -80,6 +85,7 @@ const REFUSING_UNRECOGNIZED = 'refuse-unrecognized';
  */
 const BEHAVIOURS: ReadonlySet<string> = new Set([
   ANSWERING,
+  REFUSING_402,
   REFUSING_429,
   REFUSING_500,
   REFUSING_503,
@@ -132,6 +138,14 @@ const UNREACHABLE_STATUS = 523;
  Capture: 61 characters, `doc/captures.md` under "A member's server error, quoted form".
  */
 const SERVER_ERROR_500_QUOTED = '500 "Error from inference backend: 500 Internal server error"';
+
+/**
+ The 402 one member answered when its balance was spent, in the quoted form the two runs hold.
+
+ Capture: 113 characters, `doc/captures.md` under "Synthetic's spent-balance answer, quoted form",
+ from the `modelError` field of both runs' `summary.json` of 2026-12-01.
+ */
+const SPENT_QUOTA_QUOTED = '402 "Insufficient quota and token balance: consider upgrading your subscription on https://synthetic.new/billing"';
 
 /**
  Cloudflare 523, as that error page heads it.
@@ -473,6 +487,8 @@ function headRefusal(behaviour: string,): string {
     return OVERAGE_REFUSAL;
   if (behaviour === REFUSING_500)
     return SERVER_ERROR_500_QUOTED;
+  if (behaviour === REFUSING_402)
+    return SPENT_QUOTA_QUOTED;
   if (behaviour === REFUSING_503)
     return UNAVAILABLE_REFUSAL;
   if (behaviour === REFUSING_523)

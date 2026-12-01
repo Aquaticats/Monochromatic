@@ -6990,7 +6990,7 @@ so the stop is built and measured ahead of its caller.
 The destroy the removal reaches after its holders is asked again,
 and it is the last of the act's parts a command reaches.
 The act's signal stage is reached before it,
-and the child the act runs in when one holder is the command's own session leader or an ancestor.
+and the child the act runs in when one holder is one the command cannot end where it stands.
 The head destroy is the last request of a removal whose clone still stands
 (`src/native/worktree_clone_removal_proof_and_plan/removal_head_destroy.rs`),
 and every holder the act ends has gone by then,
@@ -7324,8 +7324,9 @@ after the plan,
 with the sentence that says the clone stays unmounted and names
 `cancel-worktree-removal`.
 A holder the scan saw is ended through the request in `blocker_end.rs`,
-and a holder that is the command's own session leader or one of its ancestors is ended by a child
-of the command's own session,
+and a holder that is the command's own session leader,
+one of its ancestors,
+or a process of the unit or control group the removal itself runs in is ended by a child of the command's own session,
 which is the second fact below.
 The guest arms are what shows the act against a real pool,
 and the structural and unmount stages of one holder namespace are what the rounds beside this one reach.
@@ -7359,10 +7360,14 @@ a task the kernel lists in the unit that command's own line names,
 or a task of the control group the removal itself runs in,
 and the child rereads the plan the order wrote through the reader the order handed it
 (`src/native/worktree_clone_forced_removal/the_childs_act.rs`).
-The command then stops with the line that names the child,
+The command then stops with the line that names the reason the weighing found
+(`TheReasonTheChildIsAsked`,
+which the act's own caller and the line both read),
+the child,
 the session and the group it leads,
 the receipt's file,
 what the command had already done,
+what a person can do about the holder,
 and the status it ends with,
 which is `1`,
 the status every removal that did not finish answers with.
@@ -7391,7 +7396,10 @@ over `namespace_owner.rs`),
 so `namespace_owner.rs` does answer a caller.
 What a person's two-force command reaches is therefore the act:
 it ends the holders the scan named and it may reach,
-it sends the command to a child of its own session where one holder is its own session leader or an ancestor,
+it sends the command to a child of its own session where one holder is one the command cannot end where it stands:
+the command's own session leader,
+one of its ancestors,
+or a process of the unit or control group the removal itself runs in,
 and it stops with a sentence that names what it ended and what it did not.
 
 A failure in that child reaches a person at the next command that reads the slot.
