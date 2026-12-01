@@ -1,5 +1,5 @@
 //! What:
-//! The lock files a run of this tool has read at or written,
+//! The lock files a run of this tool has read or written,
 //! kept in this tool's state directory between runs.
 //! Why:
 //! The machine-wide lock lives in the per-user config directory,
