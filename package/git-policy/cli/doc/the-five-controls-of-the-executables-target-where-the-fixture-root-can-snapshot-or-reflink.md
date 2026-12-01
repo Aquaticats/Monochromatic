@@ -610,7 +610,11 @@ by the project's decision.
 No process,
 `systemd-run` scope,
 container or guest of this round is left:
-`mise exec -- mvm --backend ovh list --prefix xf-` answers no machine of the prefix,
-both machines are destroyed,
+`mise exec -- mvm --backend ovh list --prefix xf-` answers `no VM begins this round's prefix`,
+all six machines are destroyed,
 and `ps` names no command of this round's worktree.
+The one worktree this round added beside its own (for the red run) was removed by `git worktree remove` after that run,
+and the logs of every rented machine are under the worktree's ignored
+`package/git-policy/cli/target/rented-machine-logs/`,
+which no commit carries.
 The extra worktree this round made to run the red (`...-before`) was removed after its run.
