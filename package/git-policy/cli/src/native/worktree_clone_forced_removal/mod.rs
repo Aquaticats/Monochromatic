@@ -222,6 +222,24 @@
 //!   the half that needs the plan:
 //!   which half of the never-end set spares each task,
 //!   and which of them the command may not end in place.
+//! - `the_reads_of_one_process_of_the_commands_namespace.rs`:
+//!   the reads one process of that namespace answers:
+//!   the links its working directory,
+//!   root and program are,
+//!   the folders its descriptors,
+//!   mappings and threads are listed in,
+//!   the account its status names,
+//!   and the table a socket's address is read from.
+//! - `the_path_holders_the_commands_namespace_has.rs`:
+//!   the words a path holder of the command's own mount namespace is spoken
+//!   in:
+//!   the read that showed it holding the clone,
+//!   the row one holder is answered as,
+//!   what one read of this account's processes came to,
+//!   what those reads of one process say about the clone,
+//!   and the mount point one path stands under.
+//! - `the_path_holders_in_the_commands_namespace.rs`:
+//!   the pass over this account's processes that finds those holders.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the journal line for each ending.
@@ -386,6 +404,16 @@ pub mod the_weighing_the_act_makes;
 
 /// The live answer to one holder namespace's tasks.
 pub mod the_live_process_table;
+
+/// The reads one process of the command's own namespace answers.
+pub mod the_reads_of_one_process_of_the_commands_namespace;
+
+/// The words a path holder of that namespace is spoken in,
+/// and what one read of this account's processes came to.
+pub mod the_path_holders_the_commands_namespace_has;
+
+/// The pass that finds the path holders of the command's own namespace.
+pub mod the_path_holders_in_the_commands_namespace;
 
 /// The child of the act's own session and the answer it files.
 pub mod the_childs_act;
