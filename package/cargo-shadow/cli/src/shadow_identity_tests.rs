@@ -560,29 +560,32 @@ fn an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_
 }
 
 /// What:
-/// The shipped limit on a chain of starts sits far above the longest honest chain measured.
+/// The check that the shipped limit on a chain of starts stays far above the longest honest chain measured,
+/// made while this file is compiled so a bound that shrank toward a chain that really happens does not build.
 /// Why:
 /// L-8 of the second pass: eight had a reason for being a count and no figure for being eight.
 /// The measurement is two starts, from the run recorded in
 /// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// and this control is what fails if the bound ever shrinks toward a chain that really happens.
+/// and the room past it is what the figure was chosen for.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a check no test can skip: the relation is between two constants of the shipped code
+/// if (!(MAX_ARRIVAL_HOPS >= THE_LONGEST_HONEST_CHAIN_MEASURED * 4)) throw new Error('a bound that shrank toward a real chain');
+/// ```
+const _: () = assert!(
+    MAX_ARRIVAL_HOPS >= THE_LONGEST_HONEST_CHAIN_MEASURED * 4,
+    "the limit on a chain of starts must stay at least four times the longest honest chain measured"
+);
+
+/// What:
+/// The two starts the honest chain measurement saw are the two facts the rule reads,
+/// and the control states both of them.
+/// Why:
+/// The measurement is a run and not only a number:
+/// the first start arrived under a name other than the one it was looked up as and had to run,
+/// and the chain ended on the same name rather than on the count.
 #[test]
-fn the_limit_on_a_chain_sits_far_above_the_longest_honest_chain_measured() {
-    // What:
-    // how much room past an honest chain the shipped limit keeps,
-    // which is the property the figure was chosen for.
-    // Why:
-    // A bound of two would stop a chain that a script of the family really makes;
-    // the room is what the figure is, so it is what a control states.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(MAX_ARRIVAL_HOPS).toBeGreaterThanOrEqual(THE_LONGEST_HONEST_CHAIN_MEASURED * 4);
-    // ```
-    assert!(
-        MAX_ARRIVAL_HOPS >= THE_LONGEST_HONEST_CHAIN_MEASURED * 4,
-        "the limit is at least four times the longest honest chain measured: {MAX_ARRIVAL_HOPS} against {THE_LONGEST_HONEST_CHAIN_MEASURED}"
-    );
+fn the_measured_chain_is_one_that_runs_and_stops_on_its_own_name() {
     // What:
     // the two starts the measurement saw,
     // as markers the rule reads: the first arrived under a name other than the one it was looked up as and had to run,
