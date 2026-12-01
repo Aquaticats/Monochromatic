@@ -4012,3 +4012,95 @@ which skipped that folder.
 - Two decision records still quote the rule from a file under `/etc/tmpfiles.d/` that is gone.
   The rule lives in the account's own `~/.config/user-tmpfiles.d/temp.conf`,
   changed last on 2026-11-26.
+
+### The first run on the real tree, 2026-12-01T05:24:19-05:00
+
+The unit ran from 05:24:19 to 05:27:21 and used 1 min 55.6 s of processor time.
+The files under `~/temp` went from 1,742,686 to 214,925,
+and 36,409 folders stood after it.
+So the rule does on the real tree what the probe showed.
+The audit log holds no denial of the profile inside that run.
+
+The unit ended with status 73 and the result `exit-code`,
+because it could not remove two things:
+a Podman store under one ended round's scratch folder,
+whose files belong to the account's subordinate ids,
+and read-only build output under another ended round's scratch folder.
+Its output names the first in 20 lines and the second in 4.
+Both were removed by hand at about 07:25 the same day,
+the store through `podman unshare`,
+so that the next run can end with status 0.
+The clean cannot remove a file the account does not own or a folder it cannot write:
+whoever starts a round that makes such a folder removes it when the round ends.
+The same output holds 1,366 lines that say a socket could not be opened for a lock,
+each ending "proceeding without lock":
+they are sockets under scratch,
+and no failure.
+
+Not shown:
+that the next run ends with status 0,
+which the journal's line for the run of 2026-12-02 will say.
+
+## Batch of 2026-12-01T07:26:21-05:00: `systemd-tmpfiles` may read a process confined as `pacman`
+
+### What was denied
+
+The audit log held one denial of the profile `systemd-tmpfiles` on 2026-12-01,
+at 04:13:21,
+which is 71 minutes before the scratch clean ran and no part of it:
+
+```text
+apparmor="DENIED" operation="ptrace" class="ptrace" profile="systemd-tmpfiles" comm="systemd-tmpfile" requested_mask="read" denied_mask="read" peer="pacman"
+```
+
+The profile allowed that read of the service manager alone,
+by its line `ptrace read peer=@{p_systemd},`.
+What the tool wanted from the other process,
+and what the refusal cost it,
+were not looked for:
+the line names no path.
+
+### What was applied
+
+One line in each profile's local file,
+with a dated comment above it,
+and a reload of both profiles.
+`man apparmor.d` gives `read` and `readby` as the two sides of such a read,
+so the profile that is read gets a line too;
+its local file did not exist and was made.
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles, added
+ptrace (read) peer=pacman,
+```
+
+```text
+# /etc/apparmor.d/local/pacman, new
+ptrace (readby) peer=systemd-tmpfiles,
+```
+
+```sh
+sudo --non-interactive apparmor_parser --replace /etc/apparmor.d/systemd-tmpfiles
+sudo --non-interactive apparmor_parser --replace /etc/apparmor.d/pacman
+```
+
+Each profile was parsed first with `--skip-kernel-load`,
+and both parsed with status 0.
+The project's rule for a denial is to widen the profile's local file,
+and the owner's word is to widen always.
+
+### Proof
+
+Only that both profiles loaded:
+after the reload at 2026-12-01T07:26:21-05:00 the listing of loaded profiles gives `systemd-tmpfiles` as enforced,
+and `pacman` in the mode it had,
+which is complain,
+as its own file declares.
+Not shown:
+that the read is now allowed.
+Nothing here starts a package transaction to try it;
+the control is the audit log after the next one,
+which should hold no `ptrace` denial with these two names.
+Whether the second line was needed is not shown either:
+the log held no denial on that side,
+which the first denial would have come before.
