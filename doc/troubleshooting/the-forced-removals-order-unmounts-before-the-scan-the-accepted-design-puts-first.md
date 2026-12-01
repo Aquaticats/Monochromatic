@@ -310,11 +310,19 @@ Paths are relative to `package/git-policy/cli`.
 2. That function returns at once below two forces,
    scans once through the removal's own `FreshHolderScan`,
    returns at once for a scan that named no holder,
-   and asks the arm's `TheHoldersAForceEnds::before_the_clone_leaves_its_slot` with those rows.
-   The arm weighs each holder's own record and its kind,
-   reads the command's own unit,
-   and ends nothing
-   (`worktree_clone_forced_removal/the_refusals_before_the_clone_leaves_its_slot.rs`).
+   and asks the arm's `TheHoldersAForceEnds::before_the_clone_leaves_its_slot` with those rows
+   and the reads the scan could not make.
+   The arm reads the command's own unit,
+   refuses a scan that fell short,
+   and weighs every task of every holder namespace with `the_tasks_the_act_weighs`,
+   which is the act's own read of records,
+   namespaces,
+   holdings and kinds
+   without the never-end set or the requester
+   (`worktree_clone_forced_removal/the_refusals_before_the_clone_leaves_its_slot.rs`,
+   `worktree_clone_forced_removal/the_weighing_the_act_makes.rs`).
+   It ends nothing: the set and the endings are the act's,
+   after the plan.
 3. `removal_resume.rs`'s `adopt_the_removal` makes the same call before its own unmount request,
    so a resumed plan meets the same refusals first.
 4. `unmount_and_write_the_plan` then makes the staging folder,

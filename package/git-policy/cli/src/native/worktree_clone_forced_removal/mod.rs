@@ -214,7 +214,11 @@
 //! - `the_weighing_the_act_makes.rs`:
 //!   every task of every holder namespace a fresh scan named,
 //!   weighed by what each read showed and which half of the never-end set
-//!   spared it.
+//!   spared it,
+//!   in two halves:
+//!   `the_tasks_the_act_weighs` is the reads alone, which the refusals before
+//!   the unmount make too,
+//!   and `the_weighing_the_act_makes` adds the set the act spares.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
 //!   with the line a person reads and the journal line for each ending.
@@ -230,7 +234,8 @@
 //! - `the_refusals_before_the_clone_leaves_its_slot.rs`:
 //!   the refusals the account's own reads make before the removal asks for the unmount:
 //!   the unit guard,
-//!   a holder's record the kernel will not answer,
+//!   a scan that could not read every namespace it meant to,
+//!   a holder's record this account may not read,
 //!   and a holder of a kind the table does not end.
 //! - `the_act_the_removal_asks_for.rs`:
 //!   the act's own caller:
