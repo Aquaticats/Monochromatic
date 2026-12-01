@@ -58,11 +58,13 @@ and the page's own text is carried by a sixth after them:
   the assertion beside the command without `-g`,
   and this page's section on it.
 
-`origin/main` was merged three times,
+`origin/main` was merged four times,
 at `ec2a7adec8`,
-at `52c9d18a2b`,
-and at `6ce2f1e937`,
-and the two Rust tasks and the linter were run again after the second and the third,
+`52c9d18a2b`,
+`6ce2f1e937`,
+and `4deed2dff9`,
+and the two Rust tasks and the linter were run again after the second,
+the third and the fourth,
 on the tree this page is committed with.
 
 No process,
@@ -453,6 +455,11 @@ on the tree this page is committed with.
   and printed `Starting 1383 tests across 15 binaries (6 tests skipped)`
   and `Summary [ 47.201s] 1383 tests run: 1383 passed, 6 skipped`,
   with `lint:types` ahead of it in the same scope and no warning.
+  A fourth run followed the last merge,
+  at `4deed2dff9`,
+  which changed nothing under this crate,
+  and printed the same `1383 tests run: 1383 passed, 6 skipped`,
+  again after `lint:types` in the same scope.
   The nine more tests between the first two runs are the ones `main` merged in that time,
   and the twelve more between the second and the third are the ones it merged after:
   a comparison of each pair of runs' test names lists them one by one,
@@ -475,7 +482,8 @@ on the tree this page is committed with.
   Both runs' whole output is kept,
   as `test-run-1-full-suite.log`,
   `test-run-2-full-suite-after-the-merge-of-origin-main-ec2a7adec8.log`,
-  and `test-run-3-lint-types-and-full-suite-after-the-third-merge-6ce2f1e937.log`.
+  `test-run-3-lint-types-and-full-suite-after-the-third-merge-6ce2f1e937.log`,
+  and `test-run-4-lint-types-and-full-suite-after-the-fourth-merge-4deed2dff9.log`.
 - `monochromatic-lint` (the repository's own linter,
   from the worktree's root) on every Markdown and Rust file this round changed,
   It reports no finding on a line this round wrote,
