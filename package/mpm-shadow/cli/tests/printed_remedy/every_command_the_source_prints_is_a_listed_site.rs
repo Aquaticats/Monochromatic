@@ -13,8 +13,7 @@
 //! set MONOCHROMATIC_WORKTREE_ROOT, or use --global`),
 //! the second refusal issue 6402 reported
 //! (M-2 of the second-pass read of `0.2.7-alpha.31`).
-//! A sentence written through `the_command` or `the_command_in_a_checkout` holds no command text in the source at
-//! all:
+//! A sentence written through one of the two builders holds no command text in the source at all:
 //! the command is built from the scope at run time,
 //! so the sites that remain here are the ones that spell a command out,
 //! and each has to say why that spelling is right in the run that prints it.
@@ -37,11 +36,17 @@ use std::path::{
     PathBuf,
 };
 
+use mpm_shadow::toolchain::the_command_a_remedy_prints::{
+    PROGRAM_NAME,
+    TREE_PROGRAM_NAME,
+};
+
 /// The names a printed command starts with:
 /// the program a machine-wide install links,
-/// and the name a checkout's own install links
-/// (`the_command_a_remedy_prints.rs`, `PROGRAM_NAME` and `TREE_PROGRAM_NAME`).
-const PROGRAM_NAMES: [&str; 2] = ["mpm-shadow", "mpm"];
+/// and the name a checkout's own install links.
+/// Both are read from the builders' own constants,
+/// so a program renamed there renames this scan with it.
+const PROGRAM_NAMES: [&str; 2] = [PROGRAM_NAME, TREE_PROGRAM_NAME];
 
 /// What:
 /// One command the source spells out,
@@ -51,7 +56,8 @@ const PROGRAM_NAMES: [&str; 2] = ["mpm-shadow", "mpm"];
 /// so the answer is written down once per site and read here,
 /// and a site whose reason stops being true is a site this file has to be changed for.
 struct ListedSite {
-    /// The file the command is written in, relative to this crate.
+    /// The file the command is written in,
+    /// relative to this crate.
     file: &'static str,
     /// The command exactly as the source holds it between backticks.
     command: &'static str,
@@ -66,8 +72,8 @@ struct ListedSite {
 /// Every site in this crate's own code that spells a command out,
 /// with the reason its scope is right there.
 /// Why:
-/// A run whose printed command's scope is its own builds it through `the_command` or
-/// `the_command_in_a_checkout`,
+/// A run whose printed command's scope is its own builds it through one of the two builders:
+/// `the_command` or `the_command_in_a_checkout`.
 /// so it needs no entry here;
 /// what remains is a command whose scope is decided by the sentence's own subject,
 /// and each of those says which subject that is.
@@ -210,8 +216,12 @@ fn source_files(directory: &Path) -> (Vec<PathBuf>, usize) {
 /// Why:
 /// A span is a command when it starts with one of the program names
 /// and the word after it begins with a letter:
-/// the program alone, a program followed by `--help`, and a program followed by a placeholder like `{}` are
-/// prose about the program and not something a person pastes.
+/// the program alone is prose about the program,
+/// and a program followed by `--help` is prose about its options.
+/// Neither of the two is something a person pastes.
+/// A verb written as a placeholder does count,
+/// whether it is `{verb}` or `{}`,
+/// because a command whose verb is chosen at run time is exactly the case this rule is about.
 fn command_in_span(span: &str) -> Option<String> {
     // What: the span's words with every run of spaces between them read as one.
     // Why: a command whose words are written on two source lines joins with the space each line ended in,
@@ -224,13 +234,20 @@ fn command_in_span(span: &str) -> Option<String> {
     let words: Vec<&str> = span.split_whitespace().collect();
     let normalized: String = words.join(" ");
     for program in PROGRAM_NAMES {
-        let Some(rest) = normalized.strip_prefix(program) else {
+        let Some(after_the_program) = normalized.strip_prefix(program) else {
             continue;
         };
-        let Some(rest) = rest.strip_prefix(' ') else {
+        // What: that same text with the space between the program and the verb taken off.
+        // Why: a program name glued to the next word is another program, so the space is what makes a span a command.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const afterTheSpace = afterTheProgram.startsWith(' ') ? afterTheProgram.slice(1) : undefined;
+        // ```
+        let Some(after_the_space) = after_the_program.strip_prefix(' ') else {
             continue;
         };
-        if !rest.starts_with(|first: char| return first.is_ascii_alphabetic()) {
+        if !after_the_space.starts_with(|first: char| return first.is_ascii_alphabetic() || first == '{') {
             continue;
         }
         return Some(normalized.clone());
@@ -356,6 +373,9 @@ fn the_scan_reports_a_new_sentence_and_skips_a_comment() {
             return "run `mpm-shadow \
                  install` in the tree".to_string();
         }
+        fn a_sentence_whose_verb_is_chosen_at_run_time(verb: &str) -> String {
+            return format!("run `mpm-shadow {verb}` now");
+        }
         fn prose_about_the_program() -> &'static str {
             return "mpm-shadow cannot tell which process changed it, and `mpm-shadow --help` describes the verbs";
         }
@@ -367,8 +387,10 @@ fn the_scan_reports_a_new_sentence_and_skips_a_comment() {
         vec![
             (5, "mpm-shadow install".to_string()),
             (8, "mpm-shadow install".to_string()),
+            (12, "mpm-shadow {verb}".to_string()),
         ],
-        "the scan reports the commands the sample prints, the one a line continuation splits, and neither comment"
+        "the scan reports the commands the sample prints, the one a line continuation splits, the one whose verb is \
+         chosen at run time if its verb is a placeholder, and neither comment"
     );
 }
 

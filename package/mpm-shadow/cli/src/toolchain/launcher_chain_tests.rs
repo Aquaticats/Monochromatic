@@ -161,7 +161,8 @@ fn a_missing_program_or_an_unreadable_record_ends_the_walk_with_no_problem() {
 /// A machine-global launcher's record is written by the machine-global install,
 /// and no checkout owns it:
 /// a refusal that named `mpm install` in a tree sent a person to the real `mpm`,
-/// which refuses `-g`, or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
+/// which refuses `-g`,
+/// or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
 #[test]
 fn the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes() {
     let folder = scratch();

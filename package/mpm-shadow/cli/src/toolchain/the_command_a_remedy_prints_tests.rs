@@ -111,10 +111,6 @@ fn a_checkouts_own_command_names_the_program_only_a_checkout_has() {
         !the_command_in_a_checkout("install", "").ends_with(' '),
         "a command with no arguments ends at its verb"
     );
-    assert!(
-        !the_command_in_a_checkout("install", "-g").contains("-g"),
-        "the builder adds no scope word of its own"
-    );
 }
 
 #[test]

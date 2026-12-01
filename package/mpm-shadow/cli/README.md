@@ -964,9 +964,32 @@ The pasted command was a second refusal instead of the repair.
 Two sentences printed the word before this rule and are the model for the rest:
 the machine-global older-lock warning (`mpm-shadow update -g <tool id>`)
 and the launcher's advice for a missing program (`mpm-shadow install -g`).
-The controls are in `tests/printed_remedy/`:
-one reads every such sentence in both scopes,
-and one runs the three machine-wide sentences a disposable home can build exactly as printed.
+
+The controls are in `tests/printed_remedy/`.
+One reads the sentences its own list names.
+It reads each of them in both scopes:
+in a machine-wide run the command carries `-g`,
+and in a checkout it reads as it did before this rule.
+The sentences a run-as-printed control holds are held there instead.
+One takes its sites from the source and not from a list somebody made:
+it reads every `.rs` file of `src`,
+joins a string a line continuation splits,
+skips comment lines and the crate's test modules,
+and every backticked command it finds must be one of two things:
+one built from the scope of its run (`the_command` or `the_command_in_a_checkout`,
+in `src/toolchain/the_command_a_remedy_prints.rs`),
+or a site that file lists with the reason its own spelling is right.
+A sentence added anywhere fails it by file and line,
+and an entry left behind fails it too,
+which is what a hand-made list of sites could not do.
+Three more controls run a sentence's command where a person pastes it,
+in a fresh shell outside every checkout over a disposable home:
+the three machine-wide sentences earlier controls held,
+the install a run that could not read rustup's host tuple names,
+the install a `rustup-components` row whose channel this host does not hold names,
+and the install a machine-global launcher whose record leads back names.
+A run in a checkout names the same repairs through `mpm`,
+because only a worktree's own install links that name (`tests/printed_remedy/` reads both).
 
 ### Bins the exposure folder links nowhere
 
@@ -2818,12 +2841,18 @@ from one list in the code.
 - It refuses,
   deleting nothing,
   when git cannot list the worktrees,
-  when a listed worktree's directory is missing and not marked prunable,
+  when a worktree git lists holds no `toolchain.lock.json` this run can read,
   or when a known lock exists but cannot be read,
   or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
   version or first bin that is not one
   plain directory name.
+  A worktree git lists whose directory is gone is that state whether git marks the entry prunable or not,
+  a registration git marks prunable while its directory is still there is another,
+  and a locked registration whose slot holds no lock file is a third whose words depend on what the slot holds.
+  "What a manager installed and the lock no longer declares" names every one of them,
+  with each state's own words and the command that ends it,
+  because `prune --managers` meets the same list and keeps what it cannot read instead of refusing.
   The scope's own lock is the one state where the other three verbs and this one have to agree:
   `install` and `list` and `prune --managers` refuse a checkout with no lock with
   ``<lock> does not exist; run `mpm-shadow update` to resolve the plan's tools and write it``,
@@ -2850,11 +2879,19 @@ from one list in the code.
   so the plan can delete a version the newer lock names.
   That takes a second command writing the lock inside that window,
   and the next `install` puts the version back.
-  Every version directory the run judges is listed before the first lock is read,
-  the `cargo` ones and the ones the other routes install into alike,
-  so a version that arrives after that listing,
+  The `cargo` version directories and every tool directory's version directories are listed before the first lock is
+  read,
+  so a version of those that arrives after that listing,
   which is any concurrent install,
   is never in the plan at all.
+  A release archive of this repository is listed inside the pass that judges it,
+  after the locks are read,
+  and that pass removes only versions older than the newest finished one of that tool,
+  and nothing at all when no version of it finished.
+  So a version arriving in that window is kept when it is newer than that one,
+  and removed when it is older even if its own install has not finished,
+  which is a state the completion marker of the `archive` and `cargo-git` routes makes unreachable for them
+  and not for an older release a person asked for.
   A `cargo` version directory is judged by cargo's own record inside it,
   and a copy of another route by the shapes above.
   When a run deletes nothing it says so and names what it may have left behind:
