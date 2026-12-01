@@ -30,6 +30,16 @@ use super::scope::ScopeKind;
 pub const PROGRAM_NAME: &str = "mpm-shadow";
 
 /// What:
+/// The name a checkout's own install puts on that checkout's `PATH` and a machine-wide install never does.
+/// Why:
+/// A worktree's plan links `mpm-shadow` a second time under this name,
+/// so this tool's shadow of `mpm` is the command a person types in a checkout,
+/// and a sentence printed there names it rather than the program a machine-wide run would need;
+/// the two names are different because only the checkout's link makes `mpm` this tool
+/// (`tests/printed_remedy/every_sentence_names_a_program_the_install_puts_on_path.rs`).
+pub const TREE_PROGRAM_NAME: &str = "mpm";
+
+/// What:
 /// The command a printed remedy names:
 /// the program,
 /// the verb,
@@ -90,6 +100,48 @@ pub fn the_command(
     // return `mpm-shadow ${verb}${scopeWord} ${args}`;
     // ```
     return format!("{PROGRAM_NAME} {verb}{scope_word} {arguments}");
+}
+
+/// What:
+/// The command a checkout's sentence names:
+/// the name that checkout's install links,
+/// the verb and the arguments,
+/// with no scope word,
+/// because `-g` is what a repository run never passes.
+/// Why:
+/// A checkout's install links this tool's shadow of `mpm` in its own directory,
+/// and that is the program the person's shell finds first there;
+/// a machine-wide install puts no such name on `PATH`,
+/// so the two scopes cannot share one spelling and a helper keeps the difference in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCommandInACheckout(verb: string, args: string): string {
+///   return `mpm ${verb}${args === '' ? '' : ' ' + args}`;
+/// }
+/// ```
+pub fn the_command_in_a_checkout(
+    verb: &str,
+    arguments: &str,
+) -> String {
+    // What: a verb with no arguments ends the command, so no trailing space is copied with it.
+    // Why: the sentence around this command is prose, and an invisible trailing space inside backticks is copied.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (args === '') return `mpm ${verb}`;
+    // ```
+    if arguments.is_empty() {
+        return format!("{TREE_PROGRAM_NAME} {verb}");
+    }
+    // What: the command with its arguments after the verb.
+    // Why: every checkout sentence this crate prints has the same order, so one builder keeps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `mpm ${verb} ${args}`;
+    // ```
+    return format!("{TREE_PROGRAM_NAME} {verb} {arguments}");
 }
 
 /// The unit tests of the command a remedy prints.
