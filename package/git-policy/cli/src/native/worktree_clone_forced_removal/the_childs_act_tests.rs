@@ -472,20 +472,23 @@ fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
     let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
         .expect("two holders that ask for a child are a reason the act hands the removal on for");
     let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
-    assert!(
-        said.contains("a process that holds the clone is one this command may not end from where it stands (this command itself, the leader of its own session, or a program it was started from)"),
-        "the line names the first reason: {said}"
-    );
-    assert!(
-        said.contains(
-            "another process that holds the clone runs in this command's own unit or control group"
-        ),
-        "the line names the second reason: {said}"
-    );
-    assert!(
-        said.contains("run-1.scope"),
-        "the line names the group of the second holder: {said}"
-    );
+    // What: the first reason's own words, in the two parts a person acts on: what the process is and why
+    //       the command may not end it.
+    // Why:  one part without the other names a process without saying why it stops the command, and a
+    //  control that matched the whole sentence would break on every rewording of it.
+    for expected in [
+        "a process that holds the clone is one this command may not end from where it stands",
+        "this command itself, the leader of its own session, or a program it was started from",
+        "another process that holds the clone runs in this command's own unit or control group",
+        "run-1.scope",
+        "Nothing keeps such a process",
+        "end that job yourself before the removal runs again",
+    ] {
+        assert!(
+            said.contains(expected),
+            "the line says {expected:?}: {said}"
+        );
+    }
 }
 
 /// What:
