@@ -149,10 +149,15 @@ and two of the five decide what this revision of the page says:
   which is what the four points came to and which this page's rounds build.
   Its three takes stay open to the owner's veto;
   its question is the owner's.
-- `doc/handover/questions-for-the-owner.md`,
-  where the one question this build waits on is open:
+- The same record's section "Three answers of 2026-12-01T08:32:17-05:00:
+  `ncdu` and the output cap,
+  an acting `find` at the cap,
+  and a handed-on removal that finished" (`:5139-5271`),
+  whose third part answers the one question the session put to the owner:
   "should a later command say that a handed-on removal finished?"
-  (recorded 2026-12-01T08:16:03-05:00).
+  That question was asked and answered,
+  and it left `doc/handover/questions-for-the-owner.md` when it was,
+  so this page cites the record and not that file.
 
 The reader whose findings this plan places is
 `package/git-policy/cli/doc/second-pass-read-of-0.6.1-alpha.59-of-2026-12-01-the-removal-and-what-ends-processes.md`
@@ -406,10 +411,10 @@ keyed by the slot's name
 (wrapper record `:5104-5111`).
 What ends that line is round C7's to settle,
 with a control.
-The finished half waits on the owner's question
-(`doc/handover/questions-for-the-owner.md`),
-and the build does the narrower thing until it is answered:
-nothing prints at a later command for a removal that finished.
+The finished half is the owner's answer of 2026-12-01T08:32:17-05:00
+(wrapper record `:5139-5271`,
+the third part),
+and round C7 builds it.
 
 ### The read at both places the removal asks for an unmount, and its refusals
 
@@ -854,12 +859,12 @@ What a reader of the old revision looked for in A2 is now here:
   `the_path_holders_in_the_commands_namespace_tests.rs` and `the_path_holders_the_commands_namespace_has_tests.rs`,
   `src/native/worktree_clone_forced_removal/mod.rs` (their lines,
   and the module doc's list),
-  and `src/native/source_guard/items_nameable_from_outside_release.txt` where a name is published to the binary's tests
-  (the path this round was written with,
+  and `src/native/source_guard/items_nameable_from_outside_release.txt` where a name is published to the binary's tests.
+  The path this round was written with,
   `src/native/testing/items_nameable_from_outside_release.txt`,
   is no path of the package:
   `rg --files package/git-policy/cli/src | rg items_nameable_from_outside_release`
-  answers the `source_guard` one alone).
+  answers the `source_guard` one alone.
 - Must not touch:
   `the_tasks_a_holder_namespace_has.rs`,
   `the_live_process_table.rs` and `the_tasks_the_act_weighs.rs`,
