@@ -686,7 +686,9 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
         RemovalStop::TheActWentToAChildOfItsOwnSession {
             said,
         } => said.clone(),
-        other => panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}"),
+        other => {
+            panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}")
+        }
     };
     // What: the child's own number, read from the line that names it.
     // Why:  the removal went on in that child, so what it destroyed is filed by that child and not by this process.
