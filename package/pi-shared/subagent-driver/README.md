@@ -692,6 +692,30 @@ The links point at `src/the-call-a-stand-in-passes-on.ts`,
 a shell written into that folder on every start,
 and that shell asks the copy of the guard described below in "The guard a run executes is its own",
 which is `src/system-manager-guard-of-a-run.ts`.
+Which link named an entry,
+and which words the call gave it,
+are read in one place,
+`src/the-call-a-stand-in-was-given.ts`,
+by both entries,
+because a guard folder reaches an entry in two shapes:
+a link that starts the entry itself,
+where `argv[1]` is the link and the call's words follow it,
+and the shell of a run armed today,
+which names the link as the entry's first word after its own path.
+An offset fixed for one shape drops a call's first word in the other,
+which is what the twelve minutes after `9741f787ee` measured:
+the rounds armed before that commit held links that started the entry themselves,
+and `systemd-run --user --scope -- true` reached their guard as `systemd-run --scope -- true`
+and was refused for a `--user` it had been given
+(`doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md`).
+The words are never read by counting them,
+because a call's own first word can be a name the folder holds:
+`systemctl reboot` is a verb,
+not a link.
+An entry that a link starts rather than the shell has nothing to run what it answers,
+so it says on its standard error that the call it read was not run,
+naming the call and the shell a run's guard folder writes beside its links,
+and ends with a status that is neither zero nor a refusal's.
 Either entry reads its words the way the tool's own parser reads them
 (`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
 from the option table in `src/options-the-system-manager-tools-accept.data.ts`,
@@ -889,6 +913,7 @@ The copy is
   `src/system-manager-guard-of-a-run.ts`,
   and every file it imports
   (`src/the-call-a-stand-in-runs.ts`,
+  `src/the-call-a-stand-in-was-given.ts`,
   `src/refusal-of-a-call-to-the-system-manager.ts`,
   `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
   `src/options-the-system-manager-tools-accept.data.ts`,
@@ -935,14 +960,19 @@ so the resumed run executes what `main` holds then and the earlier run keeps wha
 #### The files kept for runs armed before this copy, and how a later change may delete them
 
 The runs armed before 2026-11-30 hold links to `src/system-manager-guard-stand-in.ts` in the main checkout,
-so that file and every file it imports stay exactly as they are on `main`:
+so that file is kept for them,
+and its answers are pinned by `src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts`.
+The files it imports are the ones a run armed today executes as well,
+so they are not a second copy of anything:
 `src/the-call-a-stand-in-runs.ts`,
+`src/the-call-a-stand-in-was-given.ts`,
 `src/refusal-of-a-call-to-the-system-manager.ts`,
 `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
 `src/options-the-system-manager-tools-accept.data.ts`,
 `src/names-of-the-stand-ins.ts` and `src/error-code-of.ts`.
-Nothing new calls them:
-they are kept only for those runs.
+They read the link and the call's words through one function,
+so no shape of a link can lose a word to either entry,
+and a change to any of them moves both entries together.
 
 `src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` is the control that keeps them honest.
 It starts the entry the way an old link starts it,
@@ -967,7 +997,8 @@ done | sort | uniq -c
 The answer names `system-manager-guard-stand-in.ts` for every run armed before this change and
 `passes-the-call-on-unchanged.sh` for every run armed after it,
 and once no line names the former,
-`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` and the seven files it pins may go in one commit.
+`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` and that one file may go in one commit,
+which leaves the files it imports in place because a run armed today executes them too.
 
 #### What it costs
 
