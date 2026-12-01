@@ -8192,10 +8192,7 @@ A directory is left out only when copying it would read real blocks from another
 - everything else is another file system:
   a ZFS dataset,
   a tmpfs,
-  a disk or another btrfs file system mounted inside the
-  checkout,
-  and an entry of the checkout's own overlay that lies in a layer the checkout's own new files are not written to if
-  that layer is a different file system.
+  and a disk or another btrfs file system mounted inside the checkout.
 
 The walk reads the mount table once for the whole walk,
 and only when an entry answers a device number other than the walk
@@ -10705,6 +10702,10 @@ and a commit that ends there names the journal command.
   the file the link named before,
   the link and the installed wrapper,
   and saying that nothing is asked of the person.
+  Each of those four paths is written as the characters its name holds,
+  a letter outside ASCII among them.
+  A space is `\040` and a backslash is `\134`,
+  and a control character or one that would move or split the line is written in octal.
   The install is the file the toolchain's launcher record of this checkout names
   (`src/native/service/service_provision_which_program_the_install_is.rs`);
   a checkout whose launcher folder no install filled,
