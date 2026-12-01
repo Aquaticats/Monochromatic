@@ -2312,6 +2312,29 @@ Six mechanisms
   a person mounts the file system,
   or removes the strays it wrote,
   before the pass runs.
+  The part of the first of those that the record cannot close is an accepted limit:
+  a folder that holds entries where a file system was mounted once and that no pass of this tool ever saw mounted
+  still reads as a deleted workspace,
+  because no pass holds a line to close it with.
+  The owner kept the rule and accepted that state on 2026-12-01,
+  and nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Four answers of the morning of 2026-12-01",
+  recorded at 2026-12-01T06:15:07-05:00:
+  the question was whether the cleanup may remove a build tree when its workspace looks deleted from a folder
+  that nothing names as a mount point,
+  and the owner chose `B: keep the rule, accept the limit`.
+  What it can cost is a build tree a build makes again.
+  Every other wrong removal still counts against the bar for turning the cleanup service on,
+  and the states the second-pass read of `0.1.5-alpha.29` names still remove,
+  and no decision accepts them:
+  a dated nightly weighed against the raw wall clock (H-1 of that read),
+  a path reached through a link to a folder below a recorded mount point (H-2),
+  a clock put back by less than the step counted (H-3),
+  and a clock record that cannot be read (H-4).
+  A fix round answers each of them,
+  which is what that record's section "The cleanup timer's bar" says of every finding.
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
   because the record drops nothing
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
