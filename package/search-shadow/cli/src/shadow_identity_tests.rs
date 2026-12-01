@@ -561,7 +561,8 @@ fn an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_
 #[test]
 fn a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool() {
     // A later release writes the two fields this release knows and then one more at the end, as this release appended
-    // its own two after the identity text.
+    // its own two after the identity text. No release writes a field named `epoch`: it stands for whichever field a
+    // later release appends, and no claim about one rests on the name.
     let later: &str = "exec 10 500 monochromatic-other-shadow 0.0.1 hop=1 tool=grep epoch=2";
 
     let parsed: Arrival = parse_arrival(later).expect("a marker with one more field parses");
