@@ -18,12 +18,14 @@ import {
 
 import {
   ACTION_TIMEOUT_MS,
-  announceTheMachineOnInterrupt,
-  deleteRequestOf,
   main,
   rentedOptionsOf,
   RENTED_STEPS,
 } from './native-rented-machine.ts';
+import {
+  announceTheMachineOnInterrupt,
+  deleteRequestOf,
+} from './native-rented-machine-interrupt-notice.ts';
 import {
   repositoryRootEntries,
   snapshotEntryNames,
