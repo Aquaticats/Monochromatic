@@ -34,6 +34,10 @@ use crate::constants::{
     MAX_OUTPUT_BYTES,
 };
 
+/// Imports the sentence of the tool that ran,
+/// because each shadowed tool offers a different way to print less.
+use super::ways_to_read_less::ways_to_read_less;
+
 /// What:
 /// `pub fn stopped_line(name: &str, arguments: &[OsString], real: &Path) -> String` builds the line a run the cap
 /// stopped writes to standard error.
@@ -78,18 +82,42 @@ pub fn stopped_line(
         command.push_str(argument.to_string_lossy().as_ref());
     }
     // What:     This tail is the line: `format!` fills the placeholders in the order given, `command` quotes what ran,
-    // `MAX_OUTPUT_BYTES` and `CAPPED_EXIT_CODE` are the shipped figures, and `real.display()` is the real tool's own
-    // path.
-    // Why:      Each remedy is a thing a reader can act on: the real tool's path reads all of the output (a file takes
-    // the whole answer), and a narrower request reads less;
-    // the last sentence says why a terminal never sees this line.
+    // `MAX_OUTPUT_BYTES` and `CAPPED_EXIT_CODE` are the shipped figures, `real.display()` is the real tool's own path,
+    // `ways_to_read_less(name)` is the sentence of the tool that ran, and `token` names the cap's own name.
+    // Why:      Each remedy is a thing a reader can act on, and the order is the order of cost: reading less prints
+    // less and cannot fill anything, while the real tool's whole answer may be larger than the disk;
+    // the count tells a reader the size before they choose a file,
+    // and the last sentence says why a terminal never sees this line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `search-shadow: stopped \`${command}\` after ${MAX_OUTPUT_BYTES} bytes of output (limit=output-cap, exit status ${CAPPED_EXIT_CODE}). ...`;
+    // const token = 'limit=output-cap';
+    // return `search-shadow: stopped \`${command}\` after ${MAX_OUTPUT_BYTES} bytes of output (named \`${token}\`, exit status ${CAPPED_EXIT_CODE}). ... To read less, narrow the request: a narrower path, or ${waysToReadLess(name)} ...`;
     // ```
+    //
+    // What:     `format!` fills the placeholders in the order given; `token` is the cap's own name, built as a
+    // borrowed `&str` (a read-only piece of text, where `String` is the owned kind) because it is a fixed word.
+    // Why:      The line printed `limit=output-cap` with no word saying what it names, which is a term a reader cannot
+    // act on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const token = 'limit=output-cap';
+    // ```
+    let token: &str = "limit=output-cap";
+    // What:     `format!` builds the owned `String` this function answers: `{command}` is what the caller typed,
+    // `{ways}` is the tool's own sentence, and the rest is the line's fixed words.
+    // Why:      Nothing in the sentence says how much a tool's own limit limits, which is why the first remedy names
+    // the narrower request and the tool's options rather than promising a bound on the output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `...`;
+    // ```
+    let ways: &str = ways_to_read_less(name);
     return format!(
-        "search-shadow: stopped `{command}` after {MAX_OUTPUT_BYTES} bytes of output (limit=output-cap, exit status {CAPPED_EXIT_CODE}). Everything the real tool printed past that limit was dropped, so the output above is only its beginning, and its last line may be cut. To read all of it, run the real tool itself, whose path is {}, and send its output to a file if it is long. To read less, narrow the request: a narrower path, or the tool's own limit on how much it prints (--max-count and --files-with-matches for rg, -m for grep, -maxdepth for find). An output a terminal shows is never capped.",
+        "search-shadow: stopped `{command}` after {MAX_OUTPUT_BYTES} bytes of output (the shadow's output cap, named `{token}`, exit status {CAPPED_EXIT_CODE}). Everything the real tool printed past that cap was dropped, so the output above is only its beginning, and its last line may be cut. To read less, narrow the request: a narrower path, or {ways}. To read all of it, run the real tool itself, whose path is {}; count the whole answer first, as `{} ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.",
+        real.display(),
         real.display(),
     );
 }
