@@ -30,9 +30,9 @@ traversal tokens,
 command separators,
 source-escaped variants."
 
-The work rests on `main` at `3b418bf816`,
-and the branch merged `origin/main` twice,
-the last of them `0cbf1c1aca`.
+The work rests on `main` at `023d805db5`,
+and the branch merged `origin/main` three times,
+the last of them `df0c5005dd`.
 Everything below ran in a worktree of this repository,
 in throwaway accounts under this round's scratch folder,
 with no `mpm`,
@@ -329,10 +329,12 @@ reads the words a shell makes of each printed command)."
   then `cargo clippy --release --all-targets -- --deny warnings`) exits 0 with no warning.
 - `mise run //package/mpm-shadow/cli:test` (`cargo nextest run --release`) reads
   `Summary [ 52.627s] 1365 tests run: 1365 passed, 6 skipped` before the merge of `origin/main`,
-  and `Summary [ 47.149s] 1391 tests run: 1391 passed, 6 skipped` after it
+  `Summary [ 47.149s] 1391 tests run: 1391 passed, 6 skipped` after the first merge of `origin/main`
   (`keep/logs/the-whole-suite-after-the-merge-of-origin-main.log`),
-  and `Summary [ 47.364s] 1391 tests run: 1391 passed, 6 skipped` after the linter's findings were
-  mended (`keep/logs/the-whole-suite-final.log`).
+  `Summary [ 47.364s] 1391 tests run: 1391 passed, 6 skipped` after the linter's findings were mended
+  (`keep/logs/the-whole-suite-final.log`),
+  and `Summary [ 47.377s] 1391 tests run: 1391 passed, 6 skipped` after the second
+  (`keep/logs/the-whole-suite-after-the-second-merge.log`).
 - The suite names that run include
   `monochromatic-mpm-shadow::printed_remedy a_path_in_a_printed_line_is_quoted_for_a_shell_or_shown_on_one_line::…`
   with its three controls,
@@ -451,3 +453,18 @@ reads the words a shell makes of each printed command)."
 No process,
 `systemd-run` unit,
 container or guest of this round is left.
+
+## The commits
+
+- `3bbedfa48d` the report file, written before the first measurement.
+- `3a426a796e` the three controls and the reader they share, red on the tree they were written against.
+- `540a3b792b` the two rules and the command sites.
+- `f62efa8596` the showing rule at every printed path of `src`.
+- `0458666a7c` the README sentence.
+- `0cbf1c1aca` the first merge of `origin/main`: one conflict,
+  in the version-directory prune `origin/main` restructured,
+  taken as `origin/main` wrote it with the showing rule applied to the four paths it prints.
+- `f2c4e64345` the borrow clippy found in that merge's one line.
+- `69934c08ab` the linter's findings on this branch's own lines, mended.
+- `17d201eefa` this report.
+- `df0c5005dd` the second merge of `origin/main`, which reported no conflict.
