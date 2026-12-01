@@ -61,7 +61,10 @@ import {
   samplesReadWordsOf,
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
-import { machineListing, } from './native-rented-machine-listing.ts';
+import {
+  machineListing,
+  refusalOfAListingThatCouldNotBeRead,
+} from './native-rented-machine-listing.ts';
 import {
   announceTheMachineOnInterrupt,
   deleteRequestOf,
@@ -553,6 +556,7 @@ export async function runTheAction({
         filterWords,
       },),
       archivePath: `${backend.guestSharedFolder}/${SNAPSHOT_ARCHIVE}`,
+      action,
     },),
     log: ACTION_LOG,
     timeoutMilliseconds: ACTION_TIMEOUT_MS,
@@ -598,9 +602,10 @@ export async function makeTheMachineWhenNoneIsListed({
     backend,
   },);
   if (listing.kind === 'unreadable') {
-    throw new RentedMachineError(
-      `could not read whether '${chosen.name}' stands, so this call created nothing: ${listing.command} failed and said:\n${listing.said}\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.`,
-    );
+    throw new RentedMachineError(refusalOfAListingThatCouldNotBeRead({
+      name: chosen.name,
+      listing,
+    },),);
   }
   if (listing.kind === 'listed') {
     console.error(`git-policy rented machine: '${chosen.name}' is listed already, so this call uses it`,);

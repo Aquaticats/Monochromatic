@@ -14,7 +14,8 @@
  itself: that is what this round proves, and the round that wires the mode adds the mode's own arm.
 
  Usage: node e2e/shutdown-unmount-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
- `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
+ `create` refuses a name `mvm list` already reports and a listing that could not be read, and `all` destroys only a
+ guest its own `create` returned.
 
  The evidence of one run is `shutdown-unmount-arm.log`, pulled back into the log directory, and a run passes only when
  it carries every `SHUTDOWN-UNMOUNT` line below and no `SKIPPED` line, so an arm that returned without running fails the
@@ -26,11 +27,7 @@ import { resolve, } from 'node:path';
 import { guestBackend, } from '../bin/mvm-guest-backend.ts';
 import {
   FOLDER_MODE,
-  HOST_COMMAND_TIMEOUT_MS,
 } from '../bin/mvm-guest-bounds.ts';
-import {
-  holdsGuestName,
-} from '../bin/mvm-guest-listing.ts';
 import {
   holdsLineStartingWith,
   requireMarkers,
@@ -56,8 +53,9 @@ import {
   startDetachedGuestScript,
 } from '../bin/mvm-guest-detached-script.ts';
 import {
-  captureHostCommand,
-} from '../bin/mvm-guest-step-command.ts';
+  machineListing,
+  refusalOfAListingThatCouldNotBeRead,
+} from '../bin/native-rented-machine-listing.ts';
 import {
   runWholeGuestRun,
 } from '../bin/mvm-guest-whole-run.ts';
@@ -150,11 +148,16 @@ function poolScript(): string {
 //region Steps
 
 /**
- Create the guest, refusing a name another run holds.
+ Create the guest, refusing a name another run holds and a listing that could not be read.
+
+ A listing is a command, and a command has three answers: it names this guest, it was read and names another, or it
+ could not be read at all. Only the middle one lets this step create anything: a listing the provider refused says
+ nothing about which guests stand, so a run that read it as "no guest of that name" would ask the recipe for a guest
+ that may already stand.
 
  @param chosen - the run's options
 
- @throws GuestDriverError when the name is taken or the recipe's creation refused
+ @throws GuestDriverError when the name is taken, the listing could not be read, or the recipe's creation refused
 
  @example
  ```ts
@@ -163,20 +166,19 @@ function poolScript(): string {
  */
 async function create({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
   /**
-   What `mvm list` reported before this run asked for a guest.
+   What the backend's listing says about this run's guest, which this driver asks the one way every driver asks it.
    */
-  const listed = await captureHostCommand({
-    command: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'list',
-    ],
-    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+  const listing = await machineListing({
+    chosen,
+    backend,
   },);
-  if (holdsGuestName({
-    listing: listed,
-    name: chosen.name,
-  },)) {
+  if (listing.kind === 'unreadable') {
+    throw new GuestDriverError(refusalOfAListingThatCouldNotBeRead({
+      name: chosen.name,
+      listing,
+    },),);
+  }
+  if (listing.kind === 'listed') {
     throw new GuestDriverError(`a guest named ${chosen.name} is already listed; name another with --name`,);
   }
   await recipe({
