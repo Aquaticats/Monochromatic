@@ -97,7 +97,11 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::os::fd::RawFd;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::time::Duration;
 
 // What:     the directory the child changes to, and the one line it writes before it acts.
 // Why:      each is a word this module's callers and controls read back, so each is written once.
@@ -228,6 +232,112 @@ pub(crate) struct TheChildsRequest<'a, Plan> {
     pub(crate) requester: CallerIdentity,
     /// The plan the child reread from its file.
     pub(crate) plan: Plan,
+}
+
+/// What:
+///  The wait a control plants where a held allocator lock or a slow flush to disk would stop the
+///  child from taking the slot's claim over,
+///  with the file the held child writes its own process number into;
+///  a release build holds no such wait.
+/// Why:
+///  The defect the parent's own bound answers is a child that says nothing because the claim's
+///  takeover is stuck,
+///  and a held allocator lock or a slow flush cannot be produced on demand on this machine,
+///  so a control plants the wait that fault would cost and names where the child writes the number
+///  the control ends it by.
+///  The child cannot be told to go on once the parent has given up:
+///  it holds its own copy of this memory from the fork,
+///  so the wait is a span of time and never a signal from the parent.
+/// Gotcha:
+///  The child writes that number with the file calls this build always had,
+///  which allocate,
+///  and a child forked from a multi-threaded process may wait on a lock a thread of the parent held:
+///  that is the fault this wait stands in for,
+///  and a control that meets it reads the parent's own bound answering rather than the child's number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const planted = theHoldAControlPlanted(); // undefined in a release build
+/// if (planted !== undefined) { write(planted.numberFile, String(getpid())); sleep(planted.wait); }
+/// ```
+#[cfg(test)]
+thread_local! {
+    /// The wait one control planted for this thread's child, or nothing.
+    static THE_HOLD_A_CONTROL_PLANTS: std::cell::Cell<Option<(PathBuf, Duration)>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// What:
+///  The wait a control planted for the child this thread forks,
+///  and the file the child writes its own number into,
+///  or nothing.
+/// Why:
+///  One read is what the child asks and what a release build answers nothing to,
+///  so no release line holds a wait a person did not ask for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theHoldAControlPlanted(): { numberFile: string; wait: number } | undefined
+/// ```
+fn the_hold_a_control_planted() -> Option<(PathBuf, Duration)> {
+    #[cfg(test)]
+    return THE_HOLD_A_CONTROL_PLANTS.with(|planted| return planted.get());
+    // A build that is not a test has no wait to read, and the child begins the act at once.
+    #[cfg(not(test))]
+    return None;
+}
+
+/// What:
+///  The wait a control plants for the child of its own thread,
+///  put back when this value goes.
+/// Why:
+///  A guard puts the wait back however the control ends,
+///  so a failed assertion does not leave the next test's child held;
+///  the wait travels across the fork,
+///  and the number the held child writes is what the control ends it by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const planted = plantHold({ numberFile, wait }); try { runTheControl() } finally { planted.restore() }
+/// ```
+#[cfg(test)]
+pub(crate) struct AChildHeldBeforeItsClaim {
+    /// What the thread's wait was before this control planted one.
+    before: Option<(PathBuf, Duration)>,
+}
+
+/// What:
+///  Hold this thread's next child for `wait` before it takes the slot's claim over,
+///  and have it write its own process number into `number_file` first.
+/// Why:
+///  A control of the parent's bound needs a child that says nothing for longer than that bound,
+///  and it must own that child before it makes any assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aChildHeldBeforeItsClaim(wait: number, numberFile: string): AChildHeldBeforeItsClaim;
+/// ```
+#[cfg(test)]
+pub(crate) fn a_child_held_before_its_claim(
+    wait: Duration,
+    number_file: &Path,
+) -> AChildHeldBeforeItsClaim {
+    return AChildHeldBeforeItsClaim {
+        before: THE_HOLD_A_CONTROL_PLANTS.with(|planted| {
+            return planted.replace(Some((number_file.to_path_buf(), wait)));
+        }),
+    };
+}
+
+#[cfg(test)]
+impl Drop for AChildHeldBeforeItsClaim {
+    /// Put the thread's wait back,
+    /// which is the only thing this value does.
+    fn drop(&mut self) {
+        THE_HOLD_A_CONTROL_PLANTS.with(|planted| {
+            planted.set(self.before.clone());
+        });
+    }
 }
 
 /// What:
@@ -377,6 +487,23 @@ where
     }
     // SAFETY: `signal` takes a signal number and a disposition and touches no memory of ours.
     let _ignored: libc::sighandler_t = unsafe { libc::signal(libc::SIGHUP, libc::SIG_IGN) };
+    // What: the wait a control plants where the claim's takeover would be stuck, and the number the held child writes
+    //       before it waits.
+    // Why:  a control of the parent's bound needs a child that says nothing for longer than that bound, and the child
+    //  is the only process that can say which one it is once the parent has given up on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const planted = theHoldAControlPlanted();
+    // if (planted !== undefined) { write(planted.numberFile, String(getpid())); sleep(planted.wait); }
+    // ```
+    if let Some((number_file, wait)) = the_hold_a_control_planted() {
+        let _written: std::io::Result<()> = std::fs::write(
+            number_file.as_path(),
+            format!("{}\n", std::process::id()),
+        );
+        std::thread::sleep(wait);
+    }
     // What: the slot's claim taken over from the command that forked this child, before the act and
     //       before the parent is told anything.
     // Why:  the command ends before the act does, so a claim naming it would say the slot is free
