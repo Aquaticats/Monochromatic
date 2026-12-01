@@ -35,30 +35,40 @@ use std::path::{
 };
 
 /// Imports the name of the folder the `cargo-binstall` route installs into,
-/// which is where a crate's own folder sits.
-use super::super::cargo_installs::CARGO_NAMESPACE;
-/// Imports the link name that says a tool folder is one this repository publishes.
-use super::super::cargo_installs::CURRENT_LINK_NAME;
+/// which is where a crate's own folder sits,
+/// and the link name that says a tool folder is one this repository publishes.
+use super::super::cargo_installs::{
+    CARGO_NAMESPACE,
+    CURRENT_LINK_NAME,
+};
 /// Imports the name a tool id becomes as a folder under the toolchain root.
 use super::super::layout::install_dir_name;
 /// Imports one version directory the crate scan found.
 use super::the_rule_that_decides_what_goes::PresentVersion;
-/// Imports one tool folder the walk over the root listed.
-use super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
-/// Imports everything the known locks name.
+/// Imports one tool folder the walk over the root listed,
+/// and the question whether a copy in it is one an install finished.
+use super::the_version_directories_under_the_toolchain_root::{
+    ListedVersionDirectories,
+    the_copy_finished,
+    what_the_copy_shows,
+};
+/// Imports everything the known locks name,
+/// whose `copies` map holds the programs a tool's own copy has to carry.
 use super::what_the_known_locks_name::NamedByTheLocks;
 
 /// What:
-/// The folders under the toolchain root that hold at least one version directory,
+/// The folders under the toolchain root that held at least one finished copy no known lock names,
 /// that no known lock names at all,
 /// and that this command's walk judges,
 /// in name order.
 /// Why:
 /// Each of them is a folder where a copy another repository needs can sit unseen,
 /// so each earns one line before this run deletes anything.
-/// A folder holding no version directory is left out:
-/// nothing can be deleted from it,
-/// and the empty folder an earlier prune left stays until another install writes into it.
+/// A folder holding no finished copy no lock names is left out:
+/// the line says a copy there can be lost,
+/// which is false for a folder holding only a copy an install has not finished,
+/// only an unfinished one,
+/// or one this repository's newest-finished rule keeps.
 /// The version directories the crate scan and the walk over the root listed are read,
 /// never the disk again,
 /// so the line names the folders of the same listing the deletions are judged by,
@@ -69,11 +79,12 @@ use super::what_the_known_locks_name::NamedByTheLocks;
 /// function theToolFoldersNoKnownLockNames(present, listed, named, toolchainRoot): string[] {
 ///   const found: string[] = [];
 ///   for (const [crate, versions] of present) {
-///     if (versions.length === 0 || named.crates.has(crate)) continue;
+///     if (!versions.some((version) => version.finished) || named.crates.has(crate)) continue;
 ///     found.push(join(toolchainRoot, 'cargo', crate));
 ///   }
 ///   for (const tool of listed) {
-///     if (tool.versions.length === 0) continue;
+///     const bins = named.copies.get(tool.name)?.bins ?? [];
+///     if (!tool.versions.some((version) => theCopyFinished(join(tool.directory, version.name), version.finish, bins))) continue;
 ///     if (named.namesTheToolFolder(tool.name)) continue;
 ///     // A name this build would rewrite is no folder this walk judges.
 ///     if (installDirName(tool.name) !== tool.name) continue;
@@ -99,15 +110,26 @@ pub(super) fn the_tool_folders_no_known_lock_names(
     // ```
     let mut found: Vec<PathBuf> = Vec::new();
     for (crate_name, versions) in present {
+        // What: whether any version of this crate read as finished when the crate scan listed it.
+        // Why: the crate scan removes every version of a crate no lock names, but the line's own words are about a
+        //  copy that can be lost, and a crate whose only version is a copy an install has not finished has none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!versions.some((version) => version.finished)) continue;
+        // ```
+        if !versions.iter().any(|version| return version.finished) {
+            continue;
+        }
         // What: whether a known lock names this crate at all, in any version.
         // Why: a crate a lock names at another version keeps the versions it names, and its folder is one this
         //  command may judge; the folder of a crate no lock names is the one whose every copy goes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (versions.length === 0 || named.crates.has(crateName)) continue;
+        // if (named.crates.has(crateName)) continue;
         // ```
-        if versions.is_empty() || named.crates.contains_key(crate_name) {
+        if named.crates.contains_key(crate_name) {
             continue;
         }
         // What: the crate's own folder, `<toolchain root>/cargo/<crate>`, which holds its version directories.
@@ -121,14 +143,55 @@ pub(super) fn the_tool_folders_no_known_lock_names(
     }
     for tool in listed {
         // What: the folder's own name, which is the name a lock's id becomes.
-        // Why: the three questions below are asked of that name.
+        // Why: the questions below are asked of that name.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const name = tool.name;
         // ```
         let name: &str = &tool.name;
-        if tool.versions.is_empty() || named.names_the_tool_folder(name) {
+        // What: the programs a known lock declares for this tool, which the question above a copy's finish reads.
+        // Why: the walk keeps a copy that does not hold the program a lock names, so a folder holding only such a copy
+        //  is no folder this run deletes anything from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bins: string[] = named.copies.get(name)?.bins ?? [];
+        // ```
+        let bins: &[String] = match named.copies.get(name) {
+            Some(found) => found.bins.as_slice(),
+            None => &[],
+        };
+        // What: whether any version in this folder is a copy the walk judges finished.
+        // Why: the line says a copy there can be lost, so a folder holding no finished copy is left out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const anyFinished = tool.versions.some((version) => theCopyFinished(join(tool.directory, version.name), version.finish, bins));
+        // ```
+        // What: whether the copy showed its own finish the same way twice,
+        //  once when this run listed the folder and once now.
+        // Why: the walk reads a copy's finish at both moments and deletes only a copy that showed it at both, so a
+        //  copy that reached its finish after the listing is one this run may not judge, and the line must not claim
+        //  that it can be lost.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const anyFinished = tool.versions.some((version) => { const path = join(tool.directory, version.name); return theCopyFinished(path, version.finish, bins) && theCopyFinished(path, whatTheCopyShows(path), bins); });
+        // ```
+        let any_finished: bool = tool.versions.iter().any(|version| {
+            // What: the copy's own path, which both finish reads stand at.
+            // Why: the walk builds it the same way, so the two questions are asked of one directory.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const path = join(tool.directory, version.name);
+            // ```
+            let path: PathBuf = tool.directory.join(&version.name);
+            return the_copy_finished(&path, &version.finish, bins)
+                && the_copy_finished(&path, &what_the_copy_shows(&path), bins);
+        });
+        if !any_finished || named.names_the_tool_folder(name) {
             continue;
         }
         // What: whether this build would spell the folder's name differently from an id it maps.
@@ -163,40 +226,26 @@ pub(super) fn the_tool_folders_no_known_lock_names(
 /// in the words a person reads before the deletion rather than after it.
 /// Why:
 /// It names the folder,
-/// it says what happens to the copies there that no lock names,
-/// and it names the flag that keeps them,
-/// with the word a dry run owes its reader: nothing was deleted.
-/// It says that no lock this run reads names the folder,
-/// never that every copy in the folder goes:
-/// a copy an install has not finished stays,
-/// and this line is no promise about a particular copy.
+/// it says what that state puts at risk,
+/// and it names the flag that answers it.
+/// It says a copy there can be deleted and never that every copy there goes,
+/// because this line is keyed to the folder and not to a copy:
+/// a copy that an install has not finished stays,
+/// and a copy in a folder some lock names at another version is not covered by this line at all.
+/// A real run and a dry run say the same words,
+/// because the state they report is the same one,
+/// and a dry run's own `would delete` lines are what says nothing went.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theLine(folder: string, dryRun: boolean): string {
-///   const happens = dryRun ? 'would be deleted' : 'are deleted';
-///   return `mpm-shadow: no lock this run reads names the tool folder ${folder}, so the copies in it that no lock names ${happens}; to keep them, pass \`--lock <the lock of the repository that needs them>\``;
+/// function theLine(folder: string): string {
+///   return `mpm-shadow: no lock this run reads names the tool folder ${folder}, so a copy in it that only another repository's lock names can be deleted; \`--lock <the lock of that repository>\` keeps it`;
 /// }
 /// ```
-pub(super) fn the_line(
-    folder: &Path,
-    dry_run: bool,
-) -> String {
-    // What: the words for what this run does with those copies, which differ between a dry run and a real one.
-    // Why: a dry run deletes nothing, and its reader must not be told that something went.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const happens = dryRun ? 'would be deleted' : 'are deleted';
-    // ```
-    let happens: &str = if dry_run {
-        "would be deleted"
-    } else {
-        "are deleted"
-    };
+pub(super) fn the_line(folder: &Path) -> String {
     return format!(
-        "mpm-shadow: no lock this run reads names the tool folder {}, so the copies in it that no lock names \
-         {happens}; to keep them, pass `--lock <the lock of the repository that needs them>`",
+        "mpm-shadow: no lock this run reads names the tool folder {}, so a copy in it that only another \
+         repository's lock names can be deleted; `--lock <the lock of that repository>` keeps it",
         folder.display()
     );
 }
