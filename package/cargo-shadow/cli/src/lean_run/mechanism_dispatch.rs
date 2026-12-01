@@ -11,8 +11,10 @@
 //! ```ts
 //! function runMechanism(mechanism: Mechanism, context: RunContext): MechanismReport
 //! ```
-/// Imports the mechanism this dispatch switches on.
-use super::mechanisms_and_options::Mechanism;
+use super::mechanisms_and_options::{
+    Mechanism,
+    long_pass,
+};
 /// Imports what a mechanism reports and what it is given.
 use super::report_and_context::{
     MechanismReport,
@@ -56,6 +58,31 @@ use crate::lean_run_trees::{
 /// Imports the owned path type the recorded positions are keys of.
 use std::path::PathBuf;
 /// What:
+/// `fn kept_everything(mechanism: Mechanism) -> String` is the one line a mechanism reports when this pass may weigh no age at all.
+/// Why:
+/// Every mechanism of the run removes by an age,
+/// so a pass whose clock record could not be read judges nothing anywhere,
+/// and a mechanism that printed no line would read as one that looked and found nothing to do.
+/// The clause is `crate::lean_clock::keep_everything_note()`, so the five lines cannot say it five ways.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptEverything = (mechanism: Mechanism): string => `${nameOf(mechanism)}: ${keepEverythingNote()}`;
+/// ```
+fn kept_everything(mechanism: Mechanism) -> String {
+    // What: `name` is the word this mechanism's own summary line opens with, so a reader finds its line where it always stands.
+    // Why: the run's summary is read by mechanism, and a line without its own name would be a line about nothing.
+    let name: &str = match mechanism {
+        Mechanism::Trees => "idle trees",
+        Mechanism::Units => "units",
+        Mechanism::Records => "run records",
+        Mechanism::Toolchains => "toolchains",
+        Mechanism::Podman => "podman",
+    };
+    return format!("{name}: {}", crate::lean_clock::keep_everything_note());
+}
+
+/// What:
 /// `pub(crate) fn run_mechanism(mechanism: Mechanism, context: &RunContext) -> MechanismReport` runs one mechanism and returns
 /// its summary lines and where the next run continues.
 /// Why:
@@ -71,6 +98,31 @@ pub(crate) fn run_mechanism(
     mechanism: Mechanism,
     context: &RunContext,
 ) -> MechanismReport {
+    // What: `crate::lean_clock::keeps_everything()` is true when the record of the two clocks is there and could not be read, so a
+    // step it holds cannot be told from ordinary time.
+    // Why: every arm below decides a removal, a size or a stop on an age weighed against the pass's clock, and no age can be weighed
+    // here: nothing is judged, and the position a long pass recorded stays where it was (High 4 of the second-pass read of
+    // `0.1.5-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (keepsEverything()) { const pass = longPass(mechanism); return { lines: [keptEverything(mechanism)], resumeAfter: pass === undefined ? undefined : context.progress.after(pass) }; }
+    // ```
+    if crate::lean_clock::keeps_everything() {
+        // What: `pass` is the long pass this mechanism continues, or nothing for a mechanism that keeps no position.
+        // Why: a pass that judged nothing may not move the front the next run starts at.
+        let pass: Option<LongPass> = long_pass(mechanism);
+        // What: `position` is the front the last run recorded for that long pass, copied out of the record and left as it was.
+        // Why: the report is what the run writes back, so a copy of the same front leaves the record unchanged.
+        let position: Option<PathBuf> = match pass {
+            Some(found) => context.progress.after(found).map(PathBuf::from),
+            None => None,
+        };
+        return MechanismReport {
+            lines: vec![kept_everything(mechanism)],
+            resume_after: position,
+        };
+    }
     return match mechanism {
         Mechanism::Trees => match context.base {
             Some(found) => {

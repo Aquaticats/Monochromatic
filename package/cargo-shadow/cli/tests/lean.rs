@@ -1277,7 +1277,11 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let keeping: String = everything(&unreadable);
     assert_eq!(unreadable.status.code(), Some(0), "{keeping}");
     assert!(
-        keeping.contains("removed 0 ("),
+        keeping.contains("idle trees: nothing is judged and nothing is removed"),
+        "the trees pass says it judged nothing rather than that it found nothing to remove: {keeping}"
+    );
+    assert!(
+        !keeping.contains("removed 1 (") && !keeping.contains("would remove 1"),
         "nothing is removed by an age the pass cannot weigh: {keeping}"
     );
     assert!(
@@ -1300,7 +1304,11 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let half: String = everything(&cut);
     assert_eq!(cut.status.code(), Some(0), "{half}");
     assert!(
-        half.contains("removed 0 ("),
+        half.contains("idle trees: nothing is judged and nothing is removed"),
+        "nothing is removed on a record that could not be parsed: {half}"
+    );
+    assert!(
+        !half.contains("removed 1 (") && !half.contains("would remove 1"),
         "nothing is removed on a record that could not be parsed: {half}"
     );
     assert!(
@@ -1317,8 +1325,102 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         "the record the pass could not read is left as it was, so a step it may hold is not overwritten with none"
     );
     assert!(kept_tree.exists(), "the tree is still there");
+    // What: a whole run, which takes all five mechanisms, with the same record at the name it cannot be read at.
+    // Why: every mechanism weighs an age, so every one of their lines has to say it judged nothing; a mechanism that printed its own
+    // counts here would read as one that looked and found nothing to remove.
+    let whole: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run"],
+    );
+    let silence: String = everything(&whole);
+    assert_eq!(whole.status.code(), Some(0), "{silence}");
+    for mechanism in ["run records", "toolchains", "podman", "idle trees", "units"] {
+        assert!(
+            silence.contains(&format!(
+                "{mechanism}: nothing is judged and nothing is removed"
+            )),
+            "the {mechanism} mechanism says it judged nothing, and the line is there to read: {silence}"
+        );
+    }
+    assert!(
+        silence.contains("could not be read") && silence.contains("lean-clock"),
+        "one line names the record the whole run could not read: {silence}"
+    );
+    assert!(
+        !silence.contains("would remove 1") && !silence.contains("would retire 1"),
+        "no mechanism would remove or retire anything on an age it cannot weigh: {silence}"
+    );
+    assert!(kept_tree.exists(), "the tree is still there after the whole run");
 }
 
+
+/// The records command of High 4's state:
+/// `lean records` sweeps a directory by age on its own,
+/// without the run's five mechanisms,
+/// so a clock record that cannot be read has to keep its records there too.
+/// The first arm shows the same directory swept while the record is one a pass wrote.
+#[test]
+fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sweep() {
+    let world: World = make_world();
+    // What: a record of a minute of ordinary time, which is what the pass before any ordinary pass leaves.
+    // Why: a record of made-up seconds reads as a step of the wall clock, and this arm needs the two clocks to agree.
+    record_the_clock(&world, 60, 60);
+    let verification: PathBuf = world.root().join("verification");
+    // What: one record of a producer, thirty days idle, which is past the fourteen-day retention.
+    // Why: this is the arm that shows the command sweeping at all.
+    let record: PathBuf = add_run_record(&verification, "clippy-37qD2W", THIRTY_DAYS);
+    let swept: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let removed: String = everything(&swept);
+    assert_eq!(swept.status.code(), Some(0), "{removed}");
+    assert!(
+        removed.contains("run records:") && removed.contains("removed 1"),
+        "the command sweeps a record past the retention while the clock record is readable: {removed}"
+    );
+    assert!(!record.exists(), "the record is gone after the sweep");
+    // What: the same record again, and a folder at the clock record's name, so the pass cannot read the record of the two clocks.
+    // Why: a step that record holds cannot be told from ordinary time, so the age of every record here is unknown and the command
+    // keeps them all.
+    let kept: PathBuf = add_run_record(&verification, "clippy-8ZmQ1p", THIRTY_DAYS);
+    let clock_record: PathBuf = world.state_directory().join("lean-clock");
+    std::fs::remove_file(&clock_record).expect("the record goes");
+    std::fs::create_dir_all(&clock_record).expect("a folder at the record's name");
+    let withheld: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let keeping: String = everything(&withheld);
+    assert_eq!(withheld.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("could not be read") && keeping.contains("lean-clock"),
+        "one line names the record the command could not read: {keeping}"
+    );
+    assert!(
+        keeping.contains("run records: nothing is judged and nothing is removed"),
+        "the command says it judged nothing rather than that it found nothing to remove: {keeping}"
+    );
+    assert!(kept.exists(), "the record is still there after a pass that could not tell the clock");
+}
+
+/// A run record of a producing task:
+/// a directory of its own with one log file,
+/// dated `age_seconds` back.
+fn add_run_record(
+    directory: &Path,
+    name: &str,
+    age_seconds: u64,
+) -> PathBuf {
+    let path: PathBuf = directory.join(name);
+    std::fs::create_dir_all(&path).expect("the record's own folder");
+    std::fs::write(path.join("log"), b"5").expect("the record's log");
+    age_everything(&path, age_seconds);
+    return path;
+}
 
 //region A build base whose own folder went with its dataset
 
