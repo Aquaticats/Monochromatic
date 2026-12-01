@@ -14,6 +14,11 @@ which the main branch held when that arm was made,
 and whose `detect_route` asks `systemctl --user --no-ask-password show --property=Version`.
 The after arm is this branch,
 whose `detect_route` asks nothing about the version.
+The two arms' discovery code is the same apart from that question:
+`git diff --stat` between the before arm and this round's base names only three files,
+all of them under `src/shadow_identity`,
+none of them on the discovery path,
+and the gate's removal is the whole of what this round changed there.
 
 ## How it was taken
 
