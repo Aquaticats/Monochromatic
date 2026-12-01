@@ -269,17 +269,21 @@ fn run_at(
     };
 }
 
-/// The directory of a build of the SSH programs these controls start, when the run has one.
-///  A rented machine's preparation builds OpenSSH under a prefix of its own, because the distribution's `sshd` there is
-///  older than a keyword four of these controls write, and a workstation carries a release of its own that reads it.
-///  The path is the release's own `make install` root, which holds `bin` and `sbin`.
+/// The directory of a build of the SSH programs these controls start,
+///  when the run has one.
+///  A rented machine's preparation builds OpenSSH under a prefix of its own,
+///  because the distribution's `sshd` there is older than a keyword four of these controls write,
+///  and a workstation carries a release of its own that reads it.
+///  The path is the release's own `make install` root,
+///  which holds `bin` and `sbin`.
 const SSH_DIRECTORY_VARIABLE: &str = "CLI_GIT_OPENSSH_DIRECTORY";
 
-/// The first executable file with a program's name in the run's own build of OpenSSH, when the run names one, then in
-///  the two places a distribution puts the SSH programs or in this test process's own `PATH`,
+/// The first executable file with a program's name in the run's own build of OpenSSH,
+///  when the run names one,
+///  then in the two places a distribution puts the SSH programs or in this test process's own `PATH`,
 ///  because the fixture's `PATH` carries neither.
 fn program(name: &str) -> Option<PathBuf> {
-    // What:     an empty growable list of directories to look in, which type holds `PathBuf` values — owned paths, as
+    // What:     an empty growable list of directories to look in, which type holds `PathBuf` values: owned paths, as
     //           against the borrowed `&Path` a function takes.
     // Why:      the run's own build of the SSH programs has to be looked in before the distribution's, and both lists
     //           are built before the first look.
