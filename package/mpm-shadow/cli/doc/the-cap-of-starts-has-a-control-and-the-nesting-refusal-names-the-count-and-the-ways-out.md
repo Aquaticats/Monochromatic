@@ -35,10 +35,11 @@ and no scratch path is cited as evidence here.
 ## The order the shim asks the two counts in
 
 Read from `src/shim.rs`'s `run_shim`.
-The numbers are line numbers of this branch's commit.
+The numbers are line numbers of this branch's commit,
+after the merge of `origin/main`'s `b447e8615b`.
 
 1. The marker left for this process or its direct parent,
-   `arrival_at_this_process` with `arrival_stop` (line 487).
+   `arrival_at_this_process` with `arrival_stop` (line 491).
    It stops with status 2 (`ARRIVAL_EXIT_CODE`,
    `src/shadow_identity/arrival_marker.rs:80`) when the marker names the name this shadow runs as,
    when the chain has made 8 shadow starts (`MAX_ARRIVAL_HOPS`,
@@ -50,14 +51,14 @@ The numbers are line numbers of this branch's commit.
    not the count below,
    not the real program.
 2. The same marker inherited through a program in between whose count is at the cap,
-   `arrival_handed_on_at_its_cap` (line 495),
+   `arrival_handed_on_at_its_cap` (line 499),
    with the line that says the program handed it on,
    and status 2.
-3. The lookup of the real `mpm` (line 511).
+3. The lookup of the real `mpm` (line 530).
    It stops nothing by itself;
    a `PATH` that holds no real `mpm` prints that message and exits 127.
 4. This crate's own count,
-   `nesting_depth` and `must_refuse` (lines 522 and 523),
+   `nesting_depth` and `must_refuse` (lines 545 and 546),
    with `describe_nesting_refusal` and status 126
    (`MAX_NESTING` 4,
    `src/nesting.rs:49`;
@@ -310,49 +311,55 @@ which lists `MAX_NESTING` (4) among the figures no measurement here stands besid
 
 ## The red runs
 
-Each control was shown red by removing or inverting the guard it holds,
-and each fault was restored from the commit before the suite ran again
-(a `git diff` with no hunk in the file is what said so).
-The whole output of each run is in the round's scratch `keep/` folder under the name beside it.
+Each control was shown red by planting the fault it holds against and running it,
+and each fault was taken out again before the next run:
+a `git diff` with no hunk in the file is what said the tree was back.
+No run of this page's controls passes on a sentence alone:
+the service at the end of each line below is the assertion that failed.
 
 - The cap control for the direct parent,
   with the shim's first arrival check deleted
-  (`keep/red-1-the-for-parent-cap-stop-removed.log`):
-  the run exited 0 where the control holds status 2,
-  and the real program ran.
+  (the whole `if let Some(arrival) = arrival_at_this_process() ...` arm):
+  the shadow ran the real program and exited 0 where the control holds 2.
 - The handed-on cap control and the ring,
   with the shim's second check deleted
-  (`keep/red-2-the-handed-on-cap-check-removed.log`):
+  (the `arrival_handed_on_at_its_cap` arm):
   the handed-on case exited 0,
-  and the ring ran to the fixture's own bound,
-  printing "the fixture ended a ring that did not end".
+  and the ring ran past the cap to the fixture's own bound,
+  which printed "the fixture ended a ring that did not end".
 - The below-cap control,
-  with the handed-on check firing on any inherited marker instead of only at the cap
-  (`keep/red-3-below-the-cap-stops-on-any-marker.log`):
-  a marker one start below the cap stopped the run with status 2 instead of letting it through.
-- The cap's way-out control,
-  with the cap line naming a variable no shadow writes
-  (`keep/red-4-with-the-cap-line-naming-a-variable-no-shadow-writes.log`):
-  the printed command no longer let the run through.
-  The attempt before it,
-  `keep/red-4-the-cap-line-names-no-way-out-that-works.log`,
-  did not compile and proves nothing.
+  with `arrival_handed_on_at_its_cap()` replaced by `arrival_in_this_environment()` in the shim,
+  so any inherited marker stopped the run:
+  the marker one start below the cap stopped it with 2 instead of letting it through.
+- The cap's way-out control:
+  with the cap line's `{variable}` written as a name no shadow of this family writes,
+  the printed command no longer let the run through,
+  which says the control runs the line's own words and not a remedy of its own.
+  An earlier attempt at this fault did not compile and proved nothing;
+  it is not counted.
 - The nesting line's words,
-  the way-out controls and the count itself,
-  with three faults at once
-  (`keep/red-5-6-7-nesting-ways-out-and-words-with-their-guards-removed.log`):
-  the words control failed on the missing variable,
-  the count control failed on the variable name,
+  the two way-out controls and the count itself,
+  against three faults at once:
+  `nesting_depth` answering the limit for an absent value (`src/nesting.rs`),
+  the refusal naming the shadow's own path instead of the program the lookup chose (`src/shim.rs`),
+  and the cause and the remedy restored to the words this page shows as the earlier line
+  (`src/start_failure.rs`).
+  The words control failed on the missing variable and on the loop clause,
+  the count control failed on the variable's name,
   the `env --unset` control failed on the status (126 instead of 0),
-  and the by-its-own-path control failed on the refusal not naming the real program's path.
-- The loop assumption,
-  put back into the cause while every other word was kept
-  (`keep/red-8-the-loop-assumption-put-back.log`):
+  and the by-its-own-path control failed,
+  saying the refusal does not name the real program's own path.
+- The loop assumption alone,
+  put back into the cause while every other word was kept:
   both controls that hold the cause failed with "the cause names no route but a loop".
 
-The guard controls read,
-and the runs that made them green again after their last change,
-are in `keep/green-the-rewritten-loop-controls.log` and the round's full suite log.
+The two runs that say the ways out work read status 0 and the stand-in's own output,
+and the count is read from the program on `PATH`'s own counter rather than from what a test expects.
+How each plant was made,
+and the assertion it met,
+is what a reader needs to repeat one;
+the run's own output was kept for the round and expires with its scratch folder,
+so nothing here rests on it.
 
 ## What this page does not claim
 

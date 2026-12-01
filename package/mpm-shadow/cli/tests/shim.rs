@@ -153,7 +153,10 @@ fn link_the_shadow_as_mpm(root: &Path) -> std::path::PathBuf {
 
 /// What:
 /// `fn a_command_for_the_shadow(root: &Path, arguments: &[&str]) -> Command` is the one place every arm builds its
-/// command line: the link, the arguments, and the three directories the shadow reads its records from.
+/// command line:
+/// the link,
+/// the arguments,
+/// and the three directories the shadow reads its records from.
 /// Why:
 /// The arms differ in the `PATH` they give the child alone,
 /// so everything else about the run has to be built the same way.
@@ -182,7 +185,8 @@ fn a_command_for_the_shadow(
 
 /// What:
 /// `fn start_shadow_with_path(root: &Path, arguments: &[&str], path_variable: &OsStr) -> Output` starts the shadow
-/// with the `PATH` a test builds, byte for byte.
+/// with the `PATH` a test builds,
+/// byte for byte.
 /// Why:
 /// A `PATH` whose bytes are not text cannot travel through `&str`,
 /// and the case under test is exactly such a value (issue 6803).
