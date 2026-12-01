@@ -8359,6 +8359,13 @@ and a copy that ended always leaves its record.
   Measure again after each large batch,
   and hand out fewer only when a round ends this way again within minutes of its own restart,
   which would show it makes no progress.
+  No round changes the plugin for it now.
+  Its README states the design,
+  "One request waits once",
+  with a wait whose length is Pi's own cap and no number of the package;
+  a second wait would be a change of that design,
+  and at one part in fifty of the running time the loop covers what it would buy.
+  Brief it only if the measured share grows.
 - **Three more merges of the hour and what each left**.
   The shared fake Pi host merged as `c02c86ca6f` with a lock change;
   the session ran `mise run prepare:pnpm:install` after it,
