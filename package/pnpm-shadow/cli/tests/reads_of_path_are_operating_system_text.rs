@@ -46,9 +46,11 @@ use std::path::{
 };
 
 /// What:
-/// `const SOURCE_FOLDER: &str = "src";` is the folder of the shipped code, named once.
+/// `const SOURCE_FOLDER: &str = "src";` is the folder of the shipped code,
+/// named once.
 /// Why:
-/// The guard reads that folder and no other, so the test folder it lives in is never scanned.
+/// The guard reads that folder and no other,
+/// so the test folder it lives in is never scanned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,9 +102,8 @@ const TEXT_READER: &str = "var(";
 const TEXT_SPLIT: &str = "split(':')";
 
 /// What:
-/// `const OPERATING_SYSTEM_SPLIT: &str = "env::split_paths(";` is the standard library's reading of a list of
-/// folders,
-/// which takes operating-system text and cuts it at the platform's own separator.
+/// `const OPERATING_SYSTEM_SPLIT: &str = "env::split_paths(";` is the standard library's reading,
+/// which takes operating-system text and cuts it at the platform's own separator into a list of folders.
 /// Why:
 /// Finding it is what shows the guard reads the shipped code at all:
 /// a walk that found no file,
@@ -133,7 +134,8 @@ const WHICH_FILES: [&str; 2] = ["shim.rs", "real_binary.rs"];
 /// What:
 /// `fn source_files(folder: &Path, found: &mut Vec<PathBuf>)` adds every `.rs` file under `folder` to `found`,
 /// looking inside its sub-folders.
-/// `&mut Vec<PathBuf>` lends the list so the walk can add to it, which a borrowed `&Vec` would not allow.
+/// `&mut Vec<PathBuf>` lends the list so the walk can add to it,
+/// which a borrowed `&Vec` would not allow.
 /// Why:
 /// The crate keeps parts of its code in sub-folders
 /// (`src/shadow_identity/`),
@@ -154,23 +156,33 @@ fn source_files(
 ) {
     let listing = fs::read_dir(folder).expect("read a folder of the shipped source");
     for entry in listing {
-        let entry = entry.expect("read one entry of a source folder");
-        let path: PathBuf = entry.path();
-        if path.is_dir() {
-            source_files(&path, found);
+        // What:     `entry.expect(...)` unwraps the `Result` the listing answered for one entry, panicking with this
+        // reason where the folder could not be read; its type is `std::fs::DirEntry`, one entry of a folder.
+        // Why:      A folder that cannot be read is a broken fixture, and a test should say so rather than pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const opened: fs.Dirent = entry;
+        // ```
+        let opened: std::fs::DirEntry = entry.expect("read one entry of a source folder");
+        // `opened.path()` answers the entry's whole path as an owned `PathBuf`.
+        let entry_path: PathBuf = opened.path();
+        if entry_path.is_dir() {
+            source_files(&entry_path, found);
             continue;
         }
         // `extension()` answers `Some("rs")` for `shim.rs` and `None` for a name with no dot, and the `==` compares
         // that with the same text wrapped in `Some`.
-        if path.extension() == Some(std::ffi::OsStr::new("rs")) {
-            found.push(path);
+        if entry_path.extension() == Some(std::ffi::OsStr::new("rs")) {
+            found.push(entry_path);
         }
     }
 }
 
 /// What:
 /// `fn without_its_comment(line: &str) -> &str` answers the code of one source line with any comment removed.
-/// `&str` in and `&str` out means both are borrowed views of the caller's line, so nothing is copied.
+/// `&str` in and `&str` out means both are borrowed views of the caller's line,
+/// so nothing is copied.
 /// Why:
 /// A comment that says what a bad read looked like is not a bad read,
 /// and the guard is about code;
@@ -178,7 +190,8 @@ fn source_files(
 /// Gotcha:
 /// Only line comments are removed.
 /// A block comment holding the text would read as code and turn the guard red,
-/// which is the safe direction: a person rewrites the comment.
+/// which is the safe direction:
+/// a person rewrites the comment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,7 +235,9 @@ fn the_guard_reads_the_shipped_source() {
     assert!(!files.is_empty(), "the walk found no source file to read");
     for name in WHICH_FILES {
         // `iter()` lends each path in turn and `.any(...)` answers whether one of them has this file name.
-        let seen: bool = files.iter().any(|path| path.file_name() == Some(std::ffi::OsStr::new(name)));
+        let seen: bool = files
+            .iter()
+            .any(|path| return path.file_name() == Some(std::ffi::OsStr::new(name)));
         assert!(seen, "the walk did not reach src/{name}");
     }
 
@@ -281,7 +296,7 @@ fn no_shipped_line_reads_path_as_text() {
             }
             if code.contains(TEXT_SPLIT) {
                 findings.push(format!(
-                    "{}:{} cuts a list of folders at the colon byte instead of reading it with `{OPERATING_SYSTEM_SPLIT})`: {}",
+                    "{}:{} cuts a list of folders at the colon byte instead of reading it with `{OPERATING_SYSTEM_SPLIT}...)`: {}",
                     file.display(),
                     index + 1,
                     code.trim()

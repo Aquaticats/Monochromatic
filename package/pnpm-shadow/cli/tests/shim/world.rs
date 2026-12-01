@@ -184,7 +184,8 @@ pub(crate) fn run_shadow_with_a_path_of_bytes(
 /// What:
 /// `fn run_shadow_with_no_path(...)` starts the shadow with the `PATH` variable taken out of its environment.
 /// Why:
-/// "No list at all" is a state of its own, and no text value can stand for it.
+/// "No list at all" is a state of its own,
+/// and no text value can stand for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -115,8 +115,7 @@ fn is_executable_file(path: &Path) -> bool {
 /// `pub fn find_in_path(name: &str, path_variable: impl AsRef<OsStr>, skip: &[PathBuf]) -> Option<PathBuf>` takes three
 /// borrowed inputs and returns `Some(path)` when found,
 /// `None` when not.
-/// `Option` is Rust's "value or nothing" (a TS
-/// `T | undefined`).
+/// `Option` is Rust's "value or nothing" (a TS `T | undefined`).
 /// `&[PathBuf]` is a borrowed view of a list of owned paths (siblings:
 /// `Vec<PathBuf>`,
 /// the owned list).
@@ -129,12 +128,10 @@ fn is_executable_file(path: &Path) -> bool {
 /// Why:
 /// `skip` holds resolved paths the loop must never return:
 /// the shadow's own executable,
-/// and every candidate an earlier
-/// shadow instance already picked (`guard.rs`),
-/// because a launcher or other link that leads back to the shadow resolves to
-/// a path that is not the shadow's own.
-/// `PathBuf` (owned) and not `&Path` (borrowed) because the result outlives the
-/// borrowed inputs.
+/// and every candidate an earlier shadow instance already picked (`guard.rs`),
+/// because a launcher or other link that leads back to the shadow resolves to a path,
+/// which is not the shadow's own.
+/// `PathBuf` (owned) and not `&Path` (borrowed) because the result outlives the borrowed inputs.
 /// The list is not `&str` because a value the environment holds may carry bytes that are not valid UTF-8,
 /// and `&str` cannot carry them (issue 6751);
 /// a bound and not `&OsStr` alone so a caller holding text (`&str`) or owned bytes (`&OsString`) calls it directly.

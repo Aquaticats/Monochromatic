@@ -393,8 +393,8 @@ fn runs_the_real_tool_behind_a_path_entry_that_is_not_valid_text() {
 /// and the same command runs once `PATH` is set again.
 /// Why:
 /// The absent variable used to be read as the empty text,
-/// so the shadow answered that no real pnpm was on `PATH` and
-/// sent a person to fix a variable that is not there.
+/// so the shadow answered with the line for a missing tool,
+/// which sent a person to fix a variable that is not there.
 /// The line has to name the state instead,
 /// and the status stays the one a shell gives a command it cannot find
 /// (127).
