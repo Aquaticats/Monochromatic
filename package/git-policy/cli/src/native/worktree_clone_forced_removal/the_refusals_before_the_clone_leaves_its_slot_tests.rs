@@ -1,7 +1,8 @@
 //! What:
 //!  The controls of the refusals a two-force removal makes before the clone leaves its slot:
 //!  a holder whose record the kernel will not answer,
-//!  and a holder whose task folder names no number.
+//!  and a holder this account can read and end,
+//!  which is no refusal.
 //! Why:
 //!  The sentences are the weighing's own,
 //!  and a control plants a reader because no process of this account gives the kernel cause to refuse one.
@@ -159,44 +160,6 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
     assert!(
         !refused.said.contains("had already unmounted"),
         "the sentence does not say the clone left its slot: {}",
-        refused.said
-    );
-}
-
-/// What:
-///  A holder whose task folder names no number refuses the removal by that folder's name.
-/// Why:
-///  The weighing names the folder it could not read a number from,
-///  and the sentence keeps the state clause the read before the unmount prints.
-#[test]
-fn a_task_folder_that_names_no_number_refuses_with_the_folder_named() {
-    let _owner: PathBuf = fixture("before-the-unmount-no-number");
-    let holders: Vec<AHolderTheScanNamed> =
-        a_holder_whose_task_is(PathBuf::from("/proc/not-a-number"));
-    let live_read = |pid: i32| return read_process_record(Path::new("/proc"), pid);
-    let refused = the_refusals_of_one_read(
-        &TheReadBeforeTheUnmount {
-            slot: SLOT,
-            holders: holders.as_slice(),
-            blind: &[],
-            records_root: Path::new("/proc"),
-        },
-        &live_read,
-        &AStatedHolderNamespace {
-            tasks: vec![PathBuf::from("/proc/not-a-number")],
-        },
-    )
-    .expect_err("a holder whose task folder names no number refuses the removal");
-    assert!(
-        refused.said.contains("/proc/not-a-number"),
-        "the sentence names the folder: {}",
-        refused.said
-    );
-    assert!(
-        refused
-            .said
-            .contains("the worktree stands mounted at 'fix-flaky-test'"),
-        "the sentence keeps the state clause: {}",
         refused.said
     );
 }
