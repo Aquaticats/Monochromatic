@@ -163,6 +163,34 @@ fn the_journal_line_names_the_address_the_proof_and_the_cause() {
 const A_LINK_BELOW_THE_WORKTREE: &str = "backup.git";
 
 /// What:
+///  An address below a directory in the worktree that holds nothing at all,
+///  which is what a mount point looks like while its drive is not mounted.
+/// Why:
+///   The finding names a mount point inside the worktree whose target is absent beside a link whose target is,
+/// and this is the text of the second half's address:
+/// one name below the worktree that is not there,
+/// under a place that may still be filled by a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PATH_BELOW_A_MOUNT_POINT = 'drive/repo.git';
+/// ```
+const A_PATH_BELOW_A_MOUNT_POINT: &str = "drive/repo.git";
+
+/// What:
+///  The directory `A_PATH_BELOW_A_MOUNT_POINT` is below,
+///  left empty the way a mount point is while its drive is away.
+/// Why:
+///   Nothing but the emptiness tells it from an ordinary directory carrying the repository's history,
+/// and emptiness is the one state the proof reads as waiting for a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_MOUNT_POINT_WITHOUT_ITS_DRIVE = 'drive';
+/// ```
+const A_MOUNT_POINT_WITHOUT_ITS_DRIVE: &str = "drive";
+
+/// What:
 ///  The commit the record of a failed push below is written for,
 ///  in the full name the record keeps.
 /// Why:
@@ -238,26 +266,23 @@ fn push_git_in(repository: &Path) -> PushGit {
 }
 
 /// What:
-///  A clone whose push address is the link below its own directory,
-///  and the path that link points at.
+///  A clone in a fixture whose push address is `address`,
+///  which its own configuration holds as the text it is.
 /// Why:
-///   The finding's state is one address read two ways:
-/// the text is a name below the worktree,
-/// and what it names is on a filesystem the worktree is not on,
-/// which is what the reading does not look at.
-///  The two branch settings are written by hand because the push that would set them is the one that fails:
+///   Every control below plants the address in the clone's configuration,
+/// because the address read here is the one Git's own push uses,
+/// and the two branch settings are written by hand because the push that would set them is the one that fails:
 /// they are the entries `git push --set-upstream` writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { repo, target } = aCloneWhosePushAddressIsTheLink(fixture('...'));
+/// const repo = aCloneWhosePushAddressIs(root, 'backup.git');
 /// ```
-fn a_clone_whose_push_address_is_the_link(root: &Path) -> (PathBuf, PathBuf) {
+fn a_clone_whose_push_address_is(
+    root: &Path,
+    address: &str,
+) -> PathBuf {
     let repo: PathBuf = crate::test_support::repository(root, "repo");
-    let target: PathBuf = root.join("drive").join(A_LINK_BELOW_THE_WORKTREE);
-    // The link is below the worktree, and what it points at is a directory that is not there yet.
-    std::os::unix::fs::symlink(target.as_path(), repo.join(A_LINK_BELOW_THE_WORKTREE))
-        .expect("a link below the worktree");
     crate::test_support::git(
         repo.as_path(),
         &[
@@ -269,45 +294,65 @@ fn a_clone_whose_push_address_is_the_link(root: &Path) -> (PathBuf, PathBuf) {
     );
     crate::test_support::git(
         repo.as_path(),
-        &[
-            "remote",
-            "set-url",
-            "--push",
-            "origin",
-            A_LINK_BELOW_THE_WORKTREE,
-        ],
+        &["remote", "set-url", "--push", "origin", address],
     );
     crate::test_support::git(repo.as_path(), &["config", "branch.main.remote", "origin"]);
     crate::test_support::git(
         repo.as_path(),
         &["config", "branch.main.merge", "refs/heads/main"],
     );
+    return repo;
+}
+
+/// What:
+///  A clone whose push address is the link below its own directory,
+///  and the path that link points at.
+/// Why:
+///   The finding's state is one address read two ways:
+/// the text is a name below the worktree,
+/// and what it names is on a filesystem the worktree is not on,
+/// which is what the reading does not look at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { repo, target } = aCloneWhosePushAddressIsTheLink(fixture('...'));
+/// ```
+fn a_clone_whose_push_address_is_the_link(root: &Path) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = a_clone_whose_push_address_is(root, A_LINK_BELOW_THE_WORKTREE);
+    let target: PathBuf = root.join("drive").join(A_LINK_BELOW_THE_WORKTREE);
+    // The link is below the worktree, and what it points at is a directory that is not there yet.
+    std::os::unix::fs::symlink(target.as_path(), repo.join(A_LINK_BELOW_THE_WORKTREE))
+        .expect("a link below the worktree");
     return (repo, target);
 }
 
 /// What:
-///  Git's own words for a push that was refused at the link,
+///  Git's own words for a push that was refused at `address`,
 ///  required to be the refusal this reading is about.
 /// Why:
 ///   The reading asks the failure's words as well as the address,
-/// so an arm that pushed and met another refusal would prove nothing about this one.
+/// so an arm that pushed and met another refusal would prove nothing about this one,
+/// and every arm below plants its address in the clone's own configuration so real Git words the refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = refusedPushWords(repo); // "fatal: 'backup.git' does not appear to be a git repository" ...
+/// const said = refusedPushWords(repo, 'backup.git'); // "fatal: 'backup.git' does not appear to be a git repository" ...
 /// ```
-fn refused_push_words(repository: &Path) -> String {
+fn refused_push_words(
+    repository: &Path,
+    address: &str,
+) -> String {
     let refused: std::process::Output = crate::test_support::git_output(
         repository,
         &["push", "origin", "refs/heads/main:refs/heads/main"],
     );
     assert!(
         !refused.status.success(),
-        "a push to a link whose target is absent was accepted: {refused:?}"
+        "a push to `{address}` was accepted: {refused:?}"
     );
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert!(
-        names_no_repository(said.as_str(), A_LINK_BELOW_THE_WORKTREE),
+        names_no_repository(said.as_str(), address),
         "the push was refused for another reason: {said}"
     );
     return said;
@@ -376,7 +421,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
         AddressShape::BelowTheWorktree,
         "the text of the address is a name below the worktree"
     );
-    let said: String = refused_push_words(repo.as_path());
+    let said: String = refused_push_words(repo.as_path(), A_LINK_BELOW_THE_WORKTREE);
     let git: PushGit = push_git_in(repo.as_path());
     let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -454,6 +499,86 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
         assert!(journal.contains(said), "{said} in {journal}");
         assert!(notice.contains(said), "{said} in {notice}");
     }
+    crate::test_support::remove(root.as_path());
+}
+
+/// What:
+///  A push address below a directory that holds nothing,
+///  which is what a mount point looks like while its drive is not mounted,
+///  keeps its retry:
+///  the directory the push would find its repository in may be filled by a drive that comes back.
+/// Why:
+///   The finding names this half beside the link,
+/// and nothing about the address's text says whether the directory it runs through is empty,
+/// so a reading of the shape alone ends the plan of a repository a drive would bring back.
+///  The refusal is real Git's own for the same address,
+/// so the arm differs from the link's in the filesystem and in nothing in the words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = aCloneWhosePushAddressIs(root, A_PATH_BELOW_A_MOUNT_POINT);
+/// mkdir(join(repo, A_MOUNT_POINT_WITHOUT_ITS_DRIVE));
+/// expect(await provedAwaiting(git, 'refs/heads/main', refusedPushWords(repo, address))).toBeUndefined();
+/// ```
+#[test]
+fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
+    let root: PathBuf = crate::test_support::fixture("push-address-at-a-mount-point");
+    let repo: PathBuf = a_clone_whose_push_address_is(root.as_path(), A_PATH_BELOW_A_MOUNT_POINT);
+    // The empty directory is the mount point, and its drive is not mounted.
+    std::fs::create_dir(repo.join(A_MOUNT_POINT_WITHOUT_ITS_DRIVE))
+        .expect("a directory holding nothing below the worktree");
+    let said: String = refused_push_words(repo.as_path(), A_PATH_BELOW_A_MOUNT_POINT);
+    let git: PushGit = push_git_in(repo.as_path());
+    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime of this thread");
+    let proof: Option<CannotBeARemote> =
+        runtime.block_on(proved_awaiting(&git, "refs/heads/main", said.as_str()));
+    assert_eq!(
+        proof, None,
+        "a directory holding nothing may be a mount point waiting for its drive, so the plan keeps its retry"
+    );
+    crate::test_support::remove(root.as_path());
+}
+
+/// What:
+///  A push address that is a name below the worktree and no repository anywhere near the place it names
+///  still ends its plan,
+///  so the retry the owner's decision of 2026-11-13 asks the service to stop is still stopped.
+/// Why:
+///   The reading now asks the filesystem as well as the shape,
+/// and a reading that kept every retry would put the service back where issue 6320 found it:
+/// one try every pause, doubling to 600 s with no end, for a word rule `APQ` of `AGENTS.md` plants on purpose.
+///  This is that one arm held still while the two above are kept,
+/// and it is the arm a reading that answered nothing at all would fail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = aCloneWhosePushAddressIs(root, 'DISABLED');
+/// expect(await provedAwaiting(git, 'refs/heads/main', refusedPushWords(repo, 'DISABLED'))).toBeDefined();
+/// ```
+#[test]
+fn a_name_whose_place_the_filesystem_proves_still_ends_the_plan() {
+    const A_WORD_WHERE_AN_ADDRESS_BELONGS: &str = "DISABLED";
+    let root: PathBuf = crate::test_support::fixture("push-address-the-filesystem-proves");
+    let repo: PathBuf =
+        a_clone_whose_push_address_is(root.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);
+    let said: String = refused_push_words(repo.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);
+    let git: PushGit = push_git_in(repo.as_path());
+    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime of this thread");
+    let proof: Option<CannotBeARemote> =
+        runtime.block_on(proved_awaiting(&git, "refs/heads/main", said.as_str()));
+    assert_eq!(
+        proof.map(|found| {
+            return String::from(found.address());
+        }),
+        Some(String::from(A_WORD_WHERE_AN_ADDRESS_BELONGS)),
+        "a name below the worktree, whose place the filesystem proves holds nothing, ends its plan"
+    );
     crate::test_support::remove(root.as_path());
 }
 
