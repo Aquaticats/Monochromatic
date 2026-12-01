@@ -159,6 +159,14 @@ start_daemon() {
     nohup /usr/local/bin/opensnitchd -debug -config-file "$dir/config.json" \
       -log-file "$log" -rules-path "$dir/rules" > "$dir/daemon.out" 2>&1 < /dev/null &
     echo "$!" > "$dir/daemon.pid"
+    started_at=$(date +%s.%N)
+}
+
+# What: the seconds since this arm last started its daemon, to a hundredth.
+# Why: a rule that queues is seen some time after a start, and how long that was
+# is what tells a rule the daemon adds at once from one it adds later.
+since_the_start() {
+    awk --assign=from="$started_at" --assign=to="$(date +%s.%N)" 'BEGIN { printf "%.2f", to - from }'
 }
 start_daemon
 
@@ -181,24 +189,75 @@ daemon_alive() {
 # arm waits for one of them to hold a rule that queues.
 fw_tables=$(jq --raw-output '[.. | objects | .Table? // empty] | unique | .[]' \
   "$data/system-fw.json")
+# What: whether one table holds a rule that queues, asked of its whole listing.
+# Why: this script runs under `pipefail`.  Until 2026-12-01 the listing was piped
+# into a search that stops at its first match, and a search that ends before the
+# lister has written its last line leaves the lister on a broken pipe: the
+# pipeline's status is then the lister's, and a rule that is there reads as
+# absent.  Whether that happened is not shown: a hosted job of `v1.8.0` stopped in
+# this step twice on 2026-12-01 with "no rule that queues", and the ruleset it
+# printed 16 ms and 12 ms later held all three such rules, which fits a search
+# that misread them and equally fits rules that arrived as the wait ended.  So the
+# listing is taken whole here, and `ask_in_the_old_form` below asks the old way
+# beside it and prints what each half answered.
+table_queues() {
+    local listing
+    listing=$(nft list table inet "$1" 2> /dev/null) || return 1
+    grep --quiet 'queue' <<< "$listing"
+}
 queued() {
     local table
     daemon_alive || return 1
     for table in $fw_tables; do
-        if nft list table inet "$table" 2> /dev/null | grep --quiet 'queue'; then
+        if table_queues "$table"; then
             return 0
         fi
     done
     return 1
 }
+
+# What: waits for a rule that queues, and says at which try it was seen and how
+# long after the daemon's start that was.
+# Why: a rule seen at the first try was added by the start itself, and one seen
+# near the last was added by something later; the two call for different mends.
 wait_until_queued() {
-    local tries=$1
-    for _ in $(seq 1 "$tries"); do
-        if queued; then return 0; fi
+    local tries=$1 try
+    for try in $(seq 1 "$tries"); do
+        if queued; then
+            echo "a rule that queues was seen at try $try of $tries, $(since_the_start) s after the daemon was started"
+            return 0
+        fi
         daemon_alive || return 1
         sleep 0.25
     done
-    queued
+    if queued; then
+        echo "a rule that queues was seen after the last of $tries tries, $(since_the_start) s after the daemon was started"
+        return 0
+    fi
+    echo "no rule that queues was seen in $tries tries, $(since_the_start) s after the daemon was started"
+    return 1
+}
+
+# What: the question in the form this step asked it until 2026-12-01, asked twenty
+# times of every table the configuration names that exists, with what the lister
+# and the search each answered whenever the whole said no.
+# Why: it is the one way to learn on a hosted runner whether the old form misread
+# a rule that was there.  A lister ended by a broken pipe answers 141.
+ask_in_the_old_form() {
+    local table yes no statuses
+    for table in $fw_tables; do
+        nft list table inet "$table" > /dev/null 2>&1 || continue
+        yes=0; no=0; statuses=""
+        for _ in $(seq 1 20); do
+            if nft list table inet "$table" 2> /dev/null | grep --quiet 'queue'; then
+                yes=$((yes + 1))
+            else
+                statuses="$statuses [${PIPESTATUS[*]}]"
+                no=$((no + 1))
+            fi
+        done
+        echo "--- the old form of the question, asked 20 times of the table inet $table, $(since_the_start) s after the daemon was started: $yes said a rule queues, $no said none; the lister's and the search's answers when it said none:${statuses:- none to show}"
+    done
 }
 
 # What: the log the daemon writes once it has read this arm's configuration.
@@ -253,6 +312,7 @@ report_no_queue_rule() {
     echo "--- the whole ruleset, as nft prints it:"
     nft list ruleset 2>&1 || true
     echo "--- the tables its own configuration names are: $fw_tables"
+    ask_in_the_old_form
     echo "--- what the daemon wrote about its firewall:"
     firewall_lines
 }
@@ -319,6 +379,7 @@ if ! wait_until_queued 60; then
         exit 2
     fi
 fi
+ask_in_the_old_form
 sleep 1
 if ! daemon_alive; then
     report_no_queue_rule "the daemon died before the first try; the rules it left are in the ruleset below"

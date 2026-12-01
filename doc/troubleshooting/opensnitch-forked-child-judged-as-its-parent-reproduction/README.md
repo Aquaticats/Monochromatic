@@ -608,13 +608,36 @@ and what was not:
   the release's own `default-config.json` sets `Server.LogFile` to `/var/log/opensnitchd.log`,
   and the daemon moves to that file while it reads the configuration,
   so `-log-file` held the first five lines of a start and nothing about the firewall.
-  Why the daemon is left without such a rule in those three jobs is therefore still not found:
-  no run of this workflow has been made since the step began to print what it found,
-  and no rented machine met the state in the forty starts above.
-  A run of `v1.8.0` that stops in the setup now says what the machine held,
-  and that is what the next run of this workflow has to show.
-  Until one does,
-  a stop in the setup of either job says nothing about the fault.
+  No rented machine met the state in the forty starts above.
+  The first hosted run of the step in that form,
+  [the twenty-third][run-23] on `v1.8.0` on 2026-12-01,
+  stopped in the setup of its `stock` job again,
+  and what it printed changes the question.
+  Both times the step said that no rule queued,
+  after the first start and after the second,
+  the ruleset it printed 16 ms and 12 ms later held the table `inet opensnitch` with all three of its queue rules.
+  The `patched` job of [the twenty-fifth][run-25],
+  on `master`,
+  printed the same 17 ms after its first start,
+  and went on after its second.
+  So in those jobs the rules were there when the step's words said they were not,
+  or they arrived as its wait ended.
+  The step asked by piping the table's listing into a search that stops at its first match,
+  in a script that runs under `pipefail`:
+  a lister that has not written its last line when the search ends is ended by a broken pipe,
+  and the pipeline then answers for the lister.
+  A stand-in lister that writes its listing in two parts shows it:
+  the piped form said that no rule queued on 20 of 20 tries,
+  each with the lister ended by the signal (status 141),
+  where the form that takes the listing whole first said yes.
+  Whether `nft` writes its listing that way on a hosted runner is not shown.
+  So the step now takes the listing whole,
+  says at which try and how many seconds after the daemon's start it saw a rule,
+  and asks the piped form twenty times beside it,
+  printing what the lister and the search each answered.
+  Until a run prints that,
+  why those jobs stopped is not found,
+  and a stop in the setup of either job says nothing about the fault.
 
 The runs of this workflow that reproduce the fault,
 each with the `stock` job failing on the asserting step with status 1 and the `patched` job passing:
@@ -655,6 +678,8 @@ The seventeenth ran the asserting step as it now stands.
 [run-20]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46697234886
 [run-21]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698849326
 [run-22]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698855859
+[run-23]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46747373015
+[run-25]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46747476993
 
 ## Disclosure
 
