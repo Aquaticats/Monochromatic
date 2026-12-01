@@ -2208,3 +2208,80 @@ and passed in the whole run after it,
 where the machine's own load is what a kill at one of two ioctls races.
 Reading those was reading their own text and their own history;
 the rounds that mend them are not this section's subject.
+
+## The whole gate runs on a rented machine, one command per run
+
+The gate is the largest block of this workstation that a routine task takes:
+its suite of 13,264 tests took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
+beside a Clippy container and an image build,
+and a whole log of that evening spanned 22 minutes 26 seconds.
+So the gate has the route the four everyday actions already had:
+one task makes a machine,
+prepares it,
+pushes the worktree to it,
+and runs the gate's own steps there
+(`bin/native-rented-gate.ts`,
+`native:rented:gate`,
+which `package/git-policy/cli/README.md` lists under "The gate on a rented machine").
+
+```sh
+# package/git-policy/cli: one command per run, from the repository top level
+export MVM_BACKEND=ovh
+mise run //package/git-policy/cli:native:rented:gate -- --flavor c3-16-flex xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- checks xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- destroy xb-r1
+```
+
+The machine's name begins with the round's prefix,
+and a name outside it is refused before anything reaches a provider.
+The size is a word the provider's catalogue names:
+`mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
+
+### What a gate's machine is prepared with
+
+A gate's steps are the gate's own modules,
+in the order `native:test:container` runs them,
+and each needs a program the four everyday actions never start:
+
+- the CachyOS base is pulled and the derived base built by `bin/native-test-base.ts`,
+  so the machine needs a container engine.
+  Ubuntu 24.04's own `podman` has no `--policy` on `pull`,
+  which the gate's first step names,
+  so the preparation installs the static release this workstation runs
+  (both answered `podman version 6.2.1` on 2026-12-01),
+  and copies its own seccomp profile to `/usr/share/containers/seccomp.json`,
+  which is the file the gate's containers derive theirs from.
+- the three TypeScript checks are the workspace's tasks,
+  started by `mise run` and run by Node,
+  so the machine needs the Node release `toolchain.lock.json` pins,
+  the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
+  and a `mise` of the release this workstation runs.
+  The tree the call pushes holds no `node_modules`,
+  so the gate's script runs `pnpm install --frozen-lockfile` from the tree's own lockfile before it starts anything.
+- the crate's registry sources are vendored into the image build out of the machine's own Cargo cache,
+  and every step of the gate runs offline,
+  so the script fills that cache with `cargo fetch --locked` before the gate starts.
+
+Each piece asks whether it is already there,
+so a second call costs a few answers.
+
+### What a rented gate does not carry
+
+- The workstation's `systemd` unit caps.
+  They exist because that machine is shared with every other round;
+  a rented machine is this run's alone,
+  so only the gate's own container bounds are passed,
+  and they are the ones this workstation measured.
+- The gate's own verdict line.
+  That line is the gate's systemd unit writing its exit status as the log's last line
+  (`bin/native-gate-unit.ts`),
+  and a rented run has no unit around it:
+  the call's own exit status is the gate's,
+  and `native:gate:verdict` reads a log a unit wrote.
+- `native:release:host-controls`,
+  which runs on this workstation's btrfs filesystem and never in a container.
+- The suite's two acknowledgements are the image's and not the machine's.
+  The gate's image states that its fixture root is neither btrfs nor ZFS
+  (`bin/native-test-containerfile.ts`),
+  so the controls that need one print a line naming themselves and pass,
+  on a rented machine exactly as here.
