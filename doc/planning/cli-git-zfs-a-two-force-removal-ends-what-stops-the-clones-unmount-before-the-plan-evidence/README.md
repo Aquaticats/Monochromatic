@@ -50,7 +50,10 @@ in a `systemd-run --user --scope` on this workstation's side with `MemoryMax`,
 `TasksMax`,
 `IOWeight=1` and `RuntimeMaxSec` set.
 The scope's own run line was removed from this copy before it was committed,
-because it named a unit of this host's session and nothing a reader needs.
+because it named a unit of this host's session and nothing a reader needs,
+and the commit service added the file's final newline;
+every other byte is the arm's own output,
+which `diff` against the pass's raw file shows.
 
 What run 6 adds to run 4,
 each of them a finding of the gate read:
