@@ -1343,7 +1343,9 @@ fn a_wall_clock_set_forward_keeps_a_nightly_only_the_step_pushed_out_of_its_grac
 /// which dropped the step it counted and removed on the wall clock.
 /// The mount record's rule is the other one:
 /// a record that cannot be read keeps every absence open.
-/// The first arm has no record at all, which is the ordinary first pass, and shows the same fixture removing.
+/// The first arm has no record at all,
+/// which is the ordinary first pass,
+/// and shows the same fixture removing.
 #[test]
 fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let world: World = make_mount_world();
