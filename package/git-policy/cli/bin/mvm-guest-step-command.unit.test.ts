@@ -26,6 +26,11 @@ import {
 import { stopProcessGroup, } from './process-group-stop.ts';
 import { aWaitACaseStopsWaitingFor, } from './a-wait-a-case-stops-waiting-for.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
+import {
+  createMvmStandIn,
+  runAStandInDriver,
+  type StandInAnswer,
+} from './stand-in-mvm-for-tests.ts';
 
 /**
  Search path every driver program of these cases is given, which holds no fixture program of its own.
@@ -73,7 +78,82 @@ const stepBoundMilliseconds = 7_200_000;
 const saidPrefix = 'git-policy guest step:';
 
 /**
- The value a status the case never read is written as, the sentinel the package's own gate commands use for the same case.
+ The provider's own line about the instance listing, copied from
+ `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`,
+ where a round typed the same push by hand and the real `mvm` printed it on standard error.
+
+ Its producer is `OvhApiError`'s constructor (`package/mvm/cli/src/backend/ovh/api.ts:568`), whose text is
+ `OVHcloud ${method} ${path} answered ${status}: ${message}`, and the prefix `mvm: ` is what `cli.ts` writes around a
+ caught value (`package/mvm/cli/src/cli.ts:459`). The project identifier is masked by `mvm`, as the record says.
+ */
+const PROVIDER_500_LINE = 'mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error';
+
+/**
+ The success line the record quotes from a push that worked, built the way its producer builds it: `mvm` writes
+ `pushed <host path> -> <guest path> in VM <name>` (`package/mvm/cli/src/cli.ts:389`).
+ */
+const PUSHED_LINE = 'pushed /logs/rented-action.log.step.sh -> /mnt/shared/rented-action.log.step.sh in VM mvm-zh-r1';
+
+/**
+ The log name two pushes of one call share, which is the record's own name: the detached script's two files are both
+ pushed under `guest-push-${log}.log` (`bin/mvm-guest-detached-script.ts`).
+ */
+const SHARED_PUSH_LOG = 'guest-push-rented-action.log.log';
+
+/**
+ What a failed step's output is kept under, which is the name beside the step's own log in the module under test.
+ */
+const FAILED_STEP_LOG = `${SHARED_PUSH_LOG}.failed`;
+
+/**
+ The program one case runs: two required steps under the same log name, the first answered the way the record's push was
+ and the second answered the way a later call's push was, and then both files the two calls left.
+
+ It writes its reading as one JSON object, so the case reads which call wrote what rather than matching prose.
+ */
+const requiredStepDriverProgram = `
+const { readFileSync } = await import('node:fs')
+const { join } = await import('node:path')
+const { runRequiredStepCommand } = await import(process.env.STEP_MODULE_URL)
+const log = process.env.STEP_LOG
+const read = (name) => {
+  try { return readFileSync(join(process.env.LOG_DIR, name), 'utf8') } catch { return '' }
+}
+const run = async () => {
+  await runRequiredStepCommand({
+    logDirectory: process.env.LOG_DIR,
+    program: 'mvm',
+    argumentWords: process.env.STEP_WORDS.split(' '),
+    log,
+    timeoutMilliseconds: Number(process.env.STEP_BOUND_MS),
+  })
+}
+let refusal = ''
+try { await run() } catch (error) { refusal = String(error.message) }
+const keptAfterTheFailure = read(log + '.failed')
+const logAfterTheFailure = read(log)
+let laterRefusal = ''
+try { await run() } catch (error) { laterRefusal = String(error.message) }
+const keptAfterTheSuccess = read(log + '.failed')
+const logAfterTheSuccess = read(log)
+process.stdout.write(JSON.stringify({
+  refusal,
+  laterRefusal,
+  keptAfterTheFailure,
+  logAfterTheFailure,
+  keptAfterTheSuccess,
+  logAfterTheSuccess,
+}))
+`;
+
+/**
+ The words one required step is given: the push of the detached script's step file, as the record types it.
+ */
+const pushWords = ['--backend', 'ovh', 'push', 'zh-r1', '/logs/rented-action.log.step.sh', '/mnt/shared/rented-action.log.step.sh'];
+
+/**
+ The status a status the case never read is written as, the sentinel the package's own gate commands use for the same
+ case.
  */
 const NO_STATUS = -1;
 
@@ -627,6 +707,97 @@ async function interruptAStartedStep({
   };
 }
 
+/**
+ What one case's driver read of the two calls it made.
+ */
+type RequiredStepReading = {
+  /**
+   The refusal the first call threw, which is the sentence a person reads.
+   */
+  readonly refusal: string;
+  /**
+   The refusal the later call threw, empty text when that call succeeded.
+   */
+  readonly laterRefusal: string;
+  /**
+   What the kept file held once the failing call had been refused, empty text when no such file was there.
+   */
+  readonly keptAfterTheFailure: string;
+  /**
+   What the step's own log held once the failing call had been refused.
+   */
+  readonly logAfterTheFailure: string;
+  /**
+   What the same two files held once a later call of the same step had succeeded.
+   */
+  readonly keptAfterTheSuccess: string;
+  readonly logAfterTheSuccess: string;
+};
+
+/**
+ Run two required steps under one log name with a stand-in `mvm`, and read what each left.
+
+ @param answers - one list of answers per verb the stand-in gives, read in the order that verb is called
+
+ @returns the folder the case owns and what its driver read
+
+ @example
+ ```ts
+ await using read = await twoStepsUnderOneLogName({ answers });
+ ```
+ */
+async function twoStepsUnderOneLogName({
+  answers,
+}: {
+  readonly answers: Readonly<Record<string, readonly StandInAnswer[]>>;
+},): Promise<AsyncDisposable & { readonly reading: RequiredStepReading }> {
+  /**
+   The folder this case owns, which holds the drivers' log folder.
+   */
+  const scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-step-required-', });
+  /**
+   The stand-in programs this case's driver finds first on its `PATH`.
+   */
+  const standIn = await createMvmStandIn({ answers });
+  /**
+   The log folder the two calls write to, which is the folder a driver is given.
+   */
+  const logDirectory = join(
+    scratch.path,
+    'logs',
+  );
+  await mkdir(
+    logDirectory,
+    {
+      recursive: true,
+      mode: ownerOnlyMode,
+    },
+  );
+  /**
+   What the driver read of the two calls it made.
+   */
+  const run = await runAStandInDriver({
+    program: requiredStepDriverProgram,
+    standIn,
+    variables: {
+      STEP_MODULE_URL: `file://${join(import.meta.dirname, 'mvm-guest-step-command.ts',)}`,
+      LOG_DIR: logDirectory,
+      STEP_LOG: SHARED_PUSH_LOG,
+      STEP_WORDS: pushWords.join(' ',),
+      STEP_BOUND_MS: String(stepBoundMilliseconds,),
+    },
+  });
+  if (run.status !== 0)
+    throw new Error(`the case's driver ended ${String(run.status,)}: ${run.stderr}`);
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await standIn[Symbol.asyncDispose]();
+      await scratch[Symbol.asyncDispose]();
+    },
+    reading: JSON.parse(run.stdout) as RequiredStepReading,
+  };
+}
+
 await describe({
   name: 'mvm-guest-step-command',
   children: [
@@ -724,6 +895,55 @@ await describe({
             // A driver with nothing of its own running ends as it always did, silently: the entry a step leaves is
             // forgotten when its wait answers, so a signal neither stops it again nor names a command that has ended.
             expect(readFileSync(driver.stderrPath, 'utf8',),).toBe('',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'a required step that failed',
+      children: [
+        it({
+          name: 'says in the refusal what the failed command wrote, and keeps it where a later call that succeeds cannot take it away',
+          fn: async () => {
+            await using read = await twoStepsUnderOneLogName({
+              answers: {
+                push: [
+                  { status: 1, stderr: `${PROVIDER_500_LINE}\n`, },
+                  { status: 0, stdout: `${PUSHED_LINE}\n`, },
+                ],
+              },
+            });
+            // The person who got the refusal reads the provider's line in it, and reads which file keeps it.
+            expect(read.reading.refusal,).toContain(PROVIDER_500_LINE,);
+            expect(read.reading.refusal,).toContain(FAILED_STEP_LOG,);
+            expect(read.reading.refusal,).toContain(`exited 1`,);
+            // The step's own log was the failing call's while that call ran.
+            expect(read.reading.logAfterTheFailure,).toBe(`${PROVIDER_500_LINE}\n`,);
+            expect(read.reading.keptAfterTheFailure,).toBe(`${PROVIDER_500_LINE}\n`,);
+            // A later call of the same step opens that log again, which is what the record measured; the kept file is
+            // what keeps the reason.
+            expect(read.reading.logAfterTheSuccess,).toBe(`${PUSHED_LINE}\n`,);
+            expect(read.reading.keptAfterTheSuccess,).toBe(`${PROVIDER_500_LINE}\n`,);
+            expect(read.reading.laterRefusal,).toBe('',);
+          },
+        },),
+        it({
+          name: 'says a command that wrote nothing wrote nothing, and names the file it wrote that to',
+          fn: async () => {
+            await using read = await twoStepsUnderOneLogName({
+              answers: {
+                push: [
+                  { status: 1, },
+                  { status: 1, },
+                ],
+              },
+            });
+            expect(read.reading.refusal,).toContain('exited 1 and wrote nothing',);
+            expect(read.reading.refusal,).toContain(FAILED_STEP_LOG,);
+            expect(read.reading.keptAfterTheFailure,).toBe('',);
+            // The step's own log is empty too, and the later call left the kept file as it was.
+            expect(read.reading.logAfterTheFailure,).toBe('',);
+            expect(read.reading.keptAfterTheSuccess,).toBe('',);
           },
         },),
       ],

@@ -197,7 +197,7 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   two unchanged passes in one sample cost 1.995 times one,
   so the harness does resolve a difference the size of a whole pass.
 
-## The two sentences that hold whatever the owner answers
+## The two sentences that did not wait for the owner's answer, and the answer the owner gave
 
 - `doc/how-a-pass-tells-its-own-clock.md` said "Nothing a process without privilege reads says which of the two is right".
   That is too strong.
@@ -225,14 +225,8 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   and the README says so in the place and the form it uses for the mount-point state,
   citing
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "One answer of 2026-12-01T09:
-  11:
-  48-05:
-  00",
-  recorded at 2026-12-01T09:
-  12:
-  32-05:
-  00.
+  section "One answer of 2026-12-01T09:11:48-05:00",
+  recorded at 2026-12-01T09:12:32-05:00.
   The clock page says the same in its own words.
   An unreadable record is not among those states:
   it still withholds the pass.
@@ -259,7 +253,7 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   the line's remedy,
   the three sentences,
   the owner's stated limits,
-  and the two sentences that hold whatever the owner answers.
+  and the two sentences that did not wait for the owner's answer.
 - `c1bc40b521`:
   this page and the two timing tables.
 - `4d6d3b41fb`:

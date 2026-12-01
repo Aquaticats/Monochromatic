@@ -35,6 +35,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 };
 use crate::test_support::fixture;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
+use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
@@ -51,6 +52,7 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     HowItHolds,
     TaskHolds,
 };
+use rustix::process::geteuid;
 use std::path::{
     Path,
     PathBuf,
@@ -579,6 +581,214 @@ fn a_number_reused_between_the_scan_and_the_signal_is_not_weighed() {
         "the sentence says nothing was ended: {}",
         refused.said
     );
+}
+
+/// What:
+///  A locked holder is a service unit of this account's own user manager,
+///  so the act refuses it before any signal.
+/// Why:
+///  Such a unit is stopped through that manager,
+///  and only a stop that failed or a unit that came back has its tasks ended,
+///  so a read that says the holder is one keeps the act from ending its tasks first.
+///
+///  No control held the sentence this refusal answers before this one
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M5).
+#[test]
+fn a_locked_holder_of_the_accounts_own_unit_refuses_the_act() {
+    let table: AProcessTable = AProcessTable::under("the-weighing-locked-own-unit");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "watcher",
+    );
+    let task: PathBuf = table.task_of(A_HOLDER_PID);
+    // What: the account's own number, which is the segment of the line that names its manager.
+    // Why:  the read compares the line's segments with `user@<this account>.service`,
+    //  so a number written here would be a fixture only on the machine it was written on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const uid = geteuid();
+    // ```
+    let uid: u32 = geteuid().as_raw();
+    let namespaces = AStatedNamespaces {
+        tasks: vec![task.clone()],
+        holds: Vec::new(),
+        cgroup_line: format!(
+            "0::/user.slice/user-{uid}.slice/user@{uid}.service/app.slice/watcher.service\n"
+        ),
+        locked: true,
+        moved: Vec::new(),
+        tasks_error: None,
+    };
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
+        &the_act(&table, &namespaces, holders.as_slice()),
+        &|pid| return read_process_record(table.root.as_path(), pid),
+        &a_chain(&table),
+        &set,
+        &namespaces,
+    )
+    .expect_err("a locked holder of the account's own unit refuses the act");
+    for part in [
+        "is a service unit of this account's own user manager",
+        "which a forced removal stops through that manager before it ends anything",
+        "no stop is made here",
+        "Nothing was ended",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+}
+
+/// What:
+///  A task whose hold read was refused refuses the act before any signal.
+/// Why:
+///  A read the kernel refuses is not a task that holds nothing:
+///  the act cannot say whether that task keeps the clone from unmounting,
+///  so it ends nothing rather than ending a bystander or leaving a holder behind.
+///  No control held this refusal before this one
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M5).
+#[test]
+fn a_task_whose_hold_could_not_be_read_refuses_the_act() {
+    let table: AProcessTable = AProcessTable::under("the-weighing-hold-unreadable");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "sleep",
+    );
+    let task: PathBuf = table.task_of(A_HOLDER_PID);
+    let namespaces = AStatedNamespaces {
+        tasks: vec![task.clone()],
+        holds: vec![(
+            task.clone(),
+            TaskHolds::Unreadable(String::from("its open files could not be read: EACCES")),
+        )],
+        cgroup_line: String::from("0::/user.slice/user-1000.slice/run-6.scope\n"),
+        locked: false,
+        moved: Vec::new(),
+        tasks_error: None,
+    };
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
+        &the_act(&table, &namespaces, holders.as_slice()),
+        &|pid| return read_process_record(table.root.as_path(), pid),
+        &a_chain(&table),
+        &set,
+        &namespaces,
+    )
+    .expect_err("a hold the kernel refused to show refuses the act");
+    for part in [
+        format!("what task {A_HOLDER_PID} of that namespace holds could not be read"),
+        String::from("its open files could not be read: EACCES"),
+        String::from("Nothing was ended"),
+    ] {
+        assert!(
+            refused.said.contains(part.as_str()),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+}
+
+/// What:
+///  A task whose record the kernel refused to give refuses the act before any signal.
+/// Why:
+///  The record is the pair of number and start time every signal is pinned by,
+///  so a task the act cannot record is one it may not weigh and may not signal;
+///  the act refuses whole rather than skipping it and ending the rest.
+///
+///  The refusal is held here through the act's own post-plan call,
+///  which no control reached before this one
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M5).
+#[test]
+fn a_record_that_could_not_be_read_refuses_the_act() {
+    let table: AProcessTable = AProcessTable::under("the-weighing-record-blind");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "sleep",
+    );
+    let task: PathBuf = table.task_of(A_HOLDER_PID);
+    let namespaces = AStatedNamespaces {
+        tasks: vec![task.clone()],
+        holds: vec![(task.clone(), TaskHolds::Holds(HowItHolds::WorkingDirectory))],
+        cgroup_line: String::from("0::/user.slice/user-1000.slice/run-7.scope\n"),
+        locked: false,
+        moved: Vec::new(),
+        tasks_error: None,
+    };
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    // What: a reader that refuses the holder's record and answers the rest of the table.
+    // Why:  the kernel refuses no record of this account at rest,
+    //  so the blind answer is the reader's here and the release's own parser still
+    //  reads every other record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = (pid) => pid === A_HOLDER_PID ? { blind: 'EACCES' } : readProcessRecord(table.root, pid);
+    // ```
+    let blind = |pid: i32| {
+        if pid == A_HOLDER_PID {
+            return ReadOutcome::Blind {
+                errno: libc::EACCES,
+                word: RefusalWord::HolderBlind,
+            };
+        }
+        return read_process_record(table.root.as_path(), pid);
+    };
+    let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
+        &the_act(&table, &namespaces, holders.as_slice()),
+        &blind,
+        &a_chain(&table),
+        &set,
+        &namespaces,
+    )
+    .expect_err("a record the kernel refused refuses the act");
+    for part in [
+        format!("the record of task {A_HOLDER_PID} could not be read"),
+        String::from("holder-blind: errno"),
+        String::from("Nothing was ended"),
+    ] {
+        assert!(
+            refused.said.contains(part.as_str()),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
 }
 
 /// What:
