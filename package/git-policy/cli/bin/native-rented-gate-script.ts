@@ -341,7 +341,7 @@ export function gateScriptOf({
     `printf '%s\\n' "$gate_status" > ${RENTED_MACHINE_ROOT}/rented-gate-status`,
     // The checks' own lines are put at the end of the gate's stream, so the follower prints them once the gate has
     // answered: they are a page of the same run, not a second one.
-    `wait "$checks_process" || true`,
+    'for checks_pid in $checks_process; do wait "$checks_pid" || true; done',
     `cat ${RENTED_GATE_CHECKS_LOG} >> ${RENTED_GATE_LOG}`,
     markLineOf({ mark: 'checks-end', },),
     'exit "$gate_status"',

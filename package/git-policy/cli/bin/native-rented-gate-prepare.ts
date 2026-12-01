@@ -153,10 +153,31 @@ function containerEngineLines(): readonly string[] {
     `  cp --recursive --force ${PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/usr/. /usr/`,
     '  rm --force /root/podman-static.tar.gz',
     'fi',
+    // Every file the archive's own `etc/containers` holds goes where this engine reads it: the seccomp profile the
+    // gate's containers derive theirs from, and the `policy.json` a pull checks a registry's signature against. Measured
+    // on 2026-12-01: without that policy file the first pull answered `config file not found: no policy.json file found`
+    // and the gate stopped before its first stage.
     `if test ! -f ${SECCOMP_PROFILE}; then`,
     `  mkdir --parents /usr/share/containers`,
     `  cp --force ${PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/etc/containers/seccomp.json ${SECCOMP_PROFILE}`,
     'fi',
+    'if test ! -f /etc/containers/policy.json; then',
+    '  mkdir --parents /etc/containers',
+    `  cp --force ${PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/etc/containers/policy.json /etc/containers/policy.json`,
+    'fi',
+    'if test ! -f /etc/containers/registries.conf; then',
+    '  mkdir --parents /etc/containers',
+    `  cp --force ${PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/etc/containers/registries.conf /etc/containers/registries.conf`,
+    'fi',
+    'if test ! -f /etc/containers/storage.conf; then',
+    '  mkdir --parents /etc/containers',
+    `  cp --force ${PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/etc/containers/storage.conf /etc/containers/storage.conf`,
+    'fi',
+    `if test ! -f /etc/containers/containers.conf; then`,
+    '  mkdir --parents /etc/containers',
+    `  cp --force ${PODMAN_ARCHIVE_ROOT}/podman-linux-amd64/etc/containers/containers.conf /etc/containers/containers.conf`,
+    'fi',
+    'podman info --format "{{.Host.Security.Rootless}}" > /dev/null',
     'podman --version',
     'crun --version',
   ];
