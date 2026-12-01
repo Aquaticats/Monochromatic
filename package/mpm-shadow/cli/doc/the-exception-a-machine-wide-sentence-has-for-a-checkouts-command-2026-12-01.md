@@ -34,6 +34,41 @@ which normalises whitespace and looks for each quotation in the file it was copi
 the script's own positive control asks it about a line no file holds and reads its refusal,
 so a script that found nothing would not have passed.
 
+## The commits, and what each carries
+
+The work is five commits on
+`fix/mpm-shadow-cli-a-machine-wide-sentence-that-names-a-checkouts-command-is-a-stated-exception-and-a-control-lists-each-such-place`,
+one per step of the task,
+and the page's own text is carried by a sixth after them:
+
+- `5cf267fb97`:
+  this page,
+  with the seven calls and what each prints.
+- `4313cc94e6`:
+  the README's exception paragraph,
+  and this page's section on it.
+- `8611d1e779`:
+  the header of the machine-wide control.
+- `317a96718e`:
+  the call list,
+  its scan,
+  its sample and its control,
+  and this page's section on them.
+- `0d8a8a4fe0`:
+  the assertion beside the command without `-g`,
+  and this page's section on it.
+
+`origin/main` was merged twice,
+at `ec2a7adec8` and at `52c9d18a2b`,
+and the three Rust tasks and the linter were run again after the second merge,
+on the tree this page is committed with.
+
+No process,
+scope unit,
+container or guest of this round is left:
+each command ran in a `systemd-run --user --scope` that ended with its command,
+and this round started no container and no guest.
+
 ## Every call that builds a command for a scope other than the run's own
 
 ### How the calls were found
@@ -81,10 +116,13 @@ all run from `package/mpm-shadow/cli`:
   `:163`,
   `:166`).
 
-The scan is over the shipped source only:
-`src` holds 329 `.rs` files,
-239 of which the scan reads after skipping the 90 named `*_tests.rs`,
-which are the test modules the crate mounts under `#[cfg(test)]`.
+The scan is over the shipped source only.
+`rg --files src | wc --lines` answers 329 files under `src`,
+of which `rg --files src --glob '*.rs' --glob '!*_tests.rs'` answers 237 `.rs` files that ship,
+`rg --files src --glob '*_tests.rs'` answers 90 test modules the scan skips,
+and two are text files the scan reads as neither.
+A `.rs` module named `*_tests.rs` is mounted under `#[cfg(test)]`,
+so nothing in it is printed by a shipped run.
 
 ### The seven calls of the two builders, and what each prints
 
@@ -205,20 +243,43 @@ every finding of the second run is a finding of the first with its line number r
 which is the number of lines the paragraph added,
 and no finding is new.
 The 54 include one error,
-`markdown/semantic-line-breaks` at line 2995 of the file before this round (line 3005 after it),
+`markdown/semantic-line-breaks` at line 3010 of `origin/main` (line 3020 of this branch),
 which stood on `main` before the round,
 in the passage about a copy a killed run was removing:
 it is not on a line this round wrote,
 and this round did not touch it.
 The whole output of both runs is kept,
-as `readme-lint-errors-at-base-4ecdb362c1.jsonl` and `readme-lint-after-the-exception-sentence.jsonl`,
-and a script compared them by shifting every base finding below the insertion by ten lines:
+as `readme-lint-at-origin-main-before-the-exception-sentence.jsonl` and `readme-lint-after-the-exception-sentence.jsonl`,
+and a script compared them by shifting every base finding at or below the insertion by ten lines:
 the two lists are equal,
-and no finding is a shifted base finding's absence.
+and the script printed `findings that are not a shifted base finding: 0`
+and `findings on a line the round wrote (971 to 980): []`.
 
 ## The header of the machine-wide control
 
-Pending.
+`tests/printed_remedy/the_commands_of_a_machine_wide_sentence_run_outside_every_checkout.rs`
+is the control that runs a machine-wide sentence's commands where a person pastes them,
+in a fresh shell outside every checkout.
+Its header named the three states it builds and nothing else,
+so a reader could take it for every machine-wide sentence this crate prints,
+and it is not:
+the old-copy sentence's machine-wide arm prints a fourth.
+
+The header now says both things in its own words:
+that these three are the machine-wide sentences whose every command runs outside every checkout,
+which is what the file's two assertions hold,
+and that the fourth,
+the sentence for an old copy whose cargo record outranks the managed version,
+is held in `tests/old_copies/the_printed_steps_remove_the_old_copy_machine_wide.rs`,
+because it names one command a person runs inside a checkout,
+which is the exception the README's "The scope word of a printed command" gives.
+It says why that file can hold it and this one cannot:
+this file's `assert_they_run_as_printed` refuses any command without the scope word,
+which is exactly right for a sentence with nothing to say inside a checkout,
+and wrong for the one sentence that has.
+
+No test in the file changed,
+and the file's tests were run in the same full run the other controls were.
 
 ## The control that lists every fixed-scope call
 
@@ -359,8 +420,190 @@ which is a change a reader sees in the diff rather than a silence.
 
 ## The tasks this round ran
 
-Pending.
+Every command below ran in its own `systemd-run --user --scope --slice=agent-work.slice`,
+with `MemoryMax`,
+`CPUQuota`,
+`TasksMax` and `IOWeight=1`,
+and every one of them exited 0.
+Two runs of each Rust task exist:
+the one before the second merge of `origin/main`,
+and the one after it,
+on the tree this page is committed with.
+
+- `mise run //package/mpm-shadow/cli:lint` (`cargo check`) ran inside `lint:types`,
+  which is the two-check task below.
+- `mise run //package/mpm-shadow/cli:lint:types`,
+  twice,
+  ran `cargo check` and then `cargo clippy --release --all-targets -- --deny warnings`
+  and ended with `Finished \`release\` profile [optimized] target(s)` and no warning.
+- `mise run //package/mpm-shadow/cli:test`,
+  twice,
+  ran `cargo nextest run --release`.
+  The first run printed `Starting 1362 tests across 14 binaries (6 tests skipped)`
+  and `Summary [ 46.414s] 1362 tests run: 1362 passed, 6 skipped`.
+  The second,
+  on the tree after the merge of `origin/main` at `3f004457e8`,
+  printed `Starting 1371 tests across 15 binaries (6 tests skipped)`
+  and `Summary [ 46.466s] 1371 tests run: 1371 passed, 6 skipped`.
+  The nine more tests are the ones `main` merged between the two runs,
+  which a comparison of the two runs' test names names one by one:
+  three in `the_sentences_about_a_killed_install_tests`,
+  two in the new `no_shipped_code_reads_the_environment_as_text` binary,
+  three in `shim/the_path_the_shadow_is_given`,
+  and one in `toolchain`,
+  `a_path_entry_that_is_not_text_does_not_end_a_toolchain_command`.
+  The names this round's files answer to,
+  read from that output:
+
+  - `old_copies the_printed_steps_remove_the_old_copy_machine_wide::the_machine_wide_sentence_steps_remove_the_old_copy`
+  - `printed_remedy every_command_the_source_prints_is_a_listed_site::every_call_that_spells_a_fixed_scope_is_a_listed_call`
+  - `printed_remedy every_command_the_source_prints_is_a_listed_site::every_command_the_source_prints_is_a_listed_site`
+  - `printed_remedy every_command_the_source_prints_is_a_listed_site::the_scan_reports_a_fixed_scope_call_and_skips_the_runs_own_scope`
+  - `printed_remedy every_command_the_source_prints_is_a_listed_site::the_scan_reports_a_new_sentence_and_skips_a_comment`
+  - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_run_that_could_not_read_the_host_tuple_prints_a_command_that_runs_where_it_is_pasted`
+  - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_where_it_is_pasted`
+  - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_where_it_is_pasted`
+
+  Both runs' whole output is kept,
+  as `test-run-1-full-suite.log` and `test-run-2-full-suite-after-the-merge-of-origin-main-ec2a7adec8.log`.
+- `monochromatic-lint` (the repository's own linter,
+  from the worktree's root) on every Markdown and Rust file this round changed,
+  It reports no finding on a line this round wrote,
+  and the 54 findings it reports on `README.md` are the ones the section "What the linter says about the README" counts.
+- `pandoc --from=gfm --to=html5` rendered each of the two Markdown files this round changed once,
+  and both were read.
+
+### The threshold on the walk
+
+The control over the call list takes `AT_LEAST_THIS_MANY_CALLS` as forty,
+against the forty-two calls the scan found.
+The figure that test requires is the smallest number that fails it if the walker reads nothing,
+and it is two below what the source held when it was written,
+so a call added by a later round raises the count without touching the constant.
+
+## What the round chose that the brief did not decide
+
+Each of these is a choice with a way not taken,
+and what that way costs.
+
+1. Where this page is written.
+   The brief asks for a report file at the path its rules give,
+   and the rules say a finding that must outlast the run goes into the branch's own records.
+   So the page is a document of the package,
+   `package/mpm-shadow/cli/doc/the-exception-a-machine-wide-sentence-has-for-a-checkouts-command-2026-12-01.md`,
+   and the same text is also written to the run's `keep/report.md`.
+   The way not taken is keeping the report only in the run's scratch folder,
+   which costs the finding in a day,
+   when everything under `~/temp` is deleted.
+2. Where in the README the exception stands.
+   It is a paragraph of its own after the rule's three sentences.
+   The ways not taken are a clause inside the rule's sentence,
+   which would make every quotation of that sentence stale in the controls and the records that quote it,
+   and a section of its own,
+   which costs a reader finding the exception pages away from the rule it qualifies.
+3. What the call list is keyed on.
+   An entry is keyed on the file and the whole call,
+   not on the scope argument alone.
+   The way not taken,
+   keying on `ScopeKind::Global` or `ScopeKind::Repo`,
+   costs a second call in the same file hiding behind the first,
+   which is the defect the list is for;
+   the key chosen costs a reflow of a listed call a stale entry that has to be written again.
+4. Which calls the list holds.
+   It holds the calls of both builders that name a scope of their own,
+   which includes the three calls of `the_command_in_a_checkout`.
+   The way not taken,
+   holding only the calls that write a `ScopeKind::` value,
+   costs the list's blindness to that builder called inside a machine-wide arm,
+   because that builder takes no scope argument to inspect.
+5. The fixed-scope wrapper that is not listed.
+   `older_lock_message` calls `older_lock_message_for(ScopeKind::Repo, ...)` at
+   `src/toolchain/cargo_installs/the_older_lock_sentence.rs:167`,
+   and that call builds a sentence's text out of its own `match` rather than calling either builder.
+   It is not in the call list:
+   its callers are the two test modules that name a scope themselves,
+   and its two commands are already listed sites of the command scan.
+   What it costs is stated in the control's header:
+   a shipped caller of that wrapper would print a repository sentence from any scope,
+   and the command scan would see only the two spans it already lists.
+   The way not taken,
+   listing the wrapper as well,
+   costs a control over a helper's callers,
+   which is a different question from the one this control asks.
+6. How the assertion reads "beside".
+   It requires the command,
+   then a space,
+   then the words.
+   The way not taken,
+   requiring the words anywhere in the sentence,
+   costs staying green if a round moves them beside another command.
 
 ## What was not verified, and why
 
-Pending.
+- The two launcher-repair sentences' exact words are read from the source
+  (`src/toolchain/launcher_current_link.rs`),
+  and their commands are confirmed by the control that runs a machine-wide sentence where it is pasted,
+  which passes;
+  the words themselves were not quoted from a run's output.
+  The old-copy sentence's words,
+  by contrast,
+  are quoted from a run:
+  the red logs hold the printed sentence whole.
+- The claim that `install` reaches the old copies and so removes them is the project's taken reading of another round's source
+  (the decision record's second bullet),
+  not something this round ran,
+  and this round needed no more than the sentence's own clause about it.
+- The claim that a caller of `older_lock_message` other than the two test modules does not exist
+  is from `rg --line-number 'older_lock_message' src`,
+  which lists the wrapper's declaration,
+  its one internal call,
+  and its importers;
+  a caller reached through a re-export two levels away would be missed by that reading.
+- Whether `main`'s merge changed any behaviour this crate's tests do not cover:
+  the three tasks ran on the merged tree and passed,
+  and nothing outside this crate was built or tested.
+- The count `AT_LEAST_THIS_MANY_CALLS = 40` is a threshold,
+  not a measurement of what a later round will find:
+  the forty-two calls are this round's count.
+
+## What this round did not run, and why
+
+- Nothing of the other packages the merge of `origin/main` brought:
+  this round changes one crate,
+  and the repository's own tasks are run per package.
+  The merge itself was not built or tested beyond this crate's three tasks.
+- No guest,
+  no container and no rented machine.
+  No test here needs one:
+  every test runs in a disposable home under the crate's target directory.
+- No `mpm`,
+  `mpm-shadow` or `mise` verb that installs,
+  upgrades,
+  prunes or removes anything on this workstation,
+  and no `mise run toolchain:install`.
+  The installs the tests make are in their own throwaway homes.
+- No mutation campaign,
+  no release,
+  no workflow dispatch.
+- The repository-wide linter task,
+  which would read the whole tree rather than the files this round changed:
+  the brief asks for `monochromatic-lint` on the Markdown files touched,
+  and this round ran it on those and on the three Rust files too.
+- Nothing that changes this workstation:
+  no `sudo`,
+  no ZFS command,
+  no service manager of the system,
+  no ZFS or mount probe.
+
+## The one defect this round found and did not fix
+
+`README.md` carries one `markdown/semantic-line-breaks` error,
+in the passage about a copy a killed run was removing,
+and 53 warnings,
+none of them on a line this round wrote.
+They stood before this round at `4ecdb362c1`,
+which is the commit the round started from,
+and they stand on `origin/main` too.
+Fixing them is not this round's task,
+which is one exception in words and one control,
+and a reader who lands in those lines may want a round of their own for them.

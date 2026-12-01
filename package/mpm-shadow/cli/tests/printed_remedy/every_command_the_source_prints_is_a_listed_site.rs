@@ -28,7 +28,7 @@
 //! and any text outside `src`.
 //! The second list,
 //! `CALLS`,
-//! holds the calls of those same two builders whose scope is written as a fixed value,
+//! holds the calls of those same two builders that name a scope of their own rather than follow the run,
 //! each with the reason that scope is the one the sentence around the call needs.
 //! A call that writes the run's own scope needs no entry:
 //! `the_command(scope, ...)`,
@@ -271,8 +271,11 @@ struct ListedCall {
 }
 
 /// What:
-/// Every call of the two builders whose scope is written as a fixed value,
-/// with the reason its scope is right where it stands.
+/// Every call of the two builders that names a scope of its own rather than following the run:
+/// the four that write a `ScopeKind::` value,
+/// and the three of the checkout's builder,
+/// whose scope is a checkout by construction.
+/// Each says why its scope is the right one where it stands.
 /// Why:
 /// Six of these calls stand in the arm of their own scope,
 /// and one,
