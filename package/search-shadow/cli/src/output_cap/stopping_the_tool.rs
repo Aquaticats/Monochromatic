@@ -4,10 +4,10 @@
 //! and kills it after that.
 //! Why:
 //! Closing the reading end of the pipe is what ends a tool that is writing (its next write fails),
-//! and a tool that finds its pipe closed ended in under a millisecond in every case measured on this machine
+//! and a tool that finds its pipe closed ended by itself in every case measured on this machine,
+//! the longest of them in 2.30 ms
 //! (45 of 45 runs of `rg`,
 //! `find` and `du` over this checkout,
-//! longest 2.30 ms,
 //! 2026-11-30T18:57:27-05:00).
 //! A tool can also be somewhere else entirely (a hung network file system,
 //! a directory the kernel cannot read),
