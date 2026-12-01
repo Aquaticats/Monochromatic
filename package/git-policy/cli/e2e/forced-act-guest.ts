@@ -124,6 +124,9 @@ const FINISH_MARGIN_MS = 600_000;
 
 /**
  The lines a run must find in the guest's arm log, one per phase it performed.
+
+ The list is held to the arm's own `phase_line` calls by `e2e/forced-act-driver-marker-lines.unit.test.ts`, in both
+directions: a phase the arm adds and a marker nothing prints are each a failing control there.
  */
 const EXPECTED_MARKERS = [
   'FORCEDACT phase=path-holder-asked',
@@ -137,6 +140,9 @@ const EXPECTED_MARKERS = [
   // The taskless namespace's one marker covers both kernels: a kernel without `listns` writes
   // `phase=taskless-namespace-unlistable`, which holds this text and states the refusal word.
   'FORCEDACT phase=taskless-namespace',
+  'FORCEDACT phase=locked-unit-fallback',
+  'FORCEDACT phase=other-account-task-ended',
+  'FORCEDACT phase=system-unit-task-ended',
   'FORCEDACT phase=arm-finished',
 ] as const;
 
