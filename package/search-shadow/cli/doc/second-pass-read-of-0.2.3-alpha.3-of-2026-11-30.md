@@ -447,6 +447,79 @@ Measured,
 not from reading alone,
 apart from `pkill` and `killall`.
 
+#### What the round for this finding did, written on 2026-11-30
+
+Mended, and the finding above is right about what a person sees.
+Its sentence for the cause is not:
+the kernel does not name a process after the file name of what it executed,
+it names it after the last segment of the path the start was given
+(`kbasename(bprm->filename)` in `fs/exec.c`,
+and `bprm->comm_from_dentry` for a start by a descriptor with an empty name).
+That distinction is what the route below turns on,
+and it is why a link of the tool's name, which still opens the checked file,
+is named the way the tool is.
+Measured on both kernels named below, and copied from the kernel's source in
+`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`.
+
+The route built is the first one that reading suggests,
+taking the whole route rather than a part of it:
+the start is given a symbolic link whose own name is the tool's name
+(`<folder>/<tool>`),
+in a folder made for that one start,
+pointing at `/proc/self/fd/<n>`.
+The kernel names a process after the last segment of the path as written
+(`kbasename(bprm->filename)`,
+`fs/exec.c`),
+so the name is the tool's on every kernel,
+and it follows the link to the descriptor,
+so the file that runs is still the file that was checked.
+Measured with a probe that opens a program, removes its name and puts another program there:
+the descriptor route and the link route both ran the checked file,
+while the tool's own path ran the impostor.
+Measured on `7.3.6-3-cachyos` and on `6.12.100+deb13-cloud-amd64`
+(`doc/start-names/start-routes-on-7.3.6-3-cachyos.txt`,
+`doc/start-names/start-routes-on-6.12.100-deb13-cloud-amd64.txt`).
+
+`argv[0]` is the name the caller used rather than the real tool's path,
+which is the second half of the same two lines
+(`command.arg0(&self.spelled)`),
+so the tool's own messages name the program the way a person typed it.
+
+What it gives up, stated so a reader can weigh it:
+the link is a name in a folder this account owns (mode `0700`),
+so a process running as the same account could replace the link in the instant between
+its creation and the start.
+The descriptor path could not be changed by anyone,
+and that is the one way the route is weaker than the release before it.
+The folder of a start that replaces the process cannot be removed by that process,
+so the next start removes a folder older than a minute,
+and the cost of the whole machinery measured 1 % to 6 % of one start
+(rounds interleaved with a same-binary control;
+`doc/start-names/start-cost-arms.txt`).
+
+The README says what `comm` shows,
+what a person sees on a machine that gives the start no folder of ours
+(the descriptor start, and the number as the name),
+and how the process is found then, by its command line.
+The container check's two lines now look for the process by its command line
+and print the name the kernel gave it,
+so they work on a kernel that names the process after the link and on one that does not.
+
+The controls are
+`src/shadow_identity_tests.rs`
+`a_started_program_shows_the_tools_name_where_the_kernel_names_a_process`
+and
+`tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs`
+`the_kernel_names_a_shadowed_start_after_the_tool`,
+which read the process's name and its first argument out of `/proc`,
+and
+`a_shadowed_grep_names_the_program_the_way_the_person_typed_it`,
+which compares a shadowed `grep`'s message with a direct run's byte for byte.
+Each was red with the release-before start
+(the name read back was `3`,
+and the message began with the real tool's path)
+and is green with this one.
+
 ### L1 (low): `--files` with a widening flag and readable standard input passes the wide-walk refusal and walks
 
 Where (`src/policy.rs:511`,
@@ -626,6 +699,30 @@ the issues the five merges answer (6769,
 6772,
 6774, 6784) were all OPEN (`gh issue list --search 'search-shadow in:title' --state all`);
 a reader of the tracker cannot tell the release answered them.
+
+#### What the round for this finding did, written on 2026-11-30
+
+The hang is mended and the finding about the record stands.
+
+`mise run //package/search-shadow/cli:test:container` now runs to its end:
+46 PASS, 0 FAIL, `Finished in 7.60s`.
+Its two lines that looked a process up by the kernel's own name
+(`pgrep --newest --exact grep`,
+`pgrep --newest --exact find`)
+look it up by its command line instead
+(`pgrep --newest --full --exact "grep foo"`),
+which is right on a kernel that names the process after the link the start was given
+and on one that names it after the descriptor,
+and each of them prints the name the kernel gave the process,
+so the log says which kernel the check ran on.
+The run's whole output is kept in
+`doc/container-check-runs/run-of-2026-11-30T19-34-29-05-00.txt`,
+and in the same file are the two lines as 0.2.3-alpha.3 shipped them,
+run in the same container image against a program started the way that release started one:
+there `comm` was `3` and `pgrep --newest --exact grep` found 0 processes,
+which is the hang, while a start through a link named `grep` was found.
+The runner was this workstation's kernel, `7.3.6-3-cachyos`;
+a container shares its host's kernel, so a container run cannot show the older behaviour.
 
 ## Earlier findings this release does not answer
 
