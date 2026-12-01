@@ -3718,7 +3718,9 @@ reddening that test and nothing else.
 - Open,
   and named in `README.md` where its readers meet it:
   a mount point that neither the register nor the record names and no pass saw mounted,
-  which the owner accepted as a limit on 2026-12-01;
+  which the owner accepted as a limit on 2026-12-01
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Four answers of the morning of 2026-12-01");
   a path reached under a spelling the mount table does not use (Low 3);
   and a folder that will never hold a file system again keeping everything below it until a person removes its line of the record (Low 4).
 
