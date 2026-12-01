@@ -30,10 +30,10 @@ import {
 
 import {
   findMvmInstance,
-  MASKED_PROJECT,
+  maskProjectId,
   ovhCreate,
   ovhDestroy,
-  ovhPush,
+  selectBackend,
   type OvhInstance,
 } from '../../../dist/final/node/index.mjs';
 import {
@@ -68,6 +68,37 @@ const READS_ONE_RESOLUTION_MAY_MAKE = 3;
 
 //endregion Constants
 
+//region Helpers
+
+/**
+ The backend's own push, which is the operation `mvm --backend ovh push` runs: the
+ backend the command selects answers `pushFile` with it
+ (`package/mvm/cli/src/backend/ovh/index.ts`), so a case reaches the real one
+ without this package exporting it for the test's sake.
+
+ @param args - the name, host path and guest path a push is given
+
+ @returns the guest path the copy wrote to
+
+ @example
+ ```ts
+ await pushFile({ guestPath: '/mnt/shared/a', hostPath, name: 'dev' });
+ ```
+ */
+async function pushFile(args: {
+  readonly guestPath: string;
+  readonly hostPath: string;
+  readonly name: string;
+},): Promise<string> {
+  /**
+   The OVHcloud backend as the command selects it, which is what holds the push.
+   */
+  const backend = await selectBackend('ovh',);
+  return backend.pushFile(args,);
+}
+
+//endregion Helpers
+
 //region Fixtures
 
 /**
@@ -88,14 +119,13 @@ const MACHINE_NAME = 'dev';
  The project's listing as an error message names it: the path with its project
  identifier masked, which is the only form this backend prints.
 
- Built from {@link cloudPath} and {@link MASKED_PROJECT} rather than typed, so a
- changed path in the fixture breaks this file instead of hiding behind a copy.
+ Built by the backend's own {@link maskProjectId}, so a changed fixture path or a
+ changed mask breaks this file instead of hiding behind a copy.
  */
-const MASKED_LISTING_PATH = cloudPath('/instance',)
-  .replace(
-    STAND_IN_PROJECT,
-    MASKED_PROJECT,
-  );
+const MASKED_LISTING_PATH = maskProjectId({
+  path: cloudPath('/instance',),
+  projectId: STAND_IN_PROJECT,
+},);
 
 /**
  The line OVHcloud's own message makes of a `500` on the listing, in the form a
@@ -111,7 +141,7 @@ const GUEST_PATH = '/mnt/shared/setup.sh';
 
 //endregion Fixtures
 
-//region Helpers
+//region Recording what a case asked
 
 /**
  How many reads of the project's listing a stand-in was asked for.
@@ -182,7 +212,7 @@ async function hostFile({ dir }: { readonly dir: string; },): Promise<string> {
   return path;
 }
 
-//endregion Helpers
+//endregion Recording what a case asked
 
 await describe({
   name: 'ovh resolving reads of the listing',
@@ -202,7 +232,7 @@ await describe({
           serverErrorAnswer(),
           jsonAnswer(PROJECT_INSTANCES,),
         ],);
-        const written = await ovhPush({
+        const written = await pushFile({
           guestPath: GUEST_PATH,
           hostPath: await hostFile({ dir: env.dir, },),
           name: MACHINE_NAME,
@@ -250,7 +280,7 @@ await describe({
          */
         const hostPath = await hostFile({ dir: env.dir, },);
         const error = await errorFrom({
-          run: () => ovhPush({
+          run: () => pushFile({
             guestPath: GUEST_PATH,
             hostPath,
             name: MACHINE_NAME,
@@ -335,7 +365,7 @@ await describe({
          */
         const hostPath = await hostFile({ dir: env.dir, },);
         const error = await errorFrom({
-          run: () => ovhPush({
+          run: () => pushFile({
             guestPath: GUEST_PATH,
             hostPath,
             name: MACHINE_NAME,

@@ -121,9 +121,7 @@ const SNAPSHOT_TIMEOUT_MS = 120_000;
  const instances = await listInstancesForResolution();
  ```
  */
-export async function listInstancesForResolution(): Promise<
-  readonly OvhInstance[]
-> {
+export function listInstancesForResolution(): Promise<readonly OvhInstance[]> {
   return readForResolution({
     read: listInstances,
     subject: "the project's listing",

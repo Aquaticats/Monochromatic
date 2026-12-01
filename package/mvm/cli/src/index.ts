@@ -336,7 +336,6 @@ export {
   findMvmInstance,
   instanceImageUser,
   instanceLoginUser,
-  listInstancesForResolution,
   listMvmInstances,
   mvmInstances,
   mvmNamedIn,
@@ -347,17 +346,6 @@ export {
   waitForSnapshotReady,
   waitUntilRunning,
 } from './backend/ovh/instances.ts';
-/**
- The one read of the provider's state a command resolves a machine by, and the
- sentence its bound says, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  readForResolution,
-  resolvingReadFailedMessage,
-  RESOLVING_READ_ATTEMPTS,
-} from './backend/ovh/resolving-reads.ts';
 /**
  The wait that ends an accepted delete, exposed for built-artifact verification.
 
@@ -455,7 +443,6 @@ export {
  */
 export {
   ovhExec,
-  ovhPush,
   ovhRun,
 } from './backend/ovh/exec.ts';
 /**
