@@ -303,15 +303,56 @@ and the whole package's run then read its summary line:
 142 passed,
 0 skipped.
 
-## The test name
+## What holds each sentence of the README
 
-`tests/never_start_another_shadow/the_arrival_stop_line.rs` holds the control named above,
-and the README's subsection rests on it and on the four runs of the reproduction.
+- A check with two answers where the question has three:
+  the source,
+  `shadow_behind` in `src/shadow_identity/launcher_chain.rs`,
+  and `identity_of_open_file` in `src/shadow_identity/elf_section.rs`.
+- A file of mode `0100` can be run and cannot be read:
+  the source,
+  the `PermissionDenied` arm of `vet` at `src/shadow_identity/vetted_program.rs:172`,
+  and the reproduction,
+  in which a mode-`0755` copy in the same place behaves differently.
+- A file that was not read answers what a real tool answers:
+  the source,
+  `src/real_binary.rs:203` and `:208`.
+- The file is opened `O_PATH`:
+  the source,
+  `src/shadow_identity/vetted_program.rs:177`,
+  and the constant at `:60`.
+- A program that cannot be read is started by the path it was found under:
+  the source,
+  `:281` and `:333`,
+  and the reproduction,
+  in which the copy was started at all.
+- The copy inherits the start marker the instance above it wrote:
+  the source,
+  `src/shim.rs:441` and `:199`,
+  and the reproduction,
+  whose stop is the one the marker decides.
+- One line on standard error,
+  and exit status `2`:
+  the reproduction,
+  one capture per stream per run,
+  and the control.
+- The real `pnpm` behind it never runs:
+  the reproduction,
+  whose stand-in printed nothing,
+  and the control,
+  whose twin is what shows the stand-in can print.
+- The same `PATH` without the copy runs the stand-in and ends `0`:
+  the reproduction,
+  and the control's twin.
+- The three ways out:
+  two were run,
+  at the times the subsection gives,
+  and the third is the run without the copy.
 
 ## What this gives up
 
 - The README's third way out is `chmod u+r`,
-  is right only for a copy that is meant to be a shadow.
+  and it is right only for a copy that is meant to be a shadow.
   Making a real `pnpm` readable changes nothing,
   and making an unrelated program readable does not stop it being chosen.
   The subsection says "that file" of the file the line names,
