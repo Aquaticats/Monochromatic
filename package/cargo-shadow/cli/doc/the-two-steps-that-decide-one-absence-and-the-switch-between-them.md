@@ -172,6 +172,49 @@ the stop refuses a scope it cannot show gone,
 and the look after it still warns about the unit,
 from one control's two plants.
 
+## A third reading: the second control again, in another round's run
+
+On 2026-12-01 another round's whole run of this suite met the second control again,
+on a tree that holds this round's merge and that round's own merge of `main`:
+
+```text
+    cargo-shadow: warning: the scope /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cargo-shadow-71b85691a78fb25be63136e0842c8790.scope could not be shown empty (injected failure to stop the scope)
+    cargo-shadow: warning: the scope unit cargo-shadow-71b85691a78fb25be63136e0842c8790.scope of the run that just ended was left loaded: the kernel's `populated 1` line was read for its control group, so this step asked for no stop
+
+    thread 'quiescence_failure_tests::a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent' (3956937) panicked at src/quiescence_failure_tests.rs:167:9:
+    ContainmentInspection: the control's writer still runs after the run returned
+```
+
+in `1336 tests run: 1335 passed, 1 failed, 27 skipped`,
+and it passed alone and in that round's next whole run.
+The whole output is that round's
+`keep/the-failed-whole-run-of-cargo-shadow-with-the-quiescence-control-red-copied-from-the-recovery-words-round-2026-12-01.log`,
+copied into this round's `keep/` as `another-rounds-failed-whole-run-with-the-quiescence-control-red-2026-12-01.log`.
+
+What the capture says,
+and how it fits:
+
+- the assertion is the same one as before:
+  a read of the run's own scope's `cgroup.procs` after the run returned;
+- the run's own standard error holds two lines for one run,
+  the stop's refusal naming the injection `ContainmentStopError`,
+  and the look's warning that it read the kernel's `populated 1` line.
+  Both are lines the process that made the run prints,
+  so they belong to that run and not to a child's captured output;
+- so the state this capture shows is a live member,
+  which is not the state of the gone group the table above measures:
+  it does not fit the cause this page measures,
+  and it points at that control's own loop instead,
+  where three faults are armed in turn on one thread and a refusal naming one injection beside a look that read a member says the
+  armed switches answered in a different order than the loop expected.
+- what the capture cannot settle is which of the two states the read met,
+  and that is what this round's mend answers:
+  the assertion now names the record's path,
+  the processes `cgroup.procs` listed,
+  the kernel's `populated` line,
+  and the answer the run itself gave,
+  so the next red run says all of that from its output alone.
+
 ## What still limits it
 
 - The window the table measures is this host's and not the package's:

@@ -20,7 +20,10 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
 use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{
@@ -127,6 +130,43 @@ fn clean_up(scope: &Path) {
 }
 
 /// What:
+/// `fn the_runs_own_answer(run: &Result<Output, RunError>) -> String` is the answer the run under test gave:
+/// the status of its output,
+/// or the refusal the run returned,
+/// in the run's own words.
+/// Why:
+/// A read of a scope's group says what the kernel held at that instant,
+/// and the run's own answer says what the run claimed about it;
+/// a red run needs both,
+/// because a refusal that names an injection is not a refusal the iteration armed
+/// (issue 6804,
+/// a capture of 2026-12-01 whose stop line named `ContainmentStopError` while the iteration had armed
+/// `ContainmentInspection`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRunsOwnAnswer(run: { ok: boolean; value?: { status: number }; error?: Error }): string {
+///   return run.ok ? `a status of ${run.value.status}` : `${run.error}`
+/// }
+/// ```
+fn the_runs_own_answer(run: &Result<Output, RunError>) -> String {
+    return match run {
+        // What:     `Ok(output)` is a run that completed, and `output.status` is how the program it ran ended.
+        // Why:      A completed run is the one whose stop proved the scope empty, and the status separates it from a run whose
+        //           program failed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `a status of ${run.value.status}`
+        // ```
+        Ok(output) => format!("a status of {}", output.status),
+        // What:     `Err(refusal)` is the run's own refusal, whose words name the step that could not show something.
+        // Why:      Those words are what tells an injected failure of this iteration from one of another.
+        Err(refusal) => refusal.to_string(),
+    };
+}
+
+/// What:
 /// `fn scope_is_absent_or_empty(scope: &Path) -> bool` says whether a scope's control group has no member left:
 /// its directory is gone,
 /// or the kernel lists no process in it.
@@ -191,9 +231,23 @@ fn what_was_read(
     scope: &Path,
     groups: &str,
 ) -> String {
+    // What:     `let events: String` is the kernel's `populated` line for the group as it reads now, or the error that read
+    //           answered.
+    // Why:      The kernel's own count is the other half of the same moment: a `populated 1` beside a `cgroup.procs` that lists
+    //           nothing means the task stands in a group below the scope, which is a reason of its own a reader must not have to
+    //           measure again (`doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const events = (() => { try { return readFileSync(join(scope, 'cgroup.events'), 'utf8').trim() } catch (error) { return `${error}` } })()
+    // ```
+    let events: String = match fs::read_to_string(scope.join("cgroup.events")) {
+        Ok(text) => text.trim().replace('\n', "; "),
+        Err(error) => format!("the read answered {error}"),
+    };
     return match fs::read_to_string(scope.join("cgroup.procs")) {
         Ok(text) => format!(
-            "the record {groups} names {}, whose cgroup.procs listed {}",
+            "the record {groups} names {}, whose cgroup.procs listed {} and whose cgroup.events read {events}",
             scope.display(),
             if text.trim().is_empty() {
                 "no process".to_string()
@@ -202,7 +256,7 @@ fn what_was_read(
             }
         ),
         Err(error) => format!(
-            "the record {groups} names {}, whose cgroup.procs answered {error}",
+            "the record {groups} names {}, whose cgroup.procs answered {error} and whose cgroup.events read {events}",
             scope.display()
         ),
     };
@@ -267,8 +321,9 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         });
         assert!(
             control_empty,
-            "{fault:?}: the control's writer was still listed in the scope the run returned from, {control_scope:?}, after the run returned: the reads that decided this were {}",
-            what_was_read(&control_scope, &control_root_groups(control_root.path()))
+            "{fault:?}: the control's writer was still listed in the scope the run returned from, {control_scope:?}, after the run returned: {}; the run itself answered {}",
+            what_was_read(&control_scope, &control_root_groups(control_root.path())),
+            the_runs_own_answer(&control)
         );
         assert!(
             control_ready.exists() && !control_transaction.writers_may_remain(),
@@ -335,7 +390,10 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         if !matches!(fault, Point::ContainmentInspection) {
             assert!(
                 writer_alive,
-                "{fault:?}: the writer was not left in the scope, so the test shows nothing"
+                "{fault:?}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
+                scope.display(),
+                what_was_read(&scope, &groups),
+                the_runs_own_answer(&result)
             );
         }
         assert!(
@@ -421,9 +479,10 @@ fn a_failed_startup_completion_with_a_writer_running_is_not_quiescent_when_the_s
             );
             assert!(
                 writer_alive,
-                "stuck={stuck}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}",
+                "stuck={stuck}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
                 scope.display(),
-                what_was_read(&scope, &groups)
+                what_was_read(&scope, &groups),
+                the_runs_own_answer(&result)
             );
             assert!(
                 transaction.writers_may_remain(),
