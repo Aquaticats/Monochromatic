@@ -21743,11 +21743,15 @@ BSD and other systems say that committing through the wrapper is not supported t
 A session that names a runtime directory and a program,
 where nothing listened and no manager answered,
 is not established as one of those:
-a program that cannot load under the limit on open files it is given never reaches its first line,
-so its manager reports a unit that failed and the address this command waits at stays empty,
-which is the state a session with no manager leaves too
-(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture).
-That case names the program a manager would start,
+a user service manager that runs where this command could not reach it can have started the service
+and seen its program fail,
+because a program that cannot load under the limit on open files it is given never reaches its first line,
+so nothing of the service is ever there
+(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture that starts the service itself,
+with no manager to ask).
+That case names the account's own way to a manager first,
+because a manager this command can ask is the one thing the state lacks,
+and then names the program a manager would start,
 says that a program which cannot open the files it needs to load never starts,
 names the limit on open files with the command that reads each of the two numbers
 (`ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service),
@@ -24297,6 +24301,20 @@ the commit path hands the message the person typed to real Git unchanged.
 A cherry-pick's,
 a revert's and a rebase's commit message stays as it was,
 because the owner's decision is about a merge and a pick's message is the picked commit's.
+A `SQUASH_MSG` that outlived its own squash is no merge of this checkout:
+`a_merge_is_waiting` answers for the operations whose commit reads a merge's prepared message
+(`merge` and `pull`) and only while that operation's own state stands,
+so a pick,
+a revert or a rebase gains no block from a file an earlier squash left
+(`src/native/merge/merge_second_pass_message.rs`,
+`merge_second_pass_message_tests.rs`).
+A pick told `--no-commit` leaves no state file of its own,
+so the operation's word,
+never a file alone,
+is what says a merge stopped (measured 2026-12-01 with Git 2.56.1);
+Git still reads `SQUASH_MSG` before `MERGE_MSG` at any commit,
+so such a file's text stands before the message a pick carries,
+and the wrapper removes nothing from the person's Git directory.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,
