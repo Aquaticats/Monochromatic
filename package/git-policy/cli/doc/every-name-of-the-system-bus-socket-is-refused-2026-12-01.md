@@ -140,8 +140,41 @@ The provider answered 500 to the first call of this round's listing,
 and the same call a minute later made the machine,
 as `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md` says it will.
 
-RUNS:
-PLACEHOLDER.
+Three later calls met the provider's 500 too:
+a listing before the green run,
+an `exec` at the machine's shared folder,
+and a push.
+Each was answered by running the same call again and the machine was untouched,
+which is what the provider page says happens;
+each of those runs' output is kept under `keep/` in the round's scratch folder.
+
+What the calls answered,
+each on a tree that holds the last merge of `main` this round made:
+
+- `check` exit `0`,
+  its cargo line saying `Finished` with no finding;
+- `clippy` exit `0`,
+  the same way,
+  which is `cargo clippy --locked --offline --all-targets -- -D warnings`;
+- `test` on the filter `service::systemd_dbus`:
+  `Summary [ 4.027s] 24 tests run: 24 passed, 11934 skipped`,
+  which holds the control of issue 6813 and the alpha.58 control beside it;
+- `test` on `service::systemd_dbus`,
+  `process::a_service_unit_stopped_through_the_accounts_manager`,
+  `landing::service_route`,
+  `worktree::worktree_removal_stops_units`,
+  `invocation::management_service_stop_units_of_removed_worktrees`,
+  `service::service_own_socket_of_a_retire_that_served_nothing`,
+  `service::service_own_worktree_gone_and_the_stop_of_its_socket` and `source_guard`:
+  `Summary [ 20.502s] 325 tests run: 325 passed, 11652 skipped`.
+
+The red run,
+before the fix and on the comparison `main` makes:
+`Summary [ 0.024s] 1 test run: 0 passed, 1 failed, 11957 skipped`,
+and the failing arm is the `var/run` one.
+
+`mise run //package/git-policy/cli:format:rust -- --check` exits `0`,
+and the repository's linter over the two files this branch changed names no line this round wrote.
 
 ## What this record does not verify
 
