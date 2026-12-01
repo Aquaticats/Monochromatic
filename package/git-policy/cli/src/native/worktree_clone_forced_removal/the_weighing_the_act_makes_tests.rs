@@ -831,9 +831,9 @@ fn a_namespace_whose_tasks_could_not_be_listed_refuses_the_act() {
 }
 
 /// What:
-///  The refusal of a namespace nothing shows to hold the clone
+///  The refusal of a namespace nothing shows to hold the clone,
 ///  names the slot the clone left,
-///  the plan that stands
+///  the plan that stands,
 ///  and the command that puts the clone back.
 /// Why:
 ///  This half of the act runs after the entry unmounted the clone and wrote its destruction plan,

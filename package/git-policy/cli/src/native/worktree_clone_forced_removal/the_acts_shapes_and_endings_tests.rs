@@ -841,14 +841,16 @@ fn the_two_commands_the_sentence_prints_name_the_slot_as_one_word() {
 ///  The child's refusal of a half no force count ends says the reason where the reason belongs,
 ///  and the state of the slot where the state belongs.
 /// Why:
-///  The sentence's format string reads "..., and {}: nothing was ended, and nothing else was changed.\n{}",
-///  and its sixth argument is the state's clause and its seventh the reason,
-///  so a person read the state in the reason's place and the reason on a line of its own,
+///  The sentence's format string ended `and {}: nothing was ended, and nothing else was changed.`
+///  with the state's clause as its sixth argument and the reason as its seventh,
+///  so a person read the state in the reason's place
+///  and the reason on a line of its own
 ///  and then a state that was false of a clone already unmounted
-///  (the gate read's item on `the_acts_shapes_and_endings.rs`, and the second-pass read's finding M2).
+///  (the gate read's item on this file,
+///  and the second-pass read's finding M2).
 ///  Each clause is asserted by the words that clause alone has,
 ///  in the order the sentence prints them:
-///  the reason before "nothing was ended",
+///  the reason before `nothing was ended`,
 ///  and the state after it.
 #[test]
 fn the_refusal_of_a_half_no_count_ends_says_the_reason_then_the_state() {

@@ -485,9 +485,10 @@ fn the_mount_points(holder: &AHolderTheScanNamed) -> String {
 ///  before the unmount the worktree stands at its slot with no plan written,
 ///  and after it the clone has left its slot with its destruction plan standing.
 ///  A sentence that named either state would be false in the other,
-///  so each caller states the one its own read leaves
-///  (`the_refusal_before_the_unmount`,
-///  and `the_refusal_after_the_plan`)
+///  so each caller states the one its own read leaves:
+///  `the_refusal_before_the_unmount` names the clone standing at its slot,
+///  and `the_refusal_after_the_plan` names the clone gone from it.
+///  The state each leaves is `the_refusal_sentences.rs`'s
 ///  (the second-pass read of `0.6.1-alpha.59`,
 ///  finding M2).
 ///
