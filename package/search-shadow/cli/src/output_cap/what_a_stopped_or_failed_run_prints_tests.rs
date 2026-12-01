@@ -212,12 +212,16 @@ fn the_failed_delivery_line_names_the_tool_and_the_system_s_cause() {
 
 /// The stopped line says where `tree --filelimit` stops the walk.
 /// Why:
-/// `--filelimit N` ends the walk at the first folder between the command line and the rest that holds more than N
-/// entries, not at every folder that does, so on a tree whose top folder holds ten it answered with one line:
-/// measured 2026-12-01T09:41:24Z in `localhost/monochromatic/search-shadow-test:latest`, `tree /fixture/forest`
-/// printed 33,046,996 bytes and `tree --filelimit 3 /fixture/forest` printed 87, the eight directories deep folder
-/// never reached. A reader told the option "does not descend folders holding more than N files" would expect the
-/// rest of the tree and get nothing.
+/// `--filelimit N` ends the walk at the first folder between the command line and the rest that holds more than
+/// N entries,
+/// and not at every folder that does.
+/// So on a tree whose top folder holds ten it answered with one line:
+/// measured 2026-12-01T09:41:24Z in `localhost/monochromatic/search-shadow-test:latest`,
+/// `tree /fixture/forest` printed 33,046,996 bytes,
+/// and `tree --filelimit 3 /fixture/forest` printed 87,
+/// the folders eight levels down never reached.
+/// A reader told the option "does not descend folders holding more than N files" would expect the rest of the tree
+/// and get nothing.
 #[test]
 fn the_stopped_line_says_where_the_filelimit_stops_the_walk() {
     // What:     `line.contains("stops at a folder holding more than N entries")` asks whether `tree`'s sentence says
@@ -237,10 +241,13 @@ fn the_stopped_line_says_where_the_filelimit_stops_the_walk() {
 
 /// The stopped line says that `tokei --compact` shortens only the table.
 /// Why:
-/// `-C` suppresses the embedded-language rows of the language table, and leaves a per-file listing alone: measured
-/// 2026-12-01T09:41:24Z in that image, `tokei --files /fixture/forest` printed 358,432 bytes and the same run with
-/// `--compact` printed 358,432, while a table of an HTML page with a script printed the page's JavaScript as an
-/// embedded row without `-C` and one line per language with it.
+/// `-C` suppresses the embedded-language rows of the language table,
+/// and leaves a per-file listing alone.
+/// Measured 2026-12-01T09:41:24Z in that image:
+/// `tokei --files /fixture/forest` printed 358,432 bytes,
+/// and the same run with `--compact` printed 358,432,
+/// while a table of an HTML page with a script printed the page's JavaScript as an embedded row without `-C`,
+/// and one line per language with it.
 #[test]
 fn the_stopped_line_says_compact_shortens_only_the_table() {
     // What:     `line.contains("shortens only the table")` asks whether `tokei`'s sentence says what `-C` does and
@@ -260,10 +267,13 @@ fn the_stopped_line_says_compact_shortens_only_the_table() {
 
 /// The stopped line says that `cloc --quiet` drops progress lines the cap never sees.
 /// Why:
-/// `cloc` writes its progress lines only when its standard output is a terminal, and there on standard error: measured
-/// 2026-12-01T09:41:24Z in that image with `script --quiet --command`, the same `cloc --by-file /fixture/forest` run
-/// printed 13,043,364 bytes with them and 13,041,835 without, and through a pipe both printed 13,037,428. So `--quiet`
-/// takes nothing off an answer the cap stopped.
+/// `cloc` writes its progress lines only when its standard output is a terminal,
+/// and there on standard error.
+/// Measured 2026-12-01T09:41:24Z in that image with `script --quiet --command`:
+/// the same `cloc --by-file /fixture/forest` run printed 13,043,364 bytes with them,
+/// and 13,041,835 without,
+/// while through a pipe both printed 13,037,428.
+/// So `--quiet` takes nothing off an answer the cap stopped.
 #[test]
 fn the_stopped_line_says_quiet_drops_lines_the_cap_never_sees() {
     // What:     `line.contains("only when the output is a terminal")` asks whether `cloc`'s sentence says when the
