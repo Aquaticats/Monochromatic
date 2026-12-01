@@ -99,6 +99,31 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   the last flag for a part of the walk decides.
   So `rg --hidden --no-hidden needle` and `rg -u --ignore needle` run,
   while `rg -uu --ignore needle` is still a walk over hidden files.
+  The parts are ripgrep's own:
+  hidden files,
+  `.ignore` and `.rgignore` files,
+  `.gitignore` files,
+  a repository's `.git/info/exclude`,
+  git's global ignore file,
+  the files `--ignore-file` names,
+  and the ignore files of parent directories.
+  Three of them are read through two switches,
+  so fewer flags than sources can widen a walk:
+  `--no-ignore-vcs` also stops the `.git/info/exclude` and global sources,
+  a parent directory's `.ignore` rules need `.ignore` files read as well,
+  and `--no-ignore-files` widens nothing unless some `--ignore-file` names a rule file to govern,
+  so `rg --no-ignore-files needle` runs.
+  This reading is measured,
+  not read off the manual:
+  for every flag of ripgrep's own help that turns an ignore source or hidden files on or off,
+  alone and in every ordered pair of two of them,
+  with and without a rule file for `--ignore-file`
+  and with a configuration file in front of the command line,
+  the parts this tool calls wide are the parts the real tool did not respect.
+  That is 631 rows measured on ripgrep 16.0.0,
+  kept in `tests/widening_flag_pairs/table.json` beside the script that measures them again,
+  and held by `src/widening_flag_pair_tests.rs`,
+  which refuses to run against another ripgrep version and says how to measure the table anew.
   `--files` lists files and reads no standard input,
   so a pipe or a redirected file beside it bounds nothing.
   The exit code is 2,
