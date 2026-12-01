@@ -328,7 +328,7 @@ pub(super) struct WhatTheCopyShows {
 ///   };
 /// }
 /// ```
-fn what_the_copy_shows(
+pub(super) fn what_the_copy_shows(
     directory: &Path,
 ) -> WhatTheCopyShows {
     // What: the marker the archive, Git and Android routes write last, inside the copy they publish.
@@ -375,7 +375,7 @@ fn what_the_copy_shows(
 /// ```ts
 /// function theCopyFinished(directory: string, showed: WhatTheCopyShows, bins: string[]): boolean
 /// ```
-fn the_copy_finished(
+pub(super) fn the_copy_finished(
     directory: &Path,
     showed: &WhatTheCopyShows,
     bins: &[String],
