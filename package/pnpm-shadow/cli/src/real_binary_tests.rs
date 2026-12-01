@@ -7,11 +7,38 @@ use crate::real_binary::find_in_path;
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
 
+/// What:
+/// `use std::ffi::OsString;` imports the owned operating-system text type (siblings:
+/// `String`,
+/// which must be valid UTF-8,
+/// and `Vec<u8>`,
+/// which carries no path meaning).
+/// Why:
+/// The test that hands the lookup an entry which is not valid text needs a value no text type can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: every Node string is text.
+/// ```
+use std::ffi::OsString;
+
 /// Imports the owner-only and executable mode helpers.
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
 };
+
+/// What:
+/// `use std::os::unix::ffi::OsStringExt;` imports a trait that adds `from_vec` to `OsString`,
+/// which builds operating-system text from a list of bytes.
+/// Why:
+/// It is the one way to build a `PATH` value holding a byte that is not valid text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: Node cannot build a path value from raw bytes.
+/// ```
+use std::os::unix::ffi::OsStringExt;
 /// Imports the path types.
 use std::path::{
     Path,
@@ -54,7 +81,7 @@ fn the_first_executable_in_path_order_wins() {
     let expected: PathBuf = write_program(first.path(), EXECUTABLE_MODE);
     write_program(second.path(), EXECUTABLE_MODE);
 
-    let found = find_in_path(NAME, &path_value(&[first.path(), second.path()]), &[]);
+    let found = find_in_path(NAME, path_value(&[first.path(), second.path()]), &[]);
 
     assert_eq!(found, Some(expected));
 }
@@ -66,7 +93,7 @@ fn a_file_without_an_execute_bit_is_skipped() {
     write_program(plain.path(), PLAIN_MODE);
     let expected: PathBuf = write_program(runnable.path(), EXECUTABLE_MODE);
 
-    let found = find_in_path(NAME, &path_value(&[plain.path(), runnable.path()]), &[]);
+    let found = find_in_path(NAME, path_value(&[plain.path(), runnable.path()]), &[]);
 
     assert_eq!(found, Some(expected));
 }
@@ -86,7 +113,7 @@ fn a_candidate_that_resolves_to_the_shadow_is_skipped_under_any_name() {
 
     let found = find_in_path(
         NAME,
-        &path_value(&[link_directory.path(), real_directory.path()]),
+        path_value(&[link_directory.path(), real_directory.path()]),
         &[resolved_shadow],
     );
 
@@ -97,7 +124,7 @@ fn a_candidate_that_resolves_to_the_shadow_is_skipped_under_any_name() {
 fn an_empty_path_entry_is_ignored_and_a_missing_program_is_none() {
     let empty = scratch();
 
-    let found = find_in_path(NAME, &format!(":{}:", empty.path().display()), &[]);
+    let found = find_in_path(NAME, format!(":{}:", empty.path().display()), &[]);
 
     assert_eq!(found, None);
 }
@@ -117,13 +144,58 @@ fn every_resolved_path_in_the_skip_list_is_skipped_not_only_the_first() {
 
     let found = find_in_path(
         NAME,
-        &path_value(&[
+        path_value(&[
             launcher_directory.path(),
             tried_directory.path(),
             real_directory.path(),
         ]),
         &skip,
     );
+
+    assert_eq!(found, Some(expected));
+}
+
+/// What:
+/// `fn finds_the_program_behind_an_entry_that_is_not_valid_text()` is issue 6751's control in the lookup itself:
+/// the first entry of the list ends in the bytes `\xff\xfe`,
+/// and the program stands on the entry behind it.
+/// Why:
+/// The lookup used to take `&str` and cut the list at the colon byte,
+/// so a value that is not valid text could not reach it at all,
+/// and the shadow answered that no real pnpm was on `PATH`.
+/// An entry whose bytes are not text has to be looked up like any other:
+/// no folder of that name exists here (this workstation's file system refuses such a name),
+/// so it is passed over and the program behind it is found.
+#[test]
+fn finds_the_program_behind_an_entry_that_is_not_valid_text() {
+    let real_directory = scratch();
+    let expected: PathBuf = write_program(real_directory.path(), EXECUTABLE_MODE);
+
+    // What:     `let mut bytes: Vec<u8> = Vec::new();` starts an empty byte buffer; `extend_from_slice` appends a run
+    // of bytes to it and `push` appends one byte.
+    // Why:      The value is built as bytes because its first entry is not text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes: Buffer = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(':'), Buffer.from(realFolder)]);
+    // ```
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(b"nowhere-\xff\xfe");
+    // `b':'` is the separator this platform's path list uses, written as one byte.
+    bytes.push(b':');
+    bytes.extend_from_slice(path_value(&[real_directory.path()]).as_bytes());
+
+    // What:     `OsString::from_vec(bytes)` takes the buffer and answers operating-system text, handing the bytes over
+    // without decoding them.
+    // Why:      This is the value the lookup is handed, and its first entry is one no text type could spell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value: Buffer = bytes;
+    // ```
+    let value: OsString = OsString::from_vec(bytes);
+
+    let found = find_in_path(NAME, &value, &[]);
 
     assert_eq!(found, Some(expected));
 }

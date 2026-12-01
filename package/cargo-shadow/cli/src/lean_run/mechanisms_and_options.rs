@@ -82,6 +82,27 @@ pub const RUN_ORDER: [Mechanism; 5] = [
 ];
 
 /// What:
+/// `pub fn label(mechanism: Mechanism) -> &'static str` is the word a mechanism's own summary line opens with.
+/// Why:
+/// A reader of a run's summary finds a mechanism by the word its line starts with,
+/// and a pass that judged nothing prints one line where those counts would stand,
+/// so both lines have to open with the same word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const label = (mechanism: Mechanism): string => mechanism === 'Trees' ? 'idle trees' : mechanism === 'Units' ? 'units' : mechanism === 'Records' ? 'run records' : mechanism === 'Toolchains' ? 'toolchains' : 'podman';
+/// ```
+pub fn label(mechanism: Mechanism) -> &'static str {
+    return match mechanism {
+        Mechanism::Trees => "idle trees",
+        Mechanism::Units => "units",
+        Mechanism::Records => "run records",
+        Mechanism::Toolchains => "toolchains",
+        Mechanism::Podman => "podman",
+    };
+}
+
+/// What:
 /// `pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism>` is the mechanisms of a run in the order it takes them.
 /// Why:
 /// The deadline cuts what it reaches first,

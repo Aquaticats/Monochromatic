@@ -89,7 +89,7 @@ pub(super) struct AHolderTheActWeighed {
     /// which the line a person reads names beside its number.
     pub(super) command: String,
     /// The session the process belongs to,
-    /// which the journal line carries.
+    /// which the `blocker-ended` line carries.
     pub(super) session: i32,
     /// The read that showed this process holds the clone.
     pub(super) how: HowItHolds,

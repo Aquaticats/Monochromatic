@@ -20,7 +20,7 @@
 //! // shim.ts
 //! export function runShim(args: string[]): number {
 //!   warnAboutWorkspace();
-//!   const real = findInPath('pnpm', process.env.PATH ?? '', ownPath);
+//!   const real = findInPath('pnpm', process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH), ownPath);
 //!   const result = spawnSync(real, args, { stdio: 'inherit' });
 //!   return result.status ?? 128 + signalNumber(result.signal);
 //! }
@@ -334,16 +334,67 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         warn_about_workspace(&current, &mut std::io::stderr());
     }
 
-    let path_variable: String = env::var("PATH").unwrap_or_default();
+    // What:     `env::var_os("PATH")` reads the PATH variable as operating-system text (an `OsString`, whose
+    // borrowed sibling is `OsStr` and whose text-only cousin is `String`) and answers `Option`: `Some(value)` when
+    // the variable is there, whatever its bytes, and `None` when it is not there at all.
+    // Why:      `env::var` refuses a value that is not valid UTF-8 and answers the same error a missing variable gives,
+    // so it cannot tell the two apart and reads a list that is not text as an empty list (issue 6751).
+    // Gotcha:   `Some("")` and `None` are different states: an empty value is one empty entry, while `None` is no list
+    // at all, and the block below says which one it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathVariable: Buffer | undefined = process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
+    // ```
+    let path_variable: Option<OsString> = env::var_os("PATH");
     let mut skip_list: Vec<PathBuf> = vec![own_real_path()];
     skip_list.extend(skipped.iter().cloned());
-    let program: PathBuf = match find_in_path(SHADOWED_NAME, &path_variable, &skip_list) {
-        Some(found) => found,
-        None => {
+    // What:     `let mut found: Option<PathBuf> = None;` starts the answer as the absent case (`None`, the sibling of
+    // `Some`); the `if let Some(value) = &path_variable` block below replaces it when the variable is there, and
+    // `value.as_os_str()` lends the owned value in the borrowed form the lookup reads.
+    // Why:      With no PATH there is no list of folders to search, and the shadow keeps no default path of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let found: string | undefined = undefined;
+    // if (pathVariable !== undefined) found = findInPath('pnpm', pathVariable, skipList);
+    // ```
+    let mut found: Option<PathBuf> = None;
+    if let Some(value) = &path_variable {
+        found = find_in_path(SHADOWED_NAME, value, &skip_list);
+    }
+    // What:     `if found.is_none()` runs for a lookup that answered the absent case; the `if path_variable.is_none()`
+    // inside chooses between the two states that produce it.
+    // Why:      A person whose search found nothing has to be told which state they are in: no `PATH` at all, or a
+    // `PATH` that was read and holds no real pnpm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (found === undefined) {
+    //   if (pathVariable === undefined) console.error('PATH is not set ...');
+    //   else console.error('no real pnpm found on PATH');
+    //   return 127;
+    // }
+    // ```
+    if found.is_none() {
+        if path_variable.is_none() {
+            eprintln!(
+                "pnpm-shadow: PATH is not set, so there is no list of folders to look for the real `{SHADOWED_NAME}` on. The shadow keeps no default path of its own; set PATH and run the command again."
+            );
+        } else {
             eprintln!("pnpm-shadow: no real {SHADOWED_NAME} found on PATH");
-            return NOT_FOUND_EXIT_CODE;
         }
-    };
+        return NOT_FOUND_EXIT_CODE;
+    }
+    // What:     `.unwrap_or_default()` takes the path out of `Some`, and substitutes an empty path only in the absent
+    // case, which the block above already returned from.
+    // Why:      `program` holds the file this run hands over to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program: string = found;
+    // ```
+    let program: PathBuf = found.unwrap_or_default();
     let request: TopLevelRequest = top_level_request(&arguments);
 
     // The candidate's resolved path joins the skip list for the next instance: if the candidate is a launcher or another

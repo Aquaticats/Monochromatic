@@ -17,17 +17,25 @@
 //! It judges every age against the wall clock less that step,
 //! so nothing is removed on an age the step alone created,
 //! and it says in one line what it did.
-//! A pass that finds the wall clock put back forgets the step at once,
-//! and a pass that cannot compare,
+//! A pass that finds the wall clock put back subtracts the move from the step it is counting,
+//! so a clock set right forgets the step and a clock set part of the way back keeps what is left of it.
+//! A pass that cannot compare,
 //! because the machine has booted since,
-//! forgets it too.
+//! forgets the step too.
+//! And a record that is there and cannot be read or parsed,
+//! which the mount record answers by keeping every absence open,
+//! makes this pass keep everything it would have judged by age,
+//! because a step the record holds would otherwise be dropped and the removal would run on the wall clock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type ClockRecord = { wall: number; uptime: number; skew: number }
-//! export type Judgement = { now: number; skew: number; lines: string[] }
+//! export type Judgement = { now: number; skew: number; keepsEverything: boolean; lines: string[] }
+//! export type ClockReading = { kind: 'record'; record: ClockRecord } | { kind: 'not-there' } | { kind: 'unreadable'; why: string }
 //! export function judge(previous: ClockRecord | undefined, wallNow: number, uptimeNow: number | undefined): Judgement
 //! export function passNow(): number
+//! export function keepsEverything(): boolean
+//! export function keepEverythingNote(): string
 //! export function lines(): string[]
 //! ```
 
@@ -114,6 +122,7 @@ pub struct ClockRecord {
 /// What:
 /// `pub struct Judgement` is the clock this pass judges ages by,
 /// the step it counts,
+/// whether it may weigh an age at all,
 /// and the line a person reads about it.
 /// Why:
 /// Every mechanism of one pass must weigh the same clock,
@@ -121,7 +130,7 @@ pub struct ClockRecord {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Judgement = { now: number; skew: number; lines: string[] }
+/// type Judgement = { now: number; skew: number; keepsEverything: boolean; lines: string[] }
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Judgement {
@@ -129,6 +138,10 @@ pub struct Judgement {
     pub now: i64,
     /// The seconds the wall clock is ahead of that second.
     pub skew: i64,
+    /// Whether this pass must keep everything it would have judged by age,
+    /// because the record of the two clocks is there and could not be read,
+    /// so a step it holds cannot be told from ordinary time.
+    pub keeps_everything: bool,
     /// What a person is told,
     /// and nothing on a pass the two clocks agree about.
     pub lines: Vec<String>,
@@ -161,7 +174,7 @@ fn days(seconds: i64) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const judge = (previous, wallNow, uptimeNow) => { if (uptimeNow === undefined) return { now: wallNow - (previous?.skew ?? 0), skew: previous?.skew ?? 0, lines: [cannotRead] }; if (previous === undefined) return { now: wallNow, skew: 0, lines: [] }; if (uptimeNow < previous.uptime) return { now: wallNow, skew: 0, lines: previous.skew === 0 ? [] : [bootedSince] }; const moved = (wallNow - previous.wall) - (uptimeNow - previous.uptime); if (moved > TOLERANCE) return { now: wallNow - previous.skew - moved, skew: previous.skew + moved, lines: [movedForward] }; if (moved < -TOLERANCE) return { now: wallNow, skew: 0, lines: [putBack] }; return { now: wallNow - previous.skew, skew: previous.skew, lines: previous.skew === 0 ? [] : [stillAhead] }; };
+/// const judge = (previous, wallNow, uptimeNow) => { if (uptimeNow === undefined) return { now: wallNow - (previous?.skew ?? 0), skew: previous?.skew ?? 0, keepsEverything: false, lines: [cannotRead] }; if (previous === undefined) return { now: wallNow, skew: 0, keepsEverything: false, lines: [] }; if (uptimeNow < previous.uptime) return { now: wallNow, skew: 0, keepsEverything: false, lines: previous.skew === 0 ? [] : [bootedSince] }; const moved = (wallNow - previous.wall) - (uptimeNow - previous.uptime); if (moved > TOLERANCE) return { now: wallNow - previous.skew - moved, skew: previous.skew + moved, keepsEverything: false, lines: [movedForward] }; if (moved < -TOLERANCE) return { now: wallNow - Math.max(0, previous.skew + moved), skew: Math.max(0, previous.skew + moved), keepsEverything: false, lines: [putBack] }; return { now: wallNow - previous.skew, skew: previous.skew, keepsEverything: false, lines: previous.skew === 0 ? [] : [stillAhead] }; };
 /// ```
 pub fn judge(
     previous: Option<&ClockRecord>,
@@ -185,22 +198,26 @@ pub fn judge(
         return Judgement {
             now: wall_now - carried,
             skew: carried,
+            keeps_everything: false,
             lines: vec![String::from(
                 "the clock: this machine's own boot clock could not be read (/proc/uptime), so whether the wall clock was set forward since the last pass cannot be told, and every age is weighed against the step the last pass found, if any",
             )],
         };
     };
-    // What: `previous` is nothing on a first pass, or when the record is not there or could not be read.
+    // What: `previous` is nothing on a first pass, or when no record is at the name.
     // Why: a first pass has nothing to compare with, so it trusts the clock, keeps no step, and says nothing.
+    // A record that is there and could not be read is not this arm:
+    // that state is answered by `judge_this_pass`, which keeps everything.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (previous === undefined) return { now: wallNow, skew: 0, lines: [] };
+    // if (previous === undefined) return { now: wallNow, skew: 0, keepsEverything: false, lines: [] };
     // ```
     let Some(before): Option<&ClockRecord> = previous else {
         return Judgement {
             now: wall_now,
             skew: 0,
+            keeps_everything: false,
             lines: Vec::new(),
         };
     };
@@ -224,6 +241,7 @@ pub fn judge(
         return Judgement {
             now: wall_now,
             skew: 0,
+            keeps_everything: false,
             lines,
         };
     }
@@ -250,6 +268,7 @@ pub fn judge(
         return Judgement {
             now: wall_now - skew,
             skew,
+            keeps_everything: false,
             lines: vec![format!(
                 "the clock: the wall clock moved forward {} more than this machine's own boot clock did since the last pass, so this pass weighs every age against the clock its files were written on rather than the one the machine now reports: a build unit, a tree or a record that only the step made old is kept, the step stays counted until the clock is put back, and `{}` is the file that says so",
                 days(moved),
@@ -258,20 +277,42 @@ pub fn judge(
         };
     }
     if moved < -CLOCK_STEP_TOLERANCE_SECONDS {
-        // What: the wall clock was put back, so the step it was ahead by is forgotten.
-        // Why: the ages its files carry are the clock's own again, and a step counted from before it would make every one of them
-        // read younger than it is and keep what nothing will hold.
+        // What: `left` is what the step still holds after the move back: the step the last pass counted less the move, and never
+        // below nothing.
+        // Why: a clock put back by less than the step leaves the rest of it real,
+        // so ages are still weighed against the earlier clock;
+        // a clock put back by the whole step or more leaves no step to count.
+        // High 3 of the second-pass read of `0.1.5-alpha.29`: this arm forgot the whole step on any move back, so a clock put back
+        // by an hour weighed every age against a clock still three days ahead.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { now: wallNow, skew: 0, lines: [`the wall clock moved back ${days(-moved)} ...`] };
+        // const left = Math.max(0, before.skew + moved);
         // ```
+        let left: i64 = std::cmp::max(0, before.skew + moved);
+        // What: the step is whole when the move back took all of it, so the pass has the clock its files were written on again.
+        // Why: that is the state the rule already answered, and its line says every age is weighed against the clock again.
+        if left == 0 {
+            return Judgement {
+                now: wall_now,
+                skew: 0,
+                keeps_everything: false,
+                lines: vec![format!(
+                    "the clock: the wall clock moved back {} against this machine's own boot clock since the last pass, so the clock was put back and every age is weighed against it again",
+                    days(-moved)
+                )],
+            };
+        }
         return Judgement {
-            now: wall_now,
-            skew: 0,
+            now: wall_now - left,
+            skew: left,
+            keeps_everything: false,
             lines: vec![format!(
-                "the clock: the wall clock moved back {} against this machine's own boot clock since the last pass, so the clock was put back and every age is weighed against it again",
-                days(-moved)
+                "the clock: the wall clock moved back {} against this machine's own boot clock since the last pass, which is less than the {} this tool was counting as its step, so the clock was put back part of the way and {} of the step is still counted: every age is still weighed against the earlier clock, and `{}` is the file that says so",
+                days(-moved),
+                days(before.skew),
+                days(left),
+                CLOCK_RECORD_FILE_NAME
             )],
         };
     }
@@ -293,6 +334,7 @@ pub fn judge(
     return Judgement {
         now: wall_now - before.skew,
         skew: before.skew,
+        keeps_everything: false,
         lines,
     };
 }
@@ -371,22 +413,74 @@ fn record_text(record: &ClockRecord) -> String {
 }
 
 /// What:
-/// `pub fn read_record(directory: &Path) -> Option<ClockRecord>` is the record the last pass left in this tool's state directory.
+/// `pub enum ClockReading` is what a pass found at the record's name:
+/// the record the last pass wrote,
+/// nothing there,
+/// or something there that it could not read as the record.
 /// Why:
-/// The two moves can only be compared with a moment something kept,
-/// and a record missing or unreadable is a first pass rather than a machine whose clock is trusted.
+/// The three are not one answer.
+/// A name with nothing at it is a first pass, which trusts the clock and says nothing;
+/// a name with a record the pass cannot read may hold a step this tool was counting,
+/// and taking it for a first pass drops the step in the direction that removes
+/// (High 4 of the second-pass read of `0.1.5-alpha.29`).
+/// The mount record's rule is the one a fault is answered by: a record that cannot be read keeps everything it would have qualified.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readRecord = (directory: string): ClockRecord | undefined => { try { return parseRecord(readFileSync(join(directory, NAME), 'utf8')); } catch { return undefined; } };
+/// type ClockReading = { kind: 'record'; record: ClockRecord } | { kind: 'not-there' } | { kind: 'unreadable'; why: string };
 /// ```
-pub fn read_record(directory: &Path) -> Option<ClockRecord> {
-    let text: String = crate::lean_text::read_unlinked_small_text(
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ClockReading {
+    /// The record the last pass left.
+    Record(ClockRecord),
+    /// Nothing is at the name, so this pass is the first one this account runs.
+    NotThere,
+    /// Something is at the name and this pass could not read it as the record,
+    /// with the reason it gives.
+    Unreadable(String),
+}
+
+/// What:
+/// `pub fn read_record(directory: &Path) -> ClockReading` is what the last pass left in this tool's state directory,
+/// told apart from a name nothing is at.
+/// Why:
+/// The two moves can only be compared with a moment something kept,
+/// and the difference between "no record" and "a record that cannot be read" is the difference between an ordinary first pass
+/// and a state in which a removal may not rest on any age.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readRecord = (directory: string): ClockReading => { let text; try { text = readFileSync(join(directory, NAME), 'utf8'); } catch (error) { return error.code === 'ENOENT' ? { kind: 'not-there' } : { kind: 'unreadable', why: String(error) }; } const record = parseRecord(text); return record === undefined ? { kind: 'unreadable', why: 'it is not the record this version writes' } : { kind: 'record', record }; };
+/// ```
+pub fn read_record(directory: &Path) -> ClockReading {
+    // What: `read_unlinked_small_text` is the small read of this tool's own records, which refuses a link, a pipe or a folder at
+    // the name, and its answer is the text or the error the operating system gave.
+    // Why: the error is what tells a name nothing is at from a name whose file is there and could not be read.
+    let text: String = match crate::lean_text::read_unlinked_small_text(
         &directory.join(CLOCK_RECORD_FILE_NAME),
         CLOCK_RECORD_BYTES,
-    )
-    .ok()?;
-    return parse_record(&text);
+    ) {
+        Ok(found) => found,
+        // What: `NotFound` is the operating system's own answer that nothing is at the name, and every other error is a file that is
+        // there and could not be read.
+        // Why: only the first is a first pass; the second may hold a step, and a guess about it is the direction that removes.
+        Err(error) => {
+            return match error.kind() {
+                std::io::ErrorKind::NotFound => ClockReading::NotThere,
+                _ => ClockReading::Unreadable(error.to_string()),
+            };
+        }
+    };
+    return match parse_record(&text) {
+        // What: `Some(found)` is the record this version reads.
+        Some(found) => ClockReading::Record(found),
+        // What: `None` is a file that was read whole and is not this record: one cut short by a power loss, or one another version
+        // wrote.
+        // Why: a step such a file holds is not readable either, so the pass may not take it for a first pass.
+        None => ClockReading::Unreadable(String::from(
+            "it was read and is not the record this version of the tool writes",
+        )),
+    };
 }
 
 /// What:
@@ -474,16 +568,48 @@ fn judged() -> &'static Judgement {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const judgeThisPass = (state, wall, boot) => { const previous = state === undefined ? undefined : readRecord(state); const answer = judge(previous, wall, boot); if (state !== undefined && boot !== undefined) saveRecord(state, { wall, uptime: boot, skew: answer.skew }); return answer; };
+/// const judgeThisPass = (state, wall, boot) => { const reading = state === undefined ? { kind: 'not-there' } : readRecord(state); if (reading.kind === 'unreadable') return judgeAnUnreadableRecord(state, wall, reading.why); const answer = judge(reading.kind === 'record' ? reading.record : undefined, wall, boot); if (state !== undefined && boot !== undefined) saveRecord(state, { wall, uptime: boot, skew: answer.skew }); return answer; };
 /// ```
 fn judge_this_pass(
     state: Option<&Path>,
     wall: i64,
     boot: Option<i64>,
 ) -> Judgement {
-    let previous: Option<ClockRecord> = match state {
+    // What: `reading` is what the record's name answered in this pass's own state directory, and "nothing there" when the account has
+    // no state directory at all.
+    // Why: the record's absence, a record, and a name that cannot be read as the record are three answers, and only the first two are
+    // the rule `judge` states.
+    let reading: ClockReading = match state {
         Some(directory) => read_record(directory),
-        None => None,
+        None => ClockReading::NotThere,
+    };
+    // What: `ClockReading::Unreadable` is a file at the record's name that this pass could not read, and it may hold a step this tool
+    // was counting.
+    // Why: taking it for a first pass drops that step on the strength of one unreadable file and removes on the wall clock, where the
+    // mount record's rule for a file it cannot read is to keep everything that file would have qualified (High 4 of the second-pass
+    // read of `0.1.5-alpha.29`). Nothing is removed on any age, and the record is left as it was so a step it holds survives to the
+    // pass that can read it.
+    if let ClockReading::Unreadable(why) = &reading {
+        // What: `record_path` names the file that could not be read, which is this tool's record inside the state directory.
+        // Why: a person who has to repair the file is told which one, and "the record" alone is a name they would have to guess.
+        let record_path: String = match state {
+            Some(directory) => directory.join(CLOCK_RECORD_FILE_NAME).display().to_string(),
+            None => String::from(CLOCK_RECORD_FILE_NAME),
+        };
+        return Judgement {
+            now: wall,
+            skew: 0,
+            keeps_everything: true,
+            lines: vec![format!(
+                "the clock: `{record_path}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing: read that file, or remove it if it is not this tool's, and run the pass again where it can be read"
+            )],
+        };
+    }
+    // What: `previous` is the record's own record when the name holds one, and nothing for a name nothing is at.
+    // Why: `judge` is the rule over two passes' readings, and its first-pass arm is the ordinary pass of an account that has none.
+    let previous: Option<ClockRecord> = match reading {
+        ClockReading::Record(found) => Some(found),
+        ClockReading::NotThere | ClockReading::Unreadable(_) => None,
     };
     let mut answer: Judgement = judge(previous.as_ref(), wall, boot);
     let Some(directory): Option<&Path> = state else {
@@ -529,6 +655,38 @@ fn judge_this_pass(
 /// ```
 pub fn pass_now() -> i64 {
     return judged().now;
+}
+
+/// What:
+/// `pub fn keeps_everything() -> bool` says whether this pass must keep everything it would have judged by age.
+/// Why:
+/// A record of the two clocks that is there and cannot be read may hold a step this tool was counting,
+/// so no age of this pass can be weighed against the wall clock;
+/// every mechanism asks this before it judges anything,
+/// and one line in the summary says which file could not be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keepsEverything = (): boolean => judged().keepsEverything;
+/// ```
+pub fn keeps_everything() -> bool {
+    return judged().keeps_everything;
+}
+
+/// What:
+/// `pub fn keep_everything_note() -> String` is the clause a mechanism of this pass reports in place of its counts.
+/// Why:
+/// A mechanism that judged nothing must say so where a reader looks for its line,
+/// and the sentence is written once so five mechanisms cannot say it five ways.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keepEverythingNote = (): string => 'nothing is judged and nothing is removed: the record of the two clocks could not be read, so this pass cannot tell whether the wall clock is ahead of the clock these ages were written on';
+/// ```
+pub fn keep_everything_note() -> String {
+    return String::from(
+        "nothing is judged and nothing is removed: the record of the two clocks could not be read, so this pass cannot tell whether the wall clock is ahead of the clock these ages were written on",
+    );
 }
 
 /// What:

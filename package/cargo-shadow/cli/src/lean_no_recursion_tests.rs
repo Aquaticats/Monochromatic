@@ -311,6 +311,111 @@ fn no_lean_source_starts_cargo_or_itself() {
     );
 }
 
+/// What:
+/// `WALL_CLOCK_READERS` is every way a source of this crate can read the wall clock as the machine reports it,
+/// with why a lean source that weighs an age may not.
+/// Why:
+/// A wall clock set forward makes every age look older at once,
+/// and the pass weighs ages against `crate::lean_clock::pass_now()` instead,
+/// so one file steps the clock once and every mechanism follows it.
+const WALL_CLOCK_READERS: [(&str, &str); 2] = [
+    (
+        "now_seconds(",
+        "the tool's own accessor of the wall clock, which the pass's clock is the one caller of",
+    ),
+    (
+        "SystemTime::now",
+        "the wall clock read without the accessor, which no age of the lean tool may be weighed against",
+    ),
+];
+
+/// What:
+/// `WALL_CLOCK_READERS_ALLOWED` is each lean source that may name one of those readers, with the reader and why.
+/// Why:
+/// Two files are the clock itself,
+/// and the third reads the clock to make a name unique and weighs no age against it,
+/// so naming them is what says the guard covers the naming rather than trusting it.
+const WALL_CLOCK_READERS_ALLOWED: [(&str, &str, &str); 4] = [
+    (
+        "lean_identity.rs",
+        "now_seconds(",
+        "this file defines the accessor the pass's own clock is built on",
+    ),
+    (
+        "lean_identity.rs",
+        "SystemTime::now",
+        "this file defines the accessor over the wall clock",
+    ),
+    (
+        "lean_clock.rs",
+        "now_seconds(",
+        "this file reads the wall clock once to judge it against the machine's own boot clock",
+    ),
+    (
+        "claim_into_trash.rs",
+        "SystemTime::now",
+        "the stamp makes a name in the trash unique and no age is weighed against it",
+    ),
+];
+
+/// The second ban of this file:
+/// every lean source weighs an age against the pass's own clock,
+/// which `crate::lean_clock::pass_now()` answers,
+/// and no lean source but the clock's own reads the wall clock.
+/// High 1 of the second-pass read of `0.1.5-alpha.29` is one consumer that did:
+/// the retirement of a dated nightly weighed its grace against the raw wall clock
+/// while every other age of the same pass was weighed against the corrected one.
+#[test]
+fn no_lean_source_weighs_an_age_against_the_raw_wall_clock() {
+    // What: the `src` folder the guard reads.
+    let root: PathBuf = source_root();
+    // What: each lean source the guard read, with its text.
+    let sources: Vec<(PathBuf, String)> = lean_sources_under(&root);
+    // What: the lean sources that name a reader of the wall clock, with the reader each named and why that file may not.
+    let mut reading: Vec<String> = Vec::new();
+    for (path, text) in &sources {
+        // What: the file's own name, which is the last part of the path the walk answered.
+        let name: String = name_of(path);
+        for (reader, why) in WALL_CLOCK_READERS {
+            if !text.contains(reader) {
+                continue;
+            }
+            if WALL_CLOCK_READERS_ALLOWED.iter().any(|(allowed, allowed_reader, _why)| {
+                return *allowed == name && *allowed_reader == reader;
+            }) {
+                continue;
+            }
+            reading.push(format!("{} names {reader}: {why}", path.display()));
+        }
+    }
+    assert!(
+        sources.len() > 1,
+        "the walk read {} lean sources, so this guard checked nothing: {sources:?}",
+        sources.len()
+    );
+    assert!(
+        reading.is_empty(),
+        "{reading:?} read the wall clock as the machine reports it, so a clock set forward reaches the ages it weighs while the rest of the pass weighs the clock its files were written on; weigh the age against `crate::lean_clock::pass_now()` instead"
+    );
+    // What: every allowance names a lean source the walk read, and a reader the guard looks for.
+    // Why: an allowance for a file that was renamed is a hole nothing reports,
+    // so the list is held against the tree it is written for.
+    for (allowed, allowed_reader, _why) in WALL_CLOCK_READERS_ALLOWED {
+        assert!(
+            sources.iter().any(|(path, _text)| {
+                return name_of(path) == allowed;
+            }),
+            "the allowance for {allowed} names a lean source the walk did not read"
+        );
+        assert!(
+            WALL_CLOCK_READERS.iter().any(|(reader, reader_why)| {
+                return *reader == allowed_reader && !reader_why.is_empty();
+            }),
+            "the allowance for {allowed} names {allowed_reader}, which this guard does not look for"
+        );
+    }
+}
+
 /// The coverage itself,
 /// on a tree small enough to state whole:
 /// a lean file the walk does not reach is named as unread,
