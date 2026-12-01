@@ -69,13 +69,15 @@ and that is the folder the record and the register have to be asked about.
 
 ### The machine
 
-An OVHcloud `b3-8-flex` (2 vCPUs,
- 8 GB,
+`vl-6843-r1`,
+an OVHcloud `b3-8-flex` (2 vCPUs,
+8 GB,
 50 GB of disk),
 image Ubuntu 26.04,
 kernel `7.0.0-28-generic`,
 rented by this round and destroyed by it.
-Its name is written here once the provider's listing showed it gone.
+The provider's listing answered that no machine begins this round's prefix after the destroy,
+and again before this page's last sentence was written.
 One account that may mount through `sudo`,
 as a workstation of this repository may not.
 
@@ -559,4 +561,45 @@ and `mvm list --prefix vl-` answered the empty listing above.
 
 ## The checks
 
-(to be filled by the round's last task runs)
+Run in the worktree on the tree that merged `origin/main` at `8a3e7841be`,
+which is commit `419a56e5d3`,
+each in its own `systemd-run --user --scope --slice=agent-work.slice`:
+
+- `mise run //package/cargo-shadow/cli:lint`,
+  which is `cargo check`:
+  status 0;
+- `mise run //package/cargo-shadow/cli:lint:clippy`,
+  which is `cargo clippy --release --all-targets -- --deny warnings`:
+  status 0;
+- `mise run //package/cargo-shadow/cli:test` (`cargo nextest run --release`):
+  `1405 tests run: 1405 passed, 28 skipped`,
+  status 0.
+
+Whole output:
+`keep/the-check-clippy-and-whole-suite-on-the-merged-tree.log`.
+
+An earlier run of the same three on the tree before that merge is
+`keep/the-clippy-and-the-whole-suite-after-the-merge-of-the-words.log`:
+the suite answered `1405 tests run: 1405 passed, 28 skipped` (status 0),
+and clippy answered status 101 with one finding this round then mended,
+`` `folder` shadows a previous, unrelated binding ``,
+which was the name a local of the new arm reused:
+the arm now destructures `named_folder`,
+and the run on the merged tree is the one that answers 0.
+
+The names of the tests this round added and of the two guards,
+read from the suite's own output:
+`lean_mounts::lean_mounts_tests::a_workspace_reached_through_a_bind_mount_of_a_folder_a_pass_saw_mounted_is_kept`,
+`lean_mounts::lean_mounts_tests::a_workspace_reached_through_a_bind_mount_of_a_folder_mounted_now_is_still_gone`,
+`lean_mounts::lean_mounts_tests::the_base_a_pass_reaches_through_a_bind_mount_of_a_folder_a_pass_saw_mounted_is_kept`,
+`lean_idle_trees::lean_idle_trees_tests::a_tree_whose_workspace_is_reached_through_a_bind_mount_of_an_away_dataset_is_kept`,
+`lean_idle_trees::lean_idle_trees_tests::a_tree_whose_workspace_is_reached_through_a_bind_mount_of_a_mounted_dataset_is_still_removed`,
+and the eight of `lean_mounts::where_a_bind_mount_leads::where_a_bind_mount_leads_tests`.
+
+The Markdown this round touched was linted with `mise exec -- monochromatic-lint`:
+`README.md` has no finding in the passages this round wrote,
+`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md` has none at all,
+and this page has none at all
+(`keep/the-markdown-lint-of-the-readme.log`,
+`keep/the-markdown-lint-of-the-three-files.log`).
+Each of the three was rendered with `pandoc --from=gfm --to=html5` and read once.

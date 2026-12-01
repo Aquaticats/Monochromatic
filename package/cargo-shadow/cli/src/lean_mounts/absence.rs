@@ -429,9 +429,9 @@ pub(super) fn absence_of_the_path(
             // const leads = namedWhereAMountLeads(readings, named)
             // ```
             let leads: Option<(PathBuf, WhyNotConfirmed)> = named_where_a_mount_leads(&readings, named);
-            if let Some((folder, why)) = leads {
+            if let Some((named_folder, why)) = leads {
                 return Absence::MaybeNotMounted {
-                    folder,
+                    folder: named_folder,
                     why,
                 };
             }
