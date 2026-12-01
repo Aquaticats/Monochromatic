@@ -52,7 +52,9 @@ export type VerificationProcessState = {
 
  @param prefix - name prefix of the folder, saying which plugin made it
 
- @param processState - what the verification leaves of the state it changed
+ @param processState - what the verification leaves of the state it changed, which
+ is never `unchanged`, because a plugin that states that changes no state and this
+ function installs one
 
  @returns the folder and the disposable that applies the stated handling
 
@@ -67,7 +69,7 @@ export async function installProcessState(
     processState,
   }: {
     readonly prefix: string;
-    readonly processState: ProcessStateHandling;
+    readonly processState: Exclude<ProcessStateHandling, 'unchanged'>;
   },
 ): Promise<VerificationProcessState> {
   /**

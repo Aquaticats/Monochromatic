@@ -225,10 +225,13 @@ export class UnexpectedRegistrationError extends Error {
 export async function verifyBuiltExtension(
   options: VerifyBuiltExtensionOptions,
 ): Promise<VerifiedExtension> {
+  if (options.processState === 'unchanged')
+    return runAgainstTheHost(options,);
+
   /**
    Throwaway `HOME` the verification runs under, disposed with what the plugin stated.
    */
-  using state = await installProcessState({
+  using _state = await installProcessState({
     prefix: `extension-verification-of-${options.subject
       .replaceAll(
         ' ',
@@ -237,6 +240,32 @@ export async function verifyBuiltExtension(
     processState: options.processState,
   },);
 
+  // Awaited here, so the throwaway `HOME` outlives the work this scope installs
+  // it for: a `using` scope ends when an async function returns, and a promise
+  // it only hands back would settle after the disposal.
+  return await runAgainstTheHost(options,);
+}
+
+/**
+ Imports the built extension, calls its factory against the fake host, and
+ compares what it registered.
+
+ @param options - what the verification states about its own extension
+
+ @returns the line the task prints and the registrations behind it
+
+ @throws when the built module is not an extension, when an export the plugin's
+ package promises is missing, when an expected registration is missing, or when
+ the extension registers one the verification refuses
+
+ @example
+ ```ts
+ await runAgainstTheHost(options);
+ ```
+ */
+async function runAgainstTheHost(
+  options: VerifyBuiltExtensionOptions,
+): Promise<VerifiedExtension> {
   /**
    Namespace the built file Pi loads answers with.
    */

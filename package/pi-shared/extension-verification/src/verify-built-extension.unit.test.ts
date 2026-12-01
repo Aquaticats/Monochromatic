@@ -336,6 +336,42 @@ await describe({
     },),
 
     it({
+      name: 'leaves HOME and the working folder alone when the plugin states that it changes neither',
+      fn: async function leavesProcessStateAlone() {
+        /**
+         `HOME` as this case found it.
+         */
+        const homeBefore = process.env.HOME;
+        /**
+         Working folder as this case found it.
+         */
+        const folderBefore = process.cwd();
+        /**
+         `HOME` and the working folder the verification read while it ran.
+         */
+        const seen: string[] = [];
+
+        await verifyBuiltExtension({
+          ...ONE_TOOL_VERIFICATION,
+          processState: 'unchanged',
+          afterRegistration: async function recordsProcessState() {
+            seen.push(
+              process.env.HOME ?? 'HOME was unset',
+              process.cwd(),
+            );
+          },
+        },);
+
+        expect(seen,).toEqual([
+          homeBefore ?? 'HOME was unset',
+          folderBefore,
+        ],);
+        expect(process.env.HOME,).toBe(homeBefore,);
+        expect(process.cwd(),).toBe(folderBefore,);
+      },
+    },),
+
+    it({
       name: 'leaves HOME and the working folder in the throwaway folder when the plugin states so',
       fn: async function leavesHomeChanged() {
         /**

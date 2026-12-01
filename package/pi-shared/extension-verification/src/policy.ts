@@ -28,8 +28,9 @@ import type { Provider, } from '@earendil-works/pi-ai';
 /**
  What `getThinkingLevel()` answers before an extension changes the level.
 
- Two fakes of 2026-12-01 disagreed:
- four report `'high'` and four report `'off'`.
+ The fakes of 2026-12-01 disagreed: `guardrail`, `neuralwatt`,
+ `qwen-token-plan-individual` and `thinking-default` answered `'high'`, and
+ `advisor`, `current-time-context`, `search-fetch` and `spawn` answered `'off'`.
 This package takes the level as a value, so each caller keeps its own answer.
 
  @example
@@ -131,12 +132,10 @@ export const COMPLETE_PROVIDER_MARKER = 'complete-provider';
 /**
  How a verification reads the handler one event carries.
 
- `agent-settled-notification` requires exactly one handler and throws when a
- second is registered,
- which is `'exactly-one'`;
- `terminal-title`, `statusline`, `spawn` and `current-time-context` take the
- first of however many were registered,
- which is `'first'`.
+ `agent-settled-notification` required exactly one handler and threw when a
+ second was registered on 2026-12-01, which is `'exactly-one'`.
+ `current-time-context`, `spawn`, `statusline` and `terminal-title` took the
+ first of however many were registered, which is `'first'`.
 
  A plugin that wants another reading, such as the last handler registered,
  reads `handlersFor()` and picks its own.
@@ -155,10 +154,9 @@ export type HandlerLookup = 'exactly-one' | 'first';
 /**
  What a verification does with a registration it did not expect.
 
- `search-fetch` refuses one, which is `'refused'`.
- The other eleven packages whose own verification was counted on 2026-12-01
- report only the registrations they expected, so an extra one passes, which is
- `'accepted'`.
+ `search-fetch` refused one on 2026-12-01, which is `'refused'`.
+ Every other verification of that date named only the registrations it expected,
+ so an extra one passed, which is `'accepted'`.
 
  @example
  ```ts
@@ -169,19 +167,19 @@ export type UnexpectedRegistrationHandling = 'accepted' | 'refused';
 
 //endregion What a verification does about what it did not expect
 
-//region What a verification leaves of the state it changed
+//region What a verification does with the state it runs under
 
 /**
- What a verification leaves of the process-wide state it changed.
+ What a verification does with the process-wide state it runs under.
 
- `guardrail` sets `HOME` for the duration of the verification and restores it,
- which is `'home-restored'`.
- `search-fetch` sets `HOME` and changes the working directory to the throwaway
- folder and restores neither, which is
- `'home-and-directory-left-changed'`.
+ `'unchanged'` sets no `HOME` and leaves the working folder where it is, which is
+ what eleven of the fourteen verifications that faked the host did on 2026-12-01.
+ `'home-restored'` sets `HOME` to a throwaway folder and puts back the one it
+ found, which is what `guardrail` did.
+ `'home-and-directory-left-changed'` sets `HOME` and moves the working folder to
+ that folder and restores neither, which is what `search-fetch` did.
 
- Both values set `HOME` to a throwaway folder before the built module is
- imported, so a verification reads no user's Pi configuration.
+ A verification that sets `HOME` reads no user's Pi configuration through it.
 
  @example
  ```ts
@@ -189,7 +187,8 @@ export type UnexpectedRegistrationHandling = 'accepted' | 'refused';
  ```
  */
 export type ProcessStateHandling =
-  | 'home-restored'
+  | 'unchanged'
+    | 'home-restored'
     | 'home-and-directory-left-changed';
 
-//endregion What a verification leaves of the state it changed
+//endregion What a verification does with the state it runs under
