@@ -24,6 +24,7 @@ import {
 import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
+import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
 import { machineFolder, } from './vm-folder.ts';
 
 
@@ -187,6 +188,7 @@ async function dispatch(): Promise<void> {
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),
+        ...(args.network !== undefined ? { network: args.network, } : {}),
         ...(isEmptySizeRequest({ request, },) ? {} : request),
         overrideFlag: SERVER_TYPE_FLAG,
       },);
@@ -200,6 +202,13 @@ async function dispatch(): Promise<void> {
           } was asked; drop --from, or drop the size and clone as the source is`,
         );
       }
+      // A clone's definition is built here from its source's disk and image, and it
+      // takes the network device every guest got before the switch existed, so the
+      // switch is refused beside --from rather than dropped.
+      refuseNetworkNoneOnAClone({
+        ...(args.network === undefined ? {} : { network: args.network, }),
+        source: args.from,
+      },);
       // A size named outright is passed on rather than dropped: a cloud backend
       // refuses it and names the one way a clone's size can be named there, and
       // the libvirt backend has no such size to honour, as it has none anywhere.
@@ -406,6 +415,7 @@ async function dispatch(): Promise<void> {
     const { result, } = await backend.run({
       command: args.command,
       ...(args.from !== undefined ? { from: args.from, } : {}),
+      ...(args.network !== undefined ? { network: args.network, } : {}),
       ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
       ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     },);
