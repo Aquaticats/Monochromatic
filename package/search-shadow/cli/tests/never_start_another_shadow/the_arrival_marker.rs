@@ -243,7 +243,7 @@ fn a_marker_from_an_older_release_with_no_tool_name_stops_the_shadow() {
 }
 
 #[test]
-fn a_marker_left_for_another_process_adds_nothing_to_the_count() {
+fn a_marker_left_for_another_process_passes_and_its_count_goes_on() {
     let root = scratch();
     let (first, real) = (root.path().join("first"), root.path().join("real"));
     copy_program(Path::new(SHADOW_EXECUTABLE), &first.join("search-shadow"));
@@ -257,7 +257,7 @@ fn a_marker_left_for_another_process_adds_nothing_to_the_count() {
 
     // A marker for process 1 with birth identity 1 names no process this start can be: process 1 is the init process,
     // whose birth identity is not 1, and it is neither this process nor its parent. Its count sits one below the limit,
-    // so a start that read it would write the limit and the next shadow would stop.
+    // as the marker a program the chain started would hand on does.
     let mut for_someone_else: Command = command_for(&link, &[&first, &real], &["needle", "haystack"]);
     for_someone_else.env(
         ARRIVAL_VARIABLE,
@@ -270,16 +270,16 @@ fn a_marker_left_for_another_process_adds_nothing_to_the_count() {
     let stderr: String = String::from_utf8_lossy(&passed.stderr).to_string();
     assert_eq!(passed.status.code(), Some(0), "stderr: {stderr}");
 
-    // The marker that start wrote counts this start as the first of its own chain, exactly as a start with no marker
-    // inherited would.
+    // The name the marker holds is not this start's to stop on, and the count is: this start is the one the chain's count
+    // reaches the limit with, so a ring that hands the marker on ends here rather than never.
     let stdout: String = String::from_utf8_lossy(&passed.stdout).to_string();
     assert!(
-        stdout.contains("hop=1 tool=grep"),
-        "a marker left for another process reached the count: {stdout}"
+        stdout.contains(&format!("hop={MAX_ARRIVAL_HOPS} tool=grep")),
+        "the count of the chain this start sits in did not go on: {stdout}"
     );
     assert!(
-        !stdout.contains(&format!("hop={}", MAX_ARRIVAL_HOPS)),
-        "the foreign count was carried: {stdout}"
+        !stdout.contains(&format!("hop=1 tool=grep")),
+        "the chain's count started again at one: {stdout}"
     );
 }
 
@@ -391,4 +391,72 @@ fn an_egrep_version_request_adds_one_line_beside_the_real_tools_output() {
         ),
         "stderr: {stderr}"
     );
+}
+
+/// What:
+/// The ring a `grep` script on `PATH` makes when it runs this shadow as a child of its own,
+/// which is the hand-off no check of a file sees.
+/// Why:
+/// The marker names the process the shadow started,
+/// and the shadow the script starts is a process past it:
+/// measured 2026-11-30T21:12:58-05:00 against the built shadow without this round's change,
+/// such a script made the shadow start itself 31 times before the scope it ran in refused another process,
+/// and the ring's own bound is what a run without the cap meets here.
+#[test]
+fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints() {
+    let root = scratch();
+    let (first, scripts, real) = (
+        root.path().join("first"),
+        root.path().join("scripts"),
+        root.path().join("real"),
+    );
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join("search-shadow"));
+    let link: PathBuf = link_as(&first, "grep");
+    write_real_script(&real, "grep");
+    fs::create_dir_all(&scripts).expect("make the folder");
+    // One line per start of the program on PATH, with the marker it inherited, so the count comes from the runs themselves,
+    // and the number of starts beside it, which the script reads and writes with the shell's own builtins.
+    let log: PathBuf = root.path().join("starts.txt");
+    let counter: PathBuf = root.path().join("starts.number");
+    // The fixture's own bound stands past the rule's cap, so a run the rule does not end stops here.
+    let fixture_bound: u32 = MAX_ARRIVAL_HOPS + 4;
+    // A `grep` that runs this shadow as a child of its own, written by a child process because a test starts it.
+    let script: String = format!(
+        "#!/bin/sh\nn=0\nif [ -f '{counter}' ]; then read -r n < '{counter}'; fi\nn=$((n + 1))\nprintf '%s\\n' \"$n\" > '{counter}'\nprintf 'start %s\\n' \"${{MONOCHROMATIC_SHADOW_STARTED_BY:-none}}\" >> '{log}'\nif [ \"$n\" -gt {bound} ]; then\n  printf 'the fixture ended a ring that did not end\\n' >&2\n  exit 1\nfi\n'{shadow}' \"$@\"\n",
+        counter = counter.display(),
+        log = log.display(),
+        bound = fixture_bound,
+        shadow = link.display(),
+    );
+    crate::through_a_child_process::write_program(scripts.join("grep").as_path(), script.as_bytes());
+
+    let command: Command = command_for(&link, &[&first, &scripts, &real], &["needle", "haystack"]);
+    let output = finished(run_bounded(command));
+
+    let starts: u32 = fs::read_to_string(&counter)
+        .expect("read the number of starts")
+        .trim()
+        .parse()
+        .expect("the number of starts is a number");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        !stderr.contains("the fixture ended a ring that did not end"),
+        "the rule did not end the ring: {stderr}"
+    );
+    assert_eq!(
+        starts,
+        MAX_ARRIVAL_HOPS,
+        "the ring's starts on PATH: {starts}, stderr: {stderr}"
+    );
+    assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.trim_end().lines().count(), 1, "{stderr}");
+    assert!(
+        stderr.contains("a program in between handed it the marker written by"),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains("has made as many shadow starts as one chain of starts may"),
+        "stderr: {stderr}"
+    );
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
 }

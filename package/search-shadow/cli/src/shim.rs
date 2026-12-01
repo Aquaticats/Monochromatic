@@ -100,7 +100,9 @@ use crate::rg_config::RipgrepConfig;
 use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
     Arrival,
+    ArrivalStop,
     arrival_at_this_process,
+    arrival_handed_on_at_its_cap,
     arrival_line,
     arrival_stop,
 };
@@ -219,6 +221,15 @@ pub fn run_shim(
         && let Some(stop) = arrival_stop(found, name)
     {
         eprintln!("{}", arrival_line(name, found, stop));
+        return ARRIVAL_EXIT_CODE;
+    }
+    // The same marker, handed on through a program this shadow's chain started: a `grep` script that runs this shadow as a
+    // child of its own is a process the marker does not name, so the count is what ends the ring it makes.
+    if let Some(found) = arrival_handed_on_at_its_cap() {
+        eprintln!(
+            "{}",
+            arrival_line(name, &found, ArrivalStop::TooManyHopsThroughAnotherProcess)
+        );
         return ARRIVAL_EXIT_CODE;
     }
 

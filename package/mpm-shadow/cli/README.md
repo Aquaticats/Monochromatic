@@ -3912,7 +3912,7 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   and the marker says which tool that start looked up and how many shadow starts its chain has made.
   It stops before doing anything,
   with one line and exit status 2,
-  in three states:
+  in three states of a marker written for this process:
   the marker names the tool this shadow runs as,
   so looking that tool up again would reach this program once more;
   the chain has made eight shadow starts
@@ -3920,6 +3920,16 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   which is what ends a chain that changes its name at every start;
   and the marker names no tool,
   which is the shape a release older than this one wrote.
+  A fourth state stops a start the marker's name says nothing about:
+  a count of eight reached through a program the chain started,
+  in a marker that names a process this start is not,
+  stops the start that reaches it,
+  because the name such a marker holds is not this process's to stop on,
+  and the count is.
+  The count survives that hand-off:
+  every start writes the next start of the chain it inherited,
+  whoever the marker was written for,
+  so no chain of starts reaches a ninth shadow.
   A marker that names another tool and counts fewer than eight starts
   is a script of the family that handed this shadow another name,
   as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
@@ -3945,6 +3955,18 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   indirect recursion through programs the real `mpm` runs,
   and a chain that changes its name at every start,
   which reaches this count's refusal at its fourth level.
+  Measured 2026-11-30T21:12:58-05:00 against the built shadow:
+  a program named `mpm` on `PATH` that runs this shadow as a child of its own is a process the shared arrival marker does not name,
+  so the marker's name does not decide it,
+  and this count does,
+  at four starts of that program,
+  where the shadow the fifth start would have been prints a line whose first words are
+  "refusing to start" and which says this mpm-shadow was started by another mpm-shadow,
+  with the nesting level and the limit in it,
+  and exits with status 126.
+  The shared marker's count is carried through the same hand-off,
+  the four starts' markers reading `hop=1` to `hop=4`,
+  so this crate's own count is the tighter of the two limits.
 - Starts the real `mpm` again,
   with pauses that double up to half a second and total at most five seconds,
   when the system refuses the start for lack of processes (`EAGAIN`,

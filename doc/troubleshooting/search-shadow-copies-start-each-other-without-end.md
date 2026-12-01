@@ -342,6 +342,116 @@ status 2,
 at eight starts),
 and a copy of an older release reached through such a script.
 
+## A hand-off through a program the shadow started
+
+Recorded 2026-11-30T21:31:30-05:00,
+by the round `cargo-shadow-cli-a-cargo-on-path-that-runs-the-shadow-as-a-child-ends-at-the-hop-rule-and-never-at-the-scopes-process-limit`.
+This section is unauthorised and non-final:
+the owner declares completion,
+and what is open is the deep legit chain the count now bounds (see "What it costs").
+
+### Symptom
+
+A program named after the tool on `PATH` that runs the shadow as a child of its own,
+rather than replacing itself with it,
+made the shadow start itself without end.
+Measured with `TasksMax=64` on the scope,
+so the scope's own refusal ended the run.
+The count is the number of starts of the program on `PATH`,
+one line per start in a log the script writes:
+
+- `cargo`:
+  62 starts,
+  then `fork: Resource temporarily unavailable` (status 254).
+- `pnpm`:
+  62 starts,
+  the same end.
+- `grep` (search-shadow):
+  31 starts,
+  the same end (each level of that ring holds two processes).
+- `mpm`:
+  4 starts and exit status 126,
+  which is mpm-shadow's own nesting count and not this defect.
+
+Every start of the first three rings wrote a marker counting `hop=1`,
+so the chain's count began again at every start and the cap of eight was never reached.
+
+### The line that dropped the count
+
+`mark_start` in `src/shadow_identity/arrival_marker.rs` read the count the shadow inherited through
+`arrival_at_this_process()`
+(the call stood at line 670 of that file before this change,
+`if let Some(found) = arrival_at_this_process()`),
+and that function answers only a marker written for this very process or for its direct parent.
+A shadow started by a program the previous start began is a third process,
+so the count was dropped there.
+
+The hand-off this crate makes to `systemd-run` does not drop it.
+`ControlGroup::launcher` in `src/control_group.rs` copies every variable the command was given onto the launcher
+(`Some(set) => launch.env(name, set)`,
+line 426 of that file),
+and `systemd-run --user --scope` moves its own process into the scope and becomes the program,
+so the program's parent is still the shadow and the parent test holds.
+Measured with a scope of the shape the launcher builds
+(`systemd-run --user --scope --slice=agent-work.slice --property=... -- /bin/sh -c ...`),
+where the program printed the marker it was given and its own and its parent's process numbers:
+the marker arrived unchanged,
+the program's number was the one the scope named,
+and its parent was the calling process.
+
+### What changed
+
+The rule reads the count of the marker it inherited,
+whoever that marker was written for,
+and a count that has reached `MAX_ARRIVAL_HOPS` ends the start of a marker handed on through a program in between,
+with a stop of its own,
+`ArrivalStop::TooManyHopsThroughAnotherProcess`.
+Its line names how the marker arrived,
+because the process it names is not the starter of this one:
+"because a program in between handed it the marker written by ...".
+The three older reasons still decide a marker written for this process,
+and the same name is still the tighter of them.
+
+The change is in the shared folder,
+so all four copies carry it,
+and the four shims stop on the new reason beside the older ones.
+`search-shadow` builds the marker of its own `exec` start without a `Command`,
+so the reader it uses is the new `arrival_in_this_environment`.
+
+### Green
+
+The same fixture,
+after the change,
+with the same `TasksMax=64` on the scope:
+
+- `cargo`,
+  `pnpm` and `grep`:
+  8 starts of the program on `PATH` each,
+  then one line on standard error and status 2,
+  for example
+  `monochromatic-cargo-shadow 0.1.5-alpha.28: stopped at once, before doing anything, because a program in between handed it the marker written by monochromatic-cargo-shadow 0.1.5-alpha.28 (process ...) for the real `cargo`; a shadow never starts a shadow, and this chain of starts has made as many shadow starts as one chain of starts may, and a program between its shadows handed the marker on.`
+- `mpm`:
+  4 starts and its own nesting refusal,
+  as before,
+  and its four markers now read `hop=1` to `hop=4`.
+
+Each crate's suite holds the ring end to end,
+with a fixture that stops itself four starts past the cap,
+so a run the rule does not end fails the test instead of hanging it or leaving processes behind.
+
+### What it costs
+
+The count now continues for a program the real tool runs and that calls the shadow again,
+which is a legitimate chain:
+`cargo build` that runs a script that runs `cargo` reads `hop=2`,
+and a chain nested eight deep would stop where it used to run.
+That depth is what the cap allows,
+and the same name and the same process number still decide a marker written for this process,
+so a script that reaches the shadow once is unaffected.
+The way not taken is a journal keyed by the workspace,
+which would tell a legitimate chain from a ring by what is being built,
+at the cost of a file written on every start and a key that fails for a read-only tree.
+
 ## Upstream filing decision
 
 Not applicable:

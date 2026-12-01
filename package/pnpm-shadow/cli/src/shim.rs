@@ -121,7 +121,9 @@ use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
     StartMode,
     Vetted,
+    ArrivalStop,
     arrival_at_this_process,
+    arrival_handed_on_at_its_cap,
     arrival_line,
     arrival_stop,
     mark_start,
@@ -278,6 +280,19 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         && let Some(stop) = arrival_stop(&arrival, SHADOWED_NAME)
     {
         eprintln!("{}", arrival_line(SHADOWED_NAME, &arrival, stop));
+        return ARRIVAL_EXIT_CODE;
+    }
+    // The same marker, handed on through a program this shadow's chain started: a `pnpm` script that runs this shadow as a
+    // child of its own is a process the marker does not name, so the count is what ends the ring it makes.
+    if let Some(arrival) = arrival_handed_on_at_its_cap() {
+        eprintln!(
+            "{}",
+            arrival_line(
+                SHADOWED_NAME,
+                &arrival,
+                ArrivalStop::TooManyHopsThroughAnotherProcess
+            )
+        );
         return ARRIVAL_EXIT_CODE;
     }
     // The loop guard (`guard.rs`): a value an earlier shadow instance left for the process its candidate started. It counts

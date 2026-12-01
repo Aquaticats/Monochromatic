@@ -269,6 +269,20 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
     }
+    // The same marker, handed on through a program this shadow's chain started: a `cargo` script that runs this shadow as a
+    // child of its own is a process the marker does not name, so the count is what ends the ring it makes. The line says
+    // the marker came through a program in between, because the process it names is not this one's starter.
+    if let Some(arrival) = crate::shadow_identity::arrival_handed_on_at_its_cap() {
+        eprintln!(
+            "{}",
+            crate::shadow_identity::arrival_line(
+                SHADOWED_NAME,
+                &arrival,
+                crate::shadow_identity::ArrivalStop::TooManyHopsThroughAnotherProcess
+            )
+        );
+        return crate::shadow_identity::ARRIVAL_EXIT_CODE;
+    }
 
     // The treatment of the command line (`verb.rs`). Only the first instance acts: an instance started by an earlier one
     // (hops above zero) has already had its install step run. The install step comes first and its messages go to standard

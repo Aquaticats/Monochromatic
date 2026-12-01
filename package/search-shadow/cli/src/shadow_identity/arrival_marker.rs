@@ -7,8 +7,14 @@
 //! is stopped by the start itself:
 //! the marker names the starting process and its birth identity,
 //! the name of the tool that start looked up,
-//! and how many shadow starts this chain has made,
-//! and only that process or its direct child decides on it.
+//! and how many shadow starts this chain has made.
+//! That process or its direct child decides on the name the marker holds,
+//! and the count decides for any process that inherits the marker:
+//! a count at its cap stops the start whoever the marker was written for,
+//! which is what ends a ring a program the starter ran makes by running this shadow as a child of its own
+//! (measured 2026-11-30T21:12:10-05:00:
+//! such a `cargo` started this shadow 62 times before the scope refused another process,
+//! and every start's marker counted `hop=1`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,40 +65,8 @@
 //! A release that writes a field must not put a bare word where a value is expected,
 //! and must not change the meaning of a field already written,
 //! because a release that predates the change will still read it by that name.
-/// Imports the borrowed and owned operating-system text types,
-/// `OsStr` and `OsString`:
-/// their siblings are `String` and `&str`,
-/// which are always valid UTF-8 and so cannot hold a path the kernel allows.
-/// Why:
-/// A `PATH` entry and a path the kernel hands out are bytes,
-/// not characters.
-use std::ffi::{
-    OsStr,
-    OsString,
-};
 /// Imports the file-system module that reads `/proc/<pid>/stat`.
 use std::fs;
-/// Imports the Unix view of an operating-system text as the bytes it is made of,
-/// and the way back from those bytes to the text:
-/// `as_bytes` and `from_bytes` are the two methods it adds.
-/// Why:
-/// A `PATH` is split at the colon byte,
-/// and one entry the person wrote may be no text at all.
-use std::os::unix::ffi::OsStrExt;
-/// Imports the trait that gives a file's permissions their Unix mode number.
-/// Why:
-/// Whether a file can be started is a question about that number's execute bits.
-use std::os::unix::fs::PermissionsExt;
-/// Imports the borrowed and owned path types:
-/// `Path` is a borrowed view of the bytes of a path,
-/// and `PathBuf` an owned one.
-/// Why:
-/// The programs the stop line names are collected as owned paths,
-/// and the helpers here take them borrowed.
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// Imports the command type whose environment gets the marker.
 use std::process::Command;
 
@@ -172,30 +146,6 @@ pub enum StartMode {
     /// The shadow runs the program as a child and waits:
     /// the child's parent is the shadow.
     Spawn,
-}
-
-/// What:
-/// `pub enum ArrivalStop { SameTool, TooManyHops, NoToolName }` declares a type whose value is exactly one of the three
-/// listed cases (a TS union of three string literals).
-/// Why:
-/// An arrival is stopped for three different reasons,
-/// and the one line the shadow prints names the repair each of them needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ArrivalStop = 'same-tool' | 'too-many-hops' | 'no-tool-name';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ArrivalStop {
-    /// The name this shadow runs as is the name the marker holds:
-    /// looking the real tool up again would reach this very program once more.
-    SameTool,
-    /// The chain has made as many shadow starts as `MAX_ARRIVAL_HOPS` allows,
-    /// and its names keep changing.
-    TooManyHops,
-    /// The marker was written by a release that did not say which tool it looked up,
-    /// so this shape of it cannot be told apart from a loop.
-    NoToolName,
 }
 
 /// What an arrival marker says,
@@ -578,314 +528,35 @@ pub fn parse_arrival(text: &str) -> Option<Arrival> {
 }
 
 /// What:
-/// `pub fn arrival_stop(arrival: &Arrival, own_tool: &str) -> Option<ArrivalStop>` says whether this shadow stops the
-/// run the marker describes,
-/// and why.
+/// `pub fn arrival_in_this_environment() -> Option<Arrival>` is the arrival marker this process inherited,
+/// whoever the marker names,
+/// or nothing when the environment holds none.
 /// Why:
-/// The process the marker names is in one chain of starts:
-/// it stops when the name it runs as is the name the marker holds,
-/// because looking the real tool up again would reach this very program once more;
-/// when the chain has made as many starts as `MAX_ARRIVAL_HOPS` allows,
-/// because a chain that changes names never repeats one;
-/// and when the marker is too old to say which tool was looked up.
-/// A name that differs under the limit is a script that runs another tool of the family,
-/// which must run.
-pub fn arrival_stop(
-    arrival: &Arrival,
-    own_tool: &str,
-) -> Option<ArrivalStop> {
-    let Some(tool) = &arrival.tool else {
-        return Some(ArrivalStop::NoToolName);
-    };
-    // `tool.as_str()` borrows the same text as a `&str`, the shape `own_tool` has.
-    if tool.as_str() == own_tool {
-        return Some(ArrivalStop::SameTool);
-    }
-    // What:     `.unwrap_or(0)` takes the number out of the `Option` and substitutes `0` for the absent case.
-    // Why:      A marker that names a tool but no count is not one this release wrote; it gets the smallest count
-    // rather than a stop, because the name is already known to differ.
+/// The count has to survive a hand-off the marker is not meant for:
+/// a program this shadow started can run a shadow as a child of its own,
+/// and that shadow carries the marker of a chain it is part of.
+/// Reading it without asking who it is meant for is what carries the count and what lets the cap end such a ring.
+pub fn arrival_in_this_environment() -> Option<Arrival> {
+    // What:     `std::env::var(...)` reads the marker as `String` text and answers a `Result`; `.ok()` turns the read
+    // into `Option<String>`, and `?` returns `None` from this function when the variable is absent or is not text.
+    // Why:      A shadow started with no marker is the first of its chain, and one started with a value that is not
+    // text has nothing this rule can read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const hops = arrival.hops ?? 0;
+    // const text = process.env[MONOCHROMATIC_SHADOW_STARTED_BY];
+    // if (text === undefined) return undefined;
     // ```
-    let hops: u32 = arrival.hops.unwrap_or(0);
-    if hops >= MAX_ARRIVAL_HOPS {
-        return Some(ArrivalStop::TooManyHops);
-    }
-    return None;
-}
-
-/// What:
-/// `pub fn is_meant_for(arrival: &Arrival, own: (u32, &str), parent: (u32, &str)) -> bool` says whether this process is the one the marker was left for.
-/// Why:
-/// A shadow that replaced itself is the very process the marker names (same number,
-/// same birth);
-/// a shadow that started a child is that child's parent.
-/// Anyone else,
-/// such as a script the real tool runs,
-/// passes.
-pub fn is_meant_for(
-    arrival: &Arrival,
-    own: (u32, &str),
-    parent: (u32, &str),
-) -> bool {
-    let (pid, birth): (u32, &str) = match arrival.mode {
-        StartMode::Exec => own,
-        StartMode::Spawn => parent,
-    };
-    return arrival.pid == pid && arrival.birth == birth;
-}
-
-/// What:
-/// `pub fn arrival_at_this_process() -> Option<Arrival>` is the marker left for this process,
-/// when there is one.
-/// Why:
-/// It reads the environment and the two process identities once;
-/// the shim asks whether to stop on the answer and whether this shadow sits inside a chain of starts.
-pub fn arrival_at_this_process() -> Option<Arrival> {
     let text: String = std::env::var(ARRIVAL_VARIABLE).ok()?;
-    let arrival: Arrival = parse_arrival(&text)?;
-    let own_pid: u32 = std::process::id();
-    let parent_pid: u32 = std::os::unix::process::parent_id();
-    let meant: bool = is_meant_for(
-        &arrival,
-        (own_pid, &process_birth(own_pid)),
-        (parent_pid, &process_birth(parent_pid)),
-    );
-    return if meant { Some(arrival) } else { None };
-}
-
-/// What:
-/// `const EXECUTE_BITS: u32 = 0o111;` is the three execute bits of a Unix mode number:
-/// the owner's,
-/// the group's and everyone's,
-/// written in base eight so that each digit is one of the three.
-/// Why:
-/// A file can be started when at least one of them is set,
-/// and a mode is read as a `u32`
-/// (the siblings are `u16`,
-/// which a mode is never too wide for,
-/// and `u64`,
-/// which would need a conversion at the comparison below for no gain).
-const EXECUTE_BITS: u32 = 0o111;
-
-/// What:
-/// `fn path_text(path: &Path) -> String` is one path as the one stop line spells it:
-/// quoted,
-/// with every character of it that could end the line or change how the rest of it reads escaped.
-/// Why:
-/// A path is text the kernel lets hold a newline,
-/// a quote and any control character,
-/// and the line goes to a terminal that acts on all three;
-/// a folder named with a newline would otherwise turn one message into two,
-/// the second of which reads as the shadow's own words.
-/// The escaping is the one `{:?}` gives the standard library's path:
-/// `"` and `\\` escaped,
-/// a newline,
-/// a carriage return and a tab named,
-/// every other control character as `\u{..}`,
-/// and a byte that is no text as `\xNN`.
-/// That rule was measured rather than assumed:
-/// one run of `format!("{:?}", Path)` on 2026-11-30 printed `"/tmp/one\\ntwo"` for a path with a newline,
-/// `"/tmp/pn\\\"q"` for one with a quote,
-/// `"/tmp/esc\\u{1b}[31m"` for one with an escape character,
-/// and `"/tmp/bad\\xFFbyte"` for one whose byte is no text.
-pub fn path_text(path: &Path) -> String {
-    return format!("{path:?}");
-}
-
-/// What:
-/// `fn is_a_program(path: &Path) -> bool` says whether a path names something a person could run:
-/// a file,
-/// or a symbolic link that leads to one,
-/// with at least one execute bit set.
-/// Why:
-/// The stop line names the programs of the tool's name that `PATH` holds,
-/// and a folder of that name,
-/// a file without an execute bit,
-/// and a link that leads nowhere are none of them programs a shell would start.
-fn is_a_program(path: &Path) -> bool {
-    // What:     `fs::metadata(path)` asks the file system about the path, following a symbolic link, and answers
-    // `Ok(metadata)` or the system's error; `let Ok(...) = ... else` takes the metadata out and runs the `else` block
-    // for the error.
-    // Why:      A path that is not there, or leads nowhere, is not a program.
-    let Ok(metadata) = fs::metadata(path) else {
-        return false;
-    };
-    // What:     `.permissions()` gives the file's permissions, and `.mode()` that set as the mode number `u32`.
-    // Why:      The execute bits of that number are the whole question.
-    return metadata.is_file() && (metadata.permissions().mode() & EXECUTE_BITS) != 0;
-}
-
-/// What:
-/// `pub fn programs_on_path(path_variable: &OsStr, tool: &str) -> Vec<PathBuf>` is every program called `tool`
-/// that one `PATH` text holds,
-/// in the order that text lists its folders.
-/// Why:
-/// A person who reads the stop line has to know which entries on `PATH` can lead back to a shadow,
-/// and the commands that would list them are not everywhere:
-/// `type -a` answers in bash and in zsh,
-/// where a POSIX shell need not have the option,
-/// and this machine's `sh` is bash (checked on 2026-11-30),
-/// so which shell a person reads the line in is not this shadow's to know.
-/// The `PATH` the shadow itself was given is at hand,
-/// so the list is built from it here instead.
-pub fn programs_on_path(
-    path_variable: &OsStr,
-    tool: &str,
-) -> Vec<PathBuf> {
-    // What:     `Vec::new()` is an empty growable list of owned paths; its borrowed sibling is `&[PathBuf]`.
-    // Why:      The candidates are found one at a time and the line names all of them.
-    let mut found: Vec<PathBuf> = Vec::new();
-    // What:     `.as_bytes()` lends the `PATH` as the bytes it is made of, and
-    // `split(|byte| return *byte == b':')` walks those bytes in the pieces between colons,
-    // each piece borrowed and none of them copied;
-    // the `return` is this repository's `clippy::implicit-return` rule, which wants a closure's value handed back by a
-    // statement.
-    // Why:      A `PATH` entry need not be text, and a walk over characters would have to put something in place of a
-    // byte that is none first.
-    for directory in path_variable.as_bytes().split(|byte| return *byte == b':') {
-        // What:     `directory.is_empty()` asks whether this piece holds no byte at all.
-        // Why:      An empty entry means the current directory to a shell, and a directory that changes with where the
-        // program is started is not one the line can tell a person to act on.
-        if directory.is_empty() {
-            continue;
-        }
-        // What:     `OsStr::from_bytes(directory)` turns one borrowed piece of those bytes back into
-        // operating-system text, and `.join(tool)` appends the tool's name to it as a path.
-        // Why:      That path is what the file system is asked about on the next line.
-        let candidate: PathBuf = Path::new(OsStr::from_bytes(directory)).join(tool);
-        if !is_a_program(&candidate) {
-            continue;
-        }
-        found.push(candidate);
-    }
-    return found;
-}
-
-/// What:
-/// `fn own_program_text(own: Option<&Path>) -> String` is the sentence that names the program this line is about by its
-/// own path,
-/// or says that this system would not name it.
-/// Why:
-/// The two identities on the line can be the same crate and the same version on both sides,
-/// which is what a wrapper script that execs the tool by name produces (issue 6766);
-/// the stopped program's own path is then the one thing that says which file a person is dealing with.
-/// `None` is this system refusing to name its own running program,
-/// which no repair of `PATH` answers,
-/// so the sentence says that instead of naming a path that would be wrong.
-fn own_program_text(own: Option<&Path>) -> String {
-    // What:     `match own { Some(path) => ..., None => ... }` picks the arm for the case at hand and binds the path
-    // in the first one; the two arms are the same `String` type, so both give the sentence.
-    // Why:      A path that was not read has nothing to print.
-    return match own {
-        Some(path) => format!("This shadow is the program at {}.", path_text(path)),
-        None => "This shadow is the program at a path this system would not name.".to_string(),
-    };
-}
-
-/// What:
-/// `fn programs_text(tool: &str, found: &[PathBuf]) -> String` is the sentence that names the programs called `tool`
-/// that `PATH` holds,
-/// or says that it holds none.
-/// Why:
-/// The reason a shadow stopped is an entry on `PATH`,
-/// and a person can act only on entries they can see;
-/// a `PATH` that holds no program of that name is said as well,
-/// because the lookup that chose the program this shadow was started as then went through something that is gone.
-pub fn programs_text(
-    tool: &str,
-    found: &[PathBuf],
-) -> String {
-    if found.is_empty() {
-        return format!("No program called `{tool}` is on the PATH it was given.");
-    }
-    // What:     `Vec::with_capacity(found.len())` makes a growable list that can hold one text per path without
-    // growing, and its borrowed sibling is `&[String]`.
-    // Why:      The count is known here, and each path becomes one piece of the list the sentence joins.
-    let mut texts: Vec<String> = Vec::with_capacity(found.len());
-    for path in found {
-        texts.push(path_text(path));
-    }
-    // `.join(", ")` puts the pieces into one owned `String` with a comma and a space between them.
-    return format!(
-        "The programs called `{tool}` on the PATH it was given are {}.",
-        texts.join(", ")
-    );
-}
-
-/// What:
-/// `pub fn arrival_line(tool: &str, arrival: &Arrival, stop: ArrivalStop) -> String` is the one line printed when a
-/// shadow was started by a shadow.
-/// Why:
-/// It names the stopped shadow,
-/// the program file that shadow is (by its own path),
-/// the shadow that started it,
-/// the tool,
-/// the programs of that name the `PATH` it was given holds,
-/// the reason this arrival is a loop
-/// and what to do,
-/// so a reader who knows nothing about shadows can act.
-pub fn arrival_line(
-    tool: &str,
-    arrival: &Arrival,
-    stop: ArrivalStop,
-) -> String {
-    // What:     `match stop { ... }` picks the sentence for the reason; each arm is a `&'static str`, text baked into
-    // the program (the owned sibling is `String`).
-    // Why:      The repair differs: one names the program on PATH, the other names a chain of programs.
+    // What:     `parse_arrival(&text)?` reads the marker's fields and answers `None` from this function for text that is
+    // not one.
+    // Why:      A value anything else wrote is never believed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const reason = stop === 'same-tool' ? '...' : stop === 'too-many-hops' ? '...' : '...';
+    // return parseArrival(text);
     // ```
-    let reason: &str = match stop {
-        ArrivalStop::SameTool => {
-            "the program on PATH that runs it leads back to this shadow under the same name"
-        }
-        ArrivalStop::TooManyHops => {
-            "this chain of starts has changed names as many times as one chain of starts may"
-        }
-        ArrivalStop::NoToolName => {
-            "the shadow that started it is an older release, whose marker does not say which name it looked up"
-        }
-    };
-    // What:     `match stop { ... }` picks the sentence that fits the reason; the `.to_string()` on the first arm
-    // makes an owned `String` of text built at run time, and `""` is the empty text for the two reasons that need no
-    // extra sentence.
-    // Why:      Only a marker with no tool name can have come from a shadow of another tool, and for that source the
-    // repair is to update that shadow rather than to touch `PATH` (finding 4 of the second pass read of
-    // `0.1.3-alpha.3`, `doc/second-pass-read-of-0.1.3-alpha.3-of-2026-11-30.md`).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const older = stop === 'no-tool-name' ? ' When the shadow that started it ...' : '';
-    // ```
-    let older: String = match stop {
-        ArrivalStop::NoToolName => " When the shadow that started it is a shadow of another tool, updating that shadow to a release that names the tool it looked up lets this chain run.".to_string(),
-        ArrivalStop::SameTool | ArrivalStop::TooManyHops => String::new(),
-    };
-    // What:     `std::env::var_os("PATH")` answers the `PATH` as operating-system text, and `.unwrap_or_default()`
-    // puts the empty text in its place when this program was started with none.
-    // Why:      The list of programs has to be read from the `PATH` this shadow was given, which is not the same one the
-    // person's shell holds when a wrapper narrowed it.
-    let path_variable: OsString = std::env::var_os("PATH").unwrap_or_default();
-    let programs: Vec<PathBuf> = programs_on_path(&path_variable, tool);
-    // What:     `std::env::current_exe().ok()` asks the system for this program's own path and turns the answer into
-    // `Some(path)` or, when the system refused, into `None`; `.as_deref()` lends that path as the borrowed `&Path` the
-    // helper takes.
-    // Why:      `/proc/self/exe` names the file that is running, which is this program and not the shell's idea of what
-    // it typed.
-    let own: Option<PathBuf> = std::env::current_exe().ok();
-    return format!(
-        "{own}: stopped at once, before doing anything, because it was started by {starter} (process {pid}) as the real `{tool}`; a shadow never starts a shadow, and {reason}. {own_program} {programs} Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow.{older} Exit status {ARRIVAL_EXIT_CODE} means this stop.",
-        own = own_identity(),
-        starter = arrival.starter,
-        pid = arrival.pid,
-        own_program = own_program_text(own.as_deref()),
-        programs = programs_text(tool, &programs),
-    );
+    return parse_arrival(&text);
 }
 
 /// What:
@@ -896,7 +567,10 @@ pub fn arrival_line(
 /// so a shadow among the programs reached (a launcher with no record,
 /// a script) decides on arrival;
 /// the count continues the one this shadow inherited,
-/// so a chain that changes names still ends.
+/// whoever that marker was written for,
+/// so a chain that changes names,
+/// or hands itself on through a program it started,
+/// still ends.
 pub fn mark_start(
     command: &mut Command,
     mode: StartMode,
@@ -912,16 +586,17 @@ pub fn mark_start(
     // ```
     let mut hops_in: u32 = 0;
     // What:     `if let Some(found) = ... && let Some(hops) = found.hops` runs the block when both are present: the
-    // marker names this very process, and that marker counts the starts of its chain.
-    // Why:      A marker meant for someone else was inherited by a process the shadow did not start, and its count
-    // would limit an unrelated run.
+    // environment holds a marker, and that marker counts the starts of its chain.
+    // Why:      The count is read whoever the marker was written for, because a program this shadow started can run the
+    // next shadow as its own child: that shadow is not the process the marker names, and a count that started again at
+    // one there would never reach the cap.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found = arrivalAtThisProcess();
+    // const found = arrivalInThisEnvironment();
     // if (found !== undefined && found.hops !== undefined) hopsIn = found.hops;
     // ```
-    if let Some(found) = arrival_at_this_process()
+    if let Some(found) = arrival_in_this_environment()
         && let Some(hops) = found.hops
     {
         hops_in = hops;

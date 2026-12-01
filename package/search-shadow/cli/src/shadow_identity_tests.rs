@@ -42,6 +42,7 @@ use crate::shadow_identity::{
     arrival_stop,
     arrival_value,
     birth_in,
+    chain_at_its_cap,
     identity_of_open_file,
     is_meant_for,
     is_same_file,
@@ -725,12 +726,103 @@ fn an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_
 }
 
 /// What:
+/// The count is the one thing in the marker that ends a chain whose names never repeat,
+/// and the start that reaches it is the one where a ring through a program in between ends.
+/// Why:
+/// A shift in what a count at its cap means would leave every end-to-end case green while the bound moved,
+/// so the figure is read here as the code reads it.
+#[test]
+fn a_count_at_its_cap_is_read_whoever_the_marker_was_written_for() {
+    // What:
+    // a marker with only a count under test, built from the constant the code reads.
+    // Why:
+    // The three answers below are about the count alone, so nothing else in the marker is given a value to disagree on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const withHops = (hops: number | undefined) => ({ hops });
+    // ```
+    let with_hops = |hops: Option<u32>| -> Arrival {
+        return Arrival {
+            mode: StartMode::Exec,
+            pid: 10,
+            birth: "500".to_string(),
+            starter: "s".to_string(),
+            tool: Some("grep".to_string()),
+            hops,
+        };
+    };
+
+    // One start below the cap is a chain that still runs.
+    assert!(!chain_at_its_cap(&with_hops(Some(MAX_ARRIVAL_HOPS - 1))));
+    // The cap itself ends the chain, and so does every count past it.
+    assert!(chain_at_its_cap(&with_hops(Some(MAX_ARRIVAL_HOPS))));
+    assert!(chain_at_its_cap(&with_hops(Some(MAX_ARRIVAL_HOPS + 1))));
+    // A marker an older release wrote counts nothing, which is the first start rather than one at its cap.
+    assert!(!chain_at_its_cap(&with_hops(None)));
+}
+
+/// What:
+/// The line a start prints when a program in between handed it a marker at its cap
+/// names the count as the reason and the process the marker was written for,
+/// and says that a program in between passed it on.
+/// Why:
+/// The process the marker names is not this shadow's starter,
+/// so the same words the other stops use would name the wrong process and leave a reader looking for a parent that is not there.
+#[test]
+fn the_line_of_a_cap_reached_through_another_process_names_the_count_and_the_way_it_arrived() {
+    // What:
+    // the marker one start past the cap, as a program in between passed it on.
+    // Why:
+    // This is the shape that rings and stops the start, and the line is what a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrival = parseArrival('spawn 10 500 monochromatic-search-shadow 0.2.3 hop=9 tool=grep');
+    // ```
+    let arrival: Arrival =
+        parse_arrival("spawn 10 500 monochromatic-search-shadow 0.2.3 hop=9 tool=grep")
+            .expect("the marker parses");
+
+    // What:
+    // the one line this stop prints, built by the function the shims call.
+    // Why:
+    // The words are the contract between the rule and a person with no context.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = arrivalLine('grep', arrival, 'too-many-hops-through-another-process');
+    // ```
+    let line: String = arrival_line(
+        "grep",
+        &arrival,
+        ArrivalStop::TooManyHopsThroughAnotherProcess,
+    );
+
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(
+        line.contains("a program in between handed it the marker written by"),
+        "{line}"
+    );
+    assert!(line.contains("(process 10)"), "{line}");
+    assert!(
+        line.contains("has made as many shadow starts as one chain of starts may"),
+        "{line}"
+    );
+    // The repair is the one every arrival stop names.
+    assert!(line.contains("Put the real `grep` before the shadows on PATH"), "{line}");
+    // And it does not claim this process was started by the process the marker names.
+    assert!(!line.contains("because it was started by"), "{line}");
+}
+
+/// What:
 /// The check that the shipped limit on a chain of starts stays far above the longest honest chain measured,
 /// made while this file is compiled so a bound that shrank toward a chain that really happens does not build.
 /// Why:
-/// L-8 of the second pass: eight had a reason for being a count and no figure for being eight.
-/// The measurement is two starts, from the run recorded in
-/// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// L-8 of the second pass:
+/// eight had a reason for being a count and no figure for being eight.
+/// The measurement is two starts,
+/// from the run recorded in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and the room past it is what the figure was chosen for.
 /// In TS you'd write (pseudocode):
 /// ```ts
