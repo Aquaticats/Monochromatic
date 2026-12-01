@@ -22,6 +22,46 @@ use crate::bounded_run::{
     QUIESCE_BOUND,
 };
 /// What:
+/// `use crate::bounded_run::{output_within, use_route_settings_for_test};` imports the whole run a call makes
+/// and the override that gives this thread its own route.
+/// Why:
+/// The control of the wire from a bound to the scope's deadline drives the run itself,
+/// with a stand-in launcher in place of `systemd-run`,
+/// because a launcher built by hand is what left that wire held by nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputWithin, useRouteSettingsForTest } from '../bounded_run.ts';
+/// ```
+use crate::bounded_run::{
+    output_within,
+    use_route_settings_for_test,
+};
+/// What:
+/// `use crate::control_group::RouteSettings;` imports the settings one discovery of a route is made with.
+/// Why:
+/// The stand-in launcher is named in them,
+/// and every other setting stays this host's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RouteSettings } from '../control_group.ts';
+/// ```
+use crate::control_group::RouteSettings;
+/// What:
+/// `use std::path::{Path, PathBuf};` imports the borrowed and the owned path.
+/// Why:
+/// The stand-in writer is lent a directory and answers the path of the program it wrote there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a path is a plain string in TS
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// What:
 /// `use crate::cargo_run::CARGO_CALL_SECONDS;` imports the bound of one cargo call.
 /// Why:
 /// A test that shows the value a real call gets must read the number the run reads,
@@ -302,3 +342,114 @@ fn a_scope_whose_program_outlives_the_deadline_is_ended_by_the_manager() {
         "the scope lived {lived:?}, which is its program's own end ({program:?}) and not the deadline"
     );
 }
+
+//region the bound reaches the scope through the run
+// What the region covers:
+// the wire from a call's bound to the deadline the manager is given,
+// read off the arguments of the launcher a whole `output_within` call builds,
+// rather than off a launcher a test built by hand.
+
+/// The bound this region's runs carry,
+/// and the value its two arms expect.
+/// Why:
+/// The two arms must be told apart by a reader at a glance,
+/// and seven seconds is a number no other fixture here uses.
+const THE_CALL_S_BOUND: Duration = Duration::from_secs(7);
+
+/// What:
+/// `fn a_recording_systemd_run(directory: &Path) -> PathBuf` writes a stand-in for `systemd-run` that appends the
+/// arguments of every call to a file and answers the way a manager that made the scope answers.
+/// Why:
+/// The deadline is an argument of the launcher and nothing else says what it was,
+/// so the only way to read it off a run is to have the launcher's own words kept.
+/// It is a stand-in:
+/// it makes no scope,
+/// and no claim about a real manager rests on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRecordingSystemdRun(directory: string): string
+/// ```
+fn a_recording_systemd_run(directory: &Path) -> PathBuf {
+    let program: PathBuf = directory.join("a-stand-in-for-systemd-run");
+    let log: PathBuf = directory.join("the-arguments-it-was-given");
+    let text: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexit 0\n",
+        log = log.display()
+    );
+    std::fs::write(&program, text).expect("write the stand-in launcher");
+    std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+        .expect("make the stand-in launcher executable");
+    return program;
+}
+
+/// What:
+/// `fn the_deadline_a_run_gave_its_scope(directory: &Path) -> Option<String>` is the one `RuntimeMaxSec=` argument the
+/// stand-in launcher of `output_within` was given.
+/// Why:
+/// `Some` names the value in the manager's own spelling,
+/// and `None` is a run that armed no deadline at all,
+/// which is the state this region's control is for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theDeadlineARunGaveItsScope(directory: string): string | undefined
+/// ```
+fn the_deadline_a_run_gave_its_scope(directory: &Path) -> Option<String> {
+    let log: PathBuf = directory.join("the-arguments-it-was-given");
+    let written: String = std::fs::read_to_string(&log).expect("the stand-in launcher was never started");
+    let found: Vec<String> = written
+        .split_whitespace()
+        .filter(|argument| {
+            return argument.starts_with("--property=RuntimeMaxSec=");
+        })
+        .map(str::to_string)
+        .collect();
+    assert!(
+        found.len() <= 1,
+        "the launcher carried {} deadlines: {found:?}",
+        found.len()
+    );
+    return found.into_iter().next();
+}
+
+/// What:
+/// `fn a_call_whose_bound_is_a_whole_number_of_seconds_carries_it_to_its_scope()` is the control:
+/// a run made through `output_within` gives its scope the deadline this call's bound asks for,
+/// and that is the one the rule composes.
+/// Why:
+/// M-2 of the second pass:
+/// every control of the deadline built its launcher by hand,
+/// so the one line that carries a call's bound to the
+/// manager was held by nothing;
+/// replacing `bound.scope_runtime_max()` with `Duration::MAX` at that line left the whole suite green.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a call whose bound is a whole number of seconds carries it to its scope', () => { ... })
+/// ```
+#[test]
+fn a_call_whose_bound_is_a_whole_number_of_seconds_carries_it_to_its_scope() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    let directory: tempfile::TempDir = crate::test_scratch::scratch();
+    use_route_settings_for_test(Some(RouteSettings {
+        systemd_run: a_recording_systemd_run(directory.path()).display().to_string(),
+        ..RouteSettings::default()
+    }));
+
+    let mut program: Command = Command::new("true");
+    let run = output_within(&mut program, None, &bound(THE_CALL_S_BOUND));
+    use_route_settings_for_test(None);
+
+    assert!(
+        run.is_ok(),
+        "the run this control needs did not finish, so nothing was read off its launcher: {run:?}"
+    );
+    let wanted: u64 = THE_CALL_S_BOUND.as_secs() + REAP_BOUND.as_secs() + QUIESCE_BOUND.as_secs();
+    assert_eq!(
+        the_deadline_a_run_gave_its_scope(directory.path()),
+        Some(format!("--property=RuntimeMaxSec={wanted}s")),
+        "the deadline this call's bound asks for did not reach the scope the run made"
+    );
+}
+//endregion

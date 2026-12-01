@@ -31,12 +31,17 @@ use std::path::{
 /// Imports `std::process::Command` to start a process whose id the journal records as gone,
 /// and to ask the real manager about the unit of the last control.
 use std::process::Command;
+/// Imports `std::time::Instant` for the deadline a control hands the step.
+use std::time::Instant;
+/// Imports `std::time::Duration` for the budget a control of the whole step waits out.
+use std::time::Duration;
 
 /// Imports the entry point under test,
-/// its bound,
+/// its two bounds,
 /// and the test-only program override.
 use super::{
     ABANDONED_SCOPE_STOP_BOUND,
+    ABANDONED_SCOPE_TOTAL_BOUND,
     stop_abandoned_scopes,
     use_program_for_test,
 };
@@ -147,6 +152,35 @@ fn recording_systemctl(
     fs::write(&program, text).expect("write the stand-in");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("make it executable");
     return (program.display().to_string(), log);
+}
+
+/// What:
+/// `fn the_deadline() -> Instant` is the moment a control's step must have stopped asking by,
+/// the whole step's own budget from now.
+/// Why:
+/// The step takes the deadline as a value so every journal of one recovery spends one budget,
+/// and a control that is not about the budget hands in the one the binary would.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theDeadline(): number { return performance.now() + ABANDONED_SCOPE_TOTAL_BOUND }
+/// ```
+fn the_deadline() -> Instant {
+    return Instant::now() + ABANDONED_SCOPE_TOTAL_BOUND;
+}
+
+/// What:
+/// `fn a_deadline_in(within: Duration) -> Instant` is the same deadline with a budget a control can wait out.
+/// Why:
+/// The budget decides how long the step may hold the workspace lock,
+/// and a control of that has to reach its end in a test's own time rather than in ten seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aDeadlineIn(withinMs: number): number { return performance.now() + withinMs }
+/// ```
+fn a_deadline_in(within: Duration) -> Instant {
+    return Instant::now() + within;
 }
 
 /// What:
@@ -264,7 +298,7 @@ fn a_scope_whose_launcher_is_gone_and_which_is_empty_is_stopped_once() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -297,7 +331,7 @@ fn a_scope_that_holds_a_process_is_not_stopped() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -332,7 +366,7 @@ fn a_journal_that_names_no_unit_asks_nothing() {
         journal_with_records(root.path(), &format!("pgroup 1\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -358,7 +392,7 @@ fn a_journal_naming_a_unit_of_another_kind_asks_nothing() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -392,7 +426,7 @@ fn a_manager_that_does_not_load_the_unit_counts_as_done() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -430,7 +464,7 @@ fn a_manager_that_cannot_be_reached_is_one_warning() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -482,7 +516,7 @@ fn a_manager_that_is_not_installed_is_one_warning() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -555,7 +589,7 @@ fn a_scope_with_no_launcher_line_is_not_stopped() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -586,7 +620,7 @@ fn a_scope_whose_directory_is_gone_is_not_stopped() {
     fs::remove_dir_all(&scope).expect("the manager frees the group");
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -623,7 +657,7 @@ fn a_scope_seen_through_another_view_is_not_stopped() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -674,7 +708,7 @@ fn a_refused_stop_of_one_scope_does_not_stop_the_next_one_being_asked() {
     let journal: PathBuf = journal_with_records(root.path(), &records);
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -719,7 +753,7 @@ fn a_scope_the_journal_lists_twice_is_asked_about_once() {
     );
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -815,6 +849,68 @@ fn show_property(
     return String::from_utf8_lossy(&output.stdout).trim().to_string();
 }
 
+/// What:
+/// `fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone()` is the control:
+/// a manager that never answers a stop holds the step for the deadline the whole recovery is given and no longer,
+/// and the scopes it did not ask about are named in one line.
+/// Why:
+/// L-3 of the second pass:
+/// the step had one bound for each stop and nothing bounded how many stops the scopes of one journal could make,
+/// so a manager that stopped answering held a recovery,
+/// and the workspace lock with it,
+/// for five seconds a scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the recovery stops asking when the whole step budget is gone', () => { ... })
+/// ```
+#[test]
+fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone() {
+    let directory = scratch();
+    let root = repository();
+    let (program, log) = recording_systemctl(directory.path(), "exec sleep 600");
+    use_program_for_test(Some(program));
+    // Three scopes of one journal, each abandoned by every fact the step reads: recorded and gone, empty, named.
+    let mut records: String = String::new();
+    let names: [&str; 3] = [
+        "cargo-shadow-test-first.scope",
+        "cargo-shadow-test-second.scope",
+        "cargo-shadow-test-third.scope",
+    ];
+    for name in names {
+        let scope: PathBuf = a_scope_that_exists(directory.path(), name, "populated 0\n");
+        records.push_str(&format!("{}\n{}\n", the_record_of(&scope), a_launcher_that_is_gone(&scope)));
+    }
+    let journal: PathBuf = journal_with_records(root.path(), &records);
+    let mut messages: Vec<String> = Vec::new();
+    let budget: Duration = Duration::from_millis(300);
+    let started = Instant::now();
+
+    stop_abandoned_scopes(&journal, &mut messages, a_deadline_in(budget));
+    let took: Duration = started.elapsed();
+    use_program_for_test(None);
+
+    assert!(
+        took < budget + Duration::from_secs(1),
+        "a recovery step with a budget of {budget:?} held the workspace lock for {took:?}"
+    );
+    assert_eq!(
+        calls(&log).len(),
+        1,
+        "the step asked for {} stops after its budget was gone: {messages:?}",
+        calls(&log).len()
+    );
+    assert_eq!(
+        messages.len(),
+        2,
+        "the step said {messages:?}, and one of those lines has to be its first stop and the other its giving up"
+    );
+    assert!(
+        messages[1].contains("budget") && messages[1].contains("2 of 3"),
+        "the line about the budget does not say how many scope units were left: {:?}",
+        messages[1]
+    );
+}
 /// A control of a launcher recorded alive:
 /// the journal notes the launcher of this scope,
 /// and that process is still there,
@@ -850,7 +946,7 @@ fn a_scope_whose_launcher_is_recorded_alive_is_not_stopped() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
     live.kill().expect("end the program");
     live.wait().expect("reap the program");
@@ -904,7 +1000,7 @@ fn a_scope_whose_launcher_cannot_be_told_is_not_stopped() {
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
     live.kill().expect("end the program");
     live.wait().expect("reap the program");
@@ -943,7 +1039,7 @@ fn a_journal_whose_groups_file_cannot_be_read_stops_nothing() {
     fs::create_dir(journal.join("groups")).expect("put a directory where the file was");
     let mut messages: Vec<String> = Vec::new();
 
-    stop_abandoned_scopes(&journal, &mut messages);
+    stop_abandoned_scopes(&journal, &mut messages, the_deadline());
     use_program_for_test(None);
 
     assert_eq!(
@@ -1004,6 +1100,5 @@ fn no_scope_is_stopped_while_any_open_journal_of_the_workspace_holds_a_writer() 
         recovered.iter().any(|line| {
             return line.contains("may still be writing");
         }),
-        "the recovery did not say why nothing of the workspace was settled: {recovered:?}"
-    );
+        "the recovery did not say why nothing of the workspace was settled: {recovered:?}"    );
 }

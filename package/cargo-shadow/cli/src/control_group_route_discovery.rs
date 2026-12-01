@@ -676,6 +676,25 @@ fn names_the_slice(
 }
 
 /// What:
+/// `fn a_manager_too_old_for_the_deadline(settings: &RouteSettings) -> Option<String>` is the gate on the manager's version,
+/// as the discovery asks it,
+/// and `None` is a manager whose scopes take this run's deadline.
+/// Why:
+/// The version and the words a refusal carries live in `control_group_route_manager_version.rs`,
+/// and this is the one place the discovery asks for them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aManagerTooOldForTheDeadline(settings: RouteSettings): string | undefined
+/// ```
+fn a_manager_too_old_for_the_deadline(settings: &RouteSettings) -> Option<String> {
+    return match crate::control_group_route_manager_version::the_manager_s_version(settings) {
+        Ok(version) => crate::control_group_route_manager_version::refusal_of_a_manager_too_old(version),
+        Err(reason) => Some(reason),
+    };
+}
+
+/// What:
 /// `fn ask_where_the_slice_is(settings: &RouteSettings) -> Result<String, FailedAsk>` asks until the manager reports the path of the
 /// slice,
 /// and answers that path or the last failure it left.
@@ -761,6 +780,7 @@ fn ask_where_the_slice_is(settings: &RouteSettings) -> Result<String, FailedAsk>
     return Err(last);
 }
 
+
 /// What:
 /// `pub(crate) fn detect_route(settings: &RouteSettings) -> Result<Route, GroupUnavailable>` finds out whether this host can give a
 /// delegated scope,
@@ -811,6 +831,17 @@ pub(crate) fn detect_route(settings: &RouteSettings) -> Result<Route, GroupUnava
         Err(failed) if failed.stops_the_call => return Err(refuses_the_call(failed.reason)),
         Err(failed) => return Err(unavailable(failed.reason)),
     };
+    // What: a manager older than the first whose scopes take this run's deadline gets no route.
+    // Why: refusing it here leaves the run the weaker path and one line naming the missing capability,
+    // where a scope that carried the property would fail every command the run starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (aManagerNewEnoughForTheDeadline(settings) !== undefined) throw new GroupUnavailable(...)
+    // ```
+    if let Some(reason) = a_manager_too_old_for_the_deadline(settings) {
+        return Err(unavailable(reason));
+    }
     let slice_dir: PathBuf = settings.cgroup_root.join(reported.trim_start_matches('/'));
     if slice_dir.to_str().is_none() {
         return Err(unavailable(format!(
