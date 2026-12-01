@@ -18,12 +18,9 @@
 //! expect(said).toContain('had already unmounted the clone');
 //! ```
 
+use super::TheReasonTheChildIsAsked;
 use super::the_line_naming_a_child;
-use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
-use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
-use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
-use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
+use super::the_reasons_the_weighing_gave;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -38,7 +35,12 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 ///  A control that wrote the number out itself would agree with whatever the line says,
 ///  so the number it expects is the one the command path reads.
 use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
+use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 /// What:
 ///  The one place the removal's command path turns a stop into the lines a person reads,
@@ -210,7 +212,8 @@ fn the_child() -> TheDetachedChild {
 fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
     let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
-    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::ARunsBeneathThisCommand;
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     // What: the words the line ends the sentence with,
     //       which name the status the command path answers with.
     // Why:  a line naming another status sends a script's reader to another conclusion than the command's.
@@ -268,7 +271,8 @@ fn the_line_names_the_status_the_command_path_ends_with() {
         "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
     );
     let act: TheActTheArmMakes<'_> = the_act();
-    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::ARunsBeneathThisCommand;
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     // What: the stop the act's own line travels in, copied so the assertion below can read the line too.
     // Why:  the answer takes the stop's line by value, and the control needs it for its own sentence.
     //
@@ -304,7 +308,8 @@ fn the_line_names_the_status_the_command_path_ends_with() {
 fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
     let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
-    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::ARunsBeneathThisCommand;
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     assert!(said.contains(SLOT), "the line names the slot: {said}");
     assert!(said.contains(DATASET), "the line names the clone: {said}");
 }
@@ -316,7 +321,8 @@ fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
 /// Why:
 ///  The line's reason comes from the weighing and from nothing else,
 ///  so a control states the weighing rather than the sentence it expects.
-///  The process number is one a control owns: no control here signals it,
+///  The process number is one a control owns:
+///  no control here signals it,
 ///  because the line is a value and no act is made.
 ///
 /// In TS you'd write (pseudocode):
@@ -356,7 +362,8 @@ fn a_weighed_holder(
 ///  every command of one Bash tool shares one control group,
 ///  so a holder in it is spared as the requester's own group and the act detaches.
 ///  The line said the first reason for that holder until this control
-///  (the gate read of 2026-12-01, item 1),
+///  (the gate read of 2026-12-01,
+///  item 1),
 ///  which sends a person to look for an ancestor that is not there.
 #[test]
 fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
@@ -367,16 +374,18 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
         Some(SparedBy::RequesterUnit),
         "run-1.scope",
     )];
-    // What: the line as this build prints it for that removal, which is the value under test.
-    // Why:  the mend is that the line names the reason the weighing found,
-    //  so this call takes the weighing once the line takes it too.
+    // What: the reason the act's own decision reads from that weighing, which is what the line takes.
+    // Why:  the act hands the removal on where this answers a reason, so a control that read the line
+    //  without it would prove nothing about the line the command prints.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const said = theLineNamingAChild(act, reasonsTheWeighingGave(weighed), child, receipt);
+    // const reasons = theReasonsTheWeighingGave(weighed);
+    // const said = theLineNamingAChild(act, reasons, child, receipt);
     // ```
-    assert_eq!(weighed.len(), 1, "the removal this control states has one holder");
-    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
+        .expect("a holder of the command's own group is a reason the act hands the removal on for");
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     assert!(
         said.contains("unit or control group"),
         "the line names the unit or control group the holder is in: {said}"
@@ -386,8 +395,88 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
         "the line names the group this command itself runs in: {said}"
     );
     assert!(
-        !said.contains("own session leader"),
+        !said.contains("runs beneath"),
         "the line does not give the reason of a holder this command runs beneath, which is not \
          the reason here: {said}"
+    );
+}
+
+/// What:
+///  A removal whose only reason to hand the act on is a holder the command runs beneath says that reason,
+///  and says nothing about a unit or control group,
+///  because no holder stands in the command's own.
+/// Why:
+///  This is the reason the line already gave,
+///  and a mend that named the group for every holder would put a group in a line that has no such holder,
+///  which is the same defect in the other direction.
+#[test]
+fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_session() {
+    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
+    let act: TheActTheArmMakes<'_> = the_act();
+    let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(true, None, "")];
+    let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
+        .expect("a holder this command runs beneath is a reason the act hands the removal on for");
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    assert!(
+        said.contains("runs beneath"),
+        "the line names the process this command runs beneath: {said}"
+    );
+    assert!(
+        said.contains("the leader of its own session, or a program it was started from"),
+        "the line says which two processes those are, in words a person knows: {said}"
+    );
+    assert!(
+        !said.contains("unit or control group"),
+        "the line names no group, because no holder of it made the act hand on: {said}"
+    );
+}
+
+/// What:
+///  A removal with a holder of each kind says both reasons,
+///  each with its own words and its own group.
+/// Why:
+///  The two are different next acts for a person,
+///  so a line that named one left the other holder unnamed,
+///  and the group is the one fact of the second that a person acts on.
+#[test]
+fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
+    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
+    let act: TheActTheArmMakes<'_> = the_act();
+    let weighed: Vec<AHolderTheActWeighed> = vec![
+        a_weighed_holder(true, None, ""),
+        a_weighed_holder(false, Some(SparedBy::RequesterUnit), "run-1.scope"),
+    ];
+    let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
+        .expect("two holders that ask for a child are a reason the act hands the removal on for");
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    assert!(
+        said.contains("one process that holds the clone is one this command runs beneath"),
+        "the line names the first reason: {said}"
+    );
+    assert!(
+        said.contains("another is in this command's own unit or control group"),
+        "the line names the second reason: {said}"
+    );
+    assert!(
+        said.contains("run-1.scope"),
+        "the line names the group of the second holder: {said}"
+    );
+}
+
+/// What:
+///  A weighing that spared no holder this way answers no reason,
+///  and the act hands nothing on for it.
+/// Why:
+///  A holder the machine's first process or a group above the command's own unit spared
+///  refuses the removal in both reads,
+///  so no child is asked for and the line is never made;
+///  a reason invented here would be a sentence about a removal that cannot happen.
+#[test]
+fn a_weighing_that_gives_neither_reason_answers_none() {
+    let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(false, None, "")];
+    assert_eq!(
+        the_reasons_the_weighing_gave(weighed.as_slice()),
+        None,
+        "a holder outside the two reasons asks for no child"
     );
 }

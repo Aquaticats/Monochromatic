@@ -5,16 +5,19 @@
 //!  the requester it records,
 //!  the holders a fresh scan named and which of them the command may not end,
 //!  the request that ends the rest,
-//!  and the child of its own session the command detaches when one holder is its own
-//!  session leader or an ancestor.
+//!  and the child of its own session the command detaches when one holder is one the command
+//!  may not end where it stands.
 //! Why:
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the read that names the requester,
 //!  It ends nothing the table does not end,
 //!  it refuses whole rather than ending part of a request,
-//!  and a holder the command's own session or an ancestor names is ended only
-//!  by the detached child,
-//!  because a command cannot end the session it prints into.
+//!  and a holder the command runs beneath or one the never-end set spares as its own unit or group
+//!  is ended only by the detached child,
+//!  because a command cannot end either without ending itself.
+//!  The decision and the reason the line gives are one read
+//!  (`the_reasons_the_weighing_gave`),
+//!  so a line can never name a reason the weighing did not find.
 //!  A requester the kernel no longer answers for ends nothing:
 //!  the request's authority is the requester's own pin.
 //!
@@ -39,10 +42,8 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
 use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
-use crate::worktree_clone_forced_removal::the_never_end_set::{
-    SparedBy,
-    TheNeverEndSet,
-};
+use crate::worktree_clone_forced_removal::the_childs_act::the_reasons_the_weighing_gave;
+use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
@@ -192,14 +193,13 @@ where
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const asked = weighed.some((h) => h.protected || h.spared === 'requester-unit');
-    // if (!request.detached && asked) return detachTheAct(request, weighed, read, chain, requester);
+    // const asked = theReasonsTheWeighingGave(weighed);
+    // if (!request.detached && asked) return detachTheAct(request, weighed, asked, read, chain, requester);
     // ```
-    let asks_the_child: bool = weighed.iter().any(|holder| {
-        return holder.protected || holder.spared == Some(SparedBy::RequesterUnit);
-    });
-    if !request.detached && asks_the_child {
-        return detach_the_act(request, &weighed, &read, &chain, &requester);
+    if !request.detached
+        && let Some(reasons) = the_reasons_the_weighing_gave(&weighed)
+    {
+        return detach_the_act(request, &weighed, &reasons, &read, &chain, &requester);
     }
     return end_here(request, &weighed, &requester, request.detached);
 }
