@@ -2642,17 +2642,37 @@ from one list in the code.
   a mount point whose file system is not mounted,
   a link whose target is not there,
   and a machine where nobody ever ran `mpm-shadow install --global` all answer "no such file or directory".
-  The rule asks four facts about the deepest folder above the lock that is there:
-  a folder that is a symbolic link whose target is not there is a lock this run could not read,
-  and so is a folder it cannot list;
-  a folder the kernel's own mount table names is a file system that is there now,
-  so a lock missing below it is a lock that is not there;
-  a lock path this tool has read before is a lock that existed,
-  which it knows from its own record of the locks it has read,
-  `<data home>/monochromatic-dev/mpm-shadow/read-locks`;
-  and a folder inside this tool's own config area that holds nothing may be the mount point of a file system that is
-  not mounted.
-  It keeps too.
+  The rule asks about the deepest folder above the lock that is there,
+  in this order,
+  and the first question that answers decides:
+
+  1.  Is that folder a symbolic link whose target is not there,
+      a folder this run cannot list,
+      or is a component above the lock a file?
+      The lock could not be read,
+      and the line names that folder.
+  2.  Could the kernel's own mount table not be read,
+      for a folder inside this tool's own config area?
+      The lock could not be read,
+      and the line names what could not be read.
+  3.  Can the record of the locks this tool has read be read,
+      and does it name a lock at or below that folder?
+      A record this run cannot read says nothing about that folder,
+      and a record that names a lock there is a lock that existed;
+      both are a lock this run could not read,
+      and the line names the record or the folder and the ways out.
+  4.  Does the kernel's own mount table name that folder?
+      A file system is mounted there now and holds no lock,
+      so the lock names nothing.
+      For the lock's own folder this question is asked before the record,
+      and its answer stands whatever the record names below it;
+      for a folder above the lock's own folder it is asked after the record,
+      because a file system mounted above that folder can hide the folder the lock was read in.
+  5.  Is that folder inside this tool's own config area and empty?
+      It may be the mount point of a file system that is not mounted,
+      so the lock could not be read,
+      and the line names `mpm-shadow install --global` and that folder as the ways out.
+
   Anything else is the state before anyone ran `--global`.
   That lock names nothing.
   Each state a person meets keeps every install that lock may name.
@@ -2672,6 +2692,25 @@ from one list in the code.
   and the line of a lock that will never be at that path again is deleted.
   `cargo-shadow` keeps the same kind of record for the mount points its build folder sits on
   (`package/cargo-shadow/cli/doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`).
+  The state this rule cannot close is read as that one and is not:
+  a mount point whose file system is away,
+  whose folder something wrote into while it was away,
+  on an account whose record has never named a lock below it.
+  That folder then holds entries,
+  the mount table does not name a file system there,
+  and the record names no lock below it,
+  so the rule answers that the lock names nothing.
+  A checkout's `install` and its two `prune` verbs then remove the installs only that lock asks for,
+  with nothing in the output to tell the two states apart.
+  The answer that would close it is a register of mounts:
+  a record of the mount points this tool has seen a file system at,
+  so that a folder the mount table does not name and that record does is read as a file system that is away.
+  This tool keeps no such register;
+  what it keeps is the record of the locks it has read,
+  which names a lock only where a run read one,
+  so an account that never read this lock keeps no evidence of where it was.
+  Whether to keep a register of mounts is the owner's to decide,
+  and no release does.
 - Hidden installs under `<toolchain root>/<tool id>/` are judged too:
   one whose installer has provably ended is removed,
   except a finished copy whose marker records an archive digest,

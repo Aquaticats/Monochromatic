@@ -5,6 +5,11 @@
  Each case gives a runner that answers instead of asking a service manager, and a folder of its own under the account's scratch, so a
  step is shown writing and removing real files without a manager of this machine being asked anything.
 
+ The runner holds one rule for every case: a command whose words ask the manager to reload is the command this round took out of the
+ steps, so the runner refuses it instead of answering, and every case that reaches one fails. The measurements behind that rule, and the
+ record of what a reload did on this workstation, are in
+ `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+
  @module
  */
 
@@ -54,9 +59,41 @@ const PATH_TEXT = '[Path]\nPathChanged=/repo/.git/logs/refs/heads/main\n';
  */
 const REFLOG = '/repo/.git/logs/refs/heads/main';
 
+/**
+ The command one case reads as the install a person types, which the check names as the step that mends a stopped watch.
+ */
+const INSTALL_COMMAND = 'mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install';
+
+/**
+ The record of what a reload of this workstation's user manager did, which every sentence that offers a person the reload cites.
+ */
+const RELOAD_RECORD_PATH
+  = 'doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md';
+
+/**
+ What one unit the manager holds looks like in `systemctl list-units`, copied from the container probe of 2026-11-30: the unit name,
+ the load, active and sub states, the words `start`, and the description.
+ */
+const HELD_PATH_LINE = `${PATH_UNIT_NAME} loaded active waiting Start the rebuild of Pi's built plugin files when main of /repo moves`;
+
+/**
+ The same for the service, as a manager that has run it lists it.
+ */
+const HELD_SERVICE_LINE = `${SERVICE_UNIT_NAME} loaded active start start Rebuild the built files Pi loads, for the commit main of`
+  + ' /repo stands at';
+
 //endregion
 
 //region What one case is given
+
+/**
+ One answer a case's scripted manager gives, which a question can be given a queue of.
+ */
+type Answer = {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr?: string;
+};
 
 /**
  What a case records and answers.
@@ -78,15 +115,32 @@ type Fixture = {
   readonly reported: string[];
 
   /**
-   What the manager answers for the questions a check asks, by the first word of the command line.
+   What the manager answers, by the word of the command line that decides which answer this question gets, one answer per asking and the
+   last one for every asking after them.
    */
-  readonly answers: Record<string, { readonly status: number; readonly stdout: string }>;
+  readonly answers: Record<string, Answer[]>;
 
   /**
    Removes the case's folder.
    */
   [Symbol.asyncDispose]: () => Promise<void>;
 };
+
+/**
+ The words that decide which answer a command line gets, the longest first so `list-units` is read before `units`.
+ */
+const QUESTION_WORDS: readonly string[] = [
+  'list-units',
+  'reset-failed',
+  'daemon-reload',
+  'is-enabled',
+  'is-active',
+  'disable',
+  'enable',
+  'verify',
+  'show',
+  'stop',
+];
 
 /**
  Makes a folder and a record of the commands and lines one step will make.
@@ -101,7 +155,7 @@ type Fixture = {
  ```
  */
 async function makeFixture(
-  answerOverrides: Record<string, { readonly status: number; readonly stdout: string }> = {},
+  answerOverrides: Record<string, Answer[]> = {},
 ): Promise<Fixture> {
   await mkdir(scratchRoot(), { recursive: true, },);
   const folder = await mkdtemp(join(scratchRoot(), FOLDER_PREFIX,),);
@@ -110,13 +164,18 @@ async function makeFixture(
     commands: [],
     reported: [],
     answers: {
-      'is-enabled': { status: 0, stdout: 'enabled\n', },
-      'is-active': { status: 0, stdout: 'active\n', },
-      'show': { status: 0, stdout: 'success\n', },
-      'enable': { status: 0, stdout: '', },
-      'disable': { status: 0, stdout: '', },
-      'daemon-reload': { status: 0, stdout: '', },
-      'verify': { status: 0, stdout: '', },
+      // A standing install: the manager holds nothing of the units, every command it is given succeeds, and every question gets the
+      // one word the part needs.
+      'list-units': [{ status: 0, stdout: '', },],
+      'is-enabled': [{ status: 0, stdout: 'enabled\n', },],
+      'is-active': [{ status: 0, stdout: 'active\n', },],
+      'show': [{ status: 0, stdout: 'success\n', },],
+      'enable': [{ status: 0, stdout: '', },],
+      'disable': [{ status: 0, stdout: '', },],
+      'stop': [{ status: 0, stdout: '', },],
+      'reset-failed': [{ status: 0, stdout: '', },],
+      'verify': [{ status: 0, stdout: '', },],
+      'daemon-reload': [{ status: 0, stdout: '', },],
       ...answerOverrides,
     },
     async [Symbol.asyncDispose]() {
@@ -128,9 +187,14 @@ async function makeFixture(
 /**
  The runner one case gives a step, which records each command and answers from the fixture.
 
+ A command that asks the manager to reload is refused rather than answered: no step of these two units reloads this account's service
+ manager, and a case that reaches one is a case that fails.
+
  @param fixture - the fixture holding the answers and the record
 
  @returns a runner that asks no service manager anything
+
+ @throws Error when a step asks the manager to reload
 
  @example
  ```ts
@@ -143,17 +207,24 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
     readonly words: readonly string[];
   },) {
     fixture.commands.push(`${request.command} ${request.words.join(' ',)}`,);
+    if (request.words.includes('daemon-reload',)) {
+      throw new Error(
+        `a step asked the account's service manager to reload: ${request.command} ${request.words.join(' ',)}. A reload of that`
+          + ` manager once took 139770 ms and ended the graphical session (${RELOAD_RECORD_PATH}), so no step asks for one.`,
+      );
+    }
     /**
      The word of the command line that decides which answer this question gets.
      */
-    const question = request.words.find(function isAQuestion(word,) {
-      return ['is-enabled', 'is-active', 'show', 'enable', 'disable', 'daemon-reload', 'verify',].includes(word,);
+    const question = QUESTION_WORDS.find(function isAQuestion(word,) {
+      return request.words.includes(word,);
     },) ?? request.words.at(-1,) ?? '';
     /**
-     The answer this question gets.
+     The answers this question has left, the last one repeating for every asking after it.
      */
-    const answered = fixture.answers[question] ?? { status: 0, stdout: '', };
-    return { status: answered.status, stdout: answered.stdout, stderr: '', };
+    const queue = fixture.answers[question] ?? [{ status: 0, stdout: '', },];
+    const answered = (queue.length > 1 ? queue.shift() : queue[0]) ?? { status: 0, stdout: '', };
+    return { status: answered.status, stdout: answered.stdout, stderr: answered.stderr ?? '', };
   };
 }
 
@@ -202,6 +273,30 @@ function unitsFor(): ReadonlyMap<string, string> {
   ],);
 }
 
+/**
+ Writes both units a check reads, and the reflog it is told about.
+
+ @param fixture - the case the files are written into
+
+ @returns the reflog's path, which is there
+
+ @example
+ ```ts
+ const reflog = await standingUnits(fixture,);
+ ```
+ */
+async function standingUnits(fixture: Fixture,): Promise<string> {
+  await Promise.all([...unitsFor(),].map(async function writeOne([unitName, text,]: readonly [string, string],) {
+    await writeFile(join(fixture.unitDirectory, unitName,), text, 'utf8',);
+  },),);
+  /**
+   The reflog the check is told about, written so it is there.
+   */
+  const reflog = join(fixture.unitDirectory, 'main',);
+  await writeFile(reflog, '', 'utf8',);
+  return reflog;
+}
+
 //endregion
 
 await describe({
@@ -211,7 +306,7 @@ await describe({
       name: installTheUnits.name,
       children: [
         it({
-          name: 'writes both units and starts the path unit after verifying them',
+          name: 'writes both units, asks what the manager holds, and starts the path unit without a reload',
           fn: async () => {
             await using fixture = await makeFixture();
             const exitCode = await installTheUnits({
@@ -225,19 +320,89 @@ await describe({
             expect(exitCode,).toBe(0,);
             expect(await namesIn(fixture.unitDirectory,),).toEqual([PATH_UNIT_NAME, SERVICE_UNIT_NAME,].toSorted(),);
             expect(await readFile(join(fixture.unitDirectory, SERVICE_UNIT_NAME,), 'utf8',),).toBe(SERVICE_TEXT,);
-            // The verification reads the two files that were just written, and the enable is the last thing asked for.
+            // The verification reads the two files that were just written.
             expect(fixture.commands[0],).toContain('systemd-analyze --user verify',);
             expect(fixture.commands[0],).toContain(join(fixture.unitDirectory, SERVICE_UNIT_NAME,),);
-            expect(fixture.commands.at(-1,),).toBe(`systemctl --user --no-ask-password enable --now ${PATH_UNIT_NAME}`,);
-            // What the service last did before this install is cleared, so the next check speaks about these units.
-            expect(fixture.commands,).toContain(`systemctl --user --no-ask-password reset-failed ${SERVICE_UNIT_NAME}`,);
+            // The question that names the units the manager holds comes before anything is started, and it names both units exactly,
+            // because it is a question that does not load them.
+            expect(fixture.commands,).toContain(
+              `systemctl --user --no-ask-password list-units --all --no-pager --no-legend --plain ${SERVICE_UNIT_NAME} ${PATH_UNIT_NAME}`,
+            );
+            // A manager that holds nothing of the units is asked to stop nothing and to clear nothing.
+            expect(fixture.commands.some(function stops(command,) {
+              return command.includes('stop',);
+            },),).toBe(false,);
+            expect(fixture.commands.some(function clears(command,) {
+              return command.includes('reset-failed',);
+            },),).toBe(false,);
+            // The enable is the last thing asked for, and it asks for no reload.
+            expect(fixture.commands.at(-1,),).toBe(
+              `systemctl --user --no-ask-password enable --no-reload --now ${PATH_UNIT_NAME}`,
+            );
             expect(fixture.reported.at(-1,),).toContain('enabled and started',);
+          },
+        },),
+        it({
+          name: 'makes the manager let go of a copy it holds before it starts the path unit',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              // The first question finds both units held; the question after the stop finds the manager has let go.
+              'list-units': [
+                { status: 0, stdout: `${HELD_PATH_LINE}\n${HELD_SERVICE_LINE}\n`, },
+                { status: 0, stdout: '', },
+              ],
+            },);
+            const exitCode = await installTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units: unitsFor(),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(0,);
+            expect(fixture.commands,).toContain(`systemctl --user --no-ask-password reset-failed ${SERVICE_UNIT_NAME}`,);
+            expect(fixture.commands,).toContain(`systemctl --user --no-ask-password stop ${PATH_UNIT_NAME}`,);
+            // The stop comes after the question and before the enable, which is what makes the enable read the files again.
+            expect(fixture.commands.indexOf(`systemctl --user --no-ask-password stop ${PATH_UNIT_NAME}`,),)
+              .toBeLessThan(fixture.commands.length - 1,);
+            expect(fixture.commands.at(-1,),).toBe(
+              `systemctl --user --no-ask-password enable --no-reload --now ${PATH_UNIT_NAME}`,
+            );
+            expect(fixture.reported.at(-1,),).toContain('enabled and started',);
+          },
+        },),
+        it({
+          name: 'starts nothing and names the reload as the person\'s own choice when the manager will not let go',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              // Every question answers the same, which is a service run that is going: its unit stays loaded until it ends.
+              'list-units': [{ status: 0, stdout: `${HELD_PATH_LINE}\n${HELD_SERVICE_LINE}\n`, },],
+            },);
+            const exitCode = await installTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units: unitsFor(),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(1,);
+            // The line names what the manager holds, in the manager's own words.
+            expect(fixture.reported.at(-1,),).toContain(HELD_SERVICE_LINE,);
+            expect(fixture.reported.at(-1,),).toContain('systemctl --user daemon-reload',);
+            expect(fixture.reported.at(-1,),).toContain(RELOAD_RECORD_PATH,);
+            // Nothing was started with words the manager holds instead of the files'.
+            expect(fixture.commands.some(function enables(command,) {
+              return command.includes('enable',);
+            },),).toBe(false,);
+            expect(await namesIn(fixture.unitDirectory,),).toEqual([PATH_UNIT_NAME, SERVICE_UNIT_NAME,].toSorted(),);
           },
         },),
         it({
           name: 'keeps the files and says what an install left when the manager refuses the units',
           fn: async () => {
-            await using fixture = await makeFixture({ verify: { status: 1, stdout: '', }, },);
+            await using fixture = await makeFixture({ verify: [{ status: 1, stdout: '', },], },);
             const exitCode = await installTheUnits({
               unitDirectory: fixture.unitDirectory,
               units: unitsFor(),
@@ -258,9 +423,11 @@ await describe({
           },
         },),
         it({
-          name: 'stops before the enable when the reload fails, and says what stands',
+          name: 'stops before the enable when the manager will not answer which units it holds',
           fn: async () => {
-            await using fixture = await makeFixture({ 'daemon-reload': { status: 1, stdout: '', }, },);
+            await using fixture = await makeFixture({
+              'list-units': [{ status: 1, stdout: '', stderr: 'Failed to connect to bus: No such file or directory\n', },],
+            },);
             const exitCode = await installTheUnits({
               unitDirectory: fixture.unitDirectory,
               units: unitsFor(),
@@ -270,8 +437,28 @@ await describe({
               },
             },);
             expect(exitCode,).toBe(1,);
-            expect(fixture.reported[0],).toContain('the reload of the unit files failed',);
-            expect(fixture.commands.at(-1,),).not.toContain('enable',);
+            expect(fixture.reported.at(-1,),).toContain('the question which units the manager holds failed',);
+            expect(fixture.reported.at(-1,),).toContain('Failed to connect to bus',);
+            expect(fixture.commands.some(function enables(command,) {
+              return command.includes('enable',);
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'says what stands when the enable itself is refused',
+          fn: async () => {
+            await using fixture = await makeFixture({ enable: [{ status: 1, stdout: '', stderr: 'Unit is masked\n', },], },);
+            const exitCode = await installTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units: unitsFor(),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(1,);
+            expect(fixture.reported.at(-1,),).toContain(`the enable of ${PATH_UNIT_NAME} failed`,);
+            expect(fixture.reported.at(-1,),).toContain('the units are written in',);
           },
         },),
       ],
@@ -280,7 +467,7 @@ await describe({
       name: removeTheUnits.name,
       children: [
         it({
-          name: 'disables the path unit, removes both files and reloads the manager',
+          name: 'stops the watch with a disable that asks for no reload, removes both files, and says what stands',
           fn: async () => {
             await using fixture = await makeFixture();
             await writeFile(join(fixture.unitDirectory, SERVICE_UNIT_NAME,), SERVICE_TEXT, 'utf8',);
@@ -295,14 +482,46 @@ await describe({
             },);
             expect(exitCode,).toBe(0,);
             expect(await namesIn(fixture.unitDirectory,),).toEqual([],);
-            expect(fixture.commands[0],).toBe(`systemctl --user --no-ask-password disable --now ${PATH_UNIT_NAME}`,);
+            // The enablement is read before anything is undone, so a unit that was never installed is never disabled.
+            expect(fixture.commands[0],).toBe(`systemctl --user --no-ask-password is-enabled ${PATH_UNIT_NAME}`,);
+            expect(fixture.commands,).toContain(`systemctl --user --no-ask-password disable --no-reload --now ${PATH_UNIT_NAME}`,);
+            expect(fixture.commands,).toContain(`systemctl --user --no-ask-password reset-failed ${SERVICE_UNIT_NAME}`,);
+            // The last question is about what the manager still holds, which is what a person meets after a removal.
+            expect(fixture.commands.at(-1,),).toContain('list-units',);
             expect(fixture.reported.at(-1,),).toContain('starts no rebuild there until --install is run again',);
+          },
+        },),
+        it({
+          name: 'removes nothing from a manager that never heard of the units, and says so',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              // A unit file that is not there answers `not-found`, which systemctl reports with status 4.
+              'is-enabled': [{ status: 4, stdout: 'not-found\n', },],
+            },);
+            await writeFile(join(fixture.unitDirectory, SERVICE_UNIT_NAME,), SERVICE_TEXT, 'utf8',);
+            await writeFile(join(fixture.unitDirectory, PATH_UNIT_NAME,), PATH_TEXT, 'utf8',);
+            const exitCode = await removeTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              unitNames: [SERVICE_UNIT_NAME, PATH_UNIT_NAME,],
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(0,);
+            expect(await namesIn(fixture.unitDirectory,),).toEqual([],);
+            // Nothing is asked of a manager that holds no such unit: it would refuse with `does not exist`.
+            expect(fixture.commands.some(function disables(command,) {
+              return command.includes('disable',);
+            },),).toBe(false,);
           },
         },),
         it({
           name: 'removes the files even when the manager refuses the disable, and says so',
           fn: async () => {
-            await using fixture = await makeFixture({ disable: { status: 5, stdout: '', }, },);
+            await using fixture = await makeFixture({
+              'disable': [{ status: 5, stdout: '', stderr: 'Failed to stop: Access denied\n', },],
+            },);
             await writeFile(join(fixture.unitDirectory, SERVICE_UNIT_NAME,), SERVICE_TEXT, 'utf8',);
             await writeFile(join(fixture.unitDirectory, PATH_UNIT_NAME,), PATH_TEXT, 'utf8',);
             const exitCode = await removeTheUnits({
@@ -316,12 +535,36 @@ await describe({
             expect(exitCode,).toBe(1,);
             expect(await namesIn(fixture.unitDirectory,),).toEqual([],);
             expect(fixture.reported[0],).toContain('the units are still in place',);
+            expect(fixture.reported[0],).toContain('Access denied',);
+          },
+        },),
+        it({
+          name: 'names the copy the manager still holds after the removal',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              'list-units': [{ status: 0, stdout: `${HELD_SERVICE_LINE}\n`, },],
+            },);
+            await writeFile(join(fixture.unitDirectory, SERVICE_UNIT_NAME,), SERVICE_TEXT, 'utf8',);
+            await writeFile(join(fixture.unitDirectory, PATH_UNIT_NAME,), PATH_TEXT, 'utf8',);
+            const exitCode = await removeTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              unitNames: [SERVICE_UNIT_NAME, PATH_UNIT_NAME,],
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(1,);
+            expect(await namesIn(fixture.unitDirectory,),).toEqual([],);
+            expect(fixture.reported.at(-1,),).toContain(HELD_SERVICE_LINE,);
+            expect(fixture.reported.at(-1,),).toContain('systemctl --user daemon-reload',);
+            expect(fixture.reported.at(-1,),).toContain(RELOAD_RECORD_PATH,);
           },
         },),
         it({
           name: 'succeeds when the files are already gone',
           fn: async () => {
-            await using fixture = await makeFixture();
+            await using fixture = await makeFixture({ 'is-enabled': [{ status: 4, stdout: 'not-found\n', },], },);
             const exitCode = await removeTheUnits({
               unitDirectory: fixture.unitDirectory,
               unitNames: [SERVICE_UNIT_NAME, PATH_UNIT_NAME,],
@@ -332,6 +575,7 @@ await describe({
             },);
             expect(exitCode,).toBe(0,);
             expect(await namesIn(fixture.unitDirectory,),).toEqual([],);
+            expect(fixture.reported.at(-1,),).toContain('starts no rebuild there until --install is run again',);
           },
         },),
       ],
@@ -342,7 +586,7 @@ await describe({
         it({
           name: 'says both units are missing, and names the command that installs them',
           fn: async () => {
-            await using fixture = await makeFixture();
+            await using fixture = await makeFixture({ 'list-units': [{ status: 0, stdout: '', },], },);
             const exitCode = await checkTheUnits({
               unitDirectory: fixture.unitDirectory,
               units: unitsFor(),
@@ -356,7 +600,7 @@ await describe({
             expect(exitCode,).toBe(1,);
             expect(fixture.reported,).toHaveLength(3,);
             expect(fixture.reported[0],).toContain('is not installed',);
-            expect(fixture.reported[0],).toContain('--install',);
+            expect(fixture.reported[0],).toContain(INSTALL_COMMAND,);
             expect(fixture.reported[2],).toContain(`${REFLOG} is not there`,);
           },
         },),
@@ -385,14 +629,7 @@ await describe({
           name: 'says every part stands when it does',
           fn: async () => {
             await using fixture = await makeFixture();
-            await Promise.all([...unitsFor(),].map(async function writeOne([unitName, text,]: readonly [string, string],) {
-              await writeFile(join(fixture.unitDirectory, unitName,), text, 'utf8',);
-            },),);
-            /**
-             The reflog the check is told about, written so it is there.
-             */
-            const reflog = join(fixture.unitDirectory, 'main',);
-            await writeFile(reflog, '', 'utf8',);
+            const reflog = await standingUnits(fixture,);
             const exitCode = await checkTheUnits({
               unitDirectory: fixture.unitDirectory,
               units: unitsFor(),
@@ -411,12 +648,8 @@ await describe({
         it({
           name: 'names the journal of a run that did not succeed',
           fn: async () => {
-            await using fixture = await makeFixture({ show: { status: 0, stdout: 'exit-code\n', }, },);
-            await Promise.all([...unitsFor(),].map(async function writeOne([unitName, text,]: readonly [string, string],) {
-              await writeFile(join(fixture.unitDirectory, unitName,), text, 'utf8',);
-            },),);
-            const reflog = join(fixture.unitDirectory, 'main',);
-            await writeFile(reflog, '', 'utf8',);
+            await using fixture = await makeFixture({ show: [{ status: 0, stdout: 'exit-code\n', },], },);
+            const reflog = await standingUnits(fixture,);
             const exitCode = await checkTheUnits({
               unitDirectory: fixture.unitDirectory,
               units: unitsFor(),
@@ -433,14 +666,10 @@ await describe({
           },
         },),
         it({
-          name: 'says a path unit that is not enabled, and how to enable it',
+          name: 'names the install as the step that mends a path unit that is not enabled',
           fn: async () => {
-            await using fixture = await makeFixture({ 'is-enabled': { status: 1, stdout: 'disabled\n', }, },);
-            await Promise.all([...unitsFor(),].map(async function writeOne([unitName, text,]: readonly [string, string],) {
-              await writeFile(join(fixture.unitDirectory, unitName,), text, 'utf8',);
-            },),);
-            const reflog = join(fixture.unitDirectory, 'main',);
-            await writeFile(reflog, '', 'utf8',);
+            await using fixture = await makeFixture({ 'is-enabled': [{ status: 1, stdout: 'disabled\n', },], },);
+            const reflog = await standingUnits(fixture,);
             const exitCode = await checkTheUnits({
               unitDirectory: fixture.unitDirectory,
               units: unitsFor(),
@@ -453,7 +682,59 @@ await describe({
             },);
             expect(exitCode,).toBe(1,);
             expect(fixture.reported[0],).toContain('is not enabled',);
-            expect(fixture.reported[0],).toContain(`systemctl --user enable --now ${PATH_UNIT_NAME}`,);
+            expect(fixture.reported[0],).toContain(INSTALL_COMMAND,);
+            // The step it names reaches a working unit without asking the manager to reload, and the check itself asks for none.
+            expect(fixture.reported[0],).not.toContain('daemon-reload',);
+          },
+        },),
+        it({
+          name: 'names the install as the step that mends a path unit that is not active',
+          fn: async () => {
+            await using fixture = await makeFixture({ 'is-active': [{ status: 3, stdout: 'inactive\n', },], },);
+            const reflog = await standingUnits(fixture,);
+            const exitCode = await checkTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units: unitsFor(),
+              reflog,
+              program: await writtenProgram(fixture),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(1,);
+            expect(fixture.reported[0],).toContain('is not active',);
+            expect(fixture.reported[0],).toContain(INSTALL_COMMAND,);
+            expect(fixture.reported[0],).not.toContain('daemon-reload',);
+          },
+        },),
+        it({
+          name: 'names no step that asks the manager to reload, whatever it finds',
+          fn: async () => {
+            await using fixture = await makeFixture({
+              'is-enabled': [{ status: 1, stdout: 'disabled\n', },],
+              'is-active': [{ status: 3, stdout: 'inactive\n', },],
+              'show': [{ status: 0, stdout: 'exit-code\n', },],
+            },);
+            const exitCode = await checkTheUnits({
+              unitDirectory: fixture.unitDirectory,
+              units: unitsFor(),
+              reflog: REFLOG,
+              program: await writtenProgram(fixture),
+              run: runnerFor({ fixture, }),
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(1,);
+            expect(fixture.reported.length,).toBeGreaterThan(2,);
+            expect(fixture.reported.some(function asksForAReload(line,) {
+              return line.includes('daemon-reload',);
+            },),).toBe(false,);
+            // Every manager question the check asks comes through the runner, which refuses a reload.
+            expect(fixture.commands.some(function asksForAReload(command,) {
+              return command.includes('daemon-reload',);
+            },),).toBe(false,);
           },
         },),
       ],
