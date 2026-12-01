@@ -859,7 +859,7 @@ fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_ha
         .expect("this file declares the first bound");
     let block_start: usize = arrival_rule[..bound_at]
         .rfind("\n/// What:")
-        .map(|found| found + 1)
+        .map(|found| return found + 1)
         .expect("the first bound has a doc block of its own");
     let declared_at: usize = arrival_rule
         .find("pub const THE_LONGEST_HONEST_CHAIN_MEASURED")
