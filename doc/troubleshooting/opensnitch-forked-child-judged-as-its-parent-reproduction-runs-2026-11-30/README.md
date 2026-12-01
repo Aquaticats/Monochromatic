@@ -19,7 +19,14 @@ its addresses and the identifiers OVHcloud gives it are replaced here by `<machi
 `<address>` and `<identifier>`,
 and the workstation's own paths by `<local path>`,
 because a pushed branch is public at once.
-That replacement is the only edit any log here has.
+One more replacement is in these logs:
+a Debian package version of four dotted numbers,
+such as the `12.12ubuntu2.26.04.2` of `build-essential`,
+is one the branch-scan tool reads as one of a machine's addresses,
+as its own source describes the class,
+so those numbers stand here as `<version>`.
+Fourteen of them stand in these files.
+Nothing else of any log was changed.
 
 ## The two arms of a fresh machine
 
