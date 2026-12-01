@@ -1548,7 +1548,8 @@ fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
 /// and a name given twice,
 /// resets what `git reset` resets.
 #[test]
-fn a_change_list_of_a_file_a_directory_a_prefix_an_absent_and_a_repeated_name_resets_what_git_resets() {
+fn a_change_list_of_a_file_a_directory_a_prefix_an_absent_and_a_repeated_name_resets_what_git_resets()
+ {
     // The first commit's files: `a` beside `a.txt` and `ab/c`, so `a` begins two other paths without being their
     // directory, a directory `d` with two files, and a file `z`.
     let files: [(&str, &[u8], bool); 6] = [
