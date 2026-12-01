@@ -79,26 +79,35 @@ and the line `pushed ... in VM ...` never runs
 the `push` branch).
 
 The second face has the same source.
-`machineIsListed` (`package/git-policy/cli/bin/native-rented-machine.ts:402`)
-answers from the listing's standard output alone,
-through `captureHostCommand` (`package/git-policy/cli/bin/mvm-guest-step-command.ts:601`),
-and an empty listing is read as `not listed here`,
-so a listing that failed sends the call to the recipe's `create`,
-which refuses a name that exists.
-Its own comment says so:
-the listing is "empty when it could not be read at all".
+`machineIsListed` answered from the listing's standard output alone,
+through `captureHostCommand` (`package/git-policy/cli/bin/mvm-guest-step-command.ts`),
+and an empty listing was read as `not listed here`,
+so a listing that failed sent the call to the recipe's `create`,
+which refused a name that exists.
+Its own comment said so:
+the listing was "empty when it could not be read at all".
+Since issue 6829 that question is `machineListing`
+(`package/git-policy/cli/bin/native-rented-machine-listing.ts`),
+which answers three things:
+listed,
+not listed,
+or unreadable with the command and the last lines it wrote,
+and a call that meets the third creates nothing and says so.
 
-Two things then lose those words:
+Two things then lost those words:
 
-- the driver that starts the push reports only the program and its words and the status
-  (`package/git-policy/cli/bin/mvm-guest-step-command.ts:392`,
-  `runRequiredStepCommand`),
-  and points at the step's log;
+- the driver that starts the push reported only the program and its words and the status
+  (`runRequiredStepCommand`),
+  and pointed at the step's log;
 - that log cannot be read afterwards,
-  because `runStepCommand` opens it with `'w'` on every call
-  (`package/git-policy/cli/bin/mvm-guest-step-command.ts:304`),
+  because `runStepCommand` opens it with `'w'` on every call,
   and every `native:rented:*` call pushes the same file to the same name,
   so a later call that succeeds erases the reason the earlier one failed.
+
+Both are mended (issue 6829):
+the refusal repeats the last lines the failed command wrote,
+and the failed call's whole output is kept in `<log>.failed` beside the step's log,
+where a call that succeeds never writes.
 
 ## Verification
 
@@ -150,16 +159,25 @@ A minute later the same task ran its action and ended 0.
    It costs one snapshot push more,
    and nothing is lost,
    because a call replaces the machine's tree whole.
+   Since issue 6829 the refusal already holds the provider's line,
+   so this is the second half of the answer rather than the way to learn what failed.
 2. Run the push by hand with a destination name of its own,
    which prints the provider's line instead of the driver's refusal.
    It writes a file into the machine's `/mnt/shared` that nothing reads,
    and it does not run the action.
+   Since issue 6829 the refusal names that line itself,
+   so this is needed only when a person wants to watch the push run rather than read what it said.
 
 ## What does not work
 
-- Reading the log the refusal names:
+- Reading the log the refusal names alone:
   a later call of the same task opens it with `'w'`,
   so it holds the later call's successful push.
+  The refusal now repeats the last lines the failed command wrote,
+  and the failed call's whole output is kept beside that log as `<log>.failed`
+  (`bin/mvm-guest-step-command.ts`,
+  `keepTheFailedStepsOutput`),
+  which a call that succeeds never writes.
 - Asking `mvm list` or `mvm exec` or `mvm destroy` whether the provider is answering:
   each of them lists the same instances,
   so a 500 there says the same thing and no more.
@@ -168,6 +186,9 @@ A minute later the same task ran its action and ended 0.
 - Reading the guest recipe's refusal as an answer about the machine:
   `guest '<name>' already exists` is the `create` step's guard,
   and the machine it names is the one the call wanted.
+  Since issue 6829 a call whose listing could not be read never reaches that step,
+  so this guard is no longer part of this symptom;
+  it still means what it says where a person meets it for any other reason.
 
 ## Upstream filing decision
 
@@ -179,8 +200,11 @@ The OVHcloud API's 500 is the provider's own answer,
 and this record makes no claim about its cause.
 
 The fix belongs here,
-and this round did not make it,
-because its task is the Git wrapper's own record:
-repeat the last line of the step's log in the refusal `runRequiredStepCommand` throws,
-or give each call's step log a name of its own,
-so that the next call cannot erase the reason a call failed.
+and the round of 2026-12-01 made it for both faces
+(`doc/rented-machine-step-refusals-and-a-listing-that-failed.md`):
+`runRequiredStepCommand` now repeats the last lines the failed command wrote
+and keeps the failed call's whole output where no later call writes,
+and the listing answers three things rather than two,
+so a call whose listing could not be read says so,
+names what the command said,
+and creates nothing.

@@ -2390,22 +2390,24 @@ Six mechanisms
   that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
   (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
   Every pass adds the mount points of the table it reads to that record,
-  and a line carries the second a pass last saw a file system mounted there,
   so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it.
-  A pass drops a line only when both things are true of it:
-  its own mount point folder is not there at all any more,
-  and no pass has seen a file system mounted there for seven days,
-  which is the age at which this tool removes a tree,
-  so a line that goes cannot have been keeping a tree the age rule would keep.
-  What this costs:
-  a file system taken away for longer than a week whose mount point folder went with it loses its line,
-  and a path a ledger names below it then reads as gone.
-  A mount point whose folder is there keeps its line however long its file system is away,
-  because a build that wrote into the bare mount point is exactly what the line is there for,
-  and a person may still remove a line by hand when nothing will be mounted there again.
+  The record only grows:
+  no pass drops a line,
+  however long a file system is away and whether or not the mount point's own folder is still there,
+  because a folder that will never hold a file system again keeps every absence below it open
+  until a person removes its line,
+  and a pass in that state keeps more than it removes.
+  That is the stated limit,
+  and it is a person's decision about a file system the tool cannot see
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`):
+  a person removes a line when nothing will be mounted there again,
+  and mounting the folder and running a pass adds it again.
+  A record a build that bounded the record wrote is read:
+  a line `mount <ten digits> <path>` names the folder after its second,
+  and the pass writes the file again as one line a folder,
+  so a copy of an older release on the same state directory names every mount point a newer copy saw.
   A record this pass cannot read keeps every absence it would have qualified open,
-  with one line naming the record,
-  and one line names each folder whose line the pass dropped.
+  with one line naming the record.
   A dry run writes the record too,
   because a dry run reads the same table and the pass after it is the one that needs the memory
   (Low 2 of the second-pass read of `0.1.5-alpha.27`),
@@ -2471,9 +2473,8 @@ Six mechanisms
   H-2 of that read is answered by the mount rule above,
   where a link to a folder below the mount point asks about both spellings.
   That record's section "The cleanup timer's bar" says every finding gets a fix round.
-  A folder that will never hold a file system again keeps every absence below it open while its own folder is there,
-  because a line whose mount point folder exists is kept however long its file system is away,
-  and a person removes such a line when nothing will be mounted there again
+  A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
+  because no pass drops a line and a person removes one when nothing will be mounted there again
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
   and a pass whose record,
   register or table cannot be read keeps everything and says which file it was.
@@ -3111,22 +3112,25 @@ and each of the two long passes continues where it stopped:
   never the run itself.
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
-  holding the mount points a pass of this tool has seen a file system mounted at,
-  and the second each of them was last seen at:
-  `mount 1795348800 /home/user/.cargo/build`.
+  holding the mount points a pass of this tool has seen a file system mounted at:
+  `mount /home/user/.cargo/build`.
   It is written the same way,
   into a staging name the pass makes for itself and creates,
-  and a pass adds the mount points it reads,
-  writes a line's second down again once that second is a day old,
-  and drops a line only when its own mount point folder is not there any more and no pass has seen a file system mounted
-  there for seven days.
+  and a pass adds the mount points it reads and drops none.
   So the file is a memory of mounts and not a second reading of a table,
-  and it does not grow with every container run a pass met.
+  and it grows by every mount point a pass met that no earlier pass did,
+  a container run's overlay folders included.
+  That growth is the record's stated limit:
+  a line keeps a folder that will never hold a file system again named until a person removes it,
+  and removing a line is a person's decision about a file system the tool cannot see
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`).
   A pass that saw nothing new writes nothing,
-  a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified,
-  a line of the older shape (a mount point with no second) is taken as seen now and written again in this pass's shape,
-  so the record of an earlier release is one pass of a shape the record's own rule can weigh,
-  and a person removes a line when nothing will be mounted there again.
+  and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
+  A record a build that bounded the record wrote is read as well:
+  a line `mount <ten digits> <path>` names the folder after its second,
+  and the pass writes the whole file again as one line a folder,
+  in the shape `0.1.5-alpha.29` reads,
+  so a copy of that release on this state directory names every mount point this build saw.
 - The fourth record is `lean-clock` in the same directory,
   three lines:
   the wall second this pass read,
