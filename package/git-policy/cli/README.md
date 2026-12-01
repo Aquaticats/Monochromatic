@@ -3093,12 +3093,14 @@ so the account a removal runs as is no part of what either spares or refuses
 (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
 `src/native/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads.rs`).
 What root changes is the kernel's answers.
-`pidfd_open` makes a descriptor for a task of any account,
+`pidfd_open` makes a descriptor for a task of any account that the caller's pid namespace shows,
 and the signal through it is answered `EPERM` because of the credentials that signal checks,
-so a task of another account and a task of a system unit are signalled where an unprivileged caller is refused
+so a task of another account and a task of a system unit are refused that signal for the caller's account alone,
+and a removal run as root meets no such refusal
 (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
-F7 and F8),
-and the guest arm's `other-account-task-ended` and `system-unit-task-ended` phases end both kinds as root
+F7 and F8).
+The guest arm's `other-account-task-ended` and `system-unit-task-ended` phases end both kinds as root,
+and round 10 runs them
 (`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`).
 Its reads see more the same way:
 a thread whose `ns/mnt` link the kernel will not show is skipped where the act lists one namespace's tasks,
@@ -3108,8 +3110,9 @@ a descriptor or a mapping it may not read stops the whole act before any signal
 (`src/native/worktree_clone_forced_removal/the_live_process_table.rs`,
 `the_processes_of_one_namespace` and `why_this_task_holds`),
 and the kernel shows that link only to a caller that may ptrace the thread,
-so a removal that runs as root is shown a task of another account holding the clone,
-where a removal of another account is shown no such thing.
+which a removal run as root may do for another account's task,
+so such a removal is shown a task of another account holding the clone,
+where a removal without that privilege is shown no such thing.
 The one read of the caller's own account is a locked holder's unit,
 which names the manager the effective user's number runs,
 so under root another account's manager is never the caller's own,

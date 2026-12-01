@@ -7070,13 +7070,15 @@ neither of which names an account
 `the_manager_started_this_command`),
 so the account a removal runs as is no part of what that set spares or of what the guard refuses.
 What root changes is the kernel's own answers.
-`pidfd_open(2)` makes a descriptor for a task of any account,
+`pidfd_open(2)` makes a descriptor for a task of any account that the caller's pid namespace shows,
 and the signal through it is answered `EPERM` because of the credentials that signal checks,
 not because of a decision of this arm
 (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 F7 and F8),
-so a removal that runs as root is one whose signal to a task of another account or of a system unit is taken,
-and the guest arm's `other-account-task-ended` and `system-unit-task-ended` phases show both kinds ended as root
+so a task of another account and a task of a system unit are refused that signal for the caller's account alone,
+and a removal run as root meets no such refusal:
+the guest arm's `other-account-task-ended` and `system-unit-task-ended` phases end both kinds as root,
+and round 10 runs them
 (`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`).
 The act's reads follow the kernel's rule the same way:
 `the_processes_of_one_namespace` skips a thread whose `ns/mnt` link it cannot read,
@@ -7088,8 +7090,9 @@ which stops the whole act before any signal
 `the_processes_of_one_namespace` and `why_this_task_holds`),
 and the kernel shows that link only to a caller that may ptrace the thread
 (`src/native/mount_namespace_scan/mount_namespace_tasks.rs`),
-so a removal that runs as root is shown a task of another account holding the clone,
-where a removal of another account is shown no such thing.
+and a removal run as root may ptrace another account's task,
+so such a removal is shown a task of another account holding the clone,
+where a removal without that privilege is shown no such thing.
 The one read of the caller's own account is a locked holder's unit,
 which names the manager whose number the effective user carries
 (`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
