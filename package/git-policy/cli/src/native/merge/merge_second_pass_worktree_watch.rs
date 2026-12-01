@@ -26,6 +26,13 @@ use crate::merge_second_pass::{
 };
 /// The sentence a command with an index of its own is told.
 use crate::merge_second_pass_worktree_words::an_index_of_its_own_words;
+/// The bound every index read here takes,
+///  and the windowed read that answers the one question this file asks of a named index,
+///  whose own file carries the value's reason and the measurement behind it.
+use crate::merge_second_pass_worktree_watch_index::{
+    INDEX_LIMIT_BYTES,
+    index_holds_conflict_stages,
+};
 use crate::private_storage::read_regular_file;
 use crate::repo_read_index::{
     IndexEntry,
@@ -45,9 +52,6 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path (sibling `&Path` borrows one).
 use std::path::PathBuf;
-
-/// The largest index file this reads.
-const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 
 /// The commands whose conflicts get the pass;
 /// a pull's own merge or rebase stops in the same state the command would.
@@ -110,6 +114,8 @@ pub(super) fn why_no_second_pass(forward: &CoordinatedForward) -> Option<String>
 ///  because it reads the conflicts from the worktree's own index,
 ///  and that is the one condition under which a person is owed the words for it;
 /// a command that failed for any other reason leaves a person Git's own words alone.
+///  The file is read in a window and never held whole (`merge_second_pass_worktree_watch_index.rs`),
+///  because the question is one yes or no and the file may be as large as the bound the read takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,13 +137,7 @@ pub(super) fn the_named_index_holds_conflicts(forward: &CoordinatedForward) -> b
     {
         index = start.join(index);
     }
-    let Ok(bytes) = read_regular_file(index.as_path(), INDEX_LIMIT_BYTES) else {
-        return false;
-    };
-    let Some(entries) = parse_index(bytes.as_slice(), layout.object_format) else {
-        return false;
-    };
-    return !conflicted_paths(entries.as_slice()).is_empty();
+    return index_holds_conflict_stages(index.as_path(), layout.object_format, INDEX_LIMIT_BYTES);
 }
 
 /// The index entries of the layout's worktree,

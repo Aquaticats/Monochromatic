@@ -42,9 +42,19 @@ use crate::helper_process_test_support::{
     wait_for_file_while_a_helper_runs,
 };
 use crate::index_writer_forward::CoordinatedForward;
+use crate::conflict_side_state::conflicted_paths;
+use crate::merge_second_pass_worktree_watch_index::{
+    INDEX_LIMIT_BYTES,
+    index_holds_conflict_stages,
+};
+use crate::repo_read_index::parse_index;
+use crate::repo_read_layout::ObjectFormat;
 use crate::test_support::{
     REAL_GIT,
+    fixture,
+    git,
     isolated_overlay,
+    remove,
     repository,
 };
 use crate::worktree_identity::{
@@ -664,5 +674,197 @@ fn the_index_the_pass_reads_is_answered_without_holding_it() {
             std::io::stdout().flush().expect("the figures reach the run's output");
         },
     );
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// What:
+///  The answer the windowed read gives, beside the one the whole-file parser gives,
+///  over six indexes: a clean one, a conflicted one, a version 4 one, a split one,
+///  a truncated one and a file that is no index at all.
+///  Its siblings are the end-to-end controls of
+///  `merge_second_pass_worktree_a_named_repository_tests.rs`, which ask what a person reads.
+/// Why:
+///   The windowed read is a second reading of Git's index format,
+///  and the whole-file parser is the one every other path of the wrapper trusts,
+///  so the two must answer one question one way.
+///  A split index keeps its paths in a file beside the one it names,
+///  and a file that does not add up is one neither reader guesses about,
+///  so each of those is where the two could part.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const index of indexes) expect(indexHoldsConflictStages(index, ObjectFormat.Sha1, INDEX_LIMIT_BYTES)).toBe(wholeFileAnswer(index));
+/// ```
+#[test]
+fn the_answer_is_the_one_the_whole_file_parse_gives() {
+    // The fixture directory this control's repository and copies are made in.
+    let parent: PathBuf = fixture("named-index-against-the-whole-file");
+    // What: one repository holding a commit, a conflicted merge and a version 4 index.
+    // Why:  every index file below is one real Git wrote, so no shape is this control's own invention.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repo = repository(parent, 'repo');
+    // ```
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    // The tracked file both sides of the fixture's merge change.
+    let tracked: PathBuf = repo.join("conflicted.txt");
+    std::fs::write(tracked.as_path(), "base\n").expect("the base file");
+    git(repo.as_path(), &["add", "conflicted.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    // What: the clean index, copied before any command writes another, and its path in the repository.
+    // Why:  the repository's own index changes with every command, so the clean shape is kept beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const live = repo + '/.git/index'; const clean = parent + '/clean.index'; copyFileSync(live, clean);
+    // ```
+    let live: PathBuf = repo.join(".git/index");
+    let clean: PathBuf = parent.join("clean.index");
+    std::fs::copy(live.as_path(), clean.as_path()).expect("a clean copy");
+    // The same index written in the format's fourth version, which shares a path's prefix with the entry before it.
+    let version_four: PathBuf = parent.join("version-four.index");
+    git(repo.as_path(), &["update-index", "--index-version", "4"]);
+    std::fs::copy(live.as_path(), version_four.as_path()).expect("a version 4 copy");
+    git(repo.as_path(), &["update-index", "--index-version", "2"]);
+    // A branch whose own line differs, so the merge stops with conflict stages in the index.
+    git(repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
+    std::fs::write(tracked.as_path(), "theirs\n").expect("their line");
+    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=theirs"]);
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(tracked.as_path(), "ours\n").expect("our line");
+    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=ours"]);
+    // What: the merge that stops on the conflict, whose index holds the three stages of one path.
+    // Why:  it is the one shape that answers "yes", and the sentence the pass is owed is said for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const merged = gitOutput(repo, ['merge', 'topic']); expect(merged.status).toBe(1);
+    // ```
+    let merged: std::process::Output = crate::test_support::git_output(repo.as_path(), &["merge", "topic"]);
+    assert_eq!(
+        merged.status.code(),
+        Some(1),
+        "the fixture's merge stops on its conflict: {}",
+        String::from_utf8_lossy(merged.stderr.as_slice())
+    );
+    // The conflicted index, copied before anything else writes one.
+    let conflicted: PathBuf = parent.join("conflicted.index");
+    std::fs::copy(live.as_path(), conflicted.as_path()).expect("a conflicted copy");
+    // What: the same file cut in half, which no reader can take.
+    // Why:  a torn index is the shape a wrong answer would be worst in, and both readers must refuse it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = readFileSync(conflicted); writeFileSync(truncated, bytes.subarray(0, bytes.length >> 1));
+    // ```
+    let truncated: PathBuf = parent.join("truncated.index");
+    let whole: Vec<u8> = std::fs::read(conflicted.as_path()).expect("the conflicted index");
+    std::fs::write(truncated.as_path(), &whole[..whole.len() / 2]).expect("a cut index");
+    // What: the split index, which keeps its entries in a shared file beside it and names it in a `link` extension.
+    // Why:  neither file lists every path alone, so both readers must answer "no" rather than guess.
+    //       Git refuses to split an index holding conflict stages, so the clean index is put back first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // copyFileSync(clean, live); git(repo, ['update-index', '--split-index']);
+    // ```
+    std::fs::copy(clean.as_path(), live.as_path()).expect("the clean index back in place");
+    git(repo.as_path(), &["update-index", "--split-index"]);
+    // The split index, read as the file Git wrote.
+    let split: PathBuf = parent.join("split.index");
+    std::fs::copy(live.as_path(), split.as_path()).expect("a split copy");
+    // What: a repository whose object names are 32 bytes, which is the format's other width.
+    // Why:  the windowed read takes the name's length from the format,
+    //       so an index of a SHA-256 repository is where a wrong width shows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wide = parent + '/sha256'; mkdirSync(wide); git(wide, ['init', '--object-format=sha256', '--initial-branch=main']);
+    // ```
+    let wide: PathBuf = parent.join("sha256");
+    std::fs::create_dir(wide.as_path()).expect("the SHA-256 repository's folder");
+    git(
+        wide.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--object-format=sha256",
+            "--initial-branch=main",
+        ],
+    );
+    std::fs::write(wide.join("one.txt"), "one\n").expect("its file");
+    git(wide.as_path(), &["add", "one.txt"]);
+    git(wide.as_path(), &["commit", "--quiet", "--message=base"]);
+    // The SHA-256 index, read as the file Git wrote.
+    let wide_index: PathBuf = parent.join("sha256.index");
+    std::fs::copy(wide.join(".git/index"), wide_index.as_path()).expect("a SHA-256 copy");
+    // What: an index whose entry carries Git's extended flags, which Git writes for an intent-to-add path.
+    // Why:  the extended word moves where a name starts, so it is the one field a walk can step over wrongly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(repo + '/later.txt', 'later\n'); git(repo, ['add', '--intent-to-add', 'later.txt']); copyFileSync(live, intent);
+    // ```
+    let intent: PathBuf = parent.join("intent.index");
+    std::fs::write(repo.join("later.txt"), "later\n").expect("a file nothing staged");
+    git(repo.as_path(), &["add", "--intent-to-add", "later.txt"]);
+    std::fs::copy(live.as_path(), intent.as_path()).expect("an intent-to-add copy");
+    // A file that is no index at all, which both readers refuse from its first bytes.
+    let text: PathBuf = parent.join("not-an-index");
+    std::fs::write(text.as_path(), "this is not an index\n").expect("a text file");
+    // What: the eight files, each compared between the two readings.
+    // Why:  one list keeps the comparison over the shapes a wrapper meets in a person's checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const indexes = [clean, conflicted, version_four, split, truncated, text];
+    // ```
+    let indexes: Vec<(PathBuf, ObjectFormat)> = vec![
+        (clean, ObjectFormat::Sha1),
+        (conflicted, ObjectFormat::Sha1),
+        (version_four, ObjectFormat::Sha1),
+        (split, ObjectFormat::Sha1),
+        (intent, ObjectFormat::Sha1),
+        (wide_index, ObjectFormat::Sha256),
+        (truncated, ObjectFormat::Sha1),
+        (text, ObjectFormat::Sha1),
+    ];
+    // The sentences this control failed with, one per file that parted.
+    let mut failures: Vec<String> = Vec::new();
+    for (index, format) in indexes {
+        // What: the bytes of one file, read whole, which is what the parser beside the windowed read takes.
+        // Why:  the control's question is whether the two readings differ, so one of them is the whole-file one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bytes = readFileSync(index);
+        // ```
+        let bytes: Vec<u8> = std::fs::read(index.as_path()).expect("an index file");
+        // The entries the whole-file parser reads, or nothing when it declines the file.
+        let parsed: Option<Vec<crate::repo_read_index::IndexEntry>> =
+            parse_index(bytes.as_slice(), format);
+        // What: the whole-file answer: the file parses and one of its entries carries a stage.
+        // Why:  it is the answer every other path of the wrapper acts on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wholeFile = parsed !== undefined && conflictedPaths(parsed).size > 0;
+        // ```
+        let whole_file_answer: bool = match parsed {
+            Some(entries) => !conflicted_paths(entries.as_slice()).is_empty(),
+            None => false,
+        };
+        // The windowed read's answer for the same file.
+        let windowed_answer: bool =
+            index_holds_conflict_stages(index.as_path(), format, INDEX_LIMIT_BYTES);
+        if windowed_answer != whole_file_answer {
+            failures.push(format!(
+                "{}: the whole-file parse answered {whole_file_answer} and the windowed read answered {windowed_answer}",
+                index.display()
+            ));
+        }
+    }
+    remove(parent.as_path());
     assert!(failures.is_empty(), "{failures:?}");
 }
