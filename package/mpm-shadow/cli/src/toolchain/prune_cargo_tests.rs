@@ -130,6 +130,41 @@ fn a_lock_in_either_format_names_its_binstall_crates() {
     assert!(named_versions("{}", "d").is_err());
 }
 
+/// A lock row whose `route` is there and is not text is no row this build reads,
+/// and reading it as no route would remove every version of the crate it names:
+/// this read keeps the version it names instead.
+#[test]
+fn a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let kept: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&kept, "fd-find", "1.1.0", &["fd"]);
+    // What: the scope's lock with a row whose route is an object, at the version this crate has installed.
+    // Why: a later lock format that changes that field's shape is the state the finding describes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(rig.scope.root, 'toolchain.lock.json'), JSON.stringify({ tools: { 'cargo:fd-find': { request: 'cargo:fd-find@latest', version: '1.1.0', route: { kind: 'cargo-binstall' }, packageId: 'fd-find' } } }));
+    // ```
+    fs::write(
+        rig.scope.root.join("toolchain.lock.json"),
+        r#"{"tools":{"cargo:fd-find":{"request":"cargo:fd-find@latest","version":"1.1.0","route":{"kind":"cargo-binstall"},"packageId":"fd-find","bins":["fd"]}}}"#,
+    )
+    .expect("write");
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        removed.is_empty(),
+        "a row this build cannot place keeps the version it names: {removed:?}"
+    );
+    assert!(kept.is_dir(), "the version the row names is still there");
+}
+
 #[test]
 fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
     // What: the three shapes the worktree list can be in: a directory that is there, one git would prune, and one
@@ -553,6 +588,64 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
         leftover.exists(),
         "the crate directory was removed with something inside it: {removed:?}"
     );
+}
+
+/// A version another `prune` removed while this one was reading the locks is no failure of this run:
+/// two runs read the same locks and plan the same copy,
+/// and the second one's removal meets a path that is gone.
+/// The effect below removes the first planned version at the worktree listing,
+/// which is after this run listed what is installed and before its deletions,
+/// so the state is the one a second run meets and not a race the test waits for.
+#[test]
+fn a_version_another_prune_removed_before_this_one_reached_it_is_no_failure() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: two versions of two crates no lock names, so both are planned for deletion.
+    // Why: the one that goes first is the copy the other run takes, and the second copy proves this run went on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenByTheOtherRun = versionDirectory(root, 'fastmod', '0.2.0');
+    // const stillHere = versionDirectory(root, 'fd-find', '1.1.0');
+    // ```
+    let taken_by_the_other_run: PathBuf = version_directory(&root, "fastmod", "0.2.0");
+    finish_install(&taken_by_the_other_run, "fastmod", "0.2.0", &["fastmod"]);
+    let still_here: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&still_here, "fd-find", "1.1.0", &["fd"]);
+    fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
+    // What: whether the other run has taken its copy, so the effect runs once.
+    // Why: the effect runs on every worktree listing, and the version can be taken only once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let taken = false;
+    // ```
+    let taken: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let the_copy_the_other_run_takes: PathBuf = taken_by_the_other_run.clone();
+    rig.runner.on(
+        "git -C",
+        Box::new(move |_request| {
+            if taken.replace(true) {
+                return;
+            }
+            fs::remove_dir_all(&the_copy_the_other_run_takes)
+                .expect("the other run takes its version");
+        }),
+    );
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("a path another run already took is no failure");
+    assert!(!taken_by_the_other_run.exists());
+    assert_eq!(
+        removed,
+        vec![still_here.clone()],
+        "the run goes on to the versions it still has: {removed:?}"
+    );
+    assert!(!still_here.exists(), "the version this run still had went");
 }
 
 /// A recursive removal that fails can have unlinked part of the tree before it gave up,

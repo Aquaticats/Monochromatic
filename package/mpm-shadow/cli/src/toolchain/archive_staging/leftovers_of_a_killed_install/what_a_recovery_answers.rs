@@ -14,7 +14,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // what-a-recovery-answers.ts
-//! type Holds = 'unpacking' | 'replaced-copy' | 'recovered';
+//! type Holds = 'unpacking' | 'replaced-copy' | 'recovered' | 'removing';
 //! type Leftover = { path: string; version: string; holds: Holds; owner?: Owner };
 //! type AnOlderVersion = 'may-stay' | { newer: string };
 //! type FinishedCopy = 'nothing-to-publish' | { publishedHere: string } | 'published-by-another-install' | { newer: string };
@@ -41,10 +41,12 @@ use super::super::the_owner_of_a_hidden_sibling::{
     Liveness,
     Owner,
 };
-/// Imports the three purposes a hidden sibling's name may carry,
+/// Imports the three purposes an install writes,
+/// the purpose a prune writes,
 /// and the sentences a failure that named a finished copy is followed by.
 use super::super::{
     RECOVERED_PURPOSE,
+    REMOVING_PURPOSE,
     REPLACED_PURPOSE,
     STAGING_PURPOSE,
     WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY,
@@ -275,6 +277,11 @@ pub(crate) enum Holds {
     ReplacedCopy,
     /// A finished copy this or another install claimed in order to publish it.
     Recovered,
+    /// A copy `prune --toolchain` moved aside in order to delete it.
+    /// No install publishes one,
+    /// and the prune removes one whatever the known locks say,
+    /// because a copy that purpose names was already decided against.
+    Removing,
 }
 
 /// One hidden sibling of a version directory.
@@ -567,7 +574,7 @@ impl Recovered {
 }
 
 /// What a purpose in a hidden sibling's name says about what it holds,
-/// or nothing when it names none of the three.
+/// or nothing when it names none of the four.
 pub(crate) fn holds_of(purpose: &str) -> Option<Holds> {
     if purpose == STAGING_PURPOSE {
         return Some(Holds::Unpacking);
@@ -577,6 +584,9 @@ pub(crate) fn holds_of(purpose: &str) -> Option<Holds> {
     }
     if purpose == RECOVERED_PURPOSE {
         return Some(Holds::Recovered);
+    }
+    if purpose == REMOVING_PURPOSE {
+        return Some(Holds::Removing);
     }
     return None;
 }

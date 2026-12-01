@@ -71,6 +71,12 @@ pub struct NamedArchive {
     pub versions: BTreeSet<String>,
     /// The tool's first declared bin.
     pub first_bin: String,
+    /// What a lock spells the tool's id as,
+    /// which is the name a line about a directory prints
+    /// and which is not the directory's own name wherever `install_dir_name` rewrites a character.
+    /// A map keyed by directory name merges two tools of one name here,
+    /// so the caller reads a sorted set of the spellings it found.
+    pub ids: BTreeSet<String>,
 }
 
 /// The `options.tagPrefix` of a lock entry.
@@ -161,13 +167,16 @@ pub fn named_archives(
 /// What:
 /// Every archive-route tool a lock names,
 /// whichever repository publishes it,
-/// with the versions and first bin each row records.
+/// with the versions and first bin each row records,
+/// keyed by the tool id as the lock spells it.
 /// Why:
 /// A hidden sibling may belong to a third-party archive tool as well as to one of this repository's,
 /// and a finished copy of a version no known lock names is what prune removes.
 /// The rows are only compared with names found on disk,
 /// never joined onto a path,
 /// so a crafted name cannot make this read reach outside the toolchain root.
+/// The caller keys by the directory name the id becomes,
+/// because that is the name of the directory a hidden copy sits in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,6 +206,7 @@ pub(crate) fn every_archive_named(lock_text: &str) -> BTreeMap<String, NamedArch
         let slot: &mut NamedArchive = named.entry(id.clone()).or_default();
         slot.versions.insert(version.to_string());
         slot.first_bin = first_bin.to_string();
+        slot.ids.insert(id.clone());
     }
     return named;
 }
