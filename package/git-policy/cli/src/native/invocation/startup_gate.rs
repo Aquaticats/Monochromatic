@@ -114,42 +114,28 @@ pub fn legacy_notice(directory: &Path) -> String {
 /// quotes or bytes that are
 ///  not UTF-8;
 /// a word cut by one of them would remove a different path.
-/// Text goes in single quotes,
-/// where only the quote
-///  itself needs the `'\''` spelling;
-/// bytes that are not UTF-8 go in the `$'...'` form that bash,
-/// zsh and ksh read,
-/// with
-///  octal escapes for every byte outside plain printable ASCII.
+///  One function decides how such a word is spelled:
+/// `crate::shell_quote::shell_quote`,
+/// whose doc names the four shells it is for and their measured versions.
+///  This takes the path's bytes to it,
+/// so the word the note prints and the word a sentence prints are the same reading of the same rule,
+/// and a person whose shell is fish pastes the one the other prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `'${path.replaceAll("'", "'\\''")}'`
+/// const shellWord = (path: string): string => shellQuote(Buffer.from(path));
 /// ```
 pub fn shell_word(path: &Path) -> String {
-    if let Some(text) = path.to_str() {
-        return format!("'{}'", text.replace('\'', "'\\''"));
-    }
     #[cfg(unix)]
     {
         /// The Unix view of a path as raw bytes.
         use std::os::unix::ffi::OsStrExt;
-        let mut word: String = String::from("$'");
-        for byte in path.as_os_str().as_bytes() {
-            match *byte {
-                b'\\' => word.push_str("\\\\"),
-                b'\'' => word.push_str("\\'"),
-                0x20..=0x7e => word.push(char::from(*byte)),
-                other => word.push_str(format!("\\{other:03o}").as_str()),
-            }
-        }
-        word.push('\'');
-        return word;
+        return crate::shell_quote::shell_quote(path.as_os_str().as_bytes());
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(not(unix))]
     {
-        return format!("'{}'", path.to_string_lossy().replace('\'', "'\\''"));
+        return crate::shell_quote::shell_quote(path.to_string_lossy().as_bytes());
     }
 }
 

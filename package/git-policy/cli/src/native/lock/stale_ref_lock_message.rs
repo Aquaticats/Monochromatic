@@ -42,10 +42,13 @@ const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 ///  A plain name is written as it is;
 /// names with other printable characters go in single quotes,
 /// with each single
-///  quote written `'\''`;
-/// names with a control character or a byte that is not UTF-8 use the `$'...'` form,
-/// which shells
-///  of the Bash family read byte for byte and which keeps a terminal escape sequence from being printed raw.
+///  quote written `\'` and each backslash written `\\` outside the quotes;
+/// names with a control character or a byte that is not UTF-8 use the escaped run `"$(printf '\ooo…')"`,
+/// which bash,
+///  zsh,
+///  ksh and fish read byte for byte and which keeps a terminal escape sequence from being printed raw.
+/// A line break is printed as the line break itself,
+/// because no escape form is read by all four.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
