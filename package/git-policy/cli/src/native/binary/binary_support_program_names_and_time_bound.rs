@@ -1,6 +1,6 @@
 //! What:
 //!  The names of the two programs a binary-level control starts,
-//! and the time bound every wrapped command runs under.
+//! and the time bound every wrapped command and every native Git read runs under.
 //! Why:
 //!  The fixture,
 //! the observation and the helpers that start commands all need them and none depends on another's files,
@@ -18,21 +18,6 @@ pub const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
 /// The real Git 2.56.0 executable installed in the verification image.
 pub const REAL_GIT: &str = "/usr/bin/git";
 
-/// The wall-clock bound of one native Git command this harness runs for its own oracle or its fixtures,
-/// in seconds,
-/// as the text `timeout` takes.
-/// Why not the shared backstop:
-///  A fixture command is one native Git run and never the service work of a wrapped commit,
-/// and a control that waits for it should fail in a minute rather than in ten.
-/// Why sixty:
-///  The slowest of the 1,036 oracle reads and 28 native commits that the conclusion controls made
-/// took 463 ms on 2026-11-11 on a host other sessions load
-/// (`git-policy-cli-service-landing-state-control-times-out-alone`),
-/// and the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
-/// (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
-/// so sixty seconds is more than ten times either.
-pub const NATIVE_GIT_BOUND_SECONDS: &str = "60";
-
 /// What:
 ///  The bound of one Git query,
 ///  in seconds as the text `timeout` takes,
@@ -47,11 +32,11 @@ pub const NATIVE_GIT_BOUND_SECONDS: &str = "60";
 ///  where the same query on a checkout no kill touched took 3.61 ms to 4.35 ms,
 ///  so ten seconds is more than a hundred and sixty times the slowest of them.
 /// Why not `NATIVE_GIT_BOUND_SECONDS`:
-///  the shared sixty is sized for a command that writes its bytes and waits for a flush,
-///  more than ten times the 4.74 s the longest disk stall one `fsync` of a trivial command showed here
+///  a fixture command that writes its bytes and waits for a flush runs under the shared bound,
+///  whose number is the guard's backstop and whose progress the guard watches
 ///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
 ///  and a recovery's query writes nothing and waits for no flush:
-///  a sixth of the shared window keeps every fixture command that does write on the shared bound,
+///  a bound of its own keeps every fixture command that does write on the shared bound,
 ///  and a query that hangs fails in a window of its own,
 ///  which names the query instead of the fixture's window
 ///  (cause P of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
@@ -82,3 +67,27 @@ pub const RECOVERY_QUERY_BOUND_SECONDS: &str = "10";
 /// A mutant that loops or deadlocks still fails every affected
 ///  control within seconds.
 pub const TIME_BOUND_SECONDS: &str = super::supervisor::SHARED_BACKSTOP_SECONDS;
+
+/// The bound of one native Git command this harness runs for its own oracle or its fixtures,
+/// as the text `timeout` takes:
+/// the shared backstop,
+/// which is the line the supervisor watches.
+/// Why the shared backstop and not a number of its own:
+///  a fixture's read of native Git is one Git command,
+///  which is the work the shared bound is sized for,
+///  so the progress guard watches it the way it watches a wrapped command
+///  (`binary_supervisor.rs`):
+///  a read that is waiting for the disk,
+/// or for the processor,
+/// is waited for,
+///  and one that shows nothing for the window,
+/// or burns the processor budget,
+/// is ended with its reason named.
+///  The number in the line is then a wall clock that only stops a hang.
+/// Why it was sixty seconds until 2026-11-30:
+///  the whole container gate on `main` at `2005f92347` met that bound with a `git config` write that a loaded
+///  host's disk held past it,
+/// and the control that ran it failed naming the bound rather than the code
+///  (issue 6479).
+///  A bound that a slow host can reach measures the host.
+pub const NATIVE_GIT_BOUND_SECONDS: &str = TIME_BOUND_SECONDS;

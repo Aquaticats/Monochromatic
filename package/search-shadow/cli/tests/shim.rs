@@ -57,6 +57,22 @@ use std::os::unix::ffi::OsStringExt;
 /// ```
 use std::path::Path;
 
+/// What:
+/// `use std::ffi::OsStr;` imports the borrowed operating-system text,
+/// which names a directory whose bytes need not be valid UTF-8,
+/// and `use std::os::unix::ffi::OsStrExt;` imports the trait that adds `OsStr::from_bytes`,
+/// which builds one from a list of raw bytes.
+/// Why:
+/// One test passes a directory name whose last byte is `0xFF`,
+/// which no string literal can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const argument = Buffer.from([0x6c, 0x69, 0x6e, 0x6b, 0x64, 0x69, 0x72, 0xff]);
+/// ```
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+
 /// `PathBuf` is the owned path (`&Path` is the borrowed sibling and `Path` alone the unsized one).
 use std::path::PathBuf;
 
@@ -500,6 +516,231 @@ fn the_link_subcommand_links_only_present_tools_and_help_mentions_it() {
         .expect("run help");
     assert!(help.status.success());
     assert!(String::from_utf8_lossy(&help.stdout).contains("link"));
+}
+
+/// What:
+/// `fn link_world() -> (tempfile::TempDir, String)` makes a world for the `link` command's tests:
+/// `home` and `run` (the directory that `XDG_RUNTIME_DIR` names) for the child process's own environment,
+/// and `tools`,
+/// which holds one stand-in `rg` script.
+/// It answers the guard that keeps the world alive and the `tools` path as text for `PATH`.
+/// Why:
+/// `link` links a name only when a real program of that name is on PATH,
+/// so a world whose PATH holds one stand-in gives exactly one link and nothing left to this machine's tools.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkWorld(): [TempDir, string] { ... }
+/// ```
+fn link_world() -> (tempfile::TempDir, String) {
+    let root = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
+    fs::create_dir(root.path().join("home")).expect("make the fixture home");
+    fs::create_dir(root.path().join("run")).expect("make the fixture runtime directory");
+    let tools = root.path().join("tools");
+    fs::create_dir(&tools).expect("make the fixture tools directory");
+    // The stand-in says nothing about real ripgrep: it exists so the PATH lookup finds a program named `rg`.
+    write_script(&tools, "rg", "exit 0");
+    return (root, tools.to_string_lossy().to_string());
+}
+
+/// What:
+/// `fn run_link(root: &Path, links_directory: &OsStr, path_variable: &str) -> Output` starts the built binary as
+/// `search-shadow link LINKS_DIRECTORY` with its own HOME,
+/// XDG_RUNTIME_DIR and PATH,
+/// and answers what it wrote and the status it ended with.
+/// Why:
+/// The directory travels as the bytes the shell passed,
+/// and only a real start shows whether the program still holds those bytes when it reaches the file system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runLink(root, linksDirectory: Buffer, pathVariable: string) { ... }
+/// ```
+fn run_link(
+    root: &Path,
+    links_directory: &OsStr,
+    path_variable: &str,
+) -> Output {
+    let mut command = Command::new(SHADOW_EXECUTABLE);
+    command.arg("link");
+    command.arg(links_directory);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("HOME", root.join("home"));
+    command.env("XDG_RUNTIME_DIR", root.join("run"));
+    command.env("PATH", path_variable);
+    return command.output().expect("run link");
+}
+
+/// What:
+/// `fn entry_names(directory: &Path) -> Vec<OsString>` lists the names in a directory as the operating system spells
+/// them.
+/// `Vec<OsString>` is an owned growable list of operating-system text,
+/// which the sibling `Vec<String>` cannot be for a name with a byte that is not valid UTF-8.
+/// Why:
+/// What appeared on disk is the whole question of these two tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryNames(directory: string): Buffer[] { return fs.readdirSync(directory); }
+/// ```
+fn entry_names(directory: &Path) -> Vec<OsString> {
+    let entries = fs::read_dir(directory).expect("list the directory");
+    let mut names: Vec<OsString> = Vec::new();
+    for entry in entries {
+        let directory_entry = entry.expect("read one directory entry");
+        names.push(directory_entry.file_name());
+    }
+    return names;
+}
+
+/// What:
+/// `fn says(output: &Output, text: &str) -> bool` answers whether the given text appears in the child's standard
+/// error.
+/// Why:
+/// A refusal is a line a person reads,
+/// so a test checks the line and not only the status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function says(output, text) { return output.stderr.toString('utf8').includes(text); }
+/// ```
+fn says(
+    output: &Output,
+    text: &str,
+) -> bool {
+    // `.stderr` holds bytes; `from_utf8_lossy` turns them into text for this comparison alone.
+    return String::from_utf8_lossy(&output.stderr).contains(text);
+}
+
+/// What:
+/// `fn built_binary_real_path() -> PathBuf` answers the path of the binary these tests start,
+/// with every symbolic link on the way resolved.
+/// Why:
+/// Each link the program makes points at its own executable,
+/// and the test compares that target with the program it started,
+/// without depending on how cargo spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function builtBinaryRealPath(): string { return fs.realpathSync(SHADOW_EXECUTABLE); }
+/// ```
+fn built_binary_real_path() -> PathBuf {
+    return fs::canonicalize(SHADOW_EXECUTABLE).expect("resolve the built binary's path");
+}
+
+/// A directory argument whose last byte is `0xFF` is used as those bytes or refused with a line that names them,
+/// and the program never makes a directory out of a text form in which the byte was replaced.
+/// On this development machine's file system (ZFS answers `EILSEQ` for a name that is not valid UTF-8) the run is the
+/// refusal;
+/// a file system that holds such a name takes the other branch.
+#[test]
+fn the_link_subcommand_never_uses_a_directory_the_argument_does_not_name() {
+    let (root, path_variable) = link_world();
+
+    // What:     `OsStr::from_bytes(b"linkdir\xff")` builds the directory's name from its bytes, and
+    // `root.path().join(...)` puts that name under the world.
+    // Why:      The byte `0xFF` is not valid UTF-8, so the name can only reach the program as bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const argument = path.join(root.path(), Buffer.from([0x6c, 0x69, 0x6e, 0x6b, 0x64, 0x69, 0x72, 0xff]));
+    // ```
+    let argument: PathBuf = root.path().join(OsStr::from_bytes(b"linkdir\xff"));
+
+    // What:     `fs::create_dir(&argument).err()` answers `Some(error)` when the file system will not hold this name
+    // and `None` when it makes the directory.
+    // Why:      Which of the two correct answers the program owes is the file system's to say, so the test asks it
+    // once, before the run, and then holds the program to the matching answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let refusal; try { fs.mkdirSync(argument); } catch (error) { refusal = error; }
+    // ```
+    let refusal = fs::create_dir(&argument).err();
+    // A file system that made the directory holds the name; it is removed again so the program, not this test, makes
+    // the directory the run below uses.
+    if refusal.is_none() {
+        fs::remove_dir(&argument).expect("remove the probe directory");
+    }
+
+    let output = run_link(root.path(), argument.as_os_str(), &path_variable);
+
+    // What:     `OsStr::from_bytes(b"linkdir\xef\xbf\xbd")` is the same name with the byte `0xFF` replaced by the
+    // replacement character `U+FFFD`, whose UTF-8 form is those three bytes.
+    // Why:      That is the name a text conversion invents, and it must never appear: a person who typed one byte must
+    // not receive a folder named after three others.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const invented = Buffer.from([0x6c, 0x69, 0x6e, 0x6b, 0x64, 0x69, 0x72, 0xef, 0xbf, 0xbd]);
+    // ```
+    let invented_name: OsString = OsString::from(OsStr::from_bytes(b"linkdir\xef\xbf\xbd"));
+    assert!(
+        !entry_names(root.path()).contains(&invented_name),
+        "no directory named with the replacement character appears"
+    );
+
+    if refusal.is_some() {
+        assert_eq!(
+            output.status.code(),
+            Some(1),
+            "a directory the file system refuses ends the run with status 1"
+        );
+        // The line names the argument's own bytes: `Path`'s debug form writes the byte `0xFF` as `\xFF` inside quotes.
+        assert!(
+            says(&output, "linkdir\\xFF"),
+            "the line names the argument's byte: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            argument.symlink_metadata().is_err(),
+            "no directory is left where the file system refused the name"
+        );
+    } else {
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "a directory the file system holds is linked into: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(
+            fs::read_link(argument.join("rg")).expect("read the link the run made"),
+            built_binary_real_path()
+        );
+    }
+}
+
+/// An ordinary directory of valid text is linked into as before,
+/// so the bytes the command line now carries have not cost the everyday case anything.
+#[test]
+fn the_link_subcommand_links_a_real_tool_into_an_ordinary_directory() {
+    let (root, path_variable) = link_world();
+    let links_directory = root.path().join("bin");
+
+    let output = run_link(root.path(), links_directory.as_os_str(), &path_variable);
+
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the run succeeds: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_link(links_directory.join("rg")).expect("read the link the run made"),
+        built_binary_real_path()
+    );
+    // The program says what it linked and where the link points; `format!` builds the expected line from the same two
+    // values the program reads.
+    let written = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        written.contains(&format!(
+            "linked {} -> {}",
+            links_directory.join("rg").display(),
+            built_binary_real_path().display()
+        )),
+        "the line names the link and its target: {written}"
+    );
 }
 
 /// A recursive grep from a repository root is refused through the real process,

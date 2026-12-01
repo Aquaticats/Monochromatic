@@ -99,6 +99,9 @@ pub mod exec_directly;
 /// or a compiled program's dynamic linker.
 pub mod named_interpreter;
 
+/// Writing a path so that a byte which is not valid text still appears in the line.
+pub mod readable_path;
+
 /// What a refused start gives its callers:
 /// the one line the shadow prints,
 /// and the reason it describes.
@@ -144,6 +147,10 @@ mod invoked_name_tests;
 /// The unit tests of the policy module.
 #[cfg(test)]
 mod policy_tests;
+
+/// The unit tests of the writer of a path that holds a byte which is not valid text.
+#[cfg(test)]
+mod readable_path_tests;
 
 /// The unit tests of the link module.
 #[cfg(test)]
