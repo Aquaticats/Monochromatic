@@ -10,14 +10,17 @@ Repo state this work rests on:
 `main` at `65f68006a3`,
 merged into the branch as a fast-forward at `2026-12-01T13:49:56-05:00`,
 before the first edit.
-`main` moved twice while the round ran.
+`main` moved three times while the round ran.
 It was merged again at `fcec072cb9`,
 as `39cb5e03cd`,
 which brought the landing's carried stat data into places this round does not touch.
 And again at `6e64349b20`,
 as `a79eba230a`,
 which brought a troubleshooting record of another round.
-Neither merge moved a file this round wrote or mended.
+And once more at `ac58655b1b`,
+as `7f56a65ed8`,
+which brought the merge second pass's worktree watch and the subvolume carry's lock record.
+No merge moved a file this round wrote or mended.
 
 ## 1. What each driver did with a failed listing on `main`, from the source
 
@@ -327,10 +330,15 @@ and its own `MemoryMax`,
   `keep/green-run-4-the-backend-guard-and-the-three-drivers-after-the-mend.log` holds that control passing.
   The whole package's suite ran green on the final tree,
   with 243 `[PASS]` lines and no `[FAIL]` line,
+  in `keep/whole-package-unit-final-after-the-third-merge.log`.
+  The same suite ran green after the second merge,
+  with the same figures,
   in `keep/whole-package-unit-final.log`.
 - `mise run //package/git-policy/cli:lint:types`:
   green,
-  in `keep/lint-types-1.log` and `keep/lint-types-final.log`.
+  in `keep/lint-types-1.log`,
+  `keep/lint-types-final.log`,
+  and `keep/lint-types-final-after-the-third-merge.log`.
   The task prints only the build info's path,
   because the type checker counts no file without `--extendedDiagnostics`.
 - `mise run //package/git-policy/cli:lint:oxlint:paths` over the six TypeScript files this round changed:
@@ -343,10 +351,11 @@ and its own `MemoryMax`,
 - `mise run //package/git-policy/cli:lint:oxlint` over the whole package:
   green,
   `Found 0 warnings and 0 errors.` over 417 files,
-  in `keep/lint-oxlint-final.log`.
+  in `keep/lint-oxlint-final.log`,
+  and `keep/lint-oxlint-final-after-the-third-merge.log`.
 - the repository linter from the worktree's top over all eight files this round changed:
   green and silent,
-  in `keep/repository-linter-final.txt`.
+  in `keep/repository-linter-final-after-the-third-merge.txt`.
   Its earlier runs on the two records are kept too:
   `keep/repository-linter-docs-3.txt`,
   `-4` and `-5`,
@@ -384,12 +393,14 @@ Rest on:
 
 The round began at `65f68006a3`,
 which the branch took as a fast-forward.
-Two merges of `main` followed,
+Three merges of `main` followed,
 `fcec072cb9` as `39cb5e03cd`,
-and `6e64349b20` as `a79eba230a`.
+`6e64349b20` as `a79eba230a`,
+and `ac58655b1b` as `7f56a65ed8`.
 The whole package's unit suite,
-the type check and the package's oxlint ran green on the tree after the second of those.
-Neither merge touched a file this round wrote.
+the type check,
+the package's oxlint and the repository linter ran green on the tree after the third of those.
+No merge touched a file this round wrote.
 
 ## 10. What was not verified, and why
 
