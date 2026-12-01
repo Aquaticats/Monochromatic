@@ -94,6 +94,64 @@ const FORBIDDEN: &[(&str, &str)] = &[
 const FILES_THE_RULE_NEEDS: &[&str] = &["src/shim.rs", "src/toolchain/scope.rs"];
 
 /// What:
+/// `const THE_READER_THIS_RULE_WANTS: &str = "env::split_paths(";` is the standard library's reading of a path list,
+/// which cuts operating-system text at the platform's own separator.
+/// Why:
+/// Finding it in the shipped code is what shows this guard reads that code at all:
+/// a walk that reached no file would otherwise pass every check above without looking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_READER_THIS_RULE_WANTS = 'env::split_paths('
+/// ```
+const THE_READER_THIS_RULE_WANTS: &str = "env::split_paths(";
+
+/// What:
+/// `fn without_its_comment(line: &str) -> &str` answers one line with any comment removed.
+/// Why:
+/// A comment that tells a reader what the bad read looked like is not a bad read,
+/// and this crate explains its own history in comments;
+/// the removal keeps the guard from failing on the explanation of the defect it guards against.
+/// Gotcha:
+/// Only a whole-line comment and a comment that follows code after one space are removed,
+/// which is how this crate writes them;
+/// a comment written another way reads as code and turns the guard red,
+/// and that is the safe direction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutItsComment(line: string): string {
+///   if (line.trimStart().startsWith('//')) return ''
+///   const at = line.indexOf(' // ')
+///   return at === -1 ? line : line.slice(0, at)
+/// }
+/// ```
+fn without_its_comment(line: &str) -> &str {
+    // What: `.trim_start()` answers the line without its leading spaces, as a borrowed view of the same text.
+    // Why: This crate writes a whole-line comment starting with `//` after its indentation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trimmed = line.trimStart()
+    // ```
+    let trimmed: &str = line.trim_start();
+    if trimmed.starts_with("//") {
+        return "";
+    }
+    // What: `.find(" // ")` answers the position of a comment that follows code, or `None` when there is none.
+    // Why: The code before that position is what the rule reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = line.indexOf(' // ')
+    // ```
+    if let Some(at) = line.find(" // ") {
+        return &line[..at];
+    }
+    return line;
+}
+
+/// What:
 /// `fn this_crate() -> PathBuf` gives this crate's own folder,
 /// which is the folder the test binary was built from.
 /// Why:
@@ -237,7 +295,16 @@ fn findings() -> (Vec<String>, Vec<PathBuf>) {
         // text.split('\n').forEach((line, index) => { ... })
         // ```
         for (index, line) in text.lines().enumerate() {
-            // What: `.chars()` walks the line one character at a time, `.filter(...)` keeps only the ones that are not
+            // What: `without_its_comment(line)` answers the line's code alone, so a comment that names a bad read is
+            // not taken for one.
+            // Why: This crate explains its own defects in comments, and the guard is about code.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const code = withoutItsComment(line)
+            // ```
+            let code: &str = without_its_comment(line);
+            // What: `.chars()` walks the code one character at a time, `.filter(...)` keeps only the ones that are not
             // whitespace (`.is_ascii_whitespace()` answers true for a space, a tab and a line end), and `.collect()`
             // joins them into one value.
             // Why: A call may be written with a space between its name and its parentheses, and a rule that matched
@@ -245,9 +312,9 @@ fn findings() -> (Vec<String>, Vec<PathBuf>) {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const squashed = [...line].filter((character) => !/\s/.test(character)).join('')
+            // const squashed = [...code].filter((character) => !/\s/.test(character)).join('')
             // ```
-            let squashed: String = line
+            let squashed: String = code
                 .chars()
                 .filter(|character| return !character.is_ascii_whitespace())
                 .collect();
@@ -303,6 +370,22 @@ fn the_walk_reaches_the_shipped_sources() {
             "the walk never read {needed}, so it cannot say anything about the file that reads `PATH`"
         );
     }
+    // What: the reader this rule wants is the standard library's splitter of a path list, and one shipped file has to
+    // hold it for the guard to be reading the code it guards.
+    // Why:  a walk over an empty list, or over another folder, would otherwise be green.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(files.some((file) => readFileSync(file, 'utf8').includes(THE_READER_THIS_RULE_WANTS))).toBe(true)
+    // ```
+    let reader_seen: bool = files.iter().any(|file| {
+        let text: String = fs::read_to_string(file).expect("read a shipped source file");
+        return text.contains(THE_READER_THIS_RULE_WANTS);
+    });
+    assert!(
+        reader_seen,
+        "no shipped file holds `{THE_READER_THIS_RULE_WANTS}`, so this guard cannot be reading the code it guards"
+    );
 }
 
 /// No shipped file reads the environment as text.
