@@ -12207,14 +12207,14 @@ may be mounted,
 so both keep their retries,
 while a name below the worktree is read as the shape a word typed where an address belongs has,
 and its plan ends.
-That reading is of the text alone:
-it follows no symbolic link and reads no mount table,
-so a name below the worktree whose own entry is a link into a drive that is not mounted,
-or a drive mounted at that very name,
-can still put a repository where Git found none.
-The owner's decision of 2026-11-13 names an unmounted drive and a host that is down as the shapes that come back,
-and names no such name;
-which retry a name below the worktree whose own entry is a link is owed is left open (issue 6806).
+The shape is the text's,
+and the plan of a name below the worktree ends only once the filesystem has answered about the place it reaches:
+a symbolic link among the name's parts proves nothing,
+and neither does a place whose nearest existing directory holds nothing,
+because those are what a drive that is not mounted looks like,
+so the retry the owner's decision of 2026-11-13 keeps for an unmounted drive is kept for them (issue 6806).
+The word `DISABLED` that rule `APQ` of `AGENTS.md` plants is neither,
+so its place is proved to hold nothing and its plan ends as it did (issue 6320).
 A push to two addresses proves nothing this way,
 because the working one may have taken the commit,
 and neither does a failure whose words do not name this address,

@@ -16,24 +16,25 @@
 //!  keeps its retries
 //! (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`,
 //! "What happens to a push whose address cannot be a remote at all").
-//!  Two facts are asked,
-//! and neither is a guess:
+//!  Three facts are asked,
+//! and none is a guess:
 //! Git's own refusal,
 //! which names the address it could not read a repository at,
-//! and the shape of that address as the repository's own configuration gives it.
+//! the shape of that address as the repository's own configuration gives it,
+//! and what the filesystem proves about the place a name below the worktree reaches.
 //! A URL and a path from the root of the filesystem are the two shapes a later try is aimed at:
 //! a computer that may answer again,
 //! and a path where a drive may be mounted.
 //! A name below the worktree is the shape a word typed where an address belongs has,
-//! and this reading ends the plan for it.
-//!  What that reading proves is the shape of the text,
-//! and nothing about the entry at that name:
-//! it follows no symbolic link and reads no mount table,
-//! so a name below the worktree whose own entry is a link into a drive that is not mounted,
-//! or a drive mounted at that very name,
-//! can still put a repository where Git found none.
-//! The owner's decision of 2026-11-13 names the two shapes that come back and names no such name,
-//! and which retry a name below the worktree whose own entry is a link is owed is left open (issue 6806).
+//! and whether its plan ends is the filesystem's answer:
+//! every part of the name is read below the worktree without following a link,
+//! and the nearest directory above it that exists must hold other entries or be the root of a mounted filesystem,
+//! because a drive that is not mounted is exactly what an empty directory and a link into one look like
+//! (`the_filesystem_proves_no_try_can_reach_it`,
+//! which asks `unreachable_git_dir_proven_gone.rs`'s own proof).
+//! So the address a link holds a repository at once its drive is back keeps the retry the owner's decision of 2026-11-13
+//! gives an address that might come back,
+//! and the word `DISABLED` that rule `APQ` of `AGENTS.md` plants ends its plan as it did.
 //!  Git's own words are pinned to the release they were measured on,
 //! and a release that words the refusal differently ends no plan:
 //! the reading answers nothing and the push keeps the retry it has today.
@@ -118,9 +119,11 @@ pub(crate) const NO_REPOSITORY_AT_THE_ADDRESS: &str = "' does not appear to be a
 /// a host comes back at a URL,
 /// and a `..` can lead to either.
 /// The last shape is the one this reading ends a plan for,
-/// and it is read from the text alone:
-/// whether the name's own entry is a directory,
-/// a link or nothing at all is not asked here.
+/// and whether that plan ends is the filesystem's answer and not this one's:
+/// what the name's own entry is,
+/// a directory,
+/// a link or nothing at all,
+/// is asked beside it (`the_filesystem_proves_no_try_can_reach_it`).
 /// The siblings a reader might expect are the shapes Git itself tells apart when it chooses a transport
 /// (`transport_get` in `transport.c`);
 /// this reading keeps only the difference the retry needs.
@@ -196,8 +199,8 @@ pub(crate) fn shape_of(address: &str) -> AddressShape {
         }
     }
     // What:     Nothing in the address's text leaves the worktree, and no program is asked for it.
-    // Why:      This is the shape a word typed where an address belongs has, and this reading ends its plan; the entry
-    //           the name has, a directory, a link or nothing at all, is not read here.
+    // Why:      This is the shape a word typed where an address belongs has; the entry the name has, a directory, a
+    //           link or nothing at all, is read beside it before any plan ends.
     //
     // In TS you'd write (pseudocode):
     // ```ts

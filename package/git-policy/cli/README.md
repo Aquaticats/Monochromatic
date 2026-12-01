@@ -4890,13 +4890,12 @@ so neither of those ends a plan
 (`src/native/push/push_address_that_cannot_be_a_remote.rs`;
 the owner's decision of 2026-11-13 is recorded in
 `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
-The reading is of the address's text alone,
-and it follows no link and reads no mount table:
-a name below the worktree whose own entry is a link into a drive that is not mounted ends its plan too,
-although a repository at what the link points at takes the push,
-and the mount that brings one back brings no retry with it.
-The decision names the shapes that come back and names no such name,
-and which retry a link below the worktree is owed is left open (issue 6806).
+A name below the worktree keeps that same retry where the filesystem cannot prove no drive will fill it:
+a symbolic link among the name's parts or a place whose nearest existing directory holds nothing is what an unmounted
+drive looks like,
+so the plan is kept (issue 6806).
+The word rule `APQ` of `AGENTS.md` plants is neither of those,
+so its plan still ends (issue 6320).
 
 In a linked worktree,
  the one whose Git directory is not the common one,
