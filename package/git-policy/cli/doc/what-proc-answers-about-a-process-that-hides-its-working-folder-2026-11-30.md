@@ -4,6 +4,8 @@ Status:
 written by an agent round for issue 6321,
 unapproved and non-final.
 The owner settles what the wrapper does with what it says.
+The section "What the two tables name, measured 2026-12-01" was added by a later round for issue 6824,
+and it is unapproved and non-final in the same way.
 
 This record holds what each file of `/proc/<pid>` answers for a process this account may not look into,
 in the shapes the wrapper's own reading meets,
@@ -132,17 +134,22 @@ shows the same file systems under numbers none of this command's table holds,
 and a process that never unshares shows this command's numbers.
 
 That is the one fact this rule lets a removal go on past a hidden process on:
-a mount of another filesystem, or of another root within it, at the worktree's path.
+a mount of another filesystem,
+or of another root within it,
+at the worktree's path.
 
 ### What the two tables name, measured 2026-12-01 (issue 6824)
 
 A namespace copied from this command's holds every one of the command's mounts under a number of its own,
 so the two tables share no number while the folder at the worktree's path is this worktree.
-The rule therefore reads, where no number is shared,
-the mount that covers the worktree's path in each table,
-by the device that mount is on (field 3, `major:minor`)
-and by the root within that filesystem (field 4),
-and only a different device or a different root puts the process outside.
+The rule therefore reads,
+where no number is shared,
+the mount that covers the worktree's path in each table:
+the device that mount is on,
+which is field 3 and is written `major:minor`,
+and the root within that filesystem,
+which is field 4.
+Only a different device or a different root puts the process outside.
 One rented `c3-16-flex` machine,
 Ubuntu 24.04.4,
 kernel `6.8.0-136-generic`,
@@ -152,12 +159,16 @@ each beside a child that made a copy of the command's namespace,
 became non-dumpable and parked in the worktree:
 
 - on the pool,
-  the command's table covers the worktree with mount `121` (`0:43`, root `/`) and the copy's with mount `383`
-  (`0:43`, root `/`):
+  the command's table covers the worktree with mount `121` (`0:43`,
+  root `/`) and the copy's with mount `383`
+  (`0:43`,
+  root `/`):
   the same device and the same root,
   and the two tables share no mount number;
 - on the subvolume,
-  mount `345` (`0:49`, root `/`) and mount `384` (`0:49`, root `/`),
+  mount `345` (`0:49`,
+  root `/`) and mount `384` (`0:49`,
+  root `/`),
   again with no shared number;
 - a child that mounted a tmpfs over the worktree's parent in its copy covers the path with `0:52` there,
   which is a different device:
@@ -171,7 +182,8 @@ still answers `cwd`,
 because that account owns the namespace it made,
 while `fd`,
 `status` and `mountinfo` are refused;
-the same child under a second, nested user namespace answers none of those reads.
+the same child under a second,
+nested user namespace answers none of those reads.
 So the fixture a control of the sweep can start is the one outside a user namespace the account owns,
 and the control of the rule itself starts a copy of the mounts and reads the tables,
 which is the fact it is about.

@@ -504,11 +504,12 @@ and not for the rule it became.
 A namespace copied from this command's (`unshare --mount`)
 holds every one of the command's mounts under a number of its own,
 and the folder at the worktree's path in it is this worktree.
-So where no mount number is shared the rule now compares the mount that covers the worktree's path in each table,
-by the device that mount is on (field 3 of a mount-table line,
-`major:minor`)
-and by the root within that filesystem (field 4),
-and only a different device or a different root puts the process outside the worktree.
+So where no mount number is shared the rule now compares the mount that covers the worktree's path in each table:
+the device that mount is on,
+which is field 3 of a mount-table line and is written `major:minor`,
+and the root within that filesystem,
+which is field 4.
+Only a different device or a different root puts the process outside the worktree.
 Those two fields are what names a folder:
 one filesystem and one directory in it.
 Measured on a rented machine,
