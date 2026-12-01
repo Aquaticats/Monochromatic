@@ -1,4 +1,4 @@
-# What a pass's match against the record of mount points costs, and what bounds the record
+# What a pass's match against the record of mount points costs
 
 **Unapproved and non-final.**
 The owner declares completion.
@@ -8,6 +8,10 @@ by the round whose branch is
 The numbers are in `the-cost-of-the-mount-match-measured-2026-12-01.tsv`,
 every run of the logs below,
 one row a repetition.
+The bound that branch built was withdrawn by a later round before any release carried it,
+and its record is `the-round-that-measured-the-mount-match-and-bounded-the-record-2026-12-01.md`;
+nothing measured here changed with that withdrawal,
+because the lookup mend is what the numbers are about.
 
 ## The finding this answers
 
@@ -19,55 +23,46 @@ and no measurement of its cost is cited anywhere.
 The read marks itself as reasoned from code with nothing run,
 so this round reproduced it before changing anything.
 
-## What removes a line from the record
+## What the record holds
 
-A line of `lean-mount-points` now carries the second a pass last saw a file system mounted at it:
-`mount 1795348800 /home/user/.cargo/build`.
-A pass writes that second down again once it is a day old
-(`MOUNT_RECORD_STAMP_REFRESH_SECONDS`,
-`src/lean_policy.rs`),
-so a line nobody sees mounted for a week says so.
-A pass drops a line when both things are true of it:
+A line of `lean-mount-points` is `mount <path>`,
+one to a line,
+and a pass adds the mount points of the table it read and removes no line.
+The record therefore only grows:
+a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
+and dropping a line is a person's decision about a file system the tool cannot see
+(Low 4 of the second-pass read of `0.1.5-alpha.27`).
+That is the state the record exists for:
+a dataset unmounted for months leaves its mount point folder,
+and what a build wrote into the bare mount point must not read as a folder a workspace was deleted from.
 
-- its own mount point folder is not there at all any more,
-  so nothing can be under it that a line would keep;
-- no pass has seen a file system mounted there for seven days (`MOUNT_RECORD_STALE_SECONDS`),
-  which is the age at which this tool removes a tree,
-  so a line that goes cannot have been keeping a tree the age rule would keep.
+This round weighed a record that never shrinks,
+so a bound on it was measured too:
+the merge before this one dropped a line whose own folder was gone and that no pass had seen a file system mounted at
+for seven days,
+and wrote each line's last sighting into it.
+That bound was withdrawn before a release carried it,
+with the line shape it wrote,
+and the decision is in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The mount record's seven-day drop in `cargo-shadow`:
+what the session takes,
+with the owner's veto open".
+Whether the record is ever bounded at all is that decision's open question,
+and the numbers below are what a bound would have to be weighed against:
+a bound on the record is not what this page measures,
+this page measures what the match costs at a record of 40 lines and at a projection of 4,000.
 
-What stays:
-
-- a line whose mount point folder is there,
-  however long its file system is away.
-  That is the state the record exists for:
-  a dataset unmounted for months leaves its mount point folder,
-  and what a build wrote into the bare mount point must not read as a folder a workspace was deleted from.
-- the record's own history,
-  which is why nothing is dropped while the folder is there.
-
-What that costs,
-and where a person still acts:
-
-- a file system taken away for longer than a week whose mount point folder went with it loses its line,
-  and a path a ledger names below it then reads as gone.
-  Mounting such a folder and running a pass adds the line again,
-  which the pass's own line about what it dropped says.
-- a person removes a line by hand when nothing will be mounted there again,
-  as the README already says.
-- a record written by a release before this one carries no second on any line,
-  so a pass takes each of those lines as seen now and writes the record again in its own shape.
-  The upgrade therefore gives an old line one week before the rule can reach it,
-  and it never compares a time the file system wrote with the pass's own clock,
-  which are two different clocks as soon as the pass counts a step of the wall clock.
-
-The controls,
-in `src/lean_mounts/remembered_mount_points_tests.rs`:
-
-- `a_line_whose_folder_is_gone_and_that_no_pass_saw_mounted_for_the_stale_period_is_dropped`;
-- `a_line_whose_folder_is_gone_and_that_a_pass_saw_mounted_inside_the_stale_period_is_kept`;
-- `a_line_whose_folder_is_still_there_is_kept_however_long_its_file_system_is_away`;
-- `a_line_of_the_older_shape_is_taken_as_seen_now_and_written_in_this_pass_s_shape`;
-- `a_pass_writes_a_line_s_second_again_once_it_is_a_day_old`.
+A record a build of the withdrawn shape wrote is read by the tool of today:
+a line `mount <ten digits> <path>` names the folder after its second,
+and the pass writes the whole file again as one line a folder.
+The control of that is
+`a_line_a_build_of_the_withdrawn_shape_wrote_names_its_folder_and_is_written_back_in_the_plain_shape`,
+and the control that a line over a gone folder stays a line is
+`a_line_over_a_gone_folder_and_older_than_the_bar_keeps_a_ledger_path_below_it_reading_as_a_mount_a_pass_saw`,
+both in `src/lean_mounts/remembered_mount_points_tests.rs`;
+`the_parser_of_the_last_published_alpha_reads_every_folder_this_writer_wrote`
+holds the writer to the reader of `0.1.5-alpha.29`.
 
 ## What was timed
 
@@ -114,7 +109,9 @@ The fixture is written by a script that reads this machine's mount table and mak
   2026-12-01);
 - `record-4000.tsv`,
   the same 40 and 3,960 mount points shaped like the overlay `merged` folders container runs leave,
-  which is what a record that dropped nothing accumulates.
+  which is what a record that drops nothing accumulates
+  (`the-cost-of-the-mount-match-measured-2026-12-01.tsv` and the harness read them as lines of the record this crate's
+  reader reads).
 
 ## How it was run
 
@@ -314,6 +311,8 @@ which is the control that both arms weighed the same questions.
   no container mounts the same folder twice,
   and the release dropped no line,
   so the record grows with every one of those runs.
+  The tool of today keeps no bound either,
+  so that growth is unchanged.
   What it does not rest on is a count of this account's runs:
   the account's own record held 40 mount points on 2026-11-30 and on 2026-12-01,
   and no listing of container runs was taken.
