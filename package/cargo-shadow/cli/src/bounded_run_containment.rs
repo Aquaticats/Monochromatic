@@ -391,12 +391,33 @@ pub(crate) fn weaker_notice(unavailable: &GroupUnavailable) -> String {
 /// so a scope made there is refused,
 /// and a scope launcher that waited for the job would wait
 /// with no bound of this tool's (`RouteRefused`).
+/// A manager that refuses the deadline a scope is given is not one of those:
+/// its refusal is read from the launcher's own answer
+/// (`crate::bounded_run_deadline_refusal`),
+/// and this function answers that memory before it discovers anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function contain(): Containment  // throws RunError when the route is refused
 /// ```
 pub(crate) fn contain() -> Result<Containment, RunError> {
+    // What:     `the_deadline_refusal()` is the reason a run of this process already met for the scope's deadline, or `None` for
+    //           a process whose manager took it.
+    // Why:      A manager that refuses `RuntimeMaxSec=` refuses every scope this run would make, so once one of its refusals was
+    //           read the process takes the weaker path without starting another launcher that would be refused again.
+    //           The refusal is the manager's answer about itself, exactly as a missing `systemd-run` is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusedTheDeadline = theDeadlineRefusal()
+    // if (refusedTheDeadline !== undefined) return weaker({ reason: refusedTheDeadline, stopsTheCall: false })
+    // ```
+    if let Some(reason) = crate::bounded_run_deadline_refusal::the_deadline_refusal() {
+        return Ok(weaker(GroupUnavailable {
+            reason,
+            stops_the_call: false,
+        }));
+    }
     return match find_route() {
         Ok(route) => match ControlGroup::plan(&route) {
             Ok(group) => {

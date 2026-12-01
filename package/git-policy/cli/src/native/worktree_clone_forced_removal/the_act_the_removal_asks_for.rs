@@ -5,16 +5,28 @@
 //!  the requester it records,
 //!  the holders a fresh scan named and which of them the command may not end,
 //!  the request that ends the rest,
-//!  and the child of its own session the command detaches when one holder is its own
-//!  session leader or an ancestor.
+//!  and the child of its own session the command detaches when one holder is one the command
+//!  may not end where it stands.
 //! Why:
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the read that names the requester,
+//!  The removal's order asks it once,
+//!  after the entry unmounted the clone and wrote the plan,
+//!  and before this removal's first destroy,
+//!  so a refusal made here leaves the clone out of its slot and a plan standing,
+//!  and every sentence it prints says so.
+//!  The refusals a read of the holders can make are made before the unmount
+//!  (`the_refusals_before_the_clone_leaves_its_slot.rs`),
+//!  and the ones that still arrive here are the reads the plan makes possible
+//!  and the act's own re-read of a holder that appeared in between.
 //!  It ends nothing the table does not end,
 //!  it refuses whole rather than ending part of a request,
-//!  and a holder the command's own session or an ancestor names is ended only
-//!  by the detached child,
-//!  because a command cannot end the session it prints into.
+//!  and a holder the command runs beneath or one the never-end set spares as its own unit or group
+//!  is ended only by the detached child,
+//!  because a command cannot end either without ending itself.
+//!  The decision and the reason the line gives are one read
+//!  (`the_reasons_the_weighing_gave`),
+//!  so a line can never name a reason the weighing did not find.
 //!  A requester the kernel no longer answers for ends nothing:
 //!  the request's authority is the requester's own pin.
 //!
@@ -39,9 +51,11 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
 use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
-use crate::worktree_clone_forced_removal::the_never_end_set::{
-    SparedBy,
-    TheNeverEndSet,
+use crate::worktree_clone_forced_removal::the_childs_act::the_reasons_the_weighing_gave;
+use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
@@ -72,6 +86,7 @@ use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 ///  here or in a child of the command's own session.
 ///  It runs after the entry's unmount and plan,
 ///  so a refusal here has already changed the slot,
+///  and every sentence it prints says so,
 ///  and a holder that holds the clone through its working directory in the command's own namespace is
 ///  named by no read of this file:
 ///  an unmount such a holder refuses stops the removal before this act is asked.
@@ -135,8 +150,12 @@ where
     let nonce: RequestNonce = RequestNonce::parse(request.trace.nonce).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the plan's own request could not be named for the act, so nothing was ended: {}",
-                refusal.message()
+                "the plan's own request could not be named for the act, so nothing was ended: {}\n{}",
+                refusal.message(),
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;
@@ -146,7 +165,11 @@ where
         .map_err(|refusal| {
             return AHolderItCannotEnd {
                 said: format!(
-                    "the process that asked for this forced removal could not be recorded, so nothing was ended: {refusal}"
+                    "the process that asked for this forced removal could not be recorded, so nothing was ended: {refusal}\n{}",
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
                 ),
             };
         })?;
@@ -154,11 +177,16 @@ where
         request.slot,
         read_the_requesters_unit(),
         the_manager_started_this_command(request.records_root, mine),
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
     )?;
     let chain: CallerChain = walk_the_caller_chain(&read, &requester).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the holders a forced removal may never end could not be proved, so nothing was ended: {refusal:?}"
+                "the holders a forced removal may never end could not be proved, so nothing was ended: {refusal:?}\n{}",
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;
@@ -192,14 +220,13 @@ where
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const asked = weighed.some((h) => h.protected || h.spared === 'requester-unit');
-    // if (!request.detached && asked) return detachTheAct(request, weighed, read, chain, requester);
+    // const asked = theReasonsTheWeighingGave(weighed);
+    // if (!request.detached && asked) return detachTheAct(request, weighed, asked, read, chain, requester);
     // ```
-    let asks_the_child: bool = weighed.iter().any(|holder| {
-        return holder.protected || holder.spared == Some(SparedBy::RequesterUnit);
-    });
-    if !request.detached && asks_the_child {
-        return detach_the_act(request, &weighed, &read, &chain, &requester);
+    if !request.detached
+        && let Some(reasons) = the_reasons_the_weighing_gave(&weighed)
+    {
+        return detach_the_act(request, &weighed, &reasons, &read, &chain, &requester);
     }
     return end_here(request, &weighed, &requester, request.detached);
 }

@@ -73,6 +73,20 @@ const SERVER_ERROR_STATUSES: ReadonlySet<number> = new Set([
 const HTTP_UNAVAILABLE_STATUS = 503;
 
 /**
+ HTTP status a provider answers when the account behind the request has no balance to pay for it.
+
+ 402 Payment Required is HTTP's own name for that state. Two runs of 2026-12-01 ended on it: one
+ member answered
+ `402 "Insufficient quota and token balance: consider upgrading your subscription on
+ https://synthetic.new/billing"`
+ before any output, and the pool handed the answer up, so each run ended with nothing a reader could
+ act on while three other members could have carried the request
+ (`package/pi-plugin/rate-limit-fallback/doc/captures.md`, "Synthetic's spent-balance answer, quoted
+ form").
+ */
+const HTTP_PAYMENT_REQUIRED_STATUS = 402;
+
+/**
  First Cloudflare origin status, "Web server is returning an unknown error".
  */
 const CLOUDFLARE_ORIGIN_STATUS_START = 520;
@@ -195,6 +209,26 @@ export function isServerErrorStatus(status: number,): boolean {
 }
 
 /**
+ Whether one status is the member saying its account cannot pay for the request.
+
+ The status is the whole reading, as it is for a 429 and for a server error: the wording inside a body
+ is the provider's own and changes between releases, while the status it answers with is what HTTP
+ names. A spent balance another provider reports with a 429 is read by that status's own rule.
+
+ @param status - HTTP status an adapter exposed or a message named
+
+ @returns whether the account behind the member has no balance for this request
+
+ @example
+ ```ts
+ isSpentQuotaStatus(402); // true
+ ```
+ */
+export function isSpentQuotaStatus(status: number,): boolean {
+  return status === HTTP_PAYMENT_REQUIRED_STATUS;
+}
+
+/**
  Whether one status means "this provider cannot serve the request now" rather than "its answer is the
  request's answer".
 
@@ -222,6 +256,11 @@ const NO_STATUS = 0;
  Status a refusal reports when the member's own serving did not fail; no HTTP status is zero.
  */
 export const NO_SERVER_ERROR_STATUS = 0;
+
+/**
+ Status a refusal reports when the member said nothing about its balance; no HTTP status is zero.
+ */
+export const NO_SPENT_QUOTA_STATUS = 0;
 
 /**
  Codes a transport failure carries in the text Pi's adapters report for it.

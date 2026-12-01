@@ -132,6 +132,12 @@ The second and the seventh are what the second-pass read of `0.1.5-alpha.27` add
 the mount point is the fact wherever it stands above the path,
 because a folder written into the bare mount point puts a folder nothing names between the two,
 and what a build recreates there can be several folders deep.
+The folders of both questions are asked about under two spellings:
+the spelling the path was given and the spelling its symbolic links lead to,
+so a link that stands beside a mount point and leads to a folder below it is answered by the mount point
+(`src/lean_mounts/one_folder_in_two_spellings.rs`,
+`ancestors_under_every_spelling`;
+H-2 of the second-pass read of `0.1.5-alpha.29`).
 A path whose entry is there is asked steps two and seven only,
 and answers `Present` when neither fires:
 a bare mount point is an ordinary folder that holds what was written into it while its file system was away,
@@ -174,6 +180,26 @@ and a base whose own folder is not there at all is a third answer of the same ki
   The record closes it on any machine whose passes ran while the file system was mounted,
   and the service's own schedule is a pass a minute;
   the first pass after a mount point was created and unmounted within that window has no line to read.
+  The part of that state no pass can close is an accepted limit,
+  and the owner accepted it on 2026-12-01:
+  where the file system was away before any pass saw it mounted,
+  no pass holds a line to close the folder with,
+  and the absence under it stays gone with what stands on it.
+  Nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Four answers of the morning of 2026-12-01",
+  recorded at 2026-12-01T06:15:07-05:00;
+  the owner chose `B: keep the rule, accept the limit`.
+  What it can cost is a build tree a build makes again.
+  Every other wrong removal still counts against the bar for turning the cleanup service on,
+  and the states the second-pass read of `0.1.5-alpha.29` names are not accepted:
+  a dated nightly weighed against the raw wall clock (H-1 of that read),
+  a path reached through a link to a folder below a recorded mount point (H-2),
+  a clock put back by less than the step counted (H-3),
+  and a clock record that cannot be read (H-4).
+  A fix round answers each of them,
+  because that record's section "The cleanup timer's bar" sends each finding to a fix round and a new alpha.
 - A path reached under a bind mount of a path written another way is matched with no line of the record,
   because a pass cannot make one without mounting anything,
   so no fixture of that state exists here.
@@ -184,7 +210,10 @@ and a base whose own folder is not there at all is a third answer of the same ki
   so an unmounted mount point that holds strays and that the record names keeps the trees whose workspaces lie
   under a link to it
   (Low 3 of the second-pass read of `0.1.5-alpha.27`,
-  and the fourth fault state of the read of `0.1.5-alpha.28`).
+  and the fourth fault state of the read of `0.1.5-alpha.28`),
+  and the folders above the folder a link leads to are asked about as well,
+  so a link that leads to a folder below the mount point is answered by the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`).
 - A link that leads nowhere is a fact of its own rather than the kernel's answer that a folder was deleted:
   the rule keeps the absence under it and names the link,
   and a person mounts what it names or removes the link
