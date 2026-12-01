@@ -628,7 +628,9 @@ names".
 Confirmed,
 and mended:
 seven runs of this crate's own built shadow now hold the wiring.
-Commit `5f692b3f3c`.
+Commit `5f692b3f3c`,
+whose files a later commit `64578d354e` reformatted for the linter,
+without changing a test name or an assertion.
 
 Source:
 `src/shim.rs:196` marks the start on the route that waits for pnpm,
