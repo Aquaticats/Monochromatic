@@ -24,20 +24,28 @@
 //!  A person's command reaches it,
 //!  at two forces alone.
 //!  The act ends a holder of this account's own session task through its pin,
-//!  and it reads no lock and no control group to name a kind:
-//!  the kind is the account the holder's task runs as.
+//!  and three reads name a kind:
+//!  the account the holder's task runs as,
+//!  the user namespace that owns the holder namespace's mounts,
+//!  which is what tells a locked holder,
+//!  and the task's own control-group line,
+//!  which the sparing comparison reads,
+//!  as the locked-unit refusal and the ancestor walk do too.
+//!  A locked holder that is a service unit of this account's own user manager refuses the act
+//!  (`the_tasks_the_act_weighs.rs`,
+//!  `names_the_accounts_own_unit`).
 //!  The structural stage and the unmount stage of one holder namespace answer no caller,
 //!  and the rounds beside this one build those.
 //!  A holder whose kind this build cannot name refuses,
 //!  because the design keeps a read the act could not make among its refusals
 //!  (`ForcedRefusal::Blind`).
-//!  The kind is named by the account the holder's task runs as,
-//!  which is the one fact a scan of this account may read about a task it did not start:
-//!  a task of this account is the table's same-account kind,
-//!  and a task of another account is that kind.
+//!  A task of this account is the table's same-account kind,
+//!  a task of another account is that kind,
+//!  and a task of a namespace the kernel locked is the locked kind,
+//!  which is the one kind of the three that the account does not decide.
 //!  This build cannot yet tell a unit's task from a plain one,
 //!  which the round that reads a task's own control group builds,
-//!  and all three kinds take the one ending the table gives them,
+//!  and the kinds it names take the one ending the table gives them,
 //!  so the naming moves the sentence's owed arm and never the act.
 //!
 //! In TS you'd write (pseudocode):
