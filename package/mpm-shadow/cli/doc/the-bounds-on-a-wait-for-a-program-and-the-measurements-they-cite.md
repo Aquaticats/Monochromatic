@@ -154,7 +154,8 @@ and it is the one the bound sits above since 2026-12-01.
 ### The stop of the check program itself, 2,226 stops
 
 Measured 2026-12-01T04:38:56-05:00 to 2026-12-01T04:47:45-05:00,
-by the round that measured it, whose log files are kept beside its report.
+by the round that measured it.
+Its log files are kept beside its report.
 
 #### Which program
 
