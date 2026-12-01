@@ -429,6 +429,16 @@ What the cap is not:
 - Not liftable by a variable.
   Running the real tool by its own path is how to read an output larger than 8 MiB,
   and the line on standard error names that path.
+- Not a stop that survives `SIGKILL`.
+  No program can handle that signal,
+  so `kill -9` of the shadow ends the shadow and leaves the tool it started running with nobody reading its pipe;
+  a tool that writes ends at its next write,
+  and one that is quiet keeps reading the disk.
+  Measured 2026-11-30T19:46:44-05:00 with a stand-in tool that writes its own process number and sleeps:
+  a second after the `SIGKILL` the tool is gone in the run without the cap and still there in the capped one.
+  `SIGINT`,
+  `SIGTERM`,
+  `SIGHUP` and `SIGQUIT` are carried and end the tool with the shadow.
 
 ### What the cap rests on
 
