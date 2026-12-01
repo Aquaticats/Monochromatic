@@ -7061,9 +7061,13 @@ The one mechanism a holder is ended by
 - The request names each holder by its number,
   its start time and its kind,
   and the pair is read from the holder's own record by the act's weighing
-  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
-  `weigh_the_holders`,
-  `AHolderProvedEndable`).
+  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+  `the_tasks_the_act_weighs`,
+  `AHolderProvedEndable`),
+  to whose answer the weighing adds the never-end set's half
+  (`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+  `the_weighing_the_act_makes`,
+  `AHolderTheActWeighed`).
 - The pin is taken before any signal.
   `pidfd_open(2)` makes a file descriptor that refers to the task,
   and `pidfd_send_signal(2)` sends the signal through that descriptor,
@@ -7384,9 +7388,14 @@ so a number the kernel gave another process after that process ended is never ta
 A session leader that has gone,
 or whose number now belongs to a process of another session,
 refuses the detach instead of travelling as a number to signal later.
-The child's traces are the receipt it files and the progress file it publishes,
+The child's traces are the two files it files under the wrapper's own record,
+its answer and the lines its own steps made,
 because the terminal it was started from may be gone,
 and a step that stops it before it can answer says so through the pipe its parent still reads.
+The progress file the design gives the act's liveness is no trace of the child's:
+it sits beside the handler's receipts in a folder root owns,
+which the account that typed the command cannot write
+(`src/native/worktree_clone_forced_removal/removal_progress_file.rs`).
 The act's own caller reaches it:
 `detach_the_act` forks when a holder the act weighed is the command's own session leader,
 one of its ancestors,
@@ -7437,8 +7446,13 @@ or a process of the unit or control group the removal itself runs in,
 and it stops with a sentence that names what it ended and what it did not.
 
 A failure in that child reaches a person at the next command that reads the slot.
-The child files its answer in the receipts folder,
-alone,
+The child files two files in the `forced-acts` folder of the wrapper's own record,
+under the repository's common Git directory:
+its answer in the receipt's own grammar,
+so one reader serves the handler's receipts and the act's,
+and the lines its own steps made,
+because the receipts folder is root's and takes no write from the account that typed the command
+(`src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs`),
 and the plan stands until a removal ends it,
 or the settling command,
 or the finish pass,
@@ -7463,7 +7477,7 @@ and by `a_settling_command_answered.rs`,
 before either word runs,
 and answered by
 `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
-`the_failed_acts_line_of_the_live_slot`,
+`the_failed_acts_line_of_a_slot`,
 because the two words' folder of uses may only lose uses).
 The line is printed again on every such command until the plan is gone,
 and it names the slot a person types,
