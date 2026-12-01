@@ -38,11 +38,18 @@ use super::super::the_mounts_this_process_sees::{
 };
 /// Imports the two recorders,
 /// which are the fact the keeps below rest on,
-/// and the read one the removal steps of both scopes call.
+/// the read one the removal steps of both scopes call,
+/// and the failure a writing run reports when the record does not name the lock it left.
 use super::super::{
+    record_the_machine_wide_lock_a_writing_run_left,
     record_that_this_run_read_the_machine_wide_lock,
     record_that_this_run_wrote_the_machine_wide_lock,
 };
+/// Imports the failure type the last of them answers with.
+use crate::toolchain::error::ToolchainError;
+/// Imports the trait that sets a fixture's mode,
+/// which is how a state folder a run may not write into is planted.
+use std::os::unix::fs::PermissionsExt;
 /// Imports the lock behind a link,
 /// which answers for itself before the rule is asked.
 use super::super::{
@@ -845,5 +852,30 @@ fn a_lock_that_cannot_be_read_after_the_write_is_a_sentence_and_not_silence() {
     assert!(
         fs::symlink_metadata(the_file_in(&global.state_dir)).is_err(),
         "no record line claims a lock this run could not read"
+    );
+}
+
+/// A run that wrote the machine-wide lock and could not record it says the record holds the locks a run read or wrote,
+/// and the failure it reports carries that sentence.
+#[test]
+fn a_record_a_writing_run_could_not_write_is_a_sentence_about_the_locks_a_run_read_or_wrote() {
+    let (_directory, _root, env, _home) = an_account();
+    let global = global_scope(&env).expect("a machine-wide scope");
+    the_folders_made(&global.lock_file);
+    fs::write(&global.lock_file, a_lock_text()).expect("write the lock");
+    // What: the state folder made and its write bit taken away, after the lock is there.
+    // Why: the write of the lock's line is what fails, so the run has to say so rather than report a lock it left
+    //  unrecorded, and a later run in a checkout would read that lock's absence as a lock that names nothing.
+    let state: PathBuf = global.state_dir.clone();
+    fs::create_dir_all(&state).expect("make the state folder");
+    fs::set_permissions(&state, fs::Permissions::from_mode(0o500)).expect("take its write bit away");
+    let said: Result<(), ToolchainError> = record_the_machine_wide_lock_a_writing_run_left(&global);
+    fs::set_permissions(&state, fs::Permissions::from_mode(0o700)).expect("give the folder its write bit back");
+    let failure: ToolchainError = said.expect_err("a record this run cannot write is a failure it reports");
+    assert!(
+        failure.message.contains("the record of the locks this tool has read or written does not name the machine-wide \
+                                  lock"),
+        "the failure names what the record holds: {}",
+        failure.message
     );
 }
