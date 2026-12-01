@@ -4011,3 +4011,98 @@ a dry run on a real build folder,
 and a read of the whole lean pass at the result.
 Nothing here is installed.
 The owner declares completion.
+
+## The alpha.30 read: the bar is not met on states older than the release, and what the release closed
+
+Written by the coordinating session at 2026-12-01T12:28:59-05:00,
+from the read itself
+(`second-pass-read-of-0.1.5-alpha.30-of-2026-12-01.md`,
+beside this page,
+the reader's own text).
+Unapproved and non-final.
+The reader built and ran nothing:
+every statement of the read about what the code does is read from the source of the two tags.
+No round has answered it yet,
+so this section holds what the read said and where each finding went,
+and no released binary's behaviour.
+
+The read's answer to the bar for turning the cleanup timer on is no.
+Nothing the release added is among its reasons.
+Both removals it rates High are in `0.1.5-alpha.29` as well,
+and what the release changed in the removal logic only keeps more.
+
+### What the read says the release closed
+
+- The four High findings of the read of `0.1.5-alpha.29` are mended in the code:
+  the nightlies' grace is weighed on the pass's own clock,
+  a link to a folder below a recorded mount point is resolved,
+  a clock put back by less than the counted step keeps the rest of the step,
+  and a clock record that cannot be read withholds the pass.
+- The record of mount points keeps every line again,
+  in the shape `0.1.5-alpha.29` reads.
+  A record a build that bounded the record wrote is read,
+  and written again plain by the pass that reads it.
+- The one shipped change in how a vanishing control-group file is read makes the last look silent where it warned.
+  The reader found no path that reports a scope empty or stopped while a member is alive,
+  on an assumption about the kernel that it did not check.
+- A write of this release cannot leave a cut file at a record's name:
+  the staging file is written,
+  forced to disk and then renamed.
+
+### The findings, and the issue each went to
+
+- High,
+  issue 6842:
+  the mount table is read once in a pass that may last five hours,
+  so a file system unmounted during the pass still reads as mounted,
+  a workspace on it reads as gone,
+  and its idle build tree is removed.
+  The session read the three places the finding cites on `main` and found them as cited.
+- High,
+  issue 6843:
+  a workspace reached through a bind mount of a path written another way is not matched with the record of mount points.
+  The README names this state itself,
+  and the read of `0.1.5-alpha.29` listed it.
+- Medium,
+  issue 6844:
+  a record cut short inside its last line still parses,
+  for all three of the cleanup's small records,
+  and three sentences say no later pass reads a record cut short.
+  Only a record an older release wrote can be cut that way.
+  What a pass does with such an older record is decided by nobody yet,
+  so that round lays the choice out and is merged only after the session has read it.
+- Low,
+  issue 6845:
+  a staging file left for ever by a failed or killed write,
+  a link followed at the name of the record of mount points and a mount point split at a line feed,
+  an error that nothing constructs,
+  and a passing read error called permanent.
+- Words,
+  issue 6846:
+  seven sentences the code does not do,
+  two gaps in how the README states the three accepted clock states
+  (it does not say "removed by hand",
+  and it gives no sentence of its own for what the states cost),
+  and one number with no basis written beside it.
+- Not checked by any read,
+  issue 6847:
+  what `ENODEV` on a control-group file says about the group's tasks,
+  and whether every manager from systemd 244 on keeps descriptor 200 open for the start's mark.
+
+### One question of the read answered by measurement
+
+The read asked whether the state directory lies on a file system a pass can find away.
+On this account it does not:
+the state directory and the home folder answer the same device number
+(`stat --format=%d` on both,
+compared at 2026-12-01T12:29:10-05:00),
+so the three records are away only when the home folder is.
+
+### What is open
+
+Each of the six issues has a round briefed on 2026-12-01.
+The round on issue 6843 starts after the round on issue 6842 has merged,
+and the round on issue 6845 after the round on issue 6844,
+because each pair changes the same files.
+The bar stays unmet until a release that holds those mends is read again,
+and the cleanup's timer stays off.

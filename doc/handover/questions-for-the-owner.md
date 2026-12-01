@@ -18,6 +18,36 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
+
+Your answer gave standard error a bound of its own,
+8 MiB on each stream,
+and the round that built it merged as `ad3b75f85d`.
+One case your answer did not name:
+a command typed at a terminal with one stream redirected,
+for example `rg x 2> messages`.
+Until now a terminal on standard output meant the shadow replaced itself with the real tool and capped nothing.
+Now each stream that is no terminal gets its own pipe and its own cap,
+so in that example the messages are cut at 8,388,608 bytes with the stop line,
+the tool runs as a child of the shadow,
+and what goes to the terminal stays unbounded.
+The session takes it as built,
+because it is your rule read plainly:
+a stream that is not a terminal is capped,
+and one that is a terminal never is.
+What it costs,
+by the round's own words:
+one more process and one pipe copy for a stream nothing watches,
+neither measured.
+The other ways the round did not take:
+pipe both streams whenever either is redirected,
+which would take the terminal from the tool,
+or cap nothing while either stream is a terminal,
+as before.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
 ## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
 
 `mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
