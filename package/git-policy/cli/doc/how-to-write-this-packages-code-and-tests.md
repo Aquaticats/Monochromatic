@@ -1339,6 +1339,11 @@ never the number of the line it sits on,
 because an entry naming a line is made stale by every edit earlier in the file.
 The scan answers that function (`item_a_line_declares`),
 so a wait that moved into another function is still a finding.
+That guard's ledger,
+`source_guard/test_waits_not_yet_bounded.txt`,
+names each site the same three ways and is counted for the place it names rather than for the file,
+so a wait written into a function the ledger does not count is a finding although the file's own count of waits has not
+risen (issue 6809).
 
 Anchor.
 `anchors_the_scope_no_longer_holds(sources, anchors)` fails when no file of the scope holds a text that proves
