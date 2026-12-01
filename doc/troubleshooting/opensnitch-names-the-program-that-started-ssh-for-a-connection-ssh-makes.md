@@ -28,6 +28,24 @@ the prior art and the trust search taken again on the day
 That round also gave the probe a home beside this record.
 Nothing was filed in either round,
 and filing is still the owner's decision.
+Brought up to what the public repository is and what its runs showed
+by a third Pi round on 2026-11-30T20:41:45-05:00 (the clock's),
+and given the counts of the five later runs at 2026-11-30T20:53:27-05:00.
+That round read the runs of the workflow saved by the coordinating session,
+and runs 12 to 16,
+which ended later and were read from GitHub itself.
+Runs 12 to 16 all had ended by 2026-11-30T20:49:19-05:00,
+and a seventeenth run,
+the first of the tenth commit that takes the wait out again,
+was running when this was written and is not counted.
+and it changed the places that spoke of the repository as a plan:
+the readiness check's item 7,
+the draft's "To Reproduce",
+and what the draft's do-not-file mark rests on.
+That round filed nothing,
+touched the public repository nowhere,
+and left filing where the record puts it,
+with the poster.
 
 The first session measured the prompts,
 traced which process connects,
@@ -63,7 +81,8 @@ Files beside this record:
   the workflow,
   the scripts,
   the two programs and the patch for `v1.8.0` that a reader can run,
-  and which is file for file what the public repository of that name will hold.
+  and which is file for file what the public repository of that name holds,
+  public since 2026-11-30T19:43:36-05:00.
 - [the runs of it from a fresh machine image](opensnitch-forked-child-judged-as-its-parent-reproduction-runs-2026-11-30/README.md),
   the whole output of both arms,
   of the checks a reading of the workflow claimed,
@@ -885,13 +904,19 @@ The reproduction the readiness check asks for lives beside it,
 at `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`,
 and that folder is,
 file for file,
-what the public repository `opensnitch-forked-child-judged-as-its-parent-reproduction` holds:
-its workflow at `.github/workflows/reproduce-the-fault.yml`,
+what the public repository holds:
+[its tree](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction)
+is the workflow at `.github/workflows/reproduce-the-fault.yml`,
 the scripts a run needs,
 the two probe programs it compiles,
 the patch for the release `v1.8.0`,
 a `README.md` written for a reader who has not seen this repository,
 and its licence texts.
+The repository has been public since 2026-11-30T19:43:36-05:00
+and is no fork of anything;
+every change to it was made in that folder first and then copied there,
+and the runs of its workflow are counted in "Readiness check",
+item 7.
 No file in it names a path of this repository,
 and no file in it refers to another file of it by a path that leaves the folder.
 
@@ -1931,8 +1956,10 @@ A pull request sets off these:
 
 So the patch this record keeps would start the eBPF build only,
 and that build would compile the tags rather than the patch.
-A pull request carrying it would need a run of the reproduction by hand,
-which is what the script in the probe's folder and the workflow kept there are for.
+A pull request carrying it would need a run of the reproduction of its own,
+which is what the public repository's workflow is for:
+it starts on a push and on a manual dispatch,
+so a person can run it on a branch of theirs and link the run.
 
 ### Trust and blocklist search
 
@@ -2177,11 +2204,22 @@ an item that did not run says so.
     stock and patched:
     the stock kernel program reproduces the fault and the patched one does not.
 7.  A reproduction repository with a CI workflow.
-    Run from a fresh machine image on 2026-11-30,
-    and open in two parts.
-    The folder the repository will hold is
-    `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`,
-    and it is what a public repository is copied from:
+    Run on 2026-11-30.
+    The repository is [Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction][repo-public],
+    public since 2026-11-30T19:43:36-05:00
+    (the repository's own `createdAt` is 2026-12-01T00:43:37Z),
+    in the account that would post the report,
+    and no fork of anything.
+    It went public before any run of it had reproduced the fault,
+    by the owner's own choice:
+    at 2026-11-30T17:31:06-05:00 the owner chose "Public now",
+    where the session had ranked a private repository first,
+    on the ground that the probe's files are already public in this repository
+    (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    "A reproduction repository for the OpenSnitch report").
+    Its tree is,
+    file for file,
+    `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`:
     the workflow at `.github/workflows/reproduce-the-fault.yml`,
     the scripts a run needs,
     the two probe programs,
@@ -2189,17 +2227,194 @@ an item that did not run says so.
     a `README.md` for a reader who has not seen this repository,
     and its licence texts.
     It holds nothing else,
-    and no file in it names a path of this repository.
+    no file in it names a path of this repository,
+    and every change was made in that folder first and then copied there.
+
     The workflow pins the release `v1.8.0`,
     checks the SHA-256 of `ebpf_prog/opensnitch-procs.c`,
-    and runs two jobs,
-    `stock` and `patched`,
-    each on a runner of the label `ubuntu-26.04`.
-    Every step but the last is the setup:
-    the last is "Assert that the child is judged as itself",
-    so a red run there and nowhere else is the fault reproduced.
+    and runs two jobs on the runner of the label `ubuntu-26.04`,
+    which each run's setup log names as `Image: ubuntu-26.04`,
+    version 20261122.9.1,
+    on `Ubuntu 26.04.1 LTS`,
+    with four processors,
+    which run 3's own output records as `processors online: 4`,
+    and the kernel `7.0.0-1020-azure`:
+    `stock`,
+    the kernel program the release ships,
+    which is meant to fail,
+    and `patched`,
+    the same source with the patch this record keeps,
+    which is meant to pass.
+    Every step before the asserting one is the setup,
+    and each must pass in both jobs:
+    two checkouts,
+    the checksum,
+    the tools installed,
+    and one build step that builds the daemon and the kernel programs,
+    puts them and the daemon's configuration in place,
+    writes the two rules,
+    and starts one listener and one daemon.
+    The last step is "Assert that the child is judged as itself".
+    For every try it prints the table's count and type,
+    the child's own words,
+    and the daemon's own exec event and verdict,
+    so a run that is red only there is the fault reproduced,
+    and a run that is red before it is a machine that could not build the thing.
 
-    Run on 2026-11-30 on two machines,
+    Eleven runs had ended by 2026-11-30T20:26-05:00,
+    and five more,
+    runs 12 to 16,
+    ended between 2026-11-30T20:32:26-05:00 and 2026-11-30T20:49:19-05:00,
+    and are counted here as they stand.
+    A seventeenth run,
+    the first of the tenth commit,
+    was running when this was written,
+    and no result is written for it.
+    The logs of runs 1 to 11 are kept with their job listings in the coordinating session's own folder,
+    and runs 12 to 16 were read from GitHub itself with `gh run view --log`.
+    Each line quoted here carries no address.
+
+    - Run 1 (`46547603013`) is red in both jobs on the setup step,
+      and counts nothing.
+      That commit's check looked for a line of the daemon's log and found none,
+      ending with `the daemon did not load the kernel program that holds the table; see /tmp/probe/osprobe-daemon.log`.
+      The check has since been replaced by a question to the kernel,
+      which a later run's build step answers:
+      `the kernel holds the table: hash max_entries=1024`.
+    - Run 2 (`46548278051`) is green in both jobs and counts nothing:
+      its `stock` job made the try that needs a full table with this count:
+      `the table holds 275 entries (hash max_entries=1024)`,
+      and that commit's asserting step did not check for it.
+    - Run 3 (`46548969395`) counts nothing either.
+      Its `stock` job started 1100 sleeping programs at once,
+      all 1100 of them were running,
+      the table held 235 of its 1024 entries,
+      and the daemon had logged an exec event for 207 of them;
+      the asserting step refused to count that as a try,
+      with `the table is not full, so this run cannot show the fault either way, and counts nothing.`
+      Its `patched` job passed.
+      Since then the asserting step starts the programs in batches until the table is full.
+    - Runs 4 to 10,
+      whose ids are `46549537232`,
+      `46550331418`,
+      `46551447089`,
+      `46551647335`,
+      `46551655403`,
+      `46551662808` and `46551671025`,
+      ran identical scripts with a full table and one try each,
+      and the `stock` job's try of every one of them was made with
+      `the table holds 1024 entries (hash max_entries=1024)`.
+      Three of the seven showed the fault:
+      run 5,
+      run 6,
+      and run 7.
+      In each of the three the `stock` job failed on the asserting step with every step before it green,
+      and the try with the table full printed the fault itself:
+      `connect failed: errno 103 (Software caused connection abort)` from the child,
+      and the daemon's own exec event,
+      which stored the child's `execve` under the parent's image with the child's arguments:
+      `[eBPF exec event] type: 1, ppid: <pid>, pid: <pid>, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]`.
+      Its verdict on that image follows:
+      `✘ /tmp/probe/parent -> <port>:<address> => <address>:18080, mark: 0 (10-reject-parent)`.
+      The try after the sleeping programs had ended was judged as the child's,
+      and its log holds the child's exec stored as the child's own image:
+      `[eBPF exec event] type: 1, ppid: <pid>, pid: <pid>, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]`.
+      A try the daemon judges rightly prints the parent's own exec event
+      (`[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]`)
+      or the child's own
+      (`[eBPF exec event] ... /tmp/probe/child -> [/tmp/probe/child 18080]`),
+      or sometimes no exec event at all,
+      and only a misjudged try prints the parent's image with the child's arguments.
+      Counted over the 160 tries of the saved logs this round read,
+      all 17 the daemon judged as something else printed that event,
+      and none of the other 143 did.
+      In the other four,
+      run 4,
+      run 8,
+      run 9 and run 10,
+      the `stock` job judged the child as itself with the table full,
+      and no exec event with the parent's image and the child's arguments was printed.
+      The `patched` job of all seven passed both tries,
+      over a `lru_hash` table that read 899,
+      901 or 904 of its 1024 entries.
+    - Run 11 (`46552786754`) and run 12 (`46553510759`) are the first two runs whose asserting step
+      makes the try with a full table ten times,
+      which the repository's seventh commit added.
+      Run 11's `stock` job judged the child as something else on the fifth,
+      the sixth and the seventh of the ten,
+      which are three tries in a row,
+      each with an exec event that names the parent's image with the child's arguments,
+      and it failed on the asserting step with every step before it green.
+      Run 12's `stock` job judged the child as itself on all ten,
+      and on the try after them.
+      Its fill step counted the table as full,
+      which it does only on a read of all 1024 places,
+      and each of the ten tries then printed one of two counts:
+      `the table holds 1023 entries (hash max_entries=1024)`
+      or `the table holds 1022 entries (hash max_entries=1024)`.
+      The `patched` job of both runs judged the child as itself on all ten,
+      over a `lru_hash` table of 903 or 904 entries in run 11 and of 899 or 900 in run 12.
+    - The repository's ninth commit changed the asserting step again:
+      it waited until the daemon's log had stood still for three seconds,
+      bounded at two minutes,
+      because the tries used to begin in the second the table became full,
+      while the daemon still had the exec events of thousands of sleeping programs to work through.
+      Runs 13 (`46555460852`),
+      14 (`46555485841`),
+      15 (`46555493385`) and 16 (`46555500640`) are the four runs of that commit,
+      one from its own push and three dispatched beside it.
+      Their `stock` jobs judged the child as something else on 0,
+      6,
+      4 and 1 of the ten tries,
+      and their `patched` jobs on none of forty.
+      Against the two runs of ten before them,
+      three and none,
+      that is no clear change.
+      Every one of their eight jobs hit the two-minute bound with the log at 0 quiet seconds,
+      in run 16's `stock` job in these words:
+      `=== before the tries the step waited 120 seconds for the daemon; its log then stood still for 0 seconds at 5547 lines`.
+      So in not one of those eight jobs did the daemon's log stand still for three seconds,
+      and what the four runs measure is a delay of two minutes and not a quiet daemon.
+      The tenth commit takes the wait out again,
+      and no run of it is counted here.
+
+    What the hosted runner shows is counted run by run.
+    Every run that made tries,
+    and how many of its tries the daemon judged as something else:
+    runs 4,
+    8,
+    9 and 10 none of one;
+    runs 5,
+    6 and 7 one of one;
+    run 11 three of ten;
+    run 12 none of ten;
+    run 13 none of ten;
+    run 14 six of ten;
+    run 15 four of ten;
+    and run 16 one of ten.
+    Counted over the six runs of ten tries,
+    the `stock` job showed the fault in four of the six runs and on 14 of 60 tries,
+    and the `patched` job on none of 60.
+    The tries of one run are not independent:
+    run 11's three misjudged tries are three in a row,
+    and the runs after it range from none to six of ten.
+    The number a run misjudges therefore differs from run to run,
+    and why is not measured:
+    the race's condition is understood,
+    because the daemon must read the event before the `execve` ends,
+    and on a machine with little else running it does not
+    (20 of 20 tries showed nothing until the `execve` was widened,
+    in "The fault,
+    seen on the rented machine").
+    Which try the race falls on is not predicted by anything this record measured.
+    A green `stock` job is therefore no refutation of the fault,
+    and a green run of ten says no more than its own ten tries.
+    What run 12's `stock` job leaves open is read from the source and not measured:
+    a table with 1022 or 1023 of its 1024 places taken has room for the child's insert,
+    so the insert is not refused and the event leaves when the `execve` ends,
+    which is the shape in which the arms on rented machines saw nothing wrong.
+
+    Run on 2026-11-30 on two machines before any GitHub run,
     each created fresh from the OVHcloud image `Ubuntu 26.04`,
     kernel `7.0.0-28-generic`,
     of the size `b3-8-flex`,
@@ -2232,22 +2447,32 @@ an item that did not run says so.
     and the daemon and the listener are started with `nohup` and checked in the setup step,
     so a machine that cannot show an allowed connection fails the setup and not the assertion.
 
-    What is still open,
-    and is the coordinating session's:
-    creating the public repository `opensnitch-forked-child-judged-as-its-parent-reproduction`
-    in the account that would post,
-    and the two runs of that workflow on GitHub itself,
-    whose links replace the sentence the README carries in place of them.
-    No run on a GitHub runner has been made.
+    What the public repository still does not show:
+
+    - no run on any release other than `v1.8.0`,
+      so its runs say nothing about `v1.7.2`,
+      `v1.7.1` or the `1.6.0` line,
+      and item 1's gap is the same one;
+    - why some tries miss.
+      The race is measured and its condition is understood,
+      but which try it falls on is not predicted,
+      so a run of ten can be green on that runner,
+      as run 12's `stock` job and run 13's were,
+      and a green run is not evidence against the fault;
+    - whether a step that really waits for a quiet daemon changes how often the fault shows.
+      In all eight jobs of runs 13 to 16 the wait hit its two-minute bound with the log at 0 quiet seconds,
+      so those four runs measure a delay and not a quiet daemon,
+      and the wait was taken out again in the tenth commit.
+      What a wait that does get a quiet log shows is not measured here.
 8.  Verdict.
     No recommendation to file.
-    Item 7 is not closed,
-    filing is the owner's decision,
-    and any post carries a person's name to strangers.
-    What a recommendation would take is named at the end of that item,
-    and it is the poster's,
-    not this record's,
-    to supply.
+    Filing is the owner's decision,
+    and any post carries a person's name to strangers,
+    with the risk set out in "Risk to the poster".
+    What the public runs remove of the reasons the draft is marked do not file as-is,
+    and what still stands,
+    is written in "Draft issue:
+    do not file as-is".
 
 ### Risk to the poster
 
@@ -2275,9 +2500,65 @@ the distribution and kernel they observed it on,
 if they want to report their own incident rather than the source-level finding.
 This draft reports the finding,
 which the poster can state without them.
-It is marked do not file as-is:
-no reviewer outside this round has read it,
-and filing is the owner's decision.
+It is marked do not file as-is,
+and the public repository's runs change which reasons for that mark stand.
+
+What the public runs remove:
+
+- The gap that left readiness item 7 open,
+  which was that the reproduction was a folder in this repository
+  and no run of it had been made on a runner anyone else can reach.
+  The repository is public since 2026-11-30T19:43:36-05:00,
+  and seven of its runs failed on the stock job's asserting step,
+  with every step before them green (runs 5,
+  6,
+  7,
+  11,
+  14,
+  15 and 16),
+  the `patched` job of every one of them passing,
+  so a maintainer can see the fault and the mend without building anything
+  ("Readiness check",
+  item 7).
+- The same gap in the draft's own "To Reproduce":
+  the draft now names a workflow whose two jobs a maintainer can run,
+  and not only a script in a folder outside the report's reach.
+
+What stands:
+
+- No reviewer outside this round has read the draft.
+  The public runs are a reproduction and not a reader:
+  they show the fault and say nothing about the draft's own text.
+- The fault is a race,
+  and a green run of the reproduction is a miss:
+  the hosted runner's `stock` job showed it on three of seven single tries,
+  and then on 14 of the 60 tries of six runs of ten,
+  while run 12's ten tries and run 13's ten showed none.
+  That is why "To Reproduce" now states the counts per run,
+  and a maintainer who reads only a green run has read a miss.
+- Every run of it is on `v1.8.0`,
+  while the background counts in this draft were taken on `a1353848` built by hand,
+  and no run covers `v1.7.2`,
+  `v1.7.1` or the `1.6.0` line.
+- Run 12 made its ten tries with 1022 or 1023 of the table's 1024 places taken,
+  which is not a full table,
+  so its green `stock` job can be read as a table that never refused an insert
+  and not as the race falling one way.
+- The repository went public before any run of it had reproduced the fault,
+  at the owner's choice,
+  where the readiness list makes a reproduction public once two runs have failed on the asserting step.
+  Whether every file it published had been read before that switch is not recorded here.
+- Filing is the owner's decision,
+  and any post carries a person's name to strangers,
+  with the risk set out in "Risk to the poster".
+
+What is missing,
+and is not this record's to supply:
+the form's own fields,
+which only the poster can answer,
+the day's re-check of the tracker against the day of posting,
+and the choice to post.
+No recommendation to file is made.
 
 ~~~md
 # The eBPF exec table keeps an entry for a program that exec'd from a thread, until it fills and execs are judged as the forking program
@@ -2333,9 +2614,29 @@ child that tried 200 missing paths before the real one was judged as its parent 
 
 ## To Reproduce:
 
+The shortest route is the public repository
+`Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction`.
+Its workflow, `.github/workflows/reproduce-the-fault.yml`, starts two jobs,
+`stock` and `patched`, on a hosted `ubuntu-26.04` runner, and the two run the
+same steps and differ in one argument: `stock` builds
+`ebpf_prog/opensnitch-procs.c` as `v1.8.0` ships it, and `patched` builds that
+file with the patch under `patches/on-v1.8.0.patch`.
+Both check out the tag, check the file's SHA-256, install the tools, build the
+daemon and the kernel programs, write the two rules, and start one listener and
+one daemon; the step after those is the assertion, so a red `stock` job with
+every step before it green is the fault, and the `patched` job is the same run
+with the fix.
+
+The assertion makes one try with the table empty, ten with the table full, and
+one after the sleeping programs have ended, because the fault is a race: on that
+runner the `stock` job showed it on three of seven single tries, and then on 14 of
+the 60 tries of six runs of ten, while two of those six runs showed none. A green
+`stock` job is therefore not a refutation; read its ten tries and the table count
+each one prints. Every run's link and what its log shows are listed in that
+repository's `README.md`.
+
 The whole of this reproduction, sources included, is one script:
-`reproduce-on-a-clean-machine.sh` in the probe's folder of the repository that
-holds this draft.
+`reproduce-on-a-clean-machine.sh` in the public repository's `scripts/` folder.
 It is run as root on a machine that nothing else of the probe has touched.
 
 1. Build and install, from `a1353848`:
@@ -2461,3 +2762,4 @@ and were not each opened on its own.
 [src-lookup]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/find.go#L190-L205
 [src-verdict]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/main.go#L548-L552
 [issue-1315]: https://github.com/evilsocket/opensnitch/issues/1315
+[repo-public]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction
