@@ -46,6 +46,13 @@ and a stand-in is named where it stands in for a program's output.
   It moved no file of this round's subject and no file of the removal's source:
   `git diff HEAD 886e90d792 -- package/git-policy/cli/src/native/binary
   package/git-policy/cli/e2e` printed nothing but this round's own file.
+- A third merge was the last thing before the work ended:
+  `origin/main` was at `49c1ca2e05` (`2026-12-01T09:55:02-05:00`),
+  and the merge commit is `48c61b155f` (`2026-12-01T09:55:48-05:00`).
+  It brought one round's change to `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`
+  and its tests,
+  which this round neither changes nor asserts anything about,
+  and the four calls of step 7 were made again on it.
 - Every statement of step 1 is checked against `20c90565c4` and its second parent's tree,
   and none of the merge's own files is one of them.
 
@@ -517,6 +524,23 @@ on the merged tree `20c90565c4`:
   because this round compiles nothing of this crate here;
   that is the one check of the guide's two workstation controls this round left undone.
 
+The four calls were made again on the last merged tree,
+`48c61b155f`,
+after `origin/main`'s `49c1ca2e05` was merged in,
+and each answered the same way:
+
+- `native:rented:check`:
+  exit 0,
+  `cargo` line 17.00 s over the machine's kept build folder,
+  3,850 MiB at its highest.
+- `native:rented:clippy`:
+  exit 0,
+  25.58 s,
+  4,723 MiB.
+- `native:rented:test:binary -- xs-r1 the_act_lines_search`:
+  `1 test run: 1 passed, 1454 skipped`,
+  2,607 MiB.
+
 On this workstation the round ran `mise run //package/git-policy/cli:format:rust -- --check`,
 which printed nothing (exit 0),
 and the repository's linter over every file it changed.
@@ -599,8 +623,23 @@ and `--expand-environment=no`,
 so each ended with its command and left no unit behind;
 `systemctl --user list-units` and `ps` were read at the end and hold nothing of this round.
 The two machines this round rented are destroyed,
-and the listing of its own prefix answered empty,
-which the last section of this report records beside the command that answered it.
+each by the task that owns its kind:
+`native:rented:destroy -- xs-r1` answered exit 0,
+`e2e:removal-force -- destroy --name xs-b3` answered exit 0,
+and both were done at `2026-12-01T10:04:39-05:00`.
+The listing of this round's own prefix,
+`mise exec -- mvm --backend ovh list --prefix xs-`,
+answered at `2026-12-01T10:05:22-05:00` with the one line
+
+```text
+no VM begins this round's prefix
+```
+
+and that line is kept beside this report,
+in `machines-of-this-rounds-prefix-after-the-run.txt`,
+so no machine of this round stands.
+No listing of any machine is kept anywhere this branch commits:
+what stands in the scratch folder is this round's own prefix and nothing of another round's.
 
 The work is unapproved and non-final,
 and the owner declares completion.
