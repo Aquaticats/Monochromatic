@@ -7871,6 +7871,8 @@ and a copy that ended always leaves its record.
   So the third dialog waited for the router's mend for that answer,
   which merged as `245e8d789e` at 07:46:08,
   and it stood from 07:47:55 to 07:48:33.
+  The fourth stood from 08:29:54 to 08:32:17,
+  after a read that no run had ended in a way only the session restarts.
   Before a dialog the session gives the wrapper's merge owner its standing words for the time it is open:
   a leftover machine is destroyed,
   the resume loop is started again at its bound,
@@ -8005,12 +8007,17 @@ and a copy that ended always leaves its record.
   The machine provider's interface answered 500 from about 05:02 to 06:07 on the same morning:
   one wrapper round ended idle with nothing built,
   and runs again since 06:15:23.
-- **Ready for the owner at 08:30 on 2026-12-01**,
-  each whole in `doc/handover/questions-for-the-owner.md`:
-  whether `ncdu` is exempt from `search-shadow`'s output cap;
-  the veto on an acting `find` being ended at that cap with its work partial;
-  and whether a later command says that a handed-on removal finished.
-  The gate read of the shadow tools' design choices returned at 08:03:47 with no question of its own.
+- **The owner answered three questions at 2026-12-01T08:32:17-05:00**,
+  which the decision record holds under its heading on three answers of that time:
+  `ncdu` is not capped by `search-shadow`;
+  a `find` that prints and acts is still ended at the cap,
+  and the stop line says its work is partial;
+  and a later command says that a handed-on removal finished only when its report names something left to do.
+  Owed from them:
+  a round that builds the `ncdu` exemption,
+  and the last answer written into the corrected plan of the unmount build.
+  The gate read of the shadow tools' design choices returned at 08:03:47 with no question of its own;
+  its other takings stay open to a veto in `doc/handover/questions-for-the-owner.md`.
 - **The three gate reads of the morning have returned**.
   What each said to take is in the decision record,
   and built or running.
@@ -8041,8 +8048,8 @@ and a copy that ended always leaves its record.
   read whole by the session).
   What the session takes from it is in the decision record,
   under its heading on the four points the unmount answer left open,
-  and one question waits in `doc/handover/questions-for-the-owner.md`:
-  whether a later command says that a handed-on removal finished.
+  and its one question for the owner was answered at 08:32:17:
+  a later command says that a handed-on removal finished only when its report names something left to do.
   The read found the plan's later waves unbuildable as written,
   and one placement that would end a process before a refusal.
   So no round of the second wave or later starts from the plan as it stands.
