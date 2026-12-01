@@ -1915,7 +1915,8 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
         if finished.is_some() {
             require_the_finish_line(told.as_str(), worktree.as_path())?;
         }
-        if !told.contains("finished the checkout an interrupted `git worktree add` left incomplete") {
+        if !told.contains("finished the checkout an interrupted `git worktree add` left incomplete")
+        {
             return Err(format!(
                 "a command must name the checkout an interrupted add left incomplete in {}: the next commands said {told:?}",
                 worktree.display()
