@@ -54,6 +54,13 @@ mod the_prune_command;
 mod the_prune_itself;
 /// The removal of the version directories the routes that keep one copy per version install into.
 mod the_version_directories_under_the_toolchain_root;
+/// The tool folders no known lock names,
+/// and the line this command says about each before it deletes anything.
+mod the_tool_folders_no_known_lock_names;
+/// Unit tests of the folders that line names,
+/// against a listing, a crate scan and a set of locks a test writes itself.
+#[cfg(test)]
+mod the_tool_folders_no_known_lock_names_tests;
 /// The rule that decides which versions go,
 /// and which version of one crate the link may keep.
 mod the_rule_that_decides_what_goes;

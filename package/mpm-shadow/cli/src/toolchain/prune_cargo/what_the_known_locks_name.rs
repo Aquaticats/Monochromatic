@@ -219,6 +219,33 @@ pub(crate) struct NamedByTheLocks {
 }
 
 /// What:
+/// Whether any of these locks names this tool folder at all,
+/// in any version and through any row.
+/// Why:
+/// The version directories the routes that keep one copy per version install into are judged by the name their folder
+/// carries,
+/// and a folder no row of any of them names holds copies no lock this run reads can vouch for:
+/// that is the state a person is told about before this command deletes anything (`WDQ`), because the toolchain root
+/// is one per account and another repository's lock is none of the files such a run reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namesTheToolFolder(directoryName: string): boolean {
+///   return this.copies.has(directoryName) || this.everyArchive.has(directoryName) || this.unknownRouteDirectories.has(directoryName);
+/// }
+/// ```
+impl NamedByTheLocks {
+    pub(crate) fn names_the_tool_folder(
+        &self,
+        directory_name: &str,
+    ) -> bool {
+        return self.copies.contains_key(directory_name)
+            || self.every_archive.contains_key(directory_name)
+            || self.unknown_route_directories.contains(directory_name);
+    }
+}
+
+/// What:
 /// The routes that install one copy per version into `<toolchain root>/<tool id>/<version>`,
 /// and so leave a version directory behind when a row leaves.
 /// A row of any other route installs into a manager's own home (a pnpm package,
