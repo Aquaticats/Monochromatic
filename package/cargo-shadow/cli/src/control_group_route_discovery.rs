@@ -772,6 +772,8 @@ fn ask_where_the_slice_is(settings: &RouteSettings) -> Result<String, FailedAsk>
 /// (`src/core/dbus-manager.c` at v243, `transient_unit_from_message`),
 /// so the scope is never made and every command a run starts in one fails.
 /// That is why a route is refused here rather than given a property the manager will not take.
+/// The cost of the question this gate asks is measured beside it
+/// (`doc/the-manager-version-question-measured-2026-11-30.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
