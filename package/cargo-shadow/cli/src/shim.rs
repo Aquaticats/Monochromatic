@@ -252,9 +252,18 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         )
     {
         let own: PathBuf = env::current_exe().unwrap_or_default();
+        // What: `crate::real_binary::path_variable()` reads the list as operating-system text;
+        // `list.as_deref()` lends the owned value as `Option<&OsStr>`: `Some(list)` when the variable is set,
+        // whatever its bytes,
+        // and `None` when it is not set at all.
+        // Why: The message shows the list this program saw,
+        // and a value that is not valid text must reach it as the entries the
+        // search walked rather than as an empty list (issue 6802).
+        let list: Option<OsString> = crate::real_binary::path_variable();
+        let seen_list: Option<&std::ffi::OsStr> = list.as_deref();
         eprint!(
             "{}",
-            crate::arrival::arrival_message(&guard, &own, &env::var("PATH").unwrap_or_default())
+            crate::arrival::arrival_message(&guard, &own, seen_list)
         );
         return crate::arrival::ARRIVAL_EXIT_CODE;
     }
@@ -341,13 +350,24 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         arguments = with_locked(&arguments);
     }
 
-    let path_variable: String = env::var("PATH").unwrap_or_default();
+    // What: `crate::real_binary::path_variable()` is this crate's one read of the list, as operating-system text;
+    // `Option<OsString>` is a value-or-nothing whose value is that text.
+    // Why: `env::var` refuses a value that is not valid text and answers the same error an absent variable gives,
+    // so it cannot tell
+    // the two apart and read a list that is not text as an empty list (issue 6802).
+    let path_variable: Option<OsString> = crate::real_binary::path_variable();
     let mut skip_list: Vec<PathBuf> = vec![own_real_path()];
     skip_list.extend(skipped.iter().cloned());
-    let program: PathBuf = match find_in_path(SHADOWED_NAME, &path_variable, &skip_list) {
+    // What: `path_variable.as_deref()` lends the owned list as `&OsStr`, and `None` in the absent case;
+    // `.and_then(...)` answers `None` at once when there is no list, so the lookup walks no folder then.
+    // Why: With no list there is no search, and the shadow keeps no default path of its own.
+    let searched: Option<PathBuf> = path_variable.as_deref().and_then(|list| {
+        return find_in_path(SHADOWED_NAME, list, &skip_list);
+    });
+    let program: PathBuf = match searched {
         Some(found) => found,
         None => {
-            eprintln!("cargo-shadow: no real {SHADOWED_NAME} found on PATH");
+            eprintln!("{}", crate::real_binary::no_real_cargo_line(""));
             return NOT_FOUND_EXIT_CODE;
         }
     };
