@@ -654,6 +654,20 @@ and what was not:
   and that was timed on neither kind of machine.
   The step keeps asking the piped form beside the other,
   so every run shows how often that form would have misread.
+  The folder's other scripts were read for the same shape on 2026-12-01.
+  No other pipeline of theirs that a verdict or a wait rests on ends in a reader that can stop before its writer:
+  a try's verdict is the probe's own exit status and a search of the file its output went to,
+  and every count of the daemon's lines is taken by a search that reads its whole input.
+  One print in a failure path of `scripts/build.sh` cut a search's output to its first sixty lines in that shape.
+  When the search wrote more than a pipe holds,
+  that print added the words for no such line under sixty lines that were there:
+  a stand-in that writes 30000 matching lines shows it,
+  and shows that the print as it now stands,
+  which takes the lines whole first,
+  does not.
+  The workflow prints the first line of the compiler's version through a cut of the same shape,
+  in a step whose shell does not run under `pipefail`,
+  where it changes no status.
 - eight more runs were made on 2026-12-01 on the step in its last two forms,
   each with ten tries in every job that reached the asserting step.
   On the step that prints the ruleset:
