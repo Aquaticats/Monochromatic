@@ -19,6 +19,7 @@
 
 use super::{
     TheHolder,
+    WhatTheRemovalHasChanged,
     WhyNotStopped,
     a_holder_that_would_not_end,
     a_locked_holder,
@@ -474,7 +475,8 @@ fn every_cause_names_what_the_read_found() {
         ),
     ];
     for (cause, found) in causes {
-        let sentence: String = the_refusal_text(A_SLOT, cause);
+        let sentence: String =
+            the_refusal_text(A_SLOT, cause, WhatTheRemovalHasChanged::NothingYet);
         assert!(sentence.contains(found), "{cause:?}: {sentence}");
         assert!(
             sentence.contains("Nothing was changed and nothing was ended"),
@@ -485,7 +487,11 @@ fn every_cause_names_what_the_read_found() {
             "{cause:?}: {sentence}"
         );
         // The slot is a shell word: one name holding a quote shows it closed and reopened.
-        let quoted_slot: String = the_refusal_text("/home/user/work/it's a slot", cause);
+        let quoted_slot: String = the_refusal_text(
+            "/home/user/work/it's a slot",
+            cause,
+            WhatTheRemovalHasChanged::NothingYet,
+        );
         assert!(
             quoted_slot.contains("'/home/user/work/it'\\''s a slot'"),
             "{cause:?}: {quoted_slot}"
@@ -500,7 +506,7 @@ fn a_component_that_holds_a_line_break_cannot_rewrite_the_sentence() {
     let cause: NoUnitNamesThisCommand = NoUnitNamesThisCommand::LastComponentIsNoUnit {
         component: String::from("a\n0::/forged.service\u{1b}[2K`"),
     };
-    let sentence: String = the_refusal_text("one", &cause);
+    let sentence: String = the_refusal_text("one", &cause, WhatTheRemovalHasChanged::NothingYet);
     assert_eq!(sentence.matches('\n').count(), 3, "{sentence}");
     assert!(
         sentence.contains("a\\n0::/forged.service\\u{1b}[2K\\`"),

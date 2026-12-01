@@ -340,27 +340,21 @@ function retryTriggerEnd({
 }
 
 /**
- Attribute the policy stop and mask only the spans that Pi checks for retries.
- Pi exposes a boolean classifier, not the matching spans. Keep the scan in step with Pi on upgrade.
+ Replace every span of one provider text that Pi's own retry classifier reads.
 
- @param memberLabel - physical provider and model that stopped
+ Pi exposes a boolean classifier, not the matching spans, so this scan keeps its own copy of Pi's
+ vocabulary and has to move with Pi on upgrade. The marker does not join words into another trigger.
 
- @param message - original provider policy message
+ @param message - provider text as the adapter reported it
 
- @returns attributed advisory with transient-error wording omitted
+ @returns the same text with each retry trigger replaced by `[omitted]`
 
  @example
  ```ts
- policyStopMessage({ memberLabel: 'openai/model', message: '429: blocked by content policy' });
+ withoutRetryWording('503: slow down'); // '[omitted]: slow down'
  ```
  */
-export function policyStopMessage({
-  memberLabel,
-  message,
-}: {
-  readonly memberLabel: string;
-  readonly message: string;
-},): string {
+export function withoutRetryWording(message: string,): string {
   /**
    One-to-one folded comparison string; slices come from the untouched message.
    */
@@ -374,7 +368,7 @@ export function policyStopMessage({
    */
   const spans: string[] = [];
   /**
-   Next untouched offset in the original advisory.
+   Next untouched offset in the original text.
    */
   const scan = { retained: 0, };
   for (let start = 0; start < value.length;) {
@@ -400,7 +394,31 @@ export function policyStopMessage({
     start = end;
   }
   spans.push(message.slice(scan.retained,),);
-  return `${memberLabel} stopped the request under its content policy: ${spans.join('',)}`;
+  return spans.join('',);
+}
+
+/**
+ Attribute the policy stop and mask only the spans that Pi checks for retries.
+
+ @param memberLabel - physical provider and model that stopped
+
+ @param message - original provider policy message
+
+ @returns attributed advisory with transient-error wording omitted
+
+ @example
+ ```ts
+ policyStopMessage({ memberLabel: 'openai/model', message: '429: blocked by content policy' });
+ ```
+ */
+export function policyStopMessage({
+  memberLabel,
+  message,
+}: {
+  readonly memberLabel: string;
+  readonly message: string;
+},): string {
+  return `${memberLabel} stopped the request under its content policy: ${withoutRetryWording(message,)}`;
 }
 
 //endregion Index scans keep the original text and its offsets intact

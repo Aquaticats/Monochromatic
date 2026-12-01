@@ -307,6 +307,11 @@ under the first of `$XDG_RUNTIME_DIR`,
 A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+Only a folder this account owns is used:
+a folder that another account owns,
+with mode `0700` or any other,
+is passed over as the next candidate is tried,
+because that folder's owner could replace the start folder and the link inside it.
 
 `argv[0]` is the name the tool was called by,
 so the tool's own messages name the program the way a person typed it:
@@ -315,6 +320,23 @@ through the shadow as it does directly,
 rather than the real tool's path (issue 6779).
 A multi-call program still picks its applet,
 because the last segment of that name is the one the person typed.
+
+### What the name gives up
+
+The link is a name in a folder this account owns,
+so a process running as the same account could replace it in the instant between its creation and the start.
+That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
+324 to 491 microseconds for one that starts the tool as a child,
+ten rounds for each under a tracer,
+which stops the traced process at every call and so makes each reading longer than it is
+(`doc/start-names/start-folder-life-arms.txt`).
+The release before this one started the tool through `/proc/self/fd/<n>` itself,
+which no name can change,
+and that is what this route gives up.
+Against another account it gives up nothing:
+a folder that is not this account's own is never used,
+so where the first candidate folder belongs to another account the start falls back to that descriptor path and
+the older name.
 
 ### When the name cannot be right
 
@@ -644,6 +666,55 @@ What the cap is not:
 - Not a bound on standard error.
   The tool's standard error reaches the caller unchanged,
   so a tool that floods it is not limited.
+  The owner decided on 2026-12-01 that standard error gets a pipe and a bound of its own
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four answers of the morning of 2026-12-01"),
+  and no release carries that yet.
+- Not a bound on the order of a file that receives both streams.
+  `grep PATTERN DIR > file 2>&1` gives the tool's standard error straight to the file,
+  while its standard output goes through the shadow's pipe,
+  so two writers reach one file without taking turns:
+  measured 2026-12-01T06:35:06-05:00 over ten rounds of one tree
+  (ten folders of eight matching files,
+  and a directory nothing may read beside them),
+  the file a capped `grep -rn needle fixture > file 2>&1` left differed from the same direct run's in 10 of 10 rounds,
+  with 13 to 21 lines belonging to neither stream.
+  Its file held 4,807 to 4,810 lines where the direct run's held 4,810,
+  a spliced line is an error line's two halves with a result line between them
+  (as `fixture/folder3/closedfixture/folder3/file1.txt:25:needle 025: Permission denied in folder3 file1`),
+  and 0 to 2 more lines were an error line's prefix glued to a result line;
+  `find fixture -type f` differed in 10 of 10 rounds,
+  with 8 to 10 of its 90 lines glued and 8 to 10 more the half of an error line that was left.
+  The two direct runs differed in 0 of 10 rounds,
+  so the spliced lines are the cap's.
+- Not a guard the tool keeps for an output it can see.
+  GNU `grep` asks the kernel what its own standard output is to answer two questions:
+  whether the output file is also one of its inputs,
+  which it refuses with `input file is also the output`,
+  and whether the output is `/dev/null`,
+  which lets it stop at the first match in each file.
+  A pipe is neither,
+  so both answers change under the cap.
+  `grep -rn needle . > results.txt` inside the searched tree
+  ended with status 2 and `grep: ./results.txt: input file is also the output` in 10 of 10 direct rounds,
+  leaving the file of 29,168 bytes that the tool wrote and skipped;
+  through the shadow it read the file the cap was writing
+  and ended at the cap with status 124 in 7 of 10 rounds,
+  with 8,388,608 bytes of its own output in its own input
+  (`./results.txt:24497:./results.txt:23697:...`),
+  and ended with status 0 in the other 3 rounds,
+  with a file larger than the answer (35,167 or 35,209 or 558,699 bytes)
+  because the tool reached the end of the growing file before the copy caught up.
+  `grep -rn needle DIR > /dev/null` over an 11,000,000-byte file of matching lines
+  ended with status 0 after asking the kernel for 103,104 bytes directly,
+  and ended with status 124 and its stop line after asking for 14,199,188 bytes through the shadow
+  (measured 2026-12-01T06:45:58-05:00,
+  one round of each).
+  The bytes were counted with `strace --trace=read`,
+  and both statuses are the same without `strace`.
+  Running the tool by its own path,
+  which the stop line names,
+  is the way to keep both guards.
 - Not liftable by a variable.
   Running the real tool by its own path is how to read an output larger than 8 MiB,
   and the line on standard error names that path.
@@ -760,7 +831,9 @@ search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <w
 The first name is the tool the person typed,
 which is the name the shadow was started under.
 The path is the program the PATH lookup chose,
-never the descriptor path the kernel is given.
+never the path the kernel was given:
+that one is the link in the start's own folder when this machine gave the start a folder of this account's own,
+and `/proc/self/fd/<n>` when it did not.
 One sentence follows the system's own words,
 chosen by a cause this crate can tell apart:
 
