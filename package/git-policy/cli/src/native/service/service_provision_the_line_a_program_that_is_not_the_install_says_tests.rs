@@ -186,8 +186,8 @@ fn a_path_with_a_backslash_lands_escaped() {
 }
 
 /// A control character outside ASCII reaches the line escaped too:
-/// the control that begins a terminal's escape sequence is written as the octal escapes of its two
-/// bytes (`\302\233`),
+/// the control that begins a terminal's escape sequence is written as the octal escapes of its own two bytes
+/// (`\302\233`),
 /// so a name cannot drive the terminal the line is printed on.
 #[test]
 fn a_control_character_outside_ascii_lands_escaped() {

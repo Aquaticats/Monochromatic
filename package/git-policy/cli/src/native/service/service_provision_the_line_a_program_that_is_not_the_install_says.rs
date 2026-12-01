@@ -171,9 +171,9 @@ pub(crate) fn the_line(
 ///  it is a letter of a name the account chose,
 ///  it ends no line and escapes nothing,
 ///  and the program's other printed paths show such a character as itself
-///  (`SPEC.md`, "Messages as printed";
-///  `worktree/shell_quote.rs`),
-///  so a person reads the path that is there rather than two Latin-1 characters standing for its bytes
+///  (`SPEC.md`'s "Messages as printed" and `worktree/shell_quote.rs` name it too),
+///  so a person reads the path that is there,
+///  not two Latin-1 characters standing for its bytes
 ///  (issue 6807,
 ///  where `é` printed as `Ã©`).
 ///  A character that carries no width of its own but moves the text after it does act on the line
