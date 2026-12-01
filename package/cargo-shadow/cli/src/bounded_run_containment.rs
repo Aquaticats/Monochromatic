@@ -126,6 +126,17 @@ use crate::bounded_run::{
     find_route,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The two lines printed when a scope cannot be shown empty and when the end of a run cannot be recorded begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::{ControlGroup, GroupUnavailable, Record, Route};` imports the scope itself,
 /// the reason a scope cannot be had,
 /// the journal record and the route a scope is planned on.
@@ -380,12 +391,33 @@ pub(crate) fn weaker_notice(unavailable: &GroupUnavailable) -> String {
 /// so a scope made there is refused,
 /// and a scope launcher that waited for the job would wait
 /// with no bound of this tool's (`RouteRefused`).
+/// A manager that refuses the deadline a scope is given is not one of those:
+/// its refusal is read from the launcher's own answer
+/// (`crate::bounded_run_deadline_refusal`),
+/// and this function answers that memory before it discovers anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function contain(): Containment  // throws RunError when the route is refused
 /// ```
 pub(crate) fn contain() -> Result<Containment, RunError> {
+    // What:     `the_deadline_refusal()` is the reason a run of this process already met for the scope's deadline, or `None` for
+    //           a process whose manager took it.
+    // Why:      A manager that refuses `RuntimeMaxSec=` refuses every scope this run would make, so once one of its refusals was
+    //           read the process takes the weaker path without starting another launcher that would be refused again.
+    //           The refusal is the manager's answer about itself, exactly as a missing `systemd-run` is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusedTheDeadline = theDeadlineRefusal()
+    // if (refusedTheDeadline !== undefined) return weaker({ reason: refusedTheDeadline, stopsTheCall: false })
+    // ```
+    if let Some(reason) = crate::bounded_run_deadline_refusal::the_deadline_refusal() {
+        return Ok(weaker(GroupUnavailable {
+            reason,
+            stops_the_call: false,
+        }));
+    }
     return match find_route() {
         Ok(route) => match ControlGroup::plan(&route) {
             Ok(group) => {
@@ -476,7 +508,7 @@ pub(crate) fn stop_containment(
                 Ok(found) => found,
                 Err(error) => {
                     eprintln!(
-                        "cargo-shadow: warning: the scope {} could not be shown empty ({error})",
+                        "{WARNING_LEAD}the scope {} could not be shown empty ({error})",
                         group.directory().display()
                     );
                     return Err(format!(
@@ -586,7 +618,7 @@ pub(crate) fn settle(
         )
     {
         eprintln!(
-            "cargo-shadow: warning: the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement",
+            "{WARNING_LEAD}the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement",
             group.directory().display()
         );
     }

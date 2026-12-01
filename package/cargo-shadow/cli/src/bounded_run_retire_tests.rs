@@ -125,18 +125,6 @@ use crate::bounded_run::{
     use_route_settings_for_test,
 };
 /// What:
-/// `use crate::bounded_run_end::WARNING_LEAD;` imports the words the end of a run prints in front of every warning it answers.
-/// Why:
-/// The warning control looks for the line a run printed,
-/// and a prefix typed here as well could drift from the one the printer writes,
-/// which would leave the control judging words nothing prints.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WARNING_LEAD } from 'crate/bounded_run_end';
-/// ```
-use crate::bounded_run_end::WARNING_LEAD;
-/// What:
 /// `use crate::cgroup_test_support::{this_test_needs_a_delegated_scope, wait_up_to};` imports the bounded wait of the scope
 /// controls and the line that says a control cannot run where this host has no manager.
 /// Why:
@@ -152,6 +140,18 @@ use crate::cgroup_test_support::{
     this_test_needs_a_delegated_scope,
     wait_up_to,
 };
+/// What:
+/// `use crate::constants::WARNING_LEAD;` imports the words every warning this crate prints begins with.
+/// Why:
+/// The warning control looks for the line a run printed,
+/// and a prefix typed here as well could drift from the one the printer writes,
+/// which would leave the control judging words nothing prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
 /// What:
 /// `use crate::control_group::RouteSettings;` imports the settings that make the run ask the recording program instead of
 /// `systemctl`.

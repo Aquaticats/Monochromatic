@@ -1,5 +1,6 @@
 //! What:
 //!  The arm this build answers a two-force removal with:
+//!  the refusals a read can make before the clone leaves its slot,
 //!  the act's own caller,
 //!  the ending its weighing gives each holder the scan named,
 //!  and the bound the removal's destroy is re-asked under.
@@ -14,7 +15,10 @@
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
 //!  and the value is threaded down from the crate root that builds this arm.
 //!  What is built here is the arm such a removal is answered by:
-//!  `before_the_removal_acts` asks the act's own caller,
+//!  `before_the_clone_leaves_its_slot` makes the refusals the account's own reads can make,
+//!  before the removal asks for the unmount,
+//!  so a refusal leaves the worktree mounted where it stands with no plan written,
+//!  and `before_the_removal_acts` asks the act's own caller,
 //!  which weighs every holder the fresh scan named and ends the ones the table ends,
 //!  and it answers the removal with what the act did or with its sentence.
 //!  A person's command reaches it,
@@ -45,6 +49,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     TheActToMake,
     TheBoundsOnTheDestroysReAsk,
+    TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
     WhereTheActWasMade,
 };
@@ -53,15 +58,24 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     the_release_wait,
 };
 use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the_act;
+use crate::worktree_clone_forced_removal::the_detached_child::THE_RECORDS_ROOT;
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
+use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::{
+    TheReadBeforeTheUnmount,
+    the_refusals_before_the_clone_leaves_its_slot,
+};
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
+use std::path::Path;
 
 /// What:
 ///  The arm this build has:
-///  it asks the act's own caller,
-///  once per removal at two forces.
+///  it makes the refusals a read can make before the unmount,
+///  and it asks the act's own caller once per removal at two forces.
 /// Why:
-///  The act weighs every holder the fresh scan named,
+///  The first call decides whether the removal can finish at all,
+///  while nothing outside this process
+///  has changed yet;
+///  the second weighs every holder a fresh scan named after the plan,
 ///  ends the ones the table ends by ending their blockers through their own pins,
 ///  and sends the command to a child of its own session where one holder is its own session leader or an ancestor.
 ///  A run with no holder answers nothing and the removal goes on as it did,
@@ -70,12 +84,37 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheA
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class TheForcedArmThisBuildHas implements TheHoldersAForceEnds {
+///   beforeTheCloneLeavesItsSlot(request) { return theRefusalsBeforeTheCloneLeavesItsSlot({ ...request, recordsRoot: '/proc' }); }
 ///   beforeTheRemovalActs(request) { return makeTheAct({ ...request }); }
 /// }
 /// ```
 pub struct TheForcedArmThisBuildHas;
 
 impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
+    /// What:
+    ///  Make the refusals the account's own reads can make,
+    ///  before the removal asks for the unmount.
+    /// Why:
+    ///  The removal's order calls this before the clone leaves its slot,
+    ///  so a refusal here leaves the worktree mounted where it stands and writes no plan;
+    ///  the endings are the act's and stay after the plan.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theRefusalsBeforeTheCloneLeavesItsSlot({ slot: over.slot, holders: over.holders, blind: over.blind, recordsRoot: '/proc' });
+    /// ```
+    fn before_the_clone_leaves_its_slot(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        return the_refusals_before_the_clone_leaves_its_slot(&TheReadBeforeTheUnmount {
+            slot: over.slot,
+            holders: over.holders,
+            blind: over.blind,
+            records_root: Path::new(THE_RECORDS_ROOT),
+        });
+    }
+
     fn before_the_removal_acts(
         &self,
         over: &TheActToMake<'_>,

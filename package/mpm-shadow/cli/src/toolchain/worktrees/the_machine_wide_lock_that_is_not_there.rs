@@ -23,7 +23,7 @@
 //! mount point:
 //! a file system mounted above that folder can hide the folder the lock was read in (L-6 of the second-pass read of
 //! `0.2.7-alpha.30`),
-//! so the record of read locks is asked first when the mounted folder is above the lock's own.
+//! so the record of locks read or written is asked first when the mounted folder is above the lock's own.
 //! It is asked of a lock that is not there,
 //! and it answers one of two things:
 //! a lock this run could not read,
@@ -32,7 +32,7 @@
 //! which is a lock that names nothing.
 //! The rule is the one `cargo-shadow` already applies to the folders its build folder sits in
 //! (`package/cargo-shadow/cli/doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`),
-//! with this tool's own record of the locks it has read in place of a register of mounts.
+//! with this tool's own record of the locks it has read or written in place of a register of mounts.
 //! A caller imports from `worktrees` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -65,7 +65,7 @@ use super::the_mounts_this_process_sees::{
     read,
 };
 /// Imports the scope whose machine-wide lock this is about,
-/// and the environment the record of read locks is found through.
+/// and the environment the record of locks read or written is found through.
 use super::super::scope::Scope;
 /// Imports the answer to whether an entry is at a path,
 /// which is what tells "not there" from "there and unusable".
@@ -413,18 +413,19 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
             return Some(UnreadableLock {
                 file: file.to_path_buf(),
                 state: format!(
-                    "is not there, and the record of the locks this tool has read cannot be read ({why}), so this \
-                     run cannot tell a lock that was never there from one behind {}, which it cannot reach",
+                    "is not there, and the record of the locks this tool has read or written cannot be read ({why}), \
+                     so this run cannot tell a lock that was never there from one behind {}, which it cannot reach",
                     folder.display()
                 ),
                 remedy: match record_file {
                     Some(record) => format!(
-                        "make {} readable, or delete it if no lock was ever read on this account, then run the \
-                         command again",
+                        "make {} readable, or delete it if this account has never read or written a lock, then run \
+                         the command again",
                         record.display()
                     ),
                     None => String::from(
-                        "make the record of the locks this tool has read readable, then run the command again",
+                        "make the record of the locks this tool has read or written readable, then run the command \
+                         again",
                     ),
                 },
             });
@@ -543,7 +544,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_the_scope(scope: &Scope) -> 
 }
 
 /// The tests of the rule,
-/// the record of read locks and the mount table reader.
+/// the record of locks read or written and the mount table reader.
 /// `#[path]` keeps its file beside this one and named for what it holds,
 /// so each module declares its own controls and the crate root's list stays a list of subjects.
 #[cfg(test)]

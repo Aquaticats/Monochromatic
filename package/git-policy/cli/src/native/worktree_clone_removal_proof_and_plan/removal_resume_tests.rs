@@ -552,6 +552,8 @@ fn a_forced_start_goes_past_a_plan_it_cannot_read() {
             clock: &ScriptedClock,
             probe: &probe,
             force: RemovalForce::of_count(count),
+            holders: None,
+            forced_arm: None,
         })
         .unwrap_or_else(|stop| {
             panic!(
@@ -813,6 +815,8 @@ fn the_resume_met(
             clock: &ScriptedClock,
             probe: &probe,
             force,
+            holders: None,
+            forced_arm: None,
         });
     return (started, unmount.asked.get());
 }

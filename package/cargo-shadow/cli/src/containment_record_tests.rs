@@ -133,14 +133,10 @@ fn journal_with_records(
 /// What:
 /// `fn a_manager_naming_the_root_group(directory: &Path) -> PathBuf` writes a program that answers the question about
 /// the slice with the root control group `/`,
-/// and the question about the manager's version with a version whose scopes take this run's deadline,
 /// and answers it.
 /// Why:
 /// The root group is the one group this hierarchy has which no `cgroup.kill` was ever written for,
-/// so it is what tells the discovery's `cgroup.kill` check apart from its other refusals;
-/// and a discovery asks the version too,
-/// so a program that answered only the first question would be refused for the
-/// wrong reason.
+/// so it is what tells the discovery's `cgroup.kill` check apart from its other refusals.
 /// It is a stand-in:
 /// no claim about a real manager rests on it.
 ///
@@ -150,10 +146,8 @@ fn journal_with_records(
 /// ```
 fn a_manager_naming_the_root_group(directory: &Path) -> PathBuf {
     let program: PathBuf = directory.join("a-manager-naming-the-root-group");
-    let text: String = format!(
-        "#!/bin/sh\ncase \" $* \" in\n  *\"--property=Version\"*) printf 'Version={floor}\\n'; exit 0 ;;\nesac\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n",
-        floor = crate::control_group_route_manager_version::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
-    );
+    let text: String =
+        "#!/bin/sh\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n".to_string();
     fs::write(&program, text).expect("write the stand-in manager");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
         .expect("make the stand-in manager executable");

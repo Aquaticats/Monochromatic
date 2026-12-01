@@ -320,6 +320,15 @@ pub fn arrival_line(
     arrival: &Arrival,
     stop: ArrivalStop,
 ) -> String {
+    // What:     `name_text(tool)` is the tool's name as the line shows it, escaped by the rule the paths beside it use.
+    // Why:      The name is the last segment of a path on `PATH`, so a character of it that a terminal reorders, hides or
+    // acts on would make the line name a tool that is not the one on disk.
+    let tool_shown: String = name_text(tool);
+    // What:     `escape_for_the_line(&arrival.starter)` is the identity text the marker carries, escaped by that same
+    // rule.
+    // Why:      The marker is written by whatever started this shadow, and a program that is no shadow can write one, so
+    // this text is not the crate-and-version text of a shadow this program already trusts.
+    let starter_shown: String = escape_for_the_line(&arrival.starter);
     // What:     `match stop { ... }` picks the opening for what happened; each arm is a `String`, text built at run time
     // from the marker's own fields (the borrowed sibling is `&str`).
     // Why:      A marker written for this process started this very process, while one handed on through a program in
@@ -334,13 +343,15 @@ pub fn arrival_line(
     let opening: String = match stop {
         ArrivalStop::TooManyHopsThroughAnotherProcess => format!(
             "because a program in between handed it the marker written by {starter} (process {pid}) for the real `{tool}`",
-            starter = arrival.starter,
+            starter = starter_shown,
             pid = arrival.pid,
+            tool = tool_shown,
         ),
         _ => format!(
             "because it was started by {starter} (process {pid}) as the real `{tool}`",
-            starter = arrival.starter,
+            starter = starter_shown,
             pid = arrival.pid,
+            tool = tool_shown,
         ),
     };
     // What:     `match stop { ... }` picks the sentence for the reason; each arm is a `&'static str`, text baked into
@@ -399,6 +410,7 @@ pub fn arrival_line(
         own = own_identity(),
         own_program = own_program_text(own.as_deref()),
         programs = programs_text(tool, &programs),
+        tool = tool_shown,
     );
 }
 
@@ -425,6 +437,65 @@ pub fn arrival_line(
 /// and `"/tmp/bad\\xFFbyte"` for one whose byte is no text.
 pub fn path_text(path: &Path) -> String {
     return format!("{path:?}");
+}
+
+/// What:
+/// `fn escape_for_the_line(text: &str) -> String` is a text this program was handed,
+/// shown with the escaping the line gives a path:
+/// the one `path_text` writes,
+/// without the pair of quote characters that delimits a path.
+/// Why:
+/// Two texts on the line do not come from this program's own code:
+/// the identity text the arriving marker carries,
+/// which is shown unquoted,
+/// and the name of the tool the start looked up,
+/// which is shown between backticks.
+/// Neither is a path,
+/// so the quotes a path is shown between would read as part of it,
+/// while the characters that reorder or hide text are the same problem for all three:
+/// a newline ends the one line,
+/// a direction override reorders the words after it,
+/// and a zero-width space hides itself between them.
+/// The shown text maps back to exactly one text,
+/// because the escape's own backslash is escaped first,
+/// so the text `gre\u{202e}p` cannot read like a name holding a direction override.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const escapeForTheLine = (text: string): string => JSON.stringify(text).slice(1, -1);
+/// ```
+fn escape_for_the_line(text: &str) -> String {
+    // What:     `path_text(Path::new(text))` renders the text by the one rule this folder shows a path with, quoted.
+    // Why:      The rule is written once, so a text and a path beside it can never be escaped two different ways.
+    let quoted: String = path_text(Path::new(text));
+    // What:     `&quoted[1..quoted.len() - 1]` is that text without its first and last byte, the two quote characters;
+    // the brackets take a byte range of a text, which is `slice` in TS.
+    // Why:      A quote inside the text is escaped as `\"`, so the only unescaped quotes are the two ends.
+    let inner: &str = &quoted[1..quoted.len() - 1];
+    // What:     `.to_string()` copies the borrowed piece into an owned text, the sibling of `&str` here.
+    // Why:      `inner` borrows `quoted`, which is dropped when this function returns.
+    return inner.to_string();
+}
+
+/// What:
+/// `fn name_text(name: &str) -> String` is a tool's name as the line shows it between two backticks:
+/// `escape_for_the_line`,
+/// with a backtick of the name's own escaped.
+/// Why:
+/// A name is a file's name on `PATH`,
+/// and the backticks around it are what delimits it;
+/// a name holding a backtick would otherwise end the name the line points at and leave the rest of it reading as the
+/// line's own words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameText = (name: string): string => escapeForTheLine(name).replaceAll('`', '\\`');
+/// ```
+pub fn name_text(name: &str) -> String {
+    // What:     `.replace('`', "\\`")` puts one backslash before every backtick: the replacement text is a backslash and
+    // a backtick, written with the backslash doubled in the Rust literal.
+    // Why:      The backtick is the delimiter the sentence around the name already uses.
+    return escape_for_the_line(name).replace('`', "\\`");
 }
 
 /// What:
@@ -530,8 +601,12 @@ pub fn programs_text(
     tool: &str,
     found: &[PathBuf],
 ) -> String {
+    // What:     `name_text(tool)` is the tool's name as the line shows it, escaped by the rule the listed paths use.
+    // Why:      The sentence names the entry a person has to remove or reorder on `PATH`, so that name has to read back
+    // as the one name on disk.
+    let tool_shown: String = name_text(tool);
     if found.is_empty() {
-        return format!("No program called `{tool}` is on the PATH it was given.");
+        return format!("No program called `{tool_shown}` is on the PATH it was given.");
     }
     // What:     `Vec::with_capacity(found.len())` makes a growable list that can hold one text per path without
     // growing, and its borrowed sibling is `&[String]`.
@@ -542,7 +617,7 @@ pub fn programs_text(
     }
     // `.join(", ")` puts the pieces into one owned `String` with a comma and a space between them.
     return format!(
-        "The programs called `{tool}` on the PATH it was given are {}.",
+        "The programs called `{tool_shown}` on the PATH it was given are {}.",
         texts.join(", ")
     );
 }

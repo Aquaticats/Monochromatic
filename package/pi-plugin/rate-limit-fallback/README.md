@@ -254,6 +254,39 @@ with 101,
 144 and 159 entries of one member's recorded 500
 (`doc/troubleshooting/pi-virtual-writer-a-members-server-error-before-output-ended-three-rounds.md`).
 
+A member that answers it could not complete the request at all counts as the same kind of failure,
+and the sentence is the whole of what it says:
+`"Completion request failed. Please try again."`.
+No status is in it,
+so nothing Pi's own retry classifier reads is in it either,
+and Pi ended five rounds of 2026-11-30 on it instead of repeating them
+(`doc/troubleshooting/pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md`,
+which records the wire shape the installed adapter gives it).
+Before any output the request moves on with the same transcript,
+as after a server error,
+and the member is held for a minute.
+Once output was exposed the pool does not hand the request on:
+Pi pushes one assistant message per stream `start` and replaces it on every content event after that
+(`@earendil-works/pi-agent-core` `dist/agent-loop.js`,
+`streamAssistantResponse`),
+so a second member's events would leave the part-written answer in the transcript beside them.
+What it does instead is end the request at that member in a wording Pi's own retry repeats,
+`its stream was interrupted`,
+which the adapter's own report of a mid-stream failure is.
+Pi then appends a context edit that leaves that attempt out of the next request
+(`@earendil-works/pi-coding-agent` `dist/core/agent-session.js`,
+`prepareRetry` calling `_omitRecoveryAttempt`),
+waits its own backoff,
+and asks the request again;
+the hold makes that request start at the member after the one that failed.
+What that gives up is the part of the answer the reader already saw,
+Pi's retry budget (three attempts and a two-second first delay by Pi's defaults,
+`dist/core/settings-defaults.js`),
+and the run itself when that budget is spent or retry is turned off,
+which then ends on the pool's own wording naming the member and what it answered.
+A request every asked member answered that way ends in one failure naming each member and its answer,
+because a member's own sentence gives nobody anything to act on.
+
 A status a provider documents as the request's own fault is not one of these:
 a 400,
 a 401,
@@ -1054,6 +1087,19 @@ a member's own non-size error still ends the turn at that member either way.
   and that asks the first again once it passes,
   and the warning that names the member,
   the status and the hold.
+  `src/member-completion-failure.unit.test.ts` holds the member that could not complete the request,
+  built through the installed Completions adapter from an in-memory body:
+  the shipped reading of the recorded sentence,
+  and that it reads neither a request fault nor a successful message,
+  the move on before any output for the writer and the reviewer pool,
+  the warning that names the member and the hold,
+  the end at that member after a tool call and after thinking,
+  which are the output two rounds recorded,
+  and after prose,
+  that Pi's installed `isRetryableAssistantError` reads that terminal wording and does not read the
+  member's own sentence,
+  every member answering that way,
+  and the hold that makes the next request start after the member that failed.
   `src/size-refusal.unit.test.ts` holds a member's refusal for size:
   the recorded wording and one Pi's list already knows,
   a wording neither reads,

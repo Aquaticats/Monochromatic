@@ -71,6 +71,27 @@ A machine that gives the start no folder this account may write in falls back to
 which runs the same file and shows the descriptor's number as the name;
 the process is then found by its command line
 (`pgrep --full --exact "cargo <the arguments>"`).
+Only a folder this account owns is used:
+a folder that another account owns,
+with mode `0700` or any other,
+is passed over as the next candidate is tried,
+because that folder's owner could replace the start folder and the link inside it.
+A start that runs the tool as a child removes its folder when the real tool has finished;
+a start that replaces the shadow's own process cannot,
+and the next start removes a folder older than a minute.
+
+What the route gives up against the release before it:
+the link is a name in a folder this account owns,
+so a process running as the same account could replace it in the instant between its creation and the start.
+That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
+324 to 491 microseconds for one that starts the tool as a child,
+ten rounds for each under a tracer,
+which stops the traced process at every call and so makes each reading longer than it is
+(`package/search-shadow/cli/doc/start-names/start-folder-life-arms.txt`).
+That release started the tool through `/proc/self/fd/<n>` itself,
+which no name can change.
+Against another account the route gives up nothing:
+a folder that is not this account's own is never used.
 The lanes,
 the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
 `doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
@@ -1260,12 +1281,14 @@ and an HTTP 429 is retried after its `Retry-After`.
   that is the one behaviour this changes for such a run.
   Where no scope can be had (no `systemd-run`,
   no reachable user manager,
-  a manager older than systemd 244,
+  a manager whose scopes take no deadline
+  (`systemd` before 244),
   no cgroup v2 mount,
   an unknown slice,
   a kernel before 5.14),
   the run goes on in a process group of its own and prints one line naming the missing capability.
-  The manager's version is on that list because the deadline needs it:
+  The deadline a scope is given is on that list too,
+  because it is the one property a run asks for that an old manager refuses:
   `systemd.scope(5)` says of `RuntimeMaxSec=` "Added in version 244",
   and a manager older than that refuses a property no setter of a scope knows
   (`src/core/dbus-unit.c` at v243,
@@ -1275,16 +1298,41 @@ and an HTTP 429 is retried after its `Retry-After`.
   so the transient scope is refused before any job is queued,
   which is `src/core/dbus-manager.c` at v243,
   and every command a run started in one would fail.
-  The discovery asks the manager its own version with one more program start,
-  `systemctl --user --no-ask-password show --property=Version`,
-  once per process,
-  and a manager whose answer holds no number is refused the same way,
-  with its own answer quoted.
-  Measured 2026-11-30 on this host,
-  that question costs what the discovery's own question about the slice costs
-  (20 rounds alternating the two arms,
-  a ratio of 1.01 to it),
-  so the discovery asks two questions instead of one.
+  No run asks the manager its version first:
+  the refusal is read from the launcher's own answer
+  (`src/bounded_run_deadline_refusal.rs`),
+  and it is one of two sentences.
+  A newer `systemd-run` prints the manager's sentence after
+  `Failed to start transient scope unit: `
+  (`src/run/run.c` at v243,
+  line 1409).
+  A `systemd-run` of the same vintage as an old manager refuses the assignment itself,
+  before it asks anything,
+  with
+  `Unknown assignment: RuntimeMaxSec=<the deadline>`
+  (`src/shared/bus-unit-util.c` at v243,
+  line 1853),
+  because a scope of v243 knows no `RuntimeMaxSec=` at all
+  (`src/shared/bus-unit-util.c`,
+  lines 1797 to 1810)
+  while a service does
+  (`src/core/dbus-service.c`,
+  lines 104 and 308).
+  Both sentences mean the program never ran:
+  each comes from the launcher before it becomes the program,
+  so the run keeps the refusal for the rest of the process,
+  prints the one line of the weaker path,
+  and runs the command once more in a process group of its own.
+  The runs after it in that process start no launcher at all.
+  Every other failure of a start does what it did,
+  including a start that ran the program and then failed.
+  What that costs is measured:
+  a discovery that asked the version read `127.0` ms against `66.0` ms for one that reads the refusal instead
+  (20 interleaved rounds on this host on 2026-12-01,
+  a ratio of 1.92 with a per-round range of 1.69 to 2.33,
+  `doc/the-discovery-of-a-route-timed-2026-12-01.md`),
+  so the discovery is back to the one question it asked before the gate existed,
+  and a host that refuses the deadline pays one refused start per process.
   One answer is not on that list and stops the call instead:
   a path the manager reports beside a job after a start that did not succeed at all,
   whether it spent its bound or lost its client before the bound,
@@ -1739,6 +1787,11 @@ and an HTTP 429 is retried after its `Retry-After`.
   `man 2 clock_gettime`):
   a sweep that subtracted one clock's stamp from the other's reading would spend the grace of every unit
   that became active and was empty after any suspend.
+  A stamp of `0` is one no clock can place:
+  it is what the manager answers for a unit that never became active,
+  so it is no unit's age,
+  and the sweep leaves such a unit instead of reading it as one that became active at boot
+  (`doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
   The measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
   the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight
   (median 1.03 ms,
@@ -3196,18 +3249,26 @@ is declared in `src/lib.rs`.
 `tests/shim.rs` starts the built binary as `cargo` against a fake cargo.
 One install case runs the real cargo against a path-only workspace and skips with a message when no cargo is on PATH.
 
-Two guards read this crate's own sources:
+Three guards read this crate's own sources:
 the ban on a lean tool starting cargo or itself (`src/lean_no_recursion_tests.rs`),
-and the guard of the lazy trace (`src/bounded_run_trace_guard_tests.rs`).
-Both read them through `src/test_scratch/source_tree_files.rs`,
+the guard of the lazy trace (`src/bounded_run_trace_guard_tests.rs`),
+and the check that every warning takes its lead from one constant (`src/one_warning_lead_tests.rs`).
+The third is the rule that the words `cargo-shadow: warning: ` are typed once,
+in `src/constants.rs`,
+and that every other place prints `WARNING_LEAD` from there;
+it fails on any line that spells them again,
+and its own search text is assembled from pieces so the guard is not a second copy.
+All three read them through `src/test_scratch/source_tree_files.rs`,
 which visits each file once and never enters a symbolic link,
 because `AGENTS.md` rules `LYD`,
 `LYL` and `LYF` put a `uses/` folder of links in a crate's source folders.
-Both compare what they read with what the tree holds:
+The first two compare what they read with what the tree holds:
 a `.rs` file that is not a test and whose own name or a folder above it starts `lean_`,
 at any depth,
 fails the lean guard when it was not read,
 and a production source that writes a trace event and is not one of the trace guard's files fails that guard.
+The third needs no list of its own:
+it judges every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
 the splits moved lean code into `lean_idle_trees`,

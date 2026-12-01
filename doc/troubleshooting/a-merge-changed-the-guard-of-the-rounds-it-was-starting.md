@@ -273,15 +273,57 @@ and buys nothing over a copy of about 71 kB.
 - Making the links relative to a fixed folder in the checkout,
   or adding the entry's own directory to the `PATH`:
   both still read whatever that folder holds at the moment of a call.
-- Changing `system-manager-guard-stand-in.ts` again,
-  even back to a shape that reads `argv` the way the old one did:
+- Changing `system-manager-guard-stand-in.ts` again without checking it:
   the merge that changed it is reverted,
-  and the next change to it would break the rounds still holding links to it.
-  The file is kept exactly as `main` has it,
-  and only a check that no run folder holds a link to it may delete it.
+  and the rounds still holding links to it read whatever that file holds at the moment of a call.
+  What keeps it safe now is not that the file is frozen:
+  it and `system-manager-guard-of-a-run.ts` read the link and the call's words through one function
+  (`package/pi-shared/subagent-driver/src/the-call-a-stand-in-was-given.ts`),
+  so no position in `argv` is assumed,
+  and the answers of both entries are pinned
+  (`the-old-stand-in-entry-answers-as-main-does.unit.test.ts`,
+  `system-manager-guard-of-a-run.unit.test.ts`).
+  Only a check that no run folder holds a link to it may delete it.
 - Relying on the driver's own restart to arm a running round:
   nothing restarts a run,
   and twenty-four of them were at work when the merge landed.
+
+## What the mend reads instead of a position
+
+Recorded 2026-12-01,
+from the run whose branch mended it;
+its reproduction and its logs are in that run's report,
+and what is quoted here is in the files named.
+
+The defect is not that one entry fits one caller.
+It is that any entry read its program and its words from a position that a caller's shape decides,
+so the same file answered one caller correctly and another one word short,
+and neither file said which shape it was given.
+That is why the two entries now share one reading
+(`package/pi-shared/subagent-driver/src/the-call-a-stand-in-was-given.ts`):
+the program is the last segment of the link,
+the link is `argv[1]` when a link started the program and `argv[2]` when a shell of the guard's named it first,
+and the call's own words begin right after that link.
+Which shape it is is read from `argv[1]`'s own name,
+never from the count of words,
+because a call's first word belongs to the call and can be one of the folder's own names:
+`systemctl reboot` is a verb,
+not a link.
+
+The reading also answers what a link that starts an answering entry directly does today.
+Nothing runs the plan such an entry writes,
+so it says on its standard error that the call was not run,
+naming the call and the shell a run's guard folder writes beside its links,
+and ends with a status of its own rather than zero.
+Before the mend that shape ended zero having run nothing,
+which is the quieter failure of the two.
+
+Two controls hold it,
+both failing on the branch before the mend:
+`system-manager-guard-of-a-run.unit.test.ts` makes the call of every name the arming makes a link for,
+through the shell and through a link straight at the entry,
+and compares the words a tool was handed and the words a refusal names with the words the call was given;
+`the-call-a-stand-in-was-given.unit.test.ts` reads both shapes for every one of those names.
 
 ## Upstream filing decision
 
@@ -291,10 +333,12 @@ this is our own defect.
 The guard is this repository's program,
 and the behaviour that broke the running rounds,
 an entry that reads its program and its words out of fixed positions in its own command line,
-is correct for the caller the new design gives it and wrong only for a caller the old design made.
+is now read from the shape the program was started in,
+by both entries,
+through one function.
 Nothing about Node's `process.argv` or `process.execve` is at fault,
 and both are described by the documentation their types carry
 (`@types/node`,
 `process.argv: string[]` and `process.execve?(file, args, env)`).
 So the fix belongs here,
-and it is in the copy a run is armed with.
+and it is in the reading both entries use.

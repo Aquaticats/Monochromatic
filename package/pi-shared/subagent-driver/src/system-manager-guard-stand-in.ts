@@ -17,21 +17,29 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { SYSTEM_MANAGER_REFUSAL_EXIT_STATUS, } from './refusal-of-a-call-to-the-system-manager.ts';
 import {
   outcomeOfACallToTheSystemManager,
-  programOfThisStandIn,
 } from './the-call-a-stand-in-runs.ts';
+import { theCallAStandInWasGiven, } from './the-call-a-stand-in-was-given.ts';
 
 /**
  The work of one call, which either ends this process with a refusal's status or replaces it with the real tool.
+
+ A link of a run's guard names the program this process stands in for, and the words of the call follow that name; a shell of a run's
+ guard names the link first. Which of the two it was is read in one place, `the-call-a-stand-in-was-given.ts`, so that neither shape
+ can lose a call's first word here.
  */
 async function answerTheCallItWasGiven(): Promise<void> {
+  /**
+   The program this entry stands in for, the link the call was made through, and the words after the program's own name.
+   */
+  const given = theCallAStandInWasGiven({ argv, },);
   /**
    What the call came to: the run is answered with a sentence, or this process becomes the real tool and never returns.
    */
   const outcome = await outcomeOfACallToTheSystemManager({
-    program: programOfThisStandIn({ argv, },),
-    words: argv.slice(2,),
+    program: given.program,
+    words: given.words,
     environment: env,
-    invokedAs: argv[1] ?? '',
+    invokedAs: given.invokedAs,
   },);
   if ('refused' in outcome) {
     stderr.write(`${outcome.refused}\n`,);

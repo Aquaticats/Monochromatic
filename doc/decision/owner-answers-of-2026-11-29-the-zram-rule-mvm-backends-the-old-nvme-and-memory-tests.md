@@ -4823,3 +4823,85 @@ whether the cleanup may remove a build tree on an absence under a folder nothing
 and what `prune --toolchain` does about copies that only another repository's lock names.
 
 Rounds on the two takings that change code and on the defects were started on 2026-12-01.
+
+### Four answers of the morning of 2026-12-01: standard error, the cleanup's last state, the advisor's first step, a named call
+
+Recorded at 2026-12-01T06:15:07-05:00.
+The owner was asked four questions in one dialog of the question tool,
+put at 2026-12-01T04:56:47-05:00 and found answered when the session next read the clock,
+at 2026-12-01T06:12:19-05:00.
+Each question was written whole by a gate read of that morning,
+a second pass by a reader of the session's own vendor,
+and each option's text is what its yes covers.
+
+- Whether `search-shadow`'s output cap also stops a search whose standard error runs away:
+  the owner chose the option labelled `A: 8 MiB on each stream (Recommended)`.
+  Standard error gets a pipe of its own.
+  When either stream passes 8 MiB the shadow closes both pipes,
+  prints one line that says which stream,
+  gives the program five seconds,
+  kills it and ends with status 124.
+  Standard output keeps exactly its first 8,388,608 bytes whenever it is the one that passes.
+  The option said what it gives up:
+  a flood of standard error ends a run whose standard output was ordinary,
+  a file that receives both streams can still reach 16 MiB,
+  and the program gets a pipe for standard error.
+  The words of the stop line for standard error were not written,
+  so they are the build's to propose.
+  Not chosen:
+  one count over both streams,
+  and leaving standard error unbounded.
+- Whether `cargo-shadow`'s cleanup may remove a build tree when its workspace looks deleted from a folder that nothing names as a mount point:
+  the owner chose the option labelled `B: keep the rule, accept the limit (Recommended)`.
+  Nothing changes in the code.
+  The state is a stated limit,
+  and the bar for turning the cleanup service on is amended for this one state:
+  a read that names it names no removal that should not happen.
+  Not chosen:
+  keeping every absence that nothing proves,
+  which by the reader's reading would have kept all 216 trees of the last real dry run.
+- What the Pi advisor does first when a provider refuses a review for its size:
+  the owner chose the option labelled `2: shorten at the first refusal`,
+  against the reader's ranking and the session's.
+  It is what is built and what the owner's answer of 2026-11-30 said.
+  The fourth criterion of issue 412 and the third of issue 410 are amended to this order.
+  Not chosen:
+  asking once more unchanged before shortening.
+  How often an identical second request is accepted stays unmeasured;
+  the advisor's ledger now keeps one entry for each request,
+  so it can be counted.
+- Whether a Pi run that holds one tool call open too long also puts a notification on the desktop:
+  the owner chose the option labelled `A: also notify the desktop (Recommended)`.
+  The line the driver already writes is also handed to the kind of notification the plugin `agent-settled-notification` sends.
+  The round that builds it chooses whether the driver or the start of a run sends it,
+  and shows first that a notification from such a unit reaches the desktop,
+  which nobody had run.
+  Not chosen:
+  no notification.
+
+### What `prune --toolchain` does about another repository's copies: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T07:19:35-05:00.
+The read of the shadow tools' questions of the night of 2026-11-30 wrote this as a question for the owner,
+and tied its ranking to a dry run on this account's own root:
+if that run lists nothing but old versions of tools this repository's locks name,
+the line alone is enough today,
+and a record of every repository's lock waits until a second repository exists.
+The dry run of 2026-12-01T04:53:33-05:00 listed nothing to delete.
+So this is not put to the owner as a question:
+the session takes the line,
+which merge `dc1a48106a` built,
+and builds no record of locks now.
+Not chosen:
+a refusal until `--lock` names the folder,
+which refuses the cleanup the verb exists for;
+and a toolchain root for each checkout,
+which multiplies every tool by the number of checkouts.
+Limits:
+the dry run used the installed `0.2.7-alpha.28` and not the newest release;
+the line says nothing of a copy in a folder this repository's lock names at another version;
+whether another repository installs into this account's root was not measured.
+The ways are written whole,
+with how to veto,
+in `doc/handover/questions-for-the-owner.md`,
+under its heading on `prune --toolchain`.
