@@ -76,7 +76,8 @@ const A_MOUNT_POINT: &str = "/srv/holder";
 /// The longest a control waits for its own child.
 const THE_CONTROLS_DEADLINE_SECONDS: u64 = 30;
 
-/// A rest of a removal a control states, which finishes without acting.
+/// A rest of a removal a control states,
+/// which finishes without acting.
 pub struct ARestThatFinishes;
 
 impl TheRestOfTheRemoval for ARestThatFinishes {
@@ -153,7 +154,8 @@ impl AHolderNamespacesTasks for AReadThisModuleNeverAsks {
 /// One read a control hands the act.
 static A_READ: AReadThisModuleNeverAsks = AReadThisModuleNeverAsks;
 
-/// The act a control asks, over a fixture folder.
+/// The act a control asks,
+/// over a fixture folder.
 fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
     return TheActTheArmMakes {
         slot: SLOT,
@@ -226,7 +228,8 @@ fn weighed(
 
 /// An identity whose process number names the local `init`,
 /// which the kernel answers for and which is no child of this control:
-/// a requester the pin proves alive, for a control whose subject is the table.
+/// a requester the pin proves alive,
+/// for a control whose subject is the table.
 fn a_requester() -> CallerIdentity {
     let started: u64 = match read_process_record(Path::new("/proc"), 1) {
         ReadOutcome::Found(record) => record.started,
@@ -242,7 +245,8 @@ fn a_requester() -> CallerIdentity {
     };
 }
 
-/// Wait for a child the control started, bounded by the control's own deadline,
+/// Wait for a child the control started,
+/// bounded by the control's own deadline,
 /// so a control that asserts on a gone child does not race this host.
 fn ended_within(child: &mut Child) -> bool {
     let deadline: Instant = Instant::now() + Duration::from_secs(THE_CONTROLS_DEADLINE_SECONDS);
