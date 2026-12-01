@@ -282,21 +282,32 @@ as the round of 2026-12-01 did.
 
 ## The single read a command resolves its machine by repeats too, three reads at most
 
-Recorded 2026-12-01T15:10-05:00, for issue 6830.
-The retries in the sections above belong to the waits, and the command that could not resolve a machine had none:
-`mvm --backend ovh push` read the listing once, and one `500` ended it before the copy.
+Recorded 2026-12-01T15:10-05:00,
+for issue 6830.
+The retries in the sections above belong to the waits,
+and the command that could not resolve a machine had none:
+`mvm --backend ovh push` read the listing once,
+and one `500` ended it before the copy.
 Since the round for issue 6830 the read every such command resolves its machine by is sent again by the same statuses,
 three reads at most and three seconds apart,
 so the bound is the one OVHcloud's own client states for one request
-(`src/ovhcloud/_core/_retry.py` of `ovh/sdk-python`: `MAX_RETRY_ATTEMPTS` 3 and `MIN_RETRY_DELAY` 3.0)
-rather than one this package measured.
-Only the listing read is repeated: it changes nothing, and no request that creates, deletes, snapshots or copies anything is made from a read that gave no answer.
+(`src/ovhcloud/_core/_retry.py` of `ovh/sdk-python`:
+`MAX_RETRY_ATTEMPTS` 3 and `MIN_RETRY_DELAY` 3.0) rather than one this package measured.
+Only the listing read is repeated:
+it changes nothing,
+and no request that creates,
+deletes,
+snapshots or copies anything is made from a read that gave no answer.
 A refusal is never repeated.
-That covers six seconds of a provider's bad moment, not an outage of an hour and a half,
-so a command ending on the third failed read still says OVHcloud's own words, the count of reads,
-that no machine was touched, and the command to run again, and the round runs it again.
-The words are the package's own, in `package/mvm/cli/README.md` under
-"A read that fails while a command resolves its machine",
+That covers six seconds of a provider's bad moment,
+not an outage of an hour and a half,
+so a command ending on the third failed read still says OVHcloud's own words,
+the count of reads,
+that no machine was touched,
+and the command to run again,
+and the round runs it again.
+The words are the package's own,
+in `package/mvm/cli/README.md` under "A read that fails while a command resolves its machine",
 and the bound is `RESOLVING_READ_ATTEMPTS` in `package/mvm/cli/src/backend/ovh/resolving-reads.ts`.
 
 Unapproved and non-final:
@@ -307,8 +318,11 @@ The second gave the waits over one machine and one image the same reading,
 made the two reads of one resource refuse a body of another shape,
 and made each wait's bound say what it knows.
 The third made every command that resolves a machine by the listing read it again inside the provider's own retry bound,
-and ran the package's build, type check, lint and unit controls;
-like the two before it, it made no billed run:
+and ran the package's build,
+type check,
+lint and unit controls;
+like the two before it,
+it made no billed run:
 no request reached OVHcloud for it either,
 which is why nothing here claims what OVHcloud answers.
 The owner declares completion.
