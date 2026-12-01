@@ -9,6 +9,19 @@ the session copied it here from scratch that expires,
 with one clause about the reading machine's own folders taken out.
 A round that mends a finding writes what it did under that finding's own heading and nowhere else in this file.
 
+A `src/toolchain/runner.rs:<line>` or `runner_tests.rs:<line>` below is a line of the release this pass read.
+The round of 2026-11-30 split that file (commit `48aa903362`),
+and each part now sits in a file of its own under `src/toolchain/runner/`,
+the bounds on a wait in `the_bounds_on_a_wait.rs`,
+the request and the shapes an answer comes back in in `the_request_and_what_a_program_answers.rs`,
+the ending at a deadline in `ending_a_program_at_its_deadline.rs`,
+the wait in `waiting_for_a_program.rs`,
+the real runner in `the_runner_that_starts_a_real_program.rs`
+and the environment a program is given in `the_environment_a_program_gets.rs`,
+each with its controls in the `_tests` file beside it.
+No line number below moved with them,
+and `runner_tests.rs` no longer exists.
+
 ## The read as its reader wrote it
 
 Status:

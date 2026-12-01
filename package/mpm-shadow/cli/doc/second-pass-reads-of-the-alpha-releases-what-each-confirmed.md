@@ -777,6 +777,9 @@ and each now goes through `notices::say`:
   `say_on_standard_error`:
   the wait line.
   It ended an install in the two stream states above.
+  The line numbers name that release;
+  after the split of 2026-11-30 by commit `48aa903362`,
+  the writer lives in `waiting_for_a_program.rs` of that folder.
   `src/toolchain/commands/what_every_verb_prints.rs:112`,
   `warn_older_locks`:
   the older-lock warning that `install --lockfile-only`,
