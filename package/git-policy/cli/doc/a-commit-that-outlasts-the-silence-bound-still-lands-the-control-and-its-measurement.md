@@ -185,10 +185,32 @@ whose expectation still spells the remedy `git push <remote> main` where the rel
 which is issue 6832's class of printed command and came in with the merge of `origin/main`.
 Neither of the two last is this control's or this round's.
 
+After the round's second merge of `origin/main`,
+at `54839e8ab2`,
+the same checks on the merged tree answered:
+
+- `native:rented:check` zero,
+  `Finished dev profile ... in 20.18s`,
+  3,711 MiB at its highest;
+- `native:rented:clippy` zero,
+  `Finished dev profile ... in 30.02s`,
+  5,063 MiB at its highest;
+- `native:rented:test:binary` with the module's filter,
+  `9 tests run: 9 passed, 1449 skipped`,
+  and this control 10.642 s;
+- `native:rented:test` with the whole `source_guard` module and `--no-fail-fast`,
+  `263 tests run: 262 passed, 1 failed, 11821 skipped`,
+  the one failure being `every_test_wait_is_bounded`,
+  which names `worktree/worktree_process_mount_namespace_tests.rs` and no file of this branch,
+  and which the merge message of `main`'s round on issue 6832 already recorded as `main`'s own;
+- `format:rust -- --check` zero.
+
 ## What is not verified, and what is open
 
 - The release code's silence bound and its beat interval were read and not changed.
 - The five-second bound is compared with the client's own record and not with a stopwatch,
   so this page states no figure the machine's speed can move.
 - Whole runs of the executable's target fail ten controls that are no part of this issue,
-  named above.
+  named above,
+  and the `source_guard` module fails one control of `main`'s own,
+  named above too.
