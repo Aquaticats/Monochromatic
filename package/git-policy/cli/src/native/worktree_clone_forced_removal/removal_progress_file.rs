@@ -3,7 +3,8 @@
 //!  where it lives,
 //!  whose request it answers,
 //!  how often its counter moves,
-//!  and the folder every reader and writer of it proves first.
+//!  the folder every reader and writer of it proves first,
+//!  and the hold a control plants over its next publish.
 //! Why:
 //!  The act and the wrapper each need to know the other is alive,
 //!  and both reach the file through this one shape:
@@ -17,6 +18,9 @@
 //!  The five lines both sides speak are `the_progress_file_lines.rs`,
 //!  what the handler writes is `the_progress_file_writes.rs`,
 //!  and what the wrapper reads is `the_progress_file_reads.rs`.
+//!  The hold sits on this value and not on the writing value,
+//!  because the heartbeat's thread owns a copy of this value,
+//!  and a hold planted after that thread started must still reach it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -134,6 +138,59 @@ pub struct ProgressFile {
     pub(super) nonce: RequestNonce,
     pub(super) heartbeat: Duration,
     pub(super) stage_word: Arc<AtomicU64>,
+    /// What:
+    ///  The hold a control plants over this file's next publish,
+    ///  or nothing in every other build and every other run.
+    /// Why:
+    ///  A publish the heartbeat has already begun must be held,
+    ///  between its staging write and its rename,
+    ///  so a control can make the crossing of issue 6850 happen on purpose,
+    ///  rather than hope to meet it.
+    ///  The value is shared with the heartbeat's copy of this file,
+    ///  because a hold planted after the thread started must still reach it.
+    /// Gotcha:
+    ///  `Arc` is a counted shared pointer,
+    ///  the sibling of `Rc` and of a plain `Box`,
+    ///  `Mutex` is the lock that makes the hold safe to take from another thread,
+    ///  and `Option` is how this file spells that there may be nothing here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly hold: { value: PublishHeld | undefined }   // shared by every copy of the file
+    /// ```
+    #[cfg(test)]
+    pub(super) hold: Arc<std::sync::Mutex<Option<APublishAControlHolds>>>,
+}
+
+/// What:
+///  The three facts one hold carries:
+///  the end a held publish writes a byte into when it is under way,
+///  the end it then waits on for a byte before its rename,
+///  and the longest it waits.
+/// Why:
+///  A control must be able to tell that a publish has reached the hold,
+///  before it runs the act's end,
+///  or the crossing it wants to make is a race again,
+///  and the publish must never wait without an end of its own.
+/// Gotcha:
+///  The numbers are descriptors another value owns,
+///  which are the two ends of the control's own pipes,
+///  so this value closes neither,
+///  and it is only valid while the control lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PublishHeld = { said: number; release: number; span: Duration };   // two pipe ends and a bound
+/// ```
+#[cfg(test)]
+#[derive(Debug)]
+pub(super) struct APublishAControlHolds {
+    /// The end a held publish writes one byte into when it is under way.
+    pub(super) said: std::os::fd::RawFd,
+    /// The end a held publish waits on for one byte before its rename.
+    pub(super) release: std::os::fd::RawFd,
+    /// The longest a held publish waits for that byte.
+    pub(super) span: Duration,
 }
 
 impl ProgressFile {
@@ -150,6 +207,16 @@ impl ProgressFile {
             nonce,
             heartbeat,
             stage_word: Arc::new(AtomicU64::new(FIRST_STAGE.order() as u64)),
+            // What: no hold is planted on the file a command builds, which is every file of a release build and every
+            //       file a control did not plant one on.
+            // Why:  a held publish is a control's, and a file that has none publishes without meeting anything.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // hold: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold: Arc::new(std::sync::Mutex::new(None)),
         };
     }
 
@@ -169,6 +236,15 @@ impl ProgressFile {
             nonce,
             heartbeat,
             stage_word: Arc::new(AtomicU64::new(FIRST_STAGE.order() as u64)),
+            // What: no hold, for the reason the file the handler builds names on its own `None`.
+            // Why:  a control plants one after it has the file to plant it on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // hold: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold: Arc::new(std::sync::Mutex::new(None)),
         };
     }
 
@@ -188,6 +264,15 @@ impl ProgressFile {
             nonce,
             heartbeat: self.heartbeat,
             stage_word: Arc::new(AtomicU64::new(FIRST_STAGE.order() as u64)),
+            // What: no hold, so the file a child answers a request with meets nothing planted on another file.
+            // Why:  a hold belongs to the file value it was planted on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // hold: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold: Arc::new(std::sync::Mutex::new(None)),
         };
     }
 
