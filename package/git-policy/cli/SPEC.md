@@ -1264,6 +1264,15 @@ and the command that finishes a copy a kill cut off reads them there and prints 
 an interrupted copy says what it left out as an uninterrupted one does.
 A stage an earlier release filled holds no such record,
 and the command that finishes it says nothing about what its copy left out.
+A record larger than the one mebibyte that command reads is refused with the bound and the record named
+(`src/native/worktree_copying/worktree_copy_stage_left_out.rs`,
+`LEFT_OUT_RECORD_LIMIT`),
+and the refusal ends that copy and names the line that leaves the next command to finish it without those sentences.
+A directory of another file system fills that record as one path and never a walk below it,
+so the entries that fill it are the ones a copy could not read,
+could not hold,
+could not settle or proved another file system's,
+and never the size of the checkout's ignored tree.
 The traversal that finds those entries never enters a directory whose name begins `.cli-git-worktree-copy-`,
 because that directory is another command's stage container:
 its payload is another worktree's ignored state,
