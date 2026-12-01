@@ -945,3 +945,64 @@ fn the_answer_is_read_property_by_property_and_a_record_is_opened_by_its_own_id(
         "the stamp after the state gave the wrong age: {listed:?}"
     );
 }
+
+/// A twenty-second control:
+/// a unit of this shape is stopped whatever made it,
+/// because the manager's answer is a pattern on the name and the sweep knows nothing of who started it.
+/// Why a control of its own:
+/// the exception is "stop only what you started" widened to every unit of that name in this account,
+/// and the README now says so;
+/// a name that only this package gives its own runs would be a narrower exception than the code makes.
+#[test]
+fn a_unit_of_this_shape_is_stopped_whatever_made_it() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    // A name of the shape the sweep asks for that no run of this program writes: a person's own scope, or a plant of
+    // this crate's own suite (`plant_loaded_empty_scope` gives its units this shape on purpose).
+    let planted: &str = "cargo-shadow-test-1234-0.scope";
+    a_unit(&manager, planted, "inactive", 0);
+    a_group(&slice, planted, 0, 1);
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        stopped(&manager),
+        format!("{planted}\n"),
+        "a unit of the shape the sweep asks for was left because this package did not start it"
+    );
+    assert_eq!(report.lines.len(), 1, "the sweep said {:?}", report.lines);
+}
+
+/// A twenty-third control:
+/// a unit of this shape in another slice is listed and left,
+/// because the kernel's two files are read beside the slice this run is about to write in and nowhere else.
+/// Why a control of its own:
+/// the glob does not carry a slice, so only the missing directory keeps another slice's unit out of this step,
+/// and the README now says that it does.
+#[test]
+fn a_unit_of_this_shape_in_another_slice_is_listed_and_left() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let elsewhere: PathBuf = root.path().join("another-slice");
+    let unit: &str = "cargo-shadow-in-another-slice.scope";
+    a_unit(&manager, unit, "inactive", 0);
+    // The group is there, and one slice over from the one this run's settings name.
+    a_group(&elsewhere, unit, 0, 3);
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        stopped(&manager),
+        "",
+        "a unit whose group is in another slice was stopped"
+    );
+    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+    assert_eq!(
+        asked(&manager).lines().count(),
+        1,
+        "the manager was not asked once: {}",
+        asked(&manager)
+    );
+}
