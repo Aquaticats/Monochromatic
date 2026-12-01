@@ -3998,7 +3998,7 @@ which skipped that folder.
   files unchanged for a day at 20:34,
   and the owner was asked with it.
   The run at 05:24 removes what is unchanged since 05:24 the day before.
-  Counted again against that cutoff at about 20:50,
+  Counted again against that cutoff at 20:46:20,
   it would also have taken the nine files of a scripts folder that every brief script and the resume loop load,
   so the loop's resumes would have failed from 05:24 on.
   Those nine were given a new modification time in place,
