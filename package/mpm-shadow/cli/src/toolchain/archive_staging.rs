@@ -192,6 +192,10 @@ use super::published_archive::is_finished_holding;
 /// Imports `file_name_text` from `super::util`.
 use super::util::file_name_text;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The purpose in a hidden sibling's name that holds an install being unpacked.
 pub(crate) const STAGING_PURPOSE: &str = "staging";
 
@@ -458,8 +462,8 @@ fn move_the_finished_install(
         }
         return Err(ToolchainError::failure(format!(
             "cannot move the finished install to {}: {error}; the finished copy this run holds is still at {}",
-            final_dir.display(),
-            staging.display()
+            shown_in_a_sentence(final_dir),
+            shown_in_a_sentence(staging)
         )));
     }
     return Ok(Published::Here);
@@ -522,9 +526,9 @@ fn replace_the_copy_that_is_there(
                 // ```
                 crate::notices::say(&format!(
                     "mpm-shadow: warning: {error}: changing {} and {} in one exchange was refused, so they are changed in two renames instead, and the instant between those renames, in which {} names nothing, is back; a file system that cannot exchange two names answers the same way, and so does a policy that refuses only that one call",
-                    staging.display(),
-                    final_dir.display(),
-                    final_dir.display()
+                    shown_in_a_sentence(staging),
+                    shown_in_a_sentence(final_dir),
+                    shown_in_a_sentence(final_dir)
                 ));
             }
             return two_renames(staging, final_dir, programs);
@@ -537,8 +541,8 @@ fn replace_the_copy_that_is_there(
             }
             return Err(ToolchainError::failure(format!(
                 "cannot put the finished install in place of the copy at {}: {error}; that copy is as it was, the finished copy this run holds is still at {}",
-                final_dir.display(),
-                staging.display()
+                shown_in_a_sentence(final_dir),
+                shown_in_a_sentence(staging)
             )));
         }
     }
@@ -585,8 +589,8 @@ fn two_renames(
     if let Err(error) = the_rename(final_dir, &aside, RenameRefused::MovesTheCopyAside) {
         return Err(ToolchainError::failure(format!(
             "cannot move the copy at {} aside to install over it: {error}; that copy is as it was, the finished copy this run holds is still at {}",
-            final_dir.display(),
-            staging.display()
+            shown_in_a_sentence(final_dir),
+            shown_in_a_sentence(staging)
         )));
     }
     // What: whether the copy this rename just moved aside is a finished install, which says another install published
@@ -597,9 +601,9 @@ fn two_renames(
         if let Err(error) = the_rename(&aside, final_dir, RenameRefused::PutsTheCopyBack) {
             return Err(ToolchainError::failure(format!(
                 "cannot put the finished install that was at {} back from {}: {error}; the finished copy this run holds is still at {}",
-                final_dir.display(),
-                aside.display(),
-                staging.display()
+                shown_in_a_sentence(final_dir),
+                shown_in_a_sentence(&aside),
+                shown_in_a_sentence(staging)
             )));
         }
         discard_path(staging);
@@ -619,16 +623,16 @@ fn two_renames(
         if let Err(restore_error) = the_rename(&aside, final_dir, RenameRefused::PutsTheCopyBack) {
             return Err(ToolchainError::failure(format!(
                 "cannot move the finished install to {}: {error}; the copy that was there could not be put back from {}: {restore_error}; the finished copy this run holds is still at {}",
-                final_dir.display(),
-                aside.display(),
-                staging.display()
+                shown_in_a_sentence(final_dir),
+                shown_in_a_sentence(&aside),
+                shown_in_a_sentence(staging)
             )));
         }
         return Err(ToolchainError::failure(format!(
             "cannot move the finished install to {}: {error}; the copy that was there is back at {}, the finished copy this run holds is still at {}",
-            final_dir.display(),
-            final_dir.display(),
-            staging.display()
+            shown_in_a_sentence(final_dir),
+            shown_in_a_sentence(final_dir),
+            shown_in_a_sentence(staging)
         )));
     }
     discard_path(&aside);

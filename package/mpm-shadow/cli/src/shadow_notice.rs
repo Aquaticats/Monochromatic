@@ -32,6 +32,10 @@ use std::ffi::OsString;
 /// Imports `Path`.
 use std::path::Path;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The top-level options of mpm 8.2.0 that take a separate value
 /// (read from `mpm --help`).
 /// `--color` is not here:
@@ -190,11 +194,16 @@ fn shadow_version() -> &'static str {
 /// export function versionLine(realMpm: string): string
 /// ```
 pub fn version_line(real_mpm: &Path) -> String {
-    return format!(
-        "mpm-shadow {}, shadowing mpm at {}\n",
-        shadow_version(),
-        real_mpm.display()
-    );
+    // What: the real mpm's path as the line shows it, with every character nobody can see escaped.
+    // Why: the line is a sentence and the path is the account's own, so a folder named with a line break would otherwise
+    //  write a second line of the shadow's own words after mpm's version line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = shownInASentence(realMpm);
+    // ```
+    let at: String = shown_in_a_sentence(real_mpm);
+    return format!("mpm-shadow {}, shadowing mpm at {at}\n", shadow_version());
 }
 
 /// What:
@@ -224,7 +233,7 @@ pub fn help_section(real_mpm: &Path) -> String {
          cleanup as one summary line on standard error;\n  \
          `MPM_SHADOW_VERBOSE=1` adds one `mpm-shadow: deleted stale <path>` line per path.\n",
         version = shadow_version(),
-        path = real_mpm.display(),
+        path = shown_in_a_sentence(real_mpm),
         verbs = pnpm_verb_words()
     );
 }

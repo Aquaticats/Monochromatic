@@ -35,10 +35,24 @@
 
 use crate::subvolume_remove_walk::Boundary;
 use crate::worktree_remove_registry::Registration;
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  How many names one line lists before it says that the list goes on.
+/// Why:
+///  One line stays one line,
+///  whether a folder holds three entries or a copy of an ignored `node_modules`,
+///  and the words and the listing of the folder read the same count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAMED_NAMES = 3;
+/// ```
+pub(crate) const NAMED_NAMES: usize = 3;
 
 /// The command that forgets a registration whose directory is gone,
 /// aimed at the repository of `common_dir`.
@@ -435,10 +449,37 @@ pub(crate) fn snapshots_ahead_report(
 }
 
 /// What:
+///  Why a folder stood at the name the removal freed when the removal answered:
+///  nothing showed it to be a writer of this program's leftovers,
+///  or the look that takes such leftovers could not take it.
+/// Why:
+///  The two states need different words:
+///  the first says that the folder was kept,
+///  and the second quotes what the walk met there,
+///  which is the one thing a person has to act on.
+///  One answer for both would either claim a deletion the command did not make
+///  or hide the reason its own walk gave.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhyItStayed = { kind: 'not-shown-to-be-ours' } | { kind: 'the-walk-refused'; reason: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum WhyItStayed {
+    /// Nothing standing in the folder is a name a record of this program says its writer writes there,
+    /// so nothing in it was deleted.
+    NotShownToBeOurs,
+    /// The folder was shown to be a writer's and the walk that takes such a folder refused it,
+    /// or the name could not be examined at all.
+    TheLookCouldNotTakeIt(String),
+}
+
+/// What:
 ///  The report of a removal whose folder stands at the name it was asked to free,
 ///  because something wrote into it again after the removal's own pass:
 ///  what is there,
 ///  which record of this wrapper names the writer when one does,
+///  why the folder stayed,
 ///  and every command that ends the state.
 /// Why:
 ///  The removal promises a folder that is gone,
@@ -449,26 +490,23 @@ pub(crate) fn snapshots_ahead_report(
 ///  and what ends it,
 ///  because a person who reads of one
 ///  `git worktree add` that the path still exists would otherwise look for a worktree that is gone.
-///  Two states are told apart:
-///  a writer this wrapper knows by its record,
-///  whose command ends on its own,
-///  and a program outside it,
-///  which this command cannot name;
-///  the second says what it does not know rather than guessing.
+///  A writer this wrapper knows is named with its record,
+///  and a folder the record does not account for says in so many words that it was kept,
+///  because a command that deleted it would be a command discarding what no record of this program names.
 ///  A walk that refused the folder quotes its own reason,
 ///  so a link or a volume someone put there is
 ///  answered with what the person has to remove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aFolderThatCameBackReport(target, names, more, writer, refused): string;
+/// function aFolderThatCameBackReport(target, names, more, writer, stayed): string;
 /// ```
 pub(crate) fn a_folder_that_came_back_report(
     target: &Path,
     names: &[String],
     more: bool,
     writer: Option<AWriterOfOurs>,
-    refused: Option<&str>,
+    stayed: &WhyItStayed,
 ) -> String {
     let operand_target: String =
         crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes());
@@ -488,62 +526,107 @@ pub(crate) fn a_folder_that_came_back_report(
             if more { " and more" } else { "" }
         ),
     };
-    // What: what put the folder back, in the three answers this command can give.
-    // Why:  a record it holds is named with the command that ends it, and a writer it cannot name is
-    //       said to be unknown rather than guessed at.
+    // What: what put the folder back, in the answers this command can give.
+    // Why:  a record it holds is named with what ends it, a record that names no name of its own says
+    //       so, and a writer it cannot name is said to be unknown rather than guessed at.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const whose = writer ? `this program is writing there: ${writer.what}, and its record is ${writer.record}. ${writer.ends}.` : `no record of this program names it any more, so a program outside it wrote there, and this command cannot tell which one.`;
+    // const whose = writer === undefined ? 'no record of this program names it any more, so a program outside it wrote there, and this command cannot tell which one' : `this program writes there: ${writer.what}, and the record of that work is ${writer.record}. ${writer.ends}${writer.writes === undefined ? ', and the record does not say what names that writer writes there' : `, and the record names the names it writes there: ${aShortList(writer.writes)}`}`;
     // ```
     let whose: String = match writer {
-        Some(found) => format!(
-            "this program is writing there: {what}, and the record of that work is {record}. {ends}.",
-            what = found.what,
-            record = found.record.display(),
-            ends = found.ends
-        ),
+        Some(found) => {
+            let named: String = match found.writes {
+                Some(these) => format!(
+                    ", and the record names what that writer writes there: {}",
+                    a_short_list(these.as_slice())
+                ),
+                None => String::from(
+                    ", and the record does not say what names that writer writes there",
+                ),
+            };
+            format!(
+                "this program writes there: {what}, and the record of that work is {record}. {ends}{named}.",
+                what = found.what,
+                record = found.record.display(),
+                ends = found.ends,
+                named = named
+            )
+        }
         None => String::from(
             "no record of this program names it any more, so a program outside it wrote there, and this \
              command cannot tell which one",
         ),
     };
-    // What: what the removal met when it tried to take the folder again, when it could not.
-    // Why:  a link or a volume at that name is not something this removal may delete, and the reason the
-    //       walk gave is the one thing the person has to act on.
+    // What: whether the folder was taken again, or why it was not.
+    // Why:  a link or a volume at that name is not something this removal may delete, and a folder no
+    //       record shows to be this program's own was kept instead, which a person has to read before
+    //       reaching for the command below.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const met = refused ? ` Taking it again stopped at: ${refused}` : '';
+    // const kept = stayed.kind === 'the-walk-refused' ? ` Taking it again stopped at: ${stayed.reason}` : ' Nothing in it was deleted, so this command kept it and the name stays taken.';
     // ```
-    let met: String = match refused {
-        Some(reason) => format!(" Taking it again stopped at: {reason}"),
-        None => String::new(),
+    let kept: String = match stayed {
+        WhyItStayed::TheLookCouldNotTakeIt(reason) => {
+            format!(" Taking it again stopped at: {reason}")
+        }
+        WhyItStayed::NotShownToBeOurs => String::from(
+            " Nothing in it was deleted, so this command kept it and the name stays taken.",
+        ),
     };
     return format!(
         "monochromatic-git-policy-cli: the worktree {target} was removed, and the folder stands at that path again, \
-         {holds}. {whose}.{met} The worktree's own files are gone and its registration is not in this repository any \
+         {holds}. {whose}.{kept} The worktree's own files are gone and its registration is not in this repository any \
          more, so `git worktree remove` cannot take this folder. Once nothing writes there, \
          `rm --recursive {operand_target}` takes it, and the `git worktree add` you want then finds the path free.",
         target = target.display(),
         holds = holds,
         whose = whose,
-        met = met,
+        kept = kept,
         operand_target = operand_target
     );
 }
 
 /// What:
-///  The wrapper's own record that names one worktree,
-/// as the words of a folder that came back say it.
+///  Some of a list of names in one line,
+///  saying that the list goes on when it does.
 /// Why:
-///  A writer of this wrapper keeps a record of what it is doing in one worktree,
-///  so the person can be told which program wrote there and what ends it,
-///  and the words have one shape whatever record it was.
+///  The names a record holds are as many as the source ignored,
+///  and the line a person reads stays one line whatever that count is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AWriterOfOurs = { record: string; what: string; ends: string };
+/// function aShortList(names: string[]): string; // 'node_modules, .cache and more'
+/// ```
+fn a_short_list(names: &[OsString]) -> String {
+    let shown: Vec<String> = names
+        .iter()
+        .take(NAMED_NAMES)
+        .map(|name: &OsString| {
+            return name.to_string_lossy().into_owned();
+        })
+        .collect();
+    return match names.len() > NAMED_NAMES {
+        true => format!("{} and more", shown.join(", ")),
+        false => shown.join(", "),
+    };
+}
+
+/// What:
+///  The wrapper's own record that names one worktree,
+/// as the words of a folder that came back say it,
+///  and the names that record says are written there.
+/// Why:
+///  A writer of this wrapper keeps a record of what it is doing in one worktree,
+///  so the person can be told which program wrote there and what ends it,
+///  and the words have one shape whatever record it was;
+///  the same record is what decides whether a folder at that name is a writer's own leftovers,
+///  and nothing weaker may take such a folder away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AWriterOfOurs = { record: string; what: string; ends: string; writes?: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct AWriterOfOurs {
@@ -555,6 +638,9 @@ pub(crate) struct AWriterOfOurs {
     /// What ends it,
     /// in the person's words.
     pub(crate) ends: &'static str,
+    /// The first names of the paths the record says are written at the top of the worktree,
+    /// or nothing when the record names its writer and not what names it writes.
+    pub(crate) writes: Option<Vec<OsString>>,
 }
 
 /// Controls for the commands these reports print stay out of the release executable.

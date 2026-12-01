@@ -1264,6 +1264,15 @@ and the command that finishes a copy a kill cut off reads them there and prints 
 an interrupted copy says what it left out as an uninterrupted one does.
 A stage an earlier release filled holds no such record,
 and the command that finishes it says nothing about what its copy left out.
+A record larger than the one mebibyte that command reads is refused with the bound and the record named
+(`src/native/worktree_copying/worktree_copy_stage_left_out.rs`,
+`LEFT_OUT_RECORD_LIMIT`),
+and the refusal ends that copy and names the line that leaves the next command to finish it without those sentences.
+A directory of another file system fills that record as one path and never a walk below it,
+so the entries that fill it are the ones a copy could not read,
+could not hold,
+could not settle or proved another file system's,
+and never the size of the checkout's ignored tree.
 The traversal that finds those entries never enters a directory whose name begins `.cli-git-worktree-copy-`,
 because that directory is another command's stage container:
 its payload is another worktree's ignored state,
@@ -1417,6 +1426,12 @@ or an
 untracked file.
 Callers and the sentence for the person decide by the kind,
 never by the words of the reason.
+The proof of a worktree's own files reads the repository's own object store,
+as `main`'s reader did,
+so a store,
+an alternate object directory or a replacement base a command's environment names turns that proof into no refusal:
+the question is about this worktree's own files,
+and a store the environment moves is read by Git's own answers and not by this reader.
 
 The two halves of that check are waits of the process's runtime:
 the listing of untracked files is a Git run awaited there,
@@ -4414,21 +4429,40 @@ A program of this wrapper writes into a new worktree after its add returned:
 the package state the commit service relinks or fills,
 and the ignored-state copy a later add makes.
 A write that makes its own directories again puts the folder back at the name the destroy or Git's own walk freed,
-so a removal that finished looks at that name once more through the descriptor of the directory that holds it,
-takes what stands there with the walk the trash uses,
-and answers with one line instead of success when a folder stays:
-the folder,
+so a removal that finished looks at that name once more through the descriptor of the directory that holds it.
+What stands there goes only when every name in it is one a record of this wrapper says one of its own writers writes at the
+top of that worktree,
+and it goes with the walk the trash uses:
+the copy's journal names the ignored roots it copies and every path it created,
+and a filling's record names each build directory it fills,
+so a folder of those names is shown to be a writer's own leftovers.
+Every other folder stays,
+and the command answers with one line instead of success,
+in the status a removal that left something ends in,
+so the name is never read as free:
+the line names the folder,
 what it holds,
-the record of the writer when this wrapper keeps one,
-and the command that takes it once nothing writes there.
+what put it there as far as a record of this wrapper can say,
+and the command that takes it once the person is sure it holds nothing of theirs.
+A relink's record names the tools it runs and no path,
+so a folder such a writer leaves is kept and reported rather than taken:
+where this wrapper cannot tell,
+it keeps.
+A line that names no record says that no record this wrapper keeps names the folder,
+so a program outside it wrote there,
+and never guesses which one.
+The name a look acts on is the name of the worktree Git removed,
+and never a folder of another spelling:
+the plan of a removal names only a directory this repository registers
+(`src/native/worktree/worktree_remove_plan.rs`),
+because under `core.ignorecase` Git's own suffix match picks a worktree whose registered path differs from the typed name
+only by case,
+while this wrapper compares the bytes.
 That look belongs to a removal that promised a folder that is gone,
 which is the destroy and Git's own walk;
 a removal that went around a volume someone else put inside the worktree reported that folder standing there,
 so the folder is what its own report said and nothing reads it again as one a program outside wrote into
 (`src/native/worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
-A line that names no record says that no record this wrapper keeps names the folder,
-so a program outside it wrote there,
-and never guesses which one.
 The writer's own answer is the other half:
 the ignored-state copy proves before every batch of entries that the directory it fills is still the worktree it was
 made for,
@@ -21709,11 +21743,15 @@ BSD and other systems say that committing through the wrapper is not supported t
 A session that names a runtime directory and a program,
 where nothing listened and no manager answered,
 is not established as one of those:
-a program that cannot load under the limit on open files it is given never reaches its first line,
-so its manager reports a unit that failed and the address this command waits at stays empty,
-which is the state a session with no manager leaves too
-(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture).
-That case names the program a manager would start,
+a user service manager that runs where this command could not reach it can have started the service
+and seen its program fail,
+because a program that cannot load under the limit on open files it is given never reaches its first line,
+so nothing of the service is ever there
+(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture that starts the service itself,
+with no manager to ask).
+That case names the account's own way to a manager first,
+because a manager this command can ask is the one thing the state lacks,
+and then names the program a manager would start,
 says that a program which cannot open the files it needs to load never starts,
 names the limit on open files with the command that reads each of the two numbers
 (`ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service),
@@ -24263,6 +24301,20 @@ the commit path hands the message the person typed to real Git unchanged.
 A cherry-pick's,
 a revert's and a rebase's commit message stays as it was,
 because the owner's decision is about a merge and a pick's message is the picked commit's.
+A `SQUASH_MSG` that outlived its own squash is no merge of this checkout:
+`a_merge_is_waiting` answers for the operations whose commit reads a merge's prepared message
+(`merge` and `pull`) and only while that operation's own state stands,
+so a pick,
+a revert or a rebase gains no block from a file an earlier squash left
+(`src/native/merge/merge_second_pass_message.rs`,
+`merge_second_pass_message_tests.rs`).
+A pick told `--no-commit` leaves no state file of its own,
+so the operation's word,
+never a file alone,
+is what says a merge stopped (measured 2026-12-01 with Git 2.56.1);
+Git still reads `SQUASH_MSG` before `MERGE_MSG` at any commit,
+so such a file's text stands before the message a pick carries,
+and the wrapper removes nothing from the person's Git directory.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,

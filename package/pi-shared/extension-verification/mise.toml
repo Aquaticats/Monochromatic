@@ -1,0 +1,49 @@
+[tasks.build]
+extends = "build"
+
+[tasks."build:js"]
+extends = "build:js"
+
+[tasks."build:js:node"]
+extends = "build:js:node"
+
+[tasks."watch:build"]
+extends = "watch:build"
+
+[tasks."watch:build:js"]
+extends = "watch:build:js"
+
+[tasks."watch:build:js:node"]
+extends = "watch:build:js:node"
+
+[tasks.lint]
+description = "Type check this package and lint it, each after the build both read"
+run = ["mise run lint:types", "mise run lint:oxlint"]
+
+[tasks."lint:types"]
+extends = "lint:types"
+# The unit tests import the built entry, so the type check answers for what was last built unless it builds first; the
+# sibling `package/pi-shared/model-review` and `package/pi-shared/subagent-driver` give their type checks the same build.
+depends = ["build:js:node"]
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+depends = ["build:js:node"]
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+depends = ["build:js:node"]
+
+[tasks."format:dprint"]
+description = "Format this package's JSON, TOML, YAML and HTML files with dprint (no plugin claims its TypeScript)"
+run = "dprint fmt ."
+
+[tasks."test:unit"]
+extends = "test:unit"
+# The suites import `../dist/final/node/index.mjs`, so the build runs first; `depends` and not a `run` array entry, because
+# mise hands a `depends` task none of the post-`--` words that name test files.
+depends = ["build"]
+
+[tasks.buildAndTest]
+description = "Build the library, then run unit tests"
+run = ["mise run build", "mise run test:unit"]
