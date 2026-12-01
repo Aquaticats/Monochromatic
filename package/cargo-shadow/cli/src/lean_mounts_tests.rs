@@ -301,6 +301,8 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
         WhyNotConfirmed::ARegisterNamesIt,
         WhyNotConfirmed::APassSawItMounted,
         WhyNotConfirmed::TheFolderHoldsNothing,
+        WhyNotConfirmed::ALinkLeadsNowhere,
+        WhyNotConfirmed::TheFolderIsNotThere,
         WhyNotConfirmed::TheMountTableCouldNotBeRead,
         WhyNotConfirmed::TheRecordCouldNotBeRead,
     ] {
@@ -319,7 +321,9 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
             "{why:?} names the folder where a folder decides it: {sentence}"
         );
         assert!(
-            sentence.contains("mount it and run again") || sentence.contains("the next pass reads"),
+            sentence.contains("mount it and run again")
+                || sentence.contains("mount the file system and run again")
+                || sentence.contains("the next pass reads"),
             "{why:?} says what a person does: {sentence}"
         );
         assert!(
@@ -625,6 +629,243 @@ fn a_mount_table_this_pass_could_not_read_answers_the_question_about_a_folder_th
             why: WhyNotConfirmed::TheMountTableCouldNotBeRead,
         })
     );
+}
+
+//endregion
+
+//region A path reached under another spelling than the mount table's
+
+/// What:
+/// `fn symlinked(root: &Path, name: &str, target: &Path) -> PathBuf` makes a symbolic link to `target` under `root` and answers
+/// the link's own path.
+/// Why:
+/// A spelling the mount table does not use is what a person makes with a link,
+/// and the fixture of this region reaches a mount point only that way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const symlinked = (root: string, name: string, target: string): string => { const link = join(root, name); symlinkSync(target, link); return link; };
+/// ```
+fn symlinked(
+    root: &Path,
+    name: &str,
+    target: &Path,
+) -> PathBuf {
+    let link: PathBuf = root.join(name);
+    symlink(target, &link).expect("a link to the folder");
+    return link;
+}
+
+#[test]
+fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_link_to_it() {
+    // What: a state file names the folder a file system was mounted at, something wrote a stray into it, and the workspace is
+    // reached through a symbolic link standing beside it, so the path the rule is asked about is spelled another way.
+    // Why: the record keeps the spelling the mount table gave it, so a path under another spelling was matched with no line of it,
+    // and the folder that held the workspace was read as a folder the workspace was deleted from: the tree went at the seven-day bar
+    // (Low 3 of the second-pass read of `0.1.5-alpha.27`, which left it because the direction is keep, and the third reader's Medium 3,
+    // where the same miss stands over a mount point that holds strays and the direction is removal).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(mountPoint, 'cargo-cache')); const link = symlinked(root, 'link', mountPoint); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(link, 'ws')) === MaybeNotMounted(mountPoint, 'a-pass-saw-it-mounted'));
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(mount_point.join("cargo-cache")).expect("what was written while it was away");
+    let link: PathBuf = symlinked(root.path(), "link", &mount_point);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absence_of(&link.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        },
+        "the record names the mount point, and the path reaches it through a link"
+    );
+    assert!(!super::confirmed_gone(&link.join("ws")));
+}
+
+#[test]
+fn a_mount_point_a_pass_saw_mounted_keeps_a_missing_workspace_reached_through_a_link_to_it() {
+    // What: the same two folders, and the folder the workspace was in is itself gone, so the deepest folder that is there is the
+    // mount point reached through the link.
+    // Why: an absence under a mount point whose own folder went with its dataset reads as gone unless a line names the folder,
+    // and a line that names it under the table's spelling may only be found when the spellings are matched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const link = symlinked(root, 'link', mountPoint); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(link, 'ws', 'below')) === MaybeNotMounted(mountPoint, 'a-pass-saw-it-mounted'));
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let link: PathBuf = symlinked(root.path(), "link", &mount_point);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absence_of(&link.join("ws").join("below")),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        }
+    );
+}
+
+#[test]
+fn a_mount_point_a_pass_saw_mounted_is_judged_the_same_however_the_folder_above_it_is_spelled() {
+    // What: the question about a folder that is there, asked about the mount point under its own spelling and under a link to it.
+    // Why: the build base is asked that question before any ledger is read, and a base a person configured through a link would
+    // otherwise be judged by what was written into the bare mount point while its file system was away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const link = symlinked(root, 'link', mountPoint); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(fileSystemNotMountedAt(link)?.folder === mountPoint);
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(mount_point.join("toolchain")).expect("what a build wrote into it");
+    let link: PathBuf = symlinked(root.path(), "link", &mount_point);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absent_file_system_at(&link),
+        Some(Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        })
+    );
+}
+
+#[test]
+fn a_link_that_leads_nowhere_keeps_the_absence_under_it() {
+    // What: an entry that is a symbolic link whose target is not there, and a path asked about below it.
+    // Why: an unmounted file system whose mount point went with its dataset leaves a link that leads nowhere, and reading it as
+    // `Gone` removed what lies below it on no reading of the mount table, the register or the record at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync('/nowhere/build', join(root, 'link')); install({ mounted: names([]), declared: names([]), remembered: names([]) }); assert(absenceOf(join(link, 'ws')).why === 'a-link-leads-nowhere');
+    // ```
+    let root = scratch();
+    let link: PathBuf = root.path().join("link");
+    symlink("/nowhere/to/a/build/folder", &link).expect("a link that leads nowhere");
+    install(MountTable::from_parts(nothing(), nothing(), nothing()));
+    let absence: Absence = super::absence_of(&link.join("ws"));
+    assert_eq!(
+        absence,
+        Absence::MaybeNotMounted {
+            folder: link.clone(),
+            why: WhyNotConfirmed::ALinkLeadsNowhere,
+        },
+        "a link that leads nowhere is not the operating system's answer that the folder was deleted"
+    );
+    assert!(!super::confirmed_gone(&link.join("ws")));
+    let why: String = absence.why_not_confirmed().unwrap_or_default();
+    assert!(
+        why.contains(&format!("{}", link.display()))
+            && why.contains("leads nowhere")
+            && why.contains("remove that link"),
+        "the sentence names the link, what it does, and what a person does about it: {why}"
+    );
+}
+
+#[test]
+fn a_folder_the_mount_table_names_is_gone_however_the_path_reaches_it() {
+    // What: the control of the two arms above: the file system is mounted now, so what is missing below it is missing, and the
+    // answer does not change because the path comes through a link.
+    // Why: a rule that kept every absence under a link would never remove a tree from a mounted dataset that a person reaches
+    // through one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(mountPoint, 'a-stray')); const link = symlinked(root, 'link', mountPoint); install({ mounted: names([mountPoint]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(link, 'ws')).kind === 'gone');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(mount_point.join("a-stray")).expect("a stray folder on the mounted dataset");
+    let link: PathBuf = symlinked(root.path(), "link", &mount_point);
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        nothing(),
+        names(&[&mount_point]),
+    ));
+    assert_eq!(super::absence_of(&link.join("ws")), Absence::Gone);
+    assert!(super::confirmed_gone(&link.join("ws")));
+}
+
+#[test]
+fn a_folder_that_is_no_mount_point_and_holds_entries_is_still_gone_through_a_link() {
+    // What: the second control: a plain folder holding entries, reached through a link, keeps nothing.
+    // Why: matching spellings must not turn every link into a keep, and a workspace deleted from a real folder is removed whether
+    // the run reached the folder directly or through a link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(plain, 'other')); const link = symlinked(root, 'link', plain); install({ mounted: names([]), declared: names([]), remembered: names([]) }); assert(absenceOf(join(link, 'ws')).kind === 'gone');
+    // ```
+    let root = scratch();
+    let plain: PathBuf = root.path().join("plain");
+    fs::create_dir_all(plain.join("other")).expect("another project's folder");
+    let link: PathBuf = symlinked(root.path(), "link", &plain);
+    install(MountTable::from_parts(nothing(), nothing(), nothing()));
+    assert_eq!(super::absence_of(&link.join("ws")), Absence::Gone);
+}
+
+//endregion
+
+//endregion
+
+//region A folder a pass asks about that is not there at all
+
+#[test]
+fn a_build_base_whose_own_folder_is_not_there_may_be_a_file_system_that_is_away() {
+    // What: the question about a folder that is there, asked about a folder that is not there at all and that no register and no line
+    // of the record names.
+    // Why: a build base whose own folder went with its dataset is that state, and its ledgers are out of reach rather than empty, so
+    // the nightly one of them pins was retired with no line about the base
+    // (the third reader's Medium 3 on `0.1.5-alpha.28`, and the state the README names as a mount point whose folder went with its
+    // dataset and that no line of the record names).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([]), declared: names([]), remembered: names([]) }); assert(fileSystemNotMountedAt(join(root, 'away-base'))?.why === 'the-folder-is-not-there');
+    // ```
+    let root = scratch();
+    fs::create_dir_all(root.path().join("other")).expect("a folder beside the base that was never one");
+    fs::write(root.path().join("other").join("something"), "").expect("an entry of it");
+    let base: PathBuf = root.path().join("away-base");
+    install(MountTable::from_parts(nothing(), nothing(), nothing()));
+    let absence: Option<Absence> = super::absent_file_system_at(&base);
+    assert_eq!(
+        absence,
+        Some(Absence::MaybeNotMounted {
+            folder: base.clone(),
+            why: WhyNotConfirmed::TheFolderIsNotThere,
+        })
+    );
+    let why: String = absence.and_then(|found| {
+        return found.why_not_confirmed();
+    }).unwrap_or_default();
+    assert!(
+        why.contains(&format!("{}", base.display())) && why.contains("not there at all"),
+        "the sentence names the base and the state: {why}"
+    );
+}
+
+#[test]
+fn a_folder_that_is_there_and_that_nothing_names_is_no_absent_file_system() {
+    // What: the control of the state above: the same question about a folder that is there, with nothing naming it.
+    // Why: a rule that kept every base would never retire a nightly on a machine whose build folder is a plain folder, and the
+    // question above was only widened for the folder that is not there at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(base); writeFileSync(join(base, 'x'), ''); install({ mounted: names([]), declared: names([]), remembered: names([]) }); assert(fileSystemNotMountedAt(base) === undefined);
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("away-base");
+    fs::create_dir_all(&base).expect("a folder that is there");
+    fs::write(base.join("something"), "").expect("an entry of it");
+    install(MountTable::from_parts(nothing(), nothing(), nothing()));
+    assert_eq!(super::absent_file_system_at(&base), None);
 }
 
 //endregion

@@ -26,6 +26,7 @@ import {
 } from './operation-attempt.ts';
 import type {
   AdvisorAttemptRecord,
+  AdvisorAttemptStartReason,
   AdvisorOperationEnd,
   AdvisorOperationSnapshot,
   AdvisorRequestRecovery,
@@ -226,14 +227,18 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
    
    @param candidate - selected endpoint and evidence metrics
    
-   @param recovery - why this attempt is started, `initial` for a newly tried endpoint
+   @param recovery - why this attempt's request is sent, `initial` for an endpoint's first one
+   
+   @param startReason - why the scheduler started this attempt, which a recovery cannot say for a fallback or an overlap
    */
   function start({
     candidate,
     recovery,
+    startReason,
   }: Readonly<{
     readonly candidate: AdvisorOperationCandidate;
     readonly recovery: AdvisorRequestRecovery;
+    readonly startReason: AdvisorAttemptStartReason;
   }>,): void {
     /**
      Existing records establish bounded recovery count and unique identity.
@@ -254,13 +259,14 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
       recovery,
       requests: [],
       state: 'preparing',
+      startReason,
       startedAtMs: now(),
       contextChars: candidate.contextChars,
       estimatedInputTokens: candidate.estimatedInputTokens,
       truncated: candidate.truncated,
       usageIncomplete: true,
     },);
-    innerL.debug(`preparing ${candidate.model}; attemptId=${String(id,)}; recovery=${recovery}`,);
+    innerL.debug(`preparing ${candidate.model}; attemptId=${String(id,)}; recovery=${recovery}; startReason=${startReason}`,);
     active.set(
       id,
       {
@@ -345,6 +351,7 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
         start({
           candidate: entry.candidate,
           recovery: ADVISOR_NO_TEXT_RECOVERY,
+          startReason: 'no-text-retry',
         },);
     }
     if (current.reviews
@@ -364,6 +371,10 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
         start({
           candidate,
           recovery: ADVISOR_INITIAL_RECOVERY,
+          startReason: ledger.snapshot()
+            .attempts
+            .length
+            === 0 ? 'initial' : 'fallback',
         },);
       }
       /**
@@ -385,6 +396,7 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
           start({
             candidate: alternate,
             recovery: ADVISOR_INITIAL_RECOVERY,
+            startReason: 'hedge',
           },);
       }
     }

@@ -16,7 +16,6 @@ use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
 use crate::lean_identity::{
     Deadline,
-    now_seconds,
 };
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::allocated_bytes_of;
@@ -56,7 +55,7 @@ pub fn sweep_records_directory(
         directory,
         &policy,
         environment,
-        now_seconds(),
+        crate::lean_clock::pass_now(),
         dry_run,
         deadline,
         allocated_bytes_of,

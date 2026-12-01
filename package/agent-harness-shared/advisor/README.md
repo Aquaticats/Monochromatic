@@ -433,6 +433,43 @@ and the snapshot says its accounting may be incomplete.
 and `src/advisor-client.ts` reports a request's settlement before anything
 decides whether to send another one.
 
+## Why an attempt started
+
+An attempt carries two decisions,
+ and they answer different questions.
+
+`recovery`,
+ one of `initial`,
+`no-text-lower-reasoning`,
+ or `size-refusal`,
+ says why the request that attempt sent was sent.
+It is required on every record,
+ so a reader never infers a recovery from an absent field.
+
+`startReason`,
+ one of `initial`,
+`no-text-retry`,
+`fallback`,
+ or `hedge`,
+ says why the scheduler started the attempt at all,
+ and it carries the one thing a recovery reason cannot.
+A fallback to another model and an overlapping reviewer each send their own endpoint's first request,
+ so a recovery note calls both `initial`;
+ the scheduling decision tells them apart,
+ because a second model started after the first settled unusable is a fallback,
+ and one started beside a still-running attempt is an overlap.
+The field is optional in the published record and in the validator both renderers use,
+ so a session persisted before the ledger recorded the decision still renders,
+ and a decision a later version adds reads as no label rather than as a guess.
+`src/operation-progress.ts` and `src/rendering-operation.ts` read its wording from one table.
+The row prints the recovery note first and the scheduling decision only where
+ the recovery note does not already say it,
+ so a no-text retry is named once.
+Which failures are recoverable,
+ and what a recovery is called,
+ stays the recovery policy's decision;
+`startReason` only says which scheduling decision started an attempt.
+
 ## Config policy
 
 `defaultReviewerModel` stays user config only,
