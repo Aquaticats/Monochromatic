@@ -59,7 +59,8 @@ use crate::refused_start::StartFault;
 /// the variable the marker travels in,
 /// the two start modes,
 /// the value a marker holds,
-/// and the marker this process inherited, whose count a chain of starts carries on.
+/// and the marker this process inherited,
+/// whose count a chain of starts carries on.
 use crate::shadow_identity::{
     ARRIVAL_VARIABLE,
     StartMode,
@@ -152,10 +153,12 @@ pub fn replace_process(
 /// Why:
 /// The spawn path adds the same marker through `mark_start`,
 /// which writes it to a `Command`'s environment;
-/// this path has no `Command`, because it calls `execve` itself,
+/// this path has no `Command`,
+/// because it calls `execve` itself,
 /// so it builds the same value here:
-/// the count this shadow inherited, plus this start.
-/// `arrival_marker_tests.rs` fails when the two stop agreeing.
+/// the count this shadow inherited,
+/// plus this start,
+/// and the two must agree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
