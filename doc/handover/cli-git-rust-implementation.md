@@ -7787,16 +7787,25 @@ and a copy that ended always leaves its record.
   and then starts the round that builds `update <tool id>@<version>`.
   The first unit started both of its rounds at 09:15:54 and 09:17:40 and has ended.
   A third unit,
-  `start-the-shared-lookup-round-once-the-round-on-pnpm-shadow-issue-6754-has-merged-2026-12-01`
-  (started 2026-12-01T09:19:41-05:00,
-  the same bound),
-  waits for the round on `pnpm-shadow` issue 6754,
-  and then starts the one round allowed to change the shadow tools' shared folder `src/shadow_identity/`:
-  the lookup of a real tool answers three ways,
-  so that a candidate whose identity cannot be read is passed over and named,
-  never started blind
+  `start-the-shared-lookup-round-once-the-round-on-pnpm-shadow-issue-6754-has-merged-2026-12-01`,
+  was started at 09:19:41 and stopped by the session a few minutes later,
+  before it had started anything.
+  Its round is the one allowed to change the shadow tools' shared folder `src/shadow_identity/`,
+  so that the lookup of a real tool can say it could not read a candidate's identity
   (the finding the round on issue 6767 left,
   merge `51115b0ce9`).
+  Its brief told the round to pass such a candidate over,
+  which no record decides:
+  a real tool that is executable and not readable would then never be started,
+  where today it runs.
+  A Sonnet reader judges what the lookup does with such a candidate
+  (`~/temp/agent/gate-read-of-what-the-shadow-tools-lookup-does-with-a-candidate-it-cannot-read-2026-12-01/keep/review.md`,
+  scratch).
+  When it has returned and been read whole,
+  write the brief again from its verdict with the script
+  `one-round-the-shadow-tools-lookup-can-say-it-could-not-read-a-candidates-identity.py`,
+  and start the unit again with the script of its name,
+  since the round still waits for issue 6754's merge.
   If a unit reaches its bound first,
   start it again with the script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`.
 - **The plugin rebuild units are installed** since 19:22:52,
@@ -8196,6 +8205,15 @@ and a copy that ended always leaves its record.
   and it mended the recovery's proof.
   After that merge the check was red on one line,
   and `dc74c70fd5` is the formatter's mend.
+  It was red on one line again after merge `c6fc963858`
+  (a copy killed between its ceiling's record and its journal's removal),
+  mended by `252ac5fe16`.
+  Since then the wrapper's merge owner runs the check after each merge that changes the wrapper's Rust,
+  and commits what the formatter changes.
+  The four shadow crates have no format task at all;
+  a round adds one to each and counts what its check prints,
+  changing no Rust file,
+  so that each crate is laid out when its own rounds have merged.
 - **A failure nobody can show is not filed.**
   A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01,
   the test `the_replacing_start_names_the_process_after_the_tool`,
@@ -8220,6 +8238,18 @@ and a copy that ended always leaves its record.
   One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run:
   a comment on that issue says so,
   and its round got the kept log's path by an inbox note.
+  That last merge's page also records five pushes to a rented machine that failed on the provider's 500,
+  told to the person only as a step that exited 1:
+  issue 6829 is the driver's side
+  (the step's log is written over by the next call,
+  and a listing that failed is read as no machine),
+  and issue 6830 is `mvm`'s
+  (a single read of the machine listing ends the command on one failed answer).
+  Both rounds and the format-task round started at about 09:30.
+  For issue 6830 the session picked,
+  open to the owner's veto in `doc/handover/questions-for-the-owner.md`,
+  that the single read is sent again by the rule the waits use,
+  inside a bound the round can cite a reason for.
   One more name failed once with no issue yet,
   `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`;
   the wrapper's merge owner keeps the log if it shows again.
