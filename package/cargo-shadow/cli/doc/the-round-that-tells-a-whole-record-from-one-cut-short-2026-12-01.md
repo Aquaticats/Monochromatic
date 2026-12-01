@@ -30,9 +30,13 @@ The commits of the round:
 - `7704effa32` the three sentences,
   the README's list of the ways a clock record is unreadable,
   and the paragraph about the mount record.
-- `952204eb1d` and `5b94fd4600` the two merges of `origin/main`,
+- `952204eb1d` and `5b94fd4600` the first two merges of `origin/main`,
   the second on 2026-12-01T15:36:48-05:00,
-  and the resolution that merge needed is in the section "The second merge".
+  and the resolution the second needed is in the section "The second merge".
+- `6e86a6953a` the third merge of `origin/main`,
+  which brought a `package/git-policy/cli` test file and one page under `doc/troubleshooting/`,
+  touched nothing of this package,
+  and needed no resolution.
 - `1b20ad9920` the numbers the first merged tree answered.
 
 ## 1. What each writer ends its text with, and what a prefix of it parses as today
@@ -553,8 +557,9 @@ and none of them against this account's build folders.
   `1380 tests run: 1380 passed, 28 skipped`,
   `cargo check` with no output and `Finished` twice in 4 and 11 seconds,
   and `cargo clippy --release --all-targets -- --deny warnings` with no warning.
-- The same three after the second merge of `origin/main`,
-  which is the tree the round ended on:
+- The same three after the second and the third merges of `origin/main`,
+  which is the tree the round ended on,
+  in a run each:
   `1382 tests run: 1382 passed, 28 skipped`,
   `cargo check` answering `Finished` `dev` in under a second,
   and `cargo clippy --release --all-targets -- --deny warnings` answering `Finished` `release` in 4 seconds.
