@@ -154,8 +154,8 @@ fn a_run_whose_sweep_finds_nothing_says_nothing() {
         let root: tempfile::TempDir = scratch();
         one_sweep_with(root.path(), |manager, slice| {
             let unit: &str = "cargo-shadow-someone-else-is-building.scope";
-            // A quarter of the grace old and empty: a run filling its own group, which is the ordinary thing a sweep
-            // meets on this machine.
+            // A quarter of the grace old and empty: a leftover of that age cannot be told from one the manager
+            // was handed a moment ago, so the sweep leaves it.
             a_unit(manager, unit, "active", 999_990_000);
             a_group(slice, unit, 0, 0);
         });
