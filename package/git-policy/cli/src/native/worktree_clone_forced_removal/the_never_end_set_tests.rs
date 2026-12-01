@@ -5,8 +5,7 @@
 //!  the first process and everything above the requester's own unit are spared
 //!  while another unit's tasks are not,
 //!  a number the kernel gave another process is not the caller,
-//!  and the three shapes a control-group line comes in spare what each one
-//!  holds:
+//!  and the three shapes a control-group line comes in spare what each one holds:
 //!  a line that names a unit,
 //!  a line that names none and is not the root,
 //!  and a line that is the root of its own namespace.
@@ -390,14 +389,13 @@ fn a_line_that_names_no_unit_leaves_no_set_to_spare_from() {
 
 /// The line the gate's container prints of every command it runs.
 /// Why:
-///  A container its own cgroup namespace gives every task the root of that
-///  namespace as its group,
+///  A container its own cgroup namespace gives every task the root of that namespace as its group,
 ///  which names no component and no unit,
 ///  and it is the line a control of that shape has to hand in.
 ///  Measured on 2026-11-30 in a container started as the gate starts its own
 ///  (`podman run --rm --init --network=none --tmpfs ...`):
-///  the command, its child and the container's first process each answered
-///  `0::/`,
+///  the command,
+///  its child and the container's first process each answered `0::/`,
 ///  and the container's own `/sys/fs/cgroup/cgroup.procs` listed six tasks.
 ///
 /// In TS you'd write (pseudocode):
@@ -407,14 +405,15 @@ fn a_line_that_names_no_unit_leaves_no_set_to_spare_from() {
 const THE_CONTAINERS_OWN_LINE: &str = "0::/";
 
 /// What:
-///  A control-group line that names a unit spares the group it prints and
-///  every group below it,
-///  and spares nothing beside it.
+///  A control-group line that names a unit spares the group it prints,
+///  and every group below it,
+///  and nothing beside it.
 /// Why:
 ///  The line is the fact the design reads,
 ///  so this control hands the line in and asks the set what it makes of it,
 ///  and never what `/proc/self/cgroup` says of the place the control runs in:
-///  the line, its unit and the tasks a kernel would list are all its own.
+///  the line,
+///  its unit and the tasks a kernel would list are all its own.
 ///  The holder carries no number the unit's tasks list holds,
 ///  so the half that spares it is the path and not the list.
 #[test]
@@ -449,15 +448,15 @@ fn a_line_that_names_a_unit_spares_its_group_and_every_group_below_it() {
 }
 
 /// What:
-///  A control-group line that names no unit and is not the root still spares
-///  the group it prints,
-///  which is the shape this machine's own harness gives every command.
+///  A control-group line that names no unit and is not the root still spares the group it prints.
 /// Why:
-///  Decision 6's refusal is narrowed to a command the service manager started,
-///  so a harness's line keeps its removal and its own group is what the removal
-///  must spare:
+///  That group is the shape this machine's own harness gives every command,
+///  and decision 6's refusal is narrowed to a command the service manager started,
+///  so a harness's line keeps its removal.
+///  Its own group is what that removal must spare:
 ///  a removal that ended a task of it would end the job that asked.
-///  The line, the printed group and the holder's group are all handed in here,
+///  The line,
+///  the printed group and the holder's group are all handed in here,
 ///  so the control holds wherever it runs.
 #[test]
 fn a_line_that_names_no_unit_still_spares_the_group_it_prints() {
@@ -498,21 +497,19 @@ fn a_line_that_names_no_unit_still_spares_the_group_it_prints() {
 }
 
 /// What:
-///  A control-group line that is the root of its own namespace spares every
-///  task of that namespace,
-///  which is the shape a container gives every command.
+///  A control-group line that is the root of its own namespace spares every task of that namespace.
 /// Why:
-///  A container with a cgroup namespace of its own prints `0::/` of every task,
-///  and the set's own-group half must spare the group that line names:
-///  the design hands such a holder to the child the command detaches,
-///  and a rule that answered no group there ended a holder standing where the
-///  removal itself stood,
+///  The root is the shape a container gives every command:
+///  a container with a cgroup namespace of its own prints `0::/` of every task,
+///  and the set's own-group half must spare the group that line names.
+///  The design hands such a holder to the child the command detaches,
+///  and a rule that answered no group there ended a holder that stood where the removal itself stood,
 ///  which the gate's container showed on 2026-11-30.
 ///  Every group of that container sits below the root,
 ///  so the control states a group below it as the container has one,
 ///  which is the reading the unit half already takes of a group below a unit.
-///  The line is the input, so the control holds in a container and on a machine
-///  alike.
+///  The line is the input,
+///  so the control holds in a container and on a machine alike.
 #[test]
 fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
     assert_eq!(

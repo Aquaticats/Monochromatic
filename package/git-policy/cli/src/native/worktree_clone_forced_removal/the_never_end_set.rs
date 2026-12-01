@@ -393,12 +393,11 @@ fn components_of(path: &str) -> Vec<&str> {
 /// What:
 ///  Whether a control-group path is the root of the hierarchy that printed it.
 /// Why:
-///  A process whose control-group namespace makes its own group the root prints
-///  `0::/` and no component at all,
+///  A process whose control-group namespace makes its own group the root prints `0::/` and no component at all,
 ///  which is every task of a container that has such a namespace:
 ///  measured 2026-11-30 in a container started as the gate starts its own,
-///  the command, its child and the container's first process each printed
-///  `0::/`.
+///  the command,
+///  its child and the container's first process each printed `0::/`.
 ///  The root holds every process of that hierarchy,
 ///  and an empty text is no path and is not the root.
 ///
@@ -418,19 +417,16 @@ fn is_the_root_of_its_hierarchy(path: &str) -> bool {
 ///  and a process that moved into a group of its own under the unit is still one the unit holds,
 ///  so the two are spared as one half.
 ///  The requester's group is the root of its hierarchy when its namespace makes it one,
-///  which is the group a container that has such a namespace prints of every
-///  task,
+///  which is the group a container that has such a namespace prints of every task,
 ///  so a holder of that container is spared:
 ///  the design hands such a holder to the child the command detaches,
-///  and a rule that answered no group there ended a holder standing where the
-///  removal itself stood,
+///  and a rule that answered no group there ended a holder that stood exactly where the removal itself stood,
 ///  which the gate's container showed on 2026-11-30.
 ///  Every group of that container sits below the root,
 ///  which is why the root's answer is every path of its hierarchy:
 ///  the unit half above already spares a group below the unit,
 ///  and a root answers its groups the same way.
-///  Whether a group below a command's own group is the command's own group
-///  is the one reading this rests on,
+///  Whether a group below a command's own group is the command's own group is the one reading this rests on,
 ///  and the design's sentence names only the group.
 ///
 /// In TS you'd write (pseudocode):
