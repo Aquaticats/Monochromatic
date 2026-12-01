@@ -104,6 +104,13 @@ The session ran it and filed issue 6833,
 whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
 each measured,
 or that the line says which shells it is for where no one form can carry a word.
+Added at 2026-12-01T11:33:45-05:00:
+a round on `mpm-shadow` found that `dash` does not read the form either (merge `32cd9e2520`),
+so a person whose `/bin/sh` is `dash` reads a literal dollar sign.
+The round on issue 6833 now measures `dash` beside the four shells and builds nothing for it:
+it reports what `dash` reads of today's forms and of the new ones.
+Whether printed commands are also meant for `dash` is not decided,
+and that table is what a question on it would rest on.
 To veto,
 write under this heading what you want,
 or say so in the session.
