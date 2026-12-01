@@ -339,7 +339,6 @@ fn the_act<'a>(
         common_dir: table.root.as_path(),
         dataset_guid: 7,
         holders,
-        blind: &[],
         reread: &a_plan_that_stands,
         rest: &A_REST,
         records_root: table.root.as_path(),

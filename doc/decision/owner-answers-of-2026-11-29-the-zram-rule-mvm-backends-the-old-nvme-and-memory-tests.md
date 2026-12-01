@@ -5825,3 +5825,269 @@ issues 6816 and 6825 both come before round C4,
 which would otherwise copy both gaps into a second place;
 issue 6821 follows round B2 and comes before rounds C2 and E1;
 issue 6824 shares no file with any of them.
+
+### One answer of 2026-12-01: writer rounds carry on with the one provider that answers
+
+Unapproved and non-final.
+Written at 2026-12-01T15:54:56-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T12:42:54-05:00,
+and the session found it answered when it next read the clock,
+at 2026-12-01T15:50:54-05:00;
+the transcript carries no time for the answer itself.
+Before it the session read that no run had ended in a way only the session restarts,
+and gave the wrapper's merge owner its three standing words.
+
+The question,
+as the owner saw it:
+
+> Rounds write through four model providers in turn.
+> At the last two times today that a round was ended for want of room (12:34 and 12:37),
+> three of the four were held by the provider's own answer:
+> the Qwen token plan and opencode-go for longer than a day,
+> Synthetic for longer than an hour.
+> So Neuralwatt's flex pool,
+> which takes 22 requests at a time,
+> carries every round.
+> About 33 rounds run on it.
+> Seven more batches are briefed and held,
+> among them the two cargo-shadow rounds that keep the cleanup timer off,
+> and they start only as running rounds end;
+> how long that takes cannot be told from what was measured.
+> My ranking:
+> I add capacity > Carry on with one provider > Open standard Neuralwatt.
+> Adding or refilling a plan makes room without touching the pool you closed;
+> carrying on costs only time,
+> where opening standard Neuralwatt spends the quota you closed it to protect on 2026-11-11 and 2026-11-23.
+> What do you want done about writer capacity?
+
+The options were "I add capacity (Recommended)",
+"Carry on with one provider" and "Open standard Neuralwatt".
+The owner chose,
+against the session's first rank:
+
+> Carry on with one provider
+
+whose text read:
+"How it works:
+nothing changes.
+A loop starts an ended round again only as fast as the pool stops ending runs,
+and a unit starts held rounds one at a time after a quarter of an hour with no ended run.
+Stores nothing.
+Gives up:
+time.
+The seven held batches wait for running rounds to end,
+and each held plan comes back when its provider says.
+Ranks second:
+it costs only time,
+and nothing you decided is undone."
+
+What it covers:
+the writer keeps its four members in their order,
+no provider is added,
+standard Neuralwatt stays closed for writers,
+and rounds are paced by the pool's own answers as the two units of 2026-12-01 pace them.
+What it does not cover:
+a provider the owner names later,
+which the session adds on that word,
+and how many rounds the session briefs,
+which is the session's.
+The session did not ask the owner for a reason:
+the pick costs time and nothing else,
+and the option's own text said so.
+What happened while the dialog stood:
+every held batch started,
+and about twenty rounds merged,
+so by the time it was answered seven rounds were running and nothing was held.
+
+### Two questions of 2026-12-01 in one dialog: an older record of mount points, and how a removal's rest is started
+
+Unapproved and non-final.
+Written at 2026-12-01T16:05:08-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T16:01:45-05:00,
+and the session read the clock at 2026-12-01T16:04:01-05:00 with both answered;
+the transcript carries no time for the answers themselves.
+Before it the session gave the wrapper's merge owner its three standing words,
+and answered every round that waited on the session's word.
+
+#### An older release's record of mount points that a power loss cut between two lines: "Stated limit (Recommended)"
+
+The question,
+as the owner saw it:
+
+> cargo-shadow's cleanup keeps a record of the mount points a pass saw,
+> so that a workspace on a file system that is away is not read as deleted.
+> A round merged today makes that record end with a line that says it is whole,
+> so a record a power loss cut short is refused.
+> One case nothing in the file can settle:
+> a record an older release wrote has no such line,
+> and so does a record that a power loss cut exactly between two lines.
+> If it was cut,
+> the lost line's folder reads as gone,
+> and the build trees of workspaces below it are removed once they are idle seven days while their file system is away:
+> the loss is a rebuild.
+> It needs a power loss at that instant under an older release,
+> and the reader could not show this machine's file system leaves such a file.
+> Your bar for turning the cleanup timer on counts a wrong removal in any state,
+> so this state is either a stated limit,
+> as the mount-point state and the three clock states are,
+> or it is closed by asking a person once.
+> My ranking:
+> Stated limit > Ask a person once:
+> the first asks nothing of anyone for a state nobody could produce;
+> the second closes it completely and stops every account's cleanup until a person edits a file.
+> Which?
+
+The options were "Stated limit (Recommended)" and "Ask a person once".
+The owner chose:
+
+> Stated limit (Recommended)
+
+whose text read:
+"How it works:
+as merged today.
+The first pass of the new release reads a record with no last line as whole and writes the line into it;
+from then on a cut record is refused.
+The decision record names the state and the README says you accepted it,
+as for the mount-point state;
+the bar then reads with one more exception.
+Stores for good:
+that section and that sentence.
+Gives up:
+on an account whose older record a power loss cut between two lines,
+trees below the lost folder can be removed while its file system is away,
+and no line says so.
+Example:
+a record lost its line for a drive's mount point in a power cut last month;
+the drive is unplugged;
+a tree whose workspace is on it has been idle eight days and is removed;
+its next build compiles from scratch.
+Ranks first:
+nothing is asked of anyone."
+
+What it covers:
+a record of mount points with no last line,
+read by the first pass of a release that writes one,
+as the round on issue 6844 built it (merge `c0ab766312`,
+the function `a_record_that_carries_no_mark_is_read_as_whole`).
+The bar for turning the cleanup service on now reads:
+no wrong removal in any state,
+except the mount-point state,
+the three clock states,
+and this one.
+What it does not cover:
+a record cut inside its last line,
+which is refused;
+a record a release with the last line wrote,
+which is refused when the line is missing;
+and any other state a read names.
+
+#### How the rest of a two-force removal is started: the owner's reply, and no option chosen
+
+The question,
+as the owner saw it:
+
+> Two of your decisions meet at one place in the two-force removal's build.
+> Your rule of 2026-11-03:
+> "We should never invoke ourselves recursively.
+> That's bad design.
+> Audit,
+> remove,
+> and ban that design aggressively."
+> A source guard built from it fails any release code that starts the wrapper's own executable,
+> with the one exception you gave on 2026-11-24 (the ZED hook's file name).
+> Your answer of 2026-12-01 took an option whose text says the command
+> "ends in place what it may,
+> or starts the wrapper again as a new program for the rest and exits 1 after that program's first line".
+> The question I put then did not tell you this breaks the rule,
+> and the round that came to build it stopped at the guard (it built only the seam).
+> Why the design wanted a new program:
+> the rest of a removal must outlive the command's shell,
+> and by fork(2) a forked copy of a threaded program may call only async-signal-safe functions until it execs.
+> My ranking:
+> One more exception > A helper program > Fork,
+> no exec.
+> An exception gives the rest a clean process and changes nothing a person installs;
+> a helper gives the same clean process without the wrapper starting itself,
+> at the price of a second installed program;
+> a fork keeps both of your decisions and carries the fork hazard into a removal that destroys things.
+> Which holds for this one start?
+
+The options were "One more exception (Recommended)",
+"A helper program" and "Fork,
+no exec".
+The owner chose none and wrote instead:
+
+> Don't we already have the service?
+
+What that reply is:
+no option is chosen,
+so nothing is decided about the start,
+and the rule that the wrapper never starts itself stands as it is.
+The owner points at the commit service:
+a mode of the same executable,
+one per worktree,
+that the account's service manager starts on the first connection to a socket the wrapper provisions
+(`package/git-policy/cli/src/native/service/service_provision.rs`,
+its top doc:
+"The manager,
+not the wrapper,
+starts the service when the first connection arrives";
+the README's section "The commit service":
+"the wrapper never starts it").
+Corrected at 2026-12-01T16:15:17-05:00:
+this passage first said that the service "has a session of its own and no shell above it",
+which the session had read nowhere;
+what kind of session such a process has is left to the design round to establish.
+Neither the design page of the unmount question nor this question weighed it as the process that carries a removal on;
+a search of that page for the service finds nothing.
+That is an omission of the session's:
+the repository's rule on options asks for the incumbents of the repository to be weighed before a ranking,
+and the service is one.
+What follows:
+a design round weighs the service as the carrier beside the three ways,
+a reader of another model reads its page,
+and the question goes back to the owner with the service in it.
+Until then rounds C4 and C7 of the unmount build are not briefed,
+and the seat round C3 merged (`4453edce4b`) serves every way.
+
+### The rule text after the question that left the commit service out: `YKZ` tightened again
+
+Unapproved and non-final as a record;
+the owner's choice is theirs.
+Written at 2026-12-01T16:09:09-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T16:07:42-05:00.
+
+The owner had answered the question on how a removal's rest is started with "Don't we already have the service?".
+The repository's rule for a gap the owner spots asks the session to do what was expected and to propose an edit to `AGENTS.md`,
+tightening an existing rule first.
+The session offered three ways:
+a new rule of its own,
+rule `YKZ` tightened,
+and no edit,
+and ranked the new rule first.
+The owner chose,
+against that rank:
+
+> Tighten YKZ
+
+with the text the option showed,
+which is what was written into `AGENTS.md`,
+with `CLAUDE.md` generated from it:
+
+"Before ranking options:
+widen to alternatives (their libraries,
+each program and service the repository already runs,
+an unconstrained resource);
+design each until disqualifying problems surface."
+
+What the rule lost to stay under the length every rule keeps:
+the words "plausible" and "the owner called",
+which the option's text named,
+and the words "more of" before the unconstrained resource,
+which it did not name;
+with those two words kept the rule is 203 characters against a limit of 200.
+The earlier tightening of 2026-11-29 had written "more of a resource the owner called unconstrained".
+The session did not ask the owner for a reason:
+the pick keeps one rule where the session wanted two,
+and the option's text said what it gives up.
+No new rule was written.

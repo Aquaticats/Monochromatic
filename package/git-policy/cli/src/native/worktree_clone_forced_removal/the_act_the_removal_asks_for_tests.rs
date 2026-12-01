@@ -129,7 +129,6 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
         common_dir: common,
         dataset_guid: 7,
         holders: &[],
-        blind: &[],
         reread: &a_plan_that_stands,
         rest: &A_REST,
         records_root: Path::new("/proc"),
@@ -151,8 +150,8 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
 ///  A namespace read a control states,
 ///  which the controls of this file never ask.
 /// Why:
-///  The blind read refuses the act before any namespace is read,
-///  and the other controls of this file call `end_here` with holders they built themselves,
+///  The other controls of this file call `end_here` with holders they built themselves,
+///  and the one test that drives the act through its own builder refuses before any namespace is read,
 ///  so this read must exist and is never used.
 ///
 /// In TS you'd write (pseudocode):
@@ -494,35 +493,6 @@ fn ended_within(child: &mut Child) -> bool {
     return false;
 }
 
-/// What:
-///  A scan that could not read a namespace it meant to refuses the act.
-/// Why:
-///  The act does not know what stands,
-///  so force has nothing to pass and nothing may be ended;
-///  the released command reached no such refusal at all.
-#[test]
-fn a_blind_read_refuses_the_act_before_any_signal() {
-    let common: PathBuf = fixture("the-act-blind-read");
-    let blind: Vec<String> = vec![String::from(
-        "table-unreadable in mnt:[4026532001] through /proc/11/task/11: Permission denied",
-    )];
-    let mut act: TheActTheArmMakes<'_> = the_act(common.as_path());
-    act.blind = blind.as_slice();
-    let refused =
-        super::make_the_act(&act).expect_err("a blind read refuses the act before any signal");
-    for part in [
-        "could not read every namespace it meant to",
-        "table-unreadable in mnt:[4026532001]",
-        "nothing was ended",
-    ] {
-        assert!(
-            refused.said.contains(part),
-            "the sentence says {part}: {}",
-            refused.said
-        );
-    }
-}
-
 //region the refusal of a holder no arm of this removal ends
 
 /// The slot a refused act's sentence names,
@@ -704,7 +674,7 @@ fn a_holder_namespace(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const request = { slot, dataset, commonDir, datasetGuid, planPath, holders, blind: [], reread, rest, recordsRoot, claim, trace };
+/// const request = { slot, dataset, commonDir, datasetGuid, planPath, holders, reread, rest, recordsRoot, claim, trace };
 /// ```
 fn the_request_the_arm_is_asked<'a>(
     common: &'a Path,
@@ -718,7 +688,6 @@ fn the_request_the_arm_is_asked<'a>(
         dataset_guid: 7,
         plan_path: common.join("a-plan"),
         holders,
-        blind: &[],
         reread: &a_plan_that_stands,
         rest: &A_REST,
         records_root,

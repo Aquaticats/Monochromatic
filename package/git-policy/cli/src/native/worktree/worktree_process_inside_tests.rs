@@ -34,31 +34,54 @@ use std::time::Duration;
 
 /// What:
 ///  The mount table this command stands in,
-///  as a fixture writes it for every table a control makes.
+///  as a fixture writes it for every table a control makes:
+///  the machine's root mount,
+///  and the mount of `/proc`.
 /// Why:
 ///  The read compares a process's mount table with this command's own,
-///  and a table of another namespace is the one fact that lets a removal go on past a process that hides its working
-///  folder.
-///  So every stand-in table says this command is in a namespace of its own unless the control is about namespaces,
-///  and a fixture's process keeps its worktree for the reason the control is about.
+///  and a process that reaches the worktree through another file system is the one fact that lets a removal go on
+///  past a process that hides its working folder.
+///  So every stand-in table says this command is in the namespace of its own file systems,
+///  and that its root mount covers the fixture's worktree path,
+///  as a real machine's table does.
 ///  The numbers are a stand-in for the shape `proc(5)` gives a mount-table line,
 ///  and no claim about the kernel rests on them.
 const THE_TABLE_OF_THIS_NAMESPACE: &str = "\
 30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+299 1 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 ";
 
 /// What:
-///  A mount table of a namespace this command is not in:
-///  one mount,
-///  with a number no line of this command's table holds.
+///  A mount table of a namespace that mounted another file system at the worktree's path:
+///  a tmpfs at the root where this command has its own root mount,
+///  and this command's `/proc` under a number of its own.
 /// Why:
 ///  A namespace made by copying this one holds the same file systems under numbers of their own,
-///  so a table that shares no number with this command's is what the one fact looks like.
+///  and the folder at a path is then still this command's folder;
+///  this table is the other state,
+///  where the path leads through another file system,
+///  which is the one fact the read answers "outside" on.
 ///  It is a stand-in,
-///  and the control that starts a real namespace proves the kernel writes it that way
+///  and the control that starts a real namespace of each kind proves the kernel writes these tables that way
 ///  (`worktree_process_mount_namespace::tests`).
-const A_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
+const ANOTHER_FILE_SYSTEM_AT_THE_WORKTREES_PATH: &str = "\
+300 299 0:52 / / rw,noatime master:1 - tmpfs wz-over rw
+301 300 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+";
+
+/// What:
+///  A mount table of a namespace copied from this one:
+///  this command's own file systems and roots,
+///  each mount under a number of its own.
+/// Why:
+///  The folder at the worktree's path is this worktree in such a namespace,
+///  so the read must not answer "outside" for it.
+///  It is a stand-in,
+///  and the control that starts a real copy proves the kernel writes it that way
+///  (`worktree_process_mount_namespace::tests::a_real_process_in_a_copied_mount_namespace_is_not_outside`).
+const A_COPY_OF_THE_TABLE_OF_THIS_NAMESPACE: &str = "\
 300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
+301 300 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
 ";
 
 /// What:
@@ -180,22 +203,46 @@ fn saying_it_started(
 
 /// What:
 ///  The same table,
-/// saying the process stands in a mount namespace this command is not in.
+/// saying the process reaches the worktree's path through another file system.
 /// Why:
-///   The mount table is the only answer about where a hidden process stands,
-///  so a control that is about namespaces writes the one the kernel would write for a namespace of its own.
+///   The mount covering a path is the one answer about where a hidden process stands,
+///  so a control that is about that reads the table that names another file system there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// sayingItStandsInAnotherNamespace(table, 4242) // the same table
+/// sayingItStandsWhereAnotherFileSystemIs(table, 4242) // the same table
 /// ```
-fn saying_it_stands_in_another_mount_namespace(
+fn saying_it_stands_where_another_file_system_is(
     table: PathBuf,
     pid: u32,
 ) -> PathBuf {
     std::fs::write(
         table.join(pid.to_string()).join("mountinfo"),
-        A_TABLE_OF_ANOTHER_NAMESPACE,
+        ANOTHER_FILE_SYSTEM_AT_THE_WORKTREES_PATH,
+    )
+    .expect("the process's own mount table");
+    return table;
+}
+
+/// What:
+///  The same table,
+/// saying the process stands in a namespace copied from this command's own.
+/// Why:
+///   A copy holds this command's file systems and roots under numbers of their own,
+///  which is the state a removal must keep the worktree for,
+///  so a control writes it beside the one that names another file system at the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sayingItStandsInACopyOfTheseMounts(table, 4242) // the same table
+/// ```
+fn saying_it_stands_in_a_copy_of_these_mounts(
+    table: PathBuf,
+    pid: u32,
+) -> PathBuf {
+    std::fs::write(
+        table.join(pid.to_string()).join("mountinfo"),
+        A_COPY_OF_THE_TABLE_OF_THIS_NAMESPACE,
     )
     .expect("the process's own mount table");
     return table;
@@ -595,13 +642,14 @@ fn the_words_about_a_refused_folder_name_the_program_what_was_refused_and_the_wa
 }
 
 /// What:
-///  A process standing in a mount namespace of its own does not keep the worktree,
+///  A hidden process that reaches this worktree through another file system does not keep the worktree,
 ///  though its working folder cannot be read and it started after the folder was made.
 /// Why:
 ///  The mount table is the one answer about where a hidden process stands,
-///  and a namespace this command is not in names a different folder at this worktree's path.
-///  This is the shape of a process that hid its folder and works somewhere else:
-///  the desktop's screen locker is one,
+///  and a mount of another file system at the worktree's path names a folder this worktree is not.
+///  This is the shape the rule was made for:
+///  a process that hid its folder and works somewhere else,
+///  which the desktop's screen locker is,
 ///  and it kept every worktree a merge would remove before this reading existed
 ///  (issue 6321,
 ///  a merge of 2026-11-20 that left its worktree for `kscreenlocker_greet`).
@@ -610,13 +658,13 @@ fn the_words_about_a_refused_folder_name_the_program_what_was_refused_and_the_wa
 ///  so it keeps the worktree,
 ///  which the control above pins.
 #[test]
-fn a_hidden_process_in_another_mount_namespace_does_not_keep_the_worktree() {
-    let root: PathBuf = fixture("process-hidden-other-namespace");
+fn a_hidden_process_that_reaches_the_worktree_through_another_file_system_does_not_keep_it() {
+    let root: PathBuf = fixture("process-hidden-other-file-system");
     let worktree: PathBuf = root.join("worktree");
     std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
     let pid: u32 = 5656;
     // Up for a thousand seconds and started at the 99 900th tick, so it is younger than a folder made ten seconds ago.
-    let table: PathBuf = saying_it_stands_in_another_mount_namespace(
+    let table: PathBuf = saying_it_stands_where_another_file_system_is(
         saying_it_started(
             a_table_with_a_process_whose_folder_cannot_be_read(pid),
             pid,
@@ -633,12 +681,64 @@ fn a_hidden_process_in_another_mount_namespace_does_not_keep_the_worktree() {
             Some(Duration::from_secs(10))
         ),
         None,
-        "a process this command's mount table does not reach works outside this worktree"
+        "a worktree's path that another file system covers is not this worktree"
     );
 }
 
 /// What:
-///  A process in a mount namespace of its own whose descriptor table cannot be read keeps the worktree all the same.
+///  A hidden process in a copy of this command's mount namespace keeps the worktree,
+///  and the words name it.
+/// Why:
+///  A copy of this command's mounts holds this command's file systems and roots under numbers of their own,
+///  so the folder at the worktree's path in it is this worktree,
+///  and a removal that read the copy as another folder took the worktree out from under a live process
+///  (issue 6824).
+///  The table here is a stand-in for the reason the module doc names:
+///  a child of this account that made the copy with `unshare --user --map-root-user --mount` can still be asked
+///  for its working folder,
+///  because the account owns the user namespace it made and so holds the capability the kernel's check asks for;
+///  a copy made outside such a namespace is what the control at the read's own level starts
+///  (`worktree_process_mount_namespace::tests::a_real_process_in_a_copied_mount_namespace_is_not_outside`).
+#[test]
+fn a_hidden_process_in_a_copy_of_these_mounts_keeps_the_worktree() {
+    let root: PathBuf = fixture("process-hidden-mount-copy");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let pid: u32 = 5858;
+    let table: PathBuf = saying_it_stands_in_a_copy_of_these_mounts(
+        saying_it_started(
+            a_table_with_a_process_whose_folder_cannot_be_read(pid),
+            pid,
+            1_000,
+            99_900,
+        ),
+        pid,
+    );
+    let found: Option<WorkingProcess> = process_working_inside(
+        worktree.as_path(),
+        &worktree.join(".git"),
+        table.as_path(),
+        Some(Duration::from_secs(10)),
+    );
+    assert_eq!(
+        found,
+        Some(WorkingProcess::named(
+            pid,
+            WorkingFolder::Unreadable,
+            "kscreenlocker_greet"
+        )),
+        "the folder at this worktree's path in a copy of this command's mounts is this worktree"
+    );
+    let why: String = found.expect("the process in the copy").why();
+    assert!(
+        why.contains(&format!("process {pid} (kscreenlocker_greet)")),
+        "the words name the process: {why}"
+    );
+}
+
+/// What:
+///  A process that reaches this worktree through another file system and whose descriptor table cannot be read
+///  keeps the worktree all the same.
 /// Why:
 ///  The descriptor read is not the read this fact is about:
 ///  a file a program holds open is read through the path this command's own namespace resolves,
@@ -646,8 +746,8 @@ fn a_hidden_process_in_another_mount_namespace_does_not_keep_the_worktree() {
 ///  So the mount table excuses a hidden working folder and nothing else,
 ///  and a person who reads the reason for a kept worktree reads the same words about the files as before.
 #[test]
-fn a_process_without_its_descriptors_in_another_mount_namespace_still_keeps_the_worktree() {
-    let root: PathBuf = fixture("process-descriptors-other-namespace");
+fn a_process_without_its_descriptors_in_another_file_system_still_keeps_the_worktree() {
+    let root: PathBuf = fixture("process-descriptors-other-file-system");
     let worktree: PathBuf = root.join("worktree");
     std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
     let elsewhere: PathBuf = root.join("elsewhere");
@@ -655,7 +755,7 @@ fn a_process_without_its_descriptors_in_another_mount_namespace_still_keeps_the_
     let pid: u32 = 5757;
     let described: PathBuf =
         a_table_with_one_process_whose_descriptors_cannot_be_read(elsewhere.as_path(), pid);
-    let table: PathBuf = saying_it_stands_in_another_mount_namespace(
+    let table: PathBuf = saying_it_stands_where_another_file_system_is(
         saying_it_started(described, pid, 1_000, 99_900),
         pid,
     );
@@ -1173,6 +1273,9 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
 ///  The reads are taken on this child's own entry rather than through a walk of the machine's table:
 ///  a walk answers with the first process that keeps a worktree,
 ///  and a machine whose services hide their folders has some of those of its own.
+///  The worktree it is read against does not exist:
+///  the two namespaces here share their mount table,
+///  so the read answers on that first fact and never reaches the covering mount.
 #[test]
 fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_program_named() {
     let elsewhere: PathBuf = fixture("process-real-hidden");
@@ -1210,6 +1313,7 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
         super::super::worktree_process_mount_namespace::stands_in_its_own_mount_namespace(
             entry.as_path(),
             Path::new("/proc"),
+            elsewhere.as_path(),
         );
     let _killed: std::io::Result<()> = child.kill();
     let _waited: std::io::Result<std::process::ExitStatus> = child.wait();
@@ -1267,6 +1371,16 @@ const A_WORKTREE_OLDER_THAN_ANY_CHILD: Duration = Duration::from_secs(600);
 ///  and it is reset by `execve`,
 ///  so the call has to be made here,
 ///  after the test binary started and with no exec after it.
+///  This body is started with no `unshare` in front of it,
+///  because a copy of the mount namespace made inside a user namespace this account owns
+///  leaves the working folder readable
+///  (measured 2026-12-01 on a rented machine:
+///  `dumpable=0`,
+///  and `cwd`,
+///  `root`,
+///  `exe` and `ns/mnt` answered
+///  though `fd`,
+///  `status` and `mountinfo` were refused).
 ///  The process waits rather than ending,
 ///  because a control reads its entry while it is alive.
 ///

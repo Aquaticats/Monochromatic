@@ -261,7 +261,6 @@ foundation::the_holders_a_forced_removal_hands_over field AHolderItCannotEnd::sa
 foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::at
 foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::task
 foundation::the_holders_a_forced_removal_hands_over field TheEndingsItMade::lines
-foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::blind
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::dataset
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::holders
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::slot

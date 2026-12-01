@@ -141,7 +141,7 @@ pub(super) struct TheWeighingTheActMade {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheActTheArmMakes = { slot; dataset; commonDir; datasetGuid; holders; reread; rest; recordsRoot; detached; blind; namespaces; claim; trace };
+/// type TheActTheArmMakes = { slot; dataset; commonDir; datasetGuid; holders; reread; rest; recordsRoot; detached; namespaces; claim; trace };
 /// ```
 pub(crate) struct TheActTheArmMakes<'a> {
     /// The slot the removal is about.
@@ -164,11 +164,6 @@ pub(crate) struct TheActTheArmMakes<'a> {
     /// Whether this call is the detached child's own,
     /// which sits in neither the command's session nor its ancestry.
     pub(crate) detached: bool,
-    /// The reads a scan could not make that say it did not read every namespace
-    /// it meant to,
-    /// one sentence each,
-    /// which refuse the act before any signal.
-    pub(crate) blind: &'a [String],
     /// The reads of a holder namespace's tasks,
     /// which a release answers from `/proc` and a control states.
     pub(crate) namespaces: &'a dyn AHolderNamespacesTasks,

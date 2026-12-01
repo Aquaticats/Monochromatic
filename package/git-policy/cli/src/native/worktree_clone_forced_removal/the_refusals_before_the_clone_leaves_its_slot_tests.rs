@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const refusal = theRefusalsOfOneRead({ slot, holders, blind, recordsRoot }, blindRead, statedNamespaces);
+//! const refusal = theRefusalsOfOneRead({ slot, holders, recordsRoot }, blindRead, statedNamespaces);
 //! expect(refusal.said).toContain('the worktree stands mounted at');
 //! ```
 
@@ -141,7 +141,6 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
         &TheReadBeforeTheUnmount {
             slot: SLOT,
             holders: holders.as_slice(),
-            blind: &[],
             records_root: Path::new("/proc"),
         },
         &blind,
@@ -192,7 +191,6 @@ fn a_holder_this_account_can_read_is_no_refusal_and_is_not_ended() {
         &TheReadBeforeTheUnmount {
             slot: SLOT,
             holders: holders.as_slice(),
-            blind: &[],
             records_root: Path::new("/proc"),
         },
         &live_read,

@@ -461,6 +461,9 @@ What the machines needed that the workflow does not:
   It was seen on this line twice on one machine and never on `v1.7.2` or `v1.8.0`;
   the cause was not read out of the daemon's source,
   and a hosted runner may not meet it at all.
+  That second start now waits for the daemon it stopped to end.
+  What that wait is for is measured in this text's passage on what was run on GitHub:
+  a daemon keeps its queue for up to five seconds after it has been asked to stop.
 
 What was run on GitHub,
 and what was not:
@@ -571,15 +574,70 @@ and what was not:
   The other job of each run reached the asserting step and judged the child as itself on all ten tries:
   the `stock` job of the twentieth,
   and the `patched` job of the twenty-first and of the twenty-second.
-  So three of the six `v1.8.0` jobs run since the setup step began to wait for such a rule stopped there.
+  So three of the six `v1.8.0` jobs run since the setup step began to wait for such a rule stopped there,
+  and what the step printed did not say what the machine held.
   None of the jobs of the second to the seventeenth run was in that state:
-  every one of them that made a try printed the daemon's own verdict for it.
-  Why the daemon is left without such a rule in those three jobs is not found yet.
-  Until it is,
-  a run of `v1.8.0` can stop in the setup of either job,
-  and such a stop says nothing about the fault.
-  Neither `v1.7.2` nor `master` stopped there,
-  in the one run each has.
+  every one of them that made a try printed the daemon's own verdict for it,
+  and neither `v1.7.2` nor `master` stopped there in the one run each has.
+  Two things were measured on rented machines on 2026-12-01.
+  A start of this line's daemon on a machine that has nothing of it has the rule
+  that queues in place within a quarter of a second:
+  that was watched on ten starts.
+  Forty starts were made in all:
+  twenty of this step's two earlier forms,
+  ten of the daemon started the way this step starts it,
+  and ten of this step as it now stands,
+  and none of the forty ended without the rule.
+  So on these machines the wait does not miss a start that queues,
+  and the state is not one a plain start reaches here.
+  A daemon asked to stop holds its queue while it deletes its rules,
+  and the ten stops measured ended between none and six seconds after the signal.
+  The start the step made two seconds after stopping one therefore began while the first daemon was still there.
+  That second daemon died with `Error creating queue #0: Error binding to queue: operation not permitted`,
+  after it had added its three queue rules,
+  and those rules stayed in the kernel with no daemon behind them for the 24 s they were watched.
+  A rule that queues with no daemon behind it answers nothing,
+  which is the one thing this step exists to prevent.
+  So the step now waits for the daemon it stopped to end and for its table to go,
+  before it starts another,
+  and it reads a rule that queues as ready only while the daemon that made it is still running.
+  Before it stops it also prints the whole ruleset as `nft` prints it,
+  the tables the machine holds,
+  and the daemon's own lines about its firewall.
+  Those lines were not in the file the step printed:
+  the release's own `default-config.json` sets `Server.LogFile` to `/var/log/opensnitchd.log`,
+  and the daemon moves to that file while it reads the configuration,
+  so `-log-file` held the first five lines of a start and nothing about the firewall.
+  No rented machine met the state in the forty starts above.
+  The first hosted run of the step in that form,
+  [the twenty-third][run-23] on `v1.8.0` on 2026-12-01,
+  stopped in the setup of its `stock` job again,
+  and what it printed changes the question.
+  Both times the step said that no rule queued,
+  after the first start and after the second,
+  the ruleset it printed 16 ms and 12 ms later held the table `inet opensnitch` with all three of its queue rules.
+  The `patched` job of [the twenty-fifth][run-25],
+  on `master`,
+  printed the same 17 ms after its first start,
+  and went on after its second.
+  So in those jobs the rules were there when the step's words said they were not,
+  or they arrived as its wait ended.
+  The step asked by piping the table's listing into a search that stops at its first match,
+  in a script that runs under `pipefail`:
+  a lister that has not written its last line when the search ends is ended by a broken pipe,
+  and the pipeline then answers for the lister.
+  A stand-in lister that writes its listing in two parts shows it:
+  the piped form said that no rule queued on 20 of 20 tries,
+  each with the lister ended by the signal (status 141),
+  where the form that takes the listing whole first said yes.
+  Whether `nft` writes its listing that way on a hosted runner is not shown.
+  So the step now takes the listing whole,
+  says at which try and how many seconds after the daemon's start it saw a rule,
+  and asks the piped form twenty times beside it,
+  printing what the lister and the search each answered.
+  Until a run prints that,
+  why those jobs stopped is not found,
+  and a stop in the setup of either job says nothing about the fault.
 
 The runs of this workflow that reproduce the fault,
 each with the `stock` job failing on the asserting step with status 1 and the `patched` job passing:
@@ -620,6 +678,8 @@ The seventeenth ran the asserting step as it now stands.
 [run-20]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46697234886
 [run-21]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698849326
 [run-22]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698855859
+[run-23]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46747373015
+[run-25]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46747476993
 
 ## Disclosure
 
