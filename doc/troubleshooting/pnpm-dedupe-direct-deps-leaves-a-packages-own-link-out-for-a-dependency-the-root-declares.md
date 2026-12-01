@@ -561,7 +561,7 @@ so a run can be read without the terminal's formatting.
 
 Case 1,
 `dedupeDirectDeps: true` and the root declares the dependency,
-printed 2026-12-01T08:07:16-05:00:
+printed 2026-12-01T08:51:16-05:00:
 
 ```text
 === the merge landed, a plain install: pnpm install
@@ -575,14 +575,14 @@ Done in 19ms using pnpm v12.23.0
 === a second plain install: pnpm install
 Scope: all 4 workspace projects
 Already up to date
-Done in 6ms using pnpm v12.23.0
+Done in 4ms using pnpm v12.23.0
 --- the sibling holds: no entry, and no node_modules folder at all
 
 === a forced install: pnpm install --force
 Scope: all 4 workspace projects
 Lockfile is up to date, resolution step is skipped
 Already up to date
-Done in 14ms using pnpm v12.23.0
+Done in 12ms using pnpm v12.23.0
 --- the sibling holds: no entry, and no node_modules folder at all
 
 === a frozen install: pnpm install --frozen-lockfile
@@ -596,7 +596,7 @@ Done in 15ms using pnpm v12.23.0
 Scope: all 4 workspace projects
 Lockfile is up to date, resolution step is skipped
 Already up to date
-Done in 16ms using pnpm v12.23.0
+Done in 12ms using pnpm v12.23.0
 --- the sibling holds: no entry, and no node_modules folder at all
 --- an import from the sibling lands at: package/group/alpha/index.js
 ```
@@ -624,7 +624,7 @@ Already up to date
 dependencies:
 + @repro/gamma <- package/group/gamma  package/group/beta
 
-Done in 20ms using pnpm v12.23.0
+Done in 84ms using pnpm v12.23.0
 --- the sibling holds: a link to ../../../gamma
 --- an import from the sibling lands at: package/group/gamma/index.js
 ```
@@ -648,7 +648,7 @@ Already up to date
 dependencies:
 + @repro/alpha <- package/group/alpha  package/group/beta
 
-Done in 16ms using pnpm v12.23.0
+Done in 11ms using pnpm v12.23.0
 --- the sibling holds: a link to ../../../alpha
 --- an import from the sibling lands at: package/group/alpha/index.js
 ```
@@ -675,7 +675,7 @@ Already up to date
 dependencies:
 - @repro/alpha  package/group/beta
 
-Done in 23ms using pnpm v12.23.0
+Done in 53ms using pnpm v12.23.0
 --- the sibling holds: no entry, and the folder is there
 ```
 
@@ -892,9 +892,11 @@ and why:
   and each arm's install timing.
   Both need an install over this repository's tree,
   which no round may do in a worktree,
-  and a four-project fixture cannot show them:
-  its installs take tens of milliseconds,
-  inside one another's spread.
+  and a four-project fixture cannot show them.
+  Its installs run in 3 to 19 ms,
+  which shows no separation by arm.
+  Their run-to-run spread was not measured either,
+  so no arm may be compared with another from them.
 - The withdrawn round of 2026-12-01 measured a generated workspace of 249 projects in both arms,
   and is the only measurement of that shape this project has.
   It counted 1778 `link:` entries in the setting-off arm,
