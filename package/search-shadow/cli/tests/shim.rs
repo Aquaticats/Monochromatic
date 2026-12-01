@@ -210,9 +210,10 @@ fn run_rg(
 
 /// What:
 /// `fn run_tool(...) -> Output` declares the general helper:
-/// it runs the shadow link with the given tool name.
+/// it runs the shadow link with the given tool name and PATH as text.
 /// Why:
-/// The `grep` and `find` tests use the same arrangement as `rg` under a different name.
+/// The `grep` and `find` tests use the same arrangement as `rg` under a different name,
+/// and all but the two of issue 6775 spell PATH as text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,11 +227,60 @@ fn run_tool(
     path_variable: &str,
     extra_env: &[(&str, &str)],
 ) -> Output {
+    // `OsStr::new(path_variable)` lends the text in the operating-system form the helper below takes, without
+    // copying it.
+    return run_tool_with_path_variable(
+        root,
+        name,
+        arguments,
+        working_directory,
+        Some(OsStr::new(path_variable)),
+        extra_env,
+    );
+}
+
+/// What:
+/// `fn run_tool_with_path_variable(...) -> Output` is the helper every runner above is built on:
+/// it runs the shadow link `name` of `root` with the given arguments,
+/// working directory,
+/// PATH and extra environment,
+/// with standard input attached to nothing.
+/// `Option<&OsStr>` is a PATH that may be absent (`None`,
+/// the sibling of `Some`) or present as operating-system text,
+/// which carries any bytes at all.
+/// Why:
+/// Issue 6775 needs a PATH holding bytes that no text type can carry,
+/// and a process that holds no PATH at all,
+/// and `&str` names neither.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolWithPathVariable(root, name, args, cwd, pathVariable: Buffer | undefined, env): SpawnSyncReturns<Buffer> { ... }
+/// ```
+fn run_tool_with_path_variable(
+    root: &Path,
+    name: &str,
+    arguments: &[OsString],
+    working_directory: &Path,
+    path_variable: Option<&OsStr>,
+    extra_env: &[(&str, &str)],
+) -> Output {
     let mut command = Command::new(root.join("shadow").join(name));
     command.args(arguments);
     command.current_dir(working_directory);
+    // `env_clear()` starts the child with no variables at all, so a PATH this test does not set is truly absent.
     command.env_clear();
-    command.env("PATH", path_variable);
+    // What:     `if let Some(value) = path_variable` sets PATH only when the test gave one; `value` is the borrowed
+    // operating-system text and the process API copies it as it is.
+    // Why:      The test of the "no PATH at all" state has to start the shadow without that variable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pathVariable !== undefined) command.env('PATH', pathVariable);
+    // ```
+    if let Some(value) = path_variable {
+        command.env("PATH", value);
+    }
     for (key, value) in extra_env {
         command.env(key, value);
     }
@@ -254,6 +304,38 @@ fn texts(items: &[&str]) -> Vec<OsString> {
         owned.push(OsString::from(*item));
     }
     return owned;
+}
+
+/// What:
+/// `fn a_path_whose_first_entry_is_not_text(entry: &[u8], rest: &str) -> OsString` builds a PATH value whose first
+/// entry is the given raw bytes and whose remaining entries are the given text.
+/// Why:
+/// Issue 6775's shape is one entry that is not valid text standing before the entries that hold the tools,
+/// and no text type can spell that value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value: Buffer = Buffer.concat([Buffer.from(entry), Buffer.from(':'), Buffer.from(rest)]);
+/// ```
+fn a_path_whose_first_entry_is_not_text(
+    entry: &[u8],
+    rest: &str,
+) -> OsString {
+    // What:     `Vec::new()` starts an empty byte buffer; `extend_from_slice` appends bytes to it and `push` appends
+    // one byte.
+    // Why:      The value is built as bytes because one of its entries is not text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes: Buffer = Buffer.concat([Buffer.from(entry), Buffer.from(':'), Buffer.from(rest)]);
+    // ```
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(entry);
+    // `b':'` is the separator this platform's path list uses.
+    bytes.push(b':');
+    bytes.extend_from_slice(rest.as_bytes());
+    // `OsString::from_vec(bytes)` takes the buffer and answers operating-system text.
+    return OsString::from_vec(bytes);
 }
 
 /// What:
@@ -449,6 +531,174 @@ fn exits_127_when_the_real_tool_is_missing() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("no real `rg`"));
 }
 
+/// What:
+/// `fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text()` is issue 6775's first control,
+/// run through
+/// the built binary:
+/// PATH's first entry ends in byte `0xFF`,
+/// the shadow's links stand behind it,
+/// and the real tool
+/// behind those.
+/// Why:
+/// A PATH is bytes,
+/// and `bash` skips an entry it cannot use and runs the tool from the rest of the list (measured);
+/// the shadow used to read the whole value as text,
+/// fail,
+/// and answer that no real tool was on PATH with status 127.
+/// The tool behind the entry must run with its own standard output,
+/// standard error and status.
+#[test]
+fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text() {
+    let (root, path_variable) = make_world();
+    // A plain fixture: no priority line, so a direct run and the run through the shadow print the same bytes.
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        "printf 'REAL %s\\n' \"$*\"",
+    );
+
+    // What:     `root.path().join("nowhere").as_os_str().as_bytes()` reads the fixture folder's own bytes and
+    // `to_vec()` copies them into a growable buffer.
+    // Why:      The bad entry shares the fixture's absolute prefix, so it is one entry of this world and no other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const badEntry: Buffer = Buffer.concat([Buffer.from(root + '/nowhere'), Buffer.from([0xff])]);
+    // ```
+    let mut bad_entry: Vec<u8> = root.path().join("nowhere").as_os_str().as_bytes().to_vec();
+    bad_entry.push(b'\xff');
+    let value: OsString = a_path_whose_first_entry_is_not_text(&bad_entry, &path_variable);
+
+    let through_shadow = run_tool_with_path_variable(
+        root.path(),
+        "rg",
+        &texts(&["foo"]),
+        root.path(),
+        Some(OsStr::new(&value)),
+        &[],
+    );
+    let direct = Command::new(root.path().join("real").join("rg"))
+        .arg("foo")
+        .env_clear()
+        .output()
+        .expect("run the real tool directly");
+
+    assert_eq!(
+        through_shadow.status.code(),
+        direct.status.code(),
+        "the shadow's status differs from the real tool's: {}",
+        String::from_utf8_lossy(&through_shadow.stderr)
+    );
+    assert_eq!(through_shadow.stdout, direct.stdout);
+    assert_eq!(through_shadow.stderr, direct.stderr);
+}
+
+/// What:
+/// `fn an_unset_path_says_the_variable_is_missing()` is issue 6775's second control,
+/// run through the built binary:
+/// the shadow starts with no PATH variable at all,
+/// and the same search runs once PATH is set again.
+/// Why:
+/// The absent variable used to be read as the empty text,
+/// so the shadow answered that no real tool was on PATH and
+/// sent a person to fix a variable that is not there.
+/// The line has to name the state instead,
+/// and the status is the one a shell gives a command it cannot find
+/// (measured:
+/// `bash -c 'no-such-command'` exits 127,
+/// and so does `env --unset=PATH no-such-command`).
+/// The second half is the positive control:
+/// the same fixture and arguments,
+/// and only PATH put back.
+#[test]
+fn an_unset_path_says_the_variable_is_missing() {
+    let (root, path_variable) = make_world();
+
+    let without_path = run_tool_with_path_variable(
+        root.path(),
+        "grep",
+        &texts(&["needle", "a.txt"]),
+        root.path(),
+        None,
+        &[],
+    );
+    let stderr = String::from_utf8_lossy(&without_path.stderr).to_string();
+
+    assert_eq!(without_path.status.code(), Some(NOT_FOUND_EXIT_CODE));
+    assert!(
+        stderr.contains("PATH is not set"),
+        "the line does not name the missing variable: {stderr}"
+    );
+    assert!(
+        !stderr.contains("no real `grep` found on PATH"),
+        "the line sends the reader to fix a PATH that is not there: {stderr}"
+    );
+
+    let with_path = run_tool(
+        root.path(),
+        "grep",
+        &texts(&["needle", "a.txt"]),
+        root.path(),
+        &path_variable,
+        &[],
+    );
+
+    assert!(
+        with_path.status.success(),
+        "the same search does not run with a PATH: {}",
+        String::from_utf8_lossy(&with_path.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&with_path.stdout),
+        "REAL grep needle a.txt\n"
+    );
+}
+
+/// What:
+/// `fn an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs()` guards the byte reading:
+/// PATH starts with an empty entry,
+/// and the folder the search stands in holds its own `grep`.
+/// Why:
+/// A shell and `execvp` read an empty entry as the folder they stand in (measured:
+/// `PATH=":$other" grep` runs
+/// `./grep`),
+/// and the shadow skips it on purpose (`find_in_path` says why):
+/// the folder a search is pointed at would
+/// otherwise choose the program that runs the search,
+/// so a plain file named `grep` in the folder being searched
+/// would become the tool.
+/// So the real tool behind the entry runs,
+/// and the entry itself is read as nothing.
+/// The guard fails the moment the empty entry is read as the folder,
+/// which is the way not taken.
+#[test]
+fn an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs() {
+    let (root, path_variable) = make_world();
+    let standing = root.path().join("standing");
+    fs::create_dir(&standing).expect("make the folder the search stands in");
+    write_script(&standing, "grep", "printf 'STANDING %s\\n' \"$*\"");
+    let value = format!(":{path_variable}");
+
+    let output = run_tool(
+        root.path(),
+        "grep",
+        &texts(&["needle", "a.txt"]),
+        &standing,
+        &value,
+        &[],
+    );
+
+    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+    assert!(
+        stdout.contains("REAL grep"),
+        "the tool behind the empty entry did not run: {stdout}"
+    );
+    assert!(
+        !stdout.contains("STANDING"),
+        "the program in the folder the search stands in ran, which the entry must not choose: {stdout}"
+    );
+}
+
 /// An argument that is not valid UTF-8 must reach the real tool byte for byte.
 #[test]
 fn passes_a_non_utf8_argument_through_unchanged() {
@@ -561,6 +811,23 @@ fn run_link(
     links_directory: &OsStr,
     path_variable: &str,
 ) -> Output {
+    // `OsStr::new(path_variable)` lends the text in the operating-system form the helper below takes.
+    return run_link_with_path_variable(root, links_directory, Some(OsStr::new(path_variable)));
+}
+
+/// What:
+/// `fn run_link_with_path_variable(root: &Path, links_directory: &OsStr, path_variable: Option<&OsStr>) -> Output`
+/// starts the built binary as `search-shadow link LINKS_DIRECTORY` with its own HOME and XDG_RUNTIME_DIR and either a
+/// PATH of any bytes or no PATH at all.
+/// Why:
+/// Issue 6775 covers a PATH holding bytes that no text type can carry,
+/// and a process that holds no PATH,
+/// and `link` reads that value too.
+fn run_link_with_path_variable(
+    root: &Path,
+    links_directory: &OsStr,
+    path_variable: Option<&OsStr>,
+) -> Output {
     let mut command = Command::new(SHADOW_EXECUTABLE);
     command.arg("link");
     command.arg(links_directory);
@@ -568,7 +835,16 @@ fn run_link(
     command.env_clear();
     command.env("HOME", root.join("home"));
     command.env("XDG_RUNTIME_DIR", root.join("run"));
-    command.env("PATH", path_variable);
+    // What:     `if let Some(value) = path_variable` sets PATH only when the test gave one.
+    // Why:      The "no PATH at all" state is started by leaving the variable out entirely.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pathVariable !== undefined) command.env('PATH', pathVariable);
+    // ```
+    if let Some(value) = path_variable {
+        command.env("PATH", value);
+    }
     return command.output().expect("run link");
 }
 
@@ -743,6 +1019,75 @@ fn the_link_subcommand_links_a_real_tool_into_an_ordinary_directory() {
     );
 }
 
+/// What:
+/// `fn the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text()` is issue 6775's control for `link`:
+/// PATH's first entry ends in byte `0xFF`,
+/// and the real tool stands in the entry behind it.
+/// Why:
+/// `link` reads the same value with the same reader as the search,
+/// so a value that is not text has to link the tools it names instead of answering that PATH holds none.
+#[test]
+fn the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text() {
+    let (root, tools_text) = link_world();
+    let links_directory = root.path().join("bin");
+    // What:     `root.path().join("nowhere").as_os_str().as_bytes()` reads the fixture folder's own bytes and
+    // `to_vec()` copies them into a growable buffer the bad entry is built from.
+    // Why:      The entry stays inside this world, so no folder of the machine itself is named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const badEntry: Buffer = Buffer.concat([Buffer.from(root + '/nowhere'), Buffer.from([0xff])]);
+    // ```
+    let mut bad_entry: Vec<u8> = root.path().join("nowhere").as_os_str().as_bytes().to_vec();
+    bad_entry.push(b'\xff');
+    let value: OsString = a_path_whose_first_entry_is_not_text(&bad_entry, &tools_text);
+
+    let linked = run_link_with_path_variable(
+        root.path(),
+        links_directory.as_os_str(),
+        Some(OsStr::new(&value)),
+    );
+    let stdout = String::from_utf8_lossy(&linked.stdout).to_string();
+
+    assert!(linked.status.success(), "{stdout}");
+    assert_eq!(
+        fs::read_link(links_directory.join("rg")).expect("read the link the run made"),
+        built_binary_real_path(),
+        "the stand-in tool behind the entry that is not text was not linked: {stdout}"
+    );
+}
+
+/// What:
+/// `fn the_link_subcommand_says_path_is_not_set()` is issue 6775's control for the other state of `link`:
+/// the command starts with no PATH variable at all.
+/// Why:
+/// A report that says every shadowed tool is missing reads as "none of them is installed" unless it says the list
+/// itself is missing,
+/// so the run has to name the variable and the names it could not look for.
+#[test]
+fn the_link_subcommand_says_path_is_not_set() {
+    let (root, _tools_text) = link_world();
+    let links_directory = root.path().join("bin");
+
+    let linked = run_link_with_path_variable(root.path(), links_directory.as_os_str(), None);
+    let stdout = String::from_utf8_lossy(&linked.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&linked.stderr).to_string();
+
+    assert!(linked.status.success(), "{stderr}");
+    assert!(
+        stderr.contains("PATH is not set"),
+        "the run did not say PATH is missing: {stderr}"
+    );
+    assert!(
+        stdout.contains("skipped, no real tool looked for"),
+        "the report does not name the names it could not look for: {stdout}"
+    );
+    assert!(
+        links_directory.join("rg").symlink_metadata().is_err(),
+        "a link was made although there was no PATH to look on"
+    );
+}
+
 /// A recursive grep from a repository root is refused through the real process,
 /// and a named subdirectory runs.
 #[test]
@@ -882,7 +1227,8 @@ fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
 /// the real tool decides,
 /// exactly as it would without a shadow.
 #[test]
-fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {    let (root, path_variable) = make_world();
+fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {
+    let (root, path_variable) = make_world();
 
     let output = run_rg_with_piped_stdin(
         root.path(),
