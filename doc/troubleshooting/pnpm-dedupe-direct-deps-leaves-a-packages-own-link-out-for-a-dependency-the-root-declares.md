@@ -1,7 +1,7 @@
 # pnpm 12.23.0: `dedupeDirectDeps` leaves a package's own link out for a dependency the root also declares, and "Already up to date" is the right answer
 
 This record is unapproved and non-final.
-Measured on 2026-12-01 between 07:26:39-05:00 and 08:18-05:00,
+Measured on 2026-12-01 between 07:26:39-05:00 and 08:51:16-05:00,
 against the pnpm this workstation has installed,
 in throwaway workspaces under the run's own scratch folder,
 and in a depth-1 clone of pnpm's source.
