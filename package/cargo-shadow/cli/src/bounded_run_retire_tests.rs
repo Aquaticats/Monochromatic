@@ -890,10 +890,29 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
         // if (loadState(unit) !== 'not-found') { retireUnit('systemctl', unit); panic(...) }
         // ```
         let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+        // What: the word `unit` and the word after it, found in any line of the helper's own standard output.
+        // Why: libtest writes "test <name> ... " with no line end, so a body's first print lands on that same line and a
+        //      reading of the line's beginning finds nothing (measured 2026-11-30: the same test failed on `main` before
+        //      any change of this round, with the helper's unit on libtest's line).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const words = stdout.split(/\s+/)
+        // const unit = words[words.indexOf('unit') + 1]
+        // ```
         let unit: String = stdout
             .lines()
             .find_map(|line| {
-                return line.strip_prefix("unit ").map(str::to_string);
+                let words: Vec<&str> = line.split_whitespace().collect();
+                return words
+                    .iter()
+                    .position(|word| {
+                        return *word == "unit";
+                    })
+                    .and_then(|at| words.get(at + 1))
+                    .map(|named| {
+                        return (*named).to_string();
+                    });
             })
             .unwrap_or_else(|| {
                 panic!("{scenario}: the helper printed no unit: {stdout}");
