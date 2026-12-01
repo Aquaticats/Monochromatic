@@ -1,0 +1,321 @@
+/**
+ Naming a tool call that a run holds open past the limit the finished runs give, in a file the run's own folder holds.
+
+ The watch for runs that should have come back is a command a session starts, and it ends at its own deadline; the two runs that
+ sat about eleven hours inside one tool call on 2026-11-30 were named by nothing, because no watch was running through those
+ hours (issue 6795). The driver of each run is alive for the whole of it, so it is the one process that can name a call of its own
+ while a session is doing something else.
+
+ It writes the same finding the watch prints for an open call, into `overdue-call.txt` in the run folder: a reader of the folder,
+ `check-in-on-pi-runs`, and a start of any run meet it without having started a watch. Nothing here ends, signals or steers
+ anything.
+
+ The limit is the one the watch computes, read from the finished runs of the runs folder the run folder belongs to: it is never
+ written down here, and a runs folder holding no finished call sets none.
+
+ @module
+ */
+
+import { appendFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
+import {
+  LOOK_INTERVAL_MILLISECONDS,
+  MILLISECONDS_PER_MINUTE,
+  OPEN_CALL_PERCENTILE,
+} from './overdue-constants.ts';
+import {
+  minutesOf,
+  percentTextOf,
+} from './overdue-line-text.ts';
+import {
+  type FinishedRunEvidence,
+  evidenceFromRunsFolder,
+} from './overdue-limits.ts';
+import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
+
+/**
+ The name of the file, in a run folder, that holds one line per open call that passed the limit.
+ */
+export const OVERDUE_CALL_FILE_NAME = 'overdue-call.txt';
+
+/**
+ What names the calls a run holds open past the limit.
+ */
+export type OverdueCallNaming = {
+  /**
+   Looks once: reads the limit when that is owed, and writes a line for every open call that passed it and was not named yet.
+
+   A look that names nothing writes nothing, and a look costs one reading of the finished runs only when no limit is held yet or an
+   open call passed the one held.
+   */
+  readonly look: () => Promise<void>;
+};
+
+/**
+ What starting the naming needs.
+ */
+export type OverdueCallNamingRequest = {
+  /**
+   The folder the finished runs are read from, which is the runs folder the run folder belongs to.
+   */
+  readonly runsFolder: string;
+
+  /**
+   The folder this run writes to, which is where the line goes.
+   */
+  readonly runFolder: string;
+
+  /**
+   The calls Pi has started and not ended, oldest first.
+   */
+  readonly openCalls: () => readonly OpenToolCall[];
+
+  /**
+   How long this run has lasted, on the same clock the feed records each call's start with.
+   */
+  readonly elapsedMilliseconds: () => number;
+
+  /**
+   Where a look reads the time, which a test replaces so no look waits for a clock.
+   */
+  readonly now?: () => number;
+
+  /**
+   Where the reason a look could not write its line goes: the feed of the run, so a reader of the run learns why the folder holds
+   no line.
+   */
+  readonly noteProblem: (problem: string) => void;
+
+  /**
+   How the finished runs are read, which a test replaces where it counts the readings rather than making a folder.
+   */
+  readonly readEvidence?: (request: { readonly runsFolder: string }) => Promise<FinishedRunEvidence>;
+};
+
+/**
+ Reads a length of time as a line prints it: whole minutes, or whole seconds below one minute, so a limit a test sets short is
+ still told apart from the age of a call.
+
+ @param milliseconds - the length of time
+ 
+ @returns the length in minutes, or in seconds below one minute
+ 
+ @example
+ ```ts
+ const shown = durationTextOf(1_500,);
+ ```
+ */
+function durationTextOf(milliseconds: number,): string {
+  return (milliseconds < MILLISECONDS_PER_MINUTE)
+    ? `${String(Math.round(milliseconds / MILLISECONDS_PER_SECOND,),)} s`
+    : `${minutesOf(milliseconds,)} min`;
+}
+
+/**
+ Builds the line that names one open call, in the words the watch names a stuck call with.
+
+ @param openCall - the call that passed the limit
+
+ @param openMilliseconds - how long it has been open
+
+ @param limitMilliseconds - how long a call may stay open
+
+ @param toolCalls - how many finished calls the limit came from
+
+ @returns the line, without its line ending
+
+ @example
+ ```ts
+ const line = overdueCallLineOf({ openCall, openMilliseconds: 660_000, limitMilliseconds: 600_000, toolCalls: 24, },);
+ ```
+ */
+export function overdueCallLineOf({
+  openCall,
+  openMilliseconds,
+  limitMilliseconds,
+  toolCalls,
+}: {
+  readonly openCall: OpenToolCall;
+  readonly openMilliseconds: number;
+  readonly limitMilliseconds: number;
+  readonly toolCalls: number;
+},): string {
+  return `STUCK? ${openCall.tool} open ${durationTextOf(openMilliseconds,)}, and ${percentTextOf(OPEN_CALL_PERCENTILE,)} of ${String(toolCalls,)} finished calls ended within ${durationTextOf(limitMilliseconds,)}; started ${durationTextOf(openCall.startedMilliseconds,)} into the run`;
+}
+
+/**
+ Reads a call as the key the run's own naming counts it under: a call is named once, whatever the number of looks after it.
+
+ @param openCall - the call
+
+ @returns the key
+
+ @example
+ ```ts
+ const key = keyOfCall(openCall,);
+ ```
+ */
+function keyOfCall(openCall: OpenToolCall,): string {
+  return `${openCall.tool}@${String(openCall.startedMilliseconds,)}`;
+}
+
+/**
+ Starts naming the calls this run holds open past the limit.
+
+ @param request - what the naming reads and where its line goes
+
+ @returns what to look with on every look of the run's watch
+
+ @example
+ ```ts
+ const naming = startNamingOverdueCalls({ runsFolder: '/runs', runFolder: '/runs/a-1', openCalls: record.openCalls, elapsedMilliseconds: record.millisecondsSoFar, noteProblem: (problem) => record.note({ kind: 'problem', problem }), },);
+ ```
+ */
+export function startNamingOverdueCalls({
+  runsFolder,
+  runFolder,
+  openCalls,
+  elapsedMilliseconds,
+  now = Date.now,
+  noteProblem,
+  readEvidence = evidenceFromRunsFolder,
+}: OverdueCallNamingRequest,): OverdueCallNaming {
+  /**
+   The file the lines go to.
+   */
+  const file = join(
+    runFolder,
+    OVERDUE_CALL_FILE_NAME,
+  );
+  /**
+   What the naming holds between looks: the limit it last read, the calls it named, and when it last asked the runs folder, so a
+   folder holding no finished call yet is asked once per look interval rather than on every look.
+   */
+  const held: {
+    evidence?: FinishedRunEvidence;
+    named: Set<string>;
+    askedAt?: number;
+    failedAt?: number;
+  } = { named: new Set(), };
+
+  /**
+   Reads the limit from the finished runs.
+
+   A reading that was asked for and did not happen answers `false`: nothing is named on a limit that could not be read at this
+   look, so a line never rests on a reading older than the call it names. A folder that could not be read is tried again once per
+   look interval, never on every look.
+
+   @param at - the time of this look
+
+   @returns whether the finished runs answered
+   */
+  async function readTheLimit(at: number,): Promise<boolean> {
+    if ((held.failedAt !== undefined) && ((at - held.failedAt) < LOOK_INTERVAL_MILLISECONDS)) {
+      return false;
+    }
+    held.askedAt = at;
+    try {
+      held.evidence = await readEvidence({ runsFolder, },);
+      delete held.failedAt;
+      return true;
+    }
+    catch (error) {
+      held.failedAt = at;
+      noteProblem(`the finished runs under ${runsFolder} could not be read, so no call of this run is named as past a limit: ${String(error,)}`,);
+      return false;
+    }
+  }
+
+  return {
+    look: async function look(): Promise<void> {
+      /**
+       The calls Pi has open now, and the time of this look.
+       */
+      const calls = openCalls();
+      if (calls.length === 0) {
+        return;
+      }
+      /**
+       The calls no look named yet, which are the only ones a line can be about.
+       */
+      const unnamed = calls.filter(function notNamedYet(call,) {
+        return !held.named.has(keyOfCall(call,),);
+      },);
+      if (unnamed.length === 0) {
+        return;
+      }
+      /**
+       The moment this look reads.
+       */
+      const at = now();
+      /**
+       The limit held from an earlier look: a call inside it says nothing new, and an open call past it may be past the limit the
+       folder gives now, which only a reading can say.
+       */
+      const heldLimit = held.evidence?.openCallMilliseconds;
+      if (heldLimit === undefined) {
+        // A runs folder that gave no limit yet is asked once per look interval: a run that finishes meanwhile is what gives one, and
+        // a run of this machine starts when the folder holds finished runs to size its turn cap from.
+        if ((held.askedAt !== undefined) && ((at - held.askedAt) < LOOK_INTERVAL_MILLISECONDS)) {
+          return;
+        }
+      }
+      else if (!unnamed.some(function pastTheHeldLimit(call,) {
+        return (elapsedMilliseconds() - call.startedMilliseconds) > heldLimit;
+      },)) {
+        return;
+      }
+      // The reading is the one that decides: a limit read when the call was younger would answer a question about another call.
+      if (!await readTheLimit(at,)) {
+        return;
+      }
+      /**
+       How long a call may stay open, as the folder gives it: a folder holding no finished call sets none, and nothing is named.
+       */
+      const limit = held.evidence?.openCallMilliseconds;
+      if (limit === undefined) {
+        return;
+      }
+      /**
+       The lines of the calls that passed it, and their keys, added once the file holds every one of them.
+       */
+      const lines: string[] = [];
+      const keys: string[] = [];
+      for (const call of unnamed) {
+        /**
+         How long the call has been open.
+         */
+        const openMilliseconds = elapsedMilliseconds() - call.startedMilliseconds;
+        if (openMilliseconds <= limit) {
+          continue;
+        }
+        lines.push(overdueCallLineOf({
+          openCall: call,
+          openMilliseconds,
+          limitMilliseconds: limit,
+          toolCalls: held.evidence?.toolCalls ?? 0,
+        },),);
+        keys.push(keyOfCall(call,),);
+      }
+      if (lines.length === 0) {
+        return;
+      }
+      try {
+        await appendFile(
+          file,
+          `${lines.join('\n',)}\n`,
+          { encoding: 'utf8', },
+        );
+      }
+      catch (error) {
+        held.failedAt = at;
+        noteProblem(`the call past the limit could not be named in ${file}: ${String(error,)}`,);
+        return;
+      }
+      for (const key of keys) {
+        held.named.add(key,);
+      }
+    },
+  };
+}

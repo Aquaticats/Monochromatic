@@ -35,6 +35,7 @@ export {
   SHUTDOWN_GRACE_MILLISECONDS,
   SHUTDOWN_STAGES,
   START_UP_ANSWER_MILLISECONDS,
+  STOP_FILE_NAME,
   TEARDOWN_ANSWER_MILLISECONDS,
   TEARDOWN_MILLISECONDS,
 } from './driver-constants.ts';
@@ -192,6 +193,19 @@ export {
   type ToolCallTimes,
   toolCallTimesOfFeed,
 } from './tool-call-times-of-a-feed.ts';
+export {
+  OVERDUE_CALL_FILE_NAME,
+  type OverdueCallNaming,
+  type OverdueCallNamingRequest,
+  overdueCallLineOf,
+  startNamingOverdueCalls,
+} from './naming-a-call-open-past-what-finished-calls-take.ts';
+export {
+  type OverdueCallsOfARun,
+  overdueCallLinesIn,
+  overdueCallReportOf,
+  overdueCallsOfRunningRuns,
+} from './overdue-calls-of-running-runs.ts';
 export {
   type OverdueWatchRequest,
   watchForOverdueRuns,

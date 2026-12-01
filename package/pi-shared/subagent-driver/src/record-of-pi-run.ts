@@ -337,6 +337,8 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
+    millisecondsSoFar,
+    openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;
     },

@@ -50,6 +50,7 @@ import {
   NEURALWATT_DEEPSEEK_FLEX,
   NEURALWATT_STANDARD,
   OPENCODE_GO,
+  OVERDUE_CALL_FILE_NAME,
   POLL_MILLISECONDS,
   POOL_LIMITS_VARIABLE,
   PROCESSES_RECORD_KIND,
@@ -63,6 +64,7 @@ import {
   SCRATCH_ROOT_VARIABLE,
   scratchFolderLineOf,
   START_ATTEMPTS,
+  STOP_FILE_NAME,
   TEMPORARY_FOLDER_LINKS_NAME,
   TEMPORARY_FOLDER_MODE,
   TEMPORARY_FOLDER_NAME,
@@ -332,6 +334,18 @@ const COMPACTION_INBOX_MESSAGE = 'a message sent while the session compacts';
  so this is only the bound that keeps a test from waiting for ever on a driver that stays up and says nothing.
  */
 const EVENT_WAIT_MILLISECONDS = (RUN_WALL_SECONDS + TEST_TEARDOWN_ALLOWANCE_SECONDS) * MILLISECONDS_PER_SECOND;
+
+/**
+ Seconds a run whose subject is the naming of a call past a limit may last: long enough for the stand-in to take the prompt and
+ start its call, and short enough that a test that never sees the line ends on its own rather than hanging the suite.
+ */
+const NAMING_WALL_SECONDS = 30;
+
+/**
+ The milliseconds a finished call beside a run under test took, which is the limit that run's open call passes in the test about
+ the naming: one finished call is a sample too small for the percentile asked of it, so it answers its own longest value.
+ */
+const CLOSED_CALL_LIMIT_MILLISECONDS = 2 * MILLISECONDS_PER_SECOND;
 
 /**
  Milliseconds a driver is given for one run before the test kills it: the run's own wall limit, and everything the driver does
@@ -1107,6 +1121,62 @@ async function wallClockMillisecondsToReach({
     measuredMilliseconds: at,
     clockMilliseconds: at * (1 + WALL_CLOCK_ROOM_SHARE),
   };
+}
+
+/**
+ Writes one finished run beside a run under test, whose one call says how long a call may stay open. The runs folder a run is
+ given is the folder its own folder sits in, so this is where its driver reads the limit from.
+
+ @param runsFolder - the folder the run under test writes into
+
+ @param closedCallMilliseconds - how long the finished run's one call took
+ */
+async function plantAFinishedCall({
+  runsFolder,
+  closedCallMilliseconds,
+}: {
+  readonly runsFolder: string;
+  readonly closedCallMilliseconds: number;
+},): Promise<void> {
+  /**
+   The finished run's own folder, named so no run under test takes it for one of its attempts.
+   */
+  const folder = join(
+    runsFolder,
+    'finished-before-1',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      folder,
+      'summary.json',
+    ),
+    JSON.stringify({
+      endReason: 'idle',
+      totalMilliseconds: closedCallMilliseconds * 10,
+    },),
+  );
+  await writeFile(
+    join(
+      folder,
+      'feed.jsonl',
+    ),
+    `${[
+      JSON.stringify({
+        t: 0,
+        kind: 'tool_start',
+        tool: 'bash',
+      },),
+      JSON.stringify({
+        t: closedCallMilliseconds,
+        kind: 'tool_end',
+        tool: 'bash',
+      },),
+    ].join('\n',)}\n`,
+  );
 }
 
 await describe({
@@ -3222,6 +3292,83 @@ await describe({
         expect(run.status,).toBe(CLEAN_STATUS,);
         expect(run.standardError,).not.toContain(POOL_LIMITS_VARIABLE,);
         expect(run.summary.endReason,).toBe('idle',);
+      },
+    },),
+    it({
+      name: 'names a call it holds open past the limit the finished runs give, in the run folder, with no watch running',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: 'call-never-returns',
+          wallSeconds: NAMING_WALL_SECONDS,
+          // The finished run that says how long a call may stay open is beside this run before its driver starts, so the first look
+          // that finds a call open already holds a limit.
+          prepare: async function plantTheLimit({ runFolder, }) {
+            await plantAFinishedCall({
+              runsFolder: dirname(runFolder,),
+              closedCallMilliseconds: CLOSED_CALL_LIMIT_MILLISECONDS,
+            },);
+          },
+          // The stand-in leaves a call open and never settles, so the run goes until the stop file this test writes once the line is
+          // there, never until the wall clock that is only a backstop here.
+          whileRunning: async function waitForTheLine({ runFolder, driverHasStopped, }) {
+            await waitForLine({
+              file: join(
+                runFolder,
+                OVERDUE_CALL_FILE_NAME,
+              ),
+              text: 'STUCK?',
+              driverHasStopped,
+            },);
+            await writeFile(
+              join(
+                runFolder,
+                STOP_FILE_NAME,
+              ),
+              '',
+            );
+          },
+        },);
+        expect(run.summary.endReason,).toBe('stop-file',);
+        /**
+         What the run folder holds under the name the naming writes to, which is nothing at all for a run that named no call.
+         */
+        const named = run.runFiles[OVERDUE_CALL_FILE_NAME] ?? '';
+        expect(named,).toContain('STUCK? bash open ',);
+        expect(named,).toContain(`99.9% of 1 finished calls ended within ${String(CLOSED_CALL_LIMIT_MILLISECONDS / MILLISECONDS_PER_SECOND,)} s`,);
+        // One line for one call, however many looks of the watch followed it.
+        expect(named.trim().split('\n',),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'names no call that is still inside the limit the finished runs give',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: 'call-never-returns',
+          wallSeconds: NAMING_WALL_SECONDS,
+          prepare: async function plantAnHourLongLimit({ runFolder, }) {
+            // A limit of an hour, from a finished call that took as long, which no call of this run can pass.
+            await plantAFinishedCall({
+              runsFolder: dirname(runFolder,),
+              closedCallMilliseconds: 60 * 60 * MILLISECONDS_PER_SECOND,
+            },);
+          },
+          whileRunning: async function waitForTheCall({ runFolder, driverHasStopped, }) {
+            await waitForFeed({
+              runFolder,
+              text: 'tool_start',
+              driverHasStopped,
+            },);
+            await writeFile(
+              join(
+                runFolder,
+                STOP_FILE_NAME,
+              ),
+              '',
+            );
+          },
+        },);
+        expect(run.summary.endReason,).toBe('stop-file',);
+        expect(run.runFiles[OVERDUE_CALL_FILE_NAME],).toBeUndefined();
       },
     },),
   ],
