@@ -82,6 +82,21 @@ mod remembered_mount_points;
 /// export { sameFolder } from './lean_mounts/one_folder_in_two_spellings.ts'
 /// ```
 mod one_folder_in_two_spellings;
+/// The deepest entry at or above a path that is there,
+/// and the deepest folder at or above a path that is there.
+/// Why:
+/// Every question the rule asks starts from the folder that held a missing path,
+/// and these two questions answer which folder that is,
+/// so they sit beside the rule,
+/// in a file of their own,
+/// because the rule's file has no code line left for them (`rust/max-lines`,
+/// 300).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { nearestExistingEntry, nearestExistingDirectory } from './lean_mounts/the_nearest_entry_that_is_there.ts'
+/// ```
+mod the_nearest_entry_that_is_there;
 /// Imports the three answers a path's absence has,
 /// and the rule itself.
 ///
