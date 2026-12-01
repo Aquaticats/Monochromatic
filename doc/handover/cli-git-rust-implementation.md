@@ -8337,6 +8337,200 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **Two mends of the resume loop's script were made between its passes on 2026-12-01**
+  (`resume-every-round-a-provider-error-ended-four-kinds.py` in the briefs-script folder).
+  A round whose branch is merged with nothing since is skipped:
+  the loop had started round B2 of the unmount build again as a fourth run after its merge as `4a1a930181`,
+  because its third run had ended on a pool cut and nothing looked at the merge.
+  That run was told by a note in its inbox to end without a commit.
+  And the bound that leaves a round for a person after four ends no longer counts an end that was a pool cut:
+  a pool cut says nothing about the round,
+  and the pacing bounds those.
+  At 12:35 two rounds stood at their fourth run and five at their third on pool cuts alone.
+  Held behind the unit that starts batches at the writer's pace since then,
+  beside what the entry on that unit lists:
+  the round on issue 6848
+  (three end-to-end guest drivers still read a machine listing that failed as no machine),
+  and a proposal round on whether a `cargo-shadow` pass reads the kernel's synchronized-clock flag.
+  Round C1 of the unmount build merged as `0e73bfa63b`,
+  so its first wave is all merged;
+  round C2 is briefed and a holding unit puts it into the held folder once round B4 and the round on issue 6821 have merged.
+  For issue 6842 the session measured this workstation's mount table:
+  46 readings over a quarter of an hour with 33 rounds working showed 40 mount points,
+  none lost and none new,
+  so a file system unmounted during a pass is a fault state here and not what rounds do.
+- **Rounds that are ready no longer start by hand** since 2026-12-01T12:28:30-05:00.
+  The unit `start-held-batches-at-the-writers-pace-2026-12-01` starts one held batch a pass,
+  in a written order,
+  when the pool cut no run in the last fifteen minutes,
+  the resume loop's last pass left no cut round waiting,
+  and that loop is active
+  (`whether-a-held-batch-may-start-this-pass.py` in the briefs-script folder is the test).
+  A batch is held by a file in `~/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting/`,
+  named by its order and its batch,
+  written under a dotted name and renamed;
+  a started batch's file moves to `started/`.
+  The unit ends twelve hours after its start,
+  so it needs a successor while batches are held.
+  The pool's cuts fell once the resume loop paced itself:
+  11 in the fifteen minutes before 12:05,
+  then 10,
+  3,
+  2,
+  and none before 12:26.
+  Its first start was the batch of issues 6839 and 6840.
+  Held after it,
+  in order:
+  the round on issue 6842,
+  the round on issue 6844,
+  the round on issue 6841,
+  the round on issue 6846,
+  the round on issue 6847.
+  Two holding units add the round on issue 6843 after the round on issue 6842 has merged,
+  and the round on issue 6845 after the round on issue 6844,
+  because each pair changes the same files.
+- **The second-pass read of `cargo-shadow` `0.1.5-alpha.30` says the cleanup timer's bar is not met**,
+  and the timer stays off.
+  The read is in the crate's docs
+  (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.30-of-2026-12-01.md`),
+  and the reads page beside it has a section on it.
+  Two removals it rates High are older than the release:
+  the mount table is read once in a pass that may last five hours (issue 6842),
+  and a bind mount of a path written another way is not matched with the record of mount points (issue 6843).
+  One Medium:
+  a record cut short inside its last line still parses (issue 6844).
+  Four Lows are issue 6845,
+  the words the code does not do are issue 6846,
+  and two things no read has checked are issue 6847.
+  The route is the project's own:
+  the bar's section of the decision record sends every finding to a fix round and a new alpha.
+  One choice is open and no round may settle it:
+  what a pass does with a record an older release wrote that carries no mark of being whole.
+  The round on issue 6844 lays it out and is merged only on the session's word;
+  the shadow merge owner knows.
+  The kernel-flag measurement round merged as `a54706f8e8`:
+  the kernel's flag read unsynchronized in every stepped-clock state it built,
+  and also for the first seconds of every boot and for good on a machine with no time service.
+  Whether a pass reads that flag is the session's to propose,
+  with a gate read before anything is built,
+  because it would change what a pass withholds in the three clock states the owner accepted as limits.
+- **The public OpenSnitch reproduction has its thirteenth commit**,
+  `b4d3a53`,
+  made at 2026-12-01T12:11:52-05:00 with `[skip ci]` and confirmed on its remote,
+  after the same read,
+  scan and comparison of trees as the twelfth
+  (`72d74e503f` on `main` first).
+  It records the five runs started by hand after the twelfth.
+  Run 18,
+  `v1.7.2`:
+  the `stock` job misjudged two of ten tries and failed on the asserting step,
+  the `patched` job none.
+  Run 19,
+  `master` at `a1353848`:
+  no misjudged try in either job.
+  Runs 20,
+  21 and 22,
+  `v1.8.0`:
+  in each,
+  one job stopped in the setup step because the daemon had no rule that queues a connection after its second start,
+  and the other job made its ten tries and misjudged none.
+  So the setup script as changed by `12fa8ff5ba` stops on `v1.8.0` in three of six jobs.
+  The earlier counts stand:
+  the session counted,
+  in every kept log,
+  the tries and the daemon's verdict lines of each job,
+  and each of the 33 jobs of runs 2 to 17 that made a try printed a verdict for it.
+  Issue 6841 holds the setup stop,
+  and its round's brief is written and not started
+  (`one-round-issue-6841-the-public-opensnitch-reproductions-setup-finds-its-queue-rule.py`).
+  Until it merges and is published,
+  a push to the public repository without `[skip ci]` can go red in the setup of either job.
+  Still owed there:
+  re-pin the record's four links to the public head with each confirmed in `agent-browser`,
+  and one more publish each for the mended setup and for the mended patches.
+- **The resume loop paces itself since 12:05:43 on 2026-12-01**,
+  under a new unit,
+  `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01`,
+  which ends twelve hours after its start.
+  The old unit was stopped between two passes and is not to be started again.
+  The reason is measured:
+  the pool cut 11 runs in the fifteen minutes before,
+  the old loop put every cut round straight back into the full pool,
+  and a round that ends four times is left for a person.
+  Before a pass starts cut rounds again,
+  the new loop counts the runs the pool cut in the last fifteen minutes
+  (`how-many-cut-rounds-to-resume-this-pass.py` in the briefs-script folder):
+  three or more,
+  it starts none;
+  one or two,
+  one round;
+  none,
+  two rounds;
+  the round that waited longest goes first.
+  The flex pool's own limit,
+  read from its refusal,
+  is 22 requests in flight at once.
+  Both merge owners know the new unit's name and that a cut round may now wait several passes.
+  The background wait that fires at 19:10 was written for the old unit's bound:
+  when it fires,
+  read the new unit instead.
+  Also in this stretch:
+  issue 6838 (a build on a rented machine can skip a changed source,
+  measured by round B2) has a round running since 12:00:30,
+  and both merge owners found no merged round whose last log ended on such a stale green;
+  issues 6839 and 6840 hold the two defects the gate round on a rented machine left open,
+  with briefs written (`two-rounds-issues-6839-and-6840-what-the-gate-on-a-rented-machine-left-open.py`) and not started;
+  the round on issue 6821 started at 11:58:43 by its unit,
+  after round B2 merged.
+- **The writer ran on one member from about 11:30 on 2026-12-01**,
+  which is why rounds were cut so often after that.
+  At the cut of 11:52:00 the pool's own error named its four members:
+  the Qwen plan's and `opencode-go`'s each held by the provider's answer for longer than a day,
+  Synthetic's for less than an hour more,
+  and Neuralwatt's flex member the only one answering,
+  refusing for the moment on its count of requests at once.
+  So about thirty rounds shared the flex pool's slots.
+  Round B2 of the unmount build was cut three times (11:30:48,
+  11:34:23 and 11:48:04),
+  the last two after 2 and 18 turns,
+  with its work pushed;
+  the wrapper merge owner read its branch and its report whole and merged it as `4a1a930181` at 11:55:56,
+  and the units that wait on that merge line start their rounds by themselves.
+  A background wait in the session reads the writer again at 12:20:
+  the count of runs cut in the fifteen minutes before,
+  and which members were still held.
+  Whether to add writer capacity is not asked yet;
+  it is asked if that count stays high once Synthetic's member answers again.
+- **The public OpenSnitch reproduction has its twelfth commit**,
+  `76a7acf`,
+  made at 2026-12-01T11:56:04-05:00 with `[skip ci]` and confirmed on its remote:
+  the workflow takes an upstream line by hand (`v1.7.2`,
+  `v1.8.0`,
+  `master-a1353848`),
+  and the folder holds a second patch for `master`.
+  Before it,
+  the session read the whole difference (kept as `the-whole-difference-before-the-publish.diff`),
+  corrected two counts in the folder on `main` first (`44c6d54b08`:
+  each patch adds 20 lines,
+  not 19;
+  the four counted arms ran on four machines,
+  not three),
+  scanned every file with a script that also finds six planted lines,
+  and compared the two trees blob for blob (16 of 16).
+  The script and its outputs are in `~/temp/agent/opensnitch-public-publish-of-two-more-lines-2026-12-01/`.
+  Three runs were started by hand at 11:56:25:
+  `46697224773` for `v1.7.2`,
+  `46697230101` for `master-a1353848`,
+  and `46697234886` for `v1.8.0`,
+  whose setup script changed.
+  The unit `follow-the-three-runs-of-the-public-opensnitch-workflow-2026-12-01` keeps each run's jobs and log in that folder's `keep/`.
+  Owed after they end:
+  read them,
+  add their links and counts to the README and their lines to the kept log lines on `main`,
+  publish again with `[skip ci]`,
+  re-pin the record's four links to the public head with each confirmed in `agent-browser`,
+  and only then stop the staging copy's commit service.
+  Both patches still carry the thread-exit defect that a running round mends.
 - **What was done from 11:25 to 11:50 on 2026-12-01 with what that hour left**.
   Round C3 of the unmount build was started (every round of its batch running at 11:30:01),
   with a note that README and SPEC are round D2's.
