@@ -8,7 +8,7 @@ and the owner declares completion.
 ## What the verb does
 
 `mpm-shadow install <tool>...` declares the tools the command line names in the plan,
-and then converges every row of the scope's lock,
+and then converges every row of the scope's lock that applies to this host,
 the rows it did not name included.
 The reach is decided in one place,
 which is `run_sync_with_named` in `src/toolchain/sync/the_install_entry_points.rs`:
@@ -20,10 +20,13 @@ in `src/toolchain/sync/the_sync_itself.rs`.
 A failure on a row the command line did not name is a failure of the run.
 `format_sync_report` prints `toolchain install: <id> failed: <message>` on one line per failure,
 in `src/toolchain/sync_report_text.rs`,
-and the verb ends with exit code 1 when any row failed,
+and a failure on any row ends the verb with exit code 1,
 named or not.
 `i32::from(!sync_report.failed.is_empty())` is the whole of that decision,
 in `src/toolchain/commands/the_install_verb.rs`.
+A failure before the sync is another exit code,
+which a plan that cannot be read brings,
+and the README's "Exit codes" section names it.
 The rows that did install stay installed.
 
 `--frozen-lockfile` changes only whether a plan ahead of the lock is refused or resolved,
@@ -119,7 +122,7 @@ which on 2026-12-01 was measured at 71,321 ms and 1,299,641,373 bytes for one ro
 in `doc/an-android-install-measured-for-convergence-a-second-installs-price-and-the-package-records-order-2026-12-01.md`.
 A failure on a row nobody named makes the command exit 1 as well.
 Gives:
-the machine is never left half built,
+no row is left unconverged because the command line did not name it,
 and one command always means the same thing.
 
 ### Converge only the rows named
@@ -144,9 +147,11 @@ $ echo $?
 Costs:
 the sync would have to take a selection,
 a bare `install` and a named one would be two commands wearing one name,
-and the postinstall links,
-the exposure folder and the tool environment would be built from a subset,
-which `sync_tools` refuses to do today for the `update` that installs a few.
+and every step that reads the whole lock would have to say what a subset means for it.
+`sync_tools` already skips two of those steps when it is given a subset:
+the manager installs the lock no longer declares (`only.is_none()` at `the_sync_itself.rs:519`),
+and the tool environment (`only.is_none()` at line 543).
+So a named install would either lose those steps or need them written for a subset.
 Gives:
 a named install costs only what it names,
 and it does not report failures of rows the person did not ask about.

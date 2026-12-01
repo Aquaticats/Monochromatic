@@ -9,7 +9,7 @@
 //! an id the plan already holds is installed as it is and the plan is not written at all.
 //! A named tool selects nothing in the install that follows:
 //! this verb runs the same sync a bare `install` runs,
-//! so the rows it was not given are converged too,
+//! so every row this host applies to is converged,
 //! and a row that fails makes the command exit 1 whether or not it was named.
 //! Freezing follows pnpm's rules,
 //! frozen when asked or by default in CI,

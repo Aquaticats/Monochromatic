@@ -10,7 +10,7 @@
 //! so a caller never assembles the steps itself.
 //! The names a command line gave reach the lock preparation and nothing else:
 //! the sync runs with no selection,
-//! so a named `install` converges every row of the lock too,
+//! so a named `install` converges every row this host applies to as well,
 //! and a row that fails makes the report and the command's status the same as if it had been named.
 //! A caller imports from `sync` and never from this file.
 //!
@@ -99,7 +99,7 @@ pub fn run_sync_with(
 /// so a frozen run resolves the entries its own command line added;
 /// every other entry keeps the frozen refusal.
 /// `named` decides that and nothing else:
-/// the sync below takes every row,
+/// the sync below takes every row it applies to,
 /// so the rows the command line did not name are installed as well.
 ///
 /// In TS you'd write (pseudocode):

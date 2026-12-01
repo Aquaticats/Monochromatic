@@ -1257,7 +1257,8 @@ the way `pnpm install` after adding one dependency resolves only that dependency
 
 ### Adding a tool with install
 
-`mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock,
+`mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock
+that applies to this host,
 the way `pnpm add <package>` writes a package into a project and the install that follows brings in
 every package the manifest and lockfile name.
 That is what pnpm says of its own install,
@@ -1287,11 +1288,11 @@ and the old copies of this repository's tools are retired.
 A row that fails is printed as one line,
 `toolchain install: <id> failed: <message>`,
 whether or not the command line named that row,
-and any failure at all ends the command with exit code 1,
+and a failure on any row ends the command with exit code 1,
 the rows that did install left installed.
 The frozen switch changes only whether a plan ahead of the lock is resolved or refused,
 never what is installed.
-No verb of this tool converges one row alone:
+No verb of this tool installs a tool on request and nothing else:
 `update <tool>` writes and locks only what it names but installs only to retry a failed lookup,
 and `--lockfile-only` installs nothing.
 
