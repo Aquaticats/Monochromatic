@@ -540,8 +540,9 @@ fn a_directory_the_repository_does_not_register_names_no_worktree() {
     )
     .expect("gitdir");
     // What: a folder of the typed name's own spelling, which no registration names.
-    // Why:  it stands where the operand resolves, and Git removes the registered worktree instead.
-    let unrelated: PathBuf = root.join("Hotfix");
+    // Why:  it stands where the operand resolves, which is the start directory this plan is read with,
+    //       and Git removes the registered worktree instead.
+    let unrelated: PathBuf = repo.join("Hotfix");
     std::fs::create_dir_all(unrelated.as_path()).expect("a person's folder");
     assert_eq!(
         parse_remove_plan(

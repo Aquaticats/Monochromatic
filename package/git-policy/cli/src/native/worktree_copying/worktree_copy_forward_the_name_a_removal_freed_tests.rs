@@ -233,8 +233,9 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
     let registered: PathBuf = std::fs::canonicalize(root.join("hotfix")).expect("the worktree");
     // What: a folder of the typed name's own spelling, holding a person's file.
     // Why:  no registration names it and Git removes another directory, so nothing of it is this
-    //       removal's to delete.
-    let unrelated: PathBuf = root.join("Hotfix");
+    //       removal's to delete; it stands in the command's start directory, which is where the typed
+    //       name resolves.
+    let unrelated: PathBuf = main.join("Hotfix");
     std::fs::create_dir_all(unrelated.as_path()).expect("a folder beside the worktree");
     std::fs::write(unrelated.join("mine.txt"), b"bytes only I wrote\n").expect("a person's file");
     let argv: Vec<OsString> = arguments(&[
