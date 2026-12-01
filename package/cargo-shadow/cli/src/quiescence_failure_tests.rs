@@ -809,7 +809,11 @@ struct AScopeWithALiveWriterInAGroupBelowIt {
     scope: TestScope,
     /// The group below the scope,
     /// which empties and removes itself on drop.
-    held: AGroupBelowTheScopeHoldingAMember,
+    /// It is a guard and no code reads it,
+    /// which is why its name starts with an underscore as the directory's does:
+    /// the field exists so the group outlives the read,
+    /// and a value dropped early is a group left loaded under a unit.
+    _held: AGroupBelowTheScopeHoldingAMember,
     /// The writer's number as the program wrote it.
     member: String,
 }
@@ -900,12 +904,12 @@ fn a_scope_with_a_live_writer_in_a_group_below_it() -> AScopeWithALiveWriterInAG
     // ```ts
     // return { root, scope, held, member }
     // ```
-    AScopeWithALiveWriterInAGroupBelowIt {
+    return AScopeWithALiveWriterInAGroupBelowIt {
         _root: root,
         scope,
-        held,
+        _held: held,
         member,
-    }
+    };
 }
 
 /// What:
