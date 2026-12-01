@@ -1265,7 +1265,9 @@ the way `pnpm install` after adding one dependency resolves only that dependency
   every comment and the file's layout.
   pnpm writes a version back to the place the dependency is declared,
   so this spelling is pnpm's own and not an addition of this tool's:
-  measured with pnpm 12.23.0 on 2026-12-01 in disposable directories,
+  measured with pnpm 12.23.0 on 2026-12-01 in disposable directories
+  (every case and what it printed:
+  `doc/what-pnpm-update-does-with-a-version-2026-12-01.md`),
   `pnpm update is-odd@3.0.1` over a declared `^1.0.0` wrote `^3.0.1` and exited 0,
   and the same command over a `~1.0.0` wrote `~3.0.1`,
   over `1.0.0` wrote `3.0.1`,
