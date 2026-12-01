@@ -341,3 +341,9 @@ host makes every figure larger.
   the 10 ms clock tick's resolution rather than a reading of its own.
 - The four copies of `arrival_marker.rs` carry the sentence about the honest chain
   in all four crates, so the copies check is unchanged in what it decides.
+- `src/toolchain/runner.rs` is over the repository linter's 300-code-line limit,
+  and was before this round: 384 code lines at `54e9af49f8`, 475 after the state
+  and the bounded ending were added to it.
+  Splitting it (`AGENTS.md` rule `MXL`) is the way out and is not part of this
+  round: the wait, its bounds and the state a program ends in belong in a file of
+  their own, and the seam's types belong where they are.

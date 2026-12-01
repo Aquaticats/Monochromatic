@@ -214,7 +214,8 @@ pub struct RunOutcome {
 /// `StoppedAtTheDeadline(Duration)`,
 /// and `StillRunningAfterTheStop { at_the_deadline_after, stopped_for }`.
 /// Why:
-/// Two `Option<Duration>` fields could hold the impossible pair "no deadline ended it, but a stop it did not answer",
+/// Two `Option<Duration>` fields could hold the impossible pair "no deadline ended it,
+/// but a stop it did not answer",
 /// and the sentence for a stopped question differs by whether the stop took:
 /// an enumerated state makes the impossible pair unrepresentable,
 /// and every reader of the outcome asks its question of that state.
@@ -228,20 +229,25 @@ pub struct RunOutcome {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TheEndOfAProgram {
-    /// The program ended by itself and gave the status in `RunOutcome::succeeded`'s own field.
+    /// The program ended by itself,
+    /// and its status is the one the answer carries.
     EndedOnItsOwn,
-    /// The deadline passed, this command sent a stop, and the program was gone within the stop's bound.
+    /// The deadline passed,
+    /// this command sent a stop, and the program was gone inside the bound.
     StoppedAtTheDeadline(
-        /// How long this command waited, from starting the program to the status it read.
+        /// How long this command waited,
+        /// from starting the program to the status it read.
         Duration,
     ),
     /// What:
-    /// The deadline passed, this command sent a stop, and the program was still there when the stop's bound ran out.
+    /// The deadline passed,
+    /// this command sent a stop, and the program was still there when the bound ran out.
     /// Why:
-    /// This is the state in which nothing this command can do ends the program:
-    /// a program in an uninterruptible wait inside the kernel acts on no signal until that call returns.
+    /// Nothing this command can do ends such a program:
+    /// one in an uninterruptible wait inside the kernel acts on no signal until that call returns.
     StillRunningAfterTheStop {
-        /// How long this command waited, from starting the program to giving up on the stop.
+        /// How long this command waited,
+        /// from starting the program to giving up on the stop.
         at_the_deadline_after: Duration,
         /// How long the program was asked to stop before this command gave up on it.
         stopped_for: Duration,
@@ -435,25 +441,32 @@ pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(3
 /// Why:
 /// A stop is a request and not a fact.
 /// The kernel acts on a pending signal when a process returns from kernel mode to user mode
-/// (`signal(7)`, section "Execution of signal handlers"),
+/// (`signal(7)`,
+/// section "Execution of signal handlers"),
 /// so a program inside an uninterruptible wait the kernel put it in
 /// (`D` in `/proc/<pid>/stat`,
-/// `proc_pid_stat(5)` field 3, "Waiting in uninterruptible disk sleep")
+/// `proc_pid_stat(5)` field 3,
+/// "Waiting in uninterruptible disk sleep")
 /// acts on `SIGKILL` only when that call returns,
 /// and the wait for its status has no bound of its own (`wait(2)` takes no timeout).
-/// Without this bound the deadline would end the program and then wait for it for ever, printing nothing,
+/// Without this bound the deadline would end the program and then wait for it for ever,
+/// printing nothing,
 /// which is the silence the deadline exists to end.
-/// Where the figure comes from, measured on this machine on 2026-11-30:
+/// Where the figure comes from,
+/// measured on this machine on 2026-11-30:
 /// the wait `kill()` followed by `wait()` for an ordinary program took 0.1830 ms at the median and 4.5965 ms at the slowest over 600 rounds for a program that had closed both pipes,
 /// and 0.1903 ms and 5.8619 ms over 600 rounds for one that had not
 /// which is 1,200 waits in all,
 /// and both figures are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
 /// 100 ms is 17 times the slowest of those 1,200 waits,
 /// which is the room an ordinary stop keeps against a machine slower than the one measured,
-/// and it is below the 500 ms a question waits before it is stopped at all, so a whole ended question still costs under 0.6 s.
-/// What it does not cover, and cannot:
+/// and it is below the 500 ms a question waits before it is stopped at all,
+/// so a whole ended question still costs under 0.6 s.
+/// What it does not cover,
+/// and cannot:
 /// a program the kernel is holding does not end in any bound.
-/// No control on this machine produced that state: it needs a stalled disk or a file system whose server has stopped,
+/// No control on this machine produced that state:
+/// it needs a stalled disk or a file system whose server has stopped,
 /// and the synthetic load that would stall one is banned.
 /// So this is not a bound on the kernel,
 /// it is the point at which this command stops asking and says the program may still be running.
@@ -474,7 +487,8 @@ pub const THE_BOUND_ON_ENDING_A_PROGRAM: Duration = Duration::from_millis(100);
 /// Why:
 /// The status an unanswered stop carries has to name the signal this command sent,
 /// and a state where the program is stopped and not yet gone has no exit code.
-/// Its sibling `15` is `SIGTERM`, which this command never sends,
+/// Its sibling `15` is `SIGTERM`,
+/// which this command never sends,
 /// and `0` would read as a program that ended well.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -834,9 +848,11 @@ fn wait_with_both_readers(
 /// Why:
 /// A program that closed both streams before it exits is asked about here,
 /// and only a request with a deadline reaches this loop at all
-/// (`wait_with_both_readers`: a request with no deadline blocks in `wait` instead),
+/// (`wait_with_both_readers`:
+/// a request with no deadline blocks in `wait` instead),
 /// so the whole of what this figure costs is spent inside one deadline.
-/// It is a trade between two figures, and both are measured.
+/// It is a trade between two figures,
+/// and both are measured.
 /// What it costs:
 /// one ask is a `waitpid` with `WNOHANG`,
 /// measured at 0.4045 microseconds over 2,000 asks against a program that was still running
@@ -844,7 +860,8 @@ fn wait_with_both_readers(
 /// A millisecond between asks is about 915 asks a second while such a program runs,
 /// which is 0.37 milliseconds of this process's own CPU per second,
 /// and the whole 0.5 s a `rustup` question may spend here is 458 asks and 0.19 milliseconds.
-/// A tenfold longer pause would save the difference, 0.33 milliseconds of CPU per second of waiting.
+/// A tenfold longer pause would save the difference,
+/// 0.33 milliseconds of CPU per second of waiting.
 /// What it gives up:
 /// a program that ends just after an ask is reported up to one millisecond later,
 /// so this is the lag a longer grain would grow and a shorter one would shrink.
