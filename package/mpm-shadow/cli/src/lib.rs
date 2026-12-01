@@ -35,6 +35,11 @@ pub mod cli;
 /// Cargo's home directory from the environment.
 pub mod cargo_home;
 
+/// How a path is spelled in a line this tool prints:
+/// quoted for a shell inside a command a person pastes,
+/// and shown with every character nobody can see escaped inside a sentence.
+pub mod a_path_in_a_printed_line;
+
 /// The fixed values (shadowed name,
 /// crate prefix,
 /// exit codes).
