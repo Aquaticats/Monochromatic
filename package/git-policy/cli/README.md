@@ -2964,7 +2964,9 @@ and files its receipt,
 and the command stops with the line that names the child,
 what the command had already done
 (unmounting the clone and writing the plan),
-the receipt's file and the status it ends with.
+the receipt's file,
+and the status it ends with,
+which is `1`.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
@@ -3024,7 +3026,9 @@ rereads the plan it was handed,
 ends the holders,
 makes the rest of the removal,
 files its receipt,
-while the command stops with the line naming the child and the receipt's file and ends `0`.
+while the command stops with the line naming the child and the receipt's file,
+and ends `1`,
+the status every removal that did not finish answers with.
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.

@@ -26,6 +26,13 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheAct,
     TheRestOfTheRemoval,
 };
+/// What:
+///  The status every removal that did not finish answers with,
+///  which the line states and the command's answer carries.
+/// Why:
+///  A control that wrote the number out itself would agree with whatever the line says,
+///  so the number it expects is the one the command path reads.
+use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 /// What:
@@ -199,13 +206,22 @@ fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
     let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
     let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    // What: the words the line ends the sentence with,
+    //       which name the status the command path answers with.
+    // Why:  a line naming another status sends a script's reader to another conclusion than the command's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const statusSays = `ends here with status ${REFUSED_EXIT_CODE}`;
+    // ```
+    let status_says: String = format!("ends here with status {REFUSED_EXIT_CODE}");
     for expected in [
         "went on in a child of its own session",
         "process 4242",
         "had already unmounted the clone from its slot and written the destruction plan",
         "that plan stands",
         "files its own answer in the receipts folder at /run/git-worktree-clone-mount-results/0000000000000007",
-        "ends here with status 0",
+        status_says.as_str(),
         "`git worktree remove fix-flaky-test` adopts the plan",
     ] {
         assert!(
@@ -255,9 +271,10 @@ fn the_line_names_the_status_the_command_path_ends_with() {
     // ```ts
     // const answer = theAnswerOfAStop({ kind: 'the-act-went-to-a-child-of-its-own-session', said: said.slice() });
     // ```
-    let answer: TheRemovalAnswer = the_answer_of_a_stop(RemovalStop::TheActWentToAChildOfItsOwnSession {
-        said: said.clone(),
-    });
+    let answer: TheRemovalAnswer =
+        the_answer_of_a_stop(RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said: said.clone(),
+        });
     // What: the two words the line must hold together, `status ` and the answer's own number.
     // Why:  a line saying any other number sends a script's reader to a different conclusion than the command's.
     //

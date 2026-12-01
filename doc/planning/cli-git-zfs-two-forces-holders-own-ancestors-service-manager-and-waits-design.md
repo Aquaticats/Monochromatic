@@ -4772,6 +4772,9 @@ and what this round chose.
 What a person sees: the command ends `0` with one line naming the child and the receipt's file,
 and the removal's own lines are in the receipt and the plan,
 which is the owner's answer read whole.
+The status this paragraph states is `1` since `0b1f8f0121` (2026-11-30T07:52:00-05:00),
+and the line's words are "This command ends here with status 1 and says nothing further";
+note added 2026-11-30T20:39:24-05:00.
 What the detach gives up:
 the terminal's output and the exit status,
 which that answer names,
