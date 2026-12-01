@@ -207,6 +207,111 @@ fn a_file_at_a_staging_name_this_run_did_not_create_keeps_its_bytes() {
     );
 }
 
+/// The environment variable that gives the staged-write fixture the directory it stages a record into.
+const FIXTURE_STAGED_DIRECTORY: &str = "CARGO_SHADOW_FIXTURE_STAGED_DIRECTORY";
+
+/// The name of the record the staged-write fixture writes,
+/// so the trace of the kernel's calls names it in all three of them.
+const FIXTURE_STAGED_NAME: &str = "the-record-the-fixture-stages";
+
+/// The helper process of the staged-write syscall test:
+/// it writes one record through the production staging write and exits.
+/// Run on its own it does nothing.
+#[test]
+#[ignore = "the helper process of the_staged_record_is_on_the_disk_before_it_takes_its_name"]
+fn staged_record_write_fixture() {
+    let Ok(directory) = std::env::var(FIXTURE_STAGED_DIRECTORY) else {
+        return;
+    };
+    crate::lean_progress::save_staged(
+        Path::new(&directory),
+        FIXTURE_STAGED_NAME,
+        "a staged record the fixture writes\n",
+    )
+    .expect("stages the record");
+}
+
+/// The record's bytes are forced to the disk before the rename gives them the record's name.
+/// A regression that kept the staging write and dropped the `fsync` is invisible in the process;
+/// the fixture runs under `strace` and the test reads the calls the kernel was given:
+/// `write` of the record's text,
+/// then `fsync` of the staging file,
+/// then the rename of the staging name onto the record's name.
+/// Without the sync a crash between the bytes and the name leaves a record cut short at the name,
+/// which is the state in which every pass withholds everything until a person removes the file.
+/// A host without `strace` says so and stops (this host has it).
+#[test]
+fn the_staged_record_is_on_the_disk_before_it_takes_its_name() {
+    if std::process::Command::new("strace")
+        .arg("--version")
+        .output()
+        .is_err()
+    {
+        crate::test_scratch::skip_or_fail(
+            "strace is not installed, so the system calls of the staged write cannot be observed here",
+        );
+        return;
+    }
+    let directory = scratch();
+    let log: PathBuf = directory.path().join("strace.log");
+    let status = std::process::Command::new("strace")
+        .args(["-f", "-y", "-e", "trace=write,fsync,rename,renameat,renameat2", "-o"])
+        .arg(&log)
+        .arg(std::env::current_exe().expect("this test executable"))
+        .args([
+            "--ignored",
+            "--exact",
+            "lean_progress::lean_progress_tests::staged_record_write_fixture",
+            "--nocapture",
+        ])
+        .env(FIXTURE_STAGED_DIRECTORY, directory.path())
+        .status()
+        .expect("strace runs the fixture");
+    assert!(status.success(), "{status:?}");
+    let text: String = std::fs::read_to_string(&log).expect("the strace log");
+    // What: the kernel's calls that name this fixture's record or the staging name it was written under.
+    // Why: the same call shape is made by the two records beside this one, so only the calls naming this name are the subject.
+    let calls: Vec<&str> = text
+        .lines()
+        .filter(|line| {
+            return line.contains(FIXTURE_STAGED_NAME);
+        })
+        .collect();
+    // What: the three calls of the record's write, each as the place it stands in the kernel's calls, and nothing when it is absent.
+    // Why: the assertions below are about their order, so one place reads all three and one pattern says what is missing.
+    let places: (Option<usize>, Option<usize>, Option<usize>) = (
+        // What: the write of the record's text, which strace prints with the beginning of what was written, cut to fit the line.
+        // Why: it has to come first, or the sync is the sync of a file that was never written.
+        calls.iter().position(|line| {
+            return line.contains("write(");
+        }),
+        // What: the `fsync` of the staging file, answered with zero.
+        // Why: it is the call this test exists for: the bytes are on the disk only when the kernel says so.
+        calls.iter().position(|line| {
+            return line.contains("fsync(") && line.contains("= 0");
+        }),
+        // What: the rename that gives the record its name.
+        // Why: it has to come after the sync, so the name never stands over bytes the disk does not hold.
+        calls.iter().position(|line| {
+            return (line.contains("rename(") || line.contains("renameat(") || line.contains("renameat2("))
+                && line.contains("= 0");
+        }),
+    );
+    // What: `places` opened into the three numbers the assertions compare, or a panic naming the calls when one is absent.
+    // Why: a missing call is the regression itself, and the kernel's own lines are the evidence of it.
+    let (Some(written_at), Some(synced_at), Some(renamed_at)) = places else {
+        panic!("the kernel was not given a write, an fsync and a rename of the staged record: {calls:?}");
+    };
+    assert!(
+        written_at < synced_at,
+        "the staging file was synchronized before its bytes were written: {calls:?}"
+    );
+    assert!(
+        synced_at < renamed_at,
+        "the staging file took the record's name before its bytes were on the disk: {calls:?}"
+    );
+}
+
 /// Two saves leave the record and nothing else,
 /// so a staging name this run made its own is consumed by the rename that publishes the record.
 #[test]

@@ -62,6 +62,9 @@ use super::super::scope::Scope;
 use super::super::segment::RESERVED_TOOL_DIRECTORIES;
 /// Imports the locks the cleanup judges what it deletes by.
 use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the locks this cleanup judges what it deletes by,
+/// the reader of them,
+/// and the record a run writes for a later run.
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
@@ -89,11 +92,18 @@ use super::the_rule_that_decides_what_goes::{
 /// Imports every version directory the scan found.
 use super::the_versions_on_disk::present_versions;
 /// Imports the removal of the version directories the other routes install into,
-/// with the listing of them the walk judges.
+/// with the listing of them the walk judges,
+/// the copies that walk judges,
+/// the copies it keeps for want of a completion marker and the line about each,
+/// and the line's words.
 use super::the_version_directories_under_the_toolchain_root::{
+    ACopyTheWalkJudges,
     ListedVersionDirectories,
     listed_version_directories,
     prune_version_directories,
+    the_copies_kept_for_want_of_a_marker,
+    the_copies_the_walk_judges,
+    the_kept_copy_line,
 };
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
@@ -112,6 +122,10 @@ use super::the_tool_folders_no_known_lock_names::{
     the_line,
     the_tool_folders_no_known_lock_names,
 };
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// Every tool directory under the toolchain root,
 /// with the tool id its name is,
@@ -140,7 +154,7 @@ pub(super) fn tool_directories(
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot list {} for {for_what}: {error}",
-                root.display()
+                shown_in_a_sentence(root)
             )));
         }
     };
@@ -324,6 +338,30 @@ pub fn prune_toolchain(
     ) {
         crate::notices::say(&the_line(&folder));
     }
+    // What: the copies the walk over the root judges, and the ones it keeps because none of them carries the
+    //  completion marker an install writes last.
+    // Why: such a copy is one an earlier release installed or one an install was killed before marking, and this
+    //  command keeps it for ever with no word about it, so a person never learns the folder is theirs to remove;
+    //  the list is the one the deletions below are decided from, so no line names a copy this run may delete.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copiesTheWalkJudges = theCopiesTheWalkJudges(listed, names);
+    // const keptCopies = theCopiesKeptForWantOfAMarker(copiesTheWalkJudges);
+    // ```
+    let copies_the_walk_judges: Vec<ACopyTheWalkJudges> = the_copies_the_walk_judges(&listed, &names);
+    let kept_copies: Vec<PathBuf> = the_copies_kept_for_want_of_a_marker(&copies_the_walk_judges);
+    // What: one line on standard error for each of those copies, said before the first deletion of this run.
+    // Why: a copy kept without a word is the silence this line ends, and it changes no decision:
+    //  what this command deletes is what it deleted before the line existed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const copy of keptCopies) say(theKeptCopyLine(copy));
+    // ```
+    for copy in &kept_copies {
+        crate::notices::say(&the_kept_copy_line(copy));
+    }
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();
@@ -444,7 +482,7 @@ pub fn prune_toolchain(
         }
     }
     prune_archives(scope, &names.repository_archives, dry_run, &mut removed)?;
-    prune_version_directories(&listed, &names, dry_run, &mut removed)?;
+    prune_version_directories(&copies_the_walk_judges, dry_run, &mut removed)?;
     prune_hidden_siblings(&names.every_archive, &listed, dry_run, &mut removed)?;
     return Ok(removed);
 }
@@ -493,7 +531,7 @@ fn remove_current_link(
         }
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
         Err(error) => Err(after_removing(
-            ToolchainError::failure(format!("cannot remove {}: {error}", link.display())),
+            ToolchainError::failure(format!("cannot remove {}: {error}", shown_in_a_sentence(&link))),
             unlinked,
         )),
     };
@@ -516,7 +554,7 @@ fn remove_crate_directory(crate_dir: &Path) -> Result<(), ToolchainError> {
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
         Err(error) => Err(ToolchainError::failure(format!(
             "cannot remove {}: {error}",
-            crate_dir.display()
+            shown_in_a_sentence(crate_dir)
         ))),
     };
 }

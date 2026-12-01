@@ -38,6 +38,10 @@ use super::error::ToolchainError;
 /// Imports the bounded search for one executable below a directory.
 use super::layout::find_bin_under;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The file whose lines are the declared programs the copy in that directory was found to hold at install time;
 /// one program per line,
 /// written before the completion marker.
@@ -76,7 +80,7 @@ pub fn write_the_programs_the_install_placed(
     if let Err(error) = fs::write(&path, recorded) {
         return Err(ToolchainError::failure(format!(
             "cannot write {}: {error}",
-            path.display()
+            shown_in_a_sentence(&path)
         )));
     }
     return Ok(());

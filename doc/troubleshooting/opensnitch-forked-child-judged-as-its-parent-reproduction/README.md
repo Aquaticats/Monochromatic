@@ -11,7 +11,7 @@ what the public repository `opensnitch-forked-child-judged-as-its-parent-reprodu
 the workflow under `.github/workflows/`,
 the scripts under `scripts/`,
 the two C sources under `sources/`,
-the patch under `patches/`,
+the patches under `patches/`,
 this text with the file of log lines beside it,
 and the licence texts under `LICENSES/`.
 
@@ -34,16 +34,45 @@ the program that forked it.
 So a child's connection is judged as its parent,
 and a rule written for the parent answers for the child.
 
-## Which release, and which file
+## Which lines, and which file
 
-The release under test is `v1.8.0`,
-tagged at commit `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`.
-The file is `ebpf_prog/opensnitch-procs.c`,
-whose copy in that release has the SHA-256 `566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7`,
-which the workflow checks before it builds anything.
-The only change this folder makes to that file is the patch listed below.
+The file under test is upstream's `ebpf_prog/opensnitch-procs.c`,
+and this folder tests it on the three lines upstream's own build workflow builds:
+the two newest release tags and the newest commit on `master`.
+Each line has a copy of the file,
+its own SHA-256,
+and a patch that applies to it.
+`v1.8.0`,
+the newest release,
+is tagged at commit `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`,
+and `v1.7.2`,
+the release before it,
+is tagged at commit `8c3fa40cf476d1a68df04d49bb98509437a47b4f`.
+The two tags carry one copy of the file,
+byte for byte,
+so both have the SHA-256 `566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7`,
+and `patches/on-v1.8.0.patch` applies to either:
+one patch serves both,
+and a run of either line checks the file against that one checksum before it builds anything.
+`master`'s copy,
+at the newest commit on its default branch,
+`a1353848ba1b660320e90cefea782c3fba272c00`,
+differs from the release's:
+its SHA-256 is `cf21d9e68df84dbbcf7058e5ce863c8ea98f4d81e1f763ec91a9455c7613916f`,
+and the patch that applies there is `patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch`,
+the patch the analysis of this fault keeps beside its prototype.
+The release's patch does not apply there,
+because `master` has moved the lines two of its five hunks sit on and `git apply --check` stops on them.
+
+A push of this repository tests `v1.8.0`.
+The other two lines are tested by starting the workflow by hand;
+"Starting a run for another line" says how,
+and what each line's runs showed.
+
+The only change this folder makes to that file is the patch of the line under test,
+and the two patches make the same two changes.
 The file's own header,
-at that tag,
+at `v1.8.0`,
 is its first four lines:
 
 ```c
@@ -62,18 +91,19 @@ copied here as `LICENSES/GPL-3.0.txt`,
 begins with the lines `GNU GENERAL PUBLIC LICENSE` and `Version 3, 29 June 2007`,
 and its preamble opens with "The GNU General Public License is a free,
 copyleft license for software and other kinds of works."
-The patch changes that file and is offered under that file's own licence,
+The patches change that file and are offered under that file's own licence,
 the GPL version 3.
 
 ## What a run shows, and how to read it
 
 One workflow,
 two jobs,
-each on a runner fresh from its image:
+each on a runner fresh from its image,
+and both of them for the line the run names:
 
-- `stock` builds the release's own kernel program,
+- `stock` builds the line's own kernel program,
   and is meant to fail;
-- `patched` builds the same source with `patches/on-v1.8.0.patch`,
+- `patched` builds the same source with that line's own patch,
   and is meant to pass.
 
 Both jobs run the same steps.
@@ -81,7 +111,7 @@ Every step before the asserting one is the setup,
 and each must pass in both jobs:
 
 1.  check out this repository;
-2.  check out OpenSnitch at `v1.8.0`;
+2.  check out OpenSnitch at the line under test;
 3.  check the SHA-256 of the file under test;
 4.  install the tools;
 5.  build the daemon and the kernel programs,
@@ -118,6 +148,43 @@ A run whose setup step is red is not a reproduction of anything.
 It says the machine could not build the daemon or the kernel programs,
 and that is what to read first,
 before the asserting step.
+
+## Starting a run for another line
+
+A push of this repository runs `v1.8.0`.
+`v1.7.2` and `master` are run by starting the workflow by hand:
+on this repository's page on GitHub,
+"Actions",
+the workflow "Reproduce the program-table fault",
+"Run workflow",
+and in the box named `line` one of the three names:
+
+- `v1.8.0`,
+  which is also what a push runs;
+- `v1.7.2`;
+- `master-a1353848`.
+
+That box offers those three names and nothing else.
+What it holds is read in one place,
+the job called "the line,
+its checksum and its patch".
+That job compares it with those three names,
+and hands the two jobs that follow the checkout,
+the SHA-256 and the patch the name stands for.
+So no text typed when a run is started reaches a command or a checkout:
+the name is matched against three words written in the workflow,
+and a name that is none of them ends the run in that job,
+before either arm checks anything out.
+The workflow's own comments say the same beside its input.
+
+One run tests one line.
+So `v1.7.2` and `master` each take two runs to say what a push says in one,
+with a `stock` job and a `patched` job of the same run.
+A `stock` job that judged the child as itself shows nothing either way,
+because the fault is a race and a run without a misjudged try refutes nothing;
+how many tries each job makes is in "The tries the asserting step makes".
+A run's two jobs take their arms at the same time on two runners of their own,
+so each job's count stands on its own table and its own machine.
 
 ## The tries the asserting step makes
 
@@ -160,11 +227,11 @@ which forks one child and has it exec the program built from `sources/child.c` w
 after dropping the child's file from the page cache.
 That is what makes the `execve` wide enough for the daemon to read the old image.
 
-## What the patch changes
+## What the patches change
 
 Two changes to `ebpf_prog/opensnitch-procs.c`,
-67 diff lines in 5 hunks,
-20 of them added and 5 removed:
+5 hunks in each of the two patches,
+and 20 lines added and 5 removed in each:
 
 - the table becomes `BPF_MAP_TYPE_LRU_HASH`,
   so an insert is never refused,
@@ -174,6 +241,18 @@ Two changes to `ebpf_prog/opensnitch-procs.c`,
   used at the four places that read or write the table.
   So the insert and the exit tracepoint agree,
   and a program that execs from a thread no longer leaves an entry behind.
+
+The two patches make the same change to two copies of the file,
+and they are not the same text:
+`patches/on-v1.8.0.patch` is the hunks that apply to the release's copy,
+whose lines two of the four call sites sit on are the release's,
+and `patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch` is the one the
+analysis of this fault keeps beside its prototype,
+with a `diff --git` line and the hunks that apply at `master`.
+Each patch is offered for the commits whose copy of the file it was applied to
+and measured on,
+and "Which lines,
+and which file" gives those.
 
 It is a prototype.
 It has been built and measured on rented machines of their own,
@@ -208,11 +287,34 @@ sudo bash scripts/reproduce-on-a-clean-machine.sh /path/to/opensnitch-v1.8.0 \
 It exits 0 when the child was judged as itself on every try,
 1 when the fault appeared on any try,
 and 2 when the arm could not be built or started.
-It needs a shallow clone of OpenSnitch at `v1.8.0` in place of `/path/to/opensnitch-v1.8.0`:
+It needs a shallow clone of OpenSnitch at the line under test,
+in place of `/path/to/opensnitch-v1.8.0`,
+and each line is run with the patch that applies to it:
 
 ```sh
+# v1.8.0, and the same file serves v1.7.2
 git clone --depth 1 --branch v1.8.0 https://github.com/evilsocket/opensnitch
+git clone --depth 1 --branch v1.7.2 https://github.com/evilsocket/opensnitch
+
+# master at the commit this folder's master patch applies to
+git clone https://github.com/evilsocket/opensnitch
+git -C opensnitch checkout a1353848ba1b660320e90cefea782c3fba272c00
 ```
+
+```sh
+# v1.7.2's patched arm takes the release's patch; master's takes its own
+sudo bash scripts/reproduce-on-a-clean-machine.sh /path/to/opensnitch-v1.7.2 \
+  patched "$PWD/patches/on-v1.8.0.patch"
+sudo bash scripts/reproduce-on-a-clean-machine.sh /path/to/opensnitch-a1353848 \
+  patched "$PWD/patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch"
+```
+
+A stock arm needs no patch:
+`sudo bash scripts/reproduce-on-a-clean-machine.sh /path/to/opensnitch-v1.7.2 stock`.
+The checksum the workflow checks is the one in "Which lines,
+and which file";
+`scripts/kernel-program.sh` prints the SHA-256 of the file it built,
+so a run says which line it measured.
 
 ## What it does to the machine it runs on
 
@@ -259,9 +361,9 @@ This folder's own files are offered under two licences:
   under the Creative Commons Attribution-ShareAlike 4.0 International licence,
   the text of `LICENSES/CC-BY-SA-4.0.txt`.
 
-`patches/on-v1.8.0.patch` changes an upstream file
+Both patches under `patches/` change an upstream file
 which is under the GNU General Public License version 3,
-and the patch is offered under that file's own licence,
+and each is offered under that file's own licence,
 the text of `LICENSES/GPL-3.0.txt`.
 The workflow is offered under the same two licences as the rest of the folder's own files.
 
@@ -289,6 +391,76 @@ and on what:
   once for `stock` and once for `patched`.
   The `stock` arm failed on the asserting step and the `patched` arm passed,
   and both arms' whole output is kept with that analysis.
+- the two other lines were run on 2026-12-01,
+  on four rented OVHcloud machines of the size `b3-8-flex`
+  (2 virtual CPUs,
+  8000 MiB of memory,
+  50 GB of disk),
+  one machine for each arm,
+  each created fresh from the Ubuntu 26.04 image with the kernel `7.0.0-28-generic`,
+  through the same scripts this workflow calls and in the same order:
+  the check out,
+  the SHA-256,
+  the patch's own `git apply --check`,
+  the tools,
+  `scripts/build.sh`,
+  then `scripts/assert.sh`.
+  Every arm's table held 1024 entries at its full-table tries.
+
+  - `v1.7.2`,
+    stock:
+    `the table after 1025 sleeping programs were started: 1024 entries (hash max_entries=1024)`,
+    the control try before them allowed,
+    and `with the table full, 10 of 10 tries judged the child as something else`.
+    Every one of the ten printed a daemon line naming the parent's image with the
+    child's arguments (`/tmp/probe/parent -> [/tmp/probe/child 18080]`) and the verdict `(10-reject-parent)`.
+    The try after the sleeping programs ended was judged as the child.
+    The asserting step ended with status 1.
+  - `v1.7.2`,
+    patched with `patches/on-v1.8.0.patch`:
+    the patch's `git apply --check` passed,
+    the table read `lru_hash max_entries=1024`,
+    and `with the table full, 0 of 10 tries judged the child as something else`;
+    the asserting step ended with status 0.
+  - `master` at `a1353848ba1b660320e90cefea782c3fba272c00`,
+    stock:
+    `1024 entries (hash max_entries=1024)`,
+    and `with the table full, 10 of 10 tries judged the child as something else`,
+    each with the same two daemon lines as the release's arm;
+    the asserting step ended with status 1.
+  - `master` at the same commit,
+    patched with `patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch`:
+    the patch's `git apply --check` passed,
+    the table read `lru_hash max_entries=1024`,
+    and `with the table full, 0 of 10 tries judged the child as something else`;
+    the asserting step ended with status 0.
+
+  So on these machines the fault appeared on 20 of the 20 tries the two `stock`
+  arms made and on none of the 20 the two `patched` arms made,
+  and each line showed it with its own kernel program and stopped showing it with its own patch.
+  That is one `stock` arm and one `patched` arm per line,
+  each on a machine of its own,
+  and the fault is a race:
+  read it as these machines showing the fault on every try they made,
+  not as a rate another machine will meet.
+
+What the machines needed that the workflow does not:
+
+- the tools were installed with `apt-get -o Acquire::ForceIPv4=true`.
+  The workflow's own `sudo apt-get update` stalled on the first machine:
+  six minutes with no byte in `/var/lib/apt/lists/partial`,
+  and `ss` showed apt's two `http` children connected over the version-6 route.
+  The same command with `Acquire::ForceIPv4=true` finished in seconds,
+  so the version-6 route of these machines is what was amiss and not the step's words;
+  a hosted runner was not measured here.
+- for the daemon of `master` (`opensnitchd -version` 1.9.0),
+  a start of an arm was seen to put its table in place and no rule that queues a connection for a verdict,
+  and the arm's bounded wait found none.
+  `scripts/build.sh` now waits 15 s for such a rule and starts the daemon once more when there is none,
+  and with that second start the arm ran.
+  It was seen on this line twice on one machine and never on `v1.7.2` or `v1.8.0`;
+  the cause was not read out of the daemon's source,
+  and a hosted runner may not meet it at all.
 
 What was run on GitHub,
 and what was not:
@@ -375,7 +547,11 @@ and what was not:
   Fifteen of those 70 tries were made with a place free in the table,
   the twelfth run's ten and five of the thirteenth run's,
   and every one of the 15 misjudged tries was among the 55 made with all 1024 places taken.
-- no run on any release other than `v1.8.0`.
+- no run of this workflow on any release other than `v1.8.0`.
+  A person who starts it by hand can now name `v1.7.2` or `master` at `a1353848`,
+  and those two have not been run here yet:
+  the analysis beside this folder holds their runs on rented machines made through this folder's own scripts,
+  and no run of the public workflow on either line exists as of 2026-12-01.
 
 The runs of this workflow that reproduce the fault,
 each with the `stock` job failing on the asserting step with status 1 and the `patched` job passing:
@@ -427,7 +603,9 @@ scripts/build-kernel-programs.sh            builds them against the running kern
 scripts/listener.py                         the listener the child connects to
 sources/parent.c                            forks the child, widens its execve
 sources/child.c                             connects once, prints the outcome
-patches/on-v1.8.0.patch                     the two changes, for v1.8.0
+patches/on-v1.8.0.patch                     the two changes, for v1.7.2 and v1.8.0
+patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch
+                                            the two changes, for master at that commit
 run-log-lines-the-counts-rest-on.txt        the log lines every count here rests on
 LICENSES/LGPL-3.0-or-later.txt              this folder's code
 LICENSES/CC-BY-SA-4.0.txt                   this text

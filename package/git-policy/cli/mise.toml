@@ -211,6 +211,16 @@ run = "node bin/native-rented-machine.ts test-binary"
 description = "Take one round's rented machine away and wait until the provider's listing lets it go: `-- [--backend <libvirt|ovh>] <machine>`. Nothing a call of the other four tasks left on the machine survives it, and an interrupted call prints this same line to run"
 run = "node bin/native-rented-machine.ts destroy"
 
+# The whole gate and the checks beside it, on one machine the run rents for the day: the four everyday actions' route,
+# made wider. `bin/native-rented-gate.ts` holds the call, `bin/native-rented-gate-script.ts` the one script the machine
+# runs, `bin/native-rented-gate-program.ts` the gate's own steps on a machine with no `systemd` unit around them, and
+# `bin/native-rented-gate-prepare.ts` what the machine needs beyond the shared preparation: a container engine, a Node, a
+# pnpm for the workspace and a `mise` for the three checks. A machine's name begins with the round's own prefix and no
+# round has used it before; a name outside the prefix is refused before anything reaches a provider.
+[tasks."native:rented:gate"]
+description = "Run the wrapper's whole release gate on a rented machine and end with the gate's own status: `-- [--backend <libvirt|ovh>] [--flavor <size>] [--checks-deadline-seconds <count>] <machine beginning with the round's prefix>`. Makes the machine when none of that name is listed, prepares it (the shared preparation, then the container engine, the Node, the pnpm and the `mise` a gate needs), pushes this worktree's tracked files, runs the gate's own four steps -- the base image, the test image with its compile, the suite and Clippy -- with the package's three TypeScript checks started beside them, streams the machine's output and prints each stage's length, the gate's wall time, its status and the machine's highest memory in use; `checks <machine>` runs only the checks on a machine that stands, and `destroy <machine>` takes it away"
+run = "node bin/native-rented-gate.ts"
+
 [tasks."test:download-control"]
 description = "Run the control of the gate base image's download step in a bounded container with no network: the step's own program is run against a name whose first addresses never answer a connect and a later one that serves the file, against a name no address of which answers, and against the four answers the step names its own refusals for (a status other than 200, a redirect, a body past the reader's limit and other bytes than the lock pins); every case prints what it found, and the task fails on the first case the step does not do what it says; `-- [--base-image <reference>] [--memory <size>] [--cpus <count>] [--pids-limit <count>]` names an existing gate base image instead of finding or building it and overrides the 2g, 2 CPU and 512 PID defaults"
 run = "node bin/native-test-base-download-control.ts"

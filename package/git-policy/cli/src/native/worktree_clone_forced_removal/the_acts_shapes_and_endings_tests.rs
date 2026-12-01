@@ -214,6 +214,33 @@ fn the_act_for<'a>(
     };
 }
 
+/// What:
+///  The act a control asks as the child the command detached asks it.
+/// Why:
+///  `end_here` is told whether its caller is that child,
+///  and the child is the only caller that may end the half of the never-end set the command itself may not,
+///  so the detached arm is a value a control states rather than a second `the_act`
+///  a reader has to compare field by field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const act = { ...theAct(common), detached: true };
+/// ```
+fn the_detached_act(common: &Path) -> TheActTheArmMakes<'_> {
+    // What: the act the command asks, with the child's own answer to "am I the child".
+    // Why:  the struct update keeps every other field the one value `the_act` states,
+    //  so a control cannot drift from the command's act in a field nobody reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { ...theAct(common), detached: true };
+    // ```
+    return TheActTheArmMakes {
+        detached: true,
+        ..the_act(common)
+    };
+}
+
 /// One holder this control started and owns.
 fn a_holder_of_this_control() -> (Child, AHolderProvedEndable) {
     let mut command: std::process::Command = std::process::Command::new("sleep");
@@ -400,6 +427,191 @@ fn a_holder_the_never_end_set_spared_refuses_the_whole_act() {
     assert!(
         holder.try_wait().expect("the holder answers").is_none(),
         "nothing signalled the holder"
+    );
+}
+
+/// What:
+///  The child ends a holder that is a task of the unit that asked.
+/// Why:
+///  The child sits in neither the session the command was started in nor its ancestry,
+///  so the task of the unit that asked is the one half of the never-end set it may end,
+///  which is what the detach exists for.
+///  Every control of this module handed `end_here` `detached: false` before this one,
+///  so the guard `!(detached && half == SparedBy::RequesterUnit)` could be loosened to
+///  `!detached` with every control still green
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M5).
+#[test]
+fn the_child_ends_a_holder_of_the_unit_that_asked() {
+    let common: PathBuf = fixture("the-act-child-ends-the-requesters-unit");
+    let (mut holder, proved) = a_holder_of_this_control();
+    let pid: i32 = proved.pid;
+    let mut spared: AHolderTheActWeighed = weighed(proved, "bash");
+    spared.spared = Some(SparedBy::RequesterUnit);
+    let made: WhereTheActWasMade = end_here(
+        &the_detached_act(common.as_path()),
+        &[spared],
+        &a_requester(),
+        true,
+    )
+    .expect("the child may end a task of the unit that asked");
+    let WhereTheActWasMade::InThisCommand {
+        lines,
+    } = made
+    else {
+        panic!("the child's act is made in the child, not {made:?}");
+    };
+    assert!(
+        lines[0].contains(format!("ended process {pid}").as_str()),
+        "the line names the holder the child ended: {}",
+        lines[0]
+    );
+    assert!(
+        ended_within(&mut holder),
+        "the child ended the holder the command's own unit spared"
+    );
+}
+
+/// What:
+///  The child refuses every half of the never-end set that no force count ends,
+///  and ends nothing of any of them.
+/// Why:
+///  The child ends the one half that is a route and nothing else:
+///  the command itself,
+///  the account's manager and a process above the requester's unit,
+///  and the machine's first process are refused by the child exactly as the command refuses them,
+///  and a guard loosened to `!detached` would hand the child the manager itself.
+///  The three are one control because one line of `end_here` decides them all.
+#[test]
+fn the_child_refuses_the_halves_no_force_count_ends() {
+    // What: the halves that are never a route, each with the words its own refusal carries.
+    // Why:  the refusal is one sentence built from the half,
+    //  so each half's own words are what says the child weighed the right one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [half, reason] of [[SparedBy.Caller, 'runs the removal'], ...]) { ... }
+    // ```
+    for (half, reason) in [
+        (
+            SparedBy::Caller,
+            "runs the removal and whose tasks a removal never ends",
+        ),
+        (
+            SparedBy::AboveTheRequesterUnit,
+            "this account's own user manager, or a process of a control group above",
+        ),
+        (
+            SparedBy::TheFirstProcess,
+            "the first process of the machine",
+        ),
+    ] {
+        let common: PathBuf = fixture("the-act-child-refuses-a-spared-half");
+        let (mut holder, proved) = a_holder_of_this_control();
+        let mut spared: AHolderTheActWeighed = weighed(proved, "systemd");
+        spared.spared = Some(half);
+        let refused: AHolderItCannotEnd = end_here(
+            &the_detached_act(common.as_path()),
+            &[spared],
+            &a_requester(),
+            true,
+        )
+        .expect_err("the child ends none of the halves no force count ends");
+        for part in [
+            "(systemd)",
+            reason,
+            "nothing was ended",
+            "the clone has left its slot",
+        ] {
+            assert!(
+                refused.said.contains(part),
+                "the sentence for {half:?} says {part}: {}",
+                refused.said
+            );
+        }
+        assert!(
+            holder.try_wait().expect("the holder answers").is_none(),
+            "nothing signalled the holder the child refused to end: {half:?}"
+        );
+    }
+}
+
+/// What:
+///  The command refuses a holder its own session or an ancestor names,
+///  and ends nothing.
+/// Why:
+///  A command cannot end the session it prints into,
+///  and this is the refusal that sends the removal to the child.
+///  `end_here`'s second guard is `holder.protected && !detached`,
+///  and no control ran it before this one.
+#[test]
+fn the_command_refuses_a_holder_of_its_own_session() {
+    let common: PathBuf = fixture("the-act-command-refuses-the-protected-holder");
+    let (mut holder, proved) = a_holder_of_this_control();
+    let mut protected: AHolderTheActWeighed = weighed(proved, "bash");
+    protected.protected = true;
+    let refused: AHolderItCannotEnd = end_here(
+        &the_act(common.as_path()),
+        &[protected],
+        &a_requester(),
+        false,
+    )
+    .expect_err("a command ends no holder of the session it prints into");
+    for part in [
+        "(bash)",
+        "is this command's own session leader or one of its ancestors",
+        "this command may not end it: nothing was ended",
+        "the clone has left its slot",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder"
+    );
+}
+
+/// What:
+///  The child ends a holder the command may not end because the command's own
+///  session or an ancestor of it names the holder.
+/// Why:
+///  A command cannot end the session it prints into,
+///  and the child is started beneath neither that session nor that ancestry,
+///  so this half is ended there.
+///  `end_here`'s second guard is `holder.protected && !detached`,
+///  and no control ran it with the child before this one.
+#[test]
+fn the_child_ends_a_holder_of_the_session_it_was_detached_from() {
+    let common: PathBuf = fixture("the-act-child-ends-the-protected-holder");
+    let (mut holder, proved) = a_holder_of_this_control();
+    let pid: i32 = proved.pid;
+    let mut protected: AHolderTheActWeighed = weighed(proved, "bash");
+    protected.protected = true;
+    let made: WhereTheActWasMade = end_here(
+        &the_detached_act(common.as_path()),
+        &[protected],
+        &a_requester(),
+        true,
+    )
+    .expect("the child may end the session the command could not");
+    let WhereTheActWasMade::InThisCommand {
+        lines,
+    } = made
+    else {
+        panic!("the child's act is made in the child, not {made:?}");
+    };
+    assert!(
+        lines[0].contains(format!("ended process {pid}").as_str()),
+        "the line names the holder the child ended: {}",
+        lines[0]
+    );
+    assert!(
+        ended_within(&mut holder),
+        "the child ended the holder the command's own session named"
     );
 }
 

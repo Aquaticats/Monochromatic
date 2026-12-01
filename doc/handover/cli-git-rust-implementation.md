@@ -7798,14 +7798,19 @@ and a copy that ended always leaves its record.
   which no record decides:
   a real tool that is executable and not readable would then never be started,
   where today it runs.
-  A Sonnet reader judges what the lookup does with such a candidate
+  A Sonnet reader judged what the lookup does with such a candidate
   (`~/temp/agent/gate-read-of-what-the-shadow-tools-lookup-does-with-a-candidate-it-cannot-read-2026-12-01/keep/review.md`,
-  scratch).
-  When it has returned and been read whole,
-  write the brief again from its verdict with the script
-  `one-round-the-shadow-tools-lookup-can-say-it-could-not-read-a-candidates-identity.py`,
-  and start the unit again with the script of its name,
-  since the round still waits for issue 6754's merge.
+  scratch),
+  and the session read its review whole:
+  no lookup changes what it chooses,
+  and the stop line says so when the stopped copy cannot read its own file.
+  That is in the decision record under its heading on a lookup candidate whose identity cannot be read,
+  with the one other way open to a veto in `doc/handover/questions-for-the-owner.md`.
+  The withdrawn brief was never started.
+  A new one,
+  `one-round-the-shadow-tools-stop-line-says-when-the-stopped-copy-cannot-read-its-own-file.py`,
+  was handed to the starter at 2026-12-01T09:57:49-05:00,
+  after issue 6754's round had merged as `2b4d61d0c1`.
   A fourth unit,
   `start-the-round-on-issue-6831-once-the-landings-stat-data-round-has-merged-2026-12-01`
   (started 2026-12-01T09:34:00-05:00,
@@ -8081,10 +8086,8 @@ and a copy that ended always leaves its record.
   (its page goes to `package/git-policy/cli/doc/`);
   rounds on the issues it files follow its merge.
   The prefixes `xa-` to `xz-`,
-  `wa-`,
-  `wb-`,
-  `wc-` and `wd-` are all taken;
-  the next free one is `we-`,
+  `wa-` to `wz-` and `va-` are all taken;
+  the next free one is `vb-`,
   which the brief scripts' own scan finds.
   The count of standing machines against running rounds is one script,
   `~/temp/agent/records-script-of-2026-12-01/list-rented-machines-by-prefix-against-running-rounds.py`
@@ -8178,15 +8181,25 @@ and a copy that ended always leaves its record.
   D2 waits for every round before it;
   E1 and E2 come last.
   A1 has merged (`0c32040da0`),
+  and B1 (`a6a8b97f7f`,
+  2026-12-01T09:46:24-05:00:
+  the command refuses,
+  before it forks,
+  a holder no arm ends).
   A2 and C8 are retired,
-  and B1,
-  B2,
+  and B2,
   B3,
   B5,
   B6 and C1 run.
-  So the next briefs are B4 and C3,
-  written when the wrapper's merge owner reports B1,
-  B2 and B5 merged.
+  So the next briefs are B4,
+  written when the wrapper's merge owner reports B2 merged,
+  and C3,
+  when it reports B5 merged.
+  B1's round named two gaps it left:
+  its new sentence is not in the hand-kept list of
+  `source_guard/every_sentence_that_names_a_process_shows_it_tests.rs`,
+  and the linter's closure rule did not run,
+  because its Dylint warm step no longer compiles against the pinned nightly.
   The page says of E1 that it waits for the owner's answer.
   It does not:
   the answer of 2026-11-28 decides that a holder which is a service of the person's own user manager
@@ -8286,7 +8299,217 @@ and a copy that ended always leaves its record.
   One more name failed once with no issue yet,
   `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`;
   the wrapper's merge owner keeps the log if it shows again.
-- **A gate read of `cargo-shadow`'s new rule for its record of mount points runs** since about 09:20.
+- **The Low findings of the wrapper's two reads of `0.6.1-alpha.59` each have an issue**,
+  and their page merged as `972ee2d731`
+  (`package/git-policy/cli/doc/where-each-low-finding-of-the-two-reads-of-0.6.1-alpha.59-went.md`;
+  issues 6805 to 6825 and 6828).
+  Most were read from the source and never run,
+  so each round first shows its finding on `main`,
+  searches the decisions for what decides the mend,
+  and changes nothing that alters what the tool refuses,
+  ends or destroys where no record decides it.
+  Sixteen rounds were handed to the starter at 2026-12-01T09:50:28-05:00:
+  6805 to 6815,
+  6817,
+  6818,
+  6819,
+  6822 and 6823.
+  Six wait:
+  6828 behind a unit for 6808's merge,
+  since both change one file;
+  and 6816,
+  6820,
+  6821,
+  6824 and 6825 for a Sonnet reader,
+  who judges whether the project's records decide what the removal refuses there
+  (`~/temp/agent/gate-read-of-five-removal-low-findings-that-would-change-what-the-removal-refuses-2026-12-01/keep/review.md`,
+  scratch).
+  Two outcomes of these rounds come to the session unmerged:
+  a closing line taken because a record decides otherwise than the issue,
+  and a report that its finding does not hold.
+  The page's one choice for the owner,
+  the form a printed command uses for a control character,
+  was settled by running it:
+  fish 4.9.3 does not read that form.
+  That is issue 6833,
+  with the session's pick open to a veto in `doc/handover/questions-for-the-owner.md`;
+  a unit starts its round,
+  with the prefix `va-`,
+  when issue 6832's round has merged,
+  since both change how a printed command spells its operand.
+- **What was done from 11:25 to 11:50 on 2026-12-01 with what that hour left**.
+  Round C3 of the unmount build was started (every round of its batch running at 11:30:01),
+  with a note that README and SPEC are round D2's.
+  The gate reader weighed its four other verdicts again after the owner's answer:
+  three stand,
+  and for issue 6821 it asked for a question,
+  recommending a stop.
+  The session took the question's other way,
+  going on and naming the process in the report,
+  with the veto open
+  (decision record,
+  the heading on four Low findings of the forced removal;
+  the reader's whole text is now a page of the package's docs,
+  commits `98f7d5e890` and `8dfd4134b0`).
+  Rounds on issues 6820,
+  6824 and 6825 were started (11:49:41).
+  Three units wait on merges:
+  one starts round B4 when round B2 and the round on issue 6820 have merged;
+  one starts the round on issue 6821 when round B2 has merged;
+  one starts the round on issue 6816 when the round on issue 6820 and round B4 have merged.
+  Their scripts are in `~/temp/agent/briefs-script-of-2026-11-29/` under names that begin `start-round-b4-`,
+  `start-the-round-on-issue-6821-` and `start-the-round-on-issue-6816-`,
+  and each unit ends twelve hours after its start.
+  The two controls that failed in round B6's whole-folder run have issues 6835 and 6836 with a round each,
+  and the XFS point has issue 6837 with a measuring round (all three running at 11:44:06).
+  `cargo-shadow` `0.1.5-alpha.30` was dispatched after a green dry run and is published
+  (release wait ended 11:41:58;
+  logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.30-2026-12-01/keep/`),
+  and a Claude Sonnet reader is on its second-pass read
+  (`~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.30-2026-12-01/keep/review.md` when it ends).
+  Still owed for that release:
+  the nightly update installs it,
+  then the dry run of `lean run` on the real build folder in a unit of its own,
+  then the read's findings go to rounds.
+  The brief of the round on issue 6833 gained `dash` as a shell it measures and builds nothing for.
+  The clock page's two stale wordings are mended (`98aa49c07a`);
+  three line-break findings stand on that page from before.
+  Not started:
+  the round merged as `12fa8ff5ba` made the public OpenSnitch reproduction runnable on two more upstream lines,
+  and publishing that folder and starting its two workflow runs is the session's,
+  by the rules recorded for that repository;
+  the three end-to-end guest drivers that ask the machine listing another way;
+  the layout of the four shadow crates.
+  The writer was held often in this stretch:
+  runs cut by it in a fifteen-minute window were counted at five,
+  twice,
+  with about thirty rounds running,
+  and one run ended on the flex pool's own limit of requests at once.
+- **What the hour from 10:20 to 11:25 on 2026-12-01 left to do**,
+  while a dialog with the owner stood and both merge owners went on merging.
+  The owner answered at the end of it:
+  no unfinished read of the holder scan stops a two-force removal
+  (decision record,
+  its heading on one answer of 2026-12-01 about the holder scan;
+  commit `abf616483e`).
+  A round on issue 6820 builds that:
+  the check `the_scan_fell_short` no longer stops the act at either placement,
+  the report keeps its count of unfinished reads,
+  and SPEC and README say so.
+  Round B4 of the unmount build changes the sentence that refusal printed,
+  so B4's brief carries the answer and issue 6820's round follows B4.
+  The same gate read gave four more verdicts with no question
+  (`~/temp/agent/gate-read-of-five-removal-low-findings-that-would-change-what-the-removal-refuses-2026-12-01/keep/review.md`,
+  scratch;
+  the session has read its head,
+  its verdicts,
+  its section on 6820 and its order of rounds,
+  and has still to read its sections on the other four before briefing them):
+  6816 and 6825 are defects with one mend each,
+  6821 and 6824 are decided by records.
+  Their order:
+  6816 after B4 and before C4,
+  6825 before C4,
+  6821 after B2 and before C2 and E1,
+  6824 whenever.
+  Merged in that hour for the unmount build:
+  B3 (`5d21619171`),
+  B5 (`d9655a2d51`) and B6 (`d74f1af149`).
+  So C3 waits for nothing and its brief is the next to write,
+  B4 waits for B2,
+  and B2 and C1 still run.
+  Merged for the wrapper beside it:
+  the five controls of the executables' target (`023d805db5`),
+  the freed-name round (`ac490be730`,
+  which stopped a removal from silently deleting a person's file standing at the name Git freed),
+  and issue 6829 (`c70b7b4b59`).
+  Four questions for the owner came with them and are saved whole,
+  three from the freed-name round and one on XFS,
+  in `~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/` (scratch):
+  search the decisions for each and send them to a Sonnet reader.
+  B6's round saw a control fail in a whole-folder run and pass alone,
+  `two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child`;
+  its failing output is kept under the same `stretch-ten` folder in `evidence/`,
+  and it wants an issue and a round.
+  Merged for the shadow tools:
+  `cargo-shadow`'s mount record keeps every line again (`d6fa4a3339`),
+  so its next alpha and that alpha's Sonnet read are due;
+  the unreadable clock record (`adb1ed3b7f`),
+  whose new page has a heading written before the owner's answer and a time broken over four lines;
+  the format task in four crates (`d103c8217f`),
+  whose check counts 297 files to lay out;
+  issues 6802,
+  6804 and 6826 closed by their merges;
+  `ncdu` uncapped (`135fe9db3d`);
+  `mpm-shadow`'s quoting of printed paths (`32cd9e2520`),
+  which found that `dash` does not read the form issue 6833 is about either,
+  so that issue's brief gains `dash` before its unit starts it;
+  and the two `mpm-shadow` rounds of the 09:05 batch (`cc19601bc4`,
+  `25e04c1ab0`),
+  the first of which lets the unit start the round on `update <tool id>@<version>`.
+- **Every member of the writer was held at once twice so far today**.
+  Two rounds ended at 09:55 and 09:56 with "There is no eligible writer-pool member",
+  and the resume loop started both again.
+  Two of the writer's four members are held for longer than a round lasts,
+  so the rounds share the other two,
+  whose holds last about a minute.
+  About 44 rounds ran then.
+  Measured from 09:50,
+  with 43 to 46 rounds running:
+  4 such endings in 15 minutes,
+  each started again 135 to 291 seconds later,
+  which is about one part in fifty of the rounds' running time;
+  from 09:00 to 09:50,
+  with 28 to 34 rounds,
+  there was none.
+  So no round is held back for it.
+  The session's pick,
+  open to the owner's veto in `doc/handover/questions-for-the-owner.md`:
+  add no provider and let the loop start again what ends.
+  Measure again after each large batch,
+  and hand out fewer only when a round ends this way again within minutes of its own restart,
+  which would show it makes no progress.
+  A second count at 10:07:44:
+  six such endings in eighteen minutes with 44 to 46 rounds running,
+  every one started again by the loop,
+  about one part in forty of the running time.
+  One round was cut twice,
+  the second time after seventeen turns and about five minutes after its restart,
+  which is the sign named here.
+  So the next batch goes out a few rounds at a time,
+  after a fresh count of such endings in the fifteen minutes before it;
+  the rounds that run stay,
+  and the rounds that units start at a merge still start.
+  No round changes the plugin for it now.
+  Its README states the design,
+  "One request waits once",
+  with a wait whose length is Pi's own cap and no number of the package;
+  a second wait would be a change of that design,
+  and at one part in fifty of the running time the loop covers what it would buy.
+  Brief it only if the measured share grows.
+- **Three more merges of the hour and what each left**.
+  The shared fake Pi host merged as `c02c86ca6f` with a lock change;
+  the session ran `mise run prepare:pnpm:install` after it,
+  and the new package is linked in the main checkout.
+  `pnpm-shadow` issue 6754 merged as `2b4d61d0c1`;
+  its round left two choices of wording in the shadow merge owner's digest
+  (whether every failing line names the shadow's own program,
+  and whether the closing line accounts for a `PATH` folder that holds no `pnpm`),
+  which the session settles with the gate read of the shared lookup.
+  The Android install measurement merged as `118ef396f7`:
+  a fresh install converged,
+  so the rule merged as `cc957b238e` is not shown wrong.
+  It found that `mpm-shadow install <tool>` converges every row of the lock,
+  against a README sentence that says it installs the tool:
+  issue 6834,
+  whose round finds what decides it and corrects the words.
+- **The gate read of `cargo-shadow`'s new rule for its record of mount points has returned**,
+  and the session read it whole:
+  the drop and the stamped line shape are taken back,
+  recorded in the decision record under its heading on the mount record's seven-day drop,
+  and the round that withdraws them was handed to the starter at 2026-12-01T09:52:13-05:00.
+  What this bullet says from here on was written while the read ran.
+  It began at about 09:20.
   Merge `2aa4235aff` mended what matching a path against that record costs,
   and also made a pass drop a line whose folder is gone and which no pass saw mounted for seven days,
   so trees below such a mount point are then removed at the seven-day bar.

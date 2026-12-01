@@ -51,6 +51,10 @@ use super::runner::{
     RunRequest,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The prefix of every artifact URL this route accepts.
 const GITHUB_PREFIX: &str = "https://github.com/";
 
@@ -169,7 +173,7 @@ pub fn seed_bin_config(
     {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            parent.display()
+            shown_in_a_sentence(parent)
         )));
     }
     let mut text: String = match serde_json::to_string_pretty(&Value::Object(document)) {
@@ -184,7 +188,7 @@ pub fn seed_bin_config(
     if let Err(error) = fs::write(config_path, text) {
         return Err(ToolchainError::failure(format!(
             "cannot write {}: {error}",
-            config_path.display()
+            shown_in_a_sentence(config_path)
         )));
     }
     return Ok(());
@@ -265,7 +269,7 @@ pub fn install_bin_sourced(
     let Some(cli) = ctx.find_bin_of("bin", "bin", &[])? else {
         return Err(ToolchainError::failure(format!(
             "the bin CLI is not installed; expected it under {}",
-            ctx.scope.toolchain_bin_dir.display()
+            shown_in_a_sentence(&ctx.scope.toolchain_bin_dir)
         )));
     };
     let mut env = ctx.env.all().clone();
@@ -329,7 +333,7 @@ pub fn install_bin_sourced(
         return Err(ToolchainError::failure(format!(
             "bin install for {} replaced the toolchain bin directory {} with a file; restore it from its '.bin.old' sibling",
             tool.declaration.id,
-            bin_dir.display()
+            shown_in_a_sentence(&bin_dir)
         )));
     }
     return Ok(());

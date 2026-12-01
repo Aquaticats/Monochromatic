@@ -73,6 +73,10 @@ use super::published_archive::{
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// Which tools count as this repository's own.
 mod a_tool_this_repository_publishes;
 /// The sentence about a lock that pins an older version,
@@ -310,7 +314,7 @@ pub fn remove_older_than_newest(
         if let Err(error) = fs::remove_dir_all(&directory) {
             return Err(ToolchainError::failure(format!(
                 "cannot remove the superseded {}: {error}",
-                directory.display()
+                shown_in_a_sentence(&directory)
             )));
         }
         removed.push(directory);

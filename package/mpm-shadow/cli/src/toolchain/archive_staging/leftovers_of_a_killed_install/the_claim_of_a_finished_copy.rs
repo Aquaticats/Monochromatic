@@ -46,6 +46,10 @@ use super::{
     may_be_published,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The finished copy this run claimed:
 /// the name it holds it at now,
@@ -111,7 +115,7 @@ pub(super) fn claim_the_finished_copy(
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(ToolchainError::failure(format!(
             "cannot claim the finished install at {} that an earlier install left: {error}; that copy is still there and nothing was published from it",
-            finished.path.display()
+            shown_in_a_sentence(&finished.path)
         ))),
     };
 }
