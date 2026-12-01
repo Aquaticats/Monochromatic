@@ -311,6 +311,60 @@ fn no_lean_source_starts_cargo_or_itself() {
     );
 }
 
+/// What:
+/// `WALL_CLOCK_READER` is the call that reads the wall clock as the machine reports it,
+/// which is the one number a pass may not weigh an age against.
+/// Why:
+/// A wall clock set forward makes every age look older at once,
+/// and the pass weighs ages against `crate::lean_clock::pass_now()` instead,
+/// so one file steps the clock once and every mechanism follows it.
+const WALL_CLOCK_READER: &str = "now_seconds(";
+
+/// What:
+/// `WALL_CLOCK_FILES` are the two lean sources that may name the wall clock's reader:
+/// the file that defines it and the one file that reads it to judge the two clocks.
+/// Why:
+/// A third file that reads it weighs an age against a clock a step can move,
+/// which is the shape a new mechanism copies without meaning to.
+const WALL_CLOCK_FILES: [&str; 2] = ["lean_identity.rs", "lean_clock.rs"];
+
+/// The second ban of this file:
+/// every lean source weighs an age against the pass's own clock,
+/// which `crate::lean_clock::pass_now()` answers,
+/// and no lean source but the clock's own reads the wall clock.
+/// High 1 of the second-pass read of `0.1.5-alpha.29` is one consumer that did:
+/// the retirement of a dated nightly weighed its grace against the raw wall clock
+/// while every other age of the same pass was weighed against the corrected one.
+#[test]
+fn no_lean_source_weighs_an_age_against_the_raw_wall_clock() {
+    // What: the `src` folder the guard reads.
+    let root: PathBuf = source_root();
+    // What: each lean source the guard read, with its text.
+    let sources: Vec<(PathBuf, String)> = lean_sources_under(&root);
+    // What: the lean sources that name the wall clock's reader, which is every file that may not.
+    let mut reading: Vec<PathBuf> = Vec::new();
+    for (path, text) in &sources {
+        if !text.contains(WALL_CLOCK_READER) {
+            continue;
+        }
+        // What: the file's own name, which is the last part of the path the walk answered.
+        let name: String = name_of(path);
+        if WALL_CLOCK_FILES.contains(&name.as_str()) {
+            continue;
+        }
+        reading.push(path.clone());
+    }
+    assert!(
+        sources.len() > 1,
+        "the walk read {} lean sources, so this guard checked nothing: {sources:?}",
+        sources.len()
+    );
+    assert!(
+        reading.is_empty(),
+        "{reading:?} read the wall clock as the machine reports it, so a clock set forward reaches the ages it weighs while the rest of the pass weighs the clock its files were written on; weigh the age against `crate::lean_clock::pass_now()` instead"
+    );
+}
+
 /// The coverage itself,
 /// on a tree small enough to state whole:
 /// a lean file the walk does not reach is named as unread,

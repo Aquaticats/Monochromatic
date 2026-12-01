@@ -301,6 +301,73 @@ fn a_record_of_another_kind_is_no_record_and_a_first_pass_is_taken() {
 }
 
 #[test]
+fn a_wall_clock_put_back_by_less_than_the_step_still_hides_the_rest_of_it() {
+    // What: a step of three days is counted, and then the wall clock is put back by an hour against the boot clock.
+    // Why: a person setting the clock by hand reaches this,
+    // and a rule that forgot the whole step on any move back would weigh every age against a clock that is still two days and
+    // twenty-three hours ahead, which is past the shortest bar of the tool (High 3 of the second-pass read of `0.1.5-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = judge({ wall: WALL + 3 * DAY, uptime: 1000, skew: 3 * DAY }, WALL + 3 * DAY - 3600 + 60, 1060); assert(answer.skew === 3 * DAY - 3600); assert(answer.now === WALL + 60);
+    // ```
+    let before: ClockRecord = ClockRecord {
+        wall: WALL + 3 * DAY,
+        uptime: 1_000,
+        skew: 3 * DAY,
+    };
+    let answer: Judgement = judge(
+        Some(&before),
+        WALL + 3 * DAY - 3_600 + 60,
+        Some(1_060),
+    );
+    assert_eq!(
+        answer.skew,
+        3 * DAY - 3_600,
+        "the hour the clock was put back is subtracted from the step, and the rest of it is still counted"
+    );
+    assert_eq!(
+        answer.now,
+        WALL + 60,
+        "every age is weighed against the clock the files were written on, which is the hour of ordinary time past the wall second"
+    );
+    assert!(
+        answer.lines.iter().any(|line| line.contains("moved back")),
+        "the line says the clock was put back: {:?}",
+        answer.lines
+    );
+    assert!(
+        answer.lines.iter().any(|line| line.contains("still counted")),
+        "the line says what is left of the step is still counted: {:?}",
+        answer.lines
+    );
+}
+
+#[test]
+fn a_wall_clock_put_back_past_the_whole_step_forgets_it() {
+    // What: the same step, and the clock put back by more than the step: three days and a minute.
+    // Why: past the whole step there is nothing left to count, and a negative step would weigh every age against a clock in the
+    // future and keep what nothing will hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = judge({ wall: WALL + 3 * DAY, uptime: 1000, skew: 3 * DAY }, WALL - 60, 1060); assert(answer.skew === 0); assert(answer.now === WALL - 60);
+    // ```
+    let before: ClockRecord = ClockRecord {
+        wall: WALL + 3 * DAY,
+        uptime: 1_000,
+        skew: 3 * DAY,
+    };
+    let answer: Judgement = judge(
+        Some(&before),
+        WALL - 60,
+        Some(1_060),
+    );
+    assert_eq!(answer.skew, 0, "no step is left to count");
+    assert_eq!(answer.now, WALL - 60, "every age is weighed against the clock the machine reports");
+}
+
+#[test]
 fn this_machines_own_boot_clock_is_a_number_of_seconds_that_grows() {
     // What: the reading `/proc/uptime` gives, which is one of the two numbers the rule rests on.
     // Why: the rule is only as good as that reading, and a machine where it cannot be read is a state the rule keeps a step for.
