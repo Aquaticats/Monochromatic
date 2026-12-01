@@ -147,9 +147,6 @@ pub(super) fn carried_stat(asked: &Carried<'_>) -> Option<StatData> {
     if asked.staged_mode != asked.landed_mode {
         return None;
     }
-    if asked.staged != asked.file {
-        return None;
-    }
     if asked.stamp.is_racy(&asked.staged) {
         return None;
     }
