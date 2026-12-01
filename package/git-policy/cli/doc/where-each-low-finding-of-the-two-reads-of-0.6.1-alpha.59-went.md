@@ -586,6 +586,29 @@ and round C7 changes the receipt's reader;
 neither section states how either file is published or when it goes.
 No round holds it.
 
+Mended after this page,
+in the branch `fix/git-policy-cli-issue-6817-the-receipt-is-written-in-place-and-called-one-whole-answer-and-the-removal-s-module-list-names`
+(`205a00940d` and `5b8ce8f4fe`):
+the answer and the lines are published by the crate's own replacing write,
+which stages the bytes beside the name,
+syncs them,
+renames them over the name and syncs the folder
+(`forced_receipt.rs`,
+`replace_private_file`),
+which is `SPEC.md:9567-9570`'s rule for this receipt grammar and what the filing did before `0b1f8f0121` dropped it;
+the folder the act files in is made `0700` by the crate's own primitive;
+the module doc and the two writers' docs state what the writer does and what a reader sees after a kill at the write;
+and `worktree_clone_forced_removal/mod.rs:209` no longer names a progress file among what the child files.
+A control stops a filing's write half way and shows the earlier answer and the earlier lines whole
+(red on `main`,
+where the name held a cut file of five lines where an answer needs fifteen).
+The two things the read names that are about what the tool does are the owner's:
+a second act replacing the first act's two files,
+and nothing removing a `forced-acts/` entry.
+The branch's report states each way and what it costs.
+Issue 6822's fourth bullet holds the same progress-file claim in `SPEC.md:7353-7354`,
+which this branch left to that issue.
+
 ### L4 at line 200: printed commands that name the slot unquoted
 
 State:
