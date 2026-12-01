@@ -822,8 +822,7 @@ fn the_line_of_a_cap_reached_through_another_process_names_the_count_and_the_way
 /// L-8 of the second pass:
 /// eight had a reason for being a count and no figure for being eight.
 /// The measurement is two starts,
-/// from the run recorded in
-/// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// from the run recorded in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and the room past it is what the figure was chosen for.
 /// In TS you'd write (pseudocode):
 /// ```ts
