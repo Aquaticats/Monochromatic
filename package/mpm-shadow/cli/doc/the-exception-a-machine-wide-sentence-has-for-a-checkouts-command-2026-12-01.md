@@ -548,6 +548,18 @@ and what that way costs.
    requiring the words anywhere in the sentence,
    costs staying green if a round moves them beside another command.
 
+## What this page's evidence is, and where it is kept
+
+The five red and lint files this page names are in the run's `keep/` folder beside a copy of this page,
+and so are the two scripts the page's counts come from:
+a quotation checker,
+with a copy that carries one check the file cannot satisfy so its refusal is shown,
+and the comparison of the two lint runs.
+That folder expires with the scratch folder it sits in,
+which is why every count,
+every failing line and every promise above stands in this page
+and in the commits rather than only in a log.
+
 ## What was not verified, and why
 
 - The two launcher-repair sentences' exact words are read from the source
