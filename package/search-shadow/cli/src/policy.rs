@@ -730,7 +730,7 @@ pub fn rg_refusal_with_ripgrep_config(
     // The sentence that says where a widening or path-naming word came from, empty for a run with no readable file.
     let from_the_file: String = match configuration {
         RipgrepConfig::Words { path, words } if !words.is_empty() => format!(
-            " The file `{}` named by {} prepends `{}` to that command line.",
+            " The file `{}`, named by {}, prepends `{}` to that command line.",
             rg_config::path_text(path),
             rg_config::CONFIG_PATH_VARIABLE,
             words.join(" "),
