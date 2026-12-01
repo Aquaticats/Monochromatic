@@ -1432,11 +1432,11 @@ fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
     // The files the test adds to each of the two directories,
     // which is also how many of that directory's paths the change list names.
     const ADDED: usize = 16;
-    // The files the fixture's base commit already holds in each of those two directories: `d/x` and `d/y`.
-    const BASE_IN_DIRECTORY: usize = 2;
+    // The two directories the change list names, one of which the base commit already holds and one it does not.
+    let directories: [&str; 2] = ["d", "e"];
     // The added files' paths, owned here so that the plan's slices below lend them rather than a path that has gone.
     let mut added: Vec<String> = Vec::new();
-    for directory in ["d", "e"] {
+    for directory in directories {
         for number in 0..ADDED {
             added.push(format!("{directory}/p{number}"));
         }
@@ -1456,14 +1456,14 @@ fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
         });
     }
     // The names the landing resets: one per added file, and one absent name in each directory, so the walk answers
-    // entries and absences from the same three trees. The list is not in path order, as a caller's own list need not be.
+    // entries and absences from the same three trees. The list is not in path order, which a caller's need not be.
     let mut names: Vec<Vec<u8>> = added
         .iter()
         .map(|path| {
             return path.as_bytes().to_vec();
         })
         .collect();
-    for directory in ["d", "e"] {
+    for directory in directories {
         // A name the commit does not hold, which the walk must answer with nothing and no extra tree read.
         names.push(format!("{directory}/absent").into_bytes());
     }
@@ -1497,13 +1497,35 @@ fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
         reads_after - reads_before,
         names.len()
     );
-    // Each tree's own entry count: the root tree holds `a`, `b`, `c`, `z` and the two directories, and each directory's
-    // tree holds its base files and the added ones.
-    let root_entries: u64 = 4 + 2;
-    let directory_entries: usize = BASE_IN_DIRECTORY + ADDED;
+    // Each tree's own entry count, taken from the two lists the scene was planned with: the root tree holds the base
+    // commit's files that stand at the top and one entry for each directory, and each directory's tree holds the base
+    // commit's files below it and the files this test added.
+    let at_the_top: u64 = BASE
+        .iter()
+        .filter(|file| {
+            return !file.0.contains('/');
+        })
+        .count() as u64;
+    // Each directory's own tree: the base commit's files below it, which the first commit holds and the second leaves
+    // where they are, and the files this test added to it.
+    let below_each: Vec<u64> = directories
+        .iter()
+        .map(|directory| {
+            // The prefix one directory's own files begin with.
+            let prefix: String = format!("{directory}/");
+            let below = BASE
+                .iter()
+                .filter(|file| {
+                    return file.0.starts_with(prefix.as_str());
+                })
+                .count();
+            return (below + ADDED) as u64;
+        })
+        .collect();
+    let expected: u64 = at_the_top + directories.len() as u64 + below_each.iter().sum::<u64>();
     assert_eq!(
         parsed_after - parsed_before,
-        root_entries + (2 * directory_entries) as u64,
+        expected,
         "the walk parsed {} entries for {} names",
         parsed_after - parsed_before,
         names.len()
