@@ -28,10 +28,6 @@
 //! ```
 
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::{
-    IntentReading,
-    read_intent,
-};
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
@@ -67,6 +63,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
     read_the_recorded_binding,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
+use crate::worktree_clone_removal_proof_and_plan::removal_resume_live_intent::refuse_the_live_intent;
 use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::settle_the_recorded_names;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
@@ -76,6 +73,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+};
+use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
+    TheHoldersABriefReadSees,
+    refuse_the_holders_a_read_sees_before_the_unmount,
 };
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
@@ -122,6 +123,8 @@ pub fn start_the_removal(
         probe,
         staging,
         force: RemovalForce::none(),
+        holders: None,
+        forced_arm: None,
     });
 }
 
@@ -175,6 +178,8 @@ pub fn start_the_removal_with_force(
                 staging: request.staging,
                 force: request.force,
                 forced_before: ForcedActs::nothing(),
+                holders: request.holders,
+                forced_arm: request.forced_arm,
             })?,
         });
     };
@@ -296,6 +301,21 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         });
     };
     refuse_the_live_intent(request.probe, plan.facts.clone_dataset.as_str())?;
+    // What: the refusals the account's own reads can make, before this second unmount request changes anything.
+    // Why:  a plan that resumed still asks the handler to unmount the clone, so a holder this removal cannot finish with
+    //  refuses before that request rather than after it, with the worktree standing at its slot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone: prepared.recorded, holders, forcedArm, force });
+    // ```
+    refuse_the_holders_a_read_sees_before_the_unmount(&TheHoldersABriefReadSees {
+        slot: entry.slot,
+        clone: &prepared.recorded,
+        holders: request.holders,
+        forced_arm: request.forced_arm,
+        force: request.force,
+    })?;
     // What: the clone the handler will name, which the pool answered for the name the add's record holds.
     // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
     //  removal that named the record's GUID makes a folder nothing opens over a reused name and waits for an answer
@@ -361,51 +381,6 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         lost,
         forced: prepared.forced,
     });
-}
-
-/// What:
-///  Whether the clone's own desired-state property still asks for something a removal may go on
-///  from.
-/// Why:
-///  A plan with no live intent while the head still stands is refused,
-///  because nothing then proves the unmount it claims;
-///  a live `mount` intent is the reattach of a removal that cancelled itself,
-///  so a plan beside it is adopted.
-///  A value this route cannot read authorizes nothing.
-///
-/// # Throws
-/// No intent,
-/// an intent that cannot be read,
-/// or a pool that does not answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// refuseTheLiveIntent(probe, clone);
-/// ```
-pub fn refuse_the_live_intent(
-    probe: &dyn DatasetReader,
-    clone: &str,
-) -> Result<(), RemovalStop> {
-    let identity = probe.identity(clone).map_err(|failure| {
-        return RemovalStop::DoesNotAnswer {
-            object: String::from(clone),
-            reason: failure.message(),
-        };
-    })?;
-    return match read_intent(Some(&identity.properties), clone) {
-        IntentReading::Request(_intent) => Ok(()),
-        IntentReading::Absent => Err(RemovalStop::NoLiveIntent {
-            clone: String::from(clone),
-        }),
-        IntentReading::Inherited {
-            from,
-        } => Err(RemovalStop::NoLiveIntent {
-            clone: format!("{clone} (inherited from {from})"),
-        }),
-        IntentReading::Refused(refusal) => Err(RemovalStop::NoLiveIntent {
-            clone: format!("{clone} ({})", refusal.message()),
-        }),
-    };
 }
 
 /// Controls stay out of the release executable.

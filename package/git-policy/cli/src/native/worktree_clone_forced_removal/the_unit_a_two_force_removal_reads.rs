@@ -29,7 +29,10 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
-use crate::worktree_clone_forced_removal::the_refusal_sentences::the_refusal_text;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    the_refusal_text,
+};
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
     NoUnitNamesThisCommand,
     THE_LINE_LIMIT,
@@ -94,7 +97,8 @@ pub(crate) fn the_manager_started_this_command(
 ///  so the parent's line is the one fact that tells that shape from a harness's:
 ///  this machine's own Bash tool's group is `.../app.slice/claude-code-bash`,
 ///  which names no unit and must not be read as one.
-///  A read that fails answers false, which leaves the guard where it was.
+///  A read that fails answers false,
+///  which leaves the guard where it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,18 +142,25 @@ fn the_parent_sits_in_a_unit_s_own_group(
 ///  because a container's own `0::/` line names no unit and yet is a command
 ///  the manager did not start.
 ///  A read that fails for another reason is the same state:
-///  the set cannot be named, and the manager's own child is refused by the sentence
-///  round 3 wrote, which names what the read found and the command that gives a
+///  the set cannot be named,
+///  and the manager's own child is refused by the sentence
+///  round 3 wrote,
+///  which names what the read found and the command that gives a
 ///  removal a unit of its own.
+///  The sentence says what the removal had changed when it refused,
+///  which its caller states:
+///  nothing at all before the unmount,
+///  and a clone out of its slot with a plan standing after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unit = theUnitsATwoForceRemovalKeeps(slot, read, managerStarted);   // undefined when no unit is named
+/// const unit = theUnitsATwoForceRemovalKeeps(slot, read, managerStarted, changed);   // undefined when no unit is named
 /// ```
 pub(crate) fn the_units_a_two_force_removal_keeps(
     slot: &str,
     read: Result<TheRequestersUnit, NoUnitNamesThisCommand>,
     the_manager_started_it: bool,
+    changed: WhatTheRemovalHasChanged,
 ) -> Result<Option<TheRequestersUnit>, AHolderItCannotEnd> {
     let refusal: NoUnitNamesThisCommand = match read {
         Ok(unit) => return Ok(Some(unit)),
@@ -157,7 +168,7 @@ pub(crate) fn the_units_a_two_force_removal_keeps(
     };
     if the_manager_started_it {
         return Err(AHolderItCannotEnd {
-            said: the_refusal_text(slot, &refusal),
+            said: the_refusal_text(slot, &refusal, changed),
         });
     }
     return Ok(None);
