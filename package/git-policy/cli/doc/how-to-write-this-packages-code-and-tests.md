@@ -1958,7 +1958,7 @@ and the machine's work is kept.
 
 A machine rented for these four actions has no ZFS pool,
 and a kernel that answers no namespace listing,
-so two controls cannot do their work there and fail rather than skip:
+so two controls of the library's target cannot do their work there and fail rather than skip:
 
 - `subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
   which asks for a ZFS fixture root;
@@ -2145,7 +2145,6 @@ Each of those is its own module's question and was left as it stands.
 `native:rented:test:binary` with no filter at all is a whole run of that target,
 and a round types that when it changed something every control there touches.
 Measured on 2026-11-30 on one `c3-16-flex` machine this round made for it,
-with this branch's snapshot,
 the call took 622 seconds,
 of which the test build took 1m 55s and the run 313.0 seconds,
 and its highest memory in use was 4,628 MiB.
@@ -2154,7 +2153,9 @@ It started 1,434 controls:
 6 were skipped,
 and 27 failed,
 the twelve above that cannot do their work on that machine and fifteen that fail for the code's own reason.
-The same call on the same machine prepared without the three programs recorded above failed 33 of the same 1,434,
+The same call on the first machine this round made,
+prepared before those three programs were in the preparation,
+failed 33 of the same 1,434,
 so those programs removed six controls there
 (three on `git-lfs`,
 one on the path `/usr/bin/git` answers with,
