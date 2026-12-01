@@ -44,13 +44,13 @@ and the control read it as a property of the code.
 ## The measurement on the unchanged code
 
 The machine was one rented OVHcloud `c3-16-flex` with eight vCPUs,
-made by this round as `vp-r1` and destroyed at the end of the round.
+made by this round under its own prefix and destroyed at the end of the round.
 The code was the branch's tree as it came from `main`,
 before the mend.
 
 Alone,
 five separate calls of
-`mise run //package/git-policy/cli:native:rented:test:binary -- vp-r1 'commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands'`,
+`mise run //package/git-policy/cli:native:rented:test:binary -- <this round's machine> 'commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands'`,
 each one run of `cargo nextest run --locked --offline --test native_binary --features test-only-switches` with that
 filter,
 and the span each run printed in its own failing assertion:
@@ -68,7 +68,7 @@ Every one of the five failed,
 so this is not one run failing inside a suite:
 the control fails alone on this machine as well.
 
-One whole-target call of `native:rented:test:binary -- vp-r1 --no-fail-fast` on the same unchanged code
+One whole-target call of `native:rented:test:binary -- <this round's machine> --no-fail-fast` on the same unchanged code
 measured 820.983998 ms.
 Two whole runs of other rounds,
 recorded in issue 6851 on machines of the same size,
