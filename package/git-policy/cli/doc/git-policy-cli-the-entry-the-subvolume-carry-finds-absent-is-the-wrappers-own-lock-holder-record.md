@@ -72,11 +72,11 @@ and the refusal names it in full:
 .git/cli-git-lock-holders/<pid>.<digest>
 ```
 
-Quoted from the binary control's failing run in this round,
+Copied from the binary control's failing run in this round,
 on the rented machine,
-before the mend:
+before the mend,
+whose whole output the round kept in its own file:
 
-<!-- quote-block: package/git-policy/cli/src/native/binary/binary_subvolume_tests.rs:1-1 -->
 ```text
 late writes (files written to the old tree after the catch-up): 1 entr(ies) absent from the destination were left out because they predate the catch-up
 git monochromatic-git-policy-cli migrate-to-subvolume: refused: <fixture>/repo.before-subvolume did not reach <fixture>/repo: 1 entr(ies) absent from <fixture>/repo and older than the catch-up (.git/cli-git-lock-holders/31423.295b97938a23d69dec92d54de39ef0fc) (the whole list is in <fixture>/.cli-git-migrate-repo.left-out.txt)
@@ -223,11 +223,15 @@ and both were red before the mend and green after it.
 
 ## The count afterwards
 
-Three whole runs of the target the control lives in,
-`mise run //package/git-policy/cli:native:rented:test:binary -- wb-r1 --no-fail-fast`,
-on the one machine `wb-r1`.
-The control of issue 6827 passed in all three,
-and beside it the new binary control passed in all three.
+Four whole runs of the target the control lives in,
+`mise run //package/git-policy/cli:native:rented:test:binary -- <this round's machine> --no-fail-fast`,
+on the one machine the round rented,
+which stood for every run below.
+The control of issue 6827 passed in all four,
+and so did the new binary control beside it.
+The fourth run was made after `origin/main` at `593d1bb132d0a8badb93d56e04502afdc5f897dc`
+(2026-12-01T11:50:24-05:00) was merged in;
+the first three were made on the branch alone.
 
 - first run:
   1,449 tests run,
@@ -246,28 +250,43 @@ and beside it the new binary control passed in all three.
   1,435 passed,
   14 failed,
   6 skipped,
-  and the run took 297.198 s.
+  and the run took 297.198 s;
+- the fourth,
+  after the merge:
+  1,451 tests run,
+  1,442 passed,
+  9 failed,
+  6 skipped,
+  and the run took 304.859 s.
 
-The failures are the ones this guide already names for such a machine:
+Every failure in the fourth run is one this guide already names for such a machine:
 the eight controls that ask for a ZFS fixture root,
-and the five that fail for the code's own reason
+and `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`,
+which alternates under a suite this size and nothing of this branch reaches.
+It failed there with `the landing it waited for is longer than the silence bound: 815.995342ms`,
+and it failed in the first three runs too.
+The first three runs also failed the five controls the guide lists as the code's own faults
 (`worktree_add_source_proof`'s three,
 `worktree_checkout_workers`,
-and `worktree_clone`).
-Two more alternate under a suite this size and nothing of this branch reaches them:
-`commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`
-failed in all three runs with `the landing it waited for is longer than the silence bound: 815.995342ms`,
-and `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`
-failed in the second run alone.
+and `worktree_clone`),
+and the second run also failed
+`worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`;
+none of the six failed in the fourth,
+because `main`'s own rounds had mended them by then.
 
-One whole run of the library's own target,
-`native:rented:test -- wb-r1 --no-fail-fast`,
-ran 11,899 tests in 228.166 s:
+One whole run of the library's own target was made on each side of the merge,
+`native:rented:test -- <this round's machine> --no-fail-fast`.
+Before it,
+11,899 tests ran in 228.166 s:
 11,897 passed,
 55 were skipped,
 and the two that failed are the two this guide says a rented machine cannot do the work of
 (`subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind` and
 `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`).
+The one after the merge ran 11,915 tests in 229.399 s:
+11,913 passed,
+55 were skipped,
+and the same two failed.
 
 ## Open
 
