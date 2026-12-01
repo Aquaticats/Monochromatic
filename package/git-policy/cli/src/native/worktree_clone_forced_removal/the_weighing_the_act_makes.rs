@@ -276,12 +276,9 @@ pub(crate) enum AnEmptyNamespace {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHoldersAReadWeighs = { slot; recordsRoot; holders };
+/// type TheHoldersAReadWeighs = { recordsRoot; holders };
 /// ```
 pub(crate) struct TheHoldersAReadWeighs<'a> {
-    /// The slot the removal is about,
-    /// which an empty namespace's sentence names.
-    pub(crate) slot: &'a str,
     /// The tree the kernel's process records are read under,
     /// which names each task's kind.
     pub(crate) records_root: &'a Path,
@@ -516,7 +513,6 @@ where
 {
     let proved: Vec<AHolderTheTaskWeighed> = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {
-            slot: request.slot,
             records_root: request.records_root,
             holders: request.holders,
         },

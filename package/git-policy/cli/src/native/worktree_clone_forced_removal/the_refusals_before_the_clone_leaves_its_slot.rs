@@ -36,6 +36,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
@@ -110,15 +111,22 @@ pub(crate) fn the_refusals_before_the_clone_leaves_its_slot(
     // const read = (pid: number) => readProcessRecord(recordsRoot, pid);
     // ```
     let read = |pid: i32| return read_process_record(request.records_root, pid);
-    return the_refusals_of_one_read(request, &read);
+    return the_refusals_of_one_read(
+        request,
+        &read,
+        &TheLiveProcessTable {
+            records_root: request.records_root,
+        },
+    );
 }
 
 /// What:
-///  The same refusals over the reader a caller hands.
+///  The same refusals over the reader and the namespace read a caller hands.
 /// Why:
 ///  A control plants a reader that answers a blind record,
 ///  which no real process of this account produces,
-///  and the release passes the kernel's own.
+///  and states the namespace whose tasks it lists,
+///  while the release passes the kernel's own two reads.
 ///
 /// # Throws
 /// The arm's own sentence about the refusal it made.
@@ -130,6 +138,7 @@ pub(crate) fn the_refusals_before_the_clone_leaves_its_slot(
 fn the_refusals_of_one_read<Read>(
     request: &TheReadBeforeTheUnmount<'_>,
     read: &Read,
+    namespaces: &dyn AHolderNamespacesTasks,
 ) -> Result<(), AHolderItCannotEnd>
 where
     Read: Fn(i32) -> ReadOutcome,
@@ -176,18 +185,15 @@ where
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // theTasksTheActWeighs({ slot, recordsRoot, holders }, read, namespaces, 'is-no-refusal-yet');
+    // theTasksTheActWeighs({ recordsRoot, holders }, read, namespaces, 'is-no-refusal-yet');
     // ```
     let _proved = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {
-            slot: request.slot,
             records_root: request.records_root,
             holders: request.holders,
         },
         read,
-        &TheLiveProcessTable {
-            records_root: request.records_root,
-        },
+        namespaces,
         AnEmptyNamespace::IsNoRefusalYet,
     )?;
     // What: no refusal was found, so the removal may ask for the unmount.

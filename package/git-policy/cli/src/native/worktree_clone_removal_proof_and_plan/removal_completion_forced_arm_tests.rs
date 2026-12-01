@@ -1085,7 +1085,7 @@ fn a_command_whose_line_names_no_unit_refuses_before_the_unmount() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = theTasksTheActWeighs({ slot, recordsRoot: '/proc', holders: [row] }, blindRead, oneTask, 'is-no-refusal-yet').throws().said;
+/// const said = theTasksTheActWeighs({ recordsRoot: '/proc', holders: [row] }, blindRead, oneTask, 'is-no-refusal-yet').throws().said;
 /// ```
 #[test]
 fn an_unreadable_holders_record_refuses_before_the_unmount() {
@@ -1104,7 +1104,6 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
     };
     let said: String = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {
-            slot: SLOT,
             records_root: Path::new("/proc"),
             holders: holders.as_slice(),
         },

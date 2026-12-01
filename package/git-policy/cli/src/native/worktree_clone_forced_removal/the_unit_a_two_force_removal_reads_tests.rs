@@ -165,6 +165,8 @@ fn the_same_refusal_after_the_plan_says_the_clone_left_its_slot() {
         !refused.said.contains("Nothing was changed"),
         "the sentence does not claim nothing changed of an unmounted clone: {}",
         refused.said
+    );
+}
 
 /// A process table a control writes:
 /// the process, its parent and the parent's control-group line.
