@@ -137,6 +137,16 @@ The sentence the line prints is held per state: three end-to-end over the built 
 (`prune_cargo_tests/the_words_about_a_copy_moved_aside_tests.rs`), and one reason per state
 (`the_liveness_of_a_hidden_name_tests.rs`, which now names the reason it expects).
 All seven failed against the sentence that stood.
+A cross-vendor review of that commit found two clauses of the new sentences still promising too much, and both are
+mended at `2fd54893f5`:
+a run removes such a copy only when its reads answer (the copy can be left by a `hidepid` record this reader cannot
+read),
+and a run that cannot read its own boot or process namespace concludes nothing about that name, because the facts it
+lacks are its own and not the name's, so its sentence promises no removal at all.
+The same review found that "no run in this process namespace judges it" was false after a reboot, because the boot is
+compared before the namespace; that clause is now limited to the runs of the boot that wrote the name.
+Each of the three is held by `the_words_about_a_copy_moved_aside_tests.rs`, shown red against the sentence that lacked
+it.
 The control above is now three, and each writes the name a state really produces: the no-place state no longer claims
 to be an earlier release's shape.
 
