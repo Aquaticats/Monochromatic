@@ -32,6 +32,7 @@ use super::super::load::{
 };
 /// Imports `Runner` from `super::super::runner`.
 use super::super::runner::Runner;
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports what this file uses from `super::super::scope`.
 use super::super::scope::{
     EnvMap,
@@ -109,5 +110,6 @@ pub fn run_update_for(
         host,
         check,
         only.as_ref(),
+        &the_command(scope.kind, "update", ""),
     );
 }

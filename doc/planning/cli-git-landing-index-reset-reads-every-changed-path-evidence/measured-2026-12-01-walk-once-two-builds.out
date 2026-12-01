@@ -1,0 +1,735 @@
+Running as unit: run-p3154131-i32470721.scope; invocation ID: 891ab4d1b0bd49638227e1854b028465
+MEASURE: 2026-12-01T12:18:30+00:00 starts the measurement alone
+measure shape=a arm=mended build=/home/ubuntu/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/a/service-mended.log
+measure shape=a arm=unmended build=/home/ubuntu/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/a/service-unmended.log
+measure shape=a arm=mended pass=0 side=direct ms=670.5
+measure shape=a arm=mended pass=0 side=wrapped ms=1948.8
+measure shape=a arm=mended pass=0 landing index_update_ms=142 lock_hold_ms=148 walk_ms=3 names=4096 tree_reads=2 tree_parsed_entries=4099
+
+measure shape=a arm=unmended pass=0 side=direct ms=659.7
+measure shape=a arm=unmended pass=0 side=wrapped ms=8001.7
+measure shape=a arm=unmended pass=0 landing index_update_ms=6202 lock_hold_ms=6207 walk_ms=6065 names=4096 tree_reads=8192 tree_parsed_entries=16789504
+
+measure shape=a arm=unmended pass=1 side=wrapped ms=7936.4
+measure shape=a arm=unmended pass=1 side=direct ms=632.4
+measure shape=a arm=unmended pass=1 landing index_update_ms=6198 lock_hold_ms=6204 walk_ms=6064 names=4096 tree_reads=8192 tree_parsed_entries=16789504
+
+measure shape=a arm=mended pass=1 side=wrapped ms=2005.6
+measure shape=a arm=mended pass=1 side=direct ms=607.3
+measure shape=a arm=mended pass=1 landing index_update_ms=140 lock_hold_ms=144 walk_ms=3 names=4096 tree_reads=2 tree_parsed_entries=4099
+
+measure shape=a arm=mended pass=2 side=direct ms=706.3
+measure shape=a arm=mended pass=2 side=wrapped ms=1901.0
+measure shape=a arm=mended pass=2 landing index_update_ms=141 lock_hold_ms=149 walk_ms=3 names=4096 tree_reads=2 tree_parsed_entries=4099
+
+measure shape=a arm=unmended pass=2 side=direct ms=637.1
+measure shape=a arm=unmended pass=2 side=wrapped ms=8119.1
+measure shape=a arm=unmended pass=2 landing index_update_ms=6320 lock_hold_ms=6326 walk_ms=6163 names=4096 tree_reads=8192 tree_parsed_entries=16789504
+
+measure shape=a arm=unmended pass=3 side=wrapped ms=8123.4
+measure shape=a arm=unmended pass=3 side=direct ms=644.3
+measure shape=a arm=unmended pass=3 landing index_update_ms=6328 lock_hold_ms=6334 walk_ms=6185 names=4096 tree_reads=8192 tree_parsed_entries=16789504
+
+measure shape=a arm=mended pass=3 side=wrapped ms=1976.0
+measure shape=a arm=mended pass=3 side=direct ms=713.8
+measure shape=a arm=mended pass=3 landing index_update_ms=153 lock_hold_ms=159 walk_ms=4 names=4096 tree_reads=2 tree_parsed_entries=4099
+
+{
+  "shape": "a",
+  "arm": "mended",
+  "passes": 4,
+  "direct_ms": [
+    670.5,
+    607.3,
+    706.3,
+    713.8
+  ],
+  "wrapped_ms": [
+    1948.8,
+    2005.6,
+    1901.0,
+    1976.0
+  ],
+  "deltas_ms": [
+    1278.4,
+    1398.3,
+    1194.7,
+    1262.2
+  ],
+  "median_delta_ms": 1278.4,
+  "delta_range_ms": [
+    1194.7,
+    1398.3
+  ],
+  "ratio_range": [
+    2.691,
+    3.302
+  ],
+  "within_the_bound": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "walk_ms": [
+    3,
+    3,
+    3,
+    4
+  ],
+  "median_walk_ms": 3,
+  "landing": [
+    {
+      "index_update_ms": "142",
+      "lock_hold_ms": "148",
+      "lock_wait_ms": "5",
+      "landing_ms": "315",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "140",
+      "lock_hold_ms": "144",
+      "lock_wait_ms": "0",
+      "landing_ms": "297",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "141",
+      "lock_hold_ms": "149",
+      "lock_wait_ms": "0",
+      "landing_ms": "297",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "153",
+      "lock_hold_ms": "159",
+      "lock_wait_ms": "3",
+      "landing_ms": "311",
+      "steps": "git"
+    }
+  ],
+  "counters": [
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    },
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    },
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    },
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 4,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    }
+  ]
+}
+{
+  "shape": "a",
+  "arm": "unmended",
+  "passes": 4,
+  "direct_ms": [
+    659.7,
+    632.4,
+    637.1,
+    644.3
+  ],
+  "wrapped_ms": [
+    8001.7,
+    7936.4,
+    8119.1,
+    8123.4
+  ],
+  "deltas_ms": [
+    7342.1,
+    7304.0,
+    7482.1,
+    7479.1
+  ],
+  "median_delta_ms": 7479.1,
+  "delta_range_ms": [
+    7304.0,
+    7482.1
+  ],
+  "ratio_range": [
+    12.13,
+    12.745
+  ],
+  "within_the_bound": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "walk_ms": [
+    6065,
+    6064,
+    6163,
+    6185
+  ],
+  "median_walk_ms": 6163,
+  "landing": [
+    {
+      "index_update_ms": "6202",
+      "lock_hold_ms": "6207",
+      "lock_wait_ms": "0",
+      "landing_ms": "6370",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6198",
+      "lock_hold_ms": "6204",
+      "lock_wait_ms": "3",
+      "landing_ms": "6359",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6320",
+      "lock_hold_ms": "6326",
+      "lock_wait_ms": "0",
+      "landing_ms": "6481",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6328",
+      "lock_hold_ms": "6334",
+      "lock_wait_ms": "0",
+      "landing_ms": "6482",
+      "steps": "git"
+    }
+  ],
+  "counters": [
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 6065,
+      "tree_reads": 8192,
+      "tree_parsed_entries": 16789504
+    },
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 6064,
+      "tree_reads": 8192,
+      "tree_parsed_entries": 16789504
+    },
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 6163,
+      "tree_reads": 8192,
+      "tree_parsed_entries": 16789504
+    },
+    {
+      "names": 4096,
+      "tree_entries": 4096,
+      "walk_ms": 6185,
+      "tree_reads": 8192,
+      "tree_parsed_entries": 16789504
+    }
+  ]
+}
+measure shape=b arm=mended build=/home/ubuntu/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/b/service-mended.log
+measure shape=b arm=unmended build=/home/ubuntu/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/b/service-unmended.log
+measure shape=b arm=mended pass=0 side=direct ms=46.4
+measure shape=b arm=mended pass=0 side=wrapped ms=1057.6
+measure shape=b arm=mended pass=0 landing index_update_ms=64 lock_hold_ms=68 walk_ms=3 names=4097 tree_reads=2 tree_parsed_entries=4099
+
+measure shape=b arm=unmended pass=0 side=direct ms=23.5
+measure shape=b arm=unmended pass=0 side=wrapped ms=7297.4
+measure shape=b arm=unmended pass=0 landing index_update_ms=6246 lock_hold_ms=6275 walk_ms=6185 names=4097 tree_reads=8194 tree_parsed_entries=16793603
+
+measure shape=b arm=unmended pass=1 side=wrapped ms=7288.1
+measure shape=b arm=unmended pass=1 side=direct ms=21.4
+measure shape=b arm=unmended pass=1 landing index_update_ms=6282 lock_hold_ms=6286 walk_ms=6219 names=4097 tree_reads=8194 tree_parsed_entries=16793603
+
+measure shape=b arm=mended pass=1 side=wrapped ms=1073.7
+measure shape=b arm=mended pass=1 side=direct ms=23.4
+measure shape=b arm=mended pass=1 landing index_update_ms=66 lock_hold_ms=87 walk_ms=3 names=4097 tree_reads=2 tree_parsed_entries=4099
+
+measure shape=b arm=mended pass=2 side=direct ms=23.9
+measure shape=b arm=mended pass=2 side=wrapped ms=1075.0
+measure shape=b arm=mended pass=2 landing index_update_ms=67 lock_hold_ms=70 walk_ms=3 names=4097 tree_reads=2 tree_parsed_entries=4099
+
+measure shape=b arm=unmended pass=2 side=direct ms=35.6
+measure shape=b arm=unmended pass=2 side=wrapped ms=7502.4
+measure shape=b arm=unmended pass=2 landing index_update_ms=6439 lock_hold_ms=6443 walk_ms=6359 names=4097 tree_reads=8194 tree_parsed_entries=16793603
+
+measure shape=b arm=unmended pass=3 side=wrapped ms=7315.3
+measure shape=b arm=unmended pass=3 side=direct ms=54.1
+measure shape=b arm=unmended pass=3 landing index_update_ms=6297 lock_hold_ms=6303 walk_ms=6235 names=4097 tree_reads=8194 tree_parsed_entries=16793603
+
+measure shape=b arm=mended pass=3 side=wrapped ms=1103.9
+measure shape=b arm=mended pass=3 side=direct ms=22.1
+measure shape=b arm=mended pass=3 landing index_update_ms=63 lock_hold_ms=79 walk_ms=3 names=4097 tree_reads=2 tree_parsed_entries=4099
+
+{
+  "shape": "b",
+  "arm": "mended",
+  "passes": 4,
+  "direct_ms": [
+    46.4,
+    23.4,
+    23.9,
+    22.1
+  ],
+  "wrapped_ms": [
+    1057.6,
+    1073.7,
+    1075.0,
+    1103.9
+  ],
+  "deltas_ms": [
+    1011.2,
+    1050.3,
+    1051.1,
+    1081.8
+  ],
+  "median_delta_ms": 1051.1,
+  "delta_range_ms": [
+    1011.2,
+    1081.8
+  ],
+  "ratio_range": [
+    22.799,
+    50.022
+  ],
+  "within_the_bound": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "walk_ms": [
+    3,
+    3,
+    3,
+    3
+  ],
+  "median_walk_ms": 3,
+  "landing": [
+    {
+      "index_update_ms": "64",
+      "lock_hold_ms": "68",
+      "lock_wait_ms": "0",
+      "landing_ms": "84",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "66",
+      "lock_hold_ms": "87",
+      "lock_wait_ms": "0",
+      "landing_ms": "105",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "67",
+      "lock_hold_ms": "70",
+      "lock_wait_ms": "4",
+      "landing_ms": "91",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "63",
+      "lock_hold_ms": "79",
+      "lock_wait_ms": "0",
+      "landing_ms": "96",
+      "steps": "git"
+    }
+  ],
+  "counters": [
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    },
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    },
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    },
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4099
+    }
+  ]
+}
+{
+  "shape": "b",
+  "arm": "unmended",
+  "passes": 4,
+  "direct_ms": [
+    23.5,
+    21.4,
+    35.6,
+    54.1
+  ],
+  "wrapped_ms": [
+    7297.4,
+    7288.1,
+    7502.4,
+    7315.3
+  ],
+  "deltas_ms": [
+    7273.8,
+    7266.7,
+    7466.8,
+    7261.1
+  ],
+  "median_delta_ms": 7273.8,
+  "delta_range_ms": [
+    7261.1,
+    7466.8
+  ],
+  "ratio_range": [
+    135.107,
+    340.114
+  ],
+  "within_the_bound": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "walk_ms": [
+    6185,
+    6219,
+    6359,
+    6235
+  ],
+  "median_walk_ms": 6235,
+  "landing": [
+    {
+      "index_update_ms": "6246",
+      "lock_hold_ms": "6275",
+      "lock_wait_ms": "0",
+      "landing_ms": "6291",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6282",
+      "lock_hold_ms": "6286",
+      "lock_wait_ms": "0",
+      "landing_ms": "6304",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6439",
+      "lock_hold_ms": "6443",
+      "lock_wait_ms": "4",
+      "landing_ms": "6466",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6297",
+      "lock_hold_ms": "6303",
+      "lock_wait_ms": "3",
+      "landing_ms": "6322",
+      "steps": "git"
+    }
+  ],
+  "counters": [
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 6185,
+      "tree_reads": 8194,
+      "tree_parsed_entries": 16793603
+    },
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 6219,
+      "tree_reads": 8194,
+      "tree_parsed_entries": 16793603
+    },
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 6359,
+      "tree_reads": 8194,
+      "tree_parsed_entries": 16793603
+    },
+    {
+      "names": 4097,
+      "tree_entries": 4097,
+      "walk_ms": 6235,
+      "tree_reads": 8194,
+      "tree_parsed_entries": 16793603
+    }
+  ]
+}
+measure shape=c arm=mended build=/home/ubuntu/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/c/service-mended.log
+measure shape=c arm=unmended build=/home/ubuntu/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/c/service-unmended.log
+measure shape=c arm=mended pass=0 side=direct ms=21.2
+measure shape=c arm=mended pass=0 side=wrapped ms=1150.6
+measure shape=c arm=mended pass=0 landing index_update_ms=65 lock_hold_ms=69 walk_ms=3 names=4200 tree_reads=2 tree_parsed_entries=4202
+
+measure shape=c arm=unmended pass=0 side=direct ms=21.0
+measure shape=c arm=unmended pass=0 side=wrapped ms=7648.8
+measure shape=c arm=unmended pass=0 landing index_update_ms=6561 lock_hold_ms=6576 walk_ms=6486 names=4200 tree_reads=8397 tree_parsed_entries=17631617
+
+measure shape=c arm=unmended pass=1 side=wrapped ms=7608.1
+measure shape=c arm=unmended pass=1 side=direct ms=20.8
+measure shape=c arm=unmended pass=1 landing index_update_ms=6491 lock_hold_ms=6501 walk_ms=6427 names=4200 tree_reads=8397 tree_parsed_entries=17631617
+
+measure shape=c arm=mended pass=1 side=wrapped ms=1156.1
+measure shape=c arm=mended pass=1 side=direct ms=22.4
+measure shape=c arm=mended pass=1 landing index_update_ms=65 lock_hold_ms=71 walk_ms=3 names=4200 tree_reads=2 tree_parsed_entries=4202
+
+measure shape=c arm=mended pass=2 side=direct ms=21.0
+measure shape=c arm=mended pass=2 side=wrapped ms=1153.3
+measure shape=c arm=mended pass=2 landing index_update_ms=64 lock_hold_ms=67 walk_ms=3 names=4200 tree_reads=2 tree_parsed_entries=4202
+
+measure shape=c arm=unmended pass=2 side=direct ms=24.1
+measure shape=c arm=unmended pass=2 side=wrapped ms=7581.0
+measure shape=c arm=unmended pass=2 landing index_update_ms=6496 lock_hold_ms=6499 walk_ms=6432 names=4200 tree_reads=8397 tree_parsed_entries=17631617
+
+measure shape=c arm=unmended pass=3 side=wrapped ms=7701.9
+measure shape=c arm=unmended pass=3 side=direct ms=21.4
+measure shape=c arm=unmended pass=3 landing index_update_ms=6648 lock_hold_ms=6652 walk_ms=6584 names=4200 tree_reads=8397 tree_parsed_entries=17631617
+
+measure shape=c arm=mended pass=3 side=wrapped ms=1115.6
+measure shape=c arm=mended pass=3 side=direct ms=21.8
+measure shape=c arm=mended pass=3 landing index_update_ms=64 lock_hold_ms=68 walk_ms=3 names=4200 tree_reads=2 tree_parsed_entries=4202
+
+{
+  "shape": "c",
+  "arm": "mended",
+  "passes": 4,
+  "direct_ms": [
+    21.2,
+    22.4,
+    21.0,
+    21.8
+  ],
+  "wrapped_ms": [
+    1150.6,
+    1156.1,
+    1153.3,
+    1115.6
+  ],
+  "deltas_ms": [
+    1129.4,
+    1133.7,
+    1132.3,
+    1093.8
+  ],
+  "median_delta_ms": 1132.3,
+  "delta_range_ms": [
+    1093.8,
+    1133.7
+  ],
+  "ratio_range": [
+    51.18,
+    54.977
+  ],
+  "within_the_bound": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "walk_ms": [
+    3,
+    3,
+    3,
+    3
+  ],
+  "median_walk_ms": 3,
+  "landing": [
+    {
+      "index_update_ms": "65",
+      "lock_hold_ms": "69",
+      "lock_wait_ms": "0",
+      "landing_ms": "84",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "65",
+      "lock_hold_ms": "71",
+      "lock_wait_ms": "0",
+      "landing_ms": "87",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "64",
+      "lock_hold_ms": "67",
+      "lock_wait_ms": "3",
+      "landing_ms": "87",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "64",
+      "lock_hold_ms": "68",
+      "lock_wait_ms": "3",
+      "landing_ms": "87",
+      "steps": "git"
+    }
+  ],
+  "counters": [
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4202
+    },
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4202
+    },
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4202
+    },
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 3,
+      "tree_reads": 2,
+      "tree_parsed_entries": 4202
+    }
+  ]
+}
+{
+  "shape": "c",
+  "arm": "unmended",
+  "passes": 4,
+  "direct_ms": [
+    21.0,
+    20.8,
+    24.1,
+    21.4
+  ],
+  "wrapped_ms": [
+    7648.8,
+    7608.1,
+    7581.0,
+    7701.9
+  ],
+  "deltas_ms": [
+    7627.8,
+    7587.3,
+    7557.0,
+    7680.5
+  ],
+  "median_delta_ms": 7627.8,
+  "delta_range_ms": [
+    7557.0,
+    7680.5
+  ],
+  "ratio_range": [
+    315.148,
+    365.978
+  ],
+  "within_the_bound": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "walk_ms": [
+    6486,
+    6427,
+    6432,
+    6584
+  ],
+  "median_walk_ms": 6486,
+  "landing": [
+    {
+      "index_update_ms": "6561",
+      "lock_hold_ms": "6576",
+      "lock_wait_ms": "0",
+      "landing_ms": "6592",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6491",
+      "lock_hold_ms": "6501",
+      "lock_wait_ms": "0",
+      "landing_ms": "6515",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6496",
+      "lock_hold_ms": "6499",
+      "lock_wait_ms": "0",
+      "landing_ms": "6515",
+      "steps": "git"
+    },
+    {
+      "index_update_ms": "6648",
+      "lock_hold_ms": "6652",
+      "lock_wait_ms": "0",
+      "landing_ms": "6668",
+      "steps": "git"
+    }
+  ],
+  "counters": [
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 6486,
+      "tree_reads": 8397,
+      "tree_parsed_entries": 17631617
+    },
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 6427,
+      "tree_reads": 8397,
+      "tree_parsed_entries": 17631617
+    },
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 6432,
+      "tree_reads": 8397,
+      "tree_parsed_entries": 17631617
+    },
+    {
+      "names": 4200,
+      "tree_entries": 4199,
+      "walk_ms": 6584,
+      "tree_reads": 8397,
+      "tree_parsed_entries": 17631617
+    }
+  ]
+}
+MEASURE: 2026-12-01T12:21:10+00:00 ends the measurement alone

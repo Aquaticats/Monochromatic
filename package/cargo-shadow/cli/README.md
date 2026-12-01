@@ -763,6 +763,14 @@ The count a real tool's own children inherit bounds them the same way:
 a chain of programs that keep handing the call on,
 whether by an `exec` or by a child start,
 reaches no ninth shadow.
+The quote is what `0.1.5-alpha.28` printed;
+the line has changed since,
+and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+lists the programs of both names,
+and says that a count of starts reached the cap,
+that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+and what a chain a person meant to run does about it
+(`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
 
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
 and the shim's own start goes through that open file:
@@ -2142,11 +2150,16 @@ Six mechanisms
   which are the trees it could read
   (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
   Idleness is read from the file times and the pass's own clock,
-  so a clock stepped weeks forward puts every tree past its bar at once.
-  Nothing in the pass sees that,
-  and a persisted reference that a step is measured against is the owner's decision and not this reader's,
-  which is why it is stated here and not fixed
-  (Low 6 of the same read).
+  so a clock stepped weeks forward would put every tree past its bar at once.
+  The pass weighs the times against the wall clock less any step it was set forward by,
+  which it keeps in `lean-clock` beside its other records,
+  and a record it cannot read keeps every tree for that pass and says so in one line:
+  the fourth record below and `doc/how-a-pass-tells-its-own-clock.md` describe that record and that rule,
+  and this paragraph sits in the units section of this file,
+  the one on removal by age.
+  The High 4 of the second-pass read of `0.1.5-alpha.29` is that record,
+  and the High 1 and the High 3 of the same read are the ages it missed.
+  (Low 6 of the second-pass read of `0.1.5-alpha.26`.)
   The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
   and a tab or a no-break space is part of the name it is inside,
@@ -2301,17 +2314,51 @@ Six mechanisms
   What an earlier pass left open is answered:
   a path reached through a symbolic link is matched with the record by the folder rather than by the bytes of its spelling,
   so a mount point that holds strays and that the record names keeps the trees whose workspaces lie under a link to it;
+  a link to a folder below the mount point keeps them too,
+  because the folders above the folder a link leads to are asked about as well as the folders the path spells,
+  and a link that stands beside the mount point and points into a stray folder below it is answered by the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`);
   a link that leads nowhere keeps what lies under it and names the link;
   and the one folder a pass asks about on purpose,
   the build base,
   is kept when its own folder is not there at all,
   with one line naming the base.
+  Asking about both spellings costs one resolution of the path and one of the folder that held it,
+  each kept for the rest of the pass,
+  and the folders the two spellings share are asked about once.
   The record closes the first of those on any machine whose passes ran while the file system was mounted,
   which is every pass but the first after an outage here,
   and it does not close it for that first pass:
   a person mounts the file system,
   or removes the strays it wrote,
   before the pass runs.
+  The part of the first of those that the record cannot close is an accepted limit:
+  a folder that holds entries where a file system was mounted once and that no pass of this tool ever saw mounted
+  still reads as a deleted workspace,
+  because no pass holds a line to close it with.
+  The owner kept the rule and accepted that state on 2026-12-01,
+  and nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Four answers of the morning of 2026-12-01",
+  recorded at 2026-12-01T06:15:07-05:00:
+  the question was whether the cleanup may remove a build tree when its workspace looks deleted from a folder
+  that nothing names as a mount point,
+  and the owner chose `B: keep the rule, accept the limit`.
+  What it can cost is a build tree a build makes again.
+  Every other wrong removal still counts against the bar for turning the cleanup service on.
+  Each of the four states the second-pass read of `0.1.5-alpha.29` names is answered by a branch and none is accepted.
+  Three are answered by the round whose record is
+  [doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
+  They are a dated nightly weighed against the raw wall clock,
+  which is H-1 of that read,
+  a clock put back by less than the step counted,
+  which is H-3,
+  and a clock record that cannot be read,
+  which is H-4.
+  H-2 of that read is answered by the mount rule above,
+  where a link to a folder below the mount point asks about both spellings.
+  That record's section "The cleanup timer's bar" says every finding gets a fix round.
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
   because the record drops nothing
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
@@ -2335,6 +2382,9 @@ Six mechanisms
   (Medium 1 of the second-pass read of `0.1.5-alpha.26`,
   where the base's dataset mounted by its own property and no register named it,
   so a guard that asked only the register never fired).
+  It is asked about the folders above the base under both spellings too,
+  so a base a person configured through a link to a folder below a mount point is kept as a base spelled at the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`).
   A base the mount table names is judged as before,
   and so is a base that holds what a build wrote into it while no fact said a file system belongs there.
   A mount point that is not there at all is kept when the record names it,
@@ -2815,15 +2865,31 @@ What a person needs from this section:
   and this machine's own boot second it read,
   and the difference of the two moves is the wall clock's own step.
   A step forward is subtracted from every age the pass judges,
+  and every mechanism of the run reads that one clock,
+  the dated nightlies' seven-day grace and the idle trees' bar included,
   the step stays counted until the clock is put back,
   and one line says which clock the pass weighed.
+  A clock put back subtracts that move from the step:
+  put back by the whole step the step is gone and every age is weighed against the clock again,
+  and put back by less the rest of the step stays counted,
+  because those files are still written on a clock that is behind.
   What a pass cannot tell:
   a clock set forward across a reboot,
   because two clocks cannot be compared across a boot;
   a machine with no state directory to keep the record in;
-  and a machine whose `/proc/uptime` cannot be read,
-  where the step the last pass found is kept without being judged again.
-  [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs and reads wrongly.
+  a machine whose `/proc/uptime` cannot be read,
+  where the step the last pass found is kept without being judged again;
+  and a record at `lean-clock` that is there and cannot be read or holds lines this version does not read,
+  which is not a first pass:
+  a step it held would be dropped on the strength of one unreadable file,
+  so that pass weighs no age,
+  judges nothing in any mechanism,
+  prints one line naming the file,
+  and leaves the record as it was for the pass that can read it,
+  which is the High 4 of the second-pass read of `0.1.5-alpha.29`.
+  A record that is not there at all is the ordinary first pass,
+  which trusts the clock and says nothing.
+  [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
@@ -2925,10 +2991,16 @@ and each of the two long passes continues where it stopped:
   into a staging name the pass makes for itself and creates,
   and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
   A pass whose record is not there,
-  is of another kind,
   or is older than a boot,
   trusts the clock the machine reports and says nothing:
   that is the ordinary pass.
+  A record that is there and cannot be read,
+  or was read and is not one this version writes,
+  may hold a step this tool is counting:
+  that pass weighs no age,
+  so no mechanism of it removes or retires anything,
+  one line names the file and says what to do about it,
+  and the record is left as it was so the step survives to the pass that can read it.
   An account the state never happens on reads one small file and `/proc/uptime` once a pass,
   and weighs every age exactly as before.
 - Every pass reads the ledger of every tree of the base before it judges the first,

@@ -1629,7 +1629,11 @@ fn a_machine_wide_lock_whose_folder_is_gone_keeps_what_the_record_says_it_read()
     let folder: PathBuf = lock.parent().expect("a folder").to_path_buf();
     // What: the record line written, which is what a run that read this lock writes.
     // Why: no test mounts anything, so the record is how a state that needs a file system away is planted.
-    let recorded: Option<String> = super::worktrees::record_that_this_run_read_the_machine_wide_lock(&rig.scope, true);
+    let recorded: Option<String> = super::worktrees::record_that_this_run_read_the_machine_wide_lock(
+        &rig.scope,
+        true,
+        "mpm-shadow prune --managers",
+    );
     assert_eq!(recorded, None, "the record of locks read or written is written");
     fs::remove_dir_all(&folder).expect("the folder that held the lock is gone");
     rig.runner.answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);

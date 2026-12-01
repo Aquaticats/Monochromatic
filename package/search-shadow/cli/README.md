@@ -137,18 +137,31 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and a line starting with `#` is ignored.
   So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
   and `--no-config` on the command line stops both reads.
-  The shadow reads the file only when it is a regular file whose bytes are valid UTF-8,
-  and it declines to decide when it cannot:
-  a missing file is one it cannot see into,
-  and so are a file it may not read
-  and a pipe or a device,
-  so the real ripgrep decides,
-  as it does for a flag word the shadow cannot place.
+  The bytes are split as bytes,
+  because that is what ripgrep parses:
+  a line that is not valid UTF-8 is still one argument,
+  and a byte that is not text on a comment line costs nothing.
+  A file that cannot be read adds no word,
+  and costs the refusals nothing either:
+  ripgrep itself warns about a missing file,
+  a file this user may not read,
+  and a directory,
+  then searches with the command line alone,
+  so the three refusals stand whatever that file's state is:
+  `rg -rl PATTERN`,
+  a pipe beside a named path,
+  and a `--hidden` walk with no path are refused exactly as they are with no file named at all,
+  while a search that names its path still runs.
+  The message names the file and says it could not be read.
   What that leaves open:
-  a configuration file that is not a regular file can add a widening flag the shadow never saw,
-  and a regular file that changes between the shadow's read and ripgrep's read can too.
-  A file ripgrep itself cannot read makes ripgrep warn and search without it,
-  so nothing it holds can widen that run.
+  a pipe,
+  a socket or a device named by that variable holds words ripgrep applies,
+  and the shadow must not read them,
+  since a second reader would take the bytes ripgrep then misses.
+  So a pipe refusal or a wide-walk refusal beside one would rest on a word the shadow never saw,
+  and is not made,
+  while a `-r` a person typed is refused there as everywhere.
+  A regular file that changes between the shadow's read and ripgrep's read can differ in the same way.
 - Refuses neither of those when the argument list holds a flag it does not know:
   a long flag outside ripgrep's own manual,
   or a one-letter flag ripgrep does not have.
@@ -487,6 +500,14 @@ so the rule has three parts that do not depend on either:
   and a marker from a release that named no tool.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
+  The quote is what `0.2.3-alpha.3` printed;
+  the line has changed since,
+  and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+  lists the programs of both names,
+  and says that a count of starts reached the cap,
+  that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+  and what a chain a person meant to run does about it
+  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A script the real tool runs is further down and passes,
   so `grep` called from inside `rg`'s own children still works,
   and a script that reaches another tool of the family passes too.
