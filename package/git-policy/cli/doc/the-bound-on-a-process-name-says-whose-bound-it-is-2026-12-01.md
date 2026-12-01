@@ -58,10 +58,13 @@ The number is not derived from the kernel's 16.
 `AGENTS.md`'s rule `OLR` says a limit someone else owns is read from its owner,
 at build or run time or learned from its refusal,
 and never typed as a number.
-This program can read neither the kernel's constant,
-nor a refusal that would reveal it,
-so deriving 64 from 16 would type the kernel's number into this crate,
-and the number the crate held would then be the kernel's,
+This program reads the kernel's constant nowhere:
+not at build time,
+and at run time only by renaming its own process to watch the kernel truncate that name.
+The kernel states the number nowhere and refuses nothing,
+so no refusal reveals it either.
+Deriving 64 from 16 would type the kernel's number into this crate,
+and the number the crate kept would then be the kernel's,
 not this program's.
 
 ## The control
