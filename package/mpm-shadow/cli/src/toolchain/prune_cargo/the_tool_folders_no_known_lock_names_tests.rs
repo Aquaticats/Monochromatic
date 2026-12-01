@@ -534,6 +534,42 @@ fn the_folders_come_in_name_order_and_the_crate_folders_among_them() {
 }
 
 #[test]
+fn the_crate_folders_come_before_the_tool_folders_whatever_their_names() {
+    // What: a crate folder whose name sorts after two tool folders' names.
+    // Why: the order is what a person reads the lines in, and it is the crate scan's answer before the root's listing;
+    //  sorting every path as one text would put the crate's folder between the two, which is the order this holds
+    //  against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const present = new Map([['zzz-crate', aFinishedCrate()]]);
+    // const listed = [aListedTool(root, 'mmm', ['1.0.0'], finished), aListedTool(root, 'aaa', ['1.0.0'], finished)];
+    // ```
+    let root: tempfile::TempDir = scratch();
+    for name in ["aaa", "mmm"] {
+        a_finished_copy(root.path(), name, "1.0.0");
+    }
+    let listed: Vec<ListedVersionDirectories> = vec![
+        a_listed_tool(root.path(), "mmm", &["1.0.0"], a_finished_archive_copy()),
+        a_listed_tool(root.path(), "aaa", &["1.0.0"], a_finished_archive_copy()),
+    ];
+    let mut present: BTreeMap<String, Vec<PresentVersion>> = BTreeMap::new();
+    present.insert("zzz-crate".to_string(), a_finished_crate());
+    let found: Vec<PathBuf> = the_tool_folders_no_known_lock_names(
+        &present,
+        &listed,
+        &NamedByTheLocks::default(),
+        root.path(),
+    );
+    let expected: Vec<PathBuf> = vec![
+        root.path().join("cargo").join("zzz-crate"),
+        root.path().join("aaa"),
+        root.path().join("mmm"),
+    ];
+    assert_eq!(found, expected, "the crate folders first, then the tool folders");
+}
+
+#[test]
 fn the_line_names_the_folder_and_the_lock_flag() {
     let folder: PathBuf = Path::new("/a/toolchain/root").join("uv");
     assert_eq!(

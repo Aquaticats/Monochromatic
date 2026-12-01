@@ -29,7 +29,6 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-    Stdio,
 };
 
 /// The plan the tests write:
@@ -1499,16 +1498,18 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     let android_finished: PathBuf =
         a_finished_archive_copy(&root, "android-sdk", "24.0", "android");
 
-    // What: the folders this run has to name, in the order the rule answers with them.
-    // Why: the order is part of what a person reads, and it is the name order over the crate scan and the listing.
+    // What: the folders this run has to name, in the order the rule answers with them:
+    //  the crate folders first, then the tool folders, each half in name order.
+    // Why: the crate versions are deleted before the version directories are, so the lines follow the order the work
+    //  happens in, and the order is part of what a person reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const named_folders = [join(root, 'android-sdk'), join(root, 'cargo', 'fd-find'), join(root, 'github-example-b-tool'), join(root, 'goserve')];
+    // const named_folders = [join(root, 'cargo', 'fd-find'), join(root, 'android-sdk'), join(root, 'github-example-b-tool'), join(root, 'goserve')];
     // ```
     let named_folders: Vec<PathBuf> = vec![
-        root.join("android-sdk"),
         root.join("cargo").join("fd-find"),
+        root.join("android-sdk"),
         root.join("github-example-b-tool"),
         root.join("goserve"),
     ];
@@ -1621,51 +1622,54 @@ fn the_prune_says_nothing_about_tool_folders_when_every_one_is_named() {
 }
 
 #[test]
-fn the_prune_says_the_lines_before_the_first_path_it_deletes() {
+fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_says_them() {
     let fixture = Fixture::new();
     let root = global_toolchain_root(&fixture);
-    // What: one unnamed folder holding a finished copy, and a machine-wide lock naming nothing.
-    // Why: the order of the line and the deletions is only visible in one stream, so both are sent to one file.
+    // What: one finished copy in a folder no lock names, and the folder made one this account may not write in.
+    // Why: the first deletion is the rename that takes the copy aside, and in a folder without the write bit it fails,
+    //  so this run refuses before it deletes anything; a line said only after the deletions never reaches a reader of
+    //  that run, and the line is the one thing a person needs before deciding to let the copy go.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // aFinishedArchiveCopy(root, 'goserve', '1.0.0', 'goserve');
-    // aGlobalLockNamingNothing(fixture);
+    // const go = aFinishedArchiveCopy(root, 'goserve', '1.0.0', 'goserve');
+    // chmodSync(join(root, 'goserve'), 0o555);
     // ```
-    let _go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
+    let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
+    let folder: PathBuf = root.join("goserve");
+    let writable = fs::metadata(&folder).expect("the folder's metadata").permissions();
+    let mut read_only = writable.clone();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut read_only, 0o555);
+    fs::set_permissions(&folder, read_only).expect("make the folder one this account may not write in");
     a_global_lock_naming_nothing(&fixture);
-    // What: one file the command's two streams both go to.
-    // Why: two pipes lose the order they were written in, and the promise here is about that order.
+    let output = fixture.run(&["prune", "--toolchain", "--global"]);
+    // What: the mode put back, so the fixture's own removal can clean up after the test.
+    // Why: a folder without the write bit cannot be emptied when the fixture drops.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const merged = File::create(join(fixture.directory.path(), 'both-streams.txt'));
+    // chmodSync(folder, 0o755);
     // ```
-    let merged_path: PathBuf = fixture.directory.path().join("both-streams.txt");
-    let merged = fs::File::create(&merged_path).expect("make the file both streams go to");
-    let both = merged.try_clone().expect("one handle for each stream");
-    let output = Command::new(env!("CARGO_BIN_EXE_mpm-shadow"))
-        .args(["prune", "--toolchain", "--global", "--dry-run"])
-        .current_dir(fixture.work().join("sub"))
-        .env_clear()
-        .env("HOME", fixture.directory.path().join("home"))
-        .env("PATH", "/usr/bin:/bin")
-        .stdout(Stdio::from(merged))
-        .stderr(Stdio::from(both))
-        .output()
-        .expect("run mpm-shadow");
-    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
-    let written = fs::read_to_string(&merged_path).expect("read the one file");
-    let line_at: usize = written
-        .find(THE_UNNAMED_FOLDER_LINE)
-        .expect("the line about the folder is in the file");
-    let path_at: usize = written
-        .find("would delete ")
-        .expect("a dry run names the path it would delete");
-    assert!(
-        line_at < path_at,
-        "the line comes first: {written}"
+    fs::set_permissions(&folder, writable).expect("let the fixture clean up");
+
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a removal that cannot be finished refuses the run: {}",
+        text(&output.stderr)
     );
+    let stderr = text(&output.stderr);
+    let lines = the_unnamed_folder_lines(&stderr);
+    assert_eq!(lines.len(), 1, "the folder is named before the deletion: {stderr}");
+    assert!(
+        lines[0].starts_with(&format!("{THE_UNNAMED_FOLDER_LINE}{},", folder.display())),
+        "the line names the folder it could not empty: {stderr}"
+    );
+    assert!(
+        stderr.contains("nothing was deleted"),
+        "the refusal says the copy is still there: {stderr}"
+    );
+    assert!(go.is_dir(), "the copy a run could not delete is still there");
 }
 
 /// The machine-wide lock of the region's first case,

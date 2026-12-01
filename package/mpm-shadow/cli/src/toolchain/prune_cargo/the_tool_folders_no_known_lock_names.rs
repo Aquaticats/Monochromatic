@@ -60,7 +60,8 @@ use super::what_the_known_locks_name::NamedByTheLocks;
 /// The folders under the toolchain root that held at least one finished copy no known lock names,
 /// that no known lock names at all,
 /// and that this command's walk judges,
-/// in name order.
+/// the crate folders first and then the tool folders,
+/// each of the two in name order.
 /// Why:
 /// Each of them is a folder where a copy another repository needs can sit unseen,
 /// so each earns one line before this run deletes anything.
@@ -101,14 +102,24 @@ pub(super) fn the_tool_folders_no_known_lock_names(
     named: &NamedByTheLocks,
     toolchain_root: &Path,
 ) -> Vec<PathBuf> {
-    // What: the folders this run found, unsorted, one per tool.
-    // Why: the two loops below walk two different listings, and a reader is owed one order.
+    // What: the crate folders this run found, unsorted, one per crate.
+    // Why: the crate scan and the listing of the root are two walks, and a reader is owed one order per walk rather
+    //  than a sort that mixes them: the crate versions are deleted before the version directories are, so the lines
+    //  follow the order the work happens in.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found: string[] = [];
+    // const fromTheCrateScan: string[] = [];
     // ```
-    let mut found: Vec<PathBuf> = Vec::new();
+    let mut from_the_crate_scan: Vec<PathBuf> = Vec::new();
+    // What: the tool folders the listing of the root found, unsorted, one per folder.
+    // Why: the second half of the same order, sorted and put after the crate folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fromTheListing: string[] = [];
+    // ```
+    let mut from_the_listing: Vec<PathBuf> = Vec::new();
     for (crate_name, versions) in present {
         // What: whether any version of this crate read as finished when the crate scan listed it.
         // Why: the crate scan removes every version of a crate no lock names, but the line's own words are about a
@@ -139,7 +150,7 @@ pub(super) fn the_tool_folders_no_known_lock_names(
         // ```ts
         // found.push(join(toolchainRoot, 'cargo', crateName));
         // ```
-        found.push(toolchain_root.join(CARGO_NAMESPACE).join(crate_name));
+        from_the_crate_scan.push(toolchain_root.join(CARGO_NAMESPACE).join(crate_name));
     }
     for tool in listed {
         // What: the folder's own name, which is the name a lock's id becomes.
@@ -215,9 +226,26 @@ pub(super) fn the_tool_folders_no_known_lock_names(
         if tool.directory.join(CURRENT_LINK_NAME).symlink_metadata().is_ok() {
             continue;
         }
-        found.push(tool.directory.clone());
+        from_the_listing.push(tool.directory.clone());
     }
-    found.sort();
+    // What: each half in name order, the crate folders before the tool folders.
+    // Why: one order a person can read, and the order the deletions happen in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fromTheCrateScan.sort(); fromTheListing.sort(); return [...fromTheCrateScan, ...fromTheListing];
+    // ```
+    from_the_crate_scan.sort();
+    from_the_listing.sort();
+    // What: the two halves as one list, which is what this function answers with.
+    // Why: the caller says one line per folder in the order it is given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [...fromTheCrateScan, ...fromTheListing];
+    // ```
+    let mut found: Vec<PathBuf> = from_the_crate_scan;
+    found.extend(from_the_listing);
     return found;
 }
 
