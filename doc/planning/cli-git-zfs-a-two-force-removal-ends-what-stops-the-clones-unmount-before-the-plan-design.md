@@ -5,7 +5,9 @@
 Unapproved and non-final:
 the owner declares completion.
 This is the fourth revision,
-written from commit `16d092fc5e5a49513b4e73bcb8fc3da59c15add9` of `origin/main` merged into this branch,
+written from commit `16d092fc5e5a49513b4e73bcb8fc3da59c15add9` of `origin/main`,
+and its text stands at the tree this branch has after `origin/main`'s `337eb409fc` was merged into it
+as `c901df983c`,
 by a Pi run on a second-vendor model,
 not by the project.
 It changes no source file and no test:
@@ -460,8 +462,10 @@ A shell in another terminal is outside that set and is ended in place.
 
 A process that may end the command's own shell is what the build lacks.
 Its detached child is reached only from the act,
-and the act is asked only after the plan [read `src/native/worktree_clone_forced_removal/the_childs_act.rs:58-67`],
-and its own line says the unmount and the plan are already done:
+at `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs:202`;
+the act is asked only after the entry's unmount and plan,
+at `src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs:191`;
+and the child's own line says both are already done:
 
 <!-- quote-block: package/git-policy/cli/src/native/worktree_clone_forced_removal/the_childs_act.rs:171-173 -->
 ```text
@@ -1774,7 +1778,7 @@ because of what each delivers for a removal:
   B has that request to replace first,
   and the window in which it still stands is the one state no reader recovers from.
 - A refuses before anything has moved when the read cannot be completed,
-or when the removal's own shell cannot be spared a process to end it;
+  or when the removal's own shell cannot be spared a process to end it;
   B refuses only after a removal has asked,
   been refused,
   and put the clone back.
@@ -1962,7 +1966,9 @@ whose own time is in the report).
   and every shape's weighing and every refusal's subject were corrected to the two.
 - Fourth revision,
   after the gate read of 2026-11-30,
-  at commit `16d092fc5e`:
+  at commit `16d092fc5e`,
+  with `origin/main`'s `337eb409fc` merged into this branch as `c901df983c`,
+  and the checker and the linter run again at the tree this text stands in:
   what a person meets today is stated from the build and from a recorded run;
   the state a busy answer leaves is the cancellation's;
   the questions the records decide are adopted in their records' words;
