@@ -744,26 +744,39 @@ and each scope ended with its command.
 ## What this record decides, and what it does not
 
 It decides nothing.
-The fourth point is answered here as a fact:
+The fourth point is answered here as a fact and no more:
 one pass of this read over this account costs 102.36 to 107.21 milliseconds at the median over two runs,
-with the walk's 35.41 to 39.40 on top of it,
-and the parts are where they are.
-Whether that price is paid on every two-force removal,
-whether a bound refuses past some count,
-and whether the read is made cheaper before it ships,
-are the plan's three options for that point,
-they are the owner's,
-and round A2 puts them to the owner with these figures beside them.
+with the walk's 35.41 to 39.40 on top of it.
+What such a fact is for,
+the decision record of 2026-12-01 already says:
 
-What the three options cost against these figures,
-which is what round A2 needs:
+<!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5114-5120 -->
+```text
+- The size of the read is no question yet.
+  The measurement that answers it is taken once the read is placed,
+  against the build before it;
+  the first measurement,
+  which runs now,
+  is of a program written for the measurement.
+  A question follows only if the read needs a ceiling.
+```
 
-- shipping the read as measured makes every two-force removal pay 1.346 to 1.368 times the pass;
-- a bound that refuses past a count would have to count descriptors or mapping paths and not processes,
-  because this account's 757 processes cost fourteen to fourteen and a half times what 128 cheap ones cost;
-- making the read cheaper would have to start with the descriptor folder,
-  which is 0.460 to 0.461 of the pass,
-  and the mappings,
-  which are 0.273 to 0.274;
-  the cheapest of its parts already have the small share,
-  so a cheaper read is a smaller set of reads and not a faster one.
+So the measurement of the placed read is still owed,
+by the round that places it,
+against these figures,
+and a question follows only if that read needs a ceiling.
+Nothing on this page says whether it does.
+
+What a ceiling would be built on,
+if one is asked for later,
+and what these figures say about each way of drawing one:
+
+- a ceiling on processes would bound the wrong thing:
+  this account's 757 processes cost fourteen to fourteen and a half times what 128 sleeping children cost,
+  so the population's shape carries the cost and not its count;
+- a ceiling on descriptors or on mapping paths would track the cost,
+  at 18.3 descriptors and 16.1 mapping paths a process,
+  and the descriptor folder and the mappings are the two parts a cheaper read would have to touch
+  (0.460 to 0.461 and 0.273 to 0.274 of the pass);
+- a ceiling on threads alone would be met by the five processes this read cannot place,
+  which hold 173 threads between them.

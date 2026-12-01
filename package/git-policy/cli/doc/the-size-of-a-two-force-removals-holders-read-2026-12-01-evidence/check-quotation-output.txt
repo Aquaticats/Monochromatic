@@ -1,3 +1,4 @@
 ok doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4698-4699
 ok doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md:2569-2576
-2 quotations checked, 0 mismatched
+ok doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5114-5120
+3 quotations checked, 0 mismatched
