@@ -444,6 +444,10 @@ and they are not the same way.
   And the instance may not exist at all:
   a worktree whose commits never needed the service has no unit,
   and provisioning one is what a commit does [read `service/service_provision.rs:1-8`].
+  So this way's command would have to provision the socket itself,
+  which is pointing the program link,
+  writing two runtime unit files and asking the manager for the socket,
+  on a path where the wrapper has never needed a unit of any worktree.
 - A2,
   the service of another worktree of the same repository,
   most naturally the main checkout's.
@@ -510,14 +514,24 @@ the act hands the requester's own unit to a child of its own session,
 and the arm the crate root builds answers the endings through `before_the_removal_acts`.
 The seam is the same one [read `foundation/the_holders_a_forced_removal_hands_over.rs:200-262`,
 `worktree_clone_forced_removal/the_act_the_removal_asks_for.rs:386-404`].
-A service that is its own requester has no such child,
-so that half of the set has to be answered in the service,
-and the project has not decided that:
-what the rule spares is "the requester's own unit",
-and the service's own unit is the service and every Git it starts
-[read `worktree_clone_forced_removal/the_never_end_set.rs:153-176`].
-A push the service is running at that moment is a Git child in exactly that unit
-[read `landing/service_work_git_handlers.rs:234-240`].
+A service that carries the rest is the requester of its own order,
+and the rule spares the requester's own unit [read `worktree_clone_forced_removal/the_never_end_set.rs:153-176`].
+That makes the spared half the service's own unit,
+which is the service and every Git it starts,
+a push among them [read `landing/service_work_git_handlers.rs:234-240`].
+The unit that asked,
+which is the command's own,
+then sits outside the spared half,
+so the service ends those tasks by a count.
+That is what a removal of the command's own shell needs,
+and no record has decided it:
+the spare exists to keep a removal from ending the unit that asked,
+and here the carrier is not in that unit.
+The recorded ancestry the fork child is given is the command's,
+so the service would need that ancestry handed to it in the message to spare what it must spare
+[read `worktree_clone_forced_removal/the_detached_child.rs:47-52`,
+`worktree_clone_forced_removal/caller_chain_walk.rs:1-18`].
+This is the mechanism the way rests on and does not yet have.
 
 #### What the command prints, and with which status
 
@@ -546,10 +560,12 @@ so this way must add a reader as well as a writer
 #### What happens when the carrier is not there
 
 - Nothing listening:
-  the client asks the manager to start the worktree's socket instance,
-  as a commit does,
-  and waits [read `service/service_client_reach_service.rs:1-80`,
+  the command first makes the socket exist the way a first commit does,
+  which is the provisioning four bullets back,
+  then asks the manager for the instance and waits [read `service/service_client_reach_service.rs:1-80`,
   `service/service_provision.rs:1-8`].
+  A2's instance is equally unprovisioned when the main checkout's commits have never needed one,
+  so this is not a cost of A1 alone.
 - No service manager:
   the sentence is "no service manager could be asked about this worktree's commit service,
   so nothing started it" [read `landing/service_messages_of_a_start_that_was_asked_and_did_not_come.rs:58`],
@@ -560,7 +576,10 @@ so this way must add a reader as well as a writer
   it is asked to retire,
   and a service still there at the bound is ended once and waited for again
   [read `service/service_client_reach_service.rs:100-180`].
-  A service of a newer protocol cannot be asked at all and ends the command [read the same range].
+  A service whose protocol version is greater than this build's cannot be asked at all:
+  the client answers `NoCommonVersion` and ends the command [read `service/service_client_reach_service.rs:163-166`,
+  against `service/service_client.rs:12-20`,
+  whose words cover a release whose protocol this build does read].
 - A service that is busy:
   the service has one landing thread,
   and a branch write is never cut [read `service/service_busy.rs:1-25`].
@@ -577,7 +596,14 @@ so this way must add a reader as well as a writer
 - A service the manager stops:
   `KillMode=mixed` signals the service alone and the manager kills what is left when `TimeoutStopSec=` has passed
   [read the unit template's own comment on those two lines].
-  A removal that destroys datasets would then be cut by a manager stop,
+  So a removal carried there would have to finish inside the unit's own stop bounds,
+  and those bounds are the commit's today:
+  `TimeoutStopSec=` is written from the service's last-resort alarm and a grace
+  [read `service/service_provision_host_and_manager.rs:86-95`,
+  `STOP_TIMEOUT_SECONDS`].
+  Whether a whole removal fits inside them is unmeasured,
+  and a removal that does not fit would be ended by the manager where the code's own carrier ends only by its own
+  choice,
   which is the outcome the owner's "Never cut a branch write" answer refuses for a commit
   [read `service/service_busy.rs:1-25` for that answer's words].
 
@@ -607,14 +633,17 @@ so the answer must not be kept there.
   an account with no service manager cannot carry a removal this way at all,
   so a second carrier must exist beside it,
   which makes two ways of carrying the same rest.
-- A service of a newer release cannot be asked,
+- A service whose protocol this build does not read cannot be asked,
   so a person who upgrades between two commands meets a refusal where the other ways meet nothing.
+  The same holds of a build that serves a newer protocol than the running wrapper,
+  which answers `NoCommonVersion` [read `service/service_client_reach_service.rs:163-166`].
 - A destructive act inside a process whose stop the manager's stop,
   the service's three idle hours and `Restart=on-failure` decide.
 - New work in a service that has never unmounted a dataset,
   asked a handler for anything,
   written a destruction plan or destroyed a clone.
-- The requester-unit half of the never-end set answered in a process with no child to hand it to.
+- The spared-unit rule answered from the service's own requester identity,
+  which puts the unit that asked outside the spared half and needs an ancestry the command holds.
 - The order's own-claim refusal worked around in a second process that is not the fork child.
 
 #### What it has in common with issue 6805's open question
@@ -882,7 +911,10 @@ with one exception for the ZED hook's name and nothing else [read `doc/planning/
 This way needs a decision that does not exist:
 a second exception,
 for this one start.
-It is exactly the decision the owner declined to make on 2026-12-01 by asking for the service instead
+The owner was offered that exception on 2026-12-01,
+chose none of the three ways,
+and asked for the service instead,
+so nothing is decided about a second exception either way
 [read `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6020-6045`].
 
 The decision that systemd is no hard dependency allows it without condition,
@@ -1501,15 +1533,18 @@ and whether it could be the carrier.
 Every way changes one thing about that child:
 whether it still exists.
 
-- Way A changes nothing about it.
+One fact reaches every way but F,
+and it is stated here once:
+the post-plan child takes the claim over from the process that holds it,
+which today is the command [read `worktree_clone_forced_removal/the_detached_child.rs:660-770`].
+A carrier holds the claim by the time the plan is written,
+so under every carrier the post-plan fork takes the claim over from the carrier and never from the command.
+That is one change to the claim's hand-over,
+and it belongs to whichever carrier is chosen.
+
+- Way A changes nothing else about that child.
   The child after the plan stays as it is,
-  for a holder that appears between the plan and the act,
-  and it takes the claim over from the command all the same
-  [read `worktree_clone_forced_removal/the_detached_child.rs:660-770`].
-  The carrier and the child would then both be processes that may hold the slot's claim in turn,
-  so the post-plan fork would have to take the claim over from the carrier and not from the command.
-  That is a second change to the claim's hand-over,
-  which no other way needs.
+  for a holder that appears between the plan and the act.
 - Way B changes it in one respect:
   the child after the plan could be the same mode instead of a fork,
   because the mode exists.
@@ -1588,8 +1623,12 @@ B > D > C > A > E > F.**
   [read `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:137-147`].
   A's carrier is also a process whose stop the manager decides,
   whose life ends after three idle hours,
-  and whose own unit is the half of the never-end set it must end,
-  all of which C answers with a plain fork and an exec.
+  and which would have to answer the spared-unit rule from a requester identity that is not the command's,
+  a mechanism this page states and no record decides.
+  C answers all three with a plain fork and an exec:
+  its carrier is the command's own child,
+  it is the requester the rule expects,
+  and nothing outside the removal decides its stop.
 - A above E:
   both need a manager,
   so both fail the base the same way.
