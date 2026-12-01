@@ -150,6 +150,12 @@ mvm --backend ovh sizes --vcpus 2 --memory 8
 # Clone a VM (full disk copy, new hostname via cloud-init)
 mvm --backend libvirt create --from dev-01 dev-02
 
+# Create a VM with no network device at all (`--network user` is the default)
+mvm --backend libvirt create --network none isolated
+
+# Run a command in a throwaway VM that cannot reach any network
+mvm --backend libvirt run --network none -- getent hosts example.com
+
 # Destroy a VM and all its storage, its metadata and its shared folder
 mvm --backend libvirt destroy dev-01
 
@@ -165,6 +171,24 @@ mise run //package/mvm/cli:run -- --backend libvirt create dev-01
 mise run //package/mvm/cli:run -- create --image fedora build-box
 mise run //package/mvm/cli:run -- create --image windows win-box
 ```
+
+`mvm create` and `mvm run` take `--network <mode>`,
+which says what the guest's network is.
+`user` is today's default and what a command that names no mode gets;
+it gives the guest QEMU user-mode networking (SLIRP) for outbound internet access.
+`none` defines the domain with no `<interface>` element at all,
+so nothing inside the guest can reach a network;
+the guest agent,
+the serial console and the shared directory keep working,
+because none of them uses the guest's network.
+Writing `--network user` names the default and changes nothing.
+The choice is the libvirt backend's alone:
+a Hetzner or OVHcloud machine is an instance the provider starts with a network interface of its own,
+so `create` and `run` refuse `--network none` there and name why,
+rather than hand back a machine that reaches the network.
+`mvm create --from` and `mvm run --from` refuse it too,
+because a clone's definition is built from its source's disk and image with the user-mode device,
+and a clone that quietly reached the network would be the hole the switch closes.
 
 ## Choosing a machine's size
 
@@ -2564,7 +2588,11 @@ measurement.
 - **Disks** use qcow2 backing files from the cached template for fast creation
 - **Cloud-init** seed ISOs are generated using a built-in ISO9660 writer (no `genisoimage` needed)
 - **Console access** uses `virsh console` with auto-login on ttyS0 (no SSH or keys needed)
-- **Networking** uses QEMU user-mode networking (SLIRP) for outbound internet access
+- **Networking** uses QEMU user-mode networking (SLIRP) for outbound internet access,
+  unless the create names `--network none`,
+  which leaves the network device out of the guest's definition altogether
+  (`src/network-mode.ts`,
+  `src/domain-xml-builders.ts`)
 - **Connection** uses `qemu:///session` so no root privileges or polkit prompts are needed
 - `virsh` and `qemu-img` run as described in [Host tools](#host-tools)
 - Files move through a virtiofs shared directory,
@@ -2587,3 +2615,19 @@ see [Choosing a machine's size](#choosing-a-machines-size).
 - 8 GiB RAM (8,192 MiB)
 - 20 GiB root disk (thin-provisioned via qcow2)
 - Serial console auto-login (disconnect with `Ctrl+]`)
+- Outbound internet access through QEMU user-mode networking (SLIRP),
+  which `--network none` takes away by leaving the network device out of the definition;
+  `--network user` names this default and changes nothing.
+  The networked default is a pick of the project,
+  not a property of the code,
+  and it stands with the owner's veto open
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Eight saved questions that are not asked,
+  and what stands in their place"):
+  the owner asked for a built-in way to switch the network off,
+  not for guests to start without one,
+  and a flipped default would stop the guest recipes that download packages inside the guest.
+  Striking it means changing `DEFAULT_NETWORK_MODE` in `src/network-mode.ts`,
+  the three definitions the bakes write in `src/template-definition.ts`,
+  a rule for a rented machine (where `none` is refused) and for a clone (which takes the user-mode device),
+  and these lines.

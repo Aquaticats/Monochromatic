@@ -115,7 +115,7 @@ pub fn update_loaded(
     if let Some(parsed) = &loaded.lock {
         let verdict = compare(&loaded.plan, parsed);
         if verdict.digest_problem.is_some() {
-            return Err(refusal(&verdict));
+            return Err(refusal(scope.kind, &verdict));
         }
         old_tools = parsed.lock.tools.clone();
     }
@@ -127,7 +127,7 @@ pub fn update_loaded(
         let left_out: Vec<String> =
             unnamed_needing_resolution(&loaded.plan, disagreement.as_ref(), selected);
         if !left_out.is_empty() {
-            return Err(left_out_refusal(&left_out));
+            return Err(left_out_refusal(scope.kind, &left_out));
         }
     }
     let context: Context = Context {

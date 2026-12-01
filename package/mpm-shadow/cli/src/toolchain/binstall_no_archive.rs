@@ -11,13 +11,18 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // binstall-no-archive.ts
-//! export function noArchiveFailure(toolId: string, crate: string, version: string, outcome: RunOutcome): Error | undefined
+//! export function noArchiveFailure(scope: 'repo' | 'global', toolId: string, crate: string, version: string, outcome: RunOutcome): Error | undefined
 //! ```
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports `RunOutcome` from `super::runner`.
 use super::runner::RunOutcome;
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope of the run whose install found no archive.
+use super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 
 /// The text cargo-binstall stops with when every way to fetch a prebuilt archive failed and compiling is off.
 pub const COMPILE_DISABLED_TEXT: &str = "Fallback to cargo-install is disabled";
@@ -98,9 +103,10 @@ fn reason_lines(text: &str) -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function noArchiveFailure(toolId: string, crate: string, version: string, outcome: RunOutcome): Error | undefined
+/// export function noArchiveFailure(scope: 'repo' | 'global', toolId: string, crate: string, version: string, outcome: RunOutcome): Error | undefined
 /// ```
 pub fn no_archive_failure(
+    scope: ScopeKind,
     tool_id: &str,
     crate_name: &str,
     version: &str,
@@ -130,11 +136,13 @@ pub fn no_archive_failure(
     lines.push("Ways to proceed:".to_string());
     lines.push(format!(
         "- Publish a release of the crate whose archive for this platform holds every program the crate declares, \
-         then run `mpm-shadow update {tool_id}` and install again."
+         then run `{}` and install again.",
+        the_command(scope, "update", tool_id)
     ));
     lines.push(format!(
         "- Lock a version whose release archive fits: name that version in the plan's request for {tool_id}, \
-         run `mpm-shadow update {tool_id}`, and install again."
+         run `{}`, and install again.",
+        the_command(scope, "update", tool_id)
     ));
     lines.push(
         "- If a reason above is a timeout or a rate limit, give the install a GitHub token (set GITHUB_TOKEN, or sign in with \

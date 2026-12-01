@@ -40,6 +40,7 @@ use mpm_shadow::toolchain::lock::{
 use mpm_shadow::toolchain::scope::{
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
+    ScopeKind,
 };
 
 use crate::{
@@ -106,7 +107,7 @@ impl Home {
         fs::create_dir_all(home.config_dir()).expect("make the config directory");
         fs::create_dir_all(home.bin_dir()).expect("make the fixture's PATH directory");
         fs::write(home.config_dir().join(PLAN_FILE_NAME), PLAN).expect("write the global plan");
-        let unsigned = parse_lock(LOCK, "fixture").expect("the fixture lock parses");
+        let unsigned = parse_lock(ScopeKind::Repo, LOCK, "fixture").expect("the fixture lock parses");
         fs::write(home.lock_file(), render_lock(&unsigned.lock)).expect("write the global lock");
         home.install_demo_tool();
         // The printed command runs this stand-in, so a child process writes it.

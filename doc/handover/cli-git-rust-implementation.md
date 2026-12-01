@@ -7753,7 +7753,12 @@ and a copy that ended always leaves its record.
   and of 678 open issues marked ready for an agent,
   16 named one of the seven packages rounds work in,
   none of them carrying a `blockedBy` label.
-  Rounds were started on 9 of those 16 on the reading that an issue with no `blockedBy` label is not held;
+  Rounds were started on 8 of those 16
+  (2 more wait on one of the 8,
+  3 were dropped as reaching past the seven packages,
+  1 had its round already,
+  1 is the session's own deletion of a branch,
+  and 1 asks for a decision) on the reading that an issue with no `blockedBy` label is not held;
   the owner has not confirmed that reading.
 - **Batches that wait on a merge**,
   each a file under `~/temp/agent/pi-runs/` (scratch):
@@ -7774,6 +7779,107 @@ and a copy that ended always leaves its record.
   `--check` passes.
   Kept output:
   `~/temp/agent/pi-plugins-rebuild-unit-installed-2026-11-30/keep/install.txt` (scratch).
+- **A brief's sentence on closing issues**,
+  mended at 19:38 on 2026-11-30.
+  The shared text every brief of this session opens with said "Write no `Closes` line in a commit",
+  while task lines asked for one;
+  two rounds ended with their issue mended and open (6775 and 6780,
+  both closed by hand with the round's runs).
+  The shared text
+  (`~/temp/agent/briefs-script-of-2026-11-28/guest-memory-answers-four-rounds.py`,
+  scratch) now says a `Closes #<number>` line is written only for an issue the task names,
+  and only when that issue's own check passes;
+  twelve running rounds that carried both sentences got a note saying the task line decides.
+- **Started after the section's first count**,
+  each confirmed running:
+  the mvm round on issue 6797
+  (the whole unit run is red on `main` in two files);
+  `cargo-shadow-cli-the-readme-says-what-its-copy-of-the-arrival-rule-does-and-the-crates-own-tests-hold-each-sentence`;
+  and `search-shadow-cli-the-reading-of-ripgreps-widening-flags-is-held-against-the-real-tool-for-every-pair-of-them`
+  (handed to the starter at 19:39:01).
+  Issue 6798 is the process-name defect two reports name;
+  the shared-start round is on it.
+- **Gate readers out since about 19:30**,
+  four,
+  each writing `keep/review.md` in a scratch folder under `~/temp/agent/`:
+  `gate-read-of-six-wrapper-questions-2026-11-30`,
+  `gate-read-of-six-shadow-tool-questions-2026-11-30`,
+  `gate-read-of-the-unmount-designs-fourth-revision-2026-11-30`,
+  and `gate-read-of-two-mvm-network-questions-2026-11-30`.
+  An ASK verdict goes to the owner through the question tool the turn it returns.
+- **The public OpenSnitch reproduction** is
+  `https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction`,
+  public since 2026-11-30T19:43:36-05:00,
+  in the poster's account,
+  standalone.
+  Its tree is this repository's folder
+  `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`,
+  and its staging copy is scratch
+  (`~/temp/agent/opensnitch-forked-child-judged-as-its-parent-reproduction-public-repository-2026-11-30/repo`).
+  The copy has a remote,
+  so a commit there is a publish:
+  a change lands in this repository's folder first,
+  and the whole read,
+  the scans and the tree comparison are made again before the commit there.
+  Ten runs had ended by 20:18:38.
+  The first three count nothing:
+  a setup check that looked for the wrong thing,
+  a table that was not full,
+  and a stop as a failed setup.
+  The other seven ran identical scripts with a full table and one try each:
+  the `stock` job showed the fault in three of them and the `patched` job in none.
+  The fault is a race on that runner,
+  so since the copy's seventh commit,
+  pushed at about 20:22:19,
+  the asserting step makes its full-table try ten times in each job.
+  The run of that commit ended at 20:26:
+  the `stock` job judged the child as something else on three of its ten tries and failed on the asserting step,
+  and the `patched` job judged it as itself on all ten.
+  Owed:
+  the link and every run into the OpenSnitch record,
+  the staging repository's commit service stopped when nothing is ahead,
+  then the filing decision put to the owner through the question tool.
+- **Releases of the evening**:
+  cargo-shadow `0.1.5-alpha.28` was published at 19:50:20,
+  and mpm-shadow `0.2.7-alpha.31` at 20:16:26,
+  each by the chain script in `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/`
+  (scratch),
+  whose `keep/release.txt` holds every step.
+  A Sonnet second pass of each is running,
+  with its review to come under `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.28-2026-11-30/keep/`
+  and `~/temp/agent/second-pass-of-mpm-shadow-0.2.7-alpha.31-2026-11-30/keep/`;
+  the cleanup timer's bar is read on the cargo-shadow one.
+- **The wrapper's `0.6.1-alpha.59`**:
+  all five rounds before it are on `main`,
+  the last merged as `8ec08ec81a` at 20:05:57,
+  and a whole gate started at 20:12:01 on `main` at `2f1b2d1dad`
+  (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-2f1b2d1dad-20261130T201201-0500.log`,
+  scratch).
+  Two tests of the forced act were red in it by 20:24:
+  in the gate's container a holder in the removal's own group or unit was ended in the command's own process,
+  where the tests say it is handed to the child.
+  A round is on it,
+  with the machine prefix `xe-`;
+  the release waits for its merge and a green gate.
+- **Rounds started after 20:15**:
+  the unmount page takes its second gate read's draft question,
+  checked against the source by a model of another vendor than the reader;
+  the wrapper's hand-over sentence names the status the command ends with
+  (machine prefix `xd-`);
+  issue 6766's stop line names the stopped program's path;
+  mpm-shadow's runner file is split under the linter's bound;
+  and mpm-shadow records the machine-wide lock when `install --global` writes it,
+  on the owner's answer of that evening
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  in its section on how `mpm-shadow` closes the state of a mounted config folder that is away).
+  A gate reader is on the shadow tools' later questions,
+  with its review to come under `~/temp/agent/gate-read-of-ten-later-shadow-tool-questions-2026-11-30/keep/`.
+- **The nightly scratch clean removes nothing**:
+  the user unit's run of 05:24:19 on 2026-11-30 ended in the same second with 15 ms of processor time,
+  while a dry run by hand at about 20:00 would remove 2,659,044 files under `~/temp/agent`.
+  The rule file is from 2026-11-26.
+  The cause is not known,
+  and nobody runs the real clean by hand while rounds run.
 - **Small and open**:
   issue 6790 (the wrapper refuses a build tool's forced checkout in its own fresh clone);
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`

@@ -1,6 +1,6 @@
 //! What:
 //! End-to-end tests of the commands `mpm-shadow` prints for a person to run,
-//! in three parts,
+//! in five parts,
 //! each in a file of its own beside this one:
 //! the sentence in the older-lock warning names a program and the verb that moves one row of the lock,
 //! and that command,
@@ -9,9 +9,13 @@
 //! (`the_warning_for_a_moved_global_lock_reaches_the_shadow`),
 //! every sentence that names `mpm` or `mpm-shadow` must name a program the scope's own install puts on `PATH`
 //! (`every_sentence_names_a_program_the_install_puts_on_path`),
-//! and the global sentence's own command must run as printed and clear the warning
-//! (`the_global_remedy_runs_as_printed_and_clears_the_warning`).
-//! The machine both latter parts build is in `a_machine_with_both_scopes_installed`.
+//! the global sentence's own command must run as printed and clear the warning
+//! (`the_global_remedy_runs_as_printed_and_clears_the_warning`),
+//! every sentence that names a command must carry the scope word of the run that printed it
+//! (`every_sentence_names_the_scope_of_the_run_that_prints_it`),
+//! and the three machine-wide sentences a disposable home can build must run as printed
+//! (`the_global_sentences_run_as_printed_where_they_are_pasted`).
+//! The machine the latter parts build is in `a_machine_with_both_scopes_installed`.
 //! This file holds what every part shares:
 //! the fixture's tool id and its two versions,
 //! and the two readers of printed text.
@@ -38,6 +42,8 @@
 //! await import('./printed_remedy/the_warning_for_a_moved_global_lock_reaches_the_shadow.ts');
 //! await import('./printed_remedy/every_sentence_names_a_program_the_install_puts_on_path.ts');
 //! await import('./printed_remedy/the_global_remedy_runs_as_printed_and_clears_the_warning.ts');
+//! await import('./printed_remedy/every_sentence_names_the_scope_of_the_run_that_prints_it.ts');
+//! await import('./printed_remedy/the_global_sentences_run_as_printed_where_they_are_pasted.ts');
 //! ```
 
 /// The tests that run the older-lock warning's own command in a disposable home.
@@ -56,6 +62,14 @@ mod every_sentence_names_a_program_the_install_puts_on_path;
 /// The test that the machine-global sentence's command runs as printed and clears the warning.
 #[path = "printed_remedy/the_global_remedy_runs_as_printed_and_clears_the_warning.rs"]
 mod the_global_remedy_runs_as_printed_and_clears_the_warning;
+
+/// The controls that every sentence naming a command carries its own run's scope word.
+#[path = "printed_remedy/every_sentence_names_the_scope_of_the_run_that_prints_it.rs"]
+mod every_sentence_names_the_scope_of_the_run_that_prints_it;
+
+/// The control that the three machine-wide sentences a disposable home can build run as printed.
+#[path = "printed_remedy/the_global_sentences_run_as_printed_where_they_are_pasted.rs"]
+mod the_global_sentences_run_as_printed_where_they_are_pasted;
 
 /// The writer of the program files these tests start,
 /// shared with the crate's other test binaries.

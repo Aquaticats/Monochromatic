@@ -18,9 +18,12 @@ the binary lowers its own disk priority to best-effort level 7
 set directly with the `ioprio_set` system call)
 and replaces itself with the real tool,
 which keeps the priority.
-So it adds no process.
+So it adds no process,
+except while it caps an output:
+for a run whose standard output is not a terminal it stays alive as the real tool's parent,
+copies that output on up to a cap and stops the tool past it (see "The output cap").
 Exit codes,
-signals and terminal behavior are kept.
+terminal behavior and a signal a caller sends to the search are kept.
 Started as `search-shadow`,
 it offers the `link` command and the `--help` and `--version` flags.
 The last two say plainly that it is a shadow and list the tools it shadows.
@@ -44,11 +47,14 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Under kyber it is accepted and ignored.
   If the kernel refuses the call,
   the tool runs at normal priority.
-  This is one of the crate's three `unsafe` calls;
+  This is one of the crate's `unsafe` calls;
   the others ask the system whether this user may execute a candidate program,
   in `src/real_binary.rs`,
-  and replace this process with the program,
-  in `src/exec_directly.rs`.
+  replace this process with the program,
+  in `src/exec_directly.rs`,
+  and,
+  in `src/output_cap/carrying_a_stop_signal.rs`,
+  let a stop signal be recorded instead of ending the shadow and carry it to the tool.
 - Runs the first program on `PATH` that this user may execute,
   as a shell's own search does,
   so a file whose execute bits belong to another user is passed over (see "Which program runs").
@@ -71,6 +77,7 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   drop the pipe to search the path,
   or keep both by naming the pipe as one of ripgrep's own inputs:
   `-f -` and `--file=-` read the patterns from it,
+  `-f-` and `-f=-` spell the same value inside one word,
   `--in -` and `--in0 -` read the list of search paths from it,
   and `-` beside a path searches the pipe and that path.
   Naming `-` as a path or as the value of those four flags,
@@ -82,17 +89,66 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   while `--in -` reads that list from the pipe.
   There is no escape hatch.
 - Refuses `rg` with `--hidden` / `--no-ignore*` / `-u` / `-.`,
-  no search path and no piped input,
+  no search path and no input it reads,
   when run from a git repository root.
   A search path is a word of ripgrep's command line that is neither a flag nor a flag's value,
   or a path list named with `--in` / `--in0`,
   so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is,
   and `rg --hidden --in PATHLIST PATTERN` is not.
+  A later flag that turns the widening off again is read as ripgrep reads it:
+  the last flag for a part of the walk decides.
+  So `rg --hidden --no-hidden needle` and `rg -u --ignore needle` run,
+  while `rg -uu --ignore needle` is still a walk over hidden files.
+  The parts are ripgrep's own:
+  hidden files,
+  `.ignore` and `.rgignore` files,
+  `.gitignore` files,
+  a repository's `.git/info/exclude`,
+  git's global ignore file,
+  the files `--ignore-file` names,
+  and the ignore files of parent directories.
+  Three of them are read through two switches,
+  so fewer flags than sources can widen a walk:
+  `--no-ignore-vcs` also stops the `.git/info/exclude` and global sources,
+  a parent directory's `.ignore` rules need `.ignore` files read as well,
+  and `--no-ignore-files` widens nothing unless some `--ignore-file` names a rule file to govern,
+  so `rg --no-ignore-files needle` runs.
+  This reading is measured,
+  not read off the manual:
+  for every flag of ripgrep's own help that turns an ignore source or hidden files on or off,
+  alone and in every ordered pair of two of them,
+  with and without a rule file for `--ignore-file`
+  and with a configuration file in front of the command line,
+  the parts this tool calls wide are the parts the real tool did not respect.
+  That is 631 rows measured on ripgrep 16.0.0,
+  kept in `tests/widening_flag_pairs/table.json` beside the script that measures them again,
+  and held by `src/widening_flag_pair_tests.rs`,
+  which refuses to run against another ripgrep version and says how to measure the table anew.
+  `--files` lists files and reads no standard input,
+  so a pipe or a redirected file beside it bounds nothing.
   The exit code is 2,
   and the message names the command and the directory,
   then gives two ways forward:
   name a narrower path,
   or set `SEARCH_SHADOW_ALLOW_WIDE=1` for one deliberate full walk.
+- Reads the ripgrep configuration file that `RIPGREP_CONFIG_PATH` names before it decides,
+  because ripgrep prepends that file's words to the command line:
+  one shell argument per line after trimming whitespace,
+  and a line starting with `#` is ignored.
+  So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
+  and `--no-config` on the command line stops both reads.
+  The shadow reads the file only when it is a regular file whose bytes are valid UTF-8,
+  and it declines to decide when it cannot:
+  a missing file is one it cannot see into,
+  and so are a file it may not read
+  and a pipe or a device,
+  so the real ripgrep decides,
+  as it does for a flag word the shadow cannot place.
+  What that leaves open:
+  a configuration file that is not a regular file can add a widening flag the shadow never saw,
+  and a regular file that changes between the shadow's read and ripgrep's read can too.
+  A file ripgrep itself cannot read makes ripgrep warn and search without it,
+  so nothing it holds can widen that run.
 - Refuses neither of those when the argument list holds a flag it does not know:
   a long flag outside ripgrep's own manual,
   or a one-letter flag ripgrep does not have.
@@ -111,11 +167,20 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
   that names no path or names a wide one.
   Also refuses `find` or `bfs` that start at a wide path without `-maxdepth` of 3 or less.
+  The leading options are read as the tools read them:
+  `-S STRATEGY`,
+  `-f PATH` and `-D FLAG` take the next word,
+  and `-f`'s word is a start point of its own,
+  `-jN` and `-ON` carry their value in the word,
+  and `-Sdfs` is accepted as `bfs` accepts it,
+  so no option's value is taken for a start point.
   A wide path is a git repository root,
   the home directory or the filesystem root.
   The message suggests a narrower directory,
   `rg PATTERN PATH` or `rg --files PATH`,
   and the same `SEARCH_SHADOW_ALLOW_WIDE=1` escape.
+- Caps the real tool's standard output at 8,388,608 bytes (8 MiB)
+  when that output is not a terminal (see "The output cap").
 - Only slows down the other tools
   (`ugrep` / `ug` / `ag` / `ack` / `fd` / `fdfind` / `tree` / `du` / `ncdu` / `tokei` / `cloc`).
   `fd` is never refused.
@@ -184,6 +249,83 @@ The shadow ends at the candidate with 126 either way.
 Measured 2026-11-30 with bash 5.3.20 and coreutils 9.12,
 against a four-line script whose first line names an interpreter no machine has
 and a copy of `/usr/bin/true` whose `PT_INTERP` names a path that does not exist.
+
+## The name a started tool shows
+
+A process list names a process after the last segment of the path its start was given,
+not after the file that path leads to (the kernel's `kbasename(bprm->filename)`,
+`fs/exec.c`).
+A start through `/proc/self/fd/<n>`,
+which is how a compiled program is started so that the file that runs is the file that was checked,
+therefore showed the descriptor's number where the tool's name belongs:
+`pgrep rg` and `pgrep --exact rg` found nothing,
+`pkill rg` and `killall rg` had no target,
+and `top` and `ps` showed a digit (finding M1 of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md`).
+
+The start now goes through a symbolic link whose own name is the name the tool was called by,
+pointing at `/proc/self/fd/<n>`.
+The kernel follows the link to the same open file,
+so the program that runs is still the one
+that was checked,
+and it names the process after the link:
+`comm` says `rg` or `grep`,
+and `pgrep`,
+`pkill` and `killall` by that name find it.
+The link lives in a folder made for that one start,
+under the first of `$XDG_RUNTIME_DIR`,
+`$TMPDIR`,
+`$HOME/.cache` and `/tmp` that this account may write in
+(`<folder>/monochromatic-shadow-start-names-<account number>/start-<process number>-<n>/<tool>`).
+A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
+a start that replaces the shadow's own process cannot,
+and the next start removes a folder older than a minute.
+
+`argv[0]` is the name the tool was called by,
+so the tool's own messages name the program the way a person typed it:
+`grep needle no-such-file` prints `grep: no-such-file: No such file or directory`
+through the shadow as it does directly,
+rather than the real tool's path (issue 6779).
+A multi-call program still picks its applet,
+because the last segment of that name is the one the person typed.
+
+### When the name cannot be right
+
+A machine that gives the shadow no folder it may write in leaves the start where every release
+up to 0.2.3-alpha.3 had it:
+through `/proc/self/fd/<n>` itself,
+which runs the same checked file and names the process after the descriptor's number.
+No kernel makes the name wrong here,
+because the name is the last segment of the path as written,
+and that segment is the link's:
+measured on `6.12.100+deb13-cloud-amd64`,
+a long-term branch,
+the kernel named the process
+after the link as it does on `7.3.6-3-cachyos`
+(`doc/start-names/start-routes-on-6.12.100-deb13-cloud-amd64.txt`).
+What differs between kernels is the other route,
+`execveat` on a descriptor with an empty path,
+which is named after the file's own name only from 6.14 and on the long-term branches that carry that backport
+(`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`).
+
+What a person sees on such a machine is the older behaviour:
+`comm`,
+`top` and `ps` show a number,
+`pgrep <tool>` and `pkill <tool>` find nothing,
+and the process is found by its command line instead:
+
+```bash
+# The tool is found by the word that starts its command line, which is right on every kernel.
+pgrep --full --exact "grep needle"
+# Or by the descriptor's number, which the name shows as its own process number would be.
+pgrep --exact 3
+# The command line of any process, whatever its name.
+tr '\0' ' ' < /proc/<process>/cmdline
+```
+
+The name a start is given is at most 15 bytes,
+because the kernel keeps that many
+(`TASK_COMM_LEN`);
+every name this crate shadows is shorter.
 
 ## Never starts a shadow
 
@@ -319,6 +461,144 @@ A marker that names no tool still stops the shadow,
 because its shape cannot be told apart from a loop.
 An older release writes such a marker.
 
+## The output cap
+
+An output nothing is watching is where a runaway search fills a disk.
+Issue 3474's run printed 13,328,044,032 bytes of `rg` output into a 16 GiB tmpfs and filled it,
+and the owner answered at 2026-11-10T08:23:02-05:00:
+"Cap its output (Recommended)".
+So a run whose standard output is not a terminal passes that output through the shadow:
+
+- The real tool starts as a child with its standard output on a pipe,
+  and the shadow copies the bytes on while the count is under 8,388,608 bytes (8 MiB).
+- Past the cap the shadow closes the pipe,
+  writes one line to standard error,
+  gives the tool five seconds to end and kills it after that.
+  The line names the command,
+  the cap,
+  the status and the real tool's own path,
+  then both ways forward:
+  read less (a narrower path,
+  or the tool's own limit such as `--max-count`,
+  `--files-with-matches` or `-maxdepth`),
+  or read all of it with the real tool itself,
+  whose output may go to a file.
+  The exit code is `124`,
+  `timeout(1)`'s convention for a command it stopped.
+- Standard output keeps exactly the first 8,388,608 bytes the tool printed,
+  byte for byte,
+  so `rg PATTERN PATH > file` leaves a file that is the beginning of the answer and no invented text.
+- A terminal's output is never capped.
+  There the shadow still replaces itself with the real tool,
+  so colors,
+  a pager and a full-screen tool such as `ncdu` behave as they do without the shadow.
+- A signal sent to the search (`SIGINT`,
+  `SIGTERM`,
+  `SIGHUP`,
+  `SIGQUIT`) is carried to the tool,
+  and the run ends with `128 + signal`,
+  which is the code a shell printed for the same stop before the cap.
+  A tool left running with nobody reading its output would keep reading the disk.
+- A reader that stops listening (`rg PATTERN | head`) is not the cap:
+  the shadow stops copying,
+  the tool finds its pipe closed,
+  and the run keeps the tool's own status and adds no line.
+- An output that cannot be written (a full disk) ends with the tool's own failure code,
+  or `1` when the tool reported success,
+  and one line naming what it failed on,
+  because a shortened answer that passes for a complete one is the failure this crate exists to prevent.
+
+The cap runs after the refusal policies,
+so a refused run still prints only its refusal.
+It does not apply to a lone `--version` or `--help`,
+whose output is the tool's own short text.
+It also does not apply to a shadow that a script of the family reached (`egrep` runs this shadow's `grep`):
+the shadow the caller started is the one that caps,
+so one run adds one process.
+
+What the cap is not:
+
+- Not a refusal.
+  The walk runs,
+  its head arrives,
+  and the status says the answer is only its beginning.
+- Not line-aware.
+  It counts bytes,
+  so the cut can fall inside a line and the last line on standard output may be incomplete.
+- Not a bound on standard error.
+  The tool's standard error reaches the caller unchanged,
+  so a tool that floods it is not limited.
+- Not liftable by a variable.
+  Running the real tool by its own path is how to read an output larger than 8 MiB,
+  and the line on standard error names that path.
+- Not a stop that survives `SIGKILL`.
+  No program can handle that signal,
+  so `kill -9` of the shadow ends the shadow and leaves the tool it started running with nobody reading its pipe;
+  a tool that writes ends at its next write,
+  and one that is quiet keeps reading the disk.
+  Measured 2026-11-30T19:46:44-05:00 with a stand-in tool that writes its own process number and sleeps:
+  a second after the `SIGKILL` the tool is gone in the run without the cap and still there in the capped one.
+  `SIGINT`,
+  `SIGTERM`,
+  `SIGHUP` and `SIGQUIT` are carried and end the tool with the shadow.
+
+### What the cap rests on
+
+The size is this round's pick and no record of the project decides it,
+so the owner may veto it.
+It rests on a measurement of this checkout made 2026-11-30T18:56:06-05:00
+(ripgrep 16.0.0,
+`--no-config`,
+bytes of standard output):
+
+- `rg -n 'import ' -g '*.ts' .` prints 5,147,943 bytes in 43,839 lines,
+  the largest ordinary search of the nine measured.
+- `rg --files .` prints 2,628,040 bytes in 32,420 lines.
+- `rg -n 'TODO|FIXME' .` prints 53,269,836 bytes,
+  but in 922 lines:
+  it matches a few enormous generated files,
+  so it is a listing rather than something to read,
+  and the other eight searches,
+  which match ordinary source lines,
+  stay between 49,279 and 5,147,943 bytes.
+
+So a cap below 5.2 MB would cut an honest search,
+and 8 MiB is the next whole power of two above it.
+An answer an agent reads whole is far smaller:
+the harness that shows a command's output stops it at 50 KB or 2,000 lines,
+whichever comes first
+(`@earendil-works/pi-coding-agent`,
+`docs/extensions.md`),
+so the cap is 167 times what one answer holds and 1,589 times below the run that asked for it.
+
+Every other bound here has a measurement beside it:
+a stopped tool gets five seconds,
+which is more than two thousand times the longest of 45 measured closes (2.30 ms,
+2026-11-30T18:57:27-05:00) and the grace this repository's Git wrapper already gives a killed push;
+the stop looks at the tool every ten milliseconds,
+a hundredth of a second;
+and the copy reads 65,536 bytes at once,
+the default size of a Linux pipe buffer.
+
+### What the cap costs
+
+Measured 2026-11-30 with three arms alternating one run at a time
+(`rg -n needle TREE`,
+standard output to `/dev/null`,
+100 runs per arm):
+
+- a search of 200 matching lines (about 9 KB of output) takes a median of 2.49 ms through the shadow built before the
+  cap and 2.69 ms through this one,
+  a ratio of 1.08 with a range of 1.03 to 1.17 across ten-round blocks;
+- a search of 20,000 matching lines in 1,070,600 bytes takes 7.34 ms and 7.33 ms,
+  a ratio of 1.00 with a range of 0.96 to 1.10.
+
+So the cap costs about 0.2 ms on a small output,
+which is the pipe copy,
+and nothing measurable once the search itself takes milliseconds.
+The same search run directly by ripgrep took 1.81 ms and 6.56 ms,
+so the shadow's own start (the PATH lookup and the disk priority) is the larger part of what a search pays here.
+
 ## When a start fails
 
 The real tool is started with `execve` itself,
@@ -427,6 +707,11 @@ and what the shadow adds for that tool:
   the `-maxdepth` refusal.
 - Every other tool:
   "never refuses a run".
+
+Every section also names the output cap:
+its 8,388,608 bytes and the status `124` a capped run ends with.
+That line belongs to the shadow rather than to one tool,
+so every section carries it.
 
 Only a lone flag counts.
 `rg --version foo`,
@@ -557,6 +842,13 @@ which holds the locked ripgrep.
   a shadow started this one as the real tool under the same name,
   or a chain of starts changed names as many times as one chain may
   (the arrival stop in "Never starts a shadow").
+- `124`:
+  the cap stopped the real tool after it printed past 8,388,608 bytes.
+- `1`:
+  the real tool's output could not be written (a full disk,
+  an input/output error),
+  and the tool itself reported success.
+  A tool that failed on its own keeps its own code instead.
 - `126`:
   the real tool was found but could not be started
   (or,
@@ -586,8 +878,11 @@ mise run //package/search-shadow/cli:test:container
 - Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited too,
   the owner answered at 2026-11-10T08:23:02-05:00:
   "Cap its output (Recommended)".
-  So the shadow caps its own output,
-  rather than treating known scratch roots as a repository root.
+  So the shadow caps the real tool's own output,
+  rather than treating known scratch roots as a repository root:
+  what it caps,
+  how,
+  what it costs and what it does not do are in "The output cap".
 - Asked whether `SEARCH_SHADOW_ALLOW_WIDE=1` should lift the refusal of `rg` with a piped standard input and
   a named path,
   the owner answered at 2026-11-10T08:23:02-05:00:

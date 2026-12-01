@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function decodeLockEntry(id: string, value: unknown, path: string): LockedTool;
+//! export function decodeLockEntry(scope: 'repo' | 'global', id: string, value: unknown, path: string): LockedTool;
 //! ```
 
 /// Imports the JSON value one lock entry is read from.
@@ -38,6 +38,9 @@ use super::super::segment::check_version;
 
 /// Imports the declaration fields the plan and the lock share.
 use super::a_declaration::decode_declaration_fields;
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope whose plan a refused lock name names the repair for.
+use super::super::scope::ScopeKind;
 /// Imports the artifact rows of the pinned version.
 use super::the_artifacts_and_their_digests::decode_artifacts;
 /// What:
@@ -54,9 +57,10 @@ use super::the_artifacts_and_their_digests::decode_artifacts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function decodeLockEntry(id: string, value: unknown, path: string): LockedTool
+/// export function decodeLockEntry(scope: 'repo' | 'global', id: string, value: unknown, path: string): LockedTool
 /// ```
 pub fn decode_lock_entry(
+    scope: ScopeKind,
     id: &str,
     value: &Value,
     path: &str,
@@ -78,7 +82,7 @@ pub fn decode_lock_entry(
         ],
         path,
     )?;
-    let declaration: Declaration = decode_declaration_fields(id, map, path)?;
+    let declaration: Declaration = decode_declaration_fields(scope, id, map, path)?;
     let Some(version_value) = map.get("version") else {
         return Err(format!("{path}.version is required"));
     };

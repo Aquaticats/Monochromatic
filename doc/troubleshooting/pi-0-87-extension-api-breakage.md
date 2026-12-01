@@ -268,6 +268,137 @@ the class decision in
 [`deps-update-api-drift.md`](deps-update-api-drift.md)
 covers this incident.
 
+## Pi 1.5.0 grew `ExecResult.truncated`, and two fakes kept the four-member answer
+
+### Symptom
+
+Two `lint:types` tasks end 1 on `main` at `4b2110551c`,
+each at the answer a fake `ExtensionAPI`'s `exec` method gives,
+measured on this branch before its fix:
+
+```text
+src/mise.verify-extension.ts(202,7): error TS2322: Type 'Promise<{ stdout: string; stderr: string; code: number; killed: false; }>' is not assignable to type 'Promise<ExecResult>'.
+  Property 'truncated' is missing in type '{ stdout: string; stderr: string; code: number; killed: false; }' but required in type 'ExecResult'.
+```
+
+```text
+src/pi-test-harness.ts(125,7): error TS2322: Type 'Promise<{ stdout: string; stderr: string; code: number; killed: false; }>' is not assignable to type 'Promise<ExecResult>'.
+  Property 'truncated' is missing in type '{ stdout: string; stderr: string; code: number; killed: false; }' but required in type 'ExecResult'.
+```
+
+The type-aware Oxlint task reports the same two sites,
+as `typescript(TS2322)` with the same text.
+Both packages' `verify:extension` tasks pass on the same tree,
+because neither extension reads `truncated` from an exec result,
+so the missing member has no runtime effect until one does.
+
+### Root cause
+
+`@earendil-works/pi-coding-agent` 1.5.0 added the member,
+in section `## [1.5.0] - 2026-11-02` of the installed package's `CHANGELOG.md`,
+at entry `CHANGELOG.md:338`:
+
+```text
+- `pi.exec()` accepts a `maxBuffer` option that limits stdout and stderr combined, and its result has a `truncated` field that is true when output exceeded the limit ([#11360](https://github.com/earendil-works/pi/issues/11360))
+```
+
+The installed 1.7.0 declares the member as required,
+and the copy this workspace links shows it at `dist/core/exec.d.ts:23-32`,
+under `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent`:
+
+```ts
+// pi-coding-agent/dist/core/exec.d.ts, version 1.7.0
+/**
+ * Result of executing a shell command.
+ */
+export interface ExecResult {
+    stdout: string;
+    stderr: string;
+    /** Exit code, or 128 + signal number when a signal terminated the command (143 for SIGTERM). */
+    code: number;
+    /** The command was terminated by pi: timeout, abort, or output over `maxBuffer`. */
+    killed: boolean;
+    /** Output exceeded `maxBuffer`; stdout and stderr are incomplete and `code` is nonzero. */
+    truncated: boolean;
+}
+```
+
+Two rounds added the member to the two fakes that failed that day:
+`2ebd69314f` for `package/search-fetch/pi-plugin`,
+and `072e8c5009` for `package/pi-plugin/spawn`.
+The other copies of the same fake were not swept,
+which left `package/pi-plugin/thinking-default/src/mise.verify-extension.ts`,
+a copy of guardrail's fake,
+and `package/pi-plugin/current-time-context/src/pi-test-harness.ts`.
+
+Why the compiler caught it:
+each fake states the return type of its `exec`,
+as `): Promise<ExecResult> {`,
+so the answer it resolves is checked against the installed interface.
+The recurrence check in
+[Pi 1.3.0 `ExtensionAPI` member additions broke the verify fakes](#pi-130-extensionapi-member-additions-broke-the-verify-fakes)
+above looks for members of `ExtensionAPI` itself,
+and does not look inside the types its methods return.
+
+### Fix
+
+This branch's fix adds `truncated: false,` to both answers,
+the value an empty probe output reports,
+and the value five other fakes in the tree already report.
+No cast was added and neither interface was loosened:
+removing `registerEntryRenderer` from thinking-default's fake,
+which the record's 1.3.0 section shows as the missing-member error,
+turns the task red again,
+so the two fakes are still checked against the whole installed interface.
+
+### What the fakes are worth as guards
+
+The same fake is built in more files than any one task shows,
+as both trees show on the same commit:
+
+```sh
+# Repository root
+rg --files-with-matches --glob '*.ts' ': ExtensionAPI = \{' package/pi-plugin package/search-fetch/pi-plugin
+rg --files-with-matches --glob '*.ts' 'as unknown as ExtensionAPI' package/pi-plugin package/search-fetch/pi-plugin
+```
+
+Six files annotate their fake as `ExtensionAPI`,
+and own every one of the 33 members the installed interface declares,
+so a missing member is a compile error there.
+Twenty-two files cast a partial fake with `as unknown as ExtensionAPI`,
+and each omits between 9 and 32 of those 33 members:
+the fewest behind a cast are current-time-context's harness and spawn's fake,
+at 9 each.
+Those fakes are invisible to this check,
+and each of them needs a `typescript/no-unsafe-type-assertion` disable to compile,
+which is where the drift hides.
+`doc/troubleshooting/pi-extension-api-entry-renderer-fixture.md` records the same tradeoff for one of them,
+and making one harness serve all of them is a design decision with three recorded options in issue 621,
+which also carries this measurement's subject.
+
+### Recurrence check
+
+After any `@earendil-works/pi-coding-agent` bump,
+run every plugin's type check rather than the four this record used to name:
+
+```sh
+# Repository root; one task per plugin package
+for package in package/pi-plugin/*/ package/search-fetch/pi-plugin/; do
+  ( cd "$package" && mise run lint:types ) || printf 'red: %s\n' "$package"
+done
+```
+
+`TS2322` naming `ExecResult` means a fake's `exec` answer needs a member,
+which the installed interface shows at `dist/core/exec.d.ts`;
+`TS2741` naming `ExtensionAPI` means the interface itself grew a member.
+Both are answered by reading the installed declaration,
+never by casting the fake.
+
+Upstream filing:
+nothing to file;
+Pi declares and implements the member,
+and the consumer fake was the incomplete side.
+
 ## Pi 1.3.0 prompt options and the `before_agent_start` event split
 
 ### Symptom

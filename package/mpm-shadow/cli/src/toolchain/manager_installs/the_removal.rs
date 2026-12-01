@@ -33,6 +33,9 @@ use super::super::worktrees::record_that_this_run_read_the_machine_wide_lock;
 use super::super::runner::RunRequest;
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope a control reads a record back in and a remedy names.
+use super::super::scope::ScopeKind;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
 
@@ -59,7 +62,11 @@ use super::the_plan::{
     the_removal_of,
 };
 /// Imports the sentence that names what an entry holds.
-use super::the_sentences::the_name_of_entry;
+use super::the_sentences::{
+    UnansweredRemoval,
+    the_name_of_entry,
+    the_unanswered_removal_sentence,
+};
 
 /// What:
 /// What a retirement run did:
@@ -404,14 +411,16 @@ fn remove_one(
         ))),
         ManagerAnswer::CannotAsk {
             why,
-        } => Err(ToolchainError::failure(format!(
-            "`{command}` ran for the {} {} (installed for the row {}), but {} could not be asked afterwards \
-             whether it went ({why}); run `mpm-shadow list` once {} answers",
-            entry.manager.what(),
-            the_name_of_entry(entry),
-            entry.id,
-            entry.manager.program(),
-            entry.manager.program()
+        } => Err(ToolchainError::failure(the_unanswered_removal_sentence(
+            ctx.scope.kind,
+            UnansweredRemoval {
+                command: &command,
+                what: entry.manager.what(),
+                name: &the_name_of_entry(entry),
+                id: &entry.id,
+                program: entry.manager.program(),
+                why: &why,
+            },
         ))),
     };
 }
@@ -445,6 +454,9 @@ fn the_command_text(request: &RunRequest) -> String {
 /// ```ts
 /// function theRecordAfter(file: string): Record
 /// ```
-pub fn the_record_after(file: &Path) -> Record {
-    return super::the_plan::the_record_in(file);
+pub fn the_record_after(
+    scope: ScopeKind,
+    file: &Path,
+) -> Record {
+    return super::the_plan::the_record_in(scope, file);
 }

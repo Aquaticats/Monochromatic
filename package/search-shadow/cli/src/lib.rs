@@ -30,6 +30,12 @@ pub mod cli;
 /// The line and section a shadowed tool adds after its own `--version` and `--help` output.
 pub mod announce;
 
+/// The shell's exit code for a child process that ended:
+/// its own code,
+/// or `128 + signal` when a signal ended it.
+/// Both features that run the real tool as a child report through it.
+pub mod child_exit;
+
 /// The fixed values:
 /// the escape-hatch variable,
 /// the exit codes and the shadowed names.
@@ -50,6 +56,20 @@ pub mod link;
 pub mod policy;
 
 /// What:
+/// The parts of a ripgrep walk that a flag can widen,
+/// and the reading that turns the walk reader's switches into the list of them.
+/// Why:
+/// `policy.rs` writes one switch per part,
+/// and this file says what those switches mean,
+/// which is the reading the table under `tests/widening_flag_pairs/` holds against the real tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './walk-part.ts';
+/// ```
+pub mod walk_part;
+
+/// What:
 /// `pub mod rg_flags;` declares the module holding ripgrep's own flag vocabulary:
 /// which long flags and which one-letter flags exist,
 /// which take a value,
@@ -64,6 +84,12 @@ pub mod policy;
 /// ```
 pub mod rg_flags;
 
+/// The ripgrep configuration file a `RIPGREP_CONFIG_PATH` value names:
+/// whether ripgrep reads one,
+/// the words it prepends when the shadow can read it too,
+/// and the case the shadow cannot read.
+pub mod rg_config;
+
 /// The refusal rule for a recursive `grep` from a repository root,
 /// the home directory or `/`.
 pub mod policy_grep;
@@ -71,7 +97,11 @@ pub mod policy_grep;
 /// The refusal rule for a `find` or `bfs` walk from those places without a small `-maxdepth`.
 pub mod policy_find;
 
-/// One of the two `unsafe` calls:
+/// The cap on how much of the real tool's standard output the shadow passes on:
+/// it stops a tool that prints past the cap and says so.
+pub mod output_cap;
+
+/// One of the crate's `unsafe` calls:
 /// lowering the process's disk priority.
 pub mod priority;
 
@@ -147,6 +177,20 @@ mod invoked_name_tests;
 /// The unit tests of the policy module.
 #[cfg(test)]
 mod policy_tests;
+
+/// What:
+/// The test that holds the walk reader against what the real ripgrep walked for every widening flag alone and for
+/// every ordered pair of two of them.
+/// Why:
+/// The table it reads was measured by another program,
+/// so the reading is checked against ripgrep rather than against a second copy of the same understanding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './widening-flag-pair.test.ts';
+/// ```
+#[cfg(test)]
+mod widening_flag_pair_tests;
 
 /// The unit tests of the writer of a path that holds a byte which is not valid text.
 #[cfg(test)]

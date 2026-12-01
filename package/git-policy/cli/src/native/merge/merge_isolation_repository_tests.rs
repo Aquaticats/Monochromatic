@@ -17,6 +17,14 @@ use crate::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
+/// The history that stops a merge on one word-resolvable conflict,
+/// and the file it is written to.
+use crate::merge_second_pass::tests::{
+    ADJACENT,
+    a_word_conflict_between_main_and_topic,
+    corpus,
+    tracked,
+};
 use crate::stale_ref_lock_killed_git::Helper;
 use crate::test_support::{
     REAL_GIT,
@@ -344,17 +352,51 @@ fn attempted_with(
     environment: &[(OsString, OsString)],
 ) -> IsolatedMerge {
     let prefix: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
+    return attempted_behind_(real_git, prefix, route, arguments, environment);
+}
+
+/// What:
+///  `attempted_with` for a command line that names its repository itself,
+///  whose global options are given whole.
+/// Why:
+///   A person's line may name the repository with `--git-dir` and `--work-tree`,
+/// and the identity the wrapper locates is the answer to that line,
+///  so a control of such a line hands the attempt those options and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function attemptedBehind(prefix, route, arguments, environment): IsolatedMerge;
+/// ```
+fn attempted_behind(
+    prefix: Vec<OsString>,
+    route: Route,
+    arguments: &[&str],
+    environment: &[(OsString, OsString)],
+) -> IsolatedMerge {
+    return attempted_behind_(Path::new(REAL_GIT), prefix, route, arguments, environment);
+}
+
+/// The one body both faces of `attempted` run.
+fn attempted_behind_(
+    real_git: &Path,
+    prefix: Vec<OsString>,
+    route: Route,
+    arguments: &[&str],
+    environment: &[(OsString, OsString)],
+) -> IsolatedMerge {
     let identity: WorktreeIdentity = resolve_worktree_identity(
         Path::new(REAL_GIT),
         prefix.as_slice(),
         isolated_overlay().as_slice(),
     )
     .expect("identity");
-    let mut words: Vec<OsString> = prefix.clone();
+    // The subcommand starts where the global options end.
+    let subcommand_index: usize = prefix.len();
+    let mut words: Vec<OsString> = prefix;
     words.extend(arguments.iter().map(OsString::from));
     let command: ResolvedCommand = ResolvedCommand {
         arguments: words,
-        subcommand_index: 2,
+        subcommand_index,
         subcommand: Some(OsString::from(arguments[0])),
         route,
         // A merge reached here runs no shell alias.
@@ -1845,4 +1887,186 @@ fn the_scan_sees(
     return seen.holders.iter().any(|holder| {
         return holder.pid == pid;
     });
+}
+
+/// What:
+///  The history of a repository whose Git directory sits outside its work tree,
+///  which a merge of `topic` into `main` stops on one word-resolvable conflict,
+///  with another session's `staged.txt` staged,
+///  and the two options that name it.
+/// Why:
+///   That staged index is what makes the wrapper merge from objects,
+/// and the pair of options is the one way of naming a repository whose work tree holds no `.git`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { gitDir, workTree, options } = aGitDirectoryBesideItsWorkTree(parent, 'cfg');
+/// ```
+fn a_git_directory_beside_its_work_tree(
+    parent: &Path,
+    name: &str,
+) -> (PathBuf, PathBuf, Vec<OsString>) {
+    let git_dir: PathBuf = parent.join(format!("{name}.git"));
+    let work_tree: PathBuf = parent.join(format!("{name}-worktree"));
+    std::fs::create_dir_all(work_tree.as_path()).expect("the work tree");
+    git(
+        parent,
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            git_dir.to_str().expect("a text path"),
+        ],
+    );
+    let options: Vec<OsString> = vec![
+        OsString::from(format!("--git-dir={}", git_dir.display())),
+        OsString::from(format!("--work-tree={}", work_tree.display())),
+    ];
+    let named = |arguments: &[&str]| {
+        let mut words: Vec<OsString> = options.clone();
+        words.extend(arguments.iter().map(OsString::from));
+        git(work_tree.as_path(), words.as_slice());
+    };
+    a_word_conflict_between_main_and_topic(work_tree.as_path(), &named);
+    // The commit a fixture makes starts Git's own housekeeping in the background, and no reading here wants it.
+    named(&["config", "maintenance.auto", "false"]);
+    std::fs::write(work_tree.join("staged.txt"), b"another session's work\n").expect("staged file");
+    named(&["add", "--", "staged.txt"]);
+    return (git_dir, work_tree, options);
+}
+
+/// What:
+///  The checks a completed isolated merge of one word-resolvable conflict owes a person,
+///  in the work tree the merge ran in.
+/// Why:
+///   A merge the pass settled ends in a merge commit,
+/// the file holds the word-level merge,
+///  the part is listed,
+/// and the staged work of another session stays staged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(outcome.code).toBe(0); expect(readFile('md1b.md')).toEqual(corpus('md1b', 'word.out'));
+/// expect(outcome.stderr).toContain('word-level merge'); expect(status).toContain('A  staged.txt');
+/// ```
+fn the_isolated_merge_was_completed(
+    outcome: &IsolatedMerge,
+    work_tree: &Path,
+    behind: &[OsString],
+) {
+    let IsolatedMerge::Finished {
+        code,
+        stderr,
+        ..
+    } = outcome
+    else {
+        panic!("the merge was completed by the wrapper: {outcome:?}");
+    };
+    assert_eq!(*code, 0, "{stderr}");
+    assert!(
+        stderr.contains("word-level merge") && stderr.contains(tracked(ADJACENT).as_str()),
+        "the pass listed the part it merged: {stderr}"
+    );
+    assert_eq!(
+        std::fs::read(work_tree.join(tracked(ADJACENT))).expect("the merged file"),
+        corpus(ADJACENT, "word.out"),
+        "the file holds the word-level merge"
+    );
+    // What: read the repository the way the command line names it, from the top of the work tree.
+    // Why:  a work tree whose Git directory sits beside it is found only when it is named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = (...words) => gitText(workTree, [...behind, ...words]);
+    // ```
+    let read = |arguments: &[&str]| -> String {
+        let mut words: Vec<OsString> = behind.to_vec();
+        words.extend(arguments.iter().map(OsString::from));
+        return git_text(work_tree, words.as_slice());
+    };
+    assert_eq!(
+        read(&["rev-list", "--parents", "--max-count=1", "HEAD"])
+            .split_whitespace()
+            .count(),
+        3,
+        "a merge commit with two parents"
+    );
+    assert!(
+        read(&["status", "--porcelain=v1"]).contains("A  staged.txt"),
+        "the staged work stays staged"
+    );
+}
+
+/// What:
+///  A merge the wrapper completes from objects in a repository its command line names with `--git-dir` and
+///  `--work-tree` gets the word pass,
+///  and its conflict is resolved into a merge commit.
+/// Why:
+///   The pass runs at the top of the work tree,
+/// where the invocation's own `--git-dir` does not reach and the tree holds no `.git`,
+///  so without the repository the pass's own Git starts find nothing and the merge is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = attemptedBehind(options, Route.Direct, ['merge', '--no-edit', 'topic'], []);
+/// expect(outcome).toEqual({ kind: 'finished', code: 0 });
+/// ```
+#[test]
+fn an_isolated_merge_in_a_repository_the_command_line_names_is_completed() {
+    let parent: PathBuf = fixture("isolated-merge-named-repository");
+    let (_, work_tree, options): (PathBuf, PathBuf, Vec<OsString>) =
+        a_git_directory_beside_its_work_tree(parent.as_path(), "cfg");
+    let outcome: IsolatedMerge = attempted_behind(
+        options.clone(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    the_isolated_merge_was_completed(&outcome, work_tree.as_path(), options.as_slice());
+    remove(parent.as_path());
+}
+
+/// What:
+///  The same merge in a linked worktree gets the word pass,
+///  and the repository the pass names is that worktree's own Git directory rather than the common one.
+/// Why:
+///   A linked worktree keeps its own Git directory inside the common one (`<common>/worktrees/<name>`),
+/// and a selection that named the common directory would pair this worktree with the main worktree's HEAD and index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const linked = aLinkedWorktreeWithAWordConflict(parent); const outcome = attempted(linked, Route.Direct, ['merge', '--no-edit', 'topic'], []);
+/// expect(outcome.code).toBe(0);
+/// ```
+#[test]
+fn an_isolated_merge_in_a_linked_worktree_is_completed() {
+    let parent: PathBuf = fixture("isolated-merge-linked-worktree");
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    a_word_conflict_between_main_and_topic(repo.as_path(), &|arguments: &[&str]| {
+        git(repo.as_path(), arguments);
+    });
+    let linked: PathBuf = parent.join("linked");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "in-the-linked-worktree",
+            linked.to_str().expect("a text path"),
+            "main",
+        ],
+    );
+    std::fs::write(linked.join("staged.txt"), b"another session's work\n").expect("staged file");
+    git(linked.as_path(), &["add", "--", "staged.txt"]);
+    let outcome: IsolatedMerge = attempted(
+        linked.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    the_isolated_merge_was_completed(&outcome, linked.as_path(), &[]);
+    remove(parent.as_path());
 }

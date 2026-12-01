@@ -29,6 +29,7 @@ use super::super::runner::{
     RunOutcome,
     RunRequest,
     Runner,
+    TheEndOfAProgram,
 };
 /// What:
 /// A `Runner` that starts nothing:
@@ -88,7 +89,7 @@ impl FakeRunner {
                 stdout: stdout.to_string(),
                 stderr: String::new(),
                 code,
-                ended_at_the_deadline_after: None,
+                end: TheEndOfAProgram::EndedOnItsOwn,
             },
         ));
     }
@@ -107,7 +108,7 @@ impl FakeRunner {
             stdout: stdout.to_string(),
             stderr: String::new(),
             code,
-            ended_at_the_deadline_after: None,
+            end: TheEndOfAProgram::EndedOnItsOwn,
         };
         self.after_rules
             .borrow_mut()
@@ -130,7 +131,7 @@ impl FakeRunner {
             stdout: stdout.to_string(),
             stderr: stderr.to_string(),
             code,
-            ended_at_the_deadline_after: None,
+            end: TheEndOfAProgram::EndedOnItsOwn,
         };
         self.rules.borrow_mut().push((prefix.to_string(), outcome));
     }
@@ -145,7 +146,7 @@ impl FakeRunner {
     /// and its status is the signal a killed program gives.
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function answerAtTheDeadline(prefix: string, waited: number): void { rules.push([prefix, { stdout: '', stderr: '', code: 1, endedAtTheDeadlineAfter: waited }]); }
+    /// function answerAtTheDeadline(prefix: string, waited: number): void { rules.push([prefix, { stdout: '', stderr: '', code: 1, end: { kind: 'stopped-at-the-deadline', waited } }]); }
     /// ```
     pub(crate) fn answer_at_the_deadline(
         &self,
@@ -158,7 +159,7 @@ impl FakeRunner {
                 stdout: String::new(),
                 stderr: String::new(),
                 code: 1,
-                ended_at_the_deadline_after: Some(waited),
+                end: TheEndOfAProgram::StoppedAtTheDeadline(waited),
             },
         ));
     }
@@ -175,7 +176,7 @@ impl FakeRunner {
                 stdout: String::new(),
                 stderr: stderr.to_string(),
                 code: 1,
-                ended_at_the_deadline_after: None,
+                end: TheEndOfAProgram::EndedOnItsOwn,
             },
         ));
     }
@@ -243,7 +244,7 @@ impl Runner for FakeRunner {
             stdout: String::new(),
             stderr: String::new(),
             code: 0,
-            ended_at_the_deadline_after: None,
+            end: TheEndOfAProgram::EndedOnItsOwn,
         };
     }
 }

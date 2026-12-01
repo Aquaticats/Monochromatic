@@ -151,7 +151,7 @@ export function gateRunContainersOf({ evidenceDirectory }: { readonly evidenceDi
         );
       };
     },
-    records: function records() {
+    records: function records(): readonly Readonly<Record<string, string>>[] {
       return [
         recordOf(suite,),
         recordOf(clippy,),

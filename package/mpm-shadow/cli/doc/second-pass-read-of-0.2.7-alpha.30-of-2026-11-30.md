@@ -186,6 +186,43 @@ not for the harm.
 Read,
 not run.
 
+What this round did,
+on branch `fix/mpm-shadow-cli-prune-toolchain-removes-a-version-directory-only-when-it-can-show-no-lock-names-it`
+(commit `95e9270c0b`):
+confirmed,
+from the source at the release and here.
+`prune_toolchain` listed the `cargo` versions before the locks,
+and then called `prune_version_directories`,
+which listed the tool directories with `tool_directories` and each folder's versions with `version_names`
+after `named_by_all` had read them,
+so a copy another install finished inside that window was judged by a snapshot that could not name it.
+
+The mend is the read's first suggestion.
+`listed_version_directories` in `the_version_directories_under_the_toolchain_root.rs` lists every tool directory
+and the version directories each of them holds,
+and `prune_toolchain` calls it directly after `present_versions`,
+before `known_locks`.
+Both passes that walk those directories judge that one listing,
+so neither lists the root a second time,
+and the sentence the README states is now true for the four routes as it already was for `cargo`.
+
+The control is `a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan`
+in `the_version_directories_under_the_toolchain_root_tests.rs`.
+The fake runner's effect on the `git worktree list` request plants a finished `archive` copy of a version
+no lock names,
+which is the read this run makes after its listing and before its deletions,
+and the control asks that the plan name no path and that the copy stand.
+With the listing moved back below the locks,
+which is the guard taken out,
+the plan names that copy and the control fails;
+with the mend it passes.
+
+What it does not close:
+the listing is still a snapshot,
+so a version this run lists and another command then replaces or removes is judged as it was listed,
+and a copy that arrives after the listing is never judged,
+which is the safe direction the README states.
+
 #### M-2: after a deadline the runner waits for the killed program with no bound, so a hung read can still hang the run, silently
 
 Where:
@@ -237,6 +274,73 @@ which is better than a silent wait.
 Read,
 not run.
 
+What the round of 2026-11-30 did with it,
+in commit `c5628f5c87`.
+
+Confirmed,
+and mended.
+What the reader could only recall is now established from the kernel's own documentation,
+and the passages are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+`signal(7)` (man-pages 6.20) says a pending signal is acted on at "a transition from kernel-mode to user-mode execution",
+so a program inside an uninterrupted kernel call makes no such transition and its `SIGKILL` stays pending;
+the same page says `SIGKILL` "cannot be caught,
+blocked,
+or ignored",
+which is about being blockable and not about being acted on.
+`Documentation/scheduler/completion.rst` states the difference the code depends on:
+the plain wait "is to wait without a timeout and to mark the task as uninterruptible",
+while the `_killable` variant "will return -ERESTARTSYS if it is interrupted";
+and `proc_pid_stat(5)` names that state `D`,
+"Waiting in uninterruptible disk sleep".
+
+The code:
+`end_the_program_at_its_deadline` no longer calls `child.wait()`.
+It sends the stop and then asks the system whether the program has gone,
+for at most `THE_BOUND_ON_ENDING_A_PROGRAM` (100 ms),
+and answers one of two states it could not tell apart before:
+the program was stopped within the bound,
+or it was still there when the bound ran out.
+The answer carries a state rather than an `Option`,
+so "no deadline ended it,
+but a stop it did not answer" cannot be built,
+and a program that was never reported gone carries the death by `SIGKILL` as its status,
+which is a failure in every caller.
+
+The sentence a person reads in that second state says the program was still there
+however many seconds after the command asked it to end,
+that a program the kernel is holding inside a call acts on no signal until that call returns,
+and that it may still be in the process table and ends when that call does.
+
+The bound:
+100 ms is 17 times the slowest of 1,200 stops measured on 2026-11-30
+(medians 0.1830 ms and 0.1903 ms,
+slowest samples 4.5965 ms and 5.8619 ms),
+and it is below the question's own 0.5 s deadline,
+so an ended question costs under 0.6 s and names what it is doing.
+
+The controls:
+`a_program_the_stop_ends_is_reported_stopped_within_the_bound`,
+`a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for`,
+`the_bound_on_ending_a_program_is_far_above_the_stops_measured`
+and `the_deadline_sentence_says_whether_the_stop_was_answered`.
+With the shipped `child.wait()` put back in place,
+in a scratch copy of the crate,
+the second one fails with `StoppedAtTheDeadline(199.99991ms)`,
+which is the old wait returning a status for a program that was never reported gone.
+
+What was not reproduced,
+and why it is a property of this machine:
+a program the kernel really holds.
+This round may write only to ZFS,
+which no block-layer throttle of a scope or container reaches;
+the one block-device-backed filesystem is outside the folders a run may write to
+and the raw device is not readable by this account;
+and a FUSE request wait,
+which is reachable,
+is `wait_event_killable` in `fs/fuse/dev.c`,
+so a `SIGKILL` would end that stand-in instead of leaving it held.
+The record above states this rather than implying a run it did not make.
+
 #### M-3: the README still says a shadow started by a shadow always stops, and `mpm`'s shim no longer does
 
 Where:
@@ -265,6 +369,114 @@ or on a marker that names no tool) and say what an installed older shadow does w
 
 Read,
 not run.
+
+What this round did about M-3,
+by one Pi agent on DeepSeek (the same vendor as this file),
+2026-11-30.
+Unapproved and non-final:
+the owner declares completion.
+No code changed.
+
+Confirmed in two of the three passages it names,
+refuted in the third.
+The two false passages are `README.md:3596` to `3599` and `README.md:3608` to `3610` as this read left them.
+The sentence it cites at `README.md:3555` to `3556` holds and was left alone.
+
+What decides each sentence:
+
+- `src/shim.rs` `run_shim` asks `arrival_at_this_process()` and then `arrival_stop` before it looks `mpm` up,
+  and returns `ARRIVAL_EXIT_CODE` (2) when that answers a reason.
+- `src/shadow_identity/arrival_marker.rs` `arrival_stop` answers `NoToolName` when the marker carries no `tool` field,
+  `SameTool` when that field is the name this shadow runs as,
+  and `TooManyHops` when `arrival.hops.unwrap_or(0) >= MAX_ARRIVAL_HOPS`,
+  which is 8;
+  it answers nothing in every other state and the shim runs.
+  `mark_start` writes `hop=<the count it inherited plus one>`
+  and `tool=<the name that start looked up>` at the end of the marker.
+
+The runs that decide the outcome (release build of this branch,
+`mpm-shadow --version` answering `mpm-shadow 0.2.7-alpha.30`;
+the installed shadow is `mpm-shadow 0.2.7-alpha.28`).
+Every arm ran in a throwaway `HOME` with its own `XDG_*` roots and `CARGO_HOME`,
+with a link named `mpm` to the shadow under test first on `PATH` and a stand-in real `mpm` after it
+that prints its own words and the marker it was handed and exits 7.
+Three rounds of every arm gave the same statuses.
+
+- The marker the tool itself writes,
+  captured from the program it starts:
+  `spawn <pid> <birth> monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=mpm`.
+- A marker naming `mpm` at `hop=1`,
+  `spawn`:
+  stopped,
+  exit status 2,
+  "leads back to this shadow under the same name".
+- A marker naming `egrep` at `hop=1`,
+  `exec` (the mode GNU's `/usr/bin/egrep` leaves when its last line is `exec grep`):
+  the shadow ran;
+  the stand-in printed `stand-in real mpm ran with words: xyzzy --some-flag`,
+  was handed `hop=2 tool=mpm`,
+  and the status was 7,
+  the stand-in's own.
+  This is the arm the sentence at `3596` to `3599` forbids and the new text allows.
+- The same marker at `hop=8` and at `hop=9`:
+  stopped,
+  exit status 2,
+  "changed names as many times as one chain of starts may".
+- The marker naming no tool,
+  with no `hop` and no `tool` field:
+  stopped,
+  exit status 2,
+  and the line names the starter as an older release whose marker does not say which name it looked up.
+- An installed `0.2.7-alpha.28` shadow given the `exec` marker naming `egrep` at `hop=1`:
+  stopped,
+  exit status 2,
+  and its one line names the starter `monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=egrep (process <pid>)`.
+  That is what this read's "What alpha.30 does to someone on alpha.29" said from `alpha.29`'s `parse_arrival`;
+  here it is the installed binary's own line.
+  The same shadow given the older shape stops too.
+
+Why the third passage is refuted:
+`README.md:3555` to `3556` says a shadow never starts a shadow of any version as its real tool.
+That is the lookup's and the start's rule,
+not the arrival rule's,
+and this release did not change it:
+`lookup_in_path` (`src/real_binary.rs`) passes over a candidate that carries the identity text
+or a launcher record that leads to one,
+and `vet` (`src/shadow_identity/vetted_program.rs`) refuses the chosen file when it carries that text.
+The `egrep` arm above starts a script,
+not a shadow:
+the `mpm` shim looked its real `mpm` up and started a program without the identity text,
+which then handed the name on.
+So the sentence needed no change.
+
+The control:
+a script of this round's own asks every README and record sentence these two findings decide.
+On the text as this read left it,
+14 of its claims fail,
+every one of them a sentence this round wrote;
+on the text after this round every claim holds.
+With one written sentence taken out of a copy of the README,
+the one claim that sentence answers fails and no other,
+so the control is not satisfied by prose that only looks right.
+
+What changed in `README.md` (the numbers are the file's own after this round,
+and this round's commit is the exact text):
+
+- `README.md:3651` and the lines after it,
+  the passage this read cites at `3596` to `3599`:
+  it now says the shadow stops in three states,
+  names which tool the marker holds and how many starts its chain has made,
+  names the script that hands another name through and the real program that then runs,
+  and says what an installed older release does with the new marker.
+- `README.md:3684` and the lines after it,
+  the passage this read cites at `3608` to `3610`:
+  it now says the arrival rule stops the same name at once,
+  and that the nesting count bounds what that rule lets through,
+  which a chain that changes its name at every start reaches at the count's fourth level.
+- `package/search-shadow/cli/README.md` needed no change:
+  its "Never starts a shadow" section already states this rule,
+  its `egrep` and `fgrep` subsection included,
+  and this round read both against the source above.
 
 #### M-4: the README calls the one state the lock rule cannot close "the state before anyone ran `--global`", and the record says the README names it
 
@@ -411,6 +623,38 @@ and make the empty-run line say that unjudged copies may remain.
 Read,
 not run.
 
+What this round did (commits `95e9270c0b` and `705faba03b`):
+confirmed.
+The guard read `found.ids.iter().any(|id| return id != &name)`,
+which is true for one id as well whenever `install_dir_name` rewrites it,
+and this repository's own `toolchain.lock.json` has such a row on the `archive` route,
+`conda:bubblewrap` at `0.13.1`,
+whose directory is `conda-bubblewrap`.
+The folder was therefore never judged,
+so every version of it that no lock named stayed for ever.
+
+The walk now skips a directory only when more than one id becomes its name,
+which is the case the guard was written for,
+and a directory whose one id is spelled differently is judged like any other.
+`a_tool_directory_whose_one_id_is_spelled_differently_is_judged` is the control the read asked for:
+a lock names `conda:bubblewrap` at `0.12.0` and a copy of `0.11.0` stands in `conda-bubblewrap`,
+and the control asks that the `0.11.0` copy go.
+With the old guard put back it fails,
+and with the mend it passes.
+
+The empty-run line no longer says that every version there is named by a known lock,
+which was false for four states:
+a copy whose install has not finished,
+a directory whose name two tool ids share or that this build would spell differently,
+a directory a row of a route this build does not know names,
+and the newest finished version of a tool this repository publishes.
+It now says that the run found no version it may delete,
+and names the copies it keeps,
+including a version an install finished after the listing.
+`an_empty_prune_result_names_the_copies_it_may_not_judge` in `tests/toolchain.rs` runs the verb on a folder
+that holds a copy no lock names and a directory this run does not judge,
+and fails on the old sentence.
+
 #### L-2: the "finished" shapes are looser than the README and the tests say
 
 Where:
@@ -448,6 +692,71 @@ or say in the README which shapes are judged without one.
 Read,
 not run.
 
+What this round did (commits `95e9270c0b` and `705faba03b`):
+confirmed in both halves,
+and mended in the code,
+with the README made to say what the code does.
+
+First half.
+`the_copy_finished` fell through from the marker branch to the Go shape for any copy holding a `bin` directory,
+so a tree an earlier release unpacked in place,
+which carries the archive's files and no completion marker,
+was read as a finished Go install and removed.
+The Go shape now asks `holds_only_the_go_bin` first:
+the copy must hold nothing but the `bin` directory,
+which is the whole of what that route leaves,
+because the `archive` and `cargo-git` routes build under a hidden name and rename a marked copy into the
+version's name.
+`an_archive_copy_an_earlier_release_unpacked_in_place_is_not_judged` is the control:
+a copy with `bin/uv` and a `lib` directory and no marker stays,
+it was removed before the mend,
+and it is removed again with `holds_only_the_go_bin` taken out of the walk.
+The cost is the read's own point in the other direction:
+a copy an earlier release unpacked in place,
+whose row has left every known lock,
+now stays until a person deletes it.
+The README says so.
+
+Second half.
+An Android copy was judged finished by an executable in `cmdline-tools/<version>/bin`,
+which is the state right after the unpacking and before `android sdk install` runs,
+so the walk could remove a copy an install was still writing.
+The first repair I wrote kept such a copy only when no lock declared a program for it,
+and let a declared program stand for the end of the package step.
+That is still not a proof,
+for the reason this package's own README gives:
+a package step that failed after `platform-tools` landed declares nothing that shows it,
+so every declared program can be there while the step runs.
+So no shape judges a copy of this route at all:
+`the_copy_finished` answers "not finished" for any copy holding `cmdline-tools/<version>`,
+and a person deletes such a version directory by hand once no install uses that tool.
+`an_android_copy_with_every_declared_program_is_still_left_alone` is the control for the harder half,
+and `an_android_copy_no_known_lock_names_is_left_alone` for the state with no row;
+the copy was removed before the mend and is removed again with the Android guard taken out.
+`tests/toolchain.rs` covers the boundary for the other two routes,
+and asserts that a planted Android copy of the same state stands.
+
+What this lets go is issue 6695's third route:
+an Android copy whose row has left every lock is never removed by this verb,
+where the first repair would have removed the ones with a declared program present.
+That is a keep on a path that deletes,
+and it is the whole of what the read's own evidence allows.
+
+The way not taken:
+the `android-sdk` route could write a completion marker after `android sdk install` exits 0,
+as the `cargo-git` route does,
+and the walk would then judge a copy by that marker,
+which gives the cleanup back.
+Two costs go with it,
+and this round puts the choice to the owner:
+it adds a file to what an install writes on a route no finding names,
+and `observe_android_sdk` would have to read that same marker,
+or `list` and `prune` would judge a copy differently,
+which is the drift `cargo_git.rs` refuses for its own route.
+That decision is the owner's,
+and a later round records the answer where the reads' answers go,
+`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`.
+
 #### L-3: a failed listing of the toolchain root after earlier deletions names neither what was already removed nor the pass that failed
 
 Where:
@@ -469,6 +778,32 @@ wrap the call in `after_removing(error, removed)` and make the message name the 
 Read,
 not run.
 
+What this round did (commit `95e9270c0b`):
+confirmed.
+The listing of the toolchain root built its failure in `tool_directories`,
+whose words named "the hidden installs it holds" whichever pass had asked,
+and the walk called it without `after_removing`,
+so a person read neither which pass stopped nor whether anything had been deleted.
+
+`tool_directories` now takes the words its failure ends with,
+and each caller passes its own pass:
+the walk passes "the version directories the other routes install into",
+and the hidden-installs pass judges the listing the run took before the locks,
+so it no longer lists the root itself and cannot fail there after a removal.
+The listing the walk uses goes through `after_removing`,
+which with the order M-1 gives it happens before any deletion and therefore says "nothing was deleted".
+
+The control is `a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_it`:
+a toolchain root with mode `0o300` can be searched but not listed,
+the cargo scan reaches through it and the copy planted below is one only the archive rule of a named
+release archive would judge,
+so the listing is the first read that fails,
+and the run must fail with a sentence that names the folder,
+the pass,
+and that nothing was deleted.
+With the `after_removing` wrap taken out the control fails,
+because the sentence ends at the errno.
+
 #### L-4: a lock row whose route this build does not know is read as naming nothing, in a deletion command
 
 Where:
@@ -488,6 +823,33 @@ or refuse as the cargo reader does for a row with no version.
 Read,
 not run.
 
+What this round did (commit `95e9270c0b`):
+confirmed as a gap this build cannot close by reading the row.
+`named_copies` skipped a row whose `route` text this build cannot parse,
+and a skip is the reading the walk deletes on.
+
+The mend is the read's first suggestion.
+`named_copies` returns the directory name of every row whose route is spelled and unknown,
+one id to one directory name,
+alongside the copies it names;
+`NamedByTheLocks` carries that set as `unknown_route_directories`,
+and the walk skips a directory it holds before it judges any version inside it.
+
+The control is `a_row_of_a_route_this_build_does_not_know_keeps_its_directory`:
+a lock names one tool on a route no build has,
+and a finished Go-shaped copy of a version that row does not name stands under the directory it becomes.
+The control asks for an empty plan and a copy that stands;
+with the guard taken out the copy goes.
+
+What it does not do:
+it keeps the whole directory,
+so a future route that installs somewhere else still costs that one directory a keep until a build that knows
+the route judges it,
+which errs toward keeping on a path that deletes.
+It also leaves the row without any `route` text as it was,
+because that is no route rather than a route this build does not know,
+and such a row is not one this tool writes.
+
 #### L-5: the deadline sentence says "a measurement on this machine" on every machine
 
 Where:
@@ -501,6 +863,26 @@ say "in a measurement on the machine this tool was built on" or name the record.
 
 Read,
 not run.
+
+What the round of 2026-11-30 did with it,
+in commit `aef38a5fd8`.
+
+Confirmed,
+and mended.
+The sentence now says the measurement was taken "for this release,
+on one machine,
+on 2026-11-30",
+and adds that a machine whose ordinary answers are slower than that one's gets less room than the 14 times.
+The reader's own alternative,
+"the machine this tool was built on",
+was not taken:
+the release is built on a runner,
+so that would have named a machine the measurement never ran on.
+The control `the_readme_quotes_the_sentence_the_deadline_really_prints` reads `README.md`
+and holds it to the sentence this code builds,
+word for word,
+and asserts the words "a measurement on this machine" are gone;
+it was red before the words changed and green after.
 
 #### L-6: a mount that the table names is checked before the record of read locks, so a mounted ancestor can hide a removed folder
 
@@ -623,6 +1005,36 @@ or word the README and the message as "pauses of at most N ms in total".
 Read,
 not run.
 
+What the round of 2026-11-30 did with it,
+in commit `c5628f5c87`.
+
+Confirmed,
+and mended with both of the reader's suggestions at once.
+The measured wait is now reported,
+and the asked pauses are reported as their own figure.
+`RetryTally` carries `paused`,
+the sum the budget rules on,
+and `waited`,
+the time from that cause's first refusal to the answer,
+read from `Instant`.
+The line says "it started 23 ms after the first refusal,
+of which 15 ms were the pauses it asked for",
+and the two failure notes of the same cause say it the same way.
+What made the difference visible:
+each of the four pauses was measured taking longer than it asked for,
+1.0558 ms for the 1 ms pause and 8.0585 ms for the 8 ms one at the medians of 200 rounds,
+so the four medians add up to 15.2276 ms against the 15 ms asked
+(`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`).
+The budget itself is unchanged:
+it holds the pauses,
+because that is what the stopping rule can spend without waiting.
+The controls:
+`the_line_states_the_wait_that_happened_and_not_the_pauses_it_asked_for`
+makes one pause take four times what it asked for and holds the line to the measured figure,
+and the integration tests that read the message now assert the asked pauses against the budget,
+and that the wait is at least as long as the pauses inside it,
+which is the state the old figure hid.
+
 #### L-8: two bounds have no measurement or owner decision beside them
 
 - `MAX_ARRIVAL_HOPS = 8` (`shadow_identity/arrival_marker.rs:49`).
@@ -640,6 +1052,45 @@ The repository's rule for shipped limits is a measurement or an owner decision b
 
 Read,
 not run.
+
+What the round of 2026-11-30 did with it,
+in commit `c5628f5c87`.
+
+Confirmed,
+both bullets,
+and mended.
+
+`MAX_ARRIVAL_HOPS = 8` now cites a measurement of the honest chain this family really makes:
+the installed `search-shadow` run as `egrep`,
+with its own `grep` shadow on `PATH` and the system's
+`/usr/bin/egrep` (a 102-byte script ending in `exec grep -E "$@"`) as the program it starts,
+made two shadow starts and was stopped by the same-name rule,
+not by the count.
+Eight is four times those two,
+which leaves room for two more hand-overs of that shape.
+The comment also says what it is not:
+a measurement of a longer chain nobody has written,
+and the launcher's `MAX_LAUNCHER_HOPS` is the same figure written as a delegated pick.
+
+`THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES = 1 ms` now carries its two sides.
+One ask of `try_wait` was measured at 0.4045 microseconds over 2,000 asks against a program still running,
+so a millisecond grain is a thousand asks a second and 0.405 ms of this process's own CPU per second of waiting,
+four hundredths of one percent of a core,
+and the whole 0.5 s a `rustup` question may spend in the loop is 458 asks and 0.203 ms.
+What it gives up is stated against it:
+a program that ends just after an ask is reported up to one millisecond later,
+and the 10 ms arm measured in the same rounds would delay that ten times as far to save 0.365 ms of CPU per second.
+
+The second half of the reader's bullet is answered in the code rather than in a figure:
+a request with no deadline no longer reaches that loop at all.
+`wait_with_both_readers` waits for the status with the system's blocking wait when the request has no deadline,
+so the millisecond asking runs only inside a request that has one,
+at most for its 0.5 s deadline,
+which is the state the grain's cost is bounded by.
+The control `a_request_with_no_deadline_is_waited_for_without_asking` runs a program that closes both pipes
+and then keeps running for half a second,
+and holds that no deadline ended it and no timer was needed;
+`the_grain_spends_the_cpu_per_second_the_record_says` holds the derivation from the measured cost of one ask.
 
 #### L-9: documentation that the change left behind
 
@@ -666,6 +1117,114 @@ not run.
 
 Read,
 not run.
+
+What this round did about L-9,
+by one Pi agent on DeepSeek (the same vendor as this file),
+2026-11-30.
+Unapproved and non-final:
+the owner declares completion.
+No code changed.
+All three parts of it are confirmed,
+and each is mended.
+
+First part,
+the verb list.
+`mpm-shadow prune --toolchain --global --dry-run` ran on a throwaway `HOME`
+whose machine-global plan and lock are this worktree's own copies (a pair the same build accepts,
+with no digest refusal),
+with three copies planted under that scope's toolchain root.
+Each is a version no known lock names and each is finished in the shape its own route leaves:
+
+- `<root>/go-honnef.co-go-tools-cmd-staticcheck/2026.1/bin/staticcheck`,
+  the shape `go install` writes;
+- `<root>/zig/0.16.0` with the completion marker `.mpm-shadow-installed` and its program,
+  the shape an `archive` install writes;
+- `<root>/android-sdk/22.0/cmdline-tools/22.0/bin/` holding every program that row declares,
+  the shape an `android-sdk` install writes.
+
+The run printed three lines and exited 0:
+`would delete <root>/android-sdk/22.0`,
+`would delete <root>/go-honnef.co-go-tools-cmd-staticcheck/2026.1`,
+and `would delete <root>/zig/0.16.0`.
+The bullet as this read left it,
+`README.md:869` to `871`,
+names only the cargo versions and this repository's release archives.
+The `toolchain` argument's help in `src/cli.rs` says,
+of `--toolchain`,
+"delete the cargo tool versions no known lock names,
+the version directories of the archive,
+git-build,
+go and Android routes no known lock names,
+and the release-archive versions of this repository's tools that are older than the newest finished one",
+and this round captured it by running `mpm-shadow prune --help` of the same build.
+The bullet is now `README.md:881` and the lines after it,
+and it names the four routes.
+Second part,
+the two questions.
+Two runs of `mpm-shadow list --global` on a throwaway `HOME` with the same plan and lock,
+and a stand-in `rustup` whose answers are this machine's own `rustup 1.29.3` captures
+(`doc/the-answers-of-rustup-1-29-3-that-the-rustup-components-route-reads-2026-11-30.txt`),
+sleeping past the shipped 0.5 s deadline on one of the two questions in each arm.
+
+- `rustup which --toolchain nightly-2026-11-30 rustc` never answering:
+  one sentence on standard error,
+  no report at all on standard output,
+  and exit status 1.
+  The sentence,
+  as the run printed it (a line it wraps in its own terminal):
+
+  ```text
+  mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. ...
+  ```
+
+- `rustup component list --installed --toolchain nightly-2026-11-30` never answering:
+  the whole report,
+  in which the row about that toolchain reads:
+
+  ```text
+  drift   rust  locked=nightly-2026-11-30  observed=nightly-2026-11-30  (its components and targets could not be read: `rustup component list --installed --toolchain nightly-2026-11-30` gave no answer within 0.5 s of this command starting it, ...)
+  ```
+
+  and exit status 1.
+- Both answering:
+  the same row reads:
+
+  ```text
+  drift   rust  locked=nightly-2026-11-30  observed=nightly-2026-11-30  (the toolchain lacks the declared component rust-src, the toolchain lacks the declared target aarch64-linux-android, the toolchain lacks the declared target x86_64-linux-android)
+  ```
+
+  which is drift for parts the listing names as missing,
+  not for a listing that could not be read.
+
+So both sentences are true of different questions,
+as this read says.
+`README.md:309` and the lines after it now say the drift is the listing's state,
+and that an ended `rustup which` is a different state,
+which prints no report.
+`README.md:806`,
+`README.md:809`,
+`README.md:815` and `README.md:819` name,
+each in its own passage,
+which question's ending fails the command
+and which one makes the row drift while the report is printed.
+
+Third part,
+the record.
+The alpha.29 read's `First shipped:` line in
+`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` read `none yet.`
+`git merge-base --is-ancestor 793e622d55 44357ebd70` confirms that round's fix is an ancestor of the release commit
+`44357ebd70`
+(2026-11-30T23:03:24Z by `git log --format=%cI`),
+so `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md:4730` now names `0.2.7-alpha.30` and that commit,
+and says the line read "none yet" until this round.
+Left alone:
+the alpha.28 read's own "First shipped:
+none yet" at line 4208 of the same file,
+which is another section's line and no part of this finding.
+
+The control is the one under M-3:
+the same script is red on the text as this read left it and green after this round,
+and a copy with one written sentence taken out fails the one claim that sentence answers and no other.
 
 ## What the alpha.29 read found, and whether this release answers it
 

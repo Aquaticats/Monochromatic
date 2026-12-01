@@ -443,11 +443,24 @@ async function writeListing({
   readonly repository: ThrowawayRepository;
 },): Promise<ListingFile & AsyncDisposable> {
   /**
-   The file's path, beside the branch the case scanned so the file itself is not
-   read as one of the branch's lines.
+   Folder holding this case's own file, beside the branch it scanned.
+
+   Three cases of this file hand the command a listing of the same live label, so a
+   file named for the label alone is one path they share: whichever case finished
+   first removed it while another case's scan was still to read it, and that scan
+   then refused with status 2 instead of reporting its findings. A folder of its own
+   keeps each case's file to itself.
+   */
+  const folder = await mkdtemp(join(
+    dirname(repository.root,),
+    'mvm-scan-a-branch-listing-',
+  ),);
+  /**
+   The file's path, in that folder, so the file itself is not read as one of the
+   branch's lines.
    */
   const path = join(
-    dirname(repository.root,),
+    folder,
     `${liveLabel}-listing.txt`,
   );
   await writeFile(
@@ -458,8 +471,11 @@ async function writeListing({
     path,
     async [Symbol.asyncDispose]() {
       await rm(
-        path,
-        { force: true, },
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
       );
     },
   };

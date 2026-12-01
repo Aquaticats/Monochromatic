@@ -718,8 +718,8 @@ pub(crate) fn retire_unit(
 }
 
 /// What:
-/// `fn without_the_program(program: &str, reason: String) -> String` is the short program runner's reason with the program's
-/// own name taken off its front,
+/// `pub(crate) fn without_the_program(program: &str, reason: String) -> String` is the short program runner's reason with the
+/// program's own name taken off its front,
 /// when it starts with it.
 /// Why:
 /// The question's text already names the program and its flags,
@@ -728,12 +728,13 @@ pub(crate) fn retire_unit(
 /// ```text
 /// `systemctl --user --no-ask-password stop X` systemctl did not answer within 5s
 /// ```
+/// The sweep of an earlier run's scope units builds its warning the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function withoutTheProgram(program: string, reason: string): string
 /// ```
-fn without_the_program(
+pub(crate) fn without_the_program(
     program: &str,
     reason: String,
 ) -> String {
@@ -745,16 +746,17 @@ fn without_the_program(
 }
 
 /// What:
-/// `fn command_text(program: &str, arguments: &[&str]) -> String` is the command as a person would type it.
+/// `pub(crate) fn command_text(program: &str, arguments: &[&str]) -> String` is the command as a person would type it.
 /// Why:
 /// A warning that names a command has to name the one that ran,
-/// with the flags it carried (`--no-ask-password` among them).
+/// with the flags it carried (`--no-ask-password` among them),
+/// and the sweep of an earlier run's scope units names it the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function commandText(program: string, args: string[]): string
 /// ```
-fn command_text(
+pub(crate) fn command_text(
     program: &str,
     arguments: &[&str],
 ) -> String {
@@ -762,17 +764,18 @@ fn command_text(
 }
 
 /// What:
-/// `fn first_line(text: &[u8]) -> &str` is the first line of what a program wrote on standard error,
+/// `pub(crate) fn first_line(text: &[u8]) -> String` is the first line of what a program wrote on standard error,
 /// or a word saying it wrote none.
 /// Why:
 /// A refusal is read by a person,
-/// and the manager's own sentence is the part that names the unit and the reason.
+/// and the manager's own sentence is the part that names the unit and the reason,
+/// whether the refusal answered the end of a run or the sweep of an earlier run's units.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function firstLine(bytes: Uint8Array): string
 /// ```
-fn first_line(text: &[u8]) -> String {
+pub(crate) fn first_line(text: &[u8]) -> String {
     return String::from_utf8_lossy(text)
         .lines()
         .next()

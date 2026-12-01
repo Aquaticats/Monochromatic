@@ -21,6 +21,11 @@
 
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope whose plan a refusal names the repair for.
+use super::super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::super::the_command_a_remedy_prints::the_command;
 
 /// Imports the routes whose prefixes a refusal lists.
 use super::the_routes_a_request_can_add::ADDABLE_ROUTES;
@@ -62,16 +67,35 @@ pub enum AddRefusal {
 
 /// The methods of `AddRefusal`.
 impl AddRefusal {
-    /// The sentence that says why the entry was not added and what to do instead.
-    pub(super) fn reason(self) -> &'static str {
+    /// What:
+    /// The sentence that says why the entry was not added and what to do instead,
+    /// in the scope of the run that refused.
+    /// Why:
+    /// The remedy is a verb of this tool run where the plan is,
+    /// so a machine-wide run's sentence carries `-g` and a checkout's names no scope word.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reason(scope: 'repo' | 'global'): string
+    /// ```
+    pub fn reason(
+        self,
+        scope: ScopeKind,
+    ) -> String {
         return match self {
             AddRefusal::FrozenCheck => {
-                "`--frozen-lockfile` with `--lockfile-only` is the check that writes nothing, so it cannot add a tool; \
-                 run the same command without `--frozen-lockfile`, or add the entry to the plan and run `mpm-shadow update <id>`"
+                format!(
+                    "`--frozen-lockfile` with `--lockfile-only` is the check that writes nothing, so it cannot add a tool; \
+                     run the same command without `--frozen-lockfile`, or add the entry to the plan and run `{}`",
+                    the_command(scope, "update", "<id>")
+                )
             }
             AddRefusal::Offline => {
-                "`--offline` resolves nothing, so it cannot add a tool; run the same command without `--offline` to look the \
-                 tool's version up, or add the entry to the plan by hand and run `mpm-shadow install --lockfile-only --offline`"
+                format!(
+                    "`--offline` resolves nothing, so it cannot add a tool; run the same command without `--offline` to look the \
+                     tool's version up, or add the entry to the plan by hand and run `{}`",
+                    the_command(scope, "install", "--lockfile-only --offline")
+                )
             }
         };
     }

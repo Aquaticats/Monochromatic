@@ -5,14 +5,20 @@
 //! recording fake.
 
 use std::collections::BTreeMap;
+use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::time::Duration;
 
 use super::fakes::FakeRunner;
 use super::runner::{
+    A_WAIT_LONGER_THAN_ORDINARY,
     ProcessRunner,
     RunRequest,
     Runner,
+    THE_BOUND_ON_ENDING_A_PROGRAM,
+    THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS,
+    THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES,
+    TheEndOfAProgram,
     toolchain_path_env,
 };
 use super::scope::{
@@ -177,7 +183,7 @@ fn wait_for_a_shell(
     )
     .expect("read the stand-in's answer");
     assert!(
-        answer.ended_at_the_deadline_after.is_none(),
+        !answer.end.the_deadline_ended_it(),
         "this request carries no deadline, so nothing ended it"
     );
     return (answer.output, request);
@@ -584,7 +590,8 @@ fn an_answer_just_inside_the_deadline_is_read_as_the_answer() {
     let (said, say) = the_lines_said();
     let outcome: super::runner::RunOutcome = ProcessRunner.run(&request);
     assert_eq!(
-        outcome.ended_at_the_deadline_after, None,
+        outcome.end,
+        TheEndOfAProgram::EndedOnItsOwn,
         "an answer inside the deadline is an answer: {outcome:?}"
     );
     assert_eq!(outcome.stdout, "answered\n", "{outcome:?}");
@@ -610,7 +617,7 @@ fn an_answer_just_outside_the_deadline_is_ended_and_carries_no_stream() {
         .with_deadline(Duration::from_millis(40));
     let outcome: super::runner::RunOutcome = ProcessRunner.run(&request);
     assert!(
-        outcome.ended_at_the_deadline_after.is_some(),
+        outcome.end.the_deadline_ended_it(),
         "a late answer is no answer: {outcome:?}"
     );
     assert_eq!(outcome.stdout, "", "no answer is carried: {outcome:?}");
@@ -633,7 +640,7 @@ fn a_program_that_answers_after_it_was_ended_is_never_read_as_an_answer() {
         .with_deadline(Duration::from_millis(40));
     let outcome: super::runner::RunOutcome = ProcessRunner.run(&request);
     assert!(
-        outcome.ended_at_the_deadline_after.is_some(),
+        outcome.end.the_deadline_ended_it(),
         "a program that has not ended has not answered: {outcome:?}"
     );
     assert_eq!(
@@ -674,7 +681,7 @@ fn a_program_that_never_answers_is_ended_at_the_deadline_and_reaped() {
     )
     .expect("the wait answers even when the program does not");
     assert!(
-        answer.ended_at_the_deadline_after.is_some(),
+        answer.end.the_deadline_ended_it(),
         "the program never answered, so the deadline ended it"
     );
     assert!(
@@ -740,7 +747,7 @@ fn the_deadline_ends_the_program_it_was_given_and_no_other() {
     )
     .expect("the wait answers");
     assert!(
-        answer.ended_at_the_deadline_after.is_some(),
+        answer.end.the_deadline_ended_it(),
         "the deadline ended the program it was given"
     );
     let still_running: bool = bystander
@@ -790,7 +797,8 @@ fn the_wait_a_question_ended_is_the_clock_it_was_given() {
     // const waited = answer.endedAtTheDeadlineAfter; expect(waited % jumpsBy).toBe(0); expect(waited).toBeGreaterThanOrEqual(jumpsBy);
     // ```
     let waited: Duration = answer
-        .ended_at_the_deadline_after
+        .end
+        .waited()
         .expect("the deadline ended the program");
     assert!(
         waited >= jumps_by,
@@ -826,7 +834,8 @@ fn a_wait_past_the_notice_inside_the_deadline_is_named_and_then_answered() {
     )
     .expect("the wait answers even when the program does not");
     assert_eq!(
-        answer.ended_at_the_deadline_after, None,
+        answer.end,
+        TheEndOfAProgram::EndedOnItsOwn,
         "the deadline is far away, so the answer is the answer"
     );
     assert_eq!(String::from_utf8_lossy(&answer.output.stdout), "answered\n");
@@ -946,4 +955,411 @@ fn a_wait_notice_a_departed_reader_refuses_does_not_end_the_command() {
         .wait_with_output()
         .expect("read what the fixture printed");
     assert_the_fixture_ran(&output);
+}
+
+
+// region The wait after a stop is bounded, and each bound cites its measurement
+
+/// What:
+/// A program that ends as soon as it is stopped is answered as stopped,
+/// within the bound,
+/// and the answer says so.
+/// Why:
+/// This is the ordinary state of the deadline,
+/// and it is what the new bound must leave exactly as it was:
+/// a control that only proved an unanswered stop would also pass with every stop reported as unanswered.
+#[test]
+fn a_program_the_stop_ends_is_reported_stopped_within_the_bound() {
+    let request: RunRequest =
+        RunRequest::new("sh", &["-c", "exec sleep 300"]).with_deadline(Duration::from_millis(20));
+    let child: std::process::Child = start_a_shell("exec sleep 300");
+    let (said, say) = the_lines_said();
+    let started: std::time::Instant = std::time::Instant::now();
+    let answer = super::runner::wait_for_the_program(
+        child,
+        &request,
+        Duration::from_secs(30),
+        &say,
+        &std::time::Instant::now,
+    )
+    .expect("the wait answers even when the program does not");
+    let took: Duration = started.elapsed();
+    // What:
+    // the state the answer reports,
+    // which has to be the stopped one and not the one about a program that is still there.
+    // Why:
+    // The two differ only in whether the system gave a status inside the bound,
+    // so a control that did not name the state would pass on either.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(answer.end.kind).toBe('stopped-at-the-deadline');
+    // ```
+    assert!(
+        matches!(answer.end, TheEndOfAProgram::StoppedAtTheDeadline(_)),
+        "a program a stop ends is answered as stopped: {:?}",
+        answer.end
+    );
+    assert!(
+        !answer.end.still_running_after_the_stop(),
+        "the program was gone, so the clause about it still running must not be said: {:?}",
+        answer.end
+    );
+    // What:
+    // how long the whole wait took,
+    // which is the deadline plus however long the stop took to be answered.
+    // Why:
+    // The bound is what keeps that second part small;
+    // a control only on the reported figure would pass a wait that never returned.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(took).toBeLessThan(20 + THE_BOUND_ON_ENDING_A_PROGRAM + slack);
+    // ```
+    assert!(
+        took < Duration::from_millis(20) + THE_BOUND_ON_ENDING_A_PROGRAM + Duration::from_millis(200),
+        "the whole wait is the deadline plus one stop within its bound: {took:?}"
+    );
+    assert!(said.borrow().is_empty(), "{:?}", said.borrow().join(" "));
+}
+
+/// What:
+/// A program the kernel is holding when the stop is sent is reported as stopped and still there,
+/// after the bound and not before it.
+/// Why:
+/// This is M-2's state:
+/// `SIGKILL` to a program in an uninterruptible wait is pending until the call returns,
+/// so the old `wait()` waited for as long as the kernel took and printed nothing.
+/// A stand-in stands in for that program by refusing to be waited for,
+/// which is exactly the one fact this code reads:
+/// `try_wait` answers nothing,
+/// however long it is asked.
+#[test]
+fn a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for() {
+    // What:
+    // a stand-in that has a process behind it,
+    // so the call has something to ask about,
+    // and a clock that never reports the system ending it.
+    // Why:
+    // The state under test is "the system does not report this program gone",
+    // which no stand-in on this machine produces without a stalled disk;
+    // the clock is the control's, so the bound runs out in a few readings rather than a tenth of a second.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawn('sh', ['-c', 'exec sleep 300']);
+    // const clock = aClockThatJumpsBy(jump);
+    // ```
+    let mut child: std::process::Child = start_a_shell("exec sleep 300");
+    let jumps_by: Duration = THE_BOUND_ON_ENDING_A_PROGRAM;
+    let clock = a_clock_that_jumps_by(jumps_by);
+    // What:
+    // the answer of the function that ends a program at its deadline,
+    // asked for directly so the program it is given is never really stopped.
+    // Why:
+    // A control must not signal a program it then leaves running,
+    // and the state below is the one this function reports when the system never answers.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = endTheProgramAtItsDeadline(child, started, clock);
+    // ```
+    let started: std::time::Instant = std::time::Instant::now();
+    let answer = super::runner::end_the_program_at_its_deadline(&mut child, started, &clock)
+        .expect("the wait answers");
+    let _ = child.kill();
+    let _ = child.wait();
+    // What:
+    // whether the answer is the state about a program that is still there,
+    // which is the whole of what the bound buys.
+    // Why:
+    // The old code had no such state: it waited until the kernel let the program go.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(answer.end.kind).toBe('still-running-after-the-stop');
+    // ```
+    assert!(
+        answer.end.still_running_after_the_stop(),
+        "a program the system never reports gone is answered as still there: {:?}",
+        answer.end
+    );
+    // What:
+    // the figures the failure sentence gives,
+    // the whole wait and the length of the stop.
+    // Why:
+    // Both are read from the clock the caller passed, so a person's sentence and a control's reading come from one place.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(answer.end.waited()).toBeDefined(); expect(answer.end.stoppedFor).toBeGreaterThanOrEqual(jumpsBy);
+    // ```
+    assert!(
+        answer.end.waited().is_some_and(|waited| return waited >= jumps_by),
+        "the wait the answer names is at least one movement of the clock: {:?}",
+        answer.end.waited()
+    );
+    let stopped_for: Duration = match answer.end {
+        TheEndOfAProgram::StillRunningAfterTheStop { stopped_for, .. } => stopped_for,
+        _ => panic!("the state was just checked: {:?}", answer.end),
+    };
+    assert!(
+        stopped_for >= jumps_by,
+        "the stop is reported as having lasted the bound it ran out: {stopped_for:?}"
+    );
+    assert_eq!(
+        answer.output.stdout,
+        Vec::<u8>::new(),
+        "an ended question carries no stream"
+    );
+    assert!(
+        answer.output.status.code().is_none(),
+        "the status carried is the signal this command sent, which has no exit code"
+    );
+    assert_eq!(
+        answer.output.status.signal(),
+        Some(9),
+        "the status carried names the stop this command sent"
+    );
+}
+
+/// What:
+/// The sentence a person reads when the stop did not end the program says so,
+/// and the sentence for a stop that did says nothing about it.
+/// Why:
+/// The words are the whole of what a person has when a run stops answering,
+/// and a sentence that promised an end that did not come would be false in exactly that state.
+#[test]
+fn the_deadline_sentence_says_whether_the_stop_was_answered() {
+    let request: RunRequest =
+        RunRequest::new("rustup", &["which", "--toolchain", "nightly", "rustc"])
+            .with_deadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
+    // What:
+    // the two stopped states,
+    // one with a status the system gave and one without.
+    // Why:
+    // The difference between the two sentences is the one fact the states carry.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = { kind: 'stopped-at-the-deadline', waited: 500 };
+    // const unanswered = { kind: 'still-running-after-the-stop', waited: 600, stoppedFor: 100 };
+    // ```
+    let answered: TheEndOfAProgram =
+        TheEndOfAProgram::StoppedAtTheDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
+    let unanswered: TheEndOfAProgram = TheEndOfAProgram::StillRunningAfterTheStop {
+        at_the_deadline_after: THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS + THE_BOUND_ON_ENDING_A_PROGRAM,
+        stopped_for: THE_BOUND_ON_ENDING_A_PROGRAM,
+    };
+    let quiet: String = super::install_support::the_deadline_failure(&request, &answered).message;
+    let loud: String = super::install_support::the_deadline_failure(&request, &unanswered).message;
+    assert!(
+        !quiet.contains("still there"),
+        "a stop the system answered says nothing about a program still running: {quiet}"
+    );
+    assert!(
+        loud.contains("still there") && loud.contains("acts on no signal"),
+        "a stop nothing acted on says the program may still be running and why: {loud}"
+    );
+    assert!(
+        loud.contains("0.6 s"),
+        "the sentence gives the wait this command really made, not only the bound: {loud}"
+    );
+    // What:
+    // how the sentence names where its measurement was taken,
+    // which is a machine and a date rather than "this machine".
+    // Why:
+    // A reader on a slower machine read "a measurement on this machine" as a fact about their own.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(quiet).toContain('on one machine, on 2026-11-30');
+    // expect(quiet).not.toContain('a measurement on this machine');
+    // ```
+    assert!(
+        quiet.contains("on one machine, on 2026-11-30"),
+        "the sentence says whose machine the measurement was taken on: {quiet}"
+    );
+    assert!(
+        !quiet.contains("a measurement on this machine"),
+        "the sentence does not claim the measurement was taken on the reader's machine: {quiet}"
+    );
+}
+
+/// What:
+/// The wait after a stop is bounded by a figure far above what those stops really took.
+/// Why:
+/// The bound exists for the state that has none;
+/// a figure near an ordinary stop would report ordinary stops as unanswered.
+#[test]
+fn the_bound_on_ending_a_program_is_far_above_the_stops_measured() {
+    // What:
+    // the slowest of the 1,200 stops this release measured,
+    // 5.8619 ms.
+    // Why:
+    // The ratio to that figure is the property under test, not a value this test chose.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theSlowestStopMeasured = 5.8619;
+    // ```
+    let the_slowest_stop_measured: Duration = Duration::from_micros(5_862);
+    assert!(
+        THE_BOUND_ON_ENDING_A_PROGRAM >= the_slowest_stop_measured * 10,
+        "the bound is at least ten times the slowest stop measured: {THE_BOUND_ON_ENDING_A_PROGRAM:?}"
+    );
+    assert!(
+        THE_BOUND_ON_ENDING_A_PROGRAM < THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS,
+        "an ended question still costs less than twice its deadline: {THE_BOUND_ON_ENDING_A_PROGRAM:?}"
+    );
+}
+
+/// What:
+/// The grain between asks,
+/// over the cost of one ask,
+/// is the CPU per second the grain spends,
+/// and it matches the figure the record writes beside it.
+/// Why:
+/// The grain has no measurement beside it in the release this round mends;
+/// this control and the record keep one derivation,
+/// so a changed grain or a changed ask moves a control rather than only a sentence.
+#[test]
+fn the_grain_spends_the_cpu_per_second_the_record_says() {
+    // What:
+    // the cost of one ask this release measured,
+    // 0.4045 microseconds over 2,000 asks against a program that was still running.
+    // Why:
+    // The figure is the round's measurement and not a value this control chose,
+    // so the record it comes from is named here and the arithmetic below is the record's own sentence.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theCostOfOneAskMeasured = 0.4045; // microseconds
+    // ```
+    let the_cost_of_one_ask_measured: Duration = Duration::from_nanos(405);
+    // What:
+    // how many asks a second the grain allows,
+    // and the CPU those asks cost.
+    // Why:
+    // Both figures are derived from the grain and the measured cost rather than written twice.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asksASecond = 1 / THE_GRAIN * 1_000_000; const cpuMsASecond = asksASecond * theCostOfOneAskMeasuredSeconds * 1000;
+    // ```
+    let asks_a_second: f64 = 1_000_000.0 / THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES.as_micros() as f64;
+    let cpu_ms_a_second: f64 =
+        asks_a_second * the_cost_of_one_ask_measured.as_secs_f64() * 1_000.0;
+    assert!(
+        (asks_a_second - 1_000.0).abs() < 1.0,
+        "a one-millisecond grain is a thousand asks a second: {asks_a_second}"
+    );
+    assert!(
+        (cpu_ms_a_second - 0.405).abs() < 0.01,
+        "the asking costs about 0.4 ms of CPU per second of waiting: {cpu_ms_a_second}"
+    );
+    // What:
+    // the CPU the whole 0.5 s a `rustup` question may spend in this loop costs,
+    // which is the figure the record quotes for that state.
+    // Why:
+    // It is the interesting one: the state the grain exists for lasts at most one deadline.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cpuInOneDeadline = cpuMsASecond * THE_DEADLINE / 1000;
+    // ```
+    let cpu_in_one_deadline: f64 =
+        cpu_ms_a_second * THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS.as_secs_f64();
+    assert!(
+        (cpu_in_one_deadline - 0.203).abs() < 0.01,
+        "the whole deadline costs about 0.2 ms of CPU in this loop: {cpu_in_one_deadline}"
+    );
+}
+
+/// What:
+/// A request with no deadline never reaches the asking loop,
+/// so a program that closed its pipes and keeps running is waited for with no timer at all.
+/// Why:
+/// This is the other half of L-8:
+/// the release asked about a program that closed its pipes every millisecond for as long as it ran,
+/// and a request with no deadline is most of the programs this tool starts.
+#[test]
+fn a_request_with_no_deadline_is_waited_for_without_asking() {
+    // What:
+    // a program that closes both pipes at once and then runs for a measured half second,
+    // with no deadline on the request.
+    // Why:
+    // The state the asking loop was written for is exactly this one,
+    // and the blocking wait has to be the one that answers it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = RunRequest::new('sh', ['-c', 'exec 1>&- 2>&-; exec sleep 0.5']);
+    // ```
+    let request: RunRequest =
+        RunRequest::new("sh", &["-c", "exec 1>&- 2>&-; exec sleep 0.5"]);
+    let child: std::process::Child = start_a_shell("exec 1>&- 2>&-; exec sleep 0.5");
+    let (said, say) = the_lines_said();
+    let started: std::time::Instant = std::time::Instant::now();
+    let answer = super::runner::wait_for_the_program(
+        child,
+        &request,
+        A_WAIT_LONGER_THAN_ORDINARY,
+        &say,
+        &std::time::Instant::now,
+    )
+    .expect("the wait answers");
+    let took: Duration = started.elapsed();
+    assert_eq!(
+        answer.end,
+        TheEndOfAProgram::EndedOnItsOwn,
+        "a request with no deadline is never ended by one: {:?}",
+        answer.end
+    );
+    assert!(
+        took >= Duration::from_millis(500),
+        "the wait is as long as the program ran and no shorter: {took:?}"
+    );
+    assert!(
+        said.borrow().is_empty(),
+        "half a second is inside the notice's bound: {:?}",
+        said.borrow()
+    );
+}
+
+// endregion
+
+/// What:
+/// The example sentence the README prints for an ended question is the one this code really prints.
+/// Why:
+/// The README's block is the sentence a person meets when a `rustup` question does not answer,
+/// and it was left holding the words "a measurement on this machine" for every machine (L-5).
+/// A copy that no control compares drifts the moment the code's words change,
+/// so this reads the README and asks it for the sentence built here.
+#[test]
+fn the_readme_quotes_the_sentence_the_deadline_really_prints() {
+    // What:
+    // the question the README's example ran,
+    // and the state it describes: the deadline passed and the stop was answered.
+    // Why:
+    // The sentence differs by which question was asked and by whether the stop was answered,
+    // so a control has to state both.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = new RunRequest('rustup', ['which', '--toolchain', 'nightly-2026-11-30', 'rustc'], { deadline: 500 });
+    // const end = { kind: 'stopped-at-the-deadline', waited: 500 };
+    // ```
+    let request: RunRequest = RunRequest::new(
+        "rustup",
+        &["which", "--toolchain", "nightly-2026-11-30", "rustc"],
+    )
+    .with_deadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
+    let end: TheEndOfAProgram =
+        TheEndOfAProgram::StoppedAtTheDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
+    let message: String = super::install_support::the_deadline_failure(&request, &end).message;
+    // What:
+    // the README's own text,
+    // compiled into the test binary so the control reads the file this crate ships.
+    // Why:
+    // A doc-drift control has to read the shipped document and not a copy of it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+    // ```
+    let readme: &str = include_str!("../../README.md");
+    assert!(
+        readme.contains(&message),
+        "the README must quote this sentence word for word: {message}"
+    );
+    assert!(
+        !readme.contains("a measurement on this machine"),
+        "the README must not claim the measurement describes the reader's machine"
+    );
 }

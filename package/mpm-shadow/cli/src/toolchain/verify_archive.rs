@@ -67,7 +67,7 @@ pub fn run_verify_archive(
     };
     let verdict = compare(&loaded.plan, parsed);
     if verdict.digest_problem.is_some() {
-        return Err(refusal(&verdict));
+        return Err(refusal(scope.kind, &verdict));
     }
     let Some(tool): Option<&LockedTool> = parsed.lock.tool(tool_id) else {
         return Err(ToolchainError::config(format!(
