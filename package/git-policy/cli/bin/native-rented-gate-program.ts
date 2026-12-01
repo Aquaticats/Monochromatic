@@ -31,6 +31,9 @@ import {
 } from 'node:path';
 
 import {
+  gateContainerArgumentsOf,
+} from './native-gate-container-identity.ts';
+import {
   fixtureRootArguments,
 } from './native-gate-fixture-root.ts';
 import {
@@ -40,6 +43,9 @@ import {
   gateImageTagOf,
   nativeTestImageRepository,
 } from './native-gate-image-tag.ts';
+import {
+  gateRunContainersOf,
+} from './native-gate-run-containers.ts';
 import {
   syscallProfileForTheGateContainers,
 } from './native-gate-syscall-profile.ts';
@@ -237,11 +243,26 @@ async function main(): Promise<number> {
    */
   const bounds = containerBoundsOf({ syscallProfile, },);
   /**
+   This run's own id, which every container's name carries, so a person reading the machine's `podman ps` sees the gate's
+   names and stops only this run's containers.
+   */
+  const run = gateRunContainersOf({ evidenceDirectory: evidence, },);
+  /**
    The suite's report, whose status is the gate's answer.
+   */
+  /**
+   The suite container's own name and label, which this run's id carries and a listing of the machine's containers reads.
+   */
+  const { identity: suiteIdentity, } = run.suite;
+  /**
+   The suite's own step, whose status is the gate's first answer.
    */
   const suite = await containerStepOf({
     name: 'suite',
-    bounds: bounds.suite,
+    bounds: [
+      ...gateContainerArgumentsOf({ identity: suiteIdentity, },),
+      ...bounds.suite,
+    ],
     args: [
       ...fixtureRootArguments(),
       built.image,
@@ -250,9 +271,19 @@ async function main(): Promise<number> {
   /**
    Clippy's report, whose status is the gate's other answer.
    */
+  /**
+   Clippy's own name and label, which this run's id carries as the suite's does.
+   */
+  const { identity: clippyIdentity, } = run.clippy;
+  /**
+   Clippy's own step, whose status is the gate's other answer.
+   */
   const clippy = await clippyStepOf({
     image: built.image,
-    bounds: bounds.clippy,
+    bounds: [
+      ...gateContainerArgumentsOf({ identity: clippyIdentity, },),
+      ...bounds.clippy,
+    ],
   },);
   return ((suite.status === 0) && (clippy.status === 0)) ? 0 : 1;
 }

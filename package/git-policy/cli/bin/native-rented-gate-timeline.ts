@@ -320,6 +320,10 @@ function spanOfPositions({
 /**
  The first and last moment one container is named by a sample, which is the container's life as the sampler saw it.
 
+ The name is looked for anywhere in a sample's own names rather than at their end: a control group's name is
+ `libpod-<id>.scope` and a container's is `gpc-gate-<run>-<role>`, so the name this reads is the one inside the parenthesised
+ control group a `podman ps` name carries, which ends the whole name.
+
  @param samples - every sample of the machine's file, in order
 
  @param suffix - the end of the container's own name, such as `-suite`
@@ -341,16 +345,16 @@ function containerLifeOf({
   /**
    Every sample that named a container whose name ends with the suffix, in order.
    */
-  const named = samples.filter(function names(sample: MachineSample,): boolean {
+  const named = samples.filter(function namesTheRole(sample: MachineSample,): boolean {
     /**
      The containers this sample named.
      */
     const { containers, } = sample;
     /**
-     Whether this sample named a container of the suite's or Clippy's own name.
+     Whether this sample named a container whose name holds the role's own end.
      */
-    const namesIt = containers.some(function ends(name: string,): boolean {
-      return name.endsWith(suffix,);
+    const namesIt = containers.some(function names(name: string,): boolean {
+      return name.includes(suffix,);
     },);
     return namesIt;
   },);
