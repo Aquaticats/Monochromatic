@@ -67,11 +67,12 @@ and what a reader of this record needs from them is copied here.
 - Each run's own plugin log is the `[rate-limit-fallback]` set of lines in the run's worktree,
   under `node_modules/.monochromatic/2026-12-01/`.
   The first run's worktree is gone.
-  The second's is still there and holds 377 lines saying that member has a provider-reported window,
-  and 352 dispatches to it,
-  by `grep -c` over that file with the member's label.
-  It holds no line about the 402,
-  because no move a pool logs for a 429 or a server error was written for that answer.
+  The second run's session log is still there and holds 351 dispatches to that member,
+  357 lines saying the head member is inside a provider-reported retry window,
+  and no line naming `HTTP 402` and no line about a hold,
+  each by `grep -c` over that one file.
+  The pool wrote nothing for the answer,
+  where a 429 or a server error logs its move.
 
 ## Root cause
 
