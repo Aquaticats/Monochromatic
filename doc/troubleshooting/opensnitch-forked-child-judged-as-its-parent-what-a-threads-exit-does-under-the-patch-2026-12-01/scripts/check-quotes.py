@@ -83,7 +83,9 @@ def main() -> int:
     # the README as the record writes it.
     with open(record, "r", errors="replace") as handle:
         record_text = " ".join(handle.read().split())
-    wanted = " ".join("A program's entry should be removed when the program ends".split())
+    wanted = " ".join(
+        "an entry should be removed when its program ends, whatever thread called `execve`".split()
+    )
     if wanted in record_text:
         print("ok   the record  %s" % wanted)
     else:

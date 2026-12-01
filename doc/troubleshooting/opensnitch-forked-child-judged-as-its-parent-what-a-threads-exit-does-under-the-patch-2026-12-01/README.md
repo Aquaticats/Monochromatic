@@ -436,11 +436,16 @@ process's entry when its leader ends first and its other threads run on,
 which a process that calls `pthread_exit` in its main thread does.
 
 This folder does not change the patch.
-The record's draft says,
-in its "Expected behavior",
-that "A program's entry should be removed when the program ends";
-with the patch as it stands that sentence is not true for a multi-threaded program whose non-leader thread ends first,
-and the record's own text is for another round to correct.
+The record's draft asks,
+in its "Expected behavior":
+
+```text
+an entry should be removed when its program ends, whatever thread called `execve`
+```
+
+Under the patch the entry is removed at the end of the program's first thread rather than at the end of the program,
+so that sentence is not what the patch does for a multi-threaded program,
+and the record's own text is for another round to change.
 
 What leaving the test out costs,
 as far as this measurement goes:
