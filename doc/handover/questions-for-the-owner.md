@@ -18,6 +18,110 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Open: should a later command say that a handed-on removal finished? (recorded 2026-12-01T08:16:03-05:00)
+
+Ready for the next dialog.
+The wording of the options is a Sonnet reader's,
+shortened here.
+
+`git worktree remove --force --force <slot>` removes a worktree that lives on its own ZFS clone.
+Where a process that holds the clone is one the command may not end from where it stands,
+such as the command's own shell,
+the command starts the wrapper again as a new program and exits with status 1.
+That new program ends those holders,
+which may include the shell the command was typed in,
+and makes the rest of the removal.
+If it stops before it finishes,
+the next command this repository forwards prints one line of its answer:
+that is taken already.
+What is open is the other end.
+When the new program finishes,
+nothing prints anywhere,
+and its report is the only trace of which snapshots and bookmarks were destroyed,
+and of anything still left for a person to do:
+a registration or a leftover folder not removed,
+an origin cleanup that was blocked,
+a claim not released.
+A round is making the new program file that report.
+
+### Option 1 (recommended): one line, only when the report names something to do, at commands that name that slot
+
+How it works:
+when the command hands the removal on,
+it writes a small record keyed by the slot's name.
+When the new program finishes,
+it adds whether its report names something a person has to act on.
+The commands that name a slot,
+`git worktree add <slot>`,
+`cancel-worktree-removal <slot>` and the settling word,
+print one line that names the report's file when the record says so,
+and the add goes on.
+What it stores for good:
+one small file for each handed-on removal,
+until that slot is added again.
+What it gives up:
+a person who never returns to that slot is never told,
+and a clean finish is silent,
+as today.
+Example:
+the next day,
+`git worktree add .claude/worktrees/one` first prints that the removal of that slot finished in a new program,
+that its report names something still to do,
+and where the report is.
+
+### Option 2: one line for every finished handed-on removal, at the same commands
+
+How it works:
+as option 1,
+without the judgement:
+the line prints whether or not the report has anything to act on.
+What it stores for good:
+the same record.
+What it gives up:
+a line for a removal that needs nothing,
+which a person who meets it at every re-add learns to ignore,
+and that hides the one with something to do.
+
+### Option 3: say nothing at later commands
+
+How it works:
+the line the command prints before it hands on names the report's file,
+and no later Git command prints anything about a removal that finished.
+What it stores for good:
+the report's file,
+which nothing deletes.
+What it gives up:
+a person who did not keep the path is never reminded that snapshots and bookmarks were destroyed,
+or that something is left for them to do.
+This is what the build does until the question is answered.
+
+### Option 4: one line on every forwarded command until the person says they have read it
+
+How it works:
+every Git command in that checkout prints the line while the record stands,
+and a new word records that the person has read it.
+What it stores for good:
+the record,
+a marker and a new word.
+What it gives up:
+every Git command of the checkout,
+the hundreds an agent runs among them,
+carries the line until someone runs the word;
+and a command that only reads becomes one that writes.
+
+### Ranking of the four options
+
+1 over 2 over 3 over 4.
+1 over 2:
+2 prints for a removal that needs nothing,
+and a line seen at every re-add is a line a person stops reading.
+2 over 3:
+3 leaves a finished removal with something to do silent for good,
+where 2 at least tells.
+3 over 4:
+4 puts the line on every Git command of the checkout and makes reads write,
+where 3 costs nothing and breaks nothing.
+
 ## Open: should `ncdu` be exempt from `search-shadow`'s output cap? (recorded 2026-12-01T08:06:11-05:00)
 
 Ready for the next dialog.
