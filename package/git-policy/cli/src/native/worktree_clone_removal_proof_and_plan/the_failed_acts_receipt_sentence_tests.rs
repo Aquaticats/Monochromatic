@@ -18,6 +18,24 @@
 //! expect(theFailedActsReceiptSentence({ slot, receipt })).toContain(slot);
 //! ```
 
+/// What:
+///  The parser that reads a printed command back as the words a shell gives the program,
+///  the values every printed command of this crate is tried with,
+///  and the two readers that take an assertion about one command's words.
+/// Why:
+///  A control that compared the printed text with a string it typed itself would prove only that the printer
+///  prints what the printer prints,
+///  so the words are read from the line the way a shell reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { everyValue, expectWords, commandOf } from '../../testing/aPrintedCommandAndItsWords.js';
+/// ```
+use crate::testing::a_printed_command_and_its_words::{
+    command_of,
+    every_value,
+    expect_words,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
@@ -90,12 +108,12 @@ fn the_sentence_names_the_slot_the_step_and_the_two_commands() {
         "the sentence names the step: {said}"
     );
     assert!(
-        said.contains(&format!("git worktree remove {THE_SLOT}")),
+        said.contains(&format!("git worktree remove -- {THE_SLOT}")),
         "the sentence names the removal that resumes the plan: {said}"
     );
     assert!(
         said.contains(&format!(
-            "git monochromatic-git-policy-cli cancel-worktree-removal {THE_SLOT}"
+            "git monochromatic-git-policy-cli cancel-worktree-removal -- {THE_SLOT}"
         )),
         "the sentence names the command that puts the clone back: {said}"
     );
@@ -200,4 +218,138 @@ fn a_file_that_is_no_receipt_is_said_to_be_so() {
         "the sentence says no command is stopped: {said}"
     );
     assert!(!said.contains('\n'), "the sentence is one line: {said}");
+}
+
+/// What:
+///  The two commands one sentence prints,
+///  read from the line by the words each opens with.
+/// Why:
+///  A control that composed the commands itself would judge its own text instead of the text a person copies,
+///  and both sentences print two of them,
+///  so the reading is the same in each and lives here once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commandsOf = (said: string): [string, string] => [
+///   commandOf(said, 'git worktree remove'),
+///   commandOf(said, 'git monochromatic-git-policy-cli cancel-worktree-removal'),
+/// ];
+/// ```
+fn the_two_commands(said: &str) -> [String; 2] {
+    return [
+        command_of(said, "git worktree remove"),
+        command_of(
+            said,
+            "git monochromatic-git-policy-cli cancel-worktree-removal",
+        ),
+    ];
+}
+
+/// What:
+///  The words the two commands must read back as,
+///  for one slot.
+/// Why:
+///  One list says the whole set a person needs:
+///  the program,
+///  the words that end its options,
+///  and the slot as exactly one word with exactly the bytes the function was handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wordsOf = (slot: string): Buffer[][] => [
+///   [...['git', 'worktree', 'remove', '--'].map(Buffer.from), Buffer.from(slot)],
+///   [...['git', 'monochromatic-git-policy-cli', 'cancel-worktree-removal', '--'].map(Buffer.from), Buffer.from(slot)],
+/// ];
+/// ```
+fn the_words(slot: &str) -> [Vec<Vec<u8>>; 2] {
+    return [
+        vec![
+            b"git".to_vec(),
+            b"worktree".to_vec(),
+            b"remove".to_vec(),
+            b"--".to_vec(),
+            slot.as_bytes().to_vec(),
+        ],
+        vec![
+            b"git".to_vec(),
+            b"monochromatic-git-policy-cli".to_vec(),
+            b"cancel-worktree-removal".to_vec(),
+            b"--".to_vec(),
+            slot.as_bytes().to_vec(),
+        ],
+    ];
+}
+
+/// What:
+///  Every command the two sentences print names the slot as exactly one shell word,
+///  with the two words that end each command's own options before it,
+///  for every awkward value a slot may hold.
+/// Why:
+///  A slot is a folder name a person typed,
+///  and printed bare a value with a space,
+///  a quote,
+///  a `$`,
+///  a `;` or a line break reaches Git and this wrapper as several operands or as shell syntax,
+///  while a value that begins with a dash reaches them as an option.
+///  Measured on Git 2.56.1:
+///  `git worktree remove -rf` read `-rf` as options and refused with its usage,
+///  and `git worktree remove -- -rf` removed that worktree.
+///  Both sentences are issue 6818's own report of the first two.
+///  The words are read back from the printed line by the parser the crate prints with,
+///  so the assertion is about the bytes a person copies,
+///  never about what these functions meant to write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const value of everyValue()) {
+///   const slot = value.toString('utf8');
+///   for (const said of [theFailedActsReceiptSentence({ slot, receipt, lines: undefined, linesPath }), theReceiptThatCouldNotBeRead({ slot, refusal })]) {
+///     const commands = theTwoCommands(said);
+///     const expected = theWords(slot);
+///     expect(wordsOf(commands[0])).toEqual(expected[0]);
+///     expect(wordsOf(commands[1])).toEqual(expected[1]);
+///   }
+/// }
+/// ```
+#[test]
+fn every_command_the_two_sentences_print_names_the_slot_as_one_word() {
+    let receipt: CloneMountReceipt = a_receipt(ReceiptOutcome::Failed, Some(THE_STEP), None);
+    for value in every_value() {
+        // What: the slot as these two sentences' own parameter carries it, a text.
+        // Why:  a byte that is not UTF-8 reaches a text as the replacement character,
+        //       so the word the sentence prints is the word this control must compare with.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = value.toString('utf8'); // the replacement characters included
+        // ```
+        let slot: String = String::from_utf8_lossy(value.as_slice()).into_owned();
+        let sentences: [(&str, String); 2] = [
+            (
+                "the sentence about a failed act",
+                the_failed_acts_receipt_sentence(&TheActsReceiptAsAPersonReadsIt {
+                    slot: slot.as_str(),
+                    receipt: &receipt,
+                    lines: None,
+                    lines_path: THE_LINES_PATH.into(),
+                }),
+            ),
+            (
+                "the sentence about a file that is no receipt",
+                the_receipt_that_could_not_be_read(&AReceiptNobodyCouldRead {
+                    slot: slot.as_str(),
+                    refusal: "the file at the clone's own name is not a forced act's answer",
+                }),
+            ),
+        ];
+        for (label, said) in sentences {
+            let commands: [String; 2] = the_two_commands(said.as_str());
+            let expected: [Vec<Vec<u8>>; 2] = the_words(slot.as_str());
+            for (command, words) in commands.iter().zip(expected.iter()) {
+                expect_words(command.as_str(), words).unwrap_or_else(|error| {
+                    panic!("{label} about {value:?}: {error}\nsentence: {said}")
+                });
+            }
+        }
+    }
 }
