@@ -140,6 +140,29 @@ pub(crate) const THE_MARKERS_PROGRAM: &str = "/bin/sh";
 /// so the mark is moved above every number a program would reach on its own:
 /// the descriptor of a pipe is the lowest unused number,
 /// which the first three streams and a handful of opens reach.
+/// Where 200 comes from,
+/// and what it does not rest on:
+/// it is a pick,
+/// with this reason,
+/// and no limit of the operating system or of another program decides it.
+/// The mark must sit above every number a program reaches in its first moments,
+/// and those numbers are few:
+/// the first three streams,
+/// and the files a launcher itself opens.
+/// Measured through this crate's own start,
+/// the largest number a command holds at its first moment there is 4
+/// (0, 1 and 2, the pipe the run gave the command, and the folder a program has open while it lists itself),
+/// and the control `the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number` prints that listing.
+/// What a process limit of open files below 201 does:
+/// `F_DUPFD` then asks for a number above the limit,
+/// which the kernel refuses with `EINVAL`
+/// (`man 2const F_DUPFD`: "arg is negative or is greater than the maximum allowable value (see the discussion of RLIMIT_NOFILE in getrlimit(2))"),
+/// so `a_channel` answers the start as one with no mark,
+/// `the_verdict` answers `StartVerdict::Unknown`,
+/// and the command still runs,
+/// once:
+/// a start that cannot be marked loses its evidence and not its command,
+/// and `Unknown` is the one answer that never runs a command twice (`bounded_run_fallback`).
 /// `i32` is the type the operating system names a descriptor with.
 ///
 /// In TS you'd write (pseudocode):
