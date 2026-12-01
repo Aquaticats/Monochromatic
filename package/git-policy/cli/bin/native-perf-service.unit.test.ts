@@ -26,13 +26,139 @@ import {
 } from './native-perf-service.ts';
 
 /**
- Private scratch parent shared with the benchmark itself, outside the repository.
+ Private scratch parent shared with the benchmark itself, outside the repository, for the fixture trees of these
+ controls: the programs, the journals and the Git directories. It holds no socket, because its length is the home
+ folder's plus a part, and a socket's path must fit one socket address.
  */
 const scratchParent = join(
   homedir(),
   'temp',
   'agent',
 );
+
+//region A folder a service's socket fits in
+
+/**
+ The bytes a socket address carries in its path name: `sun_path` holds 108 bytes, with the zero that ends the name
+ (`src/native/service/service_instance.rs`, `SOCKET_ADDRESS_BYTES`, whose control binds both sides of the boundary).
+ */
+const SOCKET_ADDRESS_BYTES = 108;
+
+/**
+ The longest path a socket can bind, in bytes: the address less the zero that ends the name.
+ */
+const LONGEST_SOCKET_PATH_BYTES = SOCKET_ADDRESS_BYTES - 1;
+
+/**
+ The bytes a service's socket path takes below the folder a control makes for it: `makeService` puts the runtime
+ directory at `r` and mkdtemp's six characters below that folder, which is eight bytes with the separator, and the
+ socket at `monochromatic-git-policy-cli/<32-digit instance>.sock` below the runtime directory, which
+ `socket_path_suffix_bytes` counts as 67 bytes for an instance this program names.
+ */
+const SOCKET_BYTES_BELOW_THE_FOLDER = 8 + 67;
+
+/**
+ The longest path of the folder a service's runtime directory stands in, in bytes.
+ */
+const LONGEST_SOCKET_FOLDER_BYTES = LONGEST_SOCKET_PATH_BYTES - SOCKET_BYTES_BELOW_THE_FOLDER;
+
+/**
+ The start of the folder's own name; mkdtemp replaces the six characters after it.
+ */
+const SOCKET_FOLDER_PREFIX = 'ps-';
+
+/**
+ The bytes of mkdtemp's random part of the folder's name.
+ */
+const MKDTEMP_RANDOM_BYTES = 6;
+
+/**
+ The places this account offers for the folder a service's runtime directory stands in, the longest first: the folder
+ this package's fixtures keep their sockets in, the same place without the two segments the package adds, and the
+ directory the wrapper itself serves a session's sockets in, which is the shortest place an account has
+ (`src/native/testing/runtime_directory_folders.rs`, `places_this_account_offers`).
+
+ @returns the places, as spelled for this account
+ */
+function placesForASocketFolder(): readonly string[] {
+  /**
+   The places this account names and the package's own two.
+   */
+  const places: string[] = [
+    scratchParent,
+    join(
+      homedir(),
+      'temp',
+    ),
+  ];
+  /**
+   The session's runtime directory, where a session has one.
+   */
+  const runtime = process.env.XDG_RUNTIME_DIR;
+  if (runtime !== undefined)
+    places.push(runtime);
+  return places;
+}
+
+/**
+ Make the folder a service's runtime directory stands in, in the longest place this account offers that holds the
+ socket's path, and remove it however the control ends.
+
+ A socket path holds a number of bytes the kernel fixes, and the account's scratch folder under the home folder leaves
+ room for it only while the home folder's name is short, which a system lets a person make any length. The places are
+ tried from the package's own folder to the shortest this account has, and a place that leaves too little is named
+ rather than assumed away (`src/native/testing/runtime_directory_folders.rs`, `runtime_directory_parent`).
+
+ @returns the folder, which removes itself when the caller's scope ends, so a failing assertion leaves none behind
+
+ @throws Error naming the longest folder it needs and each place with its length when no place leaves room
+ */
+async function socketFolder(): Promise<{
+  readonly path: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+}> {
+  /**
+   The name mkdtemp gives the folder.
+   */
+  const nameBytes = SOCKET_FOLDER_PREFIX.length + MKDTEMP_RANDOM_BYTES;
+  /**
+   The places that hold the folder's name and the socket below it, longest first.
+   */
+  const fitting = placesForASocketFolder()
+    .filter(function leavesRoom(place) {
+      return Buffer.byteLength(place) + 1 + nameBytes <= LONGEST_SOCKET_FOLDER_BYTES;
+    });
+  if (fitting.length === 0) {
+    throw new Error(
+      `no place this account offers leaves room for a folder a service's runtime directory stands in: the folder may take ${
+        String(LONGEST_SOCKET_FOLDER_BYTES)
+      } bytes, and the places are ${
+        placesForASocketFolder()
+          .map(function describe(place) {
+            return `${place} (${String(Buffer.byteLength(place) + 1 + nameBytes)} bytes)`;
+          })
+          .join(', ')
+      }`,
+    );
+  }
+  /**
+   The longest place that fits, which is the one a control asks for.
+   */
+  const place = fitting[0] as string;
+  await mkdir(
+    place,
+    {
+      recursive: true,
+      mode: 0o700,
+    },
+  );
+  return await mkdtempDisposable(join(
+    place,
+    SOCKET_FOLDER_PREFIX,
+  ));
+}
+
+//endregion A folder a service's socket fits in
 
 /**
  A fake service program: it records its arguments next to its socket and listens on the `--path` it is given, as the
@@ -208,6 +334,7 @@ await describe({
       name: 'serves each worktree under the instance name and socket the wrapper derives, and stops them all',
       fn: async () => {
         await using tree = await scratchTree();
+        await using sockets = await socketFolder();
         const { root, fake, } = tree;
         await mkdir(join(
           root,
@@ -234,7 +361,7 @@ await describe({
         const service = await makeService({
           program: fake,
           root,
-          scratchParent: root,
+          scratchParent: sockets.path,
         });
         await service.serve(first);
         await service.serve(second);
@@ -277,6 +404,7 @@ await describe({
       name: 'fails naming the worktree when its service ends without listening',
       fn: async () => {
         await using tree = await scratchTree();
+        await using sockets = await socketFolder();
         const { root, failing, } = tree;
         const gitDir = join(
           root,
@@ -290,7 +418,7 @@ await describe({
         const service = await makeService({
           program: failing,
           root,
-          scratchParent: root,
+          scratchParent: sockets.path,
         });
         await expect(service.serve(gitDir)).rejects.toThrow(gitDir);
         await service.stop();
