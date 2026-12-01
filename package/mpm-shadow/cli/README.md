@@ -822,19 +822,29 @@ so `list` prints its report,
 the row is drift,
 and its `drift` line carries that question's sentence after `its components and targets could not be read: `,
 which "The plan" describes beside the listing it names.
-A question the deadline ends is stopped and then waited for at most 100 ms:
+A question the deadline ends is stopped and then waited for at most 300 ms:
 a program the kernel is holding inside a call acts on no signal until that call returns,
 so a wait for the program itself would be the silence the deadline exists to end.
-When the 100 ms run out the sentence adds a clause saying the program was still there,
+When the 300 ms run out the sentence adds a clause saying the program was still there,
 that a program the kernel is holding acts on no signal until its call returns,
 and that it may still be in the process table and ends when that call does.
 That state is reported and not waited for.
-The 100 ms rests on 1,200 stops of ordinary programs measured on 2026-11-30,
-600 of a stand-in that had closed both its pipes and 600 of one that had not,
-whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms:
-the bound is 17 times the slowest of them,
-and it is below the question's own deadline,
-so an ended question still costs under 0.6 s.
+The 300 ms rests on two measurements,
+both in the record this paragraph ends at.
+The first is of the program this wait really holds,
+the installed repository link check,
+stopped the way the launcher stops it,
+2,226 times on 2026-12-01:
+its stops took 0.2768 ms at the median and 26.1044 ms at the slowest,
+so 300 ms is 11.5 times the slowest of them.
+The second is of `sh` and `sleep` stand-ins,
+1,200 stops measured on 2026-11-30,
+600 of one that had closed both its pipes and 600 of one that had not,
+whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms,
+and that measurement is what the bound was set from before the check itself was stopped;
+the real program's slowest stop is 15.9 times the stand-in's.
+The bound is below the question's own deadline,
+so an ended question still costs under 0.8 s.
 While a question whose pipes have closed is awaited before its deadline,
 the command asks the system whether the program has ended once a millisecond.
 Two counts of what that costs are in the record,

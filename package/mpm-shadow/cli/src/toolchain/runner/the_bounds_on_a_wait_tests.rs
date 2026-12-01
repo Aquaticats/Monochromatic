@@ -78,22 +78,29 @@ fn the_shipped_bound_is_the_two_seconds_the_record_promises() {
 }
 
 /// What:
-/// The wait after a stop is bounded by a figure far above what those stops really took.
+/// The wait after a stop is bounded by a figure far above what those stops really took,
+/// measured on the program the wait holds rather than on a stand-in.
 /// Why:
 /// The bound exists for the state that has none;
 /// a figure near an ordinary stop would report ordinary stops as unanswered.
+/// The round of 2026-12-01 stopped the installed repository link check itself,
+/// which is the program this wait holds,
+/// 2,226 times: its longest stop was 26.1044 ms,
+/// 4.5 times the longest of the 1,200 stand-in stops this control used to hold.
 #[test]
 fn the_bound_on_ending_a_program_is_far_above_the_stops_measured() {
     // What:
-    // the slowest of the 1,200 stops this release measured,
-    // 5.8619 ms.
+    // the slowest of the 2,226 stops of the repository link check program that
+    // round measured,
+    // 26.1044 ms,
+    // rounded up to the next microsecond.
     // Why:
     // The ratio to that figure is the property under test, not a value this test chose.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const theSlowestStopMeasured = 5.8619;
+    // const theSlowestStopMeasured = 26.105; // ms
     // ```
-    let the_slowest_stop_measured: Duration = Duration::from_micros(5_862);
+    let the_slowest_stop_measured: Duration = Duration::from_micros(26_105);
     assert!(
         THE_BOUND_ON_ENDING_A_PROGRAM >= the_slowest_stop_measured * 10,
         "the bound is at least ten times the slowest stop measured: {THE_BOUND_ON_ENDING_A_PROGRAM:?}"
