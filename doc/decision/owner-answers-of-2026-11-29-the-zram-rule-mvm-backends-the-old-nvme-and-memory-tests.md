@@ -5270,3 +5270,134 @@ The ranking shown put "Say nothing later" above "Line for every finish",
 where the gate reader had them the other way;
 the session changed it after it put the answer of 2026-11-22 beside the question,
 and said so in the question.
+
+### Four items the shadow tools' merge owner left: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T09:04:46-05:00.
+Rounds on `mpm-shadow`,
+`cargo-shadow` and the folder the four shadow tools share left four items for the project.
+A Sonnet reader,
+of another vendor than the rounds' authors,
+judged them against the records and the source
+(`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`,
+scratch;
+it ran nothing of the crates).
+The session read that review whole and takes these,
+each open to the owner's veto:
+
+- `mpm-shadow` gains `update <tool id>@<version>`,
+  with `-g` for the machine-wide plan,
+  in pnpm's own shape.
+  The package's rule that pnpm answers first decides it
+  (`package/mpm-shadow/cli/README.md`,
+  "Design rule:
+  pnpm answers first"),
+  and `doc/decision/file-enforcer-rust-rewrite.md` adopted `update <tool>...` under the same instruction.
+  The README's sentence that `<tool>@<range>` is not mirrored was a round's own choice and is corrected.
+  The command rewrites that entry's request in the plan,
+  keeping every comment and the layout,
+  as `install <tool>` does since the answer of 2026-11-13.
+  The sentence printed for an old copy then names commands only.
+  Every detail pnpm's page leaves open is measured with the installed pnpm first.
+- No removal verb for old copies is built.
+  By the reader's reading of the source,
+  which no run confirmed,
+  an install that finds its tool current still reaches the old copies,
+  and the decision that `prune --toolchain` does not remove them stands.
+- A machine-wide sentence may name a command that runs inside a checkout,
+  when it says so and no machine-wide command does that work.
+  That is what the tool has printed since 2026-10-31;
+  the README's rule gains the exception,
+  and a control lists each such place.
+- A clock record of `cargo-shadow` that is there and cannot be read withholds every mechanism of a pass,
+  and the `records` command,
+  as the round built it,
+  wider than its brief's "every tree".
+  The owner's bar counts a wrong removal in any state,
+  and the read of `0.1.5-alpha.29` counts every mechanism.
+  Its line tells a person to check the date and remove the file,
+  since a record cut short holds nothing to repair,
+  and the record is synced to disk before it is renamed into place.
+- `mpm-shadow` keeps its own count of nested starts beside the family's cap.
+  Neither makes the other unreachable.
+  The crate gets the end-to-end control of the cap that its three siblings have,
+  and the line of its own count names the variable,
+  the count,
+  the limit and the ways out.
+  One count for the four tools is a design choice nobody has asked for,
+  and it is not made.
+
+One question goes to the owner,
+and it waits in `doc/handover/questions-for-the-owner.md`:
+whether the clock states no pass can tell count against the bar for turning the cleanup service on.
+The reader reframed it.
+The round had asked whether a first pass should keep everything,
+which buys nothing:
+the pass after it compares with a reading taken on the same clock.
+Not yet a question:
+whether the kernel's flag for a synchronized clock can close those states,
+which a measurement on a rented machine answers first.
+
+### One answer of 2026-12-01T09:11:48-05:00: the clock states no pass can tell are stated limits of the cleanup's bar
+
+Unapproved and non-final.
+Written at 2026-12-01T09:12:32-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T09:09:13-05:00 and answered at 09:11:48.
+Before it the session read that no run had ended in a way only the session restarts.
+
+Whether three clock states count against the bar for turning `cargo-shadow`'s cleanup service on.
+In each of them a pass has no earlier reading of the clock to compare with:
+the first pass on an account,
+or after the file `lean-clock` was removed by hand;
+the first pass after a reboot;
+and a machine with no state folder.
+There the tool trusts the clock the machine reports,
+so a clock set forward by days makes things look older than they are.
+The read of `0.1.5-alpha.29` lists them as removals that still happen,
+and the bar asks for a read that "names no wrong removal in any state,
+fault states included",
+so as written no release could pass it.
+The options were "Accept as stated limits (Recommended)" and "Keep counting them".
+The owner chose:
+
+> Accept as stated limits (Recommended)
+
+whose text read:
+"How it works:
+the tool does not change.
+The decision record names the three states,
+and the README and the clock page say you accepted them,
+as they do for the mount-point state;
+the bar then reads \"no wrong removal in any state,
+except the mount-point state and these three\".
+Stores for good:
+that section and those sentences.
+Gives up:
+a clock set forward by days before the tool's first pass,
+before a reboot,
+or on a machine with no state folder can make a pass delete things that look old only because of the step,
+and no line says so.
+Example:
+a machine whose clock restarted five days ahead runs `cargo-shadow lean run` as its first pass after the boot;
+a build tree last used three days ago is weighed as eight days idle,
+is removed if that passes its idle limit,
+and its next build compiles from scratch.
+Ranks first:
+the bar becomes a test a release can pass again."
+
+What it covers:
+those three states,
+for every mechanism of a pass that weighs an age.
+A read that names one of them names no removal that counts against the bar.
+What it does not cover:
+a record that is there and cannot be read,
+which withholds a pass since merge `4d2dc18664`;
+a step the tool can tell,
+which it still has to keep everything for;
+and any other state a read names.
+The question said that a round measures one more thing:
+whether the kernel's flag for a synchronized clock can tell such a pass that the clock is wrong.
+Closing the states later,
+if that measurement shows a way,
+stays open,
+and it would narrow this answer and not undo it.

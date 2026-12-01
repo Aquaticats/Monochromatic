@@ -7779,7 +7779,13 @@ and a copy that ended always leaves its record.
   the round that leaves `ncdu` uncapped,
   and the round that gives standard error a pipe and a bound of its own.
   All three change the same stop line and the same sentences.
-  If the unit reaches its bound first,
+  A second unit,
+  `start-the-mpm-shadow-update-round-once-the-machine-wide-sentence-round-has-merged-2026-12-01`
+  (started 2026-12-01T09:06:53-05:00,
+  the same bound),
+  waits for the round on `mpm-shadow`'s machine-wide sentence,
+  and then starts the round that builds `update <tool id>@<version>`.
+  If a unit reaches its bound first,
   start it again with the script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`.
 - **The plugin rebuild units are installed** since 19:22:52,
   with `--repository=<the main checkout>` named,
@@ -7849,13 +7855,46 @@ and a copy that ended always leaves its record.
   the folder's README holds every run with its link.
   The session's read before that publish found two false sentences in the new file's head,
   which commit `ba802d72d3` corrected first.
-  Owed at once:
-  the staging repository's commit service stopped while nothing is ahead of its remote.
+  The copy's commit service is what pushes a commit made there,
+  so it stays up while a publish is owed.
+  The copy is scratch and expires a day after its last change:
+  after the last publish its service is stopped,
+  so that no service is left serving a folder that is gone.
   Owed before the filing question goes to the owner:
   the rounds on the draft and the record,
   two measurements on rented machines,
-  runs of the workflow on two more releases,
+  runs of the workflow on two more upstream lines,
   and a second gate read.
+  A round prepares those runs since about 08:45 on 2026-12-01
+  (machine prefix `xy-`):
+  the workflow takes a line,
+  each with its own checksum and patch,
+  shown on a rented machine first.
+  After its merge the session reads the whole diff,
+  publishes,
+  starts the two runs by hand and adds their links to the README.
+  The patch itself has a measured defect
+  (merge `fb70b5571e`,
+  the folder whose name ends `what-a-threads-exit-does-under-the-patch-2026-12-01`):
+  it removes a live process's table entry when a thread that is not the leader exits.
+  No connection was judged wrongly in the shape measured,
+  and a sibling thread's exit losing an exec event is read from the source and not measured.
+  This workstation has run that patch since 2026-11-30T15:36:12-05:00
+  (package `opensnitch-ebpf-module-git`,
+  release 2),
+  and it stays installed:
+  the stock program brings back the fault the patch mends.
+  A round mends the patch since about 09:02
+  (machine prefix `xz-`):
+  an entry goes only when a program's last thread ends,
+  measured against stock and the old patch,
+  into a folder of its own.
+  Owed after it:
+  a round that carries the mended patch into the record,
+  its patch file and the public folder;
+  and a question to the owner before a mended program is installed here.
+  The patch built the same as stock in every cell of upstream's matrix that builds
+  (merge `886e90d792`).
 - **A question dialog holds the whole session**:
   no tool call is made while one is open.
   The first of the night stood from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00.
@@ -8003,7 +8042,15 @@ and a copy that ended always leaves its record.
   and `mpm-shadow`'s own nesting count);
   its review is scratch
   (`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`).
-  The next free prefix is `xy-`.
+  Started at about 08:48:
+  a round that takes every Low finding of the wrapper's two reads of `0.6.1-alpha.59` to a commit,
+  a running round,
+  an issue or a heading for the owner
+  (its page goes to `package/git-policy/cli/doc/`);
+  rounds on the issues it files follow its merge.
+  The prefixes `xa-` to `xz-` are all taken;
+  the next free one is `wa-`,
+  which the brief scripts' own scan finds.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
   From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
@@ -8028,6 +8075,14 @@ and a copy that ended always leaves its record.
   Owed from them:
   a round that builds the `ncdu` exemption,
   and the last answer written into the corrected plan of the unmount build.
+  A fifth dialog stood from 09:09:13 to 09:11:48:
+  the three clock states in which no pass of `cargo-shadow`'s cleanup can tell a stepped clock are stated limits,
+  no longer counted against the bar,
+  recorded under the decision record's heading on one answer of that time.
+  It came from a gate read of four items the shadow merge owner had left,
+  whose other takings are recorded there too;
+  four rounds started from it at 09:08:53,
+  and a fifth waits behind a unit for one of them to merge.
   The gate read of the shadow tools' design choices returned at 08:03:47 with no question of its own;
   its other takings stay open to a veto in `doc/handover/questions-for-the-owner.md`.
 - **The three gate reads of the morning have returned**.
@@ -8084,8 +8139,8 @@ and a copy that ended always leaves its record.
   Issue 6744's round merged as `d9d3599ea8`,
   and `cargo fmt --check` on `main` after it exited 0.
 - **A failure nobody can show is not filed.**
-  A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01
-  (`the_replacing_start_names_the_process_after_the_tool`)
+  A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01,
+  the test `the_replacing_start_names_the_process_after_the_tool`,
   and cited a log that a later run had written over:
   the log reads `282 passed`,
   and the run's feed holds no failing line.

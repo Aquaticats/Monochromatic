@@ -8056,7 +8056,21 @@ and when the wrapper removes one").
 
 A `git worktree add` killed between Git's registration of the worktree and the end of its checkout leaves a record in the
  common Git directory.
-Every command that runs the recovery before it prints one line on standard error about that worktree,
+The recovery finishes that checkout itself where everything standing at the destination is provably the interrupted add's
+own,
+and the line below is the answer for a destination holding something else.
+A file of no bytes at a name the source holds a file at is the add's own copy of it:
+the placement ladder's clone creates the destination file and then clones the source's bytes into it,
+so a kill at that clone leaves the file empty,
+and filling it replaces no byte of anyone's
+(`src/native/worktree_copying/worktree_copy_interrupted_checkout.rs`,
+`is_the_adds_unfilled_copy`).
+A file of one byte of other bytes is still the person's and is named,
+never replaced.
+That matters because the empty file can be the repository's own configuration,
+which every command of this program reads before it does anything,
+so a worktree left unfinished that way refuses even the reset line below with `config-invalid`.
+Every command that runs the recovery before it prints one line on standard error about a worktree it did not finish,
 with `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` to finish the checkout and
 `git worktree remove --force <path>` to remove it,
 and names the worktree's `index.lock` first when a Git killed inside the index install left one,
