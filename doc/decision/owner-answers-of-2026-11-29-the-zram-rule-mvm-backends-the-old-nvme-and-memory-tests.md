@@ -4527,3 +4527,83 @@ Nothing is installed on the workstation yet.
 A round writes the rule,
 its helper and the install's commands to these four answers and shows them on a rented machine;
 the session then places the three files and reloads the profile.
+
+### Points of the unmount question's draft taken by the session, with the owner's veto open
+
+The second gate read of the page
+`doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md`
+(2026-11-30,
+a second pass by a reader of the session's own vendor,
+kept in the session's scratch folder)
+returned "ask with these changes" and wrote the page's question out again.
+Its draft adds points that no record had adopted,
+and it says the session or the owner adopts or rejects them before the question is asked.
+The session takes them under the owner's standing word for this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself
+from now on for this session.",
+and each stays open to the owner's veto:
+
+- In both options of the question,
+  no process is ended until every refusal the removal can make from reads has been made.
+  This follows the owner's answer of 2026-11-30,
+  "Refuse first (Recommended)".
+- The read of this account's holders sits before the deletion of a lock a person put on the worktree,
+  so a refusal at the read leaves that lock where it is.
+  In the build as it stands,
+  two forces delete that lock before the unmount,
+  and the deletion cannot be undone.
+- The read sits at both places the removal asks for an unmount:
+  a fresh removal,
+  and one that resumes over a plan an earlier run left.
+
+This section builds nothing.
+The question goes to the owner once a reviewer of another vendor has checked the reader's draft against the source,
+with these points named in it as the session's.
+
+### How `mpm-shadow` closes the state of a mounted config folder that is away: the owner's answer
+
+Recorded at 2026-11-30T20:22:26-05:00,
+minutes after the owner answered through the question tool.
+The question came from the gate read of the saved shadow-tool questions
+(a second pass by a reader of the session's own vendor),
+which returned "ask with these changes" for this one and wrote it out.
+
+The state the question is about:
+the config folder,
+or a folder above it,
+is a mount point whose file system is away;
+something wrote into the bare mount point,
+so the folder holds entries;
+and no run ever recorded the machine-wide lock there.
+The rule then answers that the lock names nothing,
+and `install`,
+`prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+with nothing in the output saying so.
+
+The owner chose the option labelled `A: record at install (Recommended)`.
+What that option's text said it does:
+when `install --global` writes the machine-wide lock,
+it also adds one line `lock <path>` to the existing `read-locks` file.
+With the file system away and the folder written into,
+the rule then finds a recorded lock below the folder and keeps every install that lock may name,
+printing the keep line the tool already has.
+What it stores for good:
+one line in an existing file,
+written at a moment that already writes the lock.
+What it gives up,
+as the option said:
+an account is covered only after an `install --global`,
+or a removal step that read the lock,
+has run following the change;
+a lock written earlier and never read stays uncovered until then;
+a lock put there by hand is never covered;
+and the keep line says the tool "has read" a lock,
+so for a lock it wrote those words need changing.
+
+Not chosen:
+a record of seen mounts in a file of its own,
+as `cargo-shadow` keeps for its build folder;
+and leaving the state open.
+The answer does not decide the words of the keep line for a lock the tool wrote and has not read:
+the round that builds this proposes them,
+and they stay open to the owner's veto.
