@@ -1161,9 +1161,17 @@ and an HTTP 429 is retried after its `Retry-After`.
   so a manager that stops answering can hold a recovery for five seconds a scope,
   and the whole step for one journal is bounded at `ABANDONED_SCOPE_TOTAL_BOUND`,
   ten seconds:
-  once that is gone the recovery stops asking,
-  leaves the journal open and prints one line naming the scopes it did not ask about,
-  which a later run asks about again.
+  once that is gone the recovery stops asking and prints one line naming the scopes it did not ask about.
+  The journal is not kept for them:
+  the recovery goes on with it as it goes on with any other journal its assessment cleared,
+  settling it, making it durable and removing it.
+  Only a journal that cannot be settled or removed is kept,
+  with a line saying what failed,
+  and a later run does read that one again.
+  So for an ordinary journal no later run reads a record of those units,
+  and what ends them is the sweep below,
+  the unit's own deadline,
+  or a manager reload.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
