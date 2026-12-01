@@ -76,8 +76,9 @@ Each is judged by commit in "The alpha.31 findings, one by one".
 
 The three medium findings are all words that promise what the code cannot do:
 
-- M1: the line printed for a name a prune moved aside promises that a later prune removes it, and for two states the
-  code never does.
+- M1: mended by `6fb476efa2`.
+  The line printed for a name a prune moved aside promised that a later prune removes it, and for two states the code
+  never does; each state now names the run that removes its copy, or says no run does, and each state has a control.
 - M2: the README says an Android copy that predates the marker "stays until an install of that version runs again",
   which is literally true, and nothing a person runs makes that install happen for a copy `list` reads as installed.
 - M3: an unreadable or unwritable record of locks stops `install --global` before it installs anything, and the README
@@ -121,6 +122,23 @@ namespace) and asserts the promise.
 Its doc comment calls that name "the shape an earlier release wrote", but the purpose `removing` is new in this release
 (`archive_staging.rs:220`), so no earlier release wrote it; the real producer is a prune in a process that cannot read
 `/proc/sys/kernel/random/boot_id` or `/proc/self/ns/pid`.
+
+Mended by `6fb476efa2`:
+`Owner::liveness` answers `Liveness::Unknown(WhyItCannotBeJudged::...)` with the reason it concluded nothing,
+`what_a_later_prune_does_with_a_copy_it_moved_aside` gives one sentence per reason and each names the run that removes
+that copy or says no run does, and the last clause now says the copy was decided against, so deleting it by hand loses
+nothing a prune keeps.
+The sentence the line prints is held per state: three end-to-end over the built binary
+(`the_prune_says_no_run_removes_a_copy_it_moved_aside_whose_name_carries_no_place`,
+`the_prune_says_only_a_run_after_a_reboot_removes_a_copy_whose_name_carries_no_start_time`,
+`the_prune_says_a_run_in_that_namespace_removes_a_copy_another_namespace_wrote`), the failure path's two states
+(`a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges`,
+`a_removal_a_run_that_cannot_read_its_boot_cannot_finish_says_no_run_removes_the_copy`), one sentence per reason
+(`prune_cargo_tests/the_words_about_a_copy_moved_aside_tests.rs`), and one reason per state
+(`the_liveness_of_a_hidden_name_tests.rs`, which now names the reason it expects).
+All seven failed against the sentence that stood.
+The control above is now three, and each writes the name a state really produces: the no-place state no longer claims
+to be an earlier release's shape.
 
 How a round could show it red:
 run `prune --toolchain` twice in a disposable root over that name and assert the second run still prints the line and
@@ -458,6 +476,8 @@ Checked sentence by sentence: the 574-line README diff, the printed lines of `th
   line "refusing to start", status 126, `start_failure.rs:296-321`, `constants.rs:66`).
 - Do not match: M1 (the line and the README's "next `prune --toolchain` in that process namespace, or after a reboot"),
   M2, L4.
+  The M1 sentence and the README's own words are rewritten at `6fb476efa2`, so what matched at the tag this read is
+  what stood before that commit.
 - Printed commands, pasted: the launcher's repair prints `mpm install` in the tree for a repository launcher
   (`launcher_current_link.rs:255-262`) and `mpm-shadow install -g` for a machine-wide one, and the chain refusal takes
   that sentence from its caller (`launcher_chain.rs:54-101`, `starting_it.rs:302-310`); the host-tuple and components
