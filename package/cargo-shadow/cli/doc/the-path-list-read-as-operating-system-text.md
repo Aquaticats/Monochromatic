@@ -268,8 +268,10 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
   after the last merge.
 - `mise run //package/cargo-shadow/cli:test`:
   `1331 tests run: 1331 passed, 27 skipped` before the first merge of `main`,
-  `1350 tests run: 1350 passed, 27 skipped` after it,
-  and `1360 tests run: 1360 passed, 27 skipped` after the last one.
+  then `1350 tests run: 1350 passed, 27 skipped`,
+  `1360 tests run: 1360 passed, 27 skipped`
+  and `1362 tests run: 1362 passed, 27 skipped`,
+  one run after each of the three merges of `main` this branch took.
   Each run took the task's gate path (the delegated-control-group probe answered),
   so no test was left out of any total.
   The per-test lines name
