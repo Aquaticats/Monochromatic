@@ -197,7 +197,6 @@ fn the_act_for<'a>(
         common_dir: common,
         dataset_guid: 7,
         holders: &[],
-        blind: &[],
         reread: &a_plan_that_stands,
         rest: &A_REST,
         records_root: Path::new("/proc"),

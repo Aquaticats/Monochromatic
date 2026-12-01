@@ -7191,13 +7191,19 @@ by the removal's read-only steps and before the entry asks the root handler for 
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
 it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
-a namespace the scan could not read whole,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
+A read the holder scan could not finish is not one of them:
+by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
+at either placement,
+and the report prints how many reads were unfinished
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"One answer of 2026-12-01:
+no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`)
 makes,
@@ -7244,17 +7250,32 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   and the group that half read.
   That unit refusal is made before the unmount as well,
   and every sentence says which of the two states the removal is in.
-- It refuses the whole act before any signal where a read of the holder scan fell short.
-  Force has nothing to pass in a namespace whose mounts are unknown
-  (`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`,
-  `the_scan_fell_short`).
-  A mount-namespace link this account may not read at all,
-  and a task that ended between the scan's listing and its read,
-  are not such a read:
-  the first is the destroy-anyway residual the project accepted,
-  and the second is churn.
-  The read before the unmount refuses that same shortfall,
-  with the sentence that says nothing has changed yet.
+- It does not refuse the whole act for a read the holder scan could not finish.
+  No unfinished read of the scan stops a two-force removal that named a holder:
+  the act ends the holders it saw,
+  goes on,
+  and the report prints the count of reads that could not be completed
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "One answer of 2026-12-01:
+  no unfinished read of the holder scan stops a two-force removal").
+  The kinds are the scan's own,
+  and every one of them is such a read:
+  the `/proc` listing the kernel refused,
+  a thread whose mount-namespace link this account may not read,
+  more refused links than one result names,
+  a task that ended between the scan's listing and its read,
+  a table this process may not open,
+  a namespace no live task was left to read through,
+  a namespace whose tasks disagree about their root,
+  and the scan's own two bounds and one namespace's bound on the mounts it lists.
+  `the_holders_the_scan_named`
+  (`src/native/worktree_clone_removal_proof_and_plan/the_scan_as_the_arm_asks_about_it.rs`)
+  hands the act the holders alone,
+  and `holder_reads_unfinished` is the count the report's line carries
+  (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`).
+  The read before the unmount refuses nothing for them either,
+  and names no sentence that says nothing has changed yet for one.
+  Every other refusal of this act stands as it is written.
 - It records the requester's own identity and walks its chain,
   so a holder that is the command itself,
   the command's session leader,

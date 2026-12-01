@@ -2942,10 +2942,8 @@ through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.r
 the removal's order asks the forced arm twice.
 Before it asks the root handler for the unmount it makes the refusals a read can make
 (`before_the_clone_leaves_its_slot`,
-over the holders its own fresh scan named
-and the reads that scan could not complete):
+over the holders its own fresh scan named):
 a command the service manager started whose control-group line names no unit,
-a namespace the scan could not read whole,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
@@ -2968,8 +2966,7 @@ After the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
 it asks `before_the_removal_acts` again,
 and it reads every holder the second fresh scan named,
-refuses the whole act when a scan's read fell short,
-when a record cannot be read,
+refuses the whole act when a record cannot be read,
 when a namespace's tasks cannot be listed,
 when no task of a namespace that is not locked is shown to hold it,
 when a read of what a task holds is refused,
