@@ -14891,11 +14891,11 @@ and
   the file the link named before,
   the link itself and the installed wrapper,
   and it says that nothing is asked of the person.
-  Each of those four paths is written as a character of the name it is,
-  so a folder named with a letter outside ASCII reads as that letter,
-  and only a space, a backslash, a control character,
-  and a character that would move or split the line are written as the octal escapes
-  `clone_holder_scan/holder_scan_text.rs` reads back.
+  Each of those four paths is written as the characters its name holds,
+  a letter outside ASCII among them.
+  A space is `\040` and a backslash is `\134`,
+  and a control character or one that would move or split the line is written in octal,
+  in the spelling `clone_holder_scan/holder_scan_text.rs` reads back.
   The install is the file the toolchain's launcher record of the checkout the command runs in names
   (`service_provision_which_program_the_install_is.rs`,
   `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `real`),
