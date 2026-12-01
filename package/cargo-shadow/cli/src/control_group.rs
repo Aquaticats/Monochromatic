@@ -17,8 +17,16 @@
 //! Round 8 (contract `doc/planning/cargo-shadow-guarantees.md`,
 //! "The spawn route"):
 //! no thread of this program writes a `cgroup.procs` file.
-//! The program is started as `systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect -- <program>`,
-//! and the manager moves it into the scope before it runs.
+//! The program is started as `systemd-run --user --scope --quiet --collect --property=Delegate=yes`,
+//! then one `--property=` argument for each limit the caller's own group imposes
+//! (`InheritedLimits::properties`),
+//! then `--property=RuntimeMaxSec=<the call's bound and the two waits of its end>`,
+//! `--unit=<name>`,
+//! `--slice=<the route's slice>`,
+//! `--`,
+//! and the program,
+//! and the manager moves it into the scope before it runs
+//! (`ControlGroup::launcher`, which is the one place those words are written).
 //! Round 7's self-move (the wrapper entering the group around a `spawn`) captured other threads' children and could kill the wrapper
 //! itself (7a F1,
 //! F2,
