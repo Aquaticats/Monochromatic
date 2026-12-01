@@ -2442,6 +2442,21 @@ and it holds one link per declared bin
 (`.cache/toolchain-bin` in a checkout,
 `<data home>/monochromatic-dev/toolchain-global/exposure` for the machine-global scope).
 
+A program a toolchain command starts reads a `PATH` built here,
+which holds the scope's exposure,
+toolchain and manager `bin` directories,
+then every entry of the environment's own `PATH`.
+That inherited list is read as operating-system text,
+so a `PATH` whose bytes are not valid UTF-8 no longer ends a toolchain command.
+`mpm-shadow list` with one entry holding byte `0xFF` used to abort on the standard library's own panic (`exit status 134`),
+and it now reads the toolchain as it does from a list of text alone.
+The child's own environment is text,
+so an inherited entry whose bytes are not valid UTF-8 is written there as its nearest text,
+which names a directory the program finds nothing in;
+every other entry stands as it was,
+and the one entry it cannot read costs no other entry its place.
+A `PATH` that is not set at all gives the child the scope's directories alone.
+
 - A link is named after the bin its row declares,
   and points at the program that row's route finds.
   A repository-published tool's link points at this tree's launcher instead,
@@ -4023,6 +4038,18 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   A path that could not be removed is always listed,
   with the system's reason,
   and the summary line counts it.
+- Finds the real `mpm` by reading `PATH` as operating-system text:
+  an entry whose bytes are not valid UTF-8 is an entry like any other,
+  and the real `mpm` behind it is found and started as it would be from any other entry
+  (issue 6803).
+  An entry that is empty is skipped on purpose,
+  because a shell reads it as the folder the run stands in,
+  so a plain file named `mpm` in that folder would otherwise become the real tool.
+  A `PATH` that is not set at all is its own state,
+  never an empty list:
+  the shadow prints a line that names the missing variable,
+  says it keeps no default path of its own,
+  and ends with status `127`.
 - Skips every candidate that resolves to its own executable when it looks for the real `mpm`,
   and every launcher whose record names its own executable.
   `install` links `mpm` to a per-tree launcher (a copy or hard link of this binary with a `.launch` record beside it),
@@ -4446,7 +4473,12 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   the shadow refused to start it because the program was or led to a shadow,
   or the shadow refused to start it because too many shadows were nested.
 - `127`:
-  (shadow mode) no real `mpm` on `PATH`.
+  (shadow mode) no real `mpm` on `PATH`,
+  or `PATH` is not set at all.
+  The line says which of the two states it is:
+  a list that was read and holds no real `mpm`,
+  or a variable that is not there,
+  in which case the shadow keeps no default path of its own.
 - Anything else in shadow mode:
   mpm's own exit code.
 

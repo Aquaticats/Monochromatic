@@ -1190,9 +1190,20 @@ and an HTTP 429 is retried after its `Retry-After`.
   so a manager that stops answering can hold a recovery for five seconds a scope,
   and the whole step for one journal is bounded at `ABANDONED_SCOPE_TOTAL_BOUND`,
   ten seconds:
-  once that is gone the recovery stops asking,
-  leaves the journal open and prints one line naming the scopes it did not ask about,
-  which a later run asks about again.
+  once that is gone the recovery stops asking and prints one line naming the scopes it did not ask about.
+  The journal is not kept for them:
+  the recovery goes on with it as it goes on with any other journal its assessment cleared,
+  settling it,
+  making it durable and removing it.
+  A journal that cannot be settled stays open,
+  with a line saying what failed,
+  and the next recovery reads its records and asks about those units again.
+  A journal the recovery settled but could not remove carries the completion marker,
+  so a later run only finishes and removes that one and reads no record from it.
+  So for an ordinary journal no later run reads a record of those units,
+  and what ends them is the sweep below,
+  the unit's own deadline,
+  or a manager reload.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
@@ -2318,11 +2329,23 @@ Six mechanisms
   and `Present` there would be the copy the outage made and not the file system:
   that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
   (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
-  Every pass adds the mount points of the table it reads to that record and never drops one,
-  so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it;
-  a person removes a line of it when nothing will be mounted there again,
-  and a record this pass cannot read keeps every absence it would have qualified open,
-  with one line naming the record.
+  Every pass adds the mount points of the table it reads to that record,
+  and a line carries the second a pass last saw a file system mounted there,
+  so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it.
+  A pass drops a line only when both things are true of it:
+  its own mount point folder is not there at all any more,
+  and no pass has seen a file system mounted there for seven days,
+  which is the age at which this tool removes a tree,
+  so a line that goes cannot have been keeping a tree the age rule would keep.
+  What this costs:
+  a file system taken away for longer than a week whose mount point folder went with it loses its line,
+  and a path a ledger names below it then reads as gone.
+  A mount point whose folder is there keeps its line however long its file system is away,
+  because a build that wrote into the bare mount point is exactly what the line is there for,
+  and a person may still remove a line by hand when nothing will be mounted there again.
+  A record this pass cannot read keeps every absence it would have qualified open,
+  with one line naming the record,
+  and one line names each folder whose line the pass dropped.
   A dry run writes the record too,
   because a dry run reads the same table and the pass after it is the one that needs the memory
   (Low 2 of the second-pass read of `0.1.5-alpha.27`),
@@ -2388,8 +2411,9 @@ Six mechanisms
   H-2 of that read is answered by the mount rule above,
   where a link to a folder below the mount point asks about both spellings.
   That record's section "The cleanup timer's bar" says every finding gets a fix round.
-  A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
-  because the record drops nothing
+  A folder that will never hold a file system again keeps every absence below it open while its own folder is there,
+  because a line whose mount point folder exists is kept however long its file system is away,
+  and a person removes such a line when nothing will be mounted there again
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
   and a pass whose record,
   register or table cannot be read keeps everything and says which file it was.
@@ -3003,13 +3027,21 @@ and each of the two long passes continues where it stopped:
   never the run itself.
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
-  holding every mount point a pass of this tool has seen a file system mounted at.
+  holding the mount points a pass of this tool has seen a file system mounted at,
+  and the second each of them was last seen at:
+  `mount 1795348800 /home/user/.cargo/build`.
   It is written the same way,
   into a staging name the pass makes for itself and creates,
-  and a pass adds the mount points it reads and drops none,
-  so the file is a memory of mounts and not a second reading of a table.
+  and a pass adds the mount points it reads,
+  writes a line's second down again once that second is a day old,
+  and drops a line only when its own mount point folder is not there any more and no pass has seen a file system mounted
+  there for seven days.
+  So the file is a memory of mounts and not a second reading of a table,
+  and it does not grow with every container run a pass met.
   A pass that saw nothing new writes nothing,
   a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified,
+  a line of the older shape (a mount point with no second) is taken as seen now and written again in this pass's shape,
+  so the record of an earlier release is one pass of a shape the record's own rule can weigh,
   and a person removes a line when nothing will be mounted there again.
 - The fourth record is `lean-clock` in the same directory,
   three lines:

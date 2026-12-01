@@ -215,6 +215,8 @@ because the notice follows pnpm's text.
   at the eighth start of a chain that keeps changing names,
   or by a release whose marker names no tool,
   so it stops before running anything.
+  A candidate whose identity cannot be read is one way to reach it;
+  section "Never starts a shadow" says what a person does about that one.
 
 The real pnpm is the first executable named `pnpm` on `PATH` that does not resolve to this binary
 and that no earlier shadow instance in the same chain already picked (see "Launchers and the loop guard").
@@ -365,6 +367,75 @@ The full description,
 the measurement and the cost are in `package/search-shadow/cli/README.md`,
 section "Never starts a shadow",
 and the incident in `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
+
+### A candidate whose identity cannot be read
+
+The identity check answers with a shadow's identity,
+or with nothing,
+and "nothing" covers two different files:
+one that carries no identity text,
+and one the check could not open.
+The second is no verdict on the file at all (issue 6767).
+`shadow_behind` opens the candidate to read the section that carries the identity
+(`src/shadow_identity/launcher_chain.rs`),
+a file of mode `0100` can be run and cannot be read,
+so that open fails and the check answers what it answers for a real tool.
+Its own TSDoc names that answer "cannot tell",
+and says the arrival marker is the backstop for what this check cannot see.
+
+The lookup skips a candidate only when the check names a shadow,
+so a candidate that came back "cannot tell" is not skipped:
+being the first of that name on `PATH`,
+it is chosen as the real tool and started
+(`src/real_binary.rs`).
+The start reaches the same answer for the same reason:
+the file is opened `O_PATH`,
+a read of an `O_PATH` descriptor fails,
+and a program that cannot be read is started by the path it was found under
+(`src/shadow_identity/vetted_program.rs`).
+That program is a `pnpm` again,
+and it inherits the start marker the instance above it wrote,
+so it stops itself before doing anything:
+one line on standard error,
+exit status `2`,
+and the real `pnpm` behind it never runs.
+The stop is the backstop,
+never a verdict the lookup reached.
+
+Measured 2026-12-01T08:49:32-05:00 against the binary built from this branch,
+in a folder of the round's own with a `HOME` and a `PATH` of its own:
+`PATH` = a link named `pnpm` to that binary,
+then a copy of it at mode `0100` named `pnpm`,
+then a stand-in for the real `pnpm`.
+`pnpm list` and `pnpm --version` each ended at status `2` with nothing on standard output,
+each printed one line on standard error,
+the same line but for the process number it names,
+and the stand-in never ran.
+The same `PATH` without the copy ran the stand-in and ended `0`.
+
+A person has three ways out of that stop:
+
+- Remove that program,
+  or the `PATH` entry that holds it,
+  from whatever put it there.
+  The sentence saying which program this shadow is names the file that stopped,
+  by the path the kernel started it from,
+  and the sentence after it lists every program called `pnpm` on the `PATH` the stopped shadow was given,
+  so the entry to remove is on the line.
+- Make that file readable,
+  with `chmod u+r` and the path the line gives.
+  Measured 2026-12-01T08:50:30-05:00:
+  the same copy at mode `0500` in the same place was skipped by the lookup as the shadow it is,
+  and the same `pnpm list` ran the stand-in at status `0`.
+- Put the real `pnpm` before that entry on `PATH`,
+  which is what the line itself says.
+  Measured 2026-12-01T08:52:21-05:00:
+  with the stand-in's folder moved in front of the copy's the same `pnpm list` ran the stand-in at status `0`,
+  and the copy was never started.
+
+A readable candidate that carries no identity is the other case and has no such line:
+it is a real tool,
+and it is started.
 
 A marker that names no tool is the one stop this release cannot classify.
 An older `pnpm-shadow` wrote that shape for every start,

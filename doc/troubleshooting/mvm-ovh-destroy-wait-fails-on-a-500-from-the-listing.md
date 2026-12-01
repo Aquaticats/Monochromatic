@@ -245,6 +245,41 @@ and for each refusing status one case holds that it stops at once with OVHcloud'
 No case here is a capture,
 and no claim about OVHcloud rests on one.
 
+## A listing that answers 500 for an hour refuses every task, not one wait
+
+Recorded 2026-12-01T04:30-05:00 to 2026-12-01T06:07-05:00.
+The retries above are the waits over a resource the call already has.
+A round of the same day met the other shape:
+`mvm --backend ovh list` itself answered
+`mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`
+for every caller for an hour and a half,
+so every rented task refused at its first step,
+because each of them asks the listing whether its machine stands before it does anything.
+The round's own counts,
+each from its logs:
+
+- twelve attempts of a bounded loop that asked the listing every 60 to 90 seconds,
+  all refused;
+- six reads made by hand,
+  all refused;
+- one `native:rented:check` call whose log follower stopped reading pages at 04:30 and ended 43 minutes later with
+  `the action wrote no status line inside the bound this call gave it`,
+  although the machine's own `cargo check` had gone on and finished;
+- the first `native:rented:check` that answered 0 was a seventh attempt,
+  and the first `clippy` that answered 0 a sixth,
+  five of them refused at the listing.
+
+What a round does with that:
+a refusal of the listing is not the machine's answer and it is not a defect of the round's code.
+The call is run again,
+from its start,
+and the machine keeps its build folder and its work,
+so the retry costs the seconds a listing takes and not the build.
+The driver's page reader holds one read open for its own timeout,
+so a call whose pages stopped arriving ends on its bound alone;
+a round that meets one writes its own bounded loop around the whole task,
+as the round of 2026-12-01 did.
+
 Unapproved and non-final:
 this record was written by two rounds.
 The first made the wait for accepted deletes repeat a read the provider could not answer.
