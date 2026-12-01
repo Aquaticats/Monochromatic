@@ -1414,7 +1414,7 @@ fn rewrite_the_index_after_the_files_it_records(
 ) {
     let index: PathBuf = repo.join(".git/index");
     let written: std::time::SystemTime = std::fs::metadata(index.as_path())
-        .and_then(|held| held.modified())
+        .and_then(|held| return held.modified())
         .expect("the index's own time");
     let began: std::time::Instant = std::time::Instant::now();
     while std::time::SystemTime::now()
@@ -2257,7 +2257,10 @@ fn probe_listing(directory: &Path) -> String {
     let Ok(names) = std::fs::read_dir(directory) else {
         return String::from("<no directory>\n");
     };
-    let mut sorted: Vec<PathBuf> = names.flatten().map(|entry| entry.path()).collect();
+    let mut sorted: Vec<PathBuf> = names
+        .flatten()
+        .map(|entry| return entry.path())
+        .collect();
     sorted.sort();
     for path in sorted {
         let held = std::fs::symlink_metadata(path.as_path());
@@ -2272,7 +2275,10 @@ fn probe_listing(directory: &Path) -> String {
         let Ok(below) = std::fs::read_dir(path.as_path()) else {
             continue;
         };
-        let mut inner: Vec<PathBuf> = below.flatten().map(|entry| entry.path()).collect();
+        let mut inner: Vec<PathBuf> = below
+            .flatten()
+            .map(|entry| return entry.path())
+            .collect();
         inner.sort();
         for deeper in inner {
             let size: u64 = std::fs::symlink_metadata(deeper.as_path())
