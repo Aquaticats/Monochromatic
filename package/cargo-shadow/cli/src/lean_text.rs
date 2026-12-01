@@ -139,6 +139,37 @@ pub fn read_unlinked_small_text(
 }
 
 /// What:
+/// `pub fn read_unlinked_regular_file(path: &Path) -> std::io::Result<String>` is the whole text of the regular file at a path,
+/// and a symbolic link at the path fails instead of being followed.
+/// Why:
+/// One record of this tool's own is one line per mount point a pass has seen,
+/// so it grows with the mount points a machine meets and no bound a reader could state is a bound on it:
+/// a limit typed into the reader would be a number no measurement stands behind,
+/// and a record refused for outgrowing it would withhold every absence it qualifies.
+/// What it still refuses is what the bounded readers refuse:
+/// a link is not the tool's file,
+/// and a pipe, a folder or a device at the name is not a record,
+/// because the entry the open reached must be a regular file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readUnlinkedRegularFile = (path: string): string => readFileSync(path, { flag: 'r', noFollow: true }).toString()
+/// ```
+pub fn read_unlinked_regular_file(path: &Path) -> io::Result<String> {
+    // What: `open_regular(path, false)` opens the path with `O_NOFOLLOW` and answers a `File` only when what it reached is a
+    // regular file; `?` hands any other answer to the caller.
+    // Why: a link, a folder, a pipe and a device at the name are all states a later pass would meet the same way.
+    let mut file: fs::File = open_regular(path, false)?;
+    // What: `String::new()` is an empty growable UTF-8 buffer, borrowed mutably by the read below.
+    // Why: the record's text is filled into it from the file's bytes.
+    let mut text: String = String::new();
+    // What: `read_to_string(&mut text)` reads the file to its end into that buffer, and `?` hands a failure to the caller.
+    // Why: this is the one reader here that stops at the file's own end rather than at a bound.
+    file.read_to_string(&mut text)?;
+    return Ok(text);
+}
+
+/// What:
 /// `pub fn read_small_bytes(path: &Path, limit: usize) -> std::io::Result<Vec<u8>>` is the first `limit` bytes of a regular file at a
 /// path,
 /// opened so that nothing at the path can hold the caller,

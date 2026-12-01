@@ -38,6 +38,13 @@
 //! and a write it stopped exactly between two lines loses a line and leaves a file that looks whole.
 //! The two shapes a text without the mark can have are told apart by nothing inside it,
 //! so what this version does with them is the one choice in `a_record_that_carries_no_mark_is_read_as_whole`.
+//! The record is read the way the three records beside it are:
+//! as a regular file this user alone wrote,
+//! so a link at its name is refused rather than followed,
+//! and the pass says one line about the file it could not read.
+//! A folder that cannot stand on one line is left out of the record and named in one line instead,
+//! because a folder that held a line feed would be written as two lines and read as another folder and a lost one
+//! (L-2 of the second-pass read of `0.1.5-alpha.30`).
 //! The record is not a privilege and not a mount:
 //! writing it reads the mount table and writes one file of this tool's own.
 //!
@@ -415,7 +422,18 @@ pub(super) fn read_apart(state: Option<&Path>) -> Record {
     // const file = join(directory, MOUNT_RECORD_FILE_NAME)
     // ```
     let file: PathBuf = directory.join(MOUNT_RECORD_FILE_NAME);
-    return match std::fs::read_to_string(&file) {
+    // What: `read_unlinked_regular_file` is the small read of this tool's own records, which refuses a link, a pipe or a folder at
+    // the name, and its answer is the text or the error the operating system gave.
+    // Why: the three records beside this one are read that way,
+    // and a link at the name is not the file this tool wrote:
+    // following it would name folders no pass saw a file system mounted at,
+    // and the next write would replace the link with a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return match (readUnlinkedRegularFile(file)) {
+    // ```
+    return match crate::lean_text::read_unlinked_regular_file(&file) {
         // What: `not_whole(&text)` answers which way the text is no whole record, and nothing when it is one.
         // Why: a write a power loss stopped leaves text no pass wrote, and the repair differs by the line it stopped at.
         //
@@ -548,8 +566,31 @@ pub(super) fn remember(
     // ```
     let mut points: BTreeSet<PathBuf> = record.points;
     let mut added: usize = 0;
+    // What: `left_out` is one line per folder this pass saw a file system mounted at that no line of the record may hold.
+    // Why: a folder the record cannot name is a folder the rule will not know, and a silence would read as though it were named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const leftOut: string[] = []
+    // ```
+    let mut left_out: Vec<String> = Vec::new();
     for point in mounted {
         if !point.is_dir() {
+            continue;
+        }
+        // What: `why_not_one_line(point)` is the reason this folder cannot be one line of the record, and nothing when it can.
+        // Why: such a folder is not added at all, so it neither makes this pass write the record nor names a folder the reader
+        // would cut in two.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const why = whyNotOneLine(point); if (why !== undefined) { leftOut.push(`mount record: ${point} ${why}, ...`); continue }
+        // ```
+        if let Some(why) = why_not_one_line(point) {
+            left_out.push(format!(
+                "mount record: {} {why}, so it is not written into the record; a file system unmounted from it later is a folder this tool will not know, and what lies under it will read as gone",
+                point.display()
+            ));
             continue;
         }
         // What: `is_new` is whether this folder had no line before this pass.
@@ -574,7 +615,15 @@ pub(super) fn remember(
     // ```
     changed = changed || added > 0;
     if !changed {
-        return Vec::new();
+        // What: `left_out` is the tail expression here, so a pass that writes nothing still says which folders the record cannot
+        // hold.
+        // Why: the note is owed whether or not the file had to be written.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return leftOut
+        // ```
+        return left_out;
     }
     return match crate::lean_progress::save_staged(
         directory,
@@ -588,7 +637,7 @@ pub(super) fn remember(
         // ```ts
         // return []
         // ```
-        Ok(()) => Vec::new(),
+        Ok(()) => left_out,
         // What: `Err(why)` is the failure variant, holding the reason the staging file could not be written.
         // Why: a record that could not be kept is a file system the next pass will not know, and silence would read as
         // though it had been kept.
@@ -597,10 +646,70 @@ pub(super) fn remember(
         // ```ts
         // return [`mount record: ${why}, ...`]
         // ```
-        Err(why) => vec![format!(
-            "mount record: {why}, so a file system unmounted from now on is a folder this tool will not know, and what lies under it will read as gone"
-        )],
+        Err(why) => {
+            left_out.push(format!(
+                "mount record: {why}, so a file system unmounted from now on is a folder this tool will not know, and what lies under it will read as gone"
+            ));
+            left_out
+        }
     };
+}
+
+/// What:
+/// `fn why_not_one_line(point: &Path) -> Option<&'static str>` is the reason a folder cannot stand on one line of the record,
+/// and nothing when it can.
+/// Why:
+/// One mount point is one line,
+/// and two characters of a path break that:
+/// a line feed ends the line the path is on,
+/// so the reader keeps the part before it as another folder and drops the rest,
+/// and a carriage return before the line feed is what the reader of a line takes for the end of the line
+/// (`str::lines`),
+/// so a folder whose own last character is one loses it.
+/// Neither can be written as itself and read back,
+/// and no escape is a folder `0.1.5-alpha.29` still reads:
+/// that release reads an escaped line as a folder whose name holds the escape,
+/// which is a folder no pass saw mounted.
+/// So such a folder is left out of the record,
+/// and the pass says so in one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whyNotOneLine = (point: string): string | undefined => { if (point.includes('\n')) return 'holds a line feed'; if (point.endsWith('\r')) return 'ends with a carriage return'; return undefined }
+/// ```
+fn why_not_one_line(point: &Path) -> Option<&'static str> {
+    // What: `named` is the folder as text, or nothing when its name is not valid UTF-8, which the writer leaves out already.
+    // Why: a name that is not text cannot hold a line feed this writer could cut, and the writer's own filter reports that case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = point as string
+    // ```
+    let named: &str = point.to_str()?;
+    // What: `named.contains('\n')` is whether the path holds a line feed anywhere.
+    // Why: that character is where the reader ends the line, whatever stands after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (named.includes('\n')) return 'holds a line feed'
+    // ```
+    if named.contains('\n') {
+        return Some("holds a line feed");
+    }
+    // What: `named.ends_with('\r')` is whether the path's own last character is a carriage return.
+    // Why: the reader of a text takes a carriage return before a line feed for part of the line's end, so that character is
+    // lost from the folder it belongs to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (named.endsWith('\r')) return 'ends with a carriage return'
+    // ```
+    if named.ends_with('\r') {
+        return Some("ends with a carriage return");
+    }
+    // What: `None` is the absent variant of `Option`, and the tail expression, so a folder that can be one line answers nothing.
+    // Why: the caller writes every folder that answers nothing.
+    return None;
 }
 
 /// What:
@@ -625,6 +734,16 @@ fn record_text(points: &BTreeSet<PathBuf>) -> String {
     // ```
     let mut text: String = format!("{HEADER}\n");
     for point in points {
+        // What: `why_not_one_line` is the reason this folder cannot stand on one line of the file, or nothing when it can.
+        // Why: a line is a folder, and a folder the reader would cut is a folder no pass saw a file system mounted at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const why = whyNotOneLine(point)
+        // ```
+        if why_not_one_line(point).is_some() {
+            continue;
+        }
         if let Some(named) = point.to_str() {
             text.push_str(&format!("{MOUNT_LINE_PREFIX}{named}\n"));
         }
