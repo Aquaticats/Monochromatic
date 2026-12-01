@@ -22,17 +22,19 @@
 //!   The kernel's `pids.peak` says it held one and its `populated` line says it holds none,
 //!   which is the proof no clock can add to,
 //!   so such a unit is stopped at once.
-//! - a scope whose group never held a process cannot be told from one a run is starting.
-//!   The manager's own state separates most of them:
+//! - a scope whose group never held a process is told from one a run is starting by the manager's own state.
 //!   `scope_enter_running` attaches the process and only then makes the unit active
 //!   (`src/core/scope.c` at v262.2,
-//!   the version this host runs),
+//!   the version this host runs,
+//!   attaching at line 399 and setting the state at line 412),
 //!   so a scope that is empty and whose unit is not yet active is a run filling its own group,
 //!   and it is left whatever the clock says.
-//!   What is left after that is a unit that became active and whose group still holds nothing,
-//!   and there only time separates a leftover from a start the manager is late with:
-//!   that is the grace,
-//!   and its value rests on the measurement beside it.
+//!   What is left after that is a unit the manager made active with a group that never held a process,
+//!   which is the state it leaves when it adopts a process that has already exited
+//!   (`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`),
+//!   and no start measured here was ever in it:
+//!   that is the state the grace waits out,
+//!   and its value rests on the two measurements beside it.
 //!
 //! The manager is asked one question per run,
 //! and it is a read:
@@ -193,9 +195,16 @@ use std::time::Duration;
 /// How old an empty scope must be before a sweep stops it,
 /// in seconds.
 /// Why it is not zero:
-/// a scope whose control group never held a process looks exactly like a run filling its own group,
-/// and only time separates the two.
-/// The measurement beside it,
+/// the unit this arm stops is one the manager made active with a control group that never held a process,
+/// which is the state a manager leaves when it adopts a process that has already exited
+/// (`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`),
+/// and a run that is starting is never in it:
+/// `scope_enter_running` attaches the process and only then makes the unit active
+/// (`src/core/scope.c` at v262.2,
+/// the version this host runs,
+/// attaching at line 399 and setting the state at line 412),
+/// so a scope filling its own group is not active at all and the sweep leaves it whatever its age.
+/// The first measurement beside it,
 /// on 2026-11-30 on this host (kernel 7.3.6-3-cachyos,
 /// systemd 262.2-1-arch,
 /// load average 16.9 on 6 CPUs while other rounds built,
@@ -213,12 +222,30 @@ use std::time::Duration;
 /// (the 300 readings' median,
 /// `statistics.median` of `fromSpawnToPopulatedMicros`,
 /// where the table gives 4,328 to 163,177 microseconds).
-/// The table is `doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`.
 /// Ten seconds is 660 times the slowest empty period measured,
-/// and 60 times the slowest whole start,
-/// and the margin is for a manager the machine deschedules between creating the group and attaching it:
-/// this manager was measured taking 0.7 ms to 307 ms to remove a group it had just heard empty,
-/// and one re-execution of it took 109 ms.
+/// and 61 times the slowest whole start.
+/// The table is `doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`.
+/// The second measurement beside it,
+/// 200 real scope starts on the same host the same day,
+/// 150 of a half-second program and 50 of a program that ends at once,
+/// with the manager's `ActiveState` asked 1370 times and every answer read beside that unit's `cgroup.events`
+/// and `pids.peak`:
+/// not one of those pairs was `active` with a group that held nothing and had never held anything,
+/// the manager's own `ActiveEnterTimestampMonotonic` lay after the group had been seen holding its process
+/// in 124 of the 200 starts (a median of 56.5 µs after it,
+/// and at most 545 µs),
+/// and its own broadcast of `ActiveState=active` arrived after that in 190;
+/// in the other 76 and 10 the change fell in a span no reading of the group covered,
+/// the machine having kept this process away for up to 23.5 ms,
+/// so those readings say what they saw and not when.
+/// The reads do see that pair where it exists:
+/// a scope the manager adopts an already exiting process into answers `active` beside `populated 0`
+/// and `pids.peak` 0,
+/// six reads over a second and a half.
+/// The tables are `doc/the-managers-state-beside-a-starting-scopes-group-measured-2026-11-30.tsv`,
+/// `doc/the-managers-state-beside-a-starting-scopes-group-that-ends-at-once-measured-2026-11-30.tsv`,
+/// `doc/the-readings-around-a-starting-scopes-first-process-measured-2026-11-30.tsv` and
+/// `doc/a-scope-made-active-with-a-group-that-never-held-a-process-measured-2026-11-30.tsv`.
 /// What it gives up:
 /// a leftover whose group never held a process stays loaded until a run starts at least ten seconds
 /// after its unit became active,
@@ -227,8 +254,11 @@ pub(crate) const SWEEP_GRACE: Duration = Duration::from_secs(10);
 
 /// How long the manager is given to answer the one question a sweep asks it,
 /// as one bound for the whole question.
-/// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
-/// (handover "Picks made under the owner's delegation"),
+/// A pick made under the owner's words for the session that holds them now
+/// (`doc/handover/questions-for-the-owner.md`,
+/// "For this session the owner said",
+/// which follow the 2026-11-03 delegation `doc/planning/cli-git-delegated-picks-status.md` records
+/// the owner ending on 2026-11-04),
 /// veto open,
 /// with the measurement beside `RETIRE_BOUND`:
 /// a `systemctl --user show` of one slice answered in 4 ms to 11 ms on this host on 2026-11-27,
@@ -592,8 +622,10 @@ fn listed_from(
 /// or `None` when it is not.
 /// Why:
 /// This is the arm the exception and the guess are both about:
-/// a young scope may be a run filling its own group,
-/// and a scope whose unit is not active is a run filling its own group.
+/// a scope whose unit is not active may be a run filling its own group,
+/// and a unit that is active with a group that never held a process is one whose adopted process the kernel
+/// never counted,
+/// which is what a manager leaves when it adopts a process that has already exited.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
