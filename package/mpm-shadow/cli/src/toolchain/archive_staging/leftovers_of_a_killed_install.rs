@@ -341,7 +341,7 @@ fn may_still_be_running(sibling: &Leftover) -> bool {
     return match sibling.liveness() {
         Liveness::Running => true,
         Liveness::Gone => false,
-        Liveness::Unknown => sibling
+        Liveness::Unknown(_) => sibling
             .owner
             .as_ref()
             .is_some_and(|owner| return owner.carries_this_boots_identifier()),
