@@ -3492,6 +3492,17 @@ a folder that holds entries,
 that a file system was mounted at once,
 and that no pass of this tool ever saw mounted,
 still reads as gone.
+That state is an accepted limit:
+the owner kept the rule and accepted it on 2026-12-01,
+and the bar for turning the cleanup service on is amended for this state alone,
+so a read that names this state names no removal that should not happen.
+The decision is in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Four answers of the morning of 2026-12-01",
+recorded at 2026-12-01T06:15:07-05:00,
+where the owner chose `B: keep the rule, accept the limit`.
+What it can cost is a build tree a build makes again,
+and every other wrong removal still counts against the bar.
 
 ### Medium 3: eleven call sites, ten controls, and the one state no control can reach
 
@@ -3526,6 +3537,8 @@ and the mounts tests hold both.
   The record is the evidence,
   the line names the folder and the file,
   and a person's remedy is to mount it and run again.
+  That first pass is the accepted limit of 2026-12-01,
+  in the record's section "Four answers of the morning of 2026-12-01".
 - `list_checkouts` returns the main checkout alone when `.git/worktrees` cannot be listed,
   and `collect_references` skips a source file it cannot read,
   so an error there still drops a pin or adds no image tag
@@ -3660,7 +3673,9 @@ and the real pass of the release-shaped binary is the control that shows a fixtu
 - No record and a stray file stands at the mount point:
   both remove.
   This is the state no pass of this tool ever saw mounted,
-  and it is still open.
+  and it is still open at this round's end;
+  the owner kept the rule and accepted it on 2026-12-01,
+  and the section "The question the round could not answer" says which decision that is.
 - The record names the mount point and cannot be read:
   both keep,
   and one line names the record.
@@ -3702,7 +3717,8 @@ reddening that test and nothing else.
 - A pass with no state directory at all says the mount rule has nowhere to remember a mount point (Low 1 of the read).
 - Open,
   and named in `README.md` where its readers meet it:
-  a mount point that neither the register nor the record names and no pass saw mounted;
+  a mount point that neither the register nor the record names and no pass saw mounted,
+  which the owner accepted as a limit on 2026-12-01;
   a path reached under a spelling the mount table does not use (Low 3);
   and a folder that will never hold a file system again keeping everything below it until a person removes its line of the record (Low 4).
 
@@ -3734,12 +3750,16 @@ made at `682b2ad622dd5b63464917a6434aeb5c63175561` against `0.1.5-alpha.27`'s
 Its Medium 3 is older than the release and decides whether the cleanup timer may be turned on:
 the owner's bar counts a removal a read names in a fault state as any other
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-the section "The cleanup timer's bar").
+the section "The cleanup timer's bar"),
+except the one state the owner accepted as a limit on 2026-12-01
+(the same record's section "Four answers of the morning of 2026-12-01").
 The read named five fault states in which the lean pass removes what a person would keep.
 This section is written by the round that answered that Medium,
 so it says what the read named,
 what the round closed,
-and what stands as a question.
+and what stood as a question at its end.
+The owner answered the question this section records on 2026-12-01,
+and the answer is in the section "The question the round could not answer".
 
 The round's branch is
 `fix/cargo-shadow-cli-the-lean-pass-removes-nothing-in-the-fault-states-its-readme-names-as-open`;
@@ -3804,10 +3824,15 @@ and in the controls it added.
   a folder that holds entries and that nothing names is the same folder whether a file system was mounted there once or not.
   The same holds for a record written before the mount point was made,
   which names no line for it.
-  It stands as a question for the owner,
-    below.
+  It stood as a question for the owner at this round's end,
+  and the owner answered it on 2026-12-01 in favour of keeping the rule:
+  the section "The question the round could not answer" holds the answer as the record gives it.
 
 ### The question the round could not answer
+
+The owner answered it on 2026-12-01 and took the second option:
+the rule stays as it is and the state is an accepted limit.
+The question and the two answers the round put beside each other:
 
 Whether an absence under a folder that holds entries and that no reading names may keep a tree for good.
 The two answers are not a matter of evidence,
@@ -3818,20 +3843,51 @@ so neither is the round's:
   so on this account the idle-trees pass would remove nothing at all while the dataset is mounted,
   because the build folder is a ZFS dataset mounted by its own property and `/etc/fstab` names no row for it,
   and the seven-day bar would never be reached again.
+  Not chosen.
 - Keep today's answer,
   and state it as an accepted limit:
   the state reads as gone with whatever stands on it,
   the record closes it on any machine whose passes ran while the file system was mounted,
   and the first pass after a mount point was created and unmounted within that window removes what lies under it.
+  This is what the owner chose,
+  so the state is a limit the project accepted and no longer a question,
+  and the code is unchanged by the answer.
+
+The decision is in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Four answers of the morning of 2026-12-01",
+recorded at 2026-12-01T06:15:07-05:00;
+the question was put at 2026-12-01T04:56:47-05:00 and found answered at 2026-12-01T06:12:19-05:00.
+The option's own text is what the yes covers:
+nothing changes in the code,
+the state is a stated limit,
+and the bar for turning the cleanup service on is amended for this one state,
+so a read that names it names no removal that should not happen.
+What the state can cost is a build tree a build makes again.
+The option that was not chosen is the one this list calls "Keep every absence under such a folder",
+which the record says would have kept all 216 trees of the last real dry run.
 
 ### What the bar still lacks after this round
 
+This round closes four of the five states and leaves the fifth as a question at its own end;
+the owner answered that question on 2026-12-01 in favour of keeping the rule,
+so the fifth state is an accepted limit and not a gap the bar waits on.
 The bar has three parts:
 a release installed,
 a dry run on the real build folder that lists neither of the two named trees,
 and a read that names no wrong removal in any state.
-This round closes four of the five states and leaves the fifth as a question,
-and it is a fix round rather than the release.
+Amended on 2026-12-01 for the fifth state alone:
+a read that names an absence under a folder that holds entries and that no reading names as a mount point
+names no removal that should not happen,
+because the owner accepted that state as a limit and kept the rule.
+Every other wrong removal still counts,
+including the four the second-pass read of `0.1.5-alpha.29` names as High,
+which no decision accepts and which a fix round mends:
+a dated nightly weighed against the raw wall clock (H-1),
+a path reached through a link to a folder below a recorded mount point (H-2),
+a clock put back by less than the step counted (H-3),
+and a clock record that cannot be read (H-4).
+This round is a fix round rather than the release.
 Nothing here is installed,
 no dry run was made,
 and no read of the whole lean pass has been made at the result.
