@@ -2202,10 +2202,10 @@ so every control is red there and green after it.
 
 ## The `--help` calls of `a task of this package` failing in the whole suite, seen again on 2026-11-30
 
-Two whole-suite runs of `package/pi-shared/subagent-driver:test:unit` were made on this 2-processor machine,
+Three whole-suite runs of `package/pi-shared/subagent-driver:test:unit` were made on this 2-processor machine,
 each inside its own `systemd-run --user --scope` with `--slice=agent-work.slice` and `CPUQuota=200%`,
 while the round for issue 6795 was checking its own change.
-Both exited 1 with 319 `[PASS]` lines and one failing file,
+All three exited 1 with 319 `[PASS]` lines and one failing file,
 `src/tasks-hand-every-word-to-their-command.unit.test.ts`,
 and the cases that failed were not the same two arms:
 
@@ -2218,7 +2218,19 @@ and the cases that failed were not the same two arms:
 - 2026-12-01T01:33:49Z to 2026-12-01T01:39:38Z, `Finished in 373.92s`:
   two cases reached it,
   `save-the-final-message-of-a-review-that-wrote-no-review-file`
-  and `remove-finished-worktrees`.
+  and `remove-finished-worktrees`;
+- 2026-12-01T01:42:15Z to 2026-12-01T01:47:46Z, `Finished in 356.65s`,
+  the arm after `origin/main` was merged into the branch:
+  nine cases reached it,
+  `start-pi-run-when-a-pool-has-room`,
+  `retry-pi-run-start-until-a-pool-has-room`,
+  `start-pi-runs-from-a-batch-list`,
+  `list-processes-whose-command-line-holds-text`,
+  `list-running-units-whose-worktree-is-gone`,
+  `list-launchers-whose-unit-has-ended`,
+  `start-a-batch-in-its-own-unit`,
+  `start-reviews-of-finished-branches`
+  and `write-a-fix-brief-for-each-review`.
 
 The same file alone, in a scope of its own at `CPUQuota=200%`,
 started 2026-12-01T01:29:54Z and ended with `Finished in 75.76s`,
@@ -2235,5 +2247,5 @@ and each child loads mise's own configuration and environment before the command
 The section above records the same cases at load averages of 144.50 and 160.
 Neither arm of this round sampled the host's load average while it ran,
 so this record cannot say what the load was then;
-the two arms and the run alone are what it measured,
-and the count of passing suites was the same in both arms.
+the three arms and the run alone are what it measured,
+and the count of passing suites was the same in every arm.
