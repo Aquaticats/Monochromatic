@@ -722,8 +722,25 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
                     "disagreed {shell} {version} [{name}] printed={printed:?} could not run: {error}"
                 )),
             };
+            // What: whether this value is one of the named kinds rather than one of the hundred and twenty-eight
+            //       sweep words, which the table below writes out in full.
+            // Why:  the table is the record a reader compares against the module's doc, and the sweep is proven by
+            //       the count each shell prints after it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const inTheTable = values.indexOf([name, value]) < KINDS.length;
+            // ```
+            let in_the_table: bool = !name.starts_with("a word beginning with byte ");
             match finding {
-                None => {}
+                None => {
+                    if in_the_table {
+                        println!(
+                            "read {shell} {version} [{name}] printed={printed:?} bytes={}",
+                            hexadecimal_of(value.as_slice())
+                        );
+                    }
+                }
                 Some(line) => {
                     println!("{line}");
                     if required {

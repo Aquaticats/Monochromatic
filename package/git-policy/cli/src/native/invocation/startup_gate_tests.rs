@@ -189,13 +189,16 @@ fn a_shell_word_quotes_a_single_quote_and_leaves_nothing_to_expand() {
     assert_eq!(shell_word(Path::new("/it's")), "'/it'\\''s'");
     assert_eq!(shell_word(Path::new("$HOME")), "'$HOME'");
     // What: a word that begins with `=` is quoted, because zsh reads a bare one as a program's name.
-    // Why:  this is the one bare byte the four shells do not read the same in a word's first place.
+    // Why:  this is the one bare byte the four shells do not read the same in a word's first place, and a `/` before
+    //       it is a bare byte like any other, so an absolute path keeps the form it had.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(shellWord('/=ab')).toBe("'/=ab'");
+    // expect(shellWord('=ab')).toBe("'=ab'");
+    // expect(shellWord('/=ab')).toBe('/=ab');
     // ```
-    assert_eq!(shell_word(Path::new("/=ab")), "'/=ab'");
+    assert_eq!(shell_word(Path::new("=ab")), "'=ab'");
+    assert_eq!(shell_word(Path::new("/=ab")), "/=ab");
 }
 
 /// A transaction directory an earlier release left does not stop the command:
