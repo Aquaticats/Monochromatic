@@ -573,6 +573,7 @@ fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock(
     crate::lean_clock::install(Some(crate::lean_clock::Judgement {
         now: wall,
         skew: 0,
+        keeps_everything: false,
         lines: Vec::new(),
     }));
     let ordinary: Vec<String> = crate::lean_run_steps::run_records(
@@ -591,6 +592,7 @@ fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock(
     crate::lean_clock::install(Some(crate::lean_clock::Judgement {
         now: wall - step,
         skew: step,
+        keeps_everything: false,
         lines: Vec::new(),
     }));
 

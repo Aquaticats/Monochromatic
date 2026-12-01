@@ -350,6 +350,7 @@ fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() 
     crate::lean_clock::install(Some(crate::lean_clock::Judgement {
         now: wall,
         skew: 0,
+        keeps_everything: false,
         lines: Vec::new(),
     }));
     let ordinary = sweep_and_cap(
@@ -371,6 +372,7 @@ fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() 
     crate::lean_clock::install(Some(crate::lean_clock::Judgement {
         now: wall - step,
         skew: step,
+        keeps_everything: false,
         lines: Vec::new(),
     }));
     let stepped = sweep_and_cap(
