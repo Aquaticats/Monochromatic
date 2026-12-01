@@ -512,7 +512,8 @@ fn the_line_a_command_says_claims_nothing_about_what_the_service_holds() {
         said[0]
     );
     assert!(
-        said[0].contains("runs once those programs have been handed over or once that command ends"),
+        said[0]
+            .contains("runs once those programs have been handed over or once that command ends"),
         "it says when the push runs, which is the rule in every state: {}",
         said[0]
     );

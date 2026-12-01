@@ -215,6 +215,12 @@ and the repository's path.
   no round of the commit service runs that push with its own list while that command lives,
   and a push whose command chose GIT_SSH,
   GIT_SSH_COMMAND or GIT_PROXY_COMMAND stops rather than speaking another transport once that command is gone".
+  That line was written again on 2026-12-01 by the round for issue 6805,
+  which found that a command cannot read the memory those values are held in:
+  it now says "which still runs; no round of the commit service runs this push with the service's own list while that command lives,
+  so it runs once those programs have been handed over or once that command ends, and a push whose command chose GIT_SSH, ...
+  once that command is gone".
+  The quotation above is what the run this record describes printed.
 - What was not measured:
   a production cold start through socket activation.
   The fixture starts the service itself and has no user manager,
