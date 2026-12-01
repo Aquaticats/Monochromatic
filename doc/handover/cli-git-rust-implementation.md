@@ -7856,73 +7856,98 @@ and a copy that ended always leaves its record.
   the link and every run into the OpenSnitch record,
   the staging repository's commit service stopped when nothing is ahead,
   then the filing decision put to the owner through the question tool.
-- **Releases of the evening**:
-  cargo-shadow `0.1.5-alpha.28` was published at 19:50:20,
-  and mpm-shadow `0.2.7-alpha.31` at 20:16:26,
-  each by the chain script in `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/`
-  (scratch),
-  whose `keep/release.txt` holds every step.
-  A Sonnet second pass of each is running,
-  with its review to come under `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.28-2026-11-30/keep/`
-  and `~/temp/agent/second-pass-of-mpm-shadow-0.2.7-alpha.31-2026-11-30/keep/`;
-  the cleanup timer's bar is read on the cargo-shadow one.
-- **The wrapper's `0.6.1-alpha.59`**:
-  all five rounds before it are on `main`,
-  the last merged as `8ec08ec81a` at 20:05:57,
-  and a whole gate started at 20:12:01 on `main` at `2f1b2d1dad`
-  (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-2f1b2d1dad-20261130T201201-0500.log`,
-  scratch).
-  Its log was last written at 20:32:11,
-  and it ended red:
-  13,326 tests ran and two failed,
-  with the package's TypeScript unit tests,
-  type check and oxlint passing beside it.
-  The two are tests of the forced act:
-  in the gate's container a holder in the removal's own group or unit was ended in the command's own process,
-  where the tests say it is handed to the child.
-  A round is on it,
-  with the machine prefix `xe-`;
-  the release waits for its merge and a green gate.
-- **Rounds started after 20:15**:
-  the unmount page takes its second gate read's draft question,
-  checked against the source by a model of another vendor than the reader;
-  the wrapper's hand-over sentence names the status the command ends with
-  (machine prefix `xd-`);
-  issue 6766's stop line names the stopped program's path;
-  mpm-shadow's runner file is split under the linter's bound;
-  and mpm-shadow records the machine-wide lock when `install --global` writes it,
-  on the owner's answer of that evening
+- **The session sat in a question dialog from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00**,
+  and made no tool call in that time:
+  an open dialog holds the whole session.
+  The two merge owners went on until their rounds ran out,
+  three rounds they held for the session's word waited,
+  and one rented machine stood without a round from 21:20:16 until its round was started again at 04:14:21.
+  So a dialog is put only while no merge,
+  no release and no rented machine waits on the session.
+- **The owner's answer on the unmount**:
+  a two-force removal reads this account's holders before the first unmount
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  in its section on how `mpm-shadow` closes the state of a mounted config folder that is away).
-  A gate reader is on the shadow tools' later questions,
-  with its review to come under `~/temp/agent/gate-read-of-ten-later-shadow-tool-questions-2026-11-30/keep/`.
-- **Rounds started later that evening**,
+  its section on when a two-force removal looks for the processes that stop the clone's own unmount).
+  The build follows the page's own list and starts after the refuse-first round has merged,
+  because both change the files a removal enters through.
+- **Releases**:
+  the four shadow tools' next alphas go out one after another,
+  each after its own green dry run,
+  by the user unit `release-the-four-shadow-tools-next-alphas-in-turn-2026-12-01`,
+  whose steps are in `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/keep/release.txt`
+  (scratch).
+  cargo-shadow `0.1.5-alpha.29` was published at 2026-12-01T04:21:31-05:00;
+  mpm-shadow `0.2.7-alpha.32`,
+  search-shadow `0.2.3-alpha.4` and pnpm-shadow `0.1.3-alpha.4` follow.
+  A Sonnet second pass reads each release,
+  and cargo-shadow's review comes under `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.29-2026-12-01/keep/`.
+  The cleanup timer stays off:
+  its bar wants a release installed,
+  a dry run that lists neither tree,
+  and a read that names no wrong removal in any state,
+  and one fault state of the lean pass is a question for the owner.
+- **The wrapper's `0.6.1-alpha.59`**:
+  the gate on `main` at `2f1b2d1dad` ended red on 2026-11-30,
+  with two tests of the forced act failing of 13,326.
+  The cause was one comparison that answered no group for a control-group path of no component,
+  which is what every task of the gate's container prints,
+  and its mend merged as `29d6cbedc4`.
+  A whole gate runs on that commit since 2026-12-01T04:12:51-05:00
+  (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-29d6cbedc4-20261201T041251-0500.log`,
+  scratch).
+  When it is green the release goes out after the shadow tools' unit has ended,
+  and a Sonnet second pass reads it from the tag of alpha.58;
+  when it is red a round goes on each cause.
+- **Rounds running since the early morning of 2026-12-01**,
   each by a brief script under `~/temp/agent/briefs-script-of-2026-11-29/`
   (scratch):
-  on the second pass of cargo-shadow `0.1.5-alpha.28`,
-  the sweep's clocks and bounds,
-  the README with the read committed as the package's record,
-  and the lean pass's fault states;
-  on the second pass of mpm-shadow `0.2.7-alpha.31`,
-  whose read is in the repository
-  (`package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.31-of-2026-11-30.md`),
-  the waits after a kill,
-  the scope of every printed command,
-  and what `prune --toolchain` keeps;
-  from the gate read of the shadow tools' later questions,
-  the stop line's words,
-  the measurement that the question on standard error waits for,
-  the measurement of a starting scope,
-  and the Android completion marker;
-  the OpenSnitch record brought up to the public runs;
-  issue 6799,
-  a case of mvm's unit run that fails only in its suite;
-  the two advisor plugin rounds for issues 411 and 412;
-  and the landings index page's round,
-  resumed to mask eight request identifiers its scan flags.
-  What the session took of those later questions is in
-  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  in its section on the shadow tools' later questions.
+  the two-force refusals round again,
+  which ended on its turn cap the evening before with no report
+  (machine prefix `zj-`);
+  five controls of the executable's target that fail where the fixture root can snapshot or reflink
+  (`xf-`);
+  the copy killed at each ioctl,
+  which alternates in a whole run of its target
+  (`xg-`);
+  the rented machine's preparation,
+  whose OpenSSH build took two machines' SSH away
+  (`xh-`);
+  the whole gate on a rented machine,
+  measured on three sizes
+  (`xb-`);
+  the driver guard's stand-in,
+  which loses a word of a call;
+  the writer's router,
+  where a member's refusal of a request for its size ended two runs on 2026-11-29,
+  before that day's later mends,
+  so that round first shows whether it still can;
+  the same router,
+  where a member's answer "Completion request failed" ended three runs on the evening of 2026-11-30;
+  and ten small rounds on what the shadow tools' rounds of the evening left open.
+- **Gate readers out since about 04:20 on 2026-12-01**,
+  each a Sonnet second pass that writes `keep/review.md`:
+  on the shadow tools' open questions
+  (`~/temp/agent/gate-read-of-the-shadow-tools-questions-of-the-night-2026-12-01/`),
+  on the wrapper's and the driver's
+  (`~/temp/agent/gate-read-of-the-wrapper-and-driver-questions-of-the-night-2026-12-01/`),
+  and on the OpenSnitch filing draft
+  (`~/temp/agent/gate-read-of-the-opensnitch-filing-draft-2026-12-01/`).
+  What a read says to take is recorded and built;
+  what it says to ask goes to the owner in one dialog.
+- **Three files in the main checkout's root**,
+  `temp-agent-holder-arms.txt`,
+  `temp-agent-live-intent.txt` and `temp-agent-moved-blocks.txt`,
+  are the two-force refusals round's own,
+  written there on 2026-11-30 between 20:44 and 20:47:
+  all but six comment lines of them stand on that round's branch.
+  They stay until that round's second run has ended,
+  and issue 6378 holds the gap that let a round write there.
+- **The daily update of 2026-12-01** landed the pnpm lock and not Cargo's:
+  its commit `d5b529111a` quotes cargo refusing `sha2`,
+  whose `0.11.2` is yanked and whose `0.11.3` it calls unavailable.
+  GitHub's alert 86 on the pnpm lock is open and critical:
+  `cross-spawn` from `7.0.0` up to `7.1.0`,
+  a command injection on Windows when a batch file is spawned.
 - **The nightly scratch clean is mended and has not yet run**:
   the AppArmor profile of `systemd-tmpfiles` gave the scratch tree read and write and no lock,
   and the tool skips a folder it cannot lock;

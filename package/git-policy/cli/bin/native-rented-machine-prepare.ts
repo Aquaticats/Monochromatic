@@ -285,6 +285,10 @@ const INSTALLED_PACKAGE_LINE = '^ii';
  */
 export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; },): string {
   /**
+   The pinned pnpm release, which three lines of the script name by its release, its archive and that archive's digest.
+   */
+  const { pnpm, } = pins;
+  /**
    The packages, as one `for` list, so the same words ask the question and make the install.
    */
   const packageWords = RENTED_MACHINE_PACKAGES.join(' ',);
@@ -404,10 +408,10 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     // the runtime it needs, so no Node is installed for it. Measured on 2026-11-30: without it, that control failed
     // naming `CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED`.
     `if test ! -x ${RENTED_PNPM_PREFIX}/pnpm; then`,
-    `  echo "RENTED-MACHINE: installing pnpm ${pins.pnpm.release}"`,
+    `  echo "RENTED-MACHINE: installing pnpm ${pnpm.release}"`,
     `  mkdir --parents ${RENTED_PNPM_PREFIX}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz ${pins.pnpm.tarballUrl}`,
-    `  printf '%s  %s\\n' ${pins.pnpm.tarballSha256} /root/pnpm.tar.gz | sha256sum --check --strict -`,
+    `  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz ${pnpm.tarballUrl}`,
+    `  printf '%s  %s\\n' ${pnpm.tarballSha256} /root/pnpm.tar.gz | sha256sum --check --strict -`,
     `  tar --extract --gzip --file /root/pnpm.tar.gz --directory ${RENTED_PNPM_PREFIX}`,
     '  rm --force /root/pnpm.tar.gz',
     'fi',
