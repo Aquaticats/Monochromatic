@@ -500,6 +500,14 @@ so the rule has three parts that do not depend on either:
   and a marker from a release that named no tool.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
+  The quote is what `0.2.3-alpha.3` printed;
+  the line has changed since,
+  and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+  lists the programs of both names,
+  and says that a count of starts reached the cap,
+  that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+  and what a chain a person meant to run does about it
+  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A script the real tool runs is further down and passes,
   so `grep` called from inside `rg`'s own children still works,
   and a script that reaches another tool of the family passes too.
