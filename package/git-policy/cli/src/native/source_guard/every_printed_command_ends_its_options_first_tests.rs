@@ -621,8 +621,7 @@ fn the_arguments_call_a_builder(
     // ```
     let needle: String = format!("{call}(");
     let last: usize = std::cmp::min(lines.len(), at + 8);
-    for cursor in at..last {
-        let line: &str = lines[cursor];
+    for (cursor, line) in lines.iter().enumerate().take(last).skip(at) {
         if line.contains(needle.as_str()) {
             return true;
         }
@@ -646,8 +645,7 @@ fn the_arguments_bind(
     call: &str,
 ) -> bool {
     let last: usize = std::cmp::min(lines.len(), at + 8);
-    for cursor in at..last {
-        let line: &str = lines[cursor];
+    for (cursor, line) in lines.iter().enumerate().take(last).skip(at) {
         let Some(equals) = line.find(format!("{name} = ").as_str()) else {
             if cursor > at && line.trim_start().starts_with(')') {
                 return false;
