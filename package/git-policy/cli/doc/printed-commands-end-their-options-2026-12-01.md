@@ -287,7 +287,7 @@ and the round writes each of those readings here rather than on the list:
   `git diff` print either a hexadecimal object id,
   which cannot begin with a dash,
   or a full reference name beginning `refs/`.
-  That a reference *may* begin with a dash is measured
+  That a reference **may** begin with a dash is measured
   (`git update-ref refs/heads/-rf <oid>` exits 0),
   which is why the sentences that print a reference a person typed take the mark.
 - **the words of a command** (9 entries):
