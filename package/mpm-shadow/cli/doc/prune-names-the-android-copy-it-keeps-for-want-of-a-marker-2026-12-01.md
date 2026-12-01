@@ -25,7 +25,10 @@ and items 2 and 3 of the gate read
 `/home/user/temp/agent/gate-read-of-the-shadow-tools-design-choices-2026-12-01/keep/review.md`,
 which is a second pass by the same vendor and not an independent review.
 
-The work rests on `main` at `6aa71be9f2c239a98dba1bbe02b09d62ffb692d4`.
+The work rests on `main` at `6aa71be9f2c239a98dba1bbe02b09d62ffb692d4`,
+and the branch merged `origin/main` three times as it moved,
+the last of them when `origin/main` was `972ee2d731c0c67fa5c3e11d8c9476294334ca31`,
+which touched no file of this crate.
 
 ## 1. The reproduction, before the change
 
@@ -395,8 +398,17 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   and again after the merge:
   `Summary [  47.157s] 1366 tests run: 1366 passed, 6 skipped` before it,
   `Summary [  46.944s] 1371 tests run: 1371 passed, 6 skipped` after it,
-  and `Summary [  46.934s] 1372 tests run: 1372 passed, 6 skipped` as the last one,
-  the six more being the five tests `main` gained in between and the control the plant below added.
+  then `Summary [  46.934s] 1372 tests run: 1372 passed, 6 skipped`,
+  and `Summary [  46.729s] 1381 tests run: 1381 passed, 6 skipped` after the second merge,
+  the nine more being the five tests `main` gained first,
+  the control the plant below added,
+  and the four the crate gained with `main`'s environment work.
+  The last of the three merges touched no file of this crate,
+  and the suite ran once more after it.
+  `keep/tests-full-suite.log`,
+  `keep/tests-full-suite-after-merge.log`,
+  `keep/tests-full-suite-final.log`,
+  `keep/tests-full-suite-after-second-merge.log` and `keep/tests-full-suite-after-third-merge.log` hold each run.
   The suite and test names below are read from that output,
   and `keep/tests-full-suite.log` and `keep/tests-full-suite-after-merge.log` hold it whole.
   The tests this round adds are in two places:
