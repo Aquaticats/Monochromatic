@@ -3702,8 +3702,17 @@ when:
   or no finished managed copy of the bin exists (a version directory that cargo never recorded does not count),
   because the old copy may be the only working one.
 - cargo's record says the old copy is newer than the managed one:
-  upgrade this tree's lock with `mpm update <tool id>` in a checkout,
-  or this machine's global lock with `mpm-shadow update -g <tool id>` in a machine-wide run.
+  the version a scope installs is the version its plan's `request` names,
+  and the lock keeps that entry until the plan's text changes,
+  so this copy goes only after a person raises the request in the plan file the sentence names and
+  runs an install:
+  `mpm update <tool id>` then `mpm install` in a checkout,
+  and for a machine-wide run `mpm-shadow update -g <tool id>`,
+  `mpm-shadow install -g`,
+  and then `mpm-shadow install` inside a checkout,
+  because a machine-wide run searches no checkout and so never removes the copy itself.
+  No command of this tool raises a pinned request:
+  that edit is the person's.
 - the entry in the cargo bin directory is a symbolic link and not a copy.
 - some place could not be searched:
   git could not list the worktrees,

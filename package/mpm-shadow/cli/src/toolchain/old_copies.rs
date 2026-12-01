@@ -51,9 +51,14 @@ use super::cargo_record::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports `ScopeKind` from `super::scope`,
-/// which chooses the lock the old-copy hint names.
-use super::scope::ScopeKind;
+/// Imports what this module uses from `super::scope`:
+/// the scope shape the hint's words turn on,
+/// and the roots the managed copies live under.
+use super::scope::{
+    Scope,
+    ScopeKind,
+    toolchain_roots,
+};
 /// Imports the two builders of the command a remedy prints,
 /// so the hint names the upgrade of the scope the run belongs to.
 use super::the_command_a_remedy_prints::{
@@ -82,8 +87,6 @@ use super::old_copy_places::{
     links_to_copy,
     places_of,
 };
-/// Imports what this module uses from `super::scope`.
-use super::scope::toolchain_roots;
 
 /// A link the cleanup re-points at the managed copy.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -208,15 +211,17 @@ fn kept_plan(
     };
 }
 
+/// What:
 /// Why a copy is kept before any link is looked at,
 /// or `None` when the managed copy is good enough to move links to.
-/// `scope` is the scope of the run that prints the reason,
-/// because the upgrade it names is that scope's own:
+/// `scope` is the run that prints the reason,
+/// because the plan it names,
+/// the lock its steps move and the commands they are run with are that scope's own:
 /// a machine-wide `install` prints this line too,
 /// and `mpm update` pasted outside a checkout exits 2 instead of moving the lock
 /// (M-2 of the second-pass read of `0.2.7-alpha.31`).
 fn precondition_reason(
-    scope: ScopeKind,
+    scope: &Scope,
     tool: &LockedTool,
     candidate: &Candidate,
     recorded: Option<&RecordedInstall>,
@@ -245,29 +250,51 @@ fn precondition_reason(
     if let Some(install) = recorded
         && compare_versions(&install.version, version) == Ordering::Greater
     {
-        // What: which lock this run upgrades, and with which command, in the run's own scope.
-        // Why: the same line is printed by `install` in a checkout and by `install --global`,
-        //  and only one of the two commands works in each shell.
+        // What:
+        // the file a person edits,
+        // the commands that follow that edit,
+        // and which of them removes the copy,
+        // in the run's own scope.
+        // Why:
+        // The lock keeps an entry the plan pins,
+        // so no command moves it past that pin until the plan asks for another version,
+        // and no command but an install reaches the old copies;
+        // and a machine-wide run searches no checkout,
+        // so the copy itself goes in a checkout's own install.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [which, command] = scope === 'global'
-        //   ? ["this machine's global lock", theCommand('global', 'update', word)]
-        //   : ["this tree's lock", theCommandInACheckout('update', word)];
+        // const word = shellWord(tool.id);
+        // const plan = scope.plan_file;
+        // const steps = scope.kind === 'global'
+        //   ? [`\`${theCommand('global', 'update', word)}\``, `\`${theCommand('global', 'install', '')}\``,
+        //      `\`${theCommand('repo', 'install', '')}\` inside a checkout`]
+        //   : [`\`${theCommandInACheckout('update', word)}\``, `\`${theCommandInACheckout('install', '')}\``];
         // ```
         let word: String = shell_word(&tool.declaration.id);
-        let (which_lock, command): (&str, String) = match scope {
-            ScopeKind::Repo => ("this tree's lock", the_command_in_a_checkout("update", &word)),
-            ScopeKind::Global => (
-                "this machine's global lock",
+        let edit: String = format!(
+            "set the request of {} in {} to {} if it still pins {version}",
+            tool.declaration.id,
+            scope.plan_file.display(),
+            install.version
+        );
+        let steps: String = match scope.kind {
+            ScopeKind::Repo => format!(
+                "then run `{}` and `{}`: the install is the run that removes this copy",
+                the_command_in_a_checkout("update", &word),
+                the_command_in_a_checkout("install", "")
+            ),
+            ScopeKind::Global => format!(
+                "then run `{}` and `{}`, and then `{}` inside a checkout, which is the run that removes this copy: \
+                 a machine-wide install keeps it, because it does not search the checkouts",
                 the_command(ScopeKind::Global, "update", &word),
+                the_command(ScopeKind::Global, "install", ""),
+                the_command(ScopeKind::Repo, "install", "")
             ),
         };
         return Some(format!(
-            "cargo's record says it is {} {}, newer than the managed {version}; upgrade {which_lock} with `{command}` \
-             so the newest copy is the managed one",
-            install.crate_name,
-            install.version
+            "cargo's record says it is {} {}, newer than the managed {version}; {edit}, {steps}",
+            install.crate_name, install.version
         ));
     }
     return None;
@@ -405,7 +432,7 @@ fn plan_cargo_bin_copies(
                 the_toolchains_bin.as_deref(),
             );
             if let Some(reason) = precondition_reason(
-                ctx.scope.kind,
+                ctx.scope,
                 tool,
                 &candidate,
                 recorded,
