@@ -75,7 +75,9 @@ which nobody reads at all,
 `fdinfo`,
 which nobody reads for a process they did not start,
 and `map_files`,
-which round A1's list does not name and which no release code opens.
+which round A1's list does not name and which no release file of this tree opens
+(the word appears only as one a journal line's `found-by` field may carry,
+`the_acts_journal_lines.rs`).
 Bound sockets are left out too,
 because the plan's own reading of the source has no round reading them until a guest shows a bound socket
 refuses an unmount.
@@ -655,7 +657,9 @@ and there the descriptors cost more.
 
 ## Two parts no release code reads today
 
-The executable link and the threads' working folders are parts the design page names and no release code makes.
+The executable link and the threads' working folders are parts the design page names and no release code makes:
+no release file of this tree reads an `exe` link,
+and the thread folders are listed only for their mount-namespace links (`the_live_process_table.rs`).
 They are 0.023 and 0.192 to 0.190 of the pass,
 so the pass measured here is about a quarter larger than the half of the read a release makes today,
 and the release's own read has also a different walk and a weighing this program does not make.
