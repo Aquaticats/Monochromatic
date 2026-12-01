@@ -1311,6 +1311,10 @@ fn a_wall_clock_set_forward_keeps_a_nightly_only_the_step_pushed_out_of_its_grac
 /// The first arm has no record at all,
 /// which is the ordinary first pass,
 /// and shows the same fixture removing.
+/// The last arm removes the file the line names and runs the pass again,
+/// which is the remedy the line gives;
+/// that remedy has a control of its own below,
+/// because a run of it here would take the tree the arms after it need.
 #[test]
 fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let world: World = make_mount_world();
@@ -1361,6 +1365,20 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         keeping.contains("could not be read") && keeping.contains("lean-clock"),
         "one line names the record the pass could not read: {keeping}"
     );
+    // What: the line's remedy, in the words the line uses: check the machine's date, then remove the file, and the next pass trusts
+    // the clock the machine reports.
+    // Why: a record cut short holds nothing to read, so the line this control replaced sent a person to a repair no pass can carry
+    // out, and the remedy a person can carry out has to be the one printed.
+    assert!(
+        keeping.contains("check the machine's date")
+            && keeping.contains("then remove that file")
+            && keeping.contains("trusts the clock the machine reports"),
+        "the line says what a person does: {keeping}"
+    );
+    assert!(
+        !keeping.contains("read that file") && !keeping.contains("where it can be read"),
+        "the line does not point at a file there is nothing to read in: {keeping}"
+    );
     assert!(
         kept_tree.exists(),
         "the tree is still there after a pass that could not tell the clock"
@@ -1395,7 +1413,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     assert_eq!(
         std::fs::read_to_string(&clock_record).expect("the record"),
         "cargo-shadow lean clock 1\nwall 1\n",
-        "the record the pass could not read is left as it was, so a step it may hold is not overwritten with none"
+        "the record the pass could not read is left as it was, so the file the line names is the file a person removes"
     );
     assert!(kept_tree.exists(), "the tree is still there");
     // What: a whole run, which takes all five mechanisms, with the same record at the name it cannot be read at.
@@ -1408,6 +1426,10 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     );
     let silence: String = everything(&whole);
     assert_eq!(whole.status.code(), Some(0), "{silence}");
+    assert!(
+        silence.contains("could not be read") && silence.contains("lean-clock"),
+        "one line names the record the whole run could not read: {silence}"
+    );
     for mechanism in ["run records", "toolchains", "podman", "idle trees", "units"] {
         assert!(
             silence.contains(&format!(
@@ -1416,10 +1438,6 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
             "the {mechanism} mechanism says it judged nothing, and the line is there to read: {silence}"
         );
     }
-    assert!(
-        silence.contains("could not be read") && silence.contains("lean-clock"),
-        "one line names the record the whole run could not read: {silence}"
-    );
     assert!(
         !silence.contains("would remove 1") && !silence.contains("would retire 1"),
         "no mechanism would remove or retire anything on an age it cannot weigh: {silence}"
@@ -1478,6 +1496,78 @@ fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sw
         "the command says it judged nothing rather than that it found nothing to remove: {keeping}"
     );
     assert!(kept.exists(), "the record is still there after a pass that could not tell the clock");
+}
+
+/// The line an unreadable clock record prints,
+/// and the remedy it names.
+/// A record cut short holds nothing a person can read,
+/// so the line says to check the machine's date and then remove the file,
+/// and says the next pass trusts the clock the machine reports.
+/// This control holds that line's words against the real binary and then carries the remedy out:
+/// a run record thirty days old is past the fourteen-day retention,
+/// the pass withholds it while the clock record cannot be read,
+/// and the pass after the file is removed sweeps it.
+#[test]
+fn the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_after_it() {
+    let world: World = make_world();
+    // What: a record of a minute of ordinary time first, so the fixture's state directory holds a record a pass wrote.
+    // Why: the record under test is written over that one, and the fixture's own clock stays the one this machine reports.
+    record_the_clock(&world, 60, 60);
+    let verification: PathBuf = world.root().join("verification");
+    // What: one record of a producer thirty days idle, which is past the fourteen days the command keeps records for.
+    // Why: it is what the pass after the remedy removes, so the claim that the next pass trusts the clock is held by a removal.
+    let record: PathBuf = add_run_record(&verification, "clippy-2Vt7Kd", THIRTY_DAYS);
+    let clock_record: PathBuf = world.state_directory().join("lean-clock");
+    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
+    let withheld: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let line: String = everything(&withheld);
+    assert_eq!(withheld.status.code(), Some(0), "{line}");
+    assert!(
+        line.contains("could not be read") && line.contains("lean-clock"),
+        "one line names the record the command could not read: {line}"
+    );
+    // What: the two things the line has to say, in its own words: what a person does, and what the next pass does.
+    // Why: the line this control replaced sent a person to read a file that holds nothing to repair and to run the pass again
+    // where it can be read, which no pass does.
+    assert!(
+        line.contains("check the machine's date")
+            && line.contains("then remove that file")
+            && line.contains("trusts the clock the machine reports"),
+        "the line says to check the date, remove the file, and what the next pass trusts: {line}"
+    );
+    assert!(
+        !line.contains("read that file") && !line.contains("where it can be read"),
+        "the line does not point at a file there is nothing to read in: {line}"
+    );
+    assert!(record.exists(), "the record is withheld while the clock record cannot be read");
+    assert_eq!(
+        std::fs::read_to_string(&clock_record).expect("the record"),
+        "cargo-shadow lean clock 1\nwall 1\n",
+        "the file the line names is the file that is there after the pass"
+    );
+    // What: the remedy the line gives, carried out: the file is removed and the same command runs again.
+    // Why: the line claims what the next pass does, and a claim about a command is held by running that command.
+    std::fs::remove_file(&clock_record).expect("the file the line names is removed");
+    let after_remedy: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let swept: String = everything(&after_remedy);
+    assert_eq!(after_remedy.status.code(), Some(0), "{swept}");
+    assert!(
+        !swept.contains("could not be read"),
+        "the pass after the remedy reads no unreadable record: {swept}"
+    );
+    assert!(
+        swept.contains("run records:") && swept.contains("removed 1"),
+        "the pass after the remedy trusts the clock the machine reports and sweeps the record past its retention: {swept}"
+    );
+    assert!(!record.exists(), "the record is gone after the pass that trusts the clock");
 }
 
 /// A run record of a producing task:

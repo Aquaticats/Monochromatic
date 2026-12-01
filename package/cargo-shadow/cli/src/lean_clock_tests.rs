@@ -287,9 +287,12 @@ fn a_pass_keeps_the_two_seconds_it_read_and_reads_them_again() {
 /// so the step a pass had counted was dropped and the pass removed on the wall clock.
 /// The mount record's rule for a file it cannot read is the other one:
 /// keep everything the file would have qualified.
-/// The three arms are the name nothing is at, which is the ordinary first pass,
-/// a folder at the name, which is a file that is there and cannot be read,
-/// and a file of another kind, which was read whole and is not this record.
+/// The three arms are the name nothing is at,
+/// which is the ordinary first pass,
+/// a folder at the name,
+/// which is a file that is there and cannot be read,
+/// and a file of another kind,
+/// which was read whole and is not this record.
 #[test]
 fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_as_it_was() {
     // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
@@ -325,6 +328,22 @@ fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_
         "the line names the file and the state: {}",
         unreadable.lines[0]
     );
+    // What: the line's remedy is the one a person can carry out: a record cut short holds nothing to read, so reading it again
+    // cannot repair it, and only removing it returns the tool to a state it trusts the clock in.
+    // Why: the line this control replaced sent a person to read the file and run the pass again where it can be read, which no pass
+    // does for a file that is not this record.
+    assert!(
+        unreadable.lines[0].contains("check the machine's date")
+            && unreadable.lines[0].contains("then remove that file")
+            && unreadable.lines[0].contains("trusts the clock the machine reports"),
+        "the line says to check the date, remove the file, and what the next pass trusts: {}",
+        unreadable.lines[0]
+    );
+    assert!(
+        !unreadable.lines[0].contains("read that file") && !unreadable.lines[0].contains("where it can be read"),
+        "the line does not send a person to a repair that cannot happen: {}",
+        unreadable.lines[0]
+    );
     assert!(path.is_dir(), "the folder the record's name is at is left as it was");
     // What: a file of another kind at the name, read whole and not this record: the row a record cut short by a power loss leaves.
     // Why: the step it may hold is unreadable either way, so the pass keeps everything and leaves the bytes for a person to see.
@@ -335,18 +354,19 @@ fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_
     assert_eq!(
         fs::read_to_string(&path).expect("the record"),
         "cargo-shadow lean clock 1\nwall 1\n",
-        "the pass does not write over a record it could not read, so a step it holds survives"
+        "the pass does not write over a record it could not read, so the file a person must remove is the one they were told about"
     );
 }
 
 #[test]
 fn a_record_of_another_kind_is_not_a_record() {
-    // What: a file of another kind at the record's name.
-    // Why: a record the pass could not read is a first pass, so a file a person left there cannot decide what a removal rests on.
+    // What: a file of another kind at the record's name, whose first line is not this version's.
+    // Why: a record the pass cannot read keeps everything rather than being read as a first pass, and the header is what makes a
+    // file this record, so a file another tool or another version wrote cannot decide what a removal rests on.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(join(dir, 'lean-clock'), 'something else\n'); assert(readRecord(dir) === undefined);
+    // writeFileSync(join(dir, 'lean-clock'), 'wall 1\nuptime 2\nskew 3\n'); assert(readRecord(dir) === undefined);
     // ```
     let root = scratch();
     let path: PathBuf = root.path().join(super::CLOCK_RECORD_FILE_NAME);
@@ -359,6 +379,43 @@ fn a_record_of_another_kind_is_not_a_record() {
         parse_record("wall 1\nuptime 2\nskew 3\n"),
         None,
         "the header is what makes the file this record"
+    );
+}
+
+/// A line whose tag this version does not know is skipped,
+/// not read as a fault:
+/// the README said such a record was unreadable,
+/// and a pass that finds it reads the clock as the record says.
+#[test]
+fn a_line_this_version_does_not_know_leaves_the_record_readable() {
+    // What: a record of this version's three lines and a fourth one named `watched`, which no version of this tool writes.
+    // Why: a later version that adds a line must not make every earlier version withhold every pass, and the rule reads the three
+    // lines it needs and skips the rest (`parse_record`'s `_ => continue`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(parseRecord('cargo-shadow lean clock 1\nwall 1\nuptime 2\nskew 3\nwatched 5\n') === { wall: 1, uptime: 2, skew: 3 });
+    // ```
+    assert_eq!(
+        parse_record("cargo-shadow lean clock 1\nwall 1\nuptime 2\nskew 3\nwatched 5\n"),
+        Some(ClockRecord {
+            wall: 1,
+            uptime: 2,
+            skew: 3,
+        }),
+        "a line this version does not know is skipped and the three it reads decide the clock"
+    );
+    // What: a record whose first line is right and whose `skew` line is missing, which is the shape a write cut short leaves.
+    // Why: that file is not this record, and the pass must tell it from the four-line record above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(parseRecord('cargo-shadow lean clock 1\nwall 1\nuptime 2\n') === undefined);
+    // ```
+    assert_eq!(
+        parse_record("cargo-shadow lean clock 1\nwall 1\nuptime 2\n"),
+        None,
+        "a record with a line missing is not one this version wrote"
     );
 }
 
