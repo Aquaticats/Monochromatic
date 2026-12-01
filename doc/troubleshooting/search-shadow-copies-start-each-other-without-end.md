@@ -240,6 +240,35 @@ A shared crate is the broader option and is left to the owner.
   or a record that names a file that does not exist,
   is no verdict:
   the arrival stop is the backstop.
+  Noted 2026-12-01T11:06:16-05:00:
+  what a lookup chooses is unchanged,
+  and the stop now says why it was reached.
+  When the account that ran the stopped copy cannot read the program's own file,
+  the one line every shadow of the family prints gains one sentence
+  (`unreadable_file_sentence` in each crate's `src/shadow_identity/arrival_stops.rs`):
+  the program's own file cannot be read by the account that ran it,
+  a search meeting a file it cannot read cannot see what that file is,
+  and that is one way to reach the stop,
+  with the three repairs that fit (make the file readable,
+  remove it,
+  or put the real tool before it on `PATH`).
+  The sentence never says a search chose the copy,
+  because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search having
+  chosen anything (issue 6766),
+  and a copy whose file can be read prints the line it printed before.
+  `cargo-shadow`'s own long message,
+  which carries the path its lookup chose,
+  says the firmer thing there:
+  that it chose that file,
+  could not read it,
+  and so could not see that it is a shadow.
+  The decision behind this is the coordinating session's,
+  with the owner's veto open
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  the section "A lookup candidate whose identity cannot be read"),
+  and the one way the owner may still choose instead,
+  passing such a candidate over only when a readable real tool stands later,
+  is in `doc/handover/questions-for-the-owner.md`.
 - Only 64-bit little-endian ELF programs are read for the identity.
   A shell script or a byte copy of a shadow made without its section is not recognized by its bytes.
 - The cost measured with `hyperfine` (500 runs per arm,

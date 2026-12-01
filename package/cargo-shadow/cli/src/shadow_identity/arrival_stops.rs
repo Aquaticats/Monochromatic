@@ -305,6 +305,83 @@ pub fn arrival_handed_on_at_its_cap() -> Option<Arrival> {
 }
 
 /// What:
+/// `fn own_file_that_cannot_be_read(own: &Path) -> Option<PathBuf>` is this program's own file when the account that
+/// runs it cannot open that file for reading,
+/// and nothing when it can.
+/// Why:
+/// The lookup that chose the candidate before this start could not read a file like this one,
+/// which is no verdict,
+/// so a search meets it and cannot see what it is;
+/// the copy has to say that from what it can learn about itself.
+/// The question asked here is the call the lookup itself makes on a candidate,
+/// `fs::File::open` on its path (`launcher_chain.rs`),
+/// never the mode bits,
+/// so the sentence and the lookup cannot answer differently.
+/// A file that does not exist any more is not this case:
+/// a program that is running can be unlinked,
+/// and a search that meets nothing there is no way to reach this stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ownFileThatCannotBeRead = (own: string): string | undefined => {
+///   try { openSync(own, 'r'); return undefined; } catch (error) {
+///     return error.code === 'ENOENT' ? undefined : own;
+///   }
+/// };
+/// ```
+fn own_file_that_cannot_be_read(own: &Path) -> Option<PathBuf> {
+    // What:     `fs::File::open(own)` is the call the lookup makes on a candidate, and `match` picks the arm for its two
+    // answers.
+    // Why:      The one question this sentence rests on is that exact call, so a shadow whose file the account may read
+    // never gains the sentence.
+    return match fs::File::open(own) {
+        // The file was opened only to ask, and it is closed here rather than left to the kernel at exit.
+        Ok(_) => None,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(_) => Some(own.to_path_buf()),
+    };
+}
+
+/// What:
+/// `pub fn unreadable_file_sentence(tool: &str, own: &Path) -> String` is the sentence the stop line adds when the account
+/// that ran this shadow cannot read this program's own file.
+/// Why:
+/// A person who reads the line has to know why the start before it could not see what this file is,
+/// and no other sentence on the line says so.
+/// The sentence says only what this copy can know:
+/// that its own file cannot be read by the account that ran it,
+/// and that a search meeting a file it cannot read cannot see what that file is,
+/// which is one way to reach this stop.
+/// It never says that a search chose this copy,
+/// because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search
+/// having chosen anything (issue 6766).
+/// It names the repairs that fit this case first: one of them is on the file itself.
+/// The path goes through `path_text` and the name through `name_text`,
+/// so the line stays one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unreadableFileSentence = (tool: string, own: string): string =>
+///   ` This program's own file cannot be read by the account that ran it, and a search that meets a file it cannot` +
+///   ` read cannot see what that file is, which is one way to reach this stop: make the file readable with` +
+///   ` \`chmod u+r ${quote(own)}\`, remove it, or put the real \`${name}\` before it on PATH.`;
+/// ```
+pub fn unreadable_file_sentence(
+    tool: &str,
+    own: &Path,
+) -> String {
+    // What:     `name_text(tool)` is the tool's name as the line shows it, escaped by the rule every name on the line uses.
+    // Why:      The repair names the real tool, and a character that reorders or hides text would make it read as another
+    // name.
+    let tool_shown: String = name_text(tool);
+    return format!(
+        " This program's own file cannot be read by the account that ran it, and a search that meets a file it cannot read cannot see what that file is, which is one way to reach this stop: make the file readable with `chmod u+r {own}`, remove it, or put the real `{tool}` before it on PATH.",
+        own = path_text(own),
+        tool = tool_shown,
+    );
+}
+
+/// What:
 /// `pub fn arrival_line(tool: &str, arrival: &Arrival, stop: ArrivalStop) -> String` is the one line printed when a
 /// shadow was started by a shadow.
 /// Why:
@@ -320,6 +397,10 @@ pub fn arrival_handed_on_at_its_cap() -> Option<Arrival> {
 /// which variable carries the count,
 /// and what a chain a person meant to run does about it (findings M2 and M3 of
 /// `package/pnpm-shadow/cli/doc/second-pass-read-of-0.1.3-alpha.4-of-2026-12-01.md`).
+/// When this account cannot read this program's own file,
+/// the line adds one sentence saying so,
+/// which is the state a search that meets an execute-only candidate leaves behind
+/// (`unreadable_file_sentence`).
 pub fn arrival_line(
     tool: &str,
     arrival: &Arrival,
@@ -466,8 +547,16 @@ pub fn arrival_line(
     // Why:      `/proc/self/exe` names the file that is running, which is this program and not the shell's idea of what
     // it typed.
     let own: Option<PathBuf> = std::env::current_exe().ok();
+    // What:     `own.as_deref().and_then(own_file_that_cannot_be_read)` asks whether this account can open this
+    // program's own file, and the `match` builds the sentence that says so or the empty text when it can.
+    // Why:      A copy whose read bit is clear is still started, and when a shadow started it the line is the one thing
+    // that says why the start before it could not see what this file is; a readable copy's line must not change.
+    let unreadable: String = match own.as_deref().and_then(own_file_that_cannot_be_read) {
+        Some(path) => unreadable_file_sentence(tool, &path),
+        None => String::new(),
+    };
     return format!(
-        "{own}: stopped at once, before doing anything, {opening}; a shadow never starts a shadow, and {reason}. {own_program} {programs} Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow.{cap}{older} Exit status {ARRIVAL_EXIT_CODE} means this stop.",
+        "{own}: stopped at once, before doing anything, {opening}; a shadow never starts a shadow, and {reason}. {own_program} {programs} Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow.{cap}{older}{unreadable} Exit status {ARRIVAL_EXIT_CODE} means this stop.",
         own = own_identity(),
         own_program = own_program_text(own.as_deref(), tool),
         programs = programs_sentence,
