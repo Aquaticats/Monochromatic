@@ -14,7 +14,10 @@ use std::path::{
     PathBuf,
 };
 
-use super::archive_staging::write_complete_marker;
+use super::archive_staging::{
+    write_complete_marker,
+    write_completion_marker_without_a_digest,
+};
 use super::fakes::{
     Rig,
     write_executable,
@@ -119,25 +122,61 @@ fn write_a_go_copy(
 }
 
 /// What:
-/// The copy an `android-sdk` install leaves:
+/// The copy a finished `android-sdk` install leaves:
 /// the command-line tools under `cmdline-tools/<version>`,
 /// the packages the `android sdk install` step wrote beside them,
-/// and no marker,
-/// because that route writes none.
+/// and the completion marker that step's end writes last.
 /// Why:
 /// The version directory is created before the tools are unpacked,
-/// so a copy this test calls finished has to hold the programs the packages put there.
+/// so a copy this test calls finished has to hold the programs the packages put there as well as the marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeAnAndroidCopy(root, id, version, packages: [string, string][]): string {
 ///   const dir = versionDirectory(root, id, version);
 ///   writeExecutable(join(dir, 'cmdline-tools', version, 'bin', 'sdkmanager'));
+///   writeExecutable(join(dir, 'cmdline-tools', version, 'bin', 'android'));
 ///   for (const [where, name] of packages) writeExecutable(join(dir, where, name));
+///   writeCompletionMarkerWithoutADigest(dir, id, version);
 ///   return dir;
 /// }
 /// ```
 fn write_an_android_copy(
+    root: &Path,
+    id: &str,
+    version: &str,
+    packages: &[(&str, &str)],
+) -> PathBuf {
+    let directory: PathBuf = version_directory(root, id, version);
+    write_executable(&directory.join("cmdline-tools").join(version).join("bin").join("sdkmanager"));
+    write_executable(&directory.join("cmdline-tools").join(version).join("bin").join("android"));
+    for (where_it_sits, name) in packages {
+        write_executable(&directory.join(where_it_sits).join(name));
+    }
+    write_completion_marker_without_a_digest(&directory, id, version).expect("write the marker the package step's end writes");
+    return directory;
+}
+
+/// What:
+/// The copy an `android-sdk` install that was cut short leaves:
+/// the command-line tools under `cmdline-tools/<version>`,
+/// the packages written so far,
+/// and no marker,
+/// because the marker is the install's last write.
+/// Why:
+/// This is the shape a copy installed before the marker existed has too,
+/// and both are kept by the prune.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAnUnfinishedAndroidCopy(root, id, version, packages): string {
+///   const dir = versionDirectory(root, id, version);
+///   writeExecutable(join(dir, 'cmdline-tools', version, 'bin', 'sdkmanager'));
+///   for (const [where, name] of packages) writeExecutable(join(dir, where, name));
+///   return dir;
+/// }
+/// ```
+fn write_an_unfinished_android_copy(
     root: &Path,
     id: &str,
     version: &str,
@@ -307,19 +346,94 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
 }
 
 /// Issue 6695's third route,
-/// and the reason this walk cannot judge it:
-/// an `android-sdk` copy publishes `cmdline-tools/<version>` and then runs `android sdk install` for however
-/// long it takes,
-/// and nothing it writes afterwards says that the step ended,
-/// because the packages are not the programs the plan declares.
-/// A copy whose programs are all there is therefore still one an install may be writing,
-/// which is the harder half of the state,
-/// and it stays.
+/// now that the route writes a marker after its package step:
+/// a marked Android copy that no known lock names is printed by the dry run and removed by the real run,
+/// as a copy of the archive and Go routes is.
 #[test]
-fn an_android_copy_with_every_declared_program_is_still_left_alone() {
+fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_an_android_copy(
+        &root,
+        "android-sdk",
+        "23.0",
+        &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
+    );
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert_eq!(
+        the_lines_a_person_would_see(&planned),
+        vec![format!("would delete {}", directory.display())],
+        "a dry run names the Android version directory no known lock names"
+    );
+    assert!(directory.is_dir(), "a dry run deletes nothing");
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert_eq!(removed, vec![directory.clone()], "{removed:?}");
+    assert!(!directory.exists(), "the Android version no lock names went");
+}
+
+/// The other half of the same rule:
+/// an Android copy the route's install did not finish carries no marker,
+/// and an unmarked copy is the one state in which this walk cannot tell a finished copy
+/// from one an install is writing,
+/// so it stays.
+/// A copy installed before the marker existed is in this state too,
+/// which is why the marker deletes nothing the day it ships.
+#[test]
+fn an_unmarked_android_copy_is_left_alone_whatever_its_packages_hold() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: the copy an install cut short leaves, and the copy an earlier release made.
+    // Why: the two are one shape here, because nothing on disk tells them apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cutShort = writeAnUnfinishedAndroidCopy(root, 'android-sdk', '24.0', [['platform-tools', 'adb']]);
+    // const beforeTheMarker = writeAnUnfinishedAndroidCopy(root, 'android-sdk', '25.0', [['platform-tools', 'adb'], ['platforms', 'android.jar']]);
+    // ```
+    let cut_short: PathBuf = write_an_unfinished_android_copy(
+        &root,
+        "android-sdk",
+        "24.0",
+        &[("platform-tools", "adb")],
+    );
+    let before_the_marker: PathBuf = write_an_unfinished_android_copy(
+        &root,
+        "android-sdk",
+        "25.0",
+        &[("platform-tools", "adb"), ("platforms", "android.jar")],
+    );
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "{planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        cut_short.is_dir(),
+        "nothing shows the package step ended, so this copy may be one an install is writing"
+    );
+    assert!(
+        before_the_marker.is_dir(),
+        "a copy installed before the marker existed carries none and stays kept"
+    );
+}
+
+/// The shape before the marker reaches this walk:
+/// an Android copy whose packages and programs are all there and which carries no marker
+/// is one no shape here can rule out as an install still running,
+/// so it stays.
+#[test]
+fn an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let directory: PathBuf = write_an_unfinished_android_copy(
         &root,
         "android-sdk",
         "23.0",
@@ -335,24 +449,24 @@ fn an_android_copy_with_every_declared_program_is_still_left_alone() {
     assert!(removed.is_empty(), "{removed:?}");
     assert!(
         directory.is_dir(),
-        "an Android copy shows no finish, so no shape here judges it"
+        "no marker shows the package step ended, so the programs alone judge nothing"
     );
 }
 
 /// The same state with no lock naming the tool at all:
-/// a copy whose packages are there is still one whose package step no shape here can rule out.
+/// a copy whose packages are there is still one whose package step no marker shows ended.
 #[test]
-fn an_android_copy_no_known_lock_names_is_left_alone() {
+fn an_unmarked_android_copy_no_known_lock_names_is_left_alone() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let directory: PathBuf = write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
+    let directory: PathBuf = write_an_unfinished_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert!(removed.is_empty(), "{removed:?}");
-    assert!(directory.is_dir(), "no shape shows an Android package step ended");
+    assert!(directory.is_dir(), "no marker shows an Android package step ended");
 }
 
 /// A copy an earlier release unpacked in place carries no completion marker,
@@ -549,15 +663,16 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     // ```
     let an_android_install_unpacking: PathBuf = version_directory(&root, "android-sdk", "24.0");
     write_executable(&an_android_install_unpacking.join(".cmdline-tools-staging").join("bin").join("android"));
-    // What: an Android copy whose tools are published and whose package step has not written its programs.
-    // Why: the declared program a known lock names is what proves that step ran, and this copy has none.
-    //  The lock below names a version that is not installed, so this copy is judged and not kept for being named.
+    // What: an Android copy whose tools are published and whose marker no install has written yet.
+    // Why: the marker is the install's last write, so a copy without one is one an install may still be finishing;
+    //  the lock below names a version that is not installed, so this copy is judged and not kept for being named.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const anAndroidPackageStep = writeAnAndroidCopy(root, 'android-sdk', '25.0', []);
+    // const anAndroidPackageStep = writeAnUnfinishedAndroidCopy(root, 'android-sdk', '25.0', [['platform-tools', 'adb']]);
     // ```
-    let an_android_package_step: PathBuf = write_an_android_copy(&root, "android-sdk", "25.0", &[]);
+    let an_android_package_step: PathBuf =
+        write_an_unfinished_android_copy(&root, "android-sdk", "25.0", &[("platform-tools", "adb")]);
     // What: a version directory an archive route cut short left, with no marker and no program.
     // Why: nothing here can tell it from one an earlier release unpacked in place, so it stays.
     //
@@ -584,7 +699,7 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     );
     assert!(
         an_android_package_step.is_dir(),
-        "an Android copy without the program its lock names is unfinished"
+        "an Android copy no marker shows finished is one an install may be writing"
     );
     assert!(a_cut_short_archive.is_dir(), "a copy with no marker and no program is not judged");
 }

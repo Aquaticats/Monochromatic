@@ -18,9 +18,10 @@
 //! A copy is judged only when its own finish shows:
 //! a copy still being written is another command's install,
 //! and this walk would otherwise remove it before that install publishes it.
-//! A copy of the `android-sdk` route shows no finish at all,
-//! because that route writes nothing after the package step it runs last,
-//! so no copy of it is judged here.
+//! The `archive`,
+//! `cargo-git` and `android-sdk` routes write the completion marker last,
+//! the Android one after the package step it runs last;
+//! a copy installed before that marker existed carries none and is kept.
 //! Those copies are therefore listed before any lock is read,
 //! so a version a concurrent install reaches after that listing is never judged at all.
 //! A tool directory this repository publishes is not judged here at all:
@@ -33,7 +34,7 @@
 //! type ListedVersionDirectories = { name: string; directory: string; versions: string[] };
 //! function listedVersionDirectories(root: string): ListedVersionDirectories[];  // throws
 //! export function pruneVersionDirectories(listed: ListedVersionDirectories[], named: NamedByTheLocks, dryRun: boolean, removed: string[]): void;
-//! function theCopyFinished(directory: string, version: string, bins: string[]): boolean;
+//! function theCopyFinished(directory: string, bins: string[]): boolean;
 //! function holdsOnlyTheGoBin(directory: string): boolean;
 //! function anyExecutableIn(directory: string): boolean;
 //! ```
@@ -225,47 +226,30 @@ fn holds_only_the_go_bin(directory: &Path) -> bool {
 /// What:
 /// Whether the copy at `directory` is one an install finished,
 /// judged by the shape that install left:
-/// a release archive or a build from a Git source writes the completion marker last,
-/// an Android install publishes `cmdline-tools/<version>` before it runs the package step and writes nothing
-/// afterwards that shows that step ended,
+/// a release archive,
+/// a build from a Git source and an Android install write the completion marker last,
 /// and a Go install is finished when its `bin` directory holds the programs `go` wrote there.
 /// Why:
 /// A copy whose install is still running belongs to that install,
 /// so a walk that removed it would take the bytes another command is publishing;
 /// and each route's finish is written by a different last step,
-/// because none of them can write an archive's marker.
+/// while the marker is the one every route that can write a file writes after that step.
 /// A copy that matches no shape is kept:
-/// nothing here can tell it from one an older release left half-written.
+/// nothing here can tell it from one an older release left half-written,
+/// or from one an install of this build wrote before the marker existed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theCopyFinished(directory: string, version: string, bins: string[]): boolean
+/// function theCopyFinished(directory: string, bins: string[]): boolean
 /// ```
 fn the_copy_finished(
     directory: &Path,
-    version: &str,
     bins: &[String],
 ) -> bool {
-    // What: the directory the Android route moves the command-line tools into, named for the version.
-    // Why: that route publishes the tools and then runs `android sdk install` for however long it takes,
-    //  and nothing it writes shows that the step ended:
-    //  the packages are not the programs the plan declares,
-    //  and the package README's own passage says a step that failed after `platform-tools` landed still reads `ok`.
-    //  So a copy of this route is one no shape here can judge, and it is kept
-    //  (L-2 of the second-pass read of `0.2.7-alpha.30`).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const theCommandLineTools = join(directory, 'cmdline-tools', version);
-    // if (theCommandLineTools.isDirectory()) return false;
-    // ```
-    let the_command_line_tools: PathBuf = directory.join("cmdline-tools").join(version);
-    if the_command_line_tools.is_dir() {
-        return false;
-    }
-    // What: the marker the archive and Git routes write last, inside the copy they publish.
-    // Why: the marker is written after the unpacking or the build finished, so a copy with no marker is one an earlier
-    //  release unpacked in place or one that was cut short.
+    // What: the marker the archive, Git and Android routes write last, inside the copy.
+    // Why: the marker is written after the unpacking, the build or the package step finished, so a copy with no
+    //  marker is one an earlier release unpacked in place, one that was cut short, or one the Android route installed
+    //  before it wrote one; nothing here can tell those from an install still writing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -427,7 +411,7 @@ pub(super) fn prune_version_directories(
             // if (!theCopyFinished(path, version, bins)) continue;
             // ```
             let path: PathBuf = tool.directory.join(version);
-            if !the_copy_finished(&path, version, bins) {
+            if !the_copy_finished(&path, bins) {
                 continue;
             }
             if !dry_run && let Err(error) = fs::remove_dir_all(&path) {

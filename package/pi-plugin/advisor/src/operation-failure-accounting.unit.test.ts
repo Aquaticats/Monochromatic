@@ -13,8 +13,9 @@ await describe({ name: '', children: [
     } as unknown as ExtensionAPI;
     const record = registerAdvisorFailureAccounting(pi,);
     const ledger = createAdvisorOperationLedger({ startedAtMs: 0, deadlineAtMs: 100, },);
-    ledger.record({ id: 1, model: 'p/a', provider: 'p', attempt: 1, state: 'failed', startedAtMs: 0,
-      contextChars: 20, estimatedInputTokens: 5, truncated: false, usageIncomplete: true, requests: [],
+    ledger.record({ id: 1, model: 'p/a', provider: 'p', attempt: 1, recovery: 'initial', state: 'failed',
+      startedAtMs: 0, contextChars: 20, estimatedInputTokens: 5, truncated: false, usageIncomplete: true,
+      requests: [],
       usage: { input: 3, output: 2, cacheRead: 0, cacheWrite: 0, totalTokens: 5,
         cost: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, total: 2 }, }, },);
     ledger.finish({ end: 'exhausted', now: 1, },);
