@@ -32,6 +32,13 @@
 //! A tool directory this repository publishes is not judged here at all:
 //! its `current` link names the version that runs,
 //! and `published_archive.rs` decides it by the newest-finished rule when a known lock names it.
+//! A copy this walk keeps for want of a completion marker is named in one line on standard error,
+//! before the first deletion of the run,
+//! because a copy no known lock names that an earlier release left unmarked is otherwise kept in silence for
+//! ever;
+//! that line is keyed to the copy and deletes nothing,
+//! while the line `the_tool_folders_no_known_lock_names.rs` prints is keyed to a folder no known lock names at
+//! all.
 //! A caller imports from `prune_cargo` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,7 +46,9 @@
 //! type ListedVersionDirectories = { name: string; directory: string; versions: ListedVersion[] };
 //! type ListedVersion = { name: string; finish: WhatTheCopyShows };
 //! function listedVersionDirectories(root: string): ListedVersionDirectories[];  // throws
-//! export function pruneVersionDirectories(listed: ListedVersionDirectories[], named: NamedByTheLocks, dryRun: boolean, removed: string[]): void;
+//! export function pruneVersionDirectories(copies: ACopyTheWalkJudges[], dryRun: boolean, removed: string[]): void;
+//! function theCopiesKeptForWantOfAMarker(copies: ACopyTheWalkJudges[]): string[];
+//! function theKeptCopyLine(path: string): string;
 //! function theCopyFinished(directory: string, showed: WhatTheCopyShows, bins: string[]): boolean;
 //! function holdsOnlyTheGoBin(directory: string): boolean;
 //! function executablesIn(directory: string): Set<string>;
@@ -430,26 +439,57 @@ pub(super) fn the_copy_finished(
 }
 
 /// What:
-/// Removes (or,
-/// with `dry_run`,
-/// lists) every version directory under the toolchain root that no known lock names,
-/// for the routes that install one copy per version there.
+/// One version directory this walk judges,
+/// with what it showed about its own finish when this run listed it,
+/// and the programs a known lock declares for its tool.
 /// Why:
-/// This is the cleanup the version-keyed layout needs for those routes as much as for `cargo-binstall`,
-/// and the rule is the one this command already owns:
-/// a version any known lock names stays,
-/// because that lock may be another tree's and that tree may run it.
+/// The deletion and the line about a copy kept for want of a completion marker read one list,
+/// so a copy the walk does not judge can be neither deleted nor named,
+/// and a copy it judges is either deleted or kept with a line saying so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function pruneVersionDirectories(listed: ListedVersionDirectories[], names: NamedByTheLocks, dryRun: boolean, removed: string[]): void
+/// type ACopyTheWalkJudges = { path: string; finish: WhatTheCopyShows; bins: string[] };
 /// ```
-pub(super) fn prune_version_directories(
+pub(super) struct ACopyTheWalkJudges {
+    /// The version directory itself,
+    /// which is the path a removal takes and a line names.
+    pub(super) path: PathBuf,
+    /// What the copy showed about its own finish at the listing.
+    pub(super) finish: WhatTheCopyShows,
+    /// The programs a known lock declares for this tool,
+    /// empty when no known lock names the tool at all.
+    pub(super) bins: Vec<String>,
+}
+
+/// What:
+/// Every version directory under the toolchain root that this walk judges,
+/// in the order the walk takes them:
+/// tool directories in name order,
+/// and each tool's versions newest name first.
+/// Why:
+/// The tool-level questions below are asked once, here,
+/// so the deletions and the line about a copy kept for want of a marker cannot come to disagree about which
+/// copies they are about;
+/// and a copy no known lock names is the only kind either of them is about,
+/// because a version a lock names stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCopiesTheWalkJudges(listed: ListedVersionDirectories[], named: NamedByTheLocks): ACopyTheWalkJudges[]
+/// ```
+pub(super) fn the_copies_the_walk_judges(
     listed: &[ListedVersionDirectories],
     named: &NamedByTheLocks,
-    dry_run: bool,
-    removed: &mut Vec<PathBuf>,
-) -> Result<(), ToolchainError> {
+) -> Vec<ACopyTheWalkJudges> {
+    // What: the copies the walk judges, in the order the walk takes them.
+    // Why: the deletion and the line both walk this list, so one order serves both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const judged: ACopyTheWalkJudges[] = [];
+    // ```
+    let mut judged: Vec<ACopyTheWalkJudges> = Vec::new();
     // What: the directory names of the release archives of this repository some known lock names.
     // Why: those are judged by the newest-finished rule in `prune_archives`, and a version no lock names must not be
     //  taken from them here, where the rule that keeps their newest copy does not run.
@@ -537,7 +577,7 @@ pub(super) fn prune_version_directories(
                 Some(found) => found.bins.as_slice(),
                 None => &[],
             };
-            // What: the version directory itself, which is what the removal takes.
+            // What: the version directory itself, which is what the removal takes and what a line names.
             // Why: a copy whose install did not finish is kept, because it may be an install running now.
             //
             // In TS you'd write (pseudocode):
@@ -545,83 +585,252 @@ pub(super) fn prune_version_directories(
             // const path = join(tool.directory, version.name);
             // ```
             let path: PathBuf = tool.directory.join(&version.name);
-            // What: whether the copy showed a finished install twice: when this run listed it and now.
-            // Why: a copy whose finish showed only now is one an install finished after the listing,
-            //  which this command promises never to judge,
-            //  and a copy whose finish showed only then is one an install is replacing,
-            //  which belongs to that install (L-3 of the second-pass read of `0.2.7-alpha.31`).
+            judged.push(ACopyTheWalkJudges {
+                finish: version.finish.clone(),
+                path,
+                bins: bins.to_vec(),
+            });
+        }
+    }
+    return judged;
+}
+
+/// What:
+/// Removes (or,
+/// with `dry_run`,
+/// lists) every copy `the_copies_the_walk_judges` answers with whose finish shows here and showed at the listing.
+/// Why:
+/// This is the cleanup the version-keyed layout needs for those routes as much as for `cargo-binstall`,
+/// and the rule is the one this command already owns:
+/// a version any known lock names stays,
+/// because that lock may be another tree's and that tree may run it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function pruneVersionDirectories(copies: ACopyTheWalkJudges[], dryRun: boolean, removed: string[]): void
+/// ```
+pub(super) fn prune_version_directories(
+    copies: &[ACopyTheWalkJudges],
+    dry_run: bool,
+    removed: &mut Vec<PathBuf>,
+) -> Result<(), ToolchainError> {
+    for copy in copies {
+        // What: the version directory itself, which is what the removal takes.
+        // Why: the walk answered it, so nothing about the tool directory is asked again here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const path = copy.path;
+        // ```
+        let path: PathBuf = copy.path.clone();
+        // What: the programs a known lock declares for this tool, which the finish question reads.
+        // Why: a copy that no longer holds one of them is not finished, so it stays.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bins = copy.bins;
+        // ```
+        let bins: &[String] = &copy.bins;
+        // What: whether the copy showed a finished install twice: when this run listed it and now.
+        // Why: a copy whose finish showed only now is one an install finished after the listing,
+        //  which this command promises never to judge,
+        //  and a copy whose finish showed only then is one an install is replacing,
+        //  which belongs to that install (L-3 of the second-pass read of `0.2.7-alpha.31`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!(copy.finish.theCopyFinished(path, bins) && whatTheCopyShows(path).theCopyFinished(path, bins))) continue;
+        // ```
+        if !the_copy_finished(&path, &copy.finish, bins)
+            || !the_copy_finished(&path, &what_the_copy_shows(&path), bins)
+        {
+            continue;
+        }
+        // What: the facts this run writes into the hidden name it moves the copy aside to.
+        // Why: the name is the record of the run, so the sentence about who removes it later is chosen from the
+        //  same facts, and this run is its own remover.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const remover = here();
+        // ```
+        let remover: Owner = Owner::here();
+        // What: the hidden name this run moves the copy aside to before it unlinks anything inside it.
+        // Why: a rename is one step, so a run killed at any instruction leaves that name and not a version
+        //  directory part of whose tree is already gone, which no later run judges (L-2 of the second-pass read
+        //  of `0.2.7-alpha.31`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const takenAside = hiddenSibling(path, REMOVING_PURPOSE, remover);
+        // ```
+        let taken_aside: PathBuf = hidden_sibling(&path, REMOVING_PURPOSE, remover.clone());
+        if !dry_run {
+            // What: the one step that takes the copy out of the versions the next scan lists.
+            // Why: a copy another prune took first is gone, which is no failure and no deletion of this run.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!(version.finish.theCopyFinished(path, bins) && whatTheCopyShows(path, version.name).theCopyFinished(path, bins))) continue;
+            // try { renameSync(path, takenAside); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
             // ```
-            if !the_copy_finished(&path, &version.finish, bins)
-                || !the_copy_finished(&path, &what_the_copy_shows(&path), bins)
-            {
-                continue;
-            }
-            // What: the facts this run writes into the hidden name it moves the copy aside to.
-            // Why: the name is the record of the run, so the sentence about who removes it later is chosen from the
-            //  same facts, and this run is its own remover.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const remover = here();
-            // ```
-            let remover: Owner = Owner::here();
-            // What: the hidden name this run moves the copy aside to before it unlinks anything inside it.
-            // Why: a rename is one step, so a run killed at any instruction leaves that name and not a version
-            //  directory part of whose tree is already gone, which no later run judges (L-2 of the second-pass read
-            //  of `0.2.7-alpha.31`).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const takenAside = hiddenSibling(path, REMOVING_PURPOSE, remover);
-            // ```
-            let taken_aside: PathBuf = hidden_sibling(&path, REMOVING_PURPOSE, remover.clone());
-            if !dry_run {
-                // What: the one step that takes the copy out of the versions the next scan lists.
-                // Why: a copy another prune took first is gone, which is no failure and no deletion of this run.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // try { renameSync(path, takenAside); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
-                // ```
-                match fs::rename(&path, &taken_aside) {
-                    Ok(()) => {}
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                    Err(error) => {
-                        return Err(after_removing(
-                            ToolchainError::failure(format!(
-                                "cannot move {} aside to remove it: {error}",
-                                path.display()
-                            )),
-                            removed,
-                        ));
-                    }
-                }
-                // What: the removal itself, which may unlink part of the tree before it stops.
-                // Why: the copy is under a hidden name now, so a run killed here leaves a name the pass over hidden
-                //  names judges, and a removal that fails says what it left and who removes it.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // try { rmSync(takenAside, { recursive: true }); } catch (error) { throw new Error(`cannot remove the copy at ${takenAside} that this run moved aside from ${path}: ${error}; ${whatALaterPruneDoesWithACopyItMovedAside(remover.liveness())}`); }
-                // ```
-                if let Err(error) = fs::remove_dir_all(&taken_aside) {
+            match fs::rename(&path, &taken_aside) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => {
                     return Err(after_removing(
                         ToolchainError::failure(format!(
-                            "cannot remove the copy at {} that this run moved aside from {}: {error}; {}",
-                            taken_aside.display(),
-                            path.display(),
-                            what_a_later_prune_does_with_a_copy_it_moved_aside(remover.liveness())
+                            "cannot move {} aside to remove it: {error}",
+                            path.display()
                         )),
                         removed,
                     ));
                 }
             }
-            removed.push(path);
+            // What: the removal itself, which may unlink part of the tree before it stops.
+            // Why: the copy is under a hidden name now, so a run killed here leaves a name the pass over hidden
+            //  names judges, and a removal that fails says what it left and who removes it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { rmSync(takenAside, { recursive: true }); } catch (error) { throw new Error(`cannot remove the copy at ${takenAside} that this run moved aside from ${path}: ${error}; ${whatALaterPruneDoesWithACopyItMovedAside(remover.liveness())}`); }
+            // ```
+            if let Err(error) = fs::remove_dir_all(&taken_aside) {
+                return Err(after_removing(
+                    ToolchainError::failure(format!(
+                        "cannot remove the copy at {} that this run moved aside from {}: {error}; {}",
+                        taken_aside.display(),
+                        path.display(),
+                        what_a_later_prune_does_with_a_copy_it_moved_aside(remover.liveness())
+                    )),
+                    removed,
+                ));
+            }
         }
+        removed.push(path);
     }
     return Ok(());
+}
+
+/// What:
+/// The copies this walk judges and keeps because none of them carries the completion marker the `archive`,
+/// `cargo-git` and `android-sdk` routes write last,
+/// in name order.
+/// Why:
+/// Such a copy is one an earlier release installed before that marker existed, or one whose install was killed
+/// in the instant between its last step and the marker,
+/// and this command keeps it for ever without a word,
+/// so a person never learns that the folder is theirs to remove;
+/// naming it changes no decision,
+/// because everything here is already kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCopiesKeptForWantOfAMarker(copies: ACopyTheWalkJudges[]): string[]
+/// ```
+pub(super) fn the_copies_kept_for_want_of_a_marker(
+    copies: &[ACopyTheWalkJudges],
+) -> Vec<PathBuf> {
+    // What: the copies to name, one per version directory kept for want of a marker.
+    // Why: the caller prints one line for each of them before it deletes anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept: string[] = [];
+    // ```
+    let mut kept: Vec<PathBuf> = Vec::new();
+    for copy in copies {
+        // What: whether the marker the three routes write last was there when this run listed the copy.
+        // Why: a copy that carries it is either deleted below or kept for a reason of its own, and a marked copy
+        //  is no copy this line is about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (copy.finish.hasCompletionMarker) continue;
+        // ```
+        if copy.finish.has_completion_marker {
+            continue;
+        }
+        // What: whether the copy is the shape a `go-install` leaves, its `bin` directory and nothing else.
+        // Why: that route writes no marker at all, so the missing marker says nothing about it, and its own
+        //  finish question below is the one that decides it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (copy.finish.holdsOnlyTheGoBin) continue;
+        // ```
+        if copy.finish.holds_only_the_go_bin {
+            continue;
+        }
+        // What: whether the copy showed no completion marker when this run read it the second time, which is now.
+        // Why: another install can finish the copy between the listing and this line, and the marker it writes is
+        //  the one thing this line's reason would then be false about; the finish question below reads the marker
+        //  only through the program a lock declares, and a lock from another repository need not declare the same
+        //  programs, so a marked copy that lacks this lock's program would fall past it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const showedNow = whatTheCopyShows(copy.path);
+        // if (showedNow.hasCompletionMarker) continue;
+        // ```
+        let showed_now: WhatTheCopyShows = what_the_copy_shows(&copy.path);
+        if showed_now.has_completion_marker {
+            continue;
+        }
+        // What: whether the copy's finish shows now, read the way the removal reads it.
+        // Why: a copy an install finished after the listing is one that install published, and this command
+        //  promises never to judge it, so no line may claim it is kept for want of a marker.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (theCopyFinished(copy.path, showedNow, copy.bins)) continue;
+        // ```
+        if the_copy_finished(&copy.path, &showed_now, &copy.bins) {
+            continue;
+        }
+        kept.push(copy.path.clone());
+    }
+    // What: the copies in name order, which is the order a person reads a list of folders in.
+    // Why: the walk's own order is newest version first, which puts a numbered list backwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // kept.sort();
+    // ```
+    kept.sort();
+    // What: the copies this run keeps and names, which is what this function answers with.
+    // Why: the caller says one line per copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return kept;
+    // ```
+    return kept;
+}
+
+/// What:
+/// The one line this command says about a copy it keeps because the copy carries no completion marker,
+/// in the words a person reads before the deletion rather than after it.
+/// Why:
+/// It says the copy is kept,
+/// that the missing marker is the reason,
+/// and that removing the folder is a person's to do once no lock of theirs wants it,
+/// which is the only thing that removes such a copy:
+/// no install re-installs one unasked,
+/// because the observer near the install reads the copy as installed and the install leaves it alone.
+/// A real run and a dry run say the same words,
+/// because the state they report is the same one,
+/// and a dry run's own `would delete` lines are what says nothing went.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theKeptCopyLine(path: string): string {
+///   return `mpm-shadow: kept ${path}: it carries no completion marker, so nothing shows an install of it finished, and no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it`;
+/// }
+/// ```
+pub(super) fn the_kept_copy_line(copy: &Path) -> String {
+    return format!(
+        "mpm-shadow: kept {}: it carries no completion marker, so nothing shows an install of it finished, and \
+         no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it",
+        copy.display()
+    );
 }
