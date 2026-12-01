@@ -8014,6 +8014,12 @@ and a copy that ended always leaves its record.
   and `mpm-shadow`'s own nesting count);
   its review is scratch
   (`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`).
+  Started at about 08:48:
+  a round that takes every Low finding of the wrapper's two reads of `0.6.1-alpha.59` to a commit,
+  a running round,
+  an issue or a heading for the owner
+  (its page goes to `package/git-policy/cli/doc/`);
+  rounds on the issues it files follow its merge.
   The next free prefix is `xz-`.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.

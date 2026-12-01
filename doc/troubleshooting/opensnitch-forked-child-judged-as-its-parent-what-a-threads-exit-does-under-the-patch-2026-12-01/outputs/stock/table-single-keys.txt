@@ -1,0 +1,11 @@
+# The daemon's table of programs, entry by entry, at three moments of the single shape, stock arm.
+# Each line is one entry of a dump kept from 'bpftool --json map dump name execMap'.
+# The dump's 9264-byte value is reduced to its filename and comm fields; nothing else is dropped.
+# 'before' is before go-1; 'after-thread' is after the thread stage (or, in the single
+# shape, after the gate that would have ended a second thread); 'after-exit' is after the process ended.
+
+table-single-before.json entries=2 key=(12354,12354) comm=bash filename=/tmp/threadexit/bin/a-thread-exits
+table-single-before.json entries=2 key=(12363,12363) comm=bash filename=/usr/sbin/bpftool
+table-single-after-thread.json entries=2 key=(12354,12354) comm=bash filename=/tmp/threadexit/bin/a-thread-exits
+table-single-after-thread.json entries=2 key=(12386,12386) comm=bash filename=/usr/sbin/bpftool
+table-single-after-exit.json entries=1 key=(12403,12403) comm=bash filename=/usr/sbin/bpftool
