@@ -39,7 +39,8 @@ so a script that found nothing would not have passed.
 The work is five commits on
 `fix/mpm-shadow-cli-a-machine-wide-sentence-that-names-a-checkouts-command-is-a-stated-exception-and-a-control-lists-each-such-place`,
 one per step of the task,
-and the page's own text is carried by a sixth after them:
+and the page's own text is carried by four small commits after them,
+which record the merges of `origin/main` and the runs that followed each:
 
 - `5cf267fb97`:
   this page,
@@ -558,11 +559,12 @@ and what that way costs.
 
 ## What this page's evidence is, and where it is kept
 
-The five red and lint files this page names are in the run's `keep/` folder beside a copy of this page,
+The three red logs and the four whole runs this page names are in the run's `keep/` folder beside a copy of this page,
 and so are the two scripts the page's counts come from:
 a quotation checker,
 with a copy that carries one check the file cannot satisfy so its refusal is shown,
-and the comparison of the two lint runs.
+and the comparison of the two lint runs,
+whose whole output is there too.
 That folder expires with the scratch folder it sits in,
 which is why every count,
 every failing line and every promise above stands in this page
