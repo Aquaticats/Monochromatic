@@ -15,6 +15,8 @@
 set -eu
 
 switched=false
+conf_created=false
+psk_created=false
 
 # The state the list starts in, read before the first step changes anything: iwd enabled for the next boot
 # with NetworkManager masked is a machine iwd is carrying, and a failure must not take its daemon away.
@@ -53,6 +55,27 @@ on_failure() {
 	systemctl unmask --runtime iwd.service || true
 	systemctl disable iwd.service iwd-wait-online.service iwd-alone-way-back.timer || true
 	systemctl daemon-reload || true
+	# The two files this list writes for iwd go too, but only when this run is what created them: a file that was
+	# there before the run is the owner's, and a configured iwd left on a machine NetworkManager carries is what
+	# would let an `iwctl` start it on the live radio.  The path of iwd's network file is the mover's record and
+	# never a glob, because a glob would take the file of a network this run did not write.
+	if [ "$conf_created" = true ]; then
+		rm -f /etc/iwd/main.conf || echo "the /etc/iwd/main.conf this run wrote could not be removed" >&2
+	fi
+	if [ "$psk_created" = true ] && [ -s /var/lib/iwd-alone/moved-file ]; then
+		rm -f "$(cat /var/lib/iwd-alone/moved-file)" || echo "the network file this run wrote could not be removed" >&2
+	fi
+	# The undo's own commands end in `|| true`, so nothing here can tell whether it worked.  This is the one
+	# answer that matters after it: a machine that boots with NetworkManager masked and iwd's units disabled has
+	# no daemon and no guard, and that is worth a louder line than a step's own message.
+	if [ "$(systemctl is-enabled NetworkManager.service 2>&1)" = masked ]; then
+		echo "the undo left NetworkManager.service masked: this machine would boot with no NetworkManager." >&2
+		echo "Run /usr/local/lib/iwd-alone/way-back --force now, and do not reboot first." >&2
+	fi
+	if [ -e /etc/iwd/main.conf ] || [ -s /var/lib/iwd-alone/moved-file ]; then
+		echo "iwd's configuration or its network file is still on this machine: do not run iwctl, because a call" >&2
+		echo "for iwd's bus name starts it on the radio NetworkManager is carrying" >&2
+	fi
 	exit "$status"
 }
 trap on_failure EXIT
@@ -76,10 +99,17 @@ systemctl daemon-reload
 ln -sfn /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
 # 3. The guard's count and marker go, so a re-run arms a guard whose window had closed and clears a run
-#    that was interrupted.
+#    that was interrupted.  A record of a boot that already happened is moved aside and never removed: after a
+#    first boot that failed, `first-boot` and `reverted` are the only files that say what iwd did, the journal
+#    says the rest and holds one boot, and this list would otherwise overwrite the first and delete the second.
+stamp=$(date --iso-8601=seconds)
 install -d -m 0700 /var/lib/iwd-alone
 rm -f /var/lib/iwd-alone/boots-judged
-rm -f /var/lib/iwd-alone/reverted
+for record in first-boot reverted; do
+	if [ -e "/var/lib/iwd-alone/$record" ]; then
+		mv "/var/lib/iwd-alone/$record" "/var/lib/iwd-alone/$record.$stamp"
+	fi
+done
 rm -f /var/lib/iwd-alone/way-back-in-progress
 
 # 4. iwd's own masks off, both of them: the persistent one a way back leaves, and the runtime one this
@@ -120,7 +150,8 @@ fi
 #    already has a file: a re-run from a machine whose first boot failed on that file has to replace it.
 if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ]; then
 	/usr/local/lib/iwd-alone/move-secret
-elif [ -n "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit 2>/dev/null)" ]; then
+	psk_created=true
+elif [ -s /var/lib/iwd-alone/moved-file ] && [ -e "$(cat /var/lib/iwd-alone/moved-file)" ]; then
 	echo "NetworkManager is not running, so the passphrase keeps the file iwd already has"
 else
 	echo "NetworkManager is not running and iwd has no network file, so nothing here can write one;" >&2
@@ -128,14 +159,18 @@ else
 	exit 1
 fi
 
-# 10. iwd's configuration, which is the last file the first boot needs.  A file that is already there is kept:
-#     the first boot's carries `AddressRandomization=disabled`, the one installed one boot later carries the
-#     owner's per-network value, and a re-run from a machine iwd carries must not put the first one back over
-#     it.  The page gives the two lines that replace it either way.
-if [ -e /etc/iwd/main.conf ]; then
-	echo "the /etc/iwd/main.conf this machine already has is kept"
+# 10. iwd's configuration, which is the last file the first boot needs.  The staged file is installed over
+#     whatever is there whenever iwd is not running, which is what makes the recovery the owner chose work: a
+#     first boot that fails on this file leaves the guard behind, the owner corrects /root/iwd-alone/main.conf,
+#     and the next run of this list installs the corrected file over the one that failed.  A file is kept only
+#     on a machine iwd is already carrying, where the first boot's `AddressRandomization=disabled` must not go
+#     back over the owner's per-network value one boot later.  The test is the running daemon and not the
+#     file's presence: a file's presence is exactly what a failed first boot leaves behind.
+if [ "$iwd_running" = active ] && [ -e /etc/iwd/main.conf ]; then
+	echo "iwd is running and the /etc/iwd/main.conf this machine already has is kept"
 else
 	install -D -m 0644 /root/iwd-alone/main.conf /etc/iwd/main.conf
+	conf_created=true
 fi
 
 # 11. Read back what the next boot needs.  `systemctl status` is not used here: it exits 3 whenever a
@@ -158,11 +193,15 @@ if [ "$iwd_running" != active ]; then
 fi
 [ -e /etc/iwd/main.conf ] || { echo "/etc/iwd/main.conf is missing" >&2; exit 1; }
 [ -L /etc/resolv.conf ] || { echo "/etc/resolv.conf is not the resolver's stub link" >&2; exit 1; }
-# iwd's network file, checked without printing its name: one file, owned by root, mode 0600.
-[ "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' | wc --lines)" = 1 ] ||
-	{ echo "iwd does not have exactly one network file" >&2; exit 1; }
-[ "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -printf '%m %u\n')" = "600 root" ] ||
-	{ echo "iwd's network file is not root's, mode 0600" >&2; exit 1; }
+# iwd's network file, checked through the record the mover wrote and never by printing its name: the file the
+# mover wrote is there, root's, and mode 0600.  A count of `*.psk` files is not the test, because iwd writes one
+# file for every network it joins: a machine whose owner joined a second network with `iwctl` would fail a count
+# that has nothing to do with what this list did.
+[ -s /var/lib/iwd-alone/moved-file ] || { echo "the mover recorded no network file" >&2; exit 1; }
+[ -e "$(cat /var/lib/iwd-alone/moved-file)" ] ||
+	{ echo "the network file the mover recorded is not there" >&2; exit 1; }
+[ "$(stat --format '%a %U' "$(cat /var/lib/iwd-alone/moved-file)")" = "600 root" ] ||
+	{ echo "the network file the mover recorded is not root's, mode 0600" >&2; exit 1; }
 
 switched=true
 echo "the switch is written: NetworkManager's units are masked, iwd's are enabled, the guard is armed,"

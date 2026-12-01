@@ -3,10 +3,16 @@
 Description=Refresh the way back's package copies and prepare the way back's transaction
 Wants=network-online.target
 After=network-online.target
+# The way back's own package step takes /var/lib/pacman/db.lck, and this service's refresh takes it too.  Each of
+# the two waits for the other's lock with a bound of its own (the refresh 60 s, the way back 30 s under its own
+# unit's TimeoutStartSec), and this line keeps the two from starting in the same transaction.
+After=iwd-alone-way-back.service
 # A path unit starts its service again as soon as it ends, so a refresh that fails while the network is down
 # would be started over and over.  Two attempts, then the path unit fails as well and stops trying until the
-# next boot, which starts it again with the marker still in place.
-StartLimitIntervalSec=1min
+# next boot, which starts it again with the marker still in place.  The window is ten minutes and not the one
+# minute it first carried: a refresh that waits out its own 60 s lock bound lasts the whole of a one-minute
+# window, so two of them never fell inside one window and the path unit was never the thing that stopped them.
+StartLimitIntervalSec=10min
 StartLimitBurst=2
 
 [Service]

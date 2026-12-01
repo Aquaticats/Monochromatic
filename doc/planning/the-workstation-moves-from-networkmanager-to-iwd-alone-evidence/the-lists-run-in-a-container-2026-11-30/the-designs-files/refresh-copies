@@ -11,7 +11,7 @@
 # --query` answers nothing for them, and it answers `libnm-stand-in 1.0-1` for the two names the stand-in
 # provides, which names no package file.
 #
-# The line a person reads is /var/lib/iwd-alone/copies-readiness: the last answer to "could the way back
+# The line a person is told is /var/lib/iwd-alone/copies-readiness: the last answer to "could the way back
 # install what it holds".  A refusal is also appended to /var/lib/iwd-alone/copies-refused, so a later
 # successful refresh cannot hide it.
 #
@@ -29,16 +29,73 @@ state=/var/lib/iwd-alone
 readiness=$state/copies-readiness
 refusals=$state/copies-refused
 served=$state/copies-served
+refused=0
 
 line() {
 	printf '%s\n' "$*"
 	printf '%s\n' "$*" >"$readiness"
 }
 
+# A refusal is written into copies-refused and nothing empties that file at the start of a run: it stands until
+# a refresh finishes ready, and /usr/local/lib/iwd-alone/mark-copies prints it at the end of every later pacman
+# transaction.  So a refusal is not the last run's alone, and a run that starts before the owner has read the
+# previous one does not wipe it.  The journal holds every refusal this machine has recorded.
 refuse() {
 	line "$*"
 	printf '%s\n' "$*" >>"$refusals"
+	refused=1
 	return 1
+}
+
+# One desktop notification for each logged-in user, once per refresh that ended refused, the way
+# /usr/share/libalpm/scripts/cachyos-reboot-required does it after a kernel upgrade: the notification service is
+# asked on the user's own session bus, with a short timeout when no service owns the name, because an activation
+# that never completes would hold this script.  Nothing here fails the refresh: the line is already in the file,
+# in the journal, and in pacman's next summary.
+# The EXIT trap below is what calls this, and the checker does not follow a trap.
+# shellcheck disable=SC2329
+notify_the_refusal() {
+	[ "$refused" = 1 ] || return 0
+	for user in $(users | tr ' ' '\n' | sort --unique); do
+		uid=$(id -u "$user" 2>/dev/null || true)
+		[ -n "$uid" ] || continue
+		[ -S "/run/user/$uid/bus" ] || continue
+		run_timeout=25
+		busctl --user --address="unix:path=/run/user/$uid/bus" --timeout="$run_timeout" \
+			status org.freedesktop.Notifications >/dev/null 2>&1 || run_timeout=2
+		busctl --user --address="unix:path=/run/user/$uid/bus" --timeout="$run_timeout" call \
+			org.freedesktop.Notifications /org/freedesktop/Notifications \
+			org.freedesktop.Notifications Notify susssasa\{sv\}i \
+			"iwd alone" 0 dialog-warning \
+			"the way back's copies would be refused" \
+			"$(sed -n '$p' "$refusals" 2>/dev/null || true)" \
+			0 1 urgency 2 25000 >/dev/null 2>&1 ||
+			printf 'the refusal could not be sent to %s\n' "$user"
+	done
+	return 0
+}
+
+trap notify_the_refusal EXIT
+
+# Every name the set records, checked against the folder.  pacman's print below never names a copy the
+# transaction does not need, so a name the set records and the folder does not hold is invisible to it, and the
+# way back would find out on the day it needed that name.  This is also the control an earlier draft claimed and
+# never ran: a copy taken out of the folder is refused in words a person can act on.
+check_the_set_is_whole() {
+	absent=
+	while IFS= read -r name; do
+		at=$(sed -n "s/^$name //p" "$versions" 2>/dev/null | head --lines=1)
+		found=
+		for candidate in "$copies"/"$name"-"$at"-*.pkg.tar.zst; do
+			[ -e "$candidate" ] && found=$candidate
+		done
+		[ -n "$found" ] || absent="$absent $name"
+	done <"$names"
+	if [ -n "$absent" ]; then
+		refuse "refused $(date --iso-8601=seconds): the copies no longer hold$absent, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up."
+		return 1
+	fi
+	return 0
 }
 
 # The way back's whole package transaction, prepared and nothing installed: pacman loads every copy, resolves
@@ -69,7 +126,13 @@ prepare_the_way_back() {
 }
 
 install -d -m 0700 "$state"
-: >"$refusals"
+
+# The copies folder is the way back.  A refresh killed by a version that moved the old folder aside and then
+# failed leaves no folder at all, so one that was moved aside is put back before anything is read from it.
+if [ ! -e "$copies" ] && [ -e /var/cache/iwd-alone-way-back.gone ]; then
+	mv /var/cache/iwd-alone-way-back.gone "$copies" &&
+		echo "the copies folder was missing, and the set an earlier refresh had moved aside is back in its place"
+fi
 
 # pacman holds /var/lib/pacman/db.lck for the whole of a transaction, and the hook writes the marker inside
 # one, so the pacman that wrote it releases the lock a moment after this script starts; whoever ran that
@@ -91,9 +154,12 @@ if [ ! -e "$names" ]; then
 	exit 1
 fi
 
-# 1. What the machine holds now, which needs no network, so a refusal is said before anything is fetched.
+# 1. What the machine holds now, which needs no network, so a refusal is said before anything is fetched.  The
+# print runs first and the set's own check second, so that a refusal is the last thing the readiness file is
+# given: a refusal may be overwritten by `ready` only when there is nothing left to refuse.
 ready=0
 prepare_the_way_back || ready=1
+check_the_set_is_whole || ready=1
 
 # 2. The versions the repositories' database names.  The database is read and not refreshed: `--sync
 #    --refresh` would leave a database newer than the installed packages, which is what a partial upgrade is
@@ -112,6 +178,21 @@ while IFS= read -r name; do
 	fi
 	printf '%s %s\n' "$name" "$at" >>"$served"
 	recorded=$(sed -n "s/^$name //p" "$versions" 2>/dev/null | head --lines=1 || true)
+	# The repositories' database can be ahead of the system: `pacman --sync --refresh` without its upgrade leaves
+	# exactly that, and a copy of a newer file then is a daemon no boot on this machine has run.  So a name that is
+	# installed at another version than the one the database names is refused, and nothing is replaced until the
+	# upgrade has run.  The version is read only when the package under that name is the one installed: after the
+	# second moment a query for `libnm` answers `libnm-stand-in 1.0-1`, which is a provider and not the package the
+	# repositories name.
+	queried=$(pacman --query --quiet "$name" 2>/dev/null | head --lines=1 || true)
+	installed=
+	if [ "$queried" = "$name" ]; then
+		installed=$(pacman --query "$name" 2>/dev/null | sed -n 's/^[^ ]* //p' | head --lines=1 || true)
+	fi
+	if [ -n "$installed" ] && [ "$installed" != "$at" ]; then
+		refuse "refused $(date --iso-8601=seconds): the repositories name $name $at and this machine has $installed installed, so the machine is between a database refresh and its upgrade.  Nothing is replaced until that upgrade has run: run pacman --sync --sysupgrade."
+		exit 1
+	fi
 	held=
 	for candidate in /var/cache/iwd-alone-way-back/"$name"-"$recorded"-*.pkg.tar.zst; do
 		[ -e "$candidate" ] && held=$candidate
@@ -124,6 +205,7 @@ done <"$names"
 if [ -z "$moved" ]; then
 	echo "every name in the set is at the version the copies hold: nothing to fetch"
 	[ "$ready" = 0 ] || exit 1
+	: >"$refusals"
 	rm -f /var/lib/iwd-alone/copies-wanted
 	exit 0
 fi
@@ -137,8 +219,15 @@ if ! pacman --sync --downloadonly --noconfirm $moved </dev/null; then
 	exit 1
 fi
 
-# 3. A whole folder built beside the one the way back reads, and moved into its place: a copy is never
-#    removed before its replacement is in hand, and no path this deletes is built from a variable.
+# 3. A whole folder built beside the one the way back reads, and swapped into its place in one rename: a copy
+#    is never removed before its replacement is in hand, and no path this deletes is built from a variable.
+#    `mv --exchange` exchanges the two directories with a single rename(2) (coreutils 9.12, the version this
+#    machine and the container have), so there is no moment in which the folder the way back reads does not
+#    exist, whatever is killed or powered off in the middle of this step.  The set that was in place is left in
+#    .building, which is deleted here and is also what the next run deletes before it builds a new one.
+#    `--no-target-directory` is not decoration: without it GNU mv treats an existing folder as the place to move
+#    *into* and tries to rename the new folder to a path inside the old one, which fails with `cannot exchange` and
+#    leaves the set as it was.
 rm -rf /var/cache/iwd-alone-way-back.building
 install -d -m 0755 /var/cache/iwd-alone-way-back.building
 while IFS= read -r name; do
@@ -156,10 +245,11 @@ while IFS= read -r name; do
 done <"$names"
 install -m 0644 "$names" /var/cache/iwd-alone-way-back.building/the-set
 install -m 0644 "$served" /var/cache/iwd-alone-way-back.building/the-versions
-rm -rf /var/cache/iwd-alone-way-back.gone
-mv "$copies" /var/cache/iwd-alone-way-back.gone
-mv /var/cache/iwd-alone-way-back.building "$copies"
-rm -rf /var/cache/iwd-alone-way-back.gone
+if ! mv --exchange --no-target-directory /var/cache/iwd-alone-way-back.building "$copies"; then
+	echo "the new folder could not be swapped into the way back's place, so the copies are exactly as they were" >&2
+	exit 1
+fi
+rm -rf /var/cache/iwd-alone-way-back.building
 echo "the copies are at the versions the repositories serve:"
 while IFS= read -r name; do
 	printf '  %s\n' "$(sed -n "s/^$name //p" "$served" | head --lines=1) $name"
@@ -167,6 +257,11 @@ done <"$names"
 
 # 4. The transaction again, now over the new copies.
 prepare_the_way_back || exit 1
+check_the_set_is_whole || exit 1
+# The cause is mended, so the line mark-copies prints after every transaction stops being printed.  The file is
+# emptied and not removed, so that command 5 in "What the owner types in each state" always has something to
+# read.
+: >"$refusals"
 
 if pacman --query libnm-stand-in >/dev/null 2>&1; then
 	echo "the stand-in is installed: the way back installs these copies first and removes the stand-in after"
