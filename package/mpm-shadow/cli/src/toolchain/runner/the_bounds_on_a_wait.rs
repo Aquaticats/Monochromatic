@@ -158,8 +158,10 @@ pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(3
 /// Where the figure comes from:
 /// two measurements of stops on this machine,
 /// both in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-/// The first was of stand-ins, on 2026-11-30:
-/// 1,200 waits, 600 for a program that had closed both pipes and 600 for one that had not,
+/// The first was of stand-ins,
+/// on 2026-11-30:
+/// 1,200 waits,
+/// 600 for a program that had closed both pipes and 600 for one that had not,
 /// took 0.1830 ms and 0.1903 ms at the medians and 4.5965 ms and 5.8619 ms at the slowest.
 /// The second was of the program this bound is really about,
 /// the installed repository link check,
@@ -168,7 +170,9 @@ pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(3
 /// and one of them was in an uninterruptible wait when it was stopped and took 17.5065 ms.
 /// So the slowest stop measured of any program is 26.1044 ms,
 /// and 300 ms is 11.5 times it;
-/// of the slowest stop of a program that was in an uninterruptible wait, 36.1044 ms, it is 8.3 times.
+/// of the slowest stop of a program that was in an uninterruptible wait,
+/// 36.1044 ms,
+/// it is 8.3 times.
 /// What it gives up:
 /// a stop that would have been answered after 300 ms is reported as unanswered,
 /// which the failure sentence says in words rather than hiding.

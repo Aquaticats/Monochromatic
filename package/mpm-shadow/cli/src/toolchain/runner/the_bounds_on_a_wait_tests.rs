@@ -85,7 +85,8 @@ fn the_shipped_bound_is_the_two_seconds_the_record_promises() {
 /// a figure near an ordinary stop would report ordinary stops as unanswered.
 /// The round of 2026-12-01 stopped the installed repository link check itself,
 /// which is the program this wait holds,
-/// 2,226 times: its longest stop was 26.1044 ms,
+/// 2,226 times:
+/// its longest stop was 26.1044 ms,
 /// 4.5 times the longest of the 1,200 stand-in stops this control used to hold.
 #[test]
 fn the_bound_on_ending_a_program_is_far_above_the_stops_measured() {

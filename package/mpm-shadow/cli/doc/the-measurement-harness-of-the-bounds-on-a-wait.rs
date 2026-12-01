@@ -2,8 +2,7 @@
 //! The harness that measured the figures beside `mpm-shadow`'s bounds:
 //! how long an ordinary program takes to be reported ended after `SIGKILL`,
 //! how long a named program takes to be reported ended after `SIGKILL`
-//! (the verb the round of 2026-12-01 added to stop the repository link check
-//! program itself),
+//! (the verb the round of 2026-12-01 added to stop the repository link check program itself),
 //! what asking whether a program that closed its pipes has ended costs at two
 //! grains,
 //! how far `std::thread::sleep` overshoots the pause it is asked for,
@@ -33,15 +32,16 @@
 //!   the-check program:<file> the-stand-in stand-in:exec\ sleep\ 30
 //! ```
 //!
-//! The second verb takes the number of rounds, the pause before the stop in
-//! milliseconds, and then one `name` and one `spec` for each arm:
+//! The second verb takes the number of rounds,
+//! the pause before the stop in milliseconds,
+//! and then one `name` and one `spec` for each arm:
 //! `program:<file>` starts that executable,
 //! and `stand-in:<shell script>` starts `sh -c <script>`.
 //! Both arms are started the way the runner starts a program
-//! (nothing on standard input, both streams captured),
+//! (nothing on standard input,
+//! both streams captured),
 //! and `program:` arms inherit this harness's environment,
-//! so the `HOME` the scope sets is the home whose identity file the program
-//! reads.
+//! so the `HOME` the scope sets is the home whose identity file the program reads.
 //!
 //! Run it in a capped scope,
 //! as this repository's rules ask:
@@ -321,12 +321,11 @@ fn print_the_end_of_a_killed_program(rounds: usize) {
 /// What:
 /// `fn start_the_program_an_arm_names(spec: &str) -> Child` starts the program
 /// one arm of `end-of-a-stopped-program` names.
-/// A spec of the form `program:<file>` starts that executable directly, the way
-/// the runner starts the installed check program;
+/// A spec of the form `program:<file>` starts that executable directly,
+/// the way the runner starts the installed check program;
 /// a spec of the form `stand-in:<shell script>` starts `sh -c <script>`.
 /// Why:
-/// The verb has to be able to start the real program the bound is about and a
-/// stand-in beside it in the same round,
+/// The verb has to be able to start the real program the bound is about and a stand-in beside it in the same round,
 /// and one function is what keeps both arms in the shape the runner uses.
 ///
 /// In TS you'd write (pseudocode):
@@ -434,8 +433,7 @@ fn the_state_the_system_reports(pid: u32) -> char {
 /// What:
 /// the bound the shipped wait after a stop keeps,
 /// in milliseconds,
-/// which is `THE_BOUND_ON_ENDING_THE_CHECK` in
-/// `src/toolchain/repository_link_cause.rs`:
+/// which is `THE_BOUND_ON_ENDING_THE_CHECK` in `src/toolchain/repository_link_cause.rs`:
 /// 300 since the round of 2026-12-01,
 /// and 100 when the runs the record quotes were taken.
 /// Why:
@@ -465,19 +463,18 @@ const THE_BOUND_IN_MILLISECONDS: u64 = 300;
 const THE_POLL_IN_MILLISECONDS: u64 = 10;
 
 /// What:
-/// `fn print_the_end_of_a_stopped_program(rounds, pause_ms, arm_arguments)`
-/// prints, round by round and arm by arm,
-/// the state a program was in when the stop was sent and
-/// how long it took to be reported gone,
+/// `fn print_the_end_of_a_stopped_program(rounds, pause_ms, arm_arguments)` prints,
+/// round by round and arm by arm,
+/// the state a program was in when the stop was sent and how long it took to be reported gone,
 /// in both shapes the code uses:
-/// `the-end`, a blocking `wait()` right after the stop,
-/// and `the-shipped-loop`, the shipped wait's own loop with its 100 ms bound
+/// `the-end`,
+/// a blocking `wait()` right after the stop,
+/// and `the-shipped-loop`,
+/// the shipped wait's own loop with the bound the code ships
 /// and its 10 ms pause.
 /// Why:
-/// A bound on the wait after a stop has to sit above the longest a real stop of
-/// this program takes,
-/// and the two shapes say what the program cost and what the shipped loop adds
-/// to it.
+/// A bound on the wait after a stop has to sit above the longest a real stop of this program takes,
+/// and the two shapes say what the program cost and what the shipped loop adds to it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

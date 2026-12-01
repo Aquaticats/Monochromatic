@@ -105,7 +105,8 @@ const CHECK_POLL: Duration = Duration::from_millis(10);
 /// the installed check itself,
 /// stopped the way this module stops it (`child.kill()`,
 /// then the system asked whether it has gone):
-/// 2,226 stops of it, measured on 2026-12-01,
+/// 2,226 stops of it,
+/// measured on 2026-12-01,
 /// took 0.2768 ms at the median and 26.1044 ms at the slowest,
 /// and two of them were in an uninterruptible wait when they were stopped,
 /// one of which took 17.5065 ms;
@@ -359,7 +360,7 @@ fn wait_for_check(
 /// so a clock that has already spent the bound answers at once
 /// rather than spending one more ask on a program the system has not reported gone.
 /// It asks at the same pause the wait above polls at (`CHECK_POLL`),
-/// so the 100 ms bound is about ten asks of the same cost as the poll's,
+/// so the 300 ms bound is about thirty asks of the same cost as the poll's,
 /// and a person waits a hundredth of a second past the stop before the answer comes.
 /// What it does not do:
 /// reap the program when the bound runs out.
