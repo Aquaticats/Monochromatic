@@ -222,7 +222,7 @@ green before the mend and after it:
 The red run of the three rule controls is kept whole in
 `keep/cargo-shadow-tests-red-rule-controls-2026-12-01T14:06:09-05:00.log`,
 and the red run of the tree control is kept in
-`keep/cargo-shadow-tests-red-tree-control-2026-12-01T14:07:19-05:00.log`;
+`keep/cargo-shadow-tests-red-tree-control-2026-12-01T14:06:20-05:00.log`;
 each failure reads `left: Gone` against the answer the state needs,
 and the tree control's run prints the pass's own line:
 `removed tree ... its workspace ... is gone`.
