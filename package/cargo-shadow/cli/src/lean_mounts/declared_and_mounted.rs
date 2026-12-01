@@ -6,7 +6,8 @@
 //! so it is only half the evidence a pass needs:
 //! a mount point a register names and the table does not is a file system that is not mounted,
 //! and a folder that is a mount point of the table now is a file system that is there.
-//! This machine's `/etc/fstab` names no ZFS dataset (measured 2026-11-29: `awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab` printed
+//! This machine's `/etc/fstab` names no ZFS dataset (measured 2026-11-29:
+//! `awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab` printed
 //! `/boot` and `none`,
 //! while `findmnt --target ~/.cargo/build` showed that folder is a `zfs` mount point of its own),
 //! which is why the register is read for the sentence a line says and the empty folder is what decides.
@@ -29,7 +30,6 @@
 /// type PathBuf = string
 /// ```
 use std::path::PathBuf;
-
 /// What:
 /// `pub enum DeclaredMounts` is what one file said:
 /// the mount points it names,
@@ -46,7 +46,8 @@ use std::path::PathBuf;
 pub enum DeclaredMounts {
     /// The mount points the file names.
     Names(
-        /// Each mount point, as the file spells it and unescaped.
+        /// Each mount point,
+        /// as the file spells it and unescaped.
         Vec<PathBuf>,
     ),
     /// The file could not be read.
@@ -60,7 +61,8 @@ pub enum DeclaredMounts {
 /// `pub fn declared_mounts(text: &str) -> DeclaredMounts` is the mount points a register of mounts names.
 /// Why:
 /// `/etc/fstab` is the file a boot of this kind of machine reads,
-/// and a `zfs`, `ext4` or `nfs` row names a directory a file system is meant to be at.
+/// and a `zfs`,
+/// `ext4` or `nfs` row names a directory a file system is meant to be at.
 /// A row without a second field names no mount point and is skipped,
 /// and a comment or a blank line is not a row.
 ///

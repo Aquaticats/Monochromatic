@@ -41,6 +41,10 @@ thread_local! {
     static DIRECTORY_CHECK_SEES_THE_GONE_GROUP: Cell<bool> = const { Cell::new(false) };
     /// Whether the next `populated` read of a run's scope answers the error a removed group's control file answers.
     static POPULATED_READ_SEES_THE_GONE_GROUP: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next `populated` read of a run's scope answers `populated 0` without reading the group.
+    static POPULATED_READ_SEES_AN_EMPTY_GROUP: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next absence of a run's scope answers the check of this process's view with a failure.
+    static ABSENCE_IN_THE_LOOK_UNVERIFIABLE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// What:
@@ -138,4 +142,76 @@ pub(crate) fn arm_populated_read_sees_the_gone_group() {
 /// ```
 pub(crate) fn fires_populated_read_sees_the_gone_group() -> bool {
     return POPULATED_READ_SEES_THE_GONE_GROUP.with(Cell::take);
+}
+
+/// What:
+/// `pub(crate) fn arm_populated_read_sees_an_empty_group()` makes the next `populated` read of a run's scope answer
+/// `populated 0` without reading the group.
+/// Why:
+/// A control of the look's warning says what the look read before the group's directory went away,
+/// and the state it stages is that the manager has already removed the group,
+/// where the real read would answer the absence itself and the warning would then say that nothing was read about the
+/// members.
+/// The arm answers the line the look reads in the state the scenario means,
+/// so no run of a suite beside it can decide which warning a control judges (issue 6804).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function armPopulatedReadSeesAnEmptyGroup(): void { populatedReadSeesAnEmptyGroup = true }
+/// ```
+pub(crate) fn arm_populated_read_sees_an_empty_group() {
+    POPULATED_READ_SEES_AN_EMPTY_GROUP.with(|slot| {
+        slot.set(true);
+    });
+}
+
+/// What:
+/// `pub(crate) fn fires_populated_read_sees_an_empty_group() -> bool` says whether that read was armed,
+/// and disarms it.
+/// Why:
+/// A control shows that its fault was reached,
+/// and one arm reaches one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function firesPopulatedReadSeesAnEmptyGroup(): boolean
+/// ```
+pub(crate) fn fires_populated_read_sees_an_empty_group() -> bool {
+    return POPULATED_READ_SEES_AN_EMPTY_GROUP.with(Cell::take);
+}
+
+/// What:
+/// `pub(crate) fn arm_absence_in_the_look_unverifiable()` makes the next absence this thread's run's end reads answer the check
+/// of this process's view of the slice with a failure.
+/// Why:
+/// The run's last look and the stop of its containment both ask that check,
+/// and a switch the two shared was answered by whichever of them ran first:
+/// a control of the look's warning then judged whichever state the machine's own schedule had left,
+/// and the stop of a run the manager had simply finished was refused (issue 6804).
+/// This switch is the look's own,
+/// so the warning it decides is decided by the control and by nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function armAbsenceInTheLookUnverifiable(): void { absenceInTheLookUnverifiable = true }
+/// ```
+pub(crate) fn arm_absence_in_the_look_unverifiable() {
+    ABSENCE_IN_THE_LOOK_UNVERIFIABLE.with(|slot| {
+        slot.set(true);
+    });
+}
+
+/// What:
+/// `pub(crate) fn fires_absence_in_the_look_unverifiable() -> bool` says whether that absence was armed,
+/// and disarms it.
+/// Why:
+/// A control shows that its fault was reached,
+/// and one arm reaches one look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function firesAbsenceInTheLookUnverifiable(): boolean
+/// ```
+pub(crate) fn fires_absence_in_the_look_unverifiable() -> bool {
+    return ABSENCE_IN_THE_LOOK_UNVERIFIABLE.with(Cell::take);
 }

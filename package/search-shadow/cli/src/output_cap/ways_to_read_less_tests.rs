@@ -21,19 +21,27 @@ use super::{
 /// so the tests ask about exactly the names the crate shadows.
 use crate::constants::SHADOWED_NAMES;
 
-/// Every name this crate shadows has a sentence of its own,
+/// Imports the question the cap turns on,
+/// so the table is held to exactly the names a stopped run can be printed for.
+use crate::output_cap::cap_applies;
+
+/// Every name a capped run can be stopped for has a sentence of its own,
 /// and the sentence names an option or says that the tool has none.
+/// A name the cap never stops has no row at all,
+/// because no line ever asks for one.
 #[test]
-fn every_shadowed_name_says_how_to_read_less() {
-    // What:     `for name in SHADOWED_NAMES` visits each shadowed name in the shipped order.
-    // Why:      A shadowed name with no row would fall to the generic sentence, which names no option of that tool.
+fn every_name_a_capped_run_can_name_says_how_to_read_less() {
+    // What:     `for name in SHADOWED_NAMES` visits each shadowed name in the shipped order, and `cap_applies(false,
+    // name)` asks whether a run of that name with an output no terminal shows is capped at all.
+    // Why:      The row exists for the reader of a stopped run's line, so a row for a name the cap never stops is a
+    // sentence nothing can print, and a missing row for a name it does stop would leave that reader with nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const name of SHADOWED_NAMES) { ... }
+    // for (const name of SHADOWED_NAMES) { if (!capApplies(false, name)) { expect(rowsFor(name)).toHaveLength(0); continue; } ... }
     // ```
     // What:     `ways_to_read_less("definitely-not-a-shadow")` is the sentence a name with no row gets, and
-    // `assert_ne!` refuses a shadowed name that got exactly that.
+    // `assert_ne!` refuses a stopped name that got exactly that.
     // Why:      The generic sentence names no option of any tool, so it is what a missing row looks like from here.
     //
     // In TS you'd write (pseudocode):
@@ -42,6 +50,14 @@ fn every_shadowed_name_says_how_to_read_less() {
     // ```
     let fallback: &str = ways_to_read_less("definitely-not-a-shadow");
     for name in SHADOWED_NAMES {
+        let rows: usize = WAYS_TO_READ_LESS.iter().filter(|(tool, _)| return *tool == *name).count();
+        if !cap_applies(false, name) {
+            assert_eq!(
+                rows, 0,
+                "{name} is a name the cap never stops, so a sentence for its stopped run can never be printed"
+            );
+            continue;
+        }
         // What:     `ways_to_read_less(name)` answers the sentence for that name; `contains('`')` asks whether the
         // sentence names an option in backticks, and `starts_with("nothing")` is how a row says the tool has none.
         // Why:      The line's whole purpose is to leave the reader with something to type, or to say plainly that
@@ -60,6 +76,28 @@ fn every_shadowed_name_says_how_to_read_less() {
         assert!(
             ways.contains('`') || ways.starts_with("nothing"),
             "the sentence for {name} names no option and does not say there is none: {ways}"
+        );
+    }
+}
+
+/// No row belongs to a name no stopped run can name,
+/// so every sentence in the table is one a line can print.
+#[test]
+fn no_row_belongs_to_a_name_the_cap_never_stops() {
+    // What:     `for (tool, ways) in WAYS_TO_READ_LESS` walks each row, and `cap_applies(false, tool)` asks whether a
+    // stopped run can be printed for the row's name.
+    // Why:      This is the case that holds the removal of the `ncdu` row: `ncdu` takes the start a terminal's run
+    // takes, so its stopped line is unreachable and a sentence about it would sit dead in the table, telling a reader
+    // of the code that the cap can cut an export.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [tool, ways] of WAYS_TO_READ_LESS) expect(capApplies(false, tool)).toBe(true);
+    // ```
+    for (tool, ways) in WAYS_TO_READ_LESS {
+        assert!(
+            cap_applies(false, tool),
+            "the table holds a sentence for {tool}, which the cap never stops, so no line can print it: {ways}"
         );
     }
 }
@@ -106,10 +144,10 @@ fn no_sentence_ends_in_a_period_of_its_own() {
     }
 }
 
-/// Every shadowed name has exactly one row,
+/// Every shadowed name the cap can stop has at most one row,
 /// so no tool's sentence shadows another's.
 #[test]
-fn each_shadowed_name_has_exactly_one_row() {
+fn each_name_the_cap_can_stop_has_at_most_one_row() {
     // What:     `for name in SHADOWED_NAMES` visits each shipped name and counts the rows that hold it.
     // `filter(|(tool, _)| *tool == *name)` keeps the rows for that name, and `.count()` answers how many there were.
     // `(tool, _)` takes the pair apart and ignores the sentence.
@@ -119,44 +157,12 @@ fn each_shadowed_name_has_exactly_one_row() {
     // In TS you'd write (pseudocode):
     // ```ts
     // const rows = WAYS_TO_READ_LESS.filter(([tool]) => tool === name);
-    // expect(rows).toHaveLength(1);
+    // expect(rows.length).toBeLessThanOrEqual(1);
     // ```
     for name in SHADOWED_NAMES {
         let rows: usize = WAYS_TO_READ_LESS.iter().filter(|(tool, _)| return *tool == *name).count();
-        assert_eq!(rows, 1, "the table holds {rows} sentences for {name}");
+        assert!(rows <= 1, "the table holds {rows} sentences for {name}");
     }
-}
-
-/// The `ncdu` row says that what this cap cuts is its export to standard output,
-/// because the row used to say the tool prints nothing for the cap to catch.
-/// Why:
-/// ncdu 2.9's manual says `-o` and `-O` write the export to standard output when the file is `-`,
-/// and measured 2026-12-01T08:33:30-05:00 in the crate's test image `ncdu -o -` over a fixture of 310,501 entries wrote
-/// 9,633,087 bytes directly and 8,388,608 through the shadow, which ended 124 on a document no reader can parse.
-#[test]
-fn the_ncdu_row_says_an_export_to_standard_output_is_what_the_cap_cuts() {
-    // What:     `ways_to_read_less("ncdu")` is the sentence the stopped line carries for that tool, and the four
-    // assertions are the four facts a reader needs: both export flags, that the export can go to standard output, that
-    // a cut export is not valid, and that the row no longer says the tool prints nothing.
-    // Why:      A reader of a capped export was told "nothing, because `ncdu` is a full-screen browser", which names no
-    // way to get the export and hides that the tool was ended.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ways = waysToReadLess('ncdu');
-    // expect(ways).toContain('`-o FILE`'); expect(ways).not.toContain('full-screen browser');
-    // ```
-    let ways: &str = ways_to_read_less("ncdu");
-    assert!(ways.contains("`-o FILE`"), "the row must name the JSON export flag: {ways}");
-    assert!(ways.contains("`-O FILE`"), "the row must name the binary export flag: {ways}");
-    assert!(
-        ways.contains("not a valid export"),
-        "the row must say a cut export is not valid: {ways}"
-    );
-    assert!(
-        !ways.contains("full-screen browser"),
-        "the row must not say ncdu prints nothing for the cap to catch: {ways}"
-    );
 }
 
 /// A name this crate does not shadow still gets a true sentence.
