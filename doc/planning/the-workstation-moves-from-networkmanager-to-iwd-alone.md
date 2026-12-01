@@ -1,6 +1,6 @@
 # The workstation moves from NetworkManager to iwd alone: the rehearsal, the switch, and the way back
 
-Status at 2026-11-30T20:18:35-05:00:
+Status at 2026-11-30T21:10:56-05:00:
 agent-written,
 unapproved and non-final;
 the owner declares completion,
