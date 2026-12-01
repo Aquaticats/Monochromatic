@@ -1,0 +1,363 @@
+//! What:
+//! The controls of issue 6754:
+//! when no real `pnpm` is found,
+//! the line says which entries named `pnpm` the lookup passed over and why,
+//! and a real `pnpm` behind a passed-over entry still runs and prints nothing of the skip.
+//! Why:
+//! Three states of a `PATH` entry named `pnpm` used to print the same one line and exit 127:
+//! a link that leads nowhere,
+//! a folder and a file of mode 0644.
+//! The person reading it could not tell what to remove or repair.
+//! Every test here starts the built binary,
+//! so it holds the line a person sees,
+//! not a function that builds it.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the-line-when-no-real-pnpm-is-found.ts
+//! test('a dangling link is named as a link that leads to no file', () => { ... });
+//! ```
+
+/// Includes the world builder from its own file in this test's folder.
+#[path = "the_line_when_no_real_pnpm_is_found/world.rs"]
+mod world;
+
+/// Imports the world builder and its constants.
+use crate::world::{
+    STAND_IN_EXIT_CODE,
+    STAND_IN_MARKER,
+    World,
+    a_copy_of_the_shadow,
+    a_dangling_link,
+    a_folder_holding,
+    a_folder_named_the_tool,
+    a_link_that_leads_to_itself,
+    a_pipe,
+    a_plain_file,
+    a_stand_in_for_the_real_tool,
+    link_the_shadow,
+    make_world,
+    run,
+};
+/// Imports the exit code the shadow answers when the search found no real pnpm,
+/// so the expectation and the code cannot disagree.
+use pnpm_shadow::constants::NOT_FOUND_EXIT_CODE;
+/// Imports the borrowed and owned path types.
+use std::path::PathBuf;
+
+/// What:
+/// `fn stderr_of(output: &std::process::Output) -> String` answers the standard error of one run as text.
+/// Why:
+/// Every control below reads the line a person reads,
+/// and that line is on standard error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stderrOf = (output: Output): string => output.stderr.toString('utf8');
+/// ```
+fn stderr_of(output: &std::process::Output) -> String {
+    return String::from_utf8_lossy(&output.stderr).to_string();
+}
+
+/// What:
+/// `fn the_path_of(world: &World) -> Vec<PathBuf>` is the `PATH` of a world whose only entry is the folder that
+/// starts the shadow.
+/// Why:
+/// Most controls need the shadow's own link on `PATH` first,
+/// because that is how the shadow stands on a real machine,
+/// and the entry under test comes behind it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePathOf = (world: World): string[] => [world.shadowFolder];
+/// ```
+fn the_path_of(world: &World) -> Vec<PathBuf> {
+    return vec![world.shadow_folder.clone()];
+}
+
+#[test]
+fn a_dangling_link_is_named_as_a_link_that_leads_to_no_file() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-dangling", &world.root);
+    let dangling: PathBuf = a_dangling_link(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains("no real pnpm found on PATH"),
+        "the line no longer says what it said: {stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("{dangling:?}")),
+        "the link that leads nowhere is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("leads to no file"),
+        "the line does not say the link leads nowhere: {stderr}"
+    );
+}
+
+#[test]
+fn a_folder_is_named_as_a_folder() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-folder", &world.root);
+    let folder: PathBuf = a_folder_named_the_tool(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains(&format!("{folder:?}")),
+        "the folder named pnpm is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("is a folder, not a program"),
+        "the line does not say it is a folder: {stderr}"
+    );
+}
+
+#[test]
+fn a_file_with_no_execute_bit_is_named_with_the_missing_execute_bit() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-plain-file", &world.root);
+    let plain: PathBuf = a_plain_file(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains(&format!("{plain:?}")),
+        "the file of mode 0644 is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("no execute bit"),
+        "the line does not say the execute bit is missing: {stderr}"
+    );
+    assert!(
+        stderr.contains("chmod +x"),
+        "the line does not say how to repair it: {stderr}"
+    );
+}
+
+#[test]
+fn a_pipe_is_named_as_no_regular_file() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-pipe", &world.root);
+    let pipe: PathBuf = a_pipe(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains(&format!("{pipe:?}")),
+        "the pipe named pnpm is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("not a regular file"),
+        "the line does not say what stands there: {stderr}"
+    );
+}
+
+#[test]
+fn a_link_that_leads_back_to_itself_is_named_with_the_systems_own_answer() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-loop", &world.root);
+    let looping: PathBuf = a_link_that_leads_to_itself(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains(&format!("{looping:?}")),
+        "the looping link is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("cannot be looked at"),
+        "the line does not say the system would not describe it: {stderr}"
+    );
+    assert!(
+        stderr.contains("Too many levels of symbolic links"),
+        "the line does not carry the system's own answer: {stderr}"
+    );
+}
+
+#[test]
+fn a_link_to_this_shadow_is_not_named_because_the_shadow_lives_there() {
+    let world = make_world();
+    let other: PathBuf = a_folder_holding("entry-second-link", &world.root);
+    let second_link: PathBuf = link_the_shadow(&other);
+    let path: Vec<PathBuf> = vec![world.shadow_folder.clone(), other];
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        !stderr.contains(&format!("{second_link:?}")),
+        "the line tells the person to remove a link to this shadow: {stderr}"
+    );
+    assert_eq!(
+        stderr.trim_end().lines().count(),
+        1,
+        "a search that passed over nothing but this shadow's own links added a line: {stderr:?}"
+    );
+}
+
+#[test]
+fn a_copy_of_a_shadow_is_named_as_a_shadow_of_pnpm() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-copy", &world.root);
+    let copy: PathBuf = a_copy_of_the_shadow(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains(&format!("{copy:?}")),
+        "the copy of the shadow is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("is a shadow of pnpm"),
+        "the line does not say it is a shadow: {stderr}"
+    );
+    assert!(
+        stderr.contains(env!("CARGO_PKG_VERSION")),
+        "the line does not say which shadow stands there: {stderr}"
+    );
+}
+
+#[test]
+fn an_empty_entry_is_named_as_one_that_is_never_searched() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-behind-empty", &world.root);
+    let dangling: PathBuf = a_dangling_link(&entry);
+    // What:     `PathBuf::new()` is an empty path, and `run` joins the entries with `:`, so the `PATH` starts with an
+    // empty entry.
+    // Why:      The empty entry is the one reason a person cannot read off the file system, because a shell reads it
+    // as the folder the command stands in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = ['', entry];
+    // ```
+    let path: Vec<PathBuf> = vec![PathBuf::new(), entry];
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains("an entry that is empty is never searched"),
+        "the empty entry is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("{dangling:?}")),
+        "the entry behind the empty one is not named: {stderr}"
+    );
+}
+
+#[test]
+fn a_working_pnpm_behind_a_passed_over_entry_runs_and_prints_nothing_of_the_skip() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-dangling-with-real", &world.root);
+    a_dangling_link(&entry);
+    let real_folder: PathBuf = a_folder_holding("real", &world.root);
+    a_stand_in_for_the_real_tool(&real_folder);
+    let path: Vec<PathBuf> = vec![world.shadow_folder.clone(), entry, real_folder];
+
+    let output = run(&world, &path);
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(
+        output.status.code(),
+        Some(STAND_IN_EXIT_CODE),
+        "the stand-in's own status did not reach the caller: {stderr}"
+    );
+    assert_eq!(
+        stdout,
+        format!("{STAND_IN_MARKER} run task\n"),
+        "the stand-in's own output did not reach the caller"
+    );
+    assert!(
+        stderr.is_empty(),
+        "a lookup that finds a real pnpm said something of its own: {stderr}"
+    );
+}
+
+#[test]
+fn a_working_pnpm_behind_no_passed_over_entry_prints_nothing_at_all() {
+    let world = make_world();
+    let real_folder: PathBuf = a_folder_holding("real-alone", &world.root);
+    a_stand_in_for_the_real_tool(&real_folder);
+    let path: Vec<PathBuf> = vec![world.shadow_folder.clone(), real_folder];
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(
+        output.status.code(),
+        Some(STAND_IN_EXIT_CODE),
+        "the stand-in's own status did not reach the caller: {stderr}"
+    );
+    assert!(
+        stderr.is_empty(),
+        "the line the crate printed before this change is gone: {stderr}"
+    );
+}
+
+#[test]
+fn an_entry_whose_name_holds_a_newline_is_shown_escaped_on_one_line() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-new\nline", &world.root);
+    let plain: PathBuf = a_plain_file(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    // What:     `.lines()` cuts the standard error at every newline, so one entry has to cost three lines of the whole
+    // answer (the line about nothing being found, the opening line about what was passed over, and the line about the
+    // entry) and no more.
+    // Why:      A folder name holding a newline would otherwise turn one entry into two lines, the second of which
+    // reads as the shadow's own words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr.trimEnd().split('\n')).toHaveLength(3);
+    // ```
+    assert_eq!(
+        stderr.trim_end().lines().count(),
+        3,
+        "the entry's name added a line of its own: {stderr:?}"
+    );
+    assert!(
+        stderr.contains(&format!("{plain:?}")),
+        "the entry is not shown escaped the way a path is shown: {stderr:?}"
+    );
+    assert!(
+        stderr.contains("no execute bit"),
+        "the line does not say why the entry was passed over: {stderr}"
+    );
+}
