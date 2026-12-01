@@ -249,9 +249,8 @@ pub(crate) fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCop
             let message: String = format!(
                 "monochromatic-git-policy-cli: the record {} of what one staged copy left out is longer than the \
                  {bound} bytes this command reads of it. That record holds the lines a copy prints about the \
-                 ignored entries it could not read, hold or settle, so this copy was not finished and those \
-                 lines are not printed. Removing that record file leaves the next command to finish the copy \
-                 without them.",
+                 ignored entries it left out, so this copy was not finished and those lines are not printed. \
+                 Removing that record file leaves the next command to finish the copy without them.",
                 quote(path.to_string_lossy().as_ref()),
                 bound = LEFT_OUT_RECORD_LIMIT
             );
