@@ -10,7 +10,9 @@
 //! A run whose standard output is not a terminal runs the real tool as a child too,
 //! and passes its output on up to a cap (`output_cap.rs`);
 //! a terminal's output is never capped,
-//! so there the process is still replaced.
+//! so there the process is still replaced,
+//! and `ncdu` takes that same start whatever its output is,
+//! because its export is one document that a byte count would break.
 //! Why:
 //! Every search an agent or a script starts goes through here,
 //! so a broad search yields the disk to the desktop instead of stalling it.
@@ -380,21 +382,26 @@ pub fn run_shim(
         return run_announced(name, &real, &arguments, announcement);
     }
 
-    // What:     `cap_applies(standard_output_is_terminal())` asks whether this run's standard output goes somewhere a
-    // person is not watching, and runs the real tool through the cap when it does;
+    // What:     `cap_applies(standard_output_is_terminal(), name)` asks whether this run's output is capped: not when a
+    // terminal shows it, and not for the one tool whose whole answer is a document (`ncdu`), whose run takes the start a
+    // terminal's run takes. `run_capped` runs the real tool through the cap when the answer is yes;
     // `!in_a_chain` keeps a shadow that a script of the family reached from capping a second time.
     // Why:      An output nothing is watching is what filled a 16 GiB tmpfs with 13,328,044,032 bytes of `rg` output
     // (issue 3474, answered by the owner "Cap its output" on 2026-11-10).
     // A terminal is left alone, because capping there would cost the real tool its terminal
     // (colors, and a full-screen tool such as `ncdu`).
+    // `ncdu` is left alone wherever its output goes, because without a terminal its only working mode is an export,
+    // and a document cut at a byte count is not a valid one
+    // (the owner's answer of 2026-12-01T08:32:17-05:00).
+    // The name comes from the program's own start (`invoked_name`), so nothing of `ncdu`'s arguments is read.
     // A shadow inside a chain writes into the pipe of the shadow that started it, so the outer cap already bounds those
     // bytes, and a second process there would add a pipe copy and a second stop.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!inAChain && capApplies(standardOutputIsTerminal())) return runCapped(name, real, args);
+    // if (!inAChain && capApplies(standardOutputIsTerminal(), name)) return runCapped(name, real, args);
     // ```
-    if !in_a_chain && cap_applies(standard_output_is_terminal()) {
+    if !in_a_chain && cap_applies(standard_output_is_terminal(), name) {
         return run_capped(name, &real, &arguments);
     }
 
