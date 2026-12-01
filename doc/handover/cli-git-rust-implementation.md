@@ -7827,43 +7827,31 @@ and a copy that ended always leaves its record.
   The copy has a remote,
   so a commit there is a publish:
   a change lands in this repository's folder first,
-  and the whole read,
-  the scans and the tree comparison are made again before the commit there.
-  Ten runs had ended by 20:18:38.
-  The first three count nothing:
-  a setup check that looked for the wrong thing,
-  a table that was not full,
-  and a stop as a failed setup.
-  The other seven ran identical scripts with a full table and one try each:
-  the `stock` job showed the fault in three of them and the `patched` job in none.
-  The fault is a race on that runner,
-  so since the copy's seventh commit,
-  pushed at about 20:22:19,
-  the asserting step makes its full-table try ten times in each job.
-  The run of that commit ended at 20:26:
-  the `stock` job judged the child as something else on three of its ten tries and failed on the asserting step,
-  and the `patched` job judged it as itself on all ten.
-  The next run of ten tries showed no fault in either job,
-  so a green `stock` job is no refutation and the tries of one run are not independent.
-  The copy's ninth commit,
-  pushed at about 20:42:29,
-  made the step wait before the tries.
-  Its four runs misjudged none,
-  six,
-  four and one of ten tries in the `stock` job and none of forty in the `patched` job,
-  which is no clear change,
-  so the tenth commit,
-  pushed at about 20:51:33,
-  takes the wait out again.
-  Counted over the six runs of ten tries,
-  the `stock` job showed the fault in four runs and on 14 of 60 tries,
-  and the `patched` job on none of 60;
+  and three things are made again before the commit there:
+  the whole read of the difference,
+  a scan of every file for an address,
+  a host name,
+  an identifier and a path of this machine,
+  and the comparison of the two trees blob for blob.
+  A push starts a run of the workflow unless the commit's message holds `[skip ci]`,
+  which a commit that changes nothing the workflow runs carries.
+  The eleventh commit,
+  `d1e4ccca62`,
+  was made at 2026-12-01T08:11:23-05:00 with that mark and pushed:
+  the README counts seventeen runs,
+  and a new file keeps the log lines the counts rest on,
+  because the service keeps a run's log for 90 days.
+  Counted over the seven runs of ten tries,
+  the `stock` job showed the fault in five runs and on 15 of 70 tries,
+  and the `patched` job on none of 70;
   the folder's README holds every run with its link.
-  The run the tenth commit's push started is not yet read.
-  Owed:
-  the link and every run into the OpenSnitch record,
-  the staging repository's commit service stopped when nothing is ahead,
-  then the filing decision put to the owner through the question tool.
+  The session's read before that publish found two false sentences in the new file's head,
+  which commit `ba802d72d3` corrected first.
+  Owed before the filing question goes to the owner:
+  the rounds on the draft and the record,
+  two measurements on rented machines,
+  runs of the workflow on two more releases,
+  and a second gate read.
 - **A question dialog holds the whole session**:
   no tool call is made while one is open.
   The first of the night stood from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00.
