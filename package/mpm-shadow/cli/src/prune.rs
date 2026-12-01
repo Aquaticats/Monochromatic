@@ -49,6 +49,10 @@ use crate::toolchain::cargo_installs::repository_versions_installed;
 /// Imports `compare_versions` from `crate::version`.
 use crate::version::compare_versions;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// `fn newest_versions(entries: &[RegistryEntry]) -> BTreeMap<String, String>` declares a private function.
 ///           `&[RegistryEntry]` is a borrowed view of a list (siblings:
@@ -206,7 +210,7 @@ pub fn prune_stale_own_crates(
         // ```
         crate::notices::say(&format!(
             "mpm-shadow: could not delete {}: {reason}",
-            path.display()
+            shown_in_a_sentence(path)
         ));
     }
     return report.deleted;

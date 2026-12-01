@@ -91,6 +91,10 @@ mod a_failed_download_names_the_copy_it_cannot_publish;
 /// which `install_archive_files` runs when the download failed.
 use self::a_failed_download_names_the_copy_it_cannot_publish::adding_the_copy_this_build_cannot_publish;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The last path segment of a URL (query and fragment removed) made safe as a file name:
 /// characters outside
@@ -229,7 +233,7 @@ fn gunzip_to(
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot open {}: {error}",
-                source.display()
+                shown_in_a_sentence(source)
             )));
         }
     };
@@ -238,7 +242,7 @@ fn gunzip_to(
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot create {}: {error}",
-                target.display()
+                shown_in_a_sentence(target)
             )));
         }
     };
@@ -246,7 +250,7 @@ fn gunzip_to(
     if let Err(error) = io::copy(&mut decoder, &mut output) {
         return Err(ToolchainError::failure(format!(
             "cannot decompress {}: {error}",
-            source.display()
+            shown_in_a_sentence(source)
         )));
     }
     return Ok(());
@@ -339,8 +343,8 @@ fn unpack_into(
         } else if let Err(error) = fs::copy(download_path, &target) {
             return Err(ToolchainError::failure(format!(
                 "cannot copy {} to {}: {error}",
-                download_path.display(),
-                target.display()
+                shown_in_a_sentence(download_path),
+                shown_in_a_sentence(&target)
             )));
         }
         make_executable(&target)?;
@@ -442,7 +446,7 @@ fn install_archive_files(
     if let Err(error) = fs::create_dir_all(&staging) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            staging.display()
+            shown_in_a_sentence(&staging)
         )));
     }
     if let Err(error) = unpack_and_mark(

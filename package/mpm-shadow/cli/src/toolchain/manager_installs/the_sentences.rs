@@ -418,7 +418,7 @@ pub(super) fn the_lock_names_it_sentence(
         "left the {} {} alone: the lock {} still names it (it was installed for the row {})",
         entry.manager.what(),
         the_name_and_version(entry),
-        lock.display(),
+        crate::a_path_in_a_printed_line::shown_in_a_sentence(lock),
         entry.id
     );
 }
@@ -568,7 +568,7 @@ pub(super) fn the_unreadable_lock_sentence(
         "left the {} {} alone: the lock {} {}, so nothing it might still ask for is removed; {}",
         entry.manager.what(),
         the_name_and_version(entry),
-        first.file.display(),
+        crate::a_path_in_a_printed_line::shown_in_a_sentence(&first.file),
         first.state,
         first.remedy
     );
@@ -661,7 +661,7 @@ pub(super) fn the_unreadable_locks_sentences(unreadable: &[UnreadableLock]) -> V
     for lock in unreadable {
         lines.push(format!(
             "a known lock could not be read: the lock {} {}; {}",
-            lock.file.display(),
+            crate::a_path_in_a_printed_line::shown_in_a_sentence(&lock.file),
             lock.state,
             lock.remedy
         ));

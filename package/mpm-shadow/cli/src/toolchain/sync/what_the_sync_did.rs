@@ -31,6 +31,10 @@ use super::super::archive_staging::{
 };
 /// Imports the version comparison the warning uses.
 use super::super::parse_output::version_matches;
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What `install` did:
 /// tools already at their version,
 /// tools installed,
@@ -328,12 +332,12 @@ fn left_where_it_is(
     if holder.running {
         return format!(
             "{moved_aside}, because an install that is still running holds the hidden name {}",
-            holder.path.display()
+            shown_in_a_sentence(&holder.path)
         );
     }
     let unjudged: String = format!(
         "{moved_aside}, because the hidden name {} may belong to an install that is still running, and nothing here can judge that install",
-        holder.path.display()
+        shown_in_a_sentence(&holder.path)
     );
     if !holder.finished_copy {
         return unjudged;
@@ -379,7 +383,7 @@ pub(crate) fn recovery_sentence(
             copy,
         } => Some(format!(
             "finished the publish of {id} {version} from the finished copy an earlier install left at {}",
-            copy.display()
+            shown_in_a_sentence(copy)
         )),
         FinishedCopy::PublishedByAnotherInstall => Some(format!(
             "dropped the copy of {id} {version} that an earlier install left, because another install published that version meanwhile"

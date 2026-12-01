@@ -26,6 +26,10 @@ use crate::real_binary::{
     SkipReason,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The line that introduces the `mpm` commands a lookup read,
 /// and one line per candidate under it,
@@ -63,7 +67,7 @@ pub(super) fn commands_on_path(
     for candidate in &lookup.candidates {
         lines.push(format!(
             "    {}: {}",
-            candidate.path.display(),
+            shown_in_a_sentence(&candidate.path),
             candidate_note(candidate)
         ));
     }
@@ -116,7 +120,7 @@ fn skipped_note(reason: &SkipReason) -> String {
             target,
         } => format!(
             "skipped: a symbolic link that leads to no file (it points at {})",
-            target.display()
+            shown_in_a_sentence(target)
         ),
         SkipReason::NotARegularFile => "skipped: not a regular file".to_string(),
     };
@@ -199,7 +203,18 @@ fn missing_remedy(
         match &candidate.skipped_because {
             Some(SkipReason::NoExecuteBit {
                 ..
-            }) => steps.push(format!("make `{path}` runnable (`chmod +x {path}`)")),
+            }) => {
+                // What: the program's path inside the `chmod` command, as one word a shell reads back.
+                // Why: the step is a command a person pastes, and `PATH` is the account's own: a folder holding a space
+                //  would make `chmod +x` mark two files that are not there.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const quoted = quotedForAShell(candidate.path);
+                // ```
+                let quoted: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(&candidate.path);
+                steps.push(format!("make `{path}` runnable (`chmod +x {quoted}`)"));
+            }
             Some(SkipReason::Directory) => steps.push(format!(
                 "replace the directory `{path}` with the real `{SHADOWED_NAME}`, or take its directory off PATH"
             )),
