@@ -2633,9 +2633,12 @@ from one list in the code.
   1.  Is that folder a symbolic link whose target is not there,
       a folder this run cannot list,
       or is a component above the lock a file?
-      The lock could not be read, and the line names that folder.
-  2.  Could the kernel's own mount table not be read, for a folder inside this tool's own config area?
-      The lock could not be read, and the line names what could not be read.
+      The lock could not be read,
+      and the line names that folder.
+  2.  Could the kernel's own mount table not be read,
+      for a folder inside this tool's own config area?
+      The lock could not be read,
+      and the line names what could not be read.
   3.  Can the record of the locks this tool has read be read,
       and does it name a lock at or below that folder?
       A record this run cannot read says nothing about that folder,
@@ -2680,11 +2683,11 @@ from one list in the code.
   That folder then holds entries,
   the mount table does not name a file system there,
   and the record names no lock below it,
-  so the rule answers "that lock names nothing",
-  and `install`, `prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+  so the rule answers that the lock names nothing.
+  A checkout's `install` and its two `prune` verbs then remove the installs only that lock asks for,
   with nothing in the output to tell the two states apart.
   The answer that would close it is a register of mounts:
-  a record, kept by this tool, of the mount points it has seen a file system at,
+  a record of the mount points this tool has seen a file system at,
   so that a folder the mount table does not name and that record does is read as a file system that is away.
   This tool keeps no such register;
   what it keeps is the record of the locks it has read,

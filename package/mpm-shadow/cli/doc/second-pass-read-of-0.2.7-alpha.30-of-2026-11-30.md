@@ -320,17 +320,26 @@ both halves,
 and the source is the two files this finding names:
 the README at the commit this round's branch was made from holds exactly the two sentences quoted above,
 and the F1 section of `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` says what this finding
-quotes of it (the lines the finding numbers have moved down by this round's note, which sits above them).
+quotes of it.
+The line numbers this finding names have moved down since,
+by this round's note,
+which sits above them.
 The control is one command per marker,
 on that README and on this branch's,
 run before the passage was written into the branch:
 
 - `grep --count --fixed-strings 'register of mounts'`:
-  0 on the commit this branch was made from, 0 on `origin/main`, and 2 on this branch's.
+  0 on the commit this branch was made from,
+  0 on `origin/main`,
+  and 2 on this branch's.
 - `grep --count --fixed-strings 'state this rule cannot close'`:
-  0, 0 and 1.
+  0 on the commit this branch was made from,
+  0 on `origin/main`,
+  and 1 on this branch's.
 - `grep --count --fixed-strings 'wrote into while it was away'`:
-  0, 0 and 1.
+  0 on the commit this branch was made from,
+  0 on `origin/main`,
+  and 1 on this branch's.
 
 A count of 0 is this finding red and a count above 0 is it green.
 The log is `readme-open-state-control.log` in the folder this round kept,
@@ -345,7 +354,7 @@ which state reads as that harmless one and is not,
 which account meets it,
 what a person in it loses,
 in the README's own words,
-"and `install`, `prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+"A checkout's `install` and its two `prune` verbs then remove the installs only that lock asks for,
 with nothing in the output to tell the two states apart",
 and that the answer which would close it is a register of mounts,
 with the reason this tool keeps none:
@@ -528,17 +537,18 @@ and mended the way the mend above names.
 The source:
 in `worktrees/the_machine_wide_lock_that_is_not_there.rs` at the commit this round's branch was made from,
 the mount table's answer is given before the record is read,
-so a folder the table names ends the question with "the lock names nothing",
-and the folder that table answer is about is the deepest ancestor of the lock path that exists,
+so a folder the table names ends the question,
+and the lock is read as naming nothing.
+The folder that answer is about is the deepest ancestor of the lock path that exists,
 not the lock's own folder.
 The control that pins the table's answer where it stands,
 `a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away`,
 plants the table naming the lock's own folder only,
 so no control covered a table that names a folder above it.
 
-The control added for this finding is
-`a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_names`,
-in the same test file:
+The control added for this finding is in the same test file
+(`a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_names`),
+and it plants this state:
 the fixture writes the machine-wide lock,
 records the read,
 removes the tool's own config area,
@@ -547,7 +557,7 @@ which is then the deepest folder above the lock that is there.
 Red on this branch before the change:
 the test ended at the keep it expects,
 with the message
-```
+```text
 a mount point above the lock's own folder does not hide a lock the record names
 ```
 from the `.expect` that asks for it,
