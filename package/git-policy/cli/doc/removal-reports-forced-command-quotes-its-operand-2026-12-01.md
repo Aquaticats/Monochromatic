@@ -629,6 +629,37 @@ The repository's linter was run on each of the four changed files
   so that reading is incomplete and this record says so rather than calling the run clean.
   The same two findings were true of the earlier quoting round's own lint run.
 
+### The third merge, and the size the decision fixes
+
+`origin/main` moved once more,
+to `74171c4454` (2026-12-01T08:48:25-05:00),
+and this round merged it as `3a9205edc2`.
+That merge changes 23 files under this crate's `src/native`
+(`git diff --name-only HEAD~1 HEAD -- package/git-policy/cli/src/`),
+all of them in `worktree_clone_forced_removal/*` and two in `index/` and one in `binary/`,
+and none of this round's three files.
+
+The check for that tree could not run.
+Every attempt to make a machine of the size the owner's decision fixes was refused by the provider,
+in its own words at the top of `keep/the-size-the-decision-fixes-was-out-of-stock.txt`:
+
+```console
+mvm: no flavor named "c3-16-flex" is in stock in region DE1; available: <an id>, <an id>, ...
+```
+
+Six attempts were spread from 08:53:51 to 09:21:55 that morning,
+each after a failed create,
+and the provider answered the same line every time.
+So the last green check,
+clippy and tests stand on `500ad6f6ff`,
+which holds every line this round wrote,
+and the merge after them is not covered by a run.
+This is the round's largest gap and it is named again in "What is open".
+
+Nothing of the failed creates was left standing:
+each one asked `mvm` to destroy the machine it could not make,
+and the listing after the sixth answered `no VM begins this round's prefix`.
+
 ### The second machine, and the merge that came after
 
 `origin/main` moved again while this record was being written,
@@ -786,3 +817,13 @@ This round started no container and no guest other than `xn-r1` and `xn-r2`.
   for these four lines and the 66 the earlier round quoted.
 - No guard rechecks the class:
   the 34 sites the earlier round left bare and any new one are found only by a round that searches again.
+- The merge `3a9205edc2` is not covered by a check,
+  a clippy or a test run,
+  because the size the owner's decision fixes was out of stock from 08:53 to 09:22 that morning.
+  The tree that is covered is `500ad6f6ff`,
+  which holds every line this round wrote;
+  the merge changes other files of this crate and none of this round's.
+  The call that closes the gap is the one Step 4 lists,
+  run once a machine of that size can be rented.
+- The record itself is not covered by the run that covers the code:
+  the last commits change this document only.
