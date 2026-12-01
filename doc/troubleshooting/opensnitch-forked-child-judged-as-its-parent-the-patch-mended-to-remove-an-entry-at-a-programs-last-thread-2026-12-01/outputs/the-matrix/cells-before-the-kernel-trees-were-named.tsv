@@ -1,0 +1,73 @@
+ref	variant	cell	ARCH	KERNEL_ARCH	CC	exit	warnings	errors	procs_bytes	procs_sha256
+v1.7.2	stock	x86_64	x86			0	2	0	306792	34dd1bdc6c9abb34c47578bb79a13a4e2d1f029401a44d9025f301d9792ae2c2
+v1.7.2	stock	x86_64-kver6.0	x86	x86_64		0	2	0	306792	34dd1bdc6c9abb34c47578bb79a13a4e2d1f029401a44d9025f301d9792ae2c2
+v1.7.2	old-patch	x86_64	x86			0	2	0	307320	916625799055c6a69732fa3472a298759499734669d6b09caeb7580f7abd2d98
+v1.7.2	old-patch	x86_64-kver6.0	x86	x86_64		0	2	0	307320	916625799055c6a69732fa3472a298759499734669d6b09caeb7580f7abd2d98
+v1.7.2	mended	x86_64	x86			0	2	0	308648	4344ff1c038b89fdb92c6c636a557ce967440eb812ca62d451337063554e1d2b
+v1.7.2	mended	x86_64-kver6.0	x86	x86_64		0	2	0	308648	4344ff1c038b89fdb92c6c636a557ce967440eb812ca62d451337063554e1d2b
+v1.8.0	stock	x86_64	x86			0	2	0	306792	45ddc39e40994a35705b1ba03567c948de91f89f284e6dc64b24ed5dcd850939
+v1.8.0	stock	x86_64-kver6.0	x86	x86_64		0	2	0	306792	45ddc39e40994a35705b1ba03567c948de91f89f284e6dc64b24ed5dcd850939
+v1.8.0	old-patch	x86_64	x86			0	2	0	307320	8ead8745886e094b5ad560c82651421a14e602c1141fe2cc099582a3aac5adb9
+v1.8.0	old-patch	x86_64-kver6.0	x86	x86_64		0	2	0	307320	8ead8745886e094b5ad560c82651421a14e602c1141fe2cc099582a3aac5adb9
+v1.8.0	mended	x86_64	x86			0	2	0	308648	7d62806b0810db94f77f7673c1675862f0d599dfc2a725459d7ca41c6ddaec63
+v1.8.0	mended	x86_64-kver6.0	x86	x86_64		0	2	0	308648	7d62806b0810db94f77f7673c1675862f0d599dfc2a725459d7ca41c6ddaec63
+master	stock	x86_64	x86			0	2	0	306792	807df0771ab44215df391054e24120440f8aeb6b15f6a183ca1c55dd427dbb4e
+master	stock	x86_64-kver6.0	x86	x86_64		0	2	0	306792	807df0771ab44215df391054e24120440f8aeb6b15f6a183ca1c55dd427dbb4e
+master	old-patch	x86_64	x86			0	2	0	307320	aebaeb9ed462322355a41d95c0ffe9699b6b8d58100c86f77c1eeae4d936b139
+master	old-patch	x86_64-kver6.0	x86	x86_64		0	2	0	307320	aebaeb9ed462322355a41d95c0ffe9699b6b8d58100c86f77c1eeae4d936b139
+master	mended	x86_64	x86			0	2	0	308632	d4043326f72d8899eaf5b1a72b51316f3b2cf5aee1ed7fbbdccd7fcde0e6d22e
+master	mended	x86_64-kver6.0	x86	x86_64		0	2	0	308632	d4043326f72d8899eaf5b1a72b51316f3b2cf5aee1ed7fbbdccd7fcde0e6d22e
+v1.7.2	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.7.2	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.8.0	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.8.0	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+master	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+master	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+master	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.7.2	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.7.2	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.7.2	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.8.0	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.8.0	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.8.0	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+master	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+master	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+master	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.7.2	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.7.2	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.8.0	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.8.0	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+master	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+master	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+master	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.7.2	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.7.2	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.8.0	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.8.0	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+master	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+master	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+master	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.7.2	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.7.2	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.8.0	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.8.0	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+master	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+master	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+master	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.7.2	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.7.2	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.8.0	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.8.0	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+master	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+master	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+master	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none

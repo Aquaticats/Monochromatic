@@ -18764,6 +18764,11 @@ The step:
   takes it as it always did once the values arrive,
   and takes it too once that command is proven gone,
   so a command killed between its record and its wake loses the push nothing.
+  The values are the memory of the service process that will run the push,
+  so the question of whether a round must leave such a record is answered by that round's own memory alone
+  (`reading_in_the_service` in `src/native/landing/push_record_waiting_for_its_programs.rs`);
+  a command that reads the same record to say why its push has not been made answers only that the command which asked for it lives,
+  and its words never state what the service holds (`reading_in_a_command` in the same file).
   The field holds a process identity and no value of any environment,
   so nothing a push searches or speaks through reaches a file
   (`src/native/landing/push_record_waiting_for_its_programs.rs`).
@@ -20194,10 +20199,16 @@ where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
 (`held_push_commit_on_the_remote.rs`).
 A record younger than `PUSH_QUEUED_AFTER` (15 seconds) is a push in flight and is not named;
-a record that waits for the programs of a command that still lives is named as waiting for them instead,
+a record that a command reads as waiting for the programs of a command that still lives is named as waiting for them instead,
 with that command's process and what the push does when it ends,
-because a round leaves such a record on purpose and waking the service would ask for a look that cannot change the answer
+because a round leaves such a record on purpose while that command may still hand its programs over,
+and a running service looks at this repository's records by itself within `LOOK_AGAIN_AFTER`,
+so a wake here would ask for a look that is coming anyway
 (`push_record_waiting_for_its_programs.rs`);
+the sentence says that the push runs once those programs have been handed over or once that command ends,
+which the queue and the service's rule prove in every state,
+and never that the values have not arrived,
+because only the service process can see whether they have (issue 6805);
 the wait measured on this host at 2026-11-09T16:40-05:00 from a landing to the claim of its push record
 was 15 ms to 3.9 s with the service idle between commits and up to 10.7 s with commits made back to back
 (debug build,
@@ -21516,6 +21527,8 @@ inherited from the command that first started the service,
 it would install no entry and report success.
 The entries the update makes from the tree record the worktree's stat data where the file provably holds the tree's bytes
 (`index_reset_worktree_stat.rs`),
+the stat data the index the commit was staged through recorded for a path whose file it can vouch for
+(`index_reset_worktree_stat_carried.rs`),
 and the all-zero value `git reset --no-refresh` writes everywhere else.
 A path's file proves it when all of these hold:
 
@@ -21537,6 +21550,51 @@ A path's file proves it when all of these hold:
   during and after the read and the path still names it,
   and the file is older than the index file being written,
   compared to the nanosecond as Git's `is_racy_stat` compares them.
+- The change time the file had when it was read carries nanoseconds.
+  A file system that stores whole seconds reports a change time with none,
+  and a same-size rewrite whose modification time is put back inside that second leaves every field the proof compares
+  unchanged,
+  so such a file keeps the zero stat data and costs a refresh.
+
+A path whose entry the index the commit was staged through can vouch for records that index's stat data,
+and the landing opens,
+reads and hashes no file for it.
+The commit request names that index in its `staging` field,
+which the reader accepts only as the `commit.index` inside the request's own scratch tree,
+and the journaled intent records the same path,
+so a restarted service finishes the same update from it,
+and one whose index is gone keeps the proof.
+A path is carried only when all of these hold:
+
+- The staged entry's object name is the landed commit's for that path,
+  Git's own condition for a single tree merge
+  (`git-read-tree(1)`,
+  "Single Tree Merge").
+  A replay over a moved branch lands other bytes for a path than the staging index hashed,
+  and that condition refuses it before any other is asked.
+- The staged entry's mode is the mode the entry is written with,
+  so a path whose file became executable after it was staged keeps the zero value.
+- The file's `lstat` equals the staged record in every field the entry records,
+  size and the modification and change times to the nanosecond among them.
+  This package's own addition:
+  Git does not compare the staging index's stat data with the file when it reads a single tree.
+- The file's change time carries nanoseconds,
+  the proof's fifth condition,
+  because a same-size rewrite inside one recorded second leaves every field equal
+  on a file system that stores whole seconds.
+- The staged record is older than the index file being written,
+  by the same comparison the proof makes.
+
+Every other path keeps the proof,
+with its five conditions,
+or the zero value where the proof cannot vouch:
+a request of a release that names no staging index,
+a restarted service whose staging index was removed with the client's tree,
+and a replay whose landed object differs.
+A carried record is the record the proof would have written for the same file,
+so nothing a person sees changes:
+the entry is clean to this wrapper's staleness question and to Git,
+and the next `git status` hashes the landed files whether the entry was carried or proved.
 
 An entry that is as new as the index is racily clean to Git,
 so it keeps the zero value and both Git and the wrapper's own staleness question hash it;

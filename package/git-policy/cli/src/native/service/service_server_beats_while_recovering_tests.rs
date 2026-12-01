@@ -165,6 +165,7 @@ fn a_request(
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

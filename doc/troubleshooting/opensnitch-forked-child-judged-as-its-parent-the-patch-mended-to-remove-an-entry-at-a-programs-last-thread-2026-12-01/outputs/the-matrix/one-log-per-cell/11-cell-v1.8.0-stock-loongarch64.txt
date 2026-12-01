@@ -1,0 +1,647 @@
+rm -f opensnitch-dns.o opensnitch-procs.o opensnitch.o
+ref      v1.8.0
+variant  stock
+cell     loongarch64
+cwd      /root/threadtable/work/matrix/v1.8.0-stock/ebpf_prog
+command  make KERNEL_DIR=/root/threadtable/kern/a-loongarch64/linux-6.0 KERNEL_HEADERS=/root/threadtable/kern/a-loongarch64/linux-6.0 ARCH=loongarch KERNEL_ARCH=loongarch64 CC=clang --target=loongarch64-linux-gnu
+----
+clang --target=loongarch64-linux-gnu -I. -I/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/generated/ -I/root/threadtable/kern/a-loongarch64/linux-6.0/include -include /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/kconfig.h -I/root/threadtable/kern/a-loongarch64/linux-6.0/include -I/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi -I/root/threadtable/kern/a-loongarch64/linux-6.0/include/generated/uapi -I/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include -I/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/generated -I/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/uapi -I/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/generated/uapi -I/root/threadtable/kern/a-loongarch64/linux-6.0/tools/testing/selftests/bpf/ -D__KERNEL__ -D__BPF_TRACING__ -Wno-unused-value -Wno-pointer-sign -D__TARGET_ARCH_loongarch -Wno-compare-distinct-pointer-types  -Wunused -Wno-unused-value -Wno-gnu-variable-sized-type-not-at-end -Wno-address-of-packed-member -Wno-tautological-compare -Wno-unknown-warning-option -fno-stack-protector -g -O2 -emit-llvm -c opensnitch-dns.c
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/thread_info.h:15:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/cpu-info.h:11:
+/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:232:9: error: argument to '__builtin_loongarch_csrrd_w' must be a constant integer
+  232 |         return __csrrd_w(reg);
+      |                ^~~~~~~~~~~~~~
+/usr/lib/llvm-21/lib/clang/21/include/larchintrin.h:130:47: note: expanded from macro '__csrrd_w'
+  130 | #define __csrrd_w(/*ui14*/ _1) ((unsigned int)__builtin_loongarch_csrrd_w((_1)))
+      |                                               ^                           ~~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/thread_info.h:15:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/cpu-info.h:11:
+/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:237:9: error: argument to '__builtin_loongarch_csrrd_d' must be a constant integer
+  237 |         return __csrrd_d(reg);
+      |                ^~~~~~~~~~~~~~
+/usr/lib/llvm-21/lib/clang/21/include/larchintrin.h:141:23: note: expanded from macro '__csrrd_d'
+  141 |   ((unsigned long int)__builtin_loongarch_csrrd_d((_1)))
+      |                       ^                           ~~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/thread_info.h:15:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/cpu-info.h:11:
+/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:242:2: error: argument to '__builtin_loongarch_csrwr_w' must be a constant integer
+  242 |         __csrwr_w(val, reg);
+      |         ^~~~~~~~~~~~~~~~~~~
+/usr/lib/llvm-21/lib/clang/21/include/larchintrin.h:133:18: note: expanded from macro '__csrwr_w'
+  133 |   ((unsigned int)__builtin_loongarch_csrwr_w((unsigned int)(_1), (_2)))
+      |                  ^                                               ~~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/thread_info.h:15:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/cpu-info.h:11:
+/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:247:2: error: argument to '__builtin_loongarch_csrwr_d' must be a constant integer
+  247 |         __csrwr_d(val, reg);
+      |         ^~~~~~~~~~~~~~~~~~~
+/usr/lib/llvm-21/lib/clang/21/include/larchintrin.h:144:23: note: expanded from macro '__csrwr_d'
+  144 |   ((unsigned long int)__builtin_loongarch_csrwr_d((unsigned long int)(_1),     \
+      |                       ^
+  145 |                                                   (_2)))
+      |                                                   ~~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/thread_info.h:15:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/cpu-info.h:11:
+/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:252:9: error: argument to '__builtin_loongarch_csrxchg_w' must be a constant integer
+  252 |         return __csrxchg_w(val, mask, reg);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/lib/llvm-21/lib/clang/21/include/larchintrin.h:136:18: note: expanded from macro '__csrxchg_w'
+  136 |   ((unsigned int)__builtin_loongarch_csrxchg_w((unsigned int)(_1),             \
+      |                  ^
+  137 |                                                (unsigned int)(_2), (_3)))
+      |                                                                    ~~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/thread_info.h:15:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/cpu-info.h:11:
+/root/threadtable/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:257:9: error: argument to '__builtin_loongarch_csrxchg_d' must be a constant integer
+  257 |         return __csrxchg_d(val, mask, reg);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/lib/llvm-21/lib/clang/21/include/larchintrin.h:149:23: note: expanded from macro '__csrxchg_d'
+  149 |   ((unsigned long int)__builtin_loongarch_csrxchg_d(                           \
+      |                       ^
+  150 |       (unsigned long int)(_1), (unsigned long int)(_2), (_3)))
+      |                                                         ~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:97:11: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+   97 |                 return (set->sig[3] | set->sig[2] |
+      |                         ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:97:25: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+   97 |                 return (set->sig[3] | set->sig[2] |
+      |                                       ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:98:4: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+   98 |                         set->sig[1] | set->sig[0]) == 0;
+      |                         ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:100:11: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  100 |                 return (set->sig[1] | set->sig[0]) == 0;
+      |                         ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:113:11: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  113 |                 return  (set1->sig[3] == set2->sig[3]) &&
+      |                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:113:27: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  113 |                 return  (set1->sig[3] == set2->sig[3]) &&
+      |                                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:114:5: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  114 |                         (set1->sig[2] == set2->sig[2]) &&
+      |                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:114:21: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  114 |                         (set1->sig[2] == set2->sig[2]) &&
+      |                                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:115:5: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  115 |                         (set1->sig[1] == set2->sig[1]) &&
+      |                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:115:21: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  115 |                         (set1->sig[1] == set2->sig[1]) &&
+      |                                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:118:11: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  118 |                 return  (set1->sig[1] == set2->sig[1]) &&
+      |                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:118:27: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  118 |                 return  (set1->sig[1] == set2->sig[1]) &&
+      |                                          ^         ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:137:8: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:137:24: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:138:8: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:138:24: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:139:3: note: expanded from macro '_SIG_SET_BINOP'
+  139 |                 r->sig[3] = op(a3, b3);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:140:3: note: expanded from macro '_SIG_SET_BINOP'
+  140 |                 r->sig[2] = op(a2, b2);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:143:8: note: expanded from macro '_SIG_SET_BINOP'
+  143 |                 a1 = a->sig[1]; b1 = b->sig[1];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:143:24: note: expanded from macro '_SIG_SET_BINOP'
+  143 |                 a1 = a->sig[1]; b1 = b->sig[1];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:156:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:144:3: note: expanded from macro '_SIG_SET_BINOP'
+  144 |                 r->sig[1] = op(a1, b1);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:137:8: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:137:24: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:138:8: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:138:24: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:139:3: note: expanded from macro '_SIG_SET_BINOP'
+  139 |                 r->sig[3] = op(a3, b3);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:140:3: note: expanded from macro '_SIG_SET_BINOP'
+  140 |                 r->sig[2] = op(a2, b2);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:143:8: note: expanded from macro '_SIG_SET_BINOP'
+  143 |                 a1 = a->sig[1]; b1 = b->sig[1];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:143:24: note: expanded from macro '_SIG_SET_BINOP'
+  143 |                 a1 = a->sig[1]; b1 = b->sig[1];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:159:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:144:3: note: expanded from macro '_SIG_SET_BINOP'
+  144 |                 r->sig[1] = op(a1, b1);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:137:8: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:137:24: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:138:8: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:138:24: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:139:3: note: expanded from macro '_SIG_SET_BINOP'
+  139 |                 r->sig[3] = op(a3, b3);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:140:3: note: expanded from macro '_SIG_SET_BINOP'
+  140 |                 r->sig[2] = op(a2, b2);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:143:8: note: expanded from macro '_SIG_SET_BINOP'
+  143 |                 a1 = a->sig[1]; b1 = b->sig[1];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:143:24: note: expanded from macro '_SIG_SET_BINOP'
+  143 |                 a1 = a->sig[1]; b1 = b->sig[1];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:162:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:144:3: note: expanded from macro '_SIG_SET_BINOP'
+  144 |                 r->sig[1] = op(a1, b1);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:173:27: note: expanded from macro '_SIG_SET_OP'
+  173 |         case 4: set->sig[3] = op(set->sig[3]);                          \
+      |                                  ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:173:10: note: expanded from macro '_SIG_SET_OP'
+  173 |         case 4: set->sig[3] = op(set->sig[3]);                          \
+      |                 ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:174:20: note: expanded from macro '_SIG_SET_OP'
+  174 |                 set->sig[2] = op(set->sig[2]);                          \
+      |                                  ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:174:3: note: expanded from macro '_SIG_SET_OP'
+  174 |                 set->sig[2] = op(set->sig[2]);                          \
+      |                 ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:186:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:176:27: note: expanded from macro '_SIG_SET_OP'
+  176 |         case 2: set->sig[1] = op(set->sig[1]);                          \
+      |                                  ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:186:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:176:10: note: expanded from macro '_SIG_SET_OP'
+  176 |         case 2: set->sig[1] = op(set->sig[1]);                          \
+      |                 ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:197:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  197 |         case 2: set->sig[1] = 0;
+      |                 ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:210:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  210 |         case 2: set->sig[1] = -1;
+      |                 ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:241:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  241 |         case 2: set->sig[1] = 0;
+      |                 ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/linux/signal.h:254:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+  254 |         case 2: set->sig[1] = -1;
+      |                 ^        ~
+/root/threadtable/kern/a-loongarch64/linux-6.0/include/uapi/asm-generic/signal.h:62:2: note: array 'sig' declared here
+   62 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+49 warnings and 6 errors generated.
+make: *** [Makefile:67: opensnitch-dns.bc] Error 1
+exit 2
