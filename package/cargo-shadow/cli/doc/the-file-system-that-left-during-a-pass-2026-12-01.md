@@ -387,26 +387,76 @@ The toolchains pass then retires every dated nightly no pin file it read names
 `run_toolchains`).
 
 In the state of this issue,
-with the build base itself on the file system that leaves:
+with the build base itself on the file system that leaves,
+before the mend:
 
-- before the mend the base reads as a folder that is there and is named as a mount point of the table,
-  so `absent_file_system_at` answers nothing,
-  `<base>/toolchain` then answers `Gone` because the base is a mount point of the table and nothing answers below it,
-  and the pass reads no ledger under the base:
-  every dated nightly the ledgers pin is read as unpinned and retired;
-- after the mend the same question answers `AFileSystemLeftSinceThePassStarted` about the base,
-  the pass says no ledger was read and what it read as being away,
-  and every dated nightly is kept
-  (`the_base_a_mount_table_named_and_no_file_system_is_mounted_at_now_is_kept`).
+- `absent_file_system_at(base)` answers nothing,
+  because the table names the base as a mount point and the walk passes over a folder the table names;
+- `absence_of(base/toolchain)` answers `Gone`,
+  because the base is a mount point of the table and nothing answers below it;
+- so no ledger under the base is read,
+  the workspace whose `rust-toolchain.toml` names the nightly is never found,
+  and the nightly is retired.
 
+After the mend the same two questions answer `AFileSystemLeftSinceThePassStarted` about the base,
+the pass says no ledger was read and that the file system left while the pass ran,
+and every dated nightly is kept
+(`the_base_a_mount_table_named_and_no_file_system_is_mounted_at_now_is_kept`).
 That is the answer the second-pass read of `0.1.5-alpha.27` wrote the base question for
 (Medium 1 of that read),
-and this round's mend is what makes it fire when the base's file system left *during* the pass:
-before the mend the mounted arm of the rule answered first.
+and the mend is what makes it fire when the base's file system left *during* the pass:
+before it the mounted arm of the rule answered first.
 
-The window that is left,
-and it is the same window for every way that asks at question time:
-the last look at the kernel is inside the rule,
+### The same state, measured on the rented machine
+
+`keep/pins-state-pass.sh` puts the base on the file system:
+the base is the mounted folder,
+a keyed tree inside it is `<base>/toolchain/nightly-2026-01-01/ab/<key>`,
+and its ledger names a workspace outside the base that is there and whose `rust-toolchain.toml` names
+`nightly-2026-01-01`,
+which rustup has installed,
+10 days old.
+So the pin is reachable only through the ledger inside the base.
+The pass is `--only toolchains --dry-run`,
+and it is held between its first read of the table and its read of the base by 3,000 registered worktrees:
+`pinned_by` reads every checkout before the base
+(`src/lean_rustup_toolchains/pins.rs:616` then `:638`),
+and the script unmounts when the pass prints its first line,
+which is after `list_checkouts` read the table.
+No processor is burned to make the gap:
+the gap is the work the pass does between the two.
+
+Three runs,
+each kept whole:
+
+- `main` (`34b8f2cb9f`),
+  unmounted during the pass:
+  `cargo-shadow lean: would retire toolchain nightly-2026-01-01-x86_64-unknown-linux-gnu (12288 bytes): no pin file this pass reads names it, no process names or uses it`,
+  and `toolchains: 1 dated nightlies judged; would retire 1 (0.00 GiB)`;
+  `keep/step-5-the-pins-and-the-base-on-the-unchanged-build.log`.
+- this branch,
+  the same state:
+  `toolchains: 1 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1 pin file(s) or ledger(s) this pass could not read`,
+  with the line
+  `kept ...: a pin file or a ledger this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: <world>/base: no ledger was read, so no pin file a ledger leads to was read: no entry answers at it, and the mount table this pass read named <world>/base as the mount point of a file system and none is mounted there now, so it left while the pass ran, ...`;
+  `keep/step-5-the-pins-and-the-base-with-the-mend.log`.
+- the control,
+  `main` with the file system mounted for the whole pass:
+  `kept nightly-2026-01-01-x86_64-unknown-linux-gnu: a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: nightly-2026-01-01, written in <world>/workspaces/a-live-workspace/rust-toolchain.toml`;
+  `keep/step-5-the-control-the-file-system-mounted-throughout.log`.
+
+The pass was a dry run,
+so the toolchains pass says "would retire" and the nightly stays installed:
+the removal is what a real pass would have made,
+and nothing was removed in this world.
+The control is what says the fixture is right:
+with the file system there the pin is found through the base's ledger,
+so the retirement on `main` in the state above is the pin being out of reach,
+not a fixture that names nothing.
+
+### The window that is left
+
+The last look at the kernel is inside the rule,
 at the moment a folder is asked about,
 and the removal follows a whole protocol
 (`src/lean_idle_trees/qualified_tree_removal.rs`):
@@ -415,24 +465,50 @@ the tree's activity is read again,
 every process is scanned,
 the tree's identity is read,
 and the tree is renamed into the trash.
-A file system unmounted inside that window is still removed,
-and the window is the length of that protocol.
-On the rented machine of this round it is a few tens of milliseconds
-(the process scan alone reads every process of the machine,
-and the pass's own line states how many it read).
-Nothing short of a look inside the protocol,
-at the rename,
-closes it,
-and that look would have to be asked of the kernel for the folders the removal rests on,
-which is a question the removal side cannot answer because it does not know them.
+A file system unmounted inside that window is still removed.
+On the rented machine the pass's own line states how much it reads in this window:
+`/proc scan: 2 processes read, 96 kernel threads and ended processes, 26 uninspectable`,
+and the four steps of the protocol are in the thousands of microseconds.
+Nothing short of a look at the rename closes the window,
+and that look would have to ask the kernel about the folders the removal rests on,
+which the removal side cannot name:
+it is handed a tree and a reason,
+not the folder the reason came from.
 
 ## Step 6: the words
 
-Not corrected yet.
+- `src/lean_mounts.rs`,
+  the doc comment over `use std::sync::OnceLock`:
+  it said "The table cannot change under a process" and now says that the table is read once,
+  that what changes is the file systems it names,
+  that a pass may last five hours,
+  and that every answer resting on a folder being a mount point asks the kernel again.
+  The comment over `static TABLE` says the same in its own words.
+- `src/lean_mounts/the_walk_over_the_folders_above_a_path.rs`,
+  the module doc and the doc of the walk:
+  a fact counts only when the kernel does not say a file system is mounted at the folder now,
+  and a folder the table named and the kernel denies is the file system that left.
+- `src/lean_mounts/absence.rs`,
+  the module doc:
+  the four facts are five,
+  and the fifth is a folder the table named and the kernel says no file system is mounted at now;
+  the pseudocode of the rule carries the question and the new fact.
+- `README.md`,
+  the mount rule:
+  five facts,
+  the third one is the kernel's answer about one folder,
+  the fourth is the file system that left during the pass,
+  and the section then says what the question costs and what window is left.
+- `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`,
+  "What the pass does":
+  step three is the kernel's answer,
+  its second half is the file system that left,
+  and a paragraph names the finding,
+  the cost and the window.
 
 ## Step 7: the rented run after the mend
 
-The same script,
+The same script as step 2,
 with a binary of this branch (`fd537377ca`,
 built in the guest):
 
@@ -443,85 +519,121 @@ built in the guest):
 - `KEPT: <world>/base/ff/00000000067932 is there`
 
 Kept whole in `keep/step-7-the-state-with-the-mend.log` (75 lines).
-That is step 7 of the brief and the second sentence of the issue's "Done means" for the kept direction.
-
-## Step 5 in the same state, measured on the rented machine
-
-The second script,
-`keep/pins-state-pass.sh`,
-puts the build base itself on the file system:
-the base is the mounted folder,
-a keyed tree inside it is `<base>/toolchain/nightly-2026-01-01/ab/<key>`,
-and its ledger names a workspace outside the base that is there and whose `rust-toolchain.toml` names
-`nightly-2026-01-01`,
-which rustup has installed,
-10 days old.
-So the pin is reachable only through the ledger inside the base.
-The pass is `--only toolchains --dry-run`,
-and it is held between its first read of the table and its read of the base by 3,000 registered worktrees:
-`pinned_by` reads every checkout before the base (`src/lean_rustup_toolchains/pins.rs:616` then `:638`),
-and the script unmounts when the pass prints its first line,
-which is after `list_checkouts` has read the table.
-No processor is burned to make the gap;
-the gap is the work the pass does between the two.
-
-Three runs,
-each kept whole:
-
-- `main` (`34b8f2cb9f`),
-  unmounted during the pass:
-  `cargo-shadow lean: would retire toolchain nightly-2026-01-01-x86_64-unknown-linux-gnu (12288 bytes): no pin file this pass reads names it, no process names or uses it`,
-  and `toolchains: 1 dated nightlies judged; would retire 1 (0.00 GiB)`;
-  kept in `keep/step-5-the-pins-and-the-base-on-the-unchanged-build.log`.
-- this branch,
-  same state:
-  `toolchains: 1 dated nightlies judged; would retire 0 (0.00 GiB); retirement frozen by 1 pin file(s) or ledger(s) this pass could not read`,
-  with the line
-  `kept ...: a pin file or a ledger this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: <world>/base: no ledger was read, so no pin file a ledger leads to was read: no entry answers at it, and the mount table this pass read named <world>/base as the mount point of a file system and none is mounted there now, so it left while the pass ran, ...`;
-  kept in `keep/step-5-the-pins-and-the-base-with-the-mend.log`.
-- the control,
-  `main` with the file system mounted for the whole pass:
-  `kept nightly-2026-01-01-x86_64-unknown-linux-gnu: a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: nightly-2026-01-01, written in <world>/workspaces/a-live-workspace/rust-toolchain.toml`;
-  kept in `keep/step-5-the-control-the-file-system-mounted-throughout.log`.
-
-The pass was a dry run,
-so the toolchains pass says "would retire" and the nightly stays installed:
-the removal is what a real pass would have made,
-and nothing was removed to make the point.
-The control is what says the fixture is right:
-with the file system there,
-the pin is found through the base's ledger,
-so the retirement on `main` in the state above is the pin being out of reach and not a fixture that names nothing.
-
-## The words the mend changes
-
-- `src/lean_mounts.rs`,
-  the doc comment over `use std::sync::OnceLock`;
-  it said "The table cannot change under a process",
-  and it now says that the table is read once,
-  that what changes is the file systems it names,
-  and that each answer resting on a folder being a mount point asks the kernel again.
-  The comment over `static TABLE` says the same in its own words.
-- `src/lean_mounts/the_walk_over_the_folders_above_a_path.rs`,
-  the module doc:
-  a fact counts only when the kernel does not say a file system is mounted there now.
-- `src/lean_mounts/absence.rs`,
-  the module doc:
-  the four facts become five,
-  and the new one is a folder the table named and the kernel says no file system is mounted at now.
-- `README.md`,
-  the mount rule:
-  the third fact (the folder that held the path is a mount point of the table) now says the kernel is asked again,
-  and the section says what a folder whose file system left during the pass answers.
-- `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`,
-  "What the pass does":
-  step three is the kernel's answer,
-  and a new paragraph names the state this round answers.
 
 ## What was run
 
-Not run yet.
+On the workstation,
+each in its own `systemd-run --user --scope --slice=agent-work.slice` with a memory cap,
+a CPU quota,
+`TasksMax` of 1,024 or 2,048 and a runtime bound:
+
+- `mise run //package/cargo-shadow/cli:lint` (`cargo check`),
+  `Finished` in 1.06 s after the merge of `origin/main`,
+  status 0;
+- `mise run //package/cargo-shadow/cli:lint:clippy`
+  (`cargo clippy --release --all-targets -- --deny warnings`),
+  `Finished` in 4.78 s,
+  status 0;
+- `mise run //package/cargo-shadow/cli:test`
+  (`cargo nextest run --release`):
+  **`1392 tests run: 1392 passed, 28 skipped`** in 109.652 s,
+  status 0,
+  and the run's whole output is `keep/check-clippy-and-the-whole-suite-after-the-merge-2026-12-01T155552.log`.
+  The names read from that output,
+  for the controls this round added:
+  `lean_mounts::is_a_file_system_mounted_there_now::is_a_file_system_mounted_there_now_tests::the_kernel_answers_that_a_file_system_is_mounted_at_a_folder_this_machine_has_mounted`,
+  `...::the_kernel_answers_that_no_file_system_is_mounted_at_an_ordinary_folder`,
+  `...::the_kernel_answers_that_no_file_system_is_mounted_at_a_folder_that_is_not_there`,
+  `...::a_control_hands_in_the_folders_a_file_system_is_mounted_at_now`,
+  `lean_mounts::lean_mounts_tests::a_folder_the_table_named_and_no_file_system_is_mounted_at_now_keeps_the_absence_under_it`,
+  `lean_mounts::lean_mounts_tests::a_mount_point_the_table_named_several_folders_above_the_workspace_keeps_the_absence_under_it`,
+  `lean_mounts::lean_mounts_tests::the_base_a_mount_table_named_and_no_file_system_is_mounted_at_now_is_kept`,
+  `lean_mounts::lean_mounts_tests::a_folder_a_file_system_is_mounted_at_now_is_still_a_folder_a_workspace_was_deleted_from`,
+  `lean_idle_trees::lean_idle_trees_tests::a_tree_whose_workspace_is_under_a_file_system_that_left_since_the_pass_started_is_kept`,
+  `lean_idle_trees::lean_idle_trees_tests::a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_removed`.
+
+An earlier run of the same suite on the tree before the merge was
+`1383 tests run: 1383 passed, 28 skipped` in 109.530 s;
+the two runs differ by the nine tests `origin/main` added.
+
+On the rented machine `vk-6842-r1`:
+
+- `cargo build --release` of `34b8f2cb9f` (the unchanged build) in 52.51 s,
+  and of this branch in 29.57 s,
+  and of the two other ways of asking in 29.29 s and 29.30 s each;
+- `keep/mount-state-pass.sh` twice (the unchanged build and this branch) and `keep/pins-state-pass.sh` three times;
+- `keep/measure-a-pass.sh` over 40,000 trees,
+  fifteen passes in five rounds;
+- `keep/measure-a-removing-pass.sh` over 400 removed trees,
+  six passes in three rounds;
+- `strace -c -f -e trace=statx` over one dry pass on the 4,001-tree world for each of two arms;
+- one C probe of `statx`'s `STATX_ATTR_MOUNT_ROOT` around a real bind mount,
+  kept as `keep/the-bind-mount-probe-on-vk-6842-r1.log`:
+  the source folder answers `MOUNT_ROOT=no`,
+  the bind mount point answers `yes`,
+  and after the unmount it answers `no` again.
+  That is why nothing this round does changes what a bind mount answers:
+  the table names a bind mount point and the kernel does too,
+  so issue 6843's state is the state it was.
 
 ## What was not verified, what the brief did not decide, and what was not run
 
-Not written yet.
+Not verified:
+
+- that a real pass on a workstation of this account ever meets the state:
+  the counts in issue 6842's comment are the coordinator's,
+  and this round built the state rather than waiting for one;
+- the mend on a kernel before Linux 5.8,
+  where `STATX_ATTR_MOUNT_ROOT` is not reported:
+  the file reads the mask and leaves the reading standing,
+  which is asserted by no control here,
+  because this machine's and the rented machine's kernels both report it;
+- the exact length of the window between the last look at the kernel and the rename:
+  the protocol's steps were read,
+  not timed;
+- what a pass does when the folder the table names is an automount point:
+  the lookup passes `AT_NO_AUTOMOUNT`,
+  so nothing is mounted by the question,
+  and that arm has no control;
+- the whole suite twice in a row as a stability check:
+  the two runs above are one before and one after the merge of `origin/main`,
+  not a repetition of one tree.
+
+Chosen by this round,
+with the way not taken:
+
+- the question is `statx` with `STATX_ATTR_MOUNT_ROOT`,
+  not a second read of `/proc/self/mountinfo` (W-A:
+  2.0000 times the unchanged pass,
+  range 1.9764 to 2.0382) and not a second read before each removal
+  (W-B:
+  no measurable cost over 400 removals,
+  range 0.972 to 1.098,
+  but it answers nothing for the pins,
+  the base,
+  or the line a person reads);
+- the answer is a fact of its own,
+  `AFileSystemLeftSinceThePassStarted`,
+  rather than reusing `APassSawItMounted`:
+  the two say different things about who saw the file system,
+  and the remedies differ (the record's line need not exist here);
+- a kernel that cannot be asked leaves the reading standing rather than keeping everything:
+  an older kernel would otherwise keep every absence under every mount point.
+  What that costs is the state this issue names,
+  on such a kernel,
+  which is what it was before this change;
+- the comparison with the folder's parent `st_dev` was not built,
+  because it also answers "a file system begins here" for a bind mount of the same file system.
+
+Not run:
+
+- no editor,
+  no `cargo-shadow lean run` against this account's own build folders,
+  no service or timer of the cleanup started,
+  stopped or enabled;
+- nothing on the workstation mounted,
+  no ZFS command,
+  no `sudo` on the workstation;
+- the release itself:
+  this branch publishes no new alpha,
+  and the owner declares completion.
