@@ -7733,11 +7733,20 @@ because the owner allows that add its own time.
 A copy that reaches the ceiling ends as a copy that could not be finished:
 the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
 saying that nothing tries the copy again,
+and that record is named after the journal of the copy it ends,
 which is written before its journal and its stage are removed:
 the record must be durable first,
 because removing a stage costs as long as the tree it holds,
 and a kill or a failed removal inside it would otherwise leave nothing that names the worktree,
 so the next command would call an unfilled worktree recovered.
+A record named after the journal is the one the command that finishes that journal ends with the copy it describes,
+while the copy's own removal of its journal and its stage leaves the record standing,
+which is what names a worktree that received nothing;
+so a kill after the record and before the journal's removal leaves that whole journal and its stage,
+and the next command's installation of that stage takes the record with it.
+A record named after the add's claim outlived that installation,
+because the claim is released before the ceiling is asked and an installation forgets only the record named after the
+journal it read.
 A journal in the complete phase whose destination a record names as unfilled is settled as that record's copy and is
 not counted among the recovered ones.
 `git worktree remove --force`,

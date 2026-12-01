@@ -7979,6 +7979,11 @@ with what ended it in that record,
 so the later lines say which entry differs,
 not only that files are missing,
 and no later command stages the source again for it.
+The record is named after the journal of the copy it describes,
+so the command that finishes that journal takes the record with it:
+a copy the ceiling stopped writes its record before it removes its journal and its stage,
+and a kill between the two leaves the whole journal and its stage beside the record,
+which the next command installs and ends the record with.
 An add records the worktree its ignored state comes from and which of that worktree's ignored paths it takes,
 so a command killed after the checkout and before the copy's own records leaves enough for the next command run in that
 worktree to make
