@@ -287,6 +287,10 @@ export function rentedGateOptionsOf({ argv }: { readonly argv: readonly string[]
     words,
     flag: CHECKS_DEADLINE_WORD,
   },);
+  // A second prefix is refused rather than left as a word after the machine's name: which of two prefixes decides the
+  // machine a call may make is not something this reader guesses.
+  if (words.includes(PREFIX_WORD,))
+    throw new RentedMachineError(`${PREFIX_WORD} was given twice, and one call names one prefix`);
   // The backend's own flag and its value are taken out of the positionals without being read: `bin/mvm-guest-backend.ts`
   // reads them from the whole command line, which includes the step word this reader does not see.
   /**

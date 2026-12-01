@@ -47,6 +47,30 @@ function read({ words, }: { readonly words: readonly string[]; },): ReturnType<t
 }
 
 /**
+ What one call threw, as its own value rather than as the sentence this file prints.
+
+ @param call - the call that is expected to refuse
+
+ @returns what the call threw
+
+ @throws Error when the call was read instead of refused
+
+ @example
+ ```ts
+ caughtValueText(rentedGateOptionsOfOrThrow({ argv: ['--prefix', '', 'gate', 'xb-r1'] }));
+ ```
+ */
+function rentedGateOptionsOfOrThrow({ argv }: { readonly argv: readonly string[]; }): unknown {
+  try {
+    rentedGateOptionsOf({ argv, },);
+  }
+  catch (error) {
+    return error;
+  }
+  throw new Error(`the call ${argv.join(' ',)} was not refused`);
+}
+
+/**
  The sentence one call refuses with.
 
  @param words - the words after the script's path
@@ -154,6 +178,43 @@ await describe({
           name: 'refuses a call that names no machine',
           fn: async () => {
             expect(refusalOf({ words: ['gate',], },),).toContain('no machine named',);
+          },
+        },),
+        it({
+          name: 'refuses a prefix of empty text, saying what to give',
+          fn: async () => {
+            /**
+             What this call threw, as its own message.
+             */
+            const said = caughtValueText(rentedGateOptionsOfOrThrow({
+              argv: [
+                '--prefix',
+                '',
+                'gate',
+                'xb-r1',
+              ],
+            },),);
+            expect(said,).toContain('the machine-name prefix this call gave is empty text',);
+            expect(said,).toContain('--prefix <the round\'s prefix>',);
+          },
+        },),
+        it({
+          name: 'refuses a call that gives two prefixes',
+          fn: async () => {
+            /**
+             What this call threw, as text.
+             */
+            const said = caughtValueText(rentedGateOptionsOfOrThrow({
+              argv: [
+                '--prefix',
+                'xb-',
+                '--prefix',
+                'xc-',
+                'gate',
+                'xb-r1',
+              ],
+            },),);
+            expect(said,).toContain('--prefix was given twice',);
           },
         },),
       ],
