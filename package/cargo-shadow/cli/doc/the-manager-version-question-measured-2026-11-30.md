@@ -13,7 +13,8 @@ The control arm is the question the discovery already asked before this round:
 
 ## How it was taken
 
-Twenty rounds, alternated in the same scope,
+Twenty rounds,
+alternated in the same scope,
 one call of each arm per round,
 each call timed with `date +%s%N` around it,
 so both arms met the same host state.
@@ -34,9 +35,14 @@ beside this file.
 Twenty rounds,
 per-arm medians:
 
-- the version question: 84.4 ms
-- the discovery's question about the slice: 83.4 ms
-- the ratio of the first to the second: 1.01
+- the version question:
+84.
+4 ms
+- the discovery's question about the slice:
+83.
+4 ms
+- the ratio of the first to the second: 1.
+01
 
 Per-arm ranges:
 67.0 ms to 130.2 ms and 57.1 ms to 95.8 ms.

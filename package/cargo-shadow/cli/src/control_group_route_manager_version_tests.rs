@@ -13,7 +13,8 @@
 //! What an older manager does with the property is a refusal that fails the start
 //! (`src/core/dbus-unit.c` and `src/core/dbus-manager.c` at v243),
 //! so a host with such a manager would fail every command a run starts rather than only lose its deadline.
-//! Every answer below is a stand-in where it is not this host's own capture, and no claim about a real manager
+//! Every answer below is a stand-in where it is not this host's own capture,
+//! and no claim about a real manager
 //! rests on a stand-in.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,7 +35,8 @@ use std::fs;
 /// What:
 /// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
 /// Why:
-/// The stand-in manager has to be executable, or the discovery reads it as one that is not installed.
+/// The stand-in manager has to be executable,
+/// or the discovery reads it as one that is not installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +61,8 @@ use std::path::{
 /// detect_route, the_manager_s_version, version_from_listing};` imports the gate under test and what it answers.
 /// Why:
 /// One arm of this control reads the answer to the version question alone,
-/// and the other asks the whole discovery, so both are driven here.
+/// and the other asks the whole discovery,
+/// so both are driven here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,17 +75,18 @@ use crate::control_group::{
     detect_route,
 };
 /// What:
-/// `use crate::control_group_route_discovery::{FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE, the_manager_s_version,
-/// version_from_listing};` imports the gate itself, the question it asks and the reading of the answer.
+/// `use crate::control_group_route_manager_version::{FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE, the_manager_s_version,
+/// version_from_listing};` imports the gate itself,
+/// the question it asks and the reading of the answer.
 /// Why:
 /// These are not part of what the control group module hands to the rest of the crate,
 /// so a control of them names the module that owns them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE, theManagersVersion, versionFromListing } from './control-group-route-discovery.ts'
+/// import { FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE, theManagersVersion, versionFromListing } from './control-group-route-manager-version.ts'
 /// ```
-use crate::control_group_route_discovery::{
+use crate::control_group_route_manager_version::{
     FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE,
     the_manager_s_version,
     version_from_listing,
@@ -99,7 +103,8 @@ use crate::control_group_route_discovery::{
 use crate::test_scratch::scratch;
 
 /// What:
-/// This host's own answer to the version question, captured on 2026-11-30 with
+/// This host's own answer to the version question,
+/// captured on 2026-11-30 with
 /// `systemctl --user --no-ask-password show --property=Version`:
 /// `Version=262.2-1-arch`.
 /// Why:
@@ -120,7 +125,8 @@ const THIS_HOSTS_ANSWER: &str = "Version=262.2-1-arch\n";
 /// The gate is asked inside a whole discovery,
 /// which asks the manager two other questions,
 /// so the stand-in must answer those the way this host's manager does.
-/// It is a stand-in for the version and nothing else: no claim about a real manager's version rests on it.
+/// It is a stand-in for the version and nothing else:
+/// no claim about a real manager's version rests on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,10 +245,10 @@ fn the_version_question_answers_the_number_a_stand_in_manager_states() {
 fn a_manager_older_than_the_scope_deadline_gets_no_route() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let older: u64 = FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE - 1;
-    crate::control_group_route_discovery::use_manager_version_for_test(Some(older));
+    crate::control_group_route_manager_version::use_manager_version_for_test(Some(older));
 
     let found: Result<Route, GroupUnavailable> = detect_route(&RouteSettings::default());
-    crate::control_group_route_discovery::use_manager_version_for_test(None);
+    crate::control_group_route_manager_version::use_manager_version_for_test(None);
 
     let Some(refusal) = found.err() else {
         panic!(
@@ -267,7 +273,9 @@ fn a_manager_older_than_the_scope_deadline_gets_no_route() {
 
 /// What:
 /// `fn a_manager_new_enough_for_the_scope_deadline_is_given_the_route()` is the control's other arm:
-/// the same discovery, with the floor's own version armed, answers a route.
+/// the same discovery,
+/// with the floor's own version armed,
+/// answers a route.
 /// Why:
 /// A gate that refused every manager would pass the control above and break every host that can give a scope.
 ///
@@ -278,12 +286,12 @@ fn a_manager_older_than_the_scope_deadline_gets_no_route() {
 #[test]
 fn a_manager_new_enough_for_the_scope_deadline_is_given_the_route() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
-    crate::control_group_route_discovery::use_manager_version_for_test(Some(
+    crate::control_group_route_manager_version::use_manager_version_for_test(Some(
         FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE,
     ));
 
     let found: Result<Route, GroupUnavailable> = detect_route(&RouteSettings::default());
-    crate::control_group_route_discovery::use_manager_version_for_test(None);
+    crate::control_group_route_manager_version::use_manager_version_for_test(None);
 
     assert!(
         found.is_ok(),

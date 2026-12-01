@@ -142,9 +142,11 @@ fn the_asks_before_the_version(calls: &str) -> usize {
 }
 
 /// What:
-/// `fn the_asks(calls: &str) -> Vec<&str>` is the same lines as a list, without the version question.
+/// `fn the_asks(calls: &str) -> Vec<&str>` is the same lines as a list,
+/// without the version question.
 /// Why:
-/// The controls of this file read a listed ask by its place, and the version question is asked last,
+/// The controls of this file read a listed ask by its place,
+/// and the version question is asked last,
 /// so the places of the questions about the slice are the ones those controls name.
 ///
 /// In TS you'd write (pseudocode):
@@ -1213,7 +1215,7 @@ fn an_answer_about_a_group_that_is_not_the_slice_is_no_route() {
                 // What: the manager's version this stand-in states; only the group its other answer names is under test.
                 // Why: the version question is asked before the group's name is judged, so a stand-in that answered it with
                 //  a group would be refused for a reason this control is not about.
-                version = crate::control_group_route_discovery::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
+                version = crate::control_group_route_manager_version::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
             ),
         );
         let settings: RouteSettings = RouteSettings {

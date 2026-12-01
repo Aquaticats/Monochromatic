@@ -138,7 +138,8 @@ fn journal_with_records(
 /// Why:
 /// The root group is the one group this hierarchy has which no `cgroup.kill` was ever written for,
 /// so it is what tells the discovery's `cgroup.kill` check apart from its other refusals;
-/// and a discovery asks the version too, so a program that answered only the first question would be refused for the
+/// and a discovery asks the version too,
+/// so a program that answered only the first question would be refused for the
 /// wrong reason.
 /// It is a stand-in:
 /// no claim about a real manager rests on it.
@@ -151,7 +152,7 @@ fn a_manager_naming_the_root_group(directory: &Path) -> PathBuf {
     let program: PathBuf = directory.join("a-manager-naming-the-root-group");
     let text: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\"--property=Version\"*) printf 'Version={floor}\\n'; exit 0 ;;\nesac\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n",
-        floor = crate::control_group_route_discovery::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
+        floor = crate::control_group_route_manager_version::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
     );
     fs::write(&program, text).expect("write the stand-in manager");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755))

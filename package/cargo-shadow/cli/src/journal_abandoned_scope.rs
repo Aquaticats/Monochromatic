@@ -36,9 +36,9 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Imports `std::time::Duration` for the two bounds of the stop, and `std::time::Instant` for the deadline the whole
-/// step is counted from.
+/// Imports `std::time::Duration` for the two bounds of the stop.
 use std::time::Duration;
+/// Imports `std::time::Instant` for the deadline the whole step is counted from.
 use std::time::Instant;
 
 /// Imports the launcher verdict,

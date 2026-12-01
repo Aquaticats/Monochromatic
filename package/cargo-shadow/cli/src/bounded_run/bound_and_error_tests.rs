@@ -40,7 +40,8 @@ use crate::bounded_run::{
 /// What:
 /// `use crate::control_group::RouteSettings;` imports the settings one discovery of a route is made with.
 /// Why:
-/// The stand-in launcher is named in them, and every other setting stays this host's own.
+/// The stand-in launcher is named in them,
+/// and every other setting stays this host's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -348,9 +349,11 @@ fn a_scope_whose_program_outlives_the_deadline_is_ended_by_the_manager() {
 // read off the arguments of the launcher a whole `output_within` call builds,
 // rather than off a launcher a test built by hand.
 
-/// The bound this region's runs carry, and the value its two arms expect.
+/// The bound this region's runs carry,
+/// and the value its two arms expect.
 /// Why:
-/// The two arms must be told apart by a reader at a glance, and seven seconds is a number no other fixture here uses.
+/// The two arms must be told apart by a reader at a glance,
+/// and seven seconds is a number no other fixture here uses.
 const THE_CALL_S_BOUND: Duration = Duration::from_secs(7);
 
 /// What:
@@ -359,7 +362,9 @@ const THE_CALL_S_BOUND: Duration = Duration::from_secs(7);
 /// Why:
 /// The deadline is an argument of the launcher and nothing else says what it was,
 /// so the only way to read it off a run is to have the launcher's own words kept.
-/// It is a stand-in: it makes no scope, and no claim about a real manager rests on it.
+/// It is a stand-in:
+/// it makes no scope,
+/// and no claim about a real manager rests on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -382,7 +387,8 @@ fn a_recording_systemd_run(directory: &Path) -> PathBuf {
 /// `fn the_deadline_a_run_gave_its_scope(directory: &Path) -> Option<String>` is the one `RuntimeMaxSec=` argument the
 /// stand-in launcher of `output_within` was given.
 /// Why:
-/// `Some` names the value in the manager's own spelling, and `None` is a run that armed no deadline at all,
+/// `Some` names the value in the manager's own spelling,
+/// and `None` is a run that armed no deadline at all,
 /// which is the state this region's control is for.
 ///
 /// In TS you'd write (pseudocode):
@@ -413,7 +419,8 @@ fn the_deadline_a_run_gave_its_scope(directory: &Path) -> Option<String> {
 /// and that is the one the rule composes.
 /// Why:
 /// M-2 of the second pass:
-/// every control of the deadline built its launcher by hand, so the one line that carries a call's bound to the
+/// every control of the deadline built its launcher by hand,
+/// so the one line that carries a call's bound to the
 /// manager was held by nothing;
 /// replacing `bound.scope_runtime_max()` with `Duration::MAX` at that line left the whole suite green.
 ///

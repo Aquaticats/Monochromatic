@@ -1246,7 +1246,9 @@ and an HTTP 429 is retried after its `Retry-After`.
   `systemd.scope(5)` says of `RuntimeMaxSec=` "Added in version 244",
   and a manager older than that refuses a property no setter of a scope knows
   (`src/core/dbus-unit.c` at v243,
-  "Cannot set property %s, or unknown property."),
+  "Cannot set property %s,
+  or unknown property.
+  "),
   so the transient scope is refused before any job is queued
   (`src/core/dbus-manager.c` at v243)
   and every command a run started in one would fail.
@@ -1693,7 +1695,8 @@ and an HTTP 429 is retried after its `Retry-After`.
   whose first number counts the time the machine spent suspended
   (`man 5 proc_uptime`,
   `man 2 clock_gettime`):
-  a sweep that subtracted one clock's stamp from the other's reading would spend the grace of every active, empty
+  a sweep that subtracted one clock's stamp from the other's reading would spend the grace of every active,
+  empty
   unit after any suspend.
   The measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
   the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight

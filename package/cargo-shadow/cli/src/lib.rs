@@ -195,6 +195,9 @@ pub(crate) mod control_group_route_refusal;
 /// The settings one discovery of a route is made with (split out of the route discovery module).
 pub(crate) mod control_group_route_settings;
 
+/// The manager's version a route is gated on (split out of the route discovery module).
+pub(crate) mod control_group_route_manager_version;
+
 /// The mount view a control group route records (split out of the route discovery module).
 pub(crate) mod control_group_route_view;
 

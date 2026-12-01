@@ -1179,7 +1179,7 @@ fn a_manager_naming_the_root_group() -> std::path::PathBuf {
     let program: std::path::PathBuf = directory.path().join("a-manager-naming-the-root-group");
     let text: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\"--property=Version\"*) printf 'Version={floor}\\n'; exit 0 ;;\nesac\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n",
-        floor = crate::control_group_route_discovery::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
+        floor = crate::control_group_route_manager_version::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
     );
     std::fs::write(&program, text).expect("write the stand-in manager");
     std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755))

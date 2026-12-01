@@ -855,7 +855,9 @@ fn show_property(
 /// Why:
 /// L-3 of the second pass:
 /// the step had one bound for each stop and nothing bounded how many stops the scopes of one journal could make,
-/// so a manager that stopped answering held a recovery, and the workspace lock with it, for five seconds a scope.
+/// so a manager that stopped answering held a recovery,
+/// and the workspace lock with it,
+/// for five seconds a scope.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

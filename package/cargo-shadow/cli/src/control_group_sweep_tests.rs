@@ -810,7 +810,8 @@ fn monotonic_now_in_the_test() -> Duration {
 }
 
 /// What:
-/// `fn boottime_from_proc_uptime() -> Duration` is the first field of `/proc/uptime`, which is `CLOCK_BOOTTIME`
+/// `fn boottime_from_proc_uptime() -> Duration` is the first field of `/proc/uptime`,
+/// which is `CLOCK_BOOTTIME`
 /// in seconds with two decimals.
 /// Why:
 /// This is the reading the production sweep takes on its own path before this change,
@@ -855,10 +856,15 @@ fn the_running_test() -> String {
 }
 
 /// What:
-/// `fn this_host_lets_a_time_namespace(test: &str)` asks the kernel, with `unshare` running `/bin/true`, whether this
-/// account may make a user and a time namespace, and panics with this package's not-run line where it may not.
+/// `fn this_host_lets_a_time_namespace(test: &str)` asks the kernel,
+/// with `unshare` running `/bin/true`,
+/// whether this
+/// account may make a user and a time namespace,
+/// and panics with this package's not-run line where it may not.
 /// Why:
-/// A host without `CONFIG_TIME_NS`, or one that refuses the namespace, cannot make the injected suspend,
+/// A host without `CONFIG_TIME_NS`,
+/// or one that refuses the namespace,
+/// cannot make the injected suspend,
 /// and that is a precondition this control did not get rather than a defect of the sweep.
 ///
 /// In TS you'd write (pseudocode):
@@ -1002,7 +1008,8 @@ fn the_clock_fixture_inside_a_time_namespace() {
 /// Why:
 /// M-1 of the second pass:
 /// `/proc/uptime` counts time spent in suspend and the manager's `ActiveEnterTimestampMonotonic` does not,
-/// so a sweep that subtracts one from the other spends the grace of every active, empty unit after any suspend.
+/// so a sweep that subtracts one from the other spends the grace of every active,
+/// empty unit after any suspend.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

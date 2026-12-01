@@ -909,7 +909,9 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
                     .position(|word| {
                         return *word == "unit";
                     })
-                    .and_then(|at| words.get(at + 1))
+                    .and_then(|at| {
+                        return words.get(at + 1);
+                    })
                     .map(|named| {
                         return (*named).to_string();
                     });

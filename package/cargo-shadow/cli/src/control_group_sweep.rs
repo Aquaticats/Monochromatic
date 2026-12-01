@@ -60,11 +60,13 @@
 //! and its reading is the system call `monotonic_now` makes.
 //! Why that clock and not `/proc/uptime`:
 //! the manager's `ActiveEnterTimestampMonotonic` is `CLOCK_MONOTONIC` in microseconds
-//! (`man 5 org.freedesktop.systemd1`, the paragraph naming the eight `...TimestampMonotonic` properties),
+//! (`man 5 org.freedesktop.systemd1`,
+//! the paragraph naming the eight `...TimestampMonotonic` properties),
 //! and `man 2 clock_gettime` says that clock "does not count time that the system is suspended",
 //! where `man 5 proc_uptime` says `/proc/uptime`'s first number is "the uptime of the system (including time spent in
 //! suspend)".
-//! A subtraction across the two spends the grace of every active, empty scope after a suspend of D seconds,
+//! A subtraction across the two spends the grace of every active,
+//! empty scope after a suspend of D seconds,
 //! because each such unit then reads D seconds older than it is.
 
 /// What:
@@ -169,9 +171,11 @@ use std::sync::atomic::{
 /// ```
 use std::time::Duration;
 /// What:
-/// `use std::time::Instant;` imports one reading of the monotonic clock, and the difference between two of them.
+/// `use std::time::Instant;` imports one reading of the monotonic clock,
+/// and the difference between two of them.
 /// Why:
-/// The whole sweep's budget is spent by wall time, so it is counted from a reading taken when the step begins
+/// The whole sweep's budget is spent by wall time,
+/// so it is counted from a reading taken when the step begins
 /// rather than from a number of units judged.
 ///
 /// In TS you'd write (pseudocode):
@@ -235,10 +239,12 @@ pub(crate) const SWEEP_BOUND: Duration = Duration::from_secs(5);
 /// so ten seconds is 32 times the slowest removal measured and 1,700 times the median question.
 /// What it leaves a call:
 /// the smallest bound in this tool is a Git call's 60 s (`GIT_CALL_SECONDS`),
-/// and the sweep runs inside it, so ten seconds leaves that call fifty.
+/// and the sweep runs inside it,
+/// so ten seconds leaves that call fifty.
 /// What it gives up:
 /// a sweep that is still meeting unanswered stops when the ten seconds are gone stops asking and says so,
-/// and the units it left are cleared by a later run, by their own deadline or by a manager reload.
+/// and the units it left are cleared by a later run,
+/// by their own deadline or by a manager reload.
 pub(crate) const SWEEP_TOTAL_BOUND: Duration = Duration::from_secs(10);
 
 /// The units a sweep looks at:
