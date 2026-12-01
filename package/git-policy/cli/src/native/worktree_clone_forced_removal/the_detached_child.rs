@@ -1,6 +1,7 @@
 //! What:
 //!  The child that takes a forced act out of the session of the command that asked for it:
 //!  the one line it and its parent speak through a pipe,
+//!  with the bound the parent waits for that line under,
 //!  the fork,
 //!  the session it starts,
 //!  the directory outside the clone it changes to,
@@ -75,6 +76,7 @@ use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,
     the_requester_of_this_process,
 };
+use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::forced_receipt::{
     FilingRefusal,
     TheActsAnswer,
@@ -103,6 +105,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use std::time::Instant;
 
 // What:     the directory the child changes to, and the one line it writes before it acts.
 // Why:      each is a word this module's callers and controls read back, so each is written once.
@@ -143,6 +146,22 @@ pub(crate) const THE_OUTSIDE_DIRECTORY: &str = "/";
 /// const THE_CLAIM_STEP = 'claim';
 /// ```
 pub(crate) const THE_CLAIM_STEP: &str = "claim";
+
+/// What:
+///  The step the parent's refusal names when the child said nothing within the bound the read of its
+///  line runs under.
+/// Why:
+///  A person reading the refusal must tell a child that was still working from one a call stopped before
+///  it had a request to answer,
+///  and the two are told apart by the step:
+///  this one is the wait itself and not a call that failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_NOTHING_SAID_STEP = 'the wait for the line the child says its session in';
+/// ```
+pub(crate) const THE_NOTHING_SAID_STEP: &str =
+    "the wait for the line the child says its session in";
 
 /// What:
 ///  The plan the removal wrote before it forked,
@@ -236,36 +255,123 @@ pub(crate) struct TheChildsRequest<'a, Plan> {
 }
 
 /// What:
-///  The wait a control plants where a held allocator lock or a slow flush to disk would stop the
-///  child from taking the slot's claim over,
-///  with the file the held child writes its own process number into;
-///  a release build holds no such wait.
+///  Wait until the child's line can be read,
+///  but no longer than the bound the caller gives,
+///  and answer whether it can.
 /// Why:
-///  The defect the parent's own bound answers is a child that says nothing because the claim's
-///  takeover is stuck,
-///  and a held allocator lock or a slow flush cannot be produced on demand on this machine,
-///  so a control plants the wait that fault would cost and names where the child writes the number
-///  the control ends it by.
-///  The child cannot be told to go on once the parent has given up:
-///  it holds its own copy of this memory from the fork,
-///  so the wait is a span of time and never a signal from the parent.
+///  The parent's read of that line is the one wait a person's terminal and the slot's claim sit behind,
+///  so it ends at the bound even when the child never writes;
+///  `poll` answers readiness of either the bytes or the end of the pipe,
+///  so a child that ended without saying anything is read as the empty line it wrote.
 /// Gotcha:
-///  The child writes that number with the file calls this build always had,
-///  which allocate,
-///  and a child forked from a multi-threaded process may wait on a lock a thread of the parent held:
-///  that is the fault this wait stands in for,
-///  and a control that meets it reads the parent's own bound answering rather than the child's number.
+///  readiness is the news that the first byte is there and not that the whole line is,
+///  and the read that follows waits for the rest of what the child wrote:
+///  a line inside one pipe write arrives whole,
+///  and one the pipe split waits only for the child's next write,
+///  which the room the pipe still holds lets it make.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const planted = theHoldAControlPlanted(); // undefined in a release build
-/// if (planted !== undefined) { write(planted.numberFile, String(getpid())); sleep(planted.wait); }
+/// function theLineCanBeReadWithin(readEnd: number, within: number): boolean
 /// ```
+fn the_line_can_be_read_within(
+    read_end: RawFd,
+    within: Duration,
+) -> std::io::Result<bool> {
+    let deadline: Instant = Instant::now() + within;
+    loop {
+        // What: what is left of the bound, which is a `Duration` and never a negative one.
+        // Why:  the kernel takes whole milliseconds, so a bound that has run out ends the wait here rather than in
+        //  a call that would wait for the next millisecond.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const left = deadline - now; if (left <= 0) return false;
+        // ```
+        let left: Duration = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Ok(false);
+        }
+        // What: the milliseconds `poll` is given, which is the rest of the bound.
+        // Why:  `poll` takes whole milliseconds and reads `-1` as "no bound at all", so the wait never asks for one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const milliseconds = Math.max(1, Math.min(2 ** 31 - 1, Math.ceil(left)));
+        // ```
+        let milliseconds: libc::c_int =
+            libc::c_int::try_from(left.as_millis().max(1)).unwrap_or(libc::c_int::MAX);
+        // What: the one descriptor this call watches for bytes, which is the parent's reading end of the pipe.
+        // Why:  `poll` is told which events to watch and writes the ones that happened into `revents`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const watched: { fd: number; events: number; revents: number } = { fd: readEnd, events: POLLIN, revents: 0 };
+        // ```
+        let mut watched: libc::pollfd = libc::pollfd {
+            fd: read_end,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: `watched` is one initialised `pollfd` this call owns, the call writes only its `revents` field, and
+        //  the timeout is the millisecond count computed from this call's own deadline.
+        let ready: libc::c_int = unsafe { libc::poll(&mut watched, 1, milliseconds) };
+        if ready > 0 {
+            return Ok(true);
+        }
+        if ready == 0 {
+            return Ok(false);
+        }
+        // What: the error `poll` answered, which a signal's arrival interrupts without anything having failed.
+        // Why:  an interrupted wait asks again for what is left of its own bound, and any other error is a read this
+        //  caller must be told about rather than one it reads as a child that said nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const error = lastError(); if (error !== EINTR) throw error;
+        // ```
+        let error: std::io::Error = std::io::Error::last_os_error();
+        if error.kind() != std::io::ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
+// What:
+//  The wait a control plants where a held allocator lock or a slow flush to disk would stop the
+//  child from taking the slot's claim over,
+//  with the file the held child writes its own process number into;
+//  a release build holds no such wait.
+// Why:
+//  The defect the parent's own bound answers is a child that says nothing because the claim's
+//  takeover is stuck,
+//  and a held allocator lock or a slow flush cannot be produced on demand on this machine,
+//  so a control plants the wait that fault would cost and names where the child writes the number
+//  the control ends it by.
+//  The child cannot be told to go on once the parent has given up:
+//  it holds its own copy of this memory from the fork,
+//  so the wait is a span of time and never a signal from the parent.
+// Gotcha:
+//  The child writes that number with the file calls this build always had,
+//  which allocate,
+//  and a child forked from a multi-threaded process may wait on a lock a thread of the parent held:
+//  that is the fault this wait stands in for,
+//  and a control that meets it reads the parent's own bound answering rather than the child's number.
+//
+// Why the wait is a `RefCell` and not a `Cell`:
+//  the number and the wait are not `Copy`,
+//  and a `Cell` answers only what it can copy out.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const planted = theHoldAControlPlanted(); // undefined in a release build
+// if (planted !== undefined) { write(planted.numberFile, String(getpid())); sleep(planted.wait); }
+// ```
 #[cfg(test)]
 thread_local! {
     /// The wait one control planted for this thread's child, or nothing.
-    static THE_HOLD_A_CONTROL_PLANTS: std::cell::Cell<Option<(PathBuf, Duration)>> =
-        const { std::cell::Cell::new(None) };
+    static THE_HOLD_A_CONTROL_PLANTS: std::cell::RefCell<Option<(PathBuf, Duration)>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// What:
@@ -282,7 +388,7 @@ thread_local! {
 /// ```
 fn the_hold_a_control_planted() -> Option<(PathBuf, Duration)> {
     #[cfg(test)]
-    return THE_HOLD_A_CONTROL_PLANTS.with(|planted| return planted.get());
+    return THE_HOLD_A_CONTROL_PLANTS.with(|planted| return planted.borrow().clone());
     // A build that is not a test has no wait to read, and the child begins the act at once.
     #[cfg(not(test))]
     return None;
@@ -336,7 +442,7 @@ impl Drop for AChildHeldBeforeItsClaim {
     /// which is the only thing this value does.
     fn drop(&mut self) {
         THE_HOLD_A_CONTROL_PLANTS.with(|planted| {
-            planted.set(self.before.clone());
+            let _put_back: Option<(PathBuf, Duration)> = planted.replace(self.before.clone());
         });
     }
 }
@@ -347,7 +453,8 @@ impl Drop for AChildHeldBeforeItsClaim {
 ///  The parent's own session may be one the act ends,
 ///  so the act runs in a process that is in neither the recorded session nor the recorded
 ///  ancestry,
-///  and the parent returns once the child has said which session it started.
+///  and the parent returns once the child has said which session it started,
+///  or once the bound this crate's window constants give that line has passed.
 ///  The parent reads that line as news to print and never as a permission the child waits for:
 ///  the child says it before it makes the act,
 ///  a write nobody reads is dropped,
@@ -368,11 +475,12 @@ impl Drop for AChildHeldBeforeItsClaim {
 /// The pipe or the fork was refused,
 /// or the child said that a call stopped it before it had a request to answer;
 /// those are answers no act follows.
-/// Two more answers do not prove that no act was made,
+/// Three more answers do not prove that no act was made,
 /// and a caller must read them as "the act may be running":
 /// the child wrote a line this build cannot read as the session it started,
-/// and the child ended before it said which session it started.
-/// Both are answered after the child has already gone on,
+/// the child ended before it said which session it started,
+/// and the child said nothing within the bound the read runs under.
+/// All three are answered after the child has already gone on,
 /// because the line is said before the act and a write nobody reads is dropped,
 /// so a caller settles the slot by the receipt and the plan and never by this answer.
 ///
@@ -389,6 +497,25 @@ where
     Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
     Act: FnOnce(&TheChildsRequest<'_, Plan>) -> (TheActsAnswer, Vec<String>),
 {
+    // What: the bound the read of the child's line runs under, taken from the crate's own window constants before
+    //       anything is forked.
+    // Why:  a build that leaves one of them unset refuses the act rather than defaulting to a number no measurement
+    //  supports (`forced_arm_numbers.rs`), and a refusal here comes before a child exists, so it ends nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const window = TimeoutWindow.ofTheConstants();   // a refusal when a build left one unset
+    // ```
+    let window: TimeoutWindow = match TimeoutWindow::of_the_constants() {
+        Ok(window) => window,
+        Err(refusal) => {
+            return Err(ChildRefusal {
+                calling: "TimeoutWindow::of_the_constants",
+                errno: None,
+                said: refusal.to_string(),
+            });
+        }
+    };
     let mut ends: [libc::c_int; 2] = [0; 2];
     // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
     let piped: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
@@ -417,6 +544,47 @@ where
         makes_its_own_session(handed, write_end, reread, act);
     }
     close(write_end);
+    // What: the parent's wait for the child's line, bounded by the crate's own give-up window, and the refusal it
+    //       answers when the line does not come.
+    // Why:  the child takes the slot's claim over before it says anything,
+    //  and that step reads a folder, allocates and flushes to disk (the alpha.59 read's finding M8),
+    //  so a held allocator lock or a slow flush would otherwise keep the command holding the terminal and the claim
+    //  for as long as the fault lasts.
+    //  The window is `TimeoutWindow::give_up`, which is `GIVE_UP_HEARTBEATS` whole heartbeat periods and the
+    //  crate's own answer to "a process of this act has not moved for this long": four periods of the heartbeat
+    //  sized from step 22's measured 853-millisecond sweep (`forced_arm_numbers.rs`,
+    //  `doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`, "The values this measurement would support").
+    //  What it does not cover: a flush that outlasts those four periods. The parent then answers this refusal,
+    //  and the child goes on and files the receipt and the lines that say what it ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!theLineCanBeReadWithin(readEnd, window.giveUp())) { close(readEnd); throw new ChildRefusal(...); }
+    // ```
+    match the_line_can_be_read_within(read_end, window.give_up()) {
+        Ok(true) => {}
+        Ok(false) => {
+            close(read_end);
+            return Err(ChildRefusal {
+                calling: THE_NOTHING_SAID_STEP,
+                errno: None,
+                said: format!(
+                    "the child did not say which session it started within {} ms, so the act may be running: the receipt and the lines it files are the record of what it ended",
+                    window.give_up().as_millis()
+                ),
+            });
+        }
+        Err(error) => {
+            close(read_end);
+            return Err(ChildRefusal {
+                calling: "poll",
+                errno: error.raw_os_error(),
+                said: String::from(
+                    "the wait for the line the child says which session it started in",
+                ),
+            });
+        }
+    }
     let said: Vec<u8> = read_one_line(read_end);
     close(read_end);
     let line: &str = match std::str::from_utf8(said.as_slice()) {
@@ -499,10 +667,8 @@ where
     // if (planted !== undefined) { write(planted.numberFile, String(getpid())); sleep(planted.wait); }
     // ```
     if let Some((number_file, wait)) = the_hold_a_control_planted() {
-        let _written: std::io::Result<()> = std::fs::write(
-            number_file.as_path(),
-            format!("{}\n", std::process::id()),
-        );
+        let _written: std::io::Result<()> =
+            std::fs::write(number_file.as_path(), format!("{}\n", std::process::id()));
         std::thread::sleep(wait);
     }
     // What: the slot's claim taken over from the command that forked this child, before the act and

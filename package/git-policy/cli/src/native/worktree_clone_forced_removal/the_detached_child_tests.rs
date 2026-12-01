@@ -28,6 +28,7 @@
 
 use super::{
     AChildHeldBeforeItsClaim,
+    THE_NOTHING_SAID_STEP,
     THE_OUTSIDE_DIRECTORY,
     TheHandedRequest,
     ThePlanToReread,
@@ -56,13 +57,13 @@ use crate::worktree_clone_forced_removal::caller_property::{
 };
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer;
-use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
 use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
     ReadOutcome,
     parse_process_record,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
     MAXIMUM_SESSION_LINE_BYTES,
     THE_SESSION_LINE,
@@ -1393,6 +1394,10 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
         ),
         Err(refusal) => refusal,
     };
+    assert_eq!(
+        refusal.calling, THE_NOTHING_SAID_STEP,
+        "the refusal names the step the child was at when it said nothing: {refusal:?}",
+    );
     assert!(
         refusal.said.contains("did not say"),
         "the refusal says what a person meets: {}",
