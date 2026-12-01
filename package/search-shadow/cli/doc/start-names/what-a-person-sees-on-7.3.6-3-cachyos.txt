@@ -1,0 +1,9 @@
+kernel: 7.3.6-3-cachyos
+process: 3722450
+comm: grep
+cmdline: grep needle 
+exe: <the run's scratch folder>/probe-6779/real/grep
+pgrep --exact grep found: 1 process(es)
+pgrep --full --exact 'grep needle' found: 1 process(es)
+folders left under the start names root: 2
+removed the search by its own process number

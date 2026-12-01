@@ -398,7 +398,7 @@ export type AdvisorDetails = {
    */
   readonly stopReason: StopReason;
   /**
-   Usage metadata returned by the provider, when present.
+   Aggregate of every provider request's latest available usage, when any was reported.
    */
   readonly usage?: ReadonlyDeep<Usage>;
   /**

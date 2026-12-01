@@ -4431,6 +4431,7 @@ and why:
   and a template bake always takes the user-mode device,
   so building with a network and running without is what the code already does.
   The same false sentence stands in `package/mvm/cli/doc/the-network-switch-and-what-it-leaves-the-guest.md` and is to be corrected.
+  It was corrected there by the round merged as `debcd4875f` at 2026-11-30T20:25:18-05:00.
   What is unknown is a measurement,
   and the owner's "Ignore Win and mac until I say so."
   holds it.
@@ -4607,3 +4608,21 @@ and leaving the state open.
 The answer does not decide the words of the keep line for a lock the tool wrote and has not read:
 the round that builds this proposes them,
 and they stay open to the owner's veto.
+
+### The nightly scratch clean is mended, knowing what its next run removes: the owner's answer
+
+Recorded at 2026-11-30T20:39:12-05:00.
+The owner's rule `e %h/temp - - - 24h -` had removed nothing for about two weeks:
+the AppArmor profile of `systemd-tmpfiles` gave the scratch tree read and write and no lock,
+and the tool skips a folder it cannot lock
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+the batch of 2026-11-30T20:38:24-05:00).
+The owner was asked through the question tool whether to mend it that night,
+with the dry run's count of what the next run would then remove:
+2,659,044 files and 195,077 folders,
+a deletion that cannot be undone.
+The owner chose the option labelled `Mend it tonight (Recommended)`.
+Not chosen:
+listing first what the repository's files cite in old scratch and mending after;
+and leaving it as it is.
+The mend was made at 20:38 that evening.
