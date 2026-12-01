@@ -2006,12 +2006,19 @@ Six mechanisms
   a mount point that neither the register nor the record names,
   where a file system was mounted once and no pass of this tool ever saw it mounted,
   still reads as gone with whatever stands on it;
-  a path reached under a spelling the mount table does not use
-  (a symbolic link that leads to a mount point,
-  a bind mount of a path written another way)
-  is not matched with the record at all,
-  and under an empty mount point the pass keeps what it cannot judge;
-  and a mount point whose folder went with its dataset and that no line of the record names reads as gone.
+  a path reached under another spelling through a bind mount,
+  which no fixture can build without mounting anything,
+  is not matched with the record at all;
+  and a mount point whose folder went with its dataset and that no line of the record names reads as gone
+  for a path a pass asks about only through a folder below it.
+  What an earlier pass left open is answered:
+  a path reached through a symbolic link is matched with the record by the folder rather than by the bytes of its spelling,
+  so a mount point that holds strays and that the record names keeps the trees whose workspaces lie under a link to it;
+  a link that leads nowhere keeps what lies under it and names the link;
+  and the one folder a pass asks about on purpose,
+  the build base,
+  is kept when its own folder is not there at all,
+  with one line naming the base.
   The record closes the first of those on any machine whose passes ran while the file system was mounted,
   which is every pass but the first after an outage here,
   and it does not close it for that first pass:
@@ -2044,7 +2051,12 @@ Six mechanisms
   A base the mount table names is judged as before,
   and so is a base that holds what a build wrote into it while no fact said a file system belongs there.
   A mount point that is not there at all is kept when the record names it,
-  and read as gone when no line names it:
+  and the build base is kept even when its own folder is not there and no line names it,
+  because its ledgers are then out of reach rather than empty
+  (Medium 3 of the second-pass read of `0.1.5-alpha.28`).
+  What that costs:
+  an account whose base folder is gone on purpose keeps its dated nightlies until a build makes the base again.
+  A mount point no line names and that a pass asks about only through a path below it is read as gone:
   a unit that requires the mount,
   or a person who mounts it before the pass runs,
   is what covers that state
@@ -2507,10 +2519,24 @@ What a person needs from this section:
   and it cannot see any read on a mount that records none.
 - Its bar is the shortest in the tool,
   two days,
-  and the times it weighs are the wall clock's:
-  a clock stepped two days or more forward puts every unit past the bar at once,
+  so a wall clock stepped two days or more forward would put every unit past the bar at once,
   which is the same gap the idle-trees pass states for its own bars
   (Low 7 of the second-pass read of `0.1.5-alpha.26`).
+  The times it weighs are the wall clock's,
+  and the pass weighs them against the clock its files were written on:
+  every pass keeps the wall second and this machine's own boot second it read
+  in `lean-clock` beside its other records,
+  and the difference of the two moves is the wall clock's own step.
+  A step forward is subtracted from every age the pass judges,
+  the step stays counted until the clock is put back,
+  and one line says which clock the pass weighed.
+  What a pass cannot tell:
+  a clock set forward across a reboot,
+  because two clocks cannot be compared across a boot;
+  a machine with no state directory to keep the record in;
+  and a machine whose `/proc/uptime` cannot be read,
+  where the step the last pass found is kept without being judged again.
+  [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs and reads wrongly.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
@@ -2603,6 +2629,21 @@ and each of the two long passes continues where it stopped:
   A pass that saw nothing new writes nothing,
   a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified,
   and a person removes a line when nothing will be mounted there again.
+- The fourth record is `lean-clock` in the same directory,
+  three lines:
+  the wall second this pass read,
+  this machine's own boot second it read,
+  and the step of the wall clock the pass is counting.
+  It is written the same way,
+  into a staging name the pass makes for itself and creates,
+  and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
+  A pass whose record is not there,
+  is of another kind,
+  or is older than a boot,
+  trusts the clock the machine reports and says nothing:
+  that is the ordinary pass.
+  An account the state never happens on reads one small file and `/proc/uptime` once a pass,
+  and weighs every age exactly as before.
 - Every pass reads the ledger of every tree of the base before it judges the first,
   and a resumed pass holds the whole base's workspaces as guards the same way.
   The trees before the recorded position are not judged again,
