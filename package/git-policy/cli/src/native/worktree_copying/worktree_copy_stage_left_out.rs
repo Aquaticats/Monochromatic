@@ -61,14 +61,15 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 /// and each list is one a notice names three of and counts the rest of;
 /// a bound keeps a planted file from being read into this process whole.
 ///  The measurement beside the value,
-/// on this repository's own snapshot on 2026-12-02,
-/// whose paths `git ls-files` counted and measured:
+/// over the paths of this repository's own snapshot on 2026-12-01,
+/// which `git ls-files` counted and measured:
 /// 33,409 tracked paths with a median of 70 bytes and a longest of 249,
 /// and the record writes a path as its bytes plus a quote at each end and a comma
 /// (`foundation/path_bytes_in_records.rs`,
 /// `list_fragment`),
 /// which one list of a path that is not text writes as twice its length in hexadecimal digits instead.
-/// One mebibyte therefore holds 14,364 paths of the median length and 4,161 of the longest.
+/// One mebibyte therefore holds 14,364 paths of that median length and 4,161 of that longest,
+/// so a copy fits this record with thousands of entries it could not settle.
 ///  A path reaches the record only when a copy could not read it,
 /// could not hold it,
 /// could not settle it,
@@ -81,7 +82,8 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 ///  A record past this bound is refused with the bound and its own path named,
 /// and that refusal ends the copy it belongs to
 /// (`left_out_of`).
-/// Whether a record that large should cost a copy at all is the owner's to decide:
+/// Whether a record that large should cost a copy at all is the owner's to decide,
+/// and issue 6808 holds the question:
 /// the refusal could instead finish the copy with the words those lists would have printed left out.
 ///
 /// In TS you'd write (pseudocode):
@@ -237,23 +239,6 @@ pub(crate) fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCop
         Ok(read) => read,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(StagedLeftOut::default());
-        }
-        // What: the reader's own refusal of a record past the bound, told apart by the kind only it answers with.
-        // Why: this is the one read failure the person can clear without a permission of the directory's, so the words
-        // name the bound and the record rather than leaving them to a reader's sentence about a limit of its own; the
-        // crate's reader of a plain file answers `InvalidData` for this bound alone, and a refusal the kernel gives a
-        // read arrives as another kind.
-        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
-            let message: String = format!(
-                "monochromatic-git-policy-cli: the record {} of what one staged copy left out is longer than the \
-                 {bound} bytes this command reads of it. That record holds the lines a copy prints about the \
-                 ignored entries it could not read, hold or settle, so this copy was not finished and those \
-                 lines are not printed. Removing that record file leaves the next command to finish the copy \
-                 without them.",
-                quote(path.to_string_lossy().as_ref()),
-                bound = LEFT_OUT_RECORD_LIMIT
-            );
-            return Err(failure_with_cause(message.as_str(), None));
         }
         Err(error) => {
             let message: String = format!(

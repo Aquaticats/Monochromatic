@@ -1270,7 +1270,7 @@ A record larger than the one mebibyte that command reads
 is refused with the bound and the record named,
 and the refusal ends that copy and names the line that leaves the next command to finish it without those sentences.
 A directory of another file system fills that record as one path and never a walk below it,
-so the entries that fill it are the ones a copy could not settle and not the size of the checkout's ignored tree.
+so the entries that fill it are the ones a copy could not read, could not hold, could not settle or proved another file system's, and never the size of the checkout's ignored tree.
 The traversal that finds those entries never enters a directory whose name begins `.cli-git-worktree-copy-`,
 because that directory is another command's stage container:
 its payload is another worktree's ignored state,

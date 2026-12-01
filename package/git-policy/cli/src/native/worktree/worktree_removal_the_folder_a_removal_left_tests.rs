@@ -421,3 +421,100 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
     );
     remove(root.as_path());
 }
+
+/// How many looks one measurement takes its median and its slowest from.
+/// Why:
+/// The two arms below time between one and two microseconds of work,
+/// so a median and a slowest mean something only over enough of them,
+/// and the crate's earlier measurements of a few hundred calls are the number this follows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOOK_COST_SAMPLES = 200;
+/// ```
+const LOOK_COST_SAMPLES: usize = 200;
+
+/// The percentile `p` of the sorted times,
+/// in microseconds.
+fn percentile_of_looks(
+    times: &mut [f64],
+    p: f64,
+) -> f64 {
+    times.sort_by(|a, b| {
+        return a.partial_cmp(b).expect("numbers");
+    });
+    return times[((times.len() as f64 - 1.0) * p) as usize];
+}
+
+/// Measurement,
+/// not a control:
+/// what a look costs where nothing stands at the name,
+/// and where the folder a writer puts back stands at it.
+/// Why:
+/// The doc beside `LOOKS` says a look waits for nothing and holds no command up,
+/// which is a claim about a run and not about the source,
+/// so the two arms measure it:
+/// the first is the one `statx` that answers a name nothing holds,
+/// which is the look every removal takes,
+/// and the second is a look that finds the folder a writer of this program leaves
+/// and pays the one walk of it.
+/// Run it by name with `--run-ignored all --no-capture`;
+/// it prints the two medians and the two slowest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const times = []; for (i of range(LOOK_COST_SAMPLES)) { t0 = hrtime(); if (await look()) break; times.push(hrtime() - t0) } console.log(percentile(times, 0.5), percentile(times, 1))
+/// ```
+#[test]
+#[ignore = "a measurement for the value's doc, not a control"]
+fn measure_what_a_look_costs_where_nothing_stands_and_where_the_folder_does() {
+    let root: PathBuf = fixture("look-cost");
+    let holder: PathBuf = root.join("holder");
+    std::fs::create_dir(holder.as_path()).expect("the folder a removal holds");
+    let parent: std::fs::File =
+        std::fs::File::open(holder.as_path()).expect("the held parent");
+    let common: PathBuf = root.join("common");
+    std::fs::create_dir(common.as_path()).expect("a common directory nothing names");
+    let records: TheRecordsPresent<'_> = TheRecordsPresent {
+        common_dir: common.as_path(),
+    };
+    let name: OsString = OsString::from("gone");
+    let mut empty: Vec<f64> = Vec::with_capacity(LOOK_COST_SAMPLES);
+    for _sample in 0..LOOK_COST_SAMPLES {
+        let began: std::time::Instant = std::time::Instant::now();
+        let left: Option<String> = the_folder_a_look_finds(
+            &parent,
+            holder.as_path(),
+            name.as_os_str(),
+            &records,
+        );
+        empty.push(began.elapsed().as_secs_f64() * 1_000_000.0);
+        assert!(left.is_none(), "a name nothing holds is free: {left:?}");
+    }
+    let mut standing: Vec<f64> = Vec::with_capacity(LOOK_COST_SAMPLES);
+    for _sample in 0..LOOK_COST_SAMPLES {
+        a_writer_puts_the_folder_back(holder.join(name.as_os_str()).as_path());
+        let began: std::time::Instant = std::time::Instant::now();
+        let left: Option<String> = the_folder_a_look_finds(
+            &parent,
+            holder.as_path(),
+            name.as_os_str(),
+            &records,
+        );
+        standing.push(began.elapsed().as_secs_f64() * 1_000_000.0);
+        assert!(left.is_none(), "the folder a writer left is taken: {left:?}");
+    }
+    eprintln!(
+        "MEASURE a look at a name nothing holds n={} p50={:.3} us max={:.3} us",
+        empty.len(),
+        percentile_of_looks(empty.as_mut_slice(), 0.5),
+        percentile_of_looks(empty.as_mut_slice(), 1.0)
+    );
+    eprintln!(
+        "MEASURE a look that takes the folder a writer left n={} p50={:.3} us max={:.3} us",
+        standing.len(),
+        percentile_of_looks(standing.as_mut_slice(), 0.5),
+        percentile_of_looks(standing.as_mut_slice(), 1.0)
+    );
+    remove(root.as_path());
+}
