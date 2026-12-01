@@ -954,6 +954,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
         transports: Vec::new(),
+        staging_index: None,
     };
     crate::service_journal::write_intent(journal.as_path(), &intent).expect("an open batch");
     let (code, stdout, stderr) = doctor();

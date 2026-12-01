@@ -113,6 +113,7 @@ fn follow_up_falls_back(
         IndexPaths::Named(&paths),
         &held,
         7,
+        None,
     )
     .expect("built");
     let starts: Vec<String> = recorded_starts(log.as_path());
@@ -223,7 +224,8 @@ fn a_racily_clean_entry_is_left_to_git() {
             scene.repo.as_path(),
             scene.new.as_str(),
             IndexPaths::Named(&named(&["a"])),
-            true
+            true,
+            None,
         ),
         "racy"
     );

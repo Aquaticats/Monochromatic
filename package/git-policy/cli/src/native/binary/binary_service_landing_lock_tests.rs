@@ -462,6 +462,7 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
     let config: ClientConfig = ClientConfig {
         address: Bind::Path(socket),
