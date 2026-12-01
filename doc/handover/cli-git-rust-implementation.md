@@ -7867,6 +7867,28 @@ and a copy that ended always leaves its record.
   After its merge the session reads the whole diff,
   publishes,
   starts the two runs by hand and adds their links to the README.
+  The patch itself has a measured defect
+  (merge `fb70b5571e`,
+  the folder whose name ends `what-a-threads-exit-does-under-the-patch-2026-12-01`):
+  it removes a live process's table entry when a thread that is not the leader exits.
+  No connection was judged wrongly in the shape measured,
+  and a sibling thread's exit losing an exec event is read from the source and not measured.
+  This workstation has run that patch since 2026-11-30T15:36:12-05:00
+  (package `opensnitch-ebpf-module-git`,
+  release 2),
+  and it stays installed:
+  the stock program brings back the fault the patch mends.
+  A round mends the patch since about 09:02
+  (machine prefix `xz-`):
+  an entry goes only when a program's last thread ends,
+  measured against stock and the old patch,
+  into a folder of its own.
+  Owed after it:
+  a round that carries the mended patch into the record,
+  its patch file and the public folder;
+  and a question to the owner before a mended program is installed here.
+  The patch built the same as stock in every cell of upstream's matrix that builds
+  (merge `886e90d792`).
 - **A question dialog holds the whole session**:
   no tool call is made while one is open.
   The first of the night stood from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00.
@@ -8020,7 +8042,9 @@ and a copy that ended always leaves its record.
   an issue or a heading for the owner
   (its page goes to `package/git-policy/cli/doc/`);
   rounds on the issues it files follow its merge.
-  The next free prefix is `xz-`.
+  The prefixes `xa-` to `xz-` are all taken;
+  the next free one is `wa-`,
+  which the brief scripts' own scan finds.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
   From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
