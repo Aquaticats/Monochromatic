@@ -60,7 +60,8 @@ mod the_version_directories_under_the_toolchain_root;
 /// and the line this command says about each before it deletes anything.
 mod the_tool_folders_no_known_lock_names;
 /// Unit tests of the folders that line names,
-/// against a listing, a crate scan and a set of locks a test writes itself.
+/// against a listing and a crate scan,
+/// plus the locks a test writes itself.
 #[cfg(test)]
 mod the_tool_folders_no_known_lock_names_tests;
 /// The rule that decides which versions go,

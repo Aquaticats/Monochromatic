@@ -1458,8 +1458,10 @@ const THE_UNNAMED_FOLDER_LINE: &str = "mpm-shadow: no lock this run reads names 
 
 /// What:
 /// The machine-wide lock one case of this region writes:
-/// `uv` at the version installed, whose folder is named,
-/// and `conda:bubblewrap` at a version that is not installed, whose folder is named at another version.
+/// `uv` at the version installed,
+/// whose folder is named,
+/// and `conda:bubblewrap` at a version that is not installed,
+/// whose folder is named at another version.
 /// Why:
 /// The two are the two states a folder can be in while this run deletes a copy from it,
 /// and the case holds that only one of them earns a line.
@@ -1493,7 +1495,8 @@ fn the_unnamed_folder_lines(stderr: &str) -> Vec<String> {
 /// A finished `archive` copy at `version` of the tool whose folder is `name`,
 /// holding `program` and the completion marker an install writes last.
 /// Why:
-/// A copy whose finish shows is the copy the walk judges, so a folder holding one is a folder this run deletes from.
+/// A copy whose finish shows is the copy the walk judges,
+/// so a folder holding one is a folder this run deletes from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

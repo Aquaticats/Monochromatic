@@ -225,8 +225,8 @@ pub(crate) struct NamedByTheLocks {
 /// The version directories the routes that keep one copy per version install into are judged by the name their folder
 /// carries,
 /// and a folder no row of any of them names holds copies no lock this run reads can vouch for:
-/// that is the state a person is told about before this command deletes anything (`WDQ`), because the toolchain root
-/// is one per account and another repository's lock is none of the files such a run reads.
+/// that is the state a person is told about before this command deletes anything (`WDQ`),
+/// because the toolchain root is one per account and another repository's lock is none of the files such a run reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,6 +235,17 @@ pub(crate) struct NamedByTheLocks {
 /// }
 /// ```
 impl NamedByTheLocks {
+    /// What:
+    /// Whether any of these locks names this tool folder at all,
+    /// in any version and through any row.
+    /// Why:
+    /// The line this command says before it deletes asks one question of a folder,
+    /// and a folder a lock names keeps the versions it names and earns no line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// namesTheToolFolder(directoryName: string): boolean;
+    /// ```
     pub(crate) fn names_the_tool_folder(
         &self,
         directory_name: &str,

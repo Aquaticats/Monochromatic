@@ -12,7 +12,8 @@
 /// Imports `BTreeMap` and `BTreeSet` from `std::collections`,
 /// the sorted collections the locks and the crate scan are held in.
 /// Why:
-/// The prune reads sorted collections, so a test states them in the same shape.
+/// The prune reads sorted collections,
+/// so a test states them in the same shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -25,7 +26,7 @@ use std::collections::{
 /// Imports what this file uses from `std::fs`,
 /// the call that writes a copy's program and the call that links a name inside a folder.
 /// Why:
-/// A copy the walk judges finished is a copy on disk, with the program and the marker an install leaves.
+/// A copy the walk judges finished is a copy on disk holding the program and the marker an install leaves.
 use std::fs;
 /// Imports what this file uses from `std::path`:
 /// the borrowed folder the rule is asked about,
@@ -127,7 +128,8 @@ fn a_finished_copy(
 /// The listed folder `name` under `root`,
 /// holding `versions` copies that each showed `finish` at the listing.
 /// Why:
-/// The rule reads the listing, so a case states what the listing said and the disk says the rest.
+/// The rule reads the listing,
+/// so a case states what the listing said and the disk says the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
