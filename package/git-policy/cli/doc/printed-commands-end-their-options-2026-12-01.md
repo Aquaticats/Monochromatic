@@ -601,5 +601,13 @@ The failed build's whole output is `keep/the-crate-s-tests-do-not-compile-on-mai
 The resume did not verify: that a `c3-16-flex` machine was in stock (four attempts met the provider's 500 or the
 listing's refusal before one was made), the whole library, the executable's target, or the one control a rented machine
 cannot run (`subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`).
-`native:rented:clippy` on the resumed tree exits 0, its own line `Finished dev profile [unoptimized + partial
-debuginfo] target(s) in 1m 30s`.
+On the final tree, after the second merge of `main` (`d3c45f6fd7`, from `b9bc7d1a69`), the whole `source_guard` module
+and the note's five control modules answered
+`Summary [  19.438s] 294 tests run: 293 passed, 1 failed, 11789 skipped`,
+the one failure being the stale ledger line above; the guard's list and the merged tree agree exactly at that tree
+(159 placeholders over 61 entries, no disagreement).
+`native:rented:clippy` on that tree exits 0, its own line
+`Finished dev profile [unoptimized + partial debuginfo] target(s) in 26.40s`.
+The one machine this resume made, `wd-r2`, was destroyed by its own destroy task,
+which answered `git-policy rented machine: 'wd-r2' is destroyed and nothing of it is left`, and the listing afterwards
+answered `no VM begins this round's prefix` (`keep/machine-listing-at-the-end-of-the-resume.txt`).
