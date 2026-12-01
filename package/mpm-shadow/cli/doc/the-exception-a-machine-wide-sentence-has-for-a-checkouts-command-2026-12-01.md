@@ -59,18 +59,24 @@ which record the merges of `origin/main` and the runs that followed each:
   the assertion beside the command without `-g`,
   and this page's section on it.
 
-`origin/main` was merged six times,
+`origin/main` was merged seven times,
 at `ec2a7adec8`,
 `52c9d18a2b`,
 `6ce2f1e937`,
 `4deed2dff9`,
 `09406aa7bd`,
-and `da822fd8f1`,
+`da822fd8f1`,
+and `a0c0f99176`,
 and the two Rust tasks and the linter were run again after five of those and once more after the last
 formatting change,
 on the tree this page is committed with.
-The merges brought `main` to `d103c8217f`,
+The merges brought `main` to `023d805db5`,
 which is the commit of `main` this branch contains last.
+`main` moves several times an hour while this is written,
+so the commit of `main` a later reader finds on top of this branch will be newer than that one;
+the crate's sources are what this page's numbers are about,
+and every merge after `ec8ee8b054` changed no file under `package/mpm-shadow/cli`,
+which `git diff --name-only ec8ee8b054..HEAD -- package/mpm-shadow/cli` answers with this round's own files alone.
 
 No process,
 scope unit,
@@ -467,6 +473,8 @@ on the tree this page is committed with.
   and printed `1383 tests run: 1383 passed, 6 skipped` in `46.835s`.
   A sixth followed the two lines this round laid out as `cargo fmt` asks,
   and printed `1383 tests run: 1383 passed, 6 skipped` in `46.326s`.
+  A seventh followed the merges of `adb1ed3b7f` and its two successors,
+  and printed `1383 tests run: 1383 passed, 6 skipped` in `47.856s`.
   The nine more tests between the first two runs are the ones `main` merged in that time,
   and the twelve more between the second and the third are the ones it merged after:
   a comparison of each pair of runs' test names lists them one by one,
@@ -486,13 +494,14 @@ on the tree this page is committed with.
   - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_where_it_is_pasted`
   - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_where_it_is_pasted`
 
-  All six runs' whole output is kept,
+  All seven runs' whole output is kept,
   as `test-run-1-full-suite.log`,
   `test-run-2-full-suite-after-the-merge-of-origin-main-ec2a7adec8.log`,
   `test-run-3-lint-types-and-full-suite-after-the-third-merge-6ce2f1e937.log`,
   `test-run-4-lint-types-and-full-suite-after-the-fourth-merge-4deed2dff9.log`,
   `test-run-5-lint-types-and-full-suite-after-the-last-merge-da822fd8f1.log`,
-  and `test-run-6-lint-types-and-full-suite-after-the-format-hunk.log`.
+  `test-run-6-lint-types-and-full-suite-after-the-format-hunk.log`,
+  and `test-run-7-lint-types-and-full-suite-after-the-seventh-merge-a0c0f99176.log`.
 - `monochromatic-lint` (the repository's own linter,
   from the worktree's root) on every Markdown and Rust file this round changed,
   It reports no finding on a line this round wrote,
@@ -596,7 +605,7 @@ and what that way costs.
 
 ## What this page's evidence is, and where it is kept
 
-The three red logs and the six whole runs this page names are in the run's `keep/` folder beside a copy of this page,
+The three red logs and the seven whole runs this page names are in the run's `keep/` folder beside a copy of this page,
 and so are the two `cargo fmt --check` outputs the section on formatting names,
 and the two scripts the page's counts come from:
 a quotation checker,
