@@ -498,3 +498,61 @@ fn ripgreps_manual_and_the_letter_lists_agree_on_every_one_letter_flag() {
         "the manual showed {seen} one-letter flags, fewer than the known letters hold"
     );
 }
+
+/// The three families cover every widening long flag,
+/// each name is one ripgrep has,
+/// and each clearing flag is the inverse of a widening one.
+/// Why:
+/// The walk reader asks the change functions rather than the union list,
+/// so a flag added to a family without its change function would be silently ignored.
+#[test]
+fn the_widening_and_clearing_flags_cover_each_other() {
+    use super::{
+        CLEARING_LONG_FLAGS,
+        HIDDEN_LONG_FLAGS,
+        IGNORE_LONG_FLAGS,
+        WIDE_LONG_FLAGS,
+        is_clearing_long_flag,
+        is_unrestricted_long_flag,
+        long_flag_hidden_change,
+        long_flag_ignore_change,
+    };
+
+    for name in HIDDEN_LONG_FLAGS {
+        assert!(
+            long_flag_hidden_change(name).is_some(),
+            "{name} widens the hidden switch but has no change"
+        );
+    }
+    for name in IGNORE_LONG_FLAGS {
+        assert!(
+            long_flag_ignore_change(name).is_some(),
+            "{name} widens an ignore switch but has no change"
+        );
+    }
+    for name in WIDE_LONG_FLAGS {
+        if *name == "--unrestricted" {
+            assert!(is_unrestricted_long_flag(name), "{name} is not counted");
+            continue;
+        }
+        assert!(
+            long_flag_hidden_change(name).is_some() || long_flag_ignore_change(name).is_some(),
+            "{name} widens a walk but no change function knows it"
+        );
+    }
+    for name in CLEARING_LONG_FLAGS {
+        assert!(is_clearing_long_flag(name), "{name} is not in its own list");
+        assert!(
+            is_known_long_flag(name),
+            "{name} clears a widening flag but is not a known long flag"
+        );
+        if *name == "--no-hidden" {
+            assert_eq!(long_flag_hidden_change(name), Some(false), "{name}");
+            continue;
+        }
+        assert!(
+            long_flag_ignore_change(name).is_some(),
+            "{name} clears an ignore switch but has no change"
+        );
+    }
+}

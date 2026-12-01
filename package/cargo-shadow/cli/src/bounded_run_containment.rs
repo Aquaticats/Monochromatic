@@ -388,10 +388,23 @@ pub(crate) fn weaker_notice(unavailable: &GroupUnavailable) -> String {
 pub(crate) fn contain() -> Result<Containment, RunError> {
     return match find_route() {
         Ok(route) => match ControlGroup::plan(&route) {
-            Ok(group) => Ok(Containment::Scope {
-                group: Rc::new(group),
-                route,
-            }),
+            Ok(group) => {
+                // What:     `crate::control_group::sweep::sweep_scopes(&route)` stops the empty scope units an earlier run of
+                //           this account left, once per process, before this run asks for a scope of its own.
+                // Why:      A leftover unit is cleared by the next run that starts a scope, and this is that moment: the route
+                //           is found, so the manager and the slice are known, and nothing of this run is in a group yet.
+                //           The step never fails a run: a manager it cannot reach is one warning line.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // sweepScopes(route)   // prints one line per scope it stopped, and nothing otherwise
+                // ```
+                crate::control_group::sweep::sweep_scopes(&route);
+                Ok(Containment::Scope {
+                    group: Rc::new(group),
+                    route,
+                })
+            }
             Err(error) => Ok(weaker(GroupUnavailable {
                 reason: format!("a scope name cannot be made ({error})"),
                 stops_the_call: false,
