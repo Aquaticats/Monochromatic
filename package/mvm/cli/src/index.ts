@@ -355,7 +355,7 @@ export {
   destructionTimeoutMessage,
   waitUntilDeleted,
   type DeletedInstance,
-  type StillDeleting,
+  type StandingMachine,
 } from './backend/ovh/delete-wait.ts';
 /**
  OVHcloud lifecycle operations, exposed for built-artifact verification.
