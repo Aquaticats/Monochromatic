@@ -147,6 +147,9 @@ The same review found that "no run in this process namespace judges it" was fals
 compared before the namespace; that clause is now limited to the runs of the boot that wrote the name.
 Each of the three is held by `the_words_about_a_copy_moved_aside_tests.rs`, shown red against the sentence that lacked
 it.
+A second cross-vendor round on `2fd54893f5` found that control too weak (a clause could be dropped while it stayed
+green) and the README's umbrella clause still overstating two states; `130e3698da` holds each of the seven answers as
+its exact sentence and says "which run removes it, or that no run does".
 The control above is now three, and each writes the name a state really produces: the no-place state no longer claims
 to be an earlier release's shape.
 
