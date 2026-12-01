@@ -12,8 +12,15 @@
 //! and whether a word could not be placed at all.
 //! Why:
 //! Every ripgrep refusal reads this one description,
-//! so no two of them can disagree about what one command line says,
-//! and a configuration file the shadow could not read is one answer here (`None`) rather than three guesses.
+//! so no two of them can disagree about what one command line says.
+//!
+//! The words a configuration file adds are in front of the command line's (`words_ripgrep_reads`),
+//! and a file that cannot be read adds none:
+//! ripgrep itself warns about such a file and searches with the command line alone,
+//! so every refusal still decides on the words a person typed.
+//! Only a pipe, a socket or a device holding the file's words leaves the reading short,
+//! and the two decisions that a word of it could turn (`-r` and how many search paths are named)
+//! then decline (`rg_refusal.rs`).
 //!
 //! A flag the shadow does not know (`rg_flags.rs`) is a word no refusal decides on.
 //! Such a flag may take the next word as its value,
@@ -618,51 +625,48 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
 }
 
 /// What:
-/// `pub fn words_ripgrep_reads(arguments: &[String], configuration: &RipgrepConfig) -> Option<Vec<String>>` answers the
+/// `pub fn words_ripgrep_reads(arguments: &[String], configuration: &RipgrepConfig) -> Vec<String>` answers the
 /// word list ripgrep parses for this run:
-/// the configuration file's words in front of the command line's,
-/// or `None` when the configuration file is one the shadow could not read.
-/// `Option<Vec<String>>` is "a list or nothing" (the TS `string[] | undefined`);
+/// the configuration file's words in front of the command line's when the file was read,
+/// and the command line's alone when it was not.
 /// `Vec<String>` owns the list,
 /// the sibling of a borrowed `&[String]` view.
 /// Why:
 /// One place builds the list the refusal describes the walk over,
 /// and the test that holds the reader against the real tool's own runs asks for the same list,
 /// so neither can drift from the other.
-/// A `None` means the shadow must not decide at all:
-/// a word it never saw may widen the walk or name a path.
+/// A file that cannot be read adds no word because ripgrep reads none from it
+/// (measured with ripgrep 16.0.0: a missing file, a file this user may not read, a directory and a file whose bytes
+/// are not text each leave ripgrep searching with the command line alone, or stop it before it searches),
+/// and a decision made on those words is exactly the run ripgrep makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function wordsRipgrepReads(args: string[], configuration: RipgrepConfig): string[] | undefined {
+/// function wordsRipgrepReads(args: string[], configuration: RipgrepConfig): string[] {
 ///   if (configuration.kind === 'not-read') return [...args];
-///   if (configuration.kind === 'unknown') return undefined;
-///   return [...configuration.words, ...args];
+///   if (configuration.kind === 'words') return [...configuration.words, ...args];
+///   return [...args];
 /// }
 /// ```
 pub fn words_ripgrep_reads(
     arguments: &[String],
     configuration: &RipgrepConfig,
-) -> Option<Vec<String>> {
-    // `match` splits the record's three cases; `NotRead` means ripgrep parses the command line alone.
+) -> Vec<String> {
+    // `match` splits the record's four cases; `NotRead` means ripgrep parses the command line alone.
     return match configuration {
-        RipgrepConfig::NotRead => Some(arguments.to_vec()),
-        // A file the shadow could not read may hold a widening flag or a search path, and the shadow must not guess:
-        // both refusals decline and ripgrep decides, as it does for a flag word the shadow cannot place.
-        RipgrepConfig::Unknown { .. } => None,
+        RipgrepConfig::NotRead => arguments.to_vec(),
+        // A path the shadow could not read adds no word: ripgrep warns about it and searches with the command line
+        // alone, so the words below are the words ripgrep parses and every refusal decides on them.
+        RipgrepConfig::Unreadable { .. } => arguments.to_vec(),
+        // A pipe, a socket or a device holds words the shadow did not read, and the refusal decides what to do about
+        // that through `RipgrepConfig::words_are_known`; the walk itself is still described over the command line.
+        RipgrepConfig::WordsCannotBeKnown { .. } => arguments.to_vec(),
         // The file's words stand in front of the command line, in the order ripgrep prepends them.
         RipgrepConfig::Words { words, .. } => {
             let mut decision_words: Vec<String> = Vec::with_capacity(words.len() + arguments.len());
             decision_words.extend_from_slice(words);
             decision_words.extend_from_slice(arguments);
-            // What:     `Some(decision_words)` wraps the built list in the present case of `Option`.
-            // Why:      The caller gets the words ripgrep will parse, and knows the file was read.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return decisionWords;
-            // ```
-            Some(decision_words)
+            decision_words
         }
     };
 }
