@@ -66,7 +66,8 @@ pub(crate) const REFUSED_BY_THE_MANAGER: &str =
     "Cannot set property RuntimeMaxUSec, or unknown property.";
 
 /// What:
-/// `pub(crate) const REFUSED_BY_THE_LAUNCHER: &str` is the opening of the launcher's own refusal of the assignment,
+/// `pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment() -> String` is the opening of the launcher's own
+/// refusal of the assignment,
 /// up to the value it was given.
 /// Why:
 /// `systemctl` and `systemd-run` are shipped with the manager they talk to,
@@ -75,14 +76,28 @@ pub(crate) const REFUSED_BY_THE_MANAGER: &str =
 /// as line 1853 of `src/shared/bus-unit-util.c` at v243 has it;
 /// that refusal is reached from line 1392 of `src/run/run.c` at v243,
 /// before the call at line 1407.
+/// The property in those words is the one the launcher carries,
+/// taken from `crate::control_group::THE_DEADLINE_PROPERTY`,
+/// so a renamed setting cannot leave this phrase naming a property no run sets.
 /// The value after the `=` is the deadline the run derived from its own bound,
 /// so it is not part of the phrase.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const refusedByTheLauncher = 'Unknown assignment: RuntimeMaxSec='
+/// function theWordsOfALauncherThatKnowsNoAssignment(): string {
+///   return `Unknown assignment: ${THE_DEADLINE_PROPERTY}=`
+/// }
 /// ```
-pub(crate) const REFUSED_BY_THE_LAUNCHER: &str = "Unknown assignment: RuntimeMaxSec=";
+pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment() -> String {
+    // What:     `format!` builds the sentence around the property name, and the whole is the tail expression.
+    // Why:      The name is read from the one place the launcher's own argument is built, so the two cannot disagree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `Unknown assignment: ${theDeadlineProperty}=`
+    // ```
+    return format!("Unknown assignment: {}=", crate::control_group::THE_DEADLINE_PROPERTY);
+}
 
 /// What:
 /// `pub(crate) fn the_deadlines_refusal(status, stderr) -> Option<String>` reads a launcher's end and its standard error,
@@ -128,19 +143,22 @@ pub(crate) fn the_deadlines_refusal(
     // const answered = new TextDecoder().decode(stderr)
     // ```
     let answered: std::borrow::Cow<'_, str> = String::from_utf8_lossy(stderr);
-    // What:     `phrase` is the phrase of whichever refusal is in that text, searched in one order so two refusals in
-    //           one output are read the same way every time.
+    // What:     `phrases` holds the two sentences, the launcher's built from the property this tool sets and the manager's
+    //           spelled out, and `phrase` is whichever of them is in that text.
     // Why:      One phrase is the manager's and one the launcher's, and both are the same missing setting.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const phrase = [refusedByTheManager, refusedByTheLauncher].find((one) => answered.includes(one))
+    // const phrases = [refusedByTheManager, theWordsOfALauncherThatKnowsNoAssignment()]
+    // const phrase = phrases.find((one) => answered.includes(one))
     // ```
-    let phrase: Option<&str> = [REFUSED_BY_THE_MANAGER, REFUSED_BY_THE_LAUNCHER]
-        .into_iter()
-        .find(|one| {
-            return answered.contains(one);
-        });
+    let phrases: [String; 2] = [
+        REFUSED_BY_THE_MANAGER.to_string(),
+        the_words_of_a_launcher_that_knows_no_assignment(),
+    ];
+    let phrase: Option<&str> = phrases.iter().find_map(|one| {
+        return answered.contains(one.as_str()).then_some(one.as_str());
+    });
     // What:     `phrase?` unwraps the found phrase and returns `None` from this function where there is none: Rust's `?`
     //           on an `Option` is the early return a TS reader writes as two statements.
     // Why:      Every other refusal keeps the meaning it had, so nothing but these two phrases is read here.

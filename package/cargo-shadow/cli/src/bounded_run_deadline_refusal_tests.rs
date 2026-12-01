@@ -46,8 +46,9 @@ use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
 
 /// What:
-/// `use crate::bounded_run_deadline_refusal::{REFUSED_BY_THE_LAUNCHER, REFUSED_BY_THE_MANAGER, forget_the_deadline_refusal,
-/// remember_the_deadline_refusal, the_deadline_refusal, the_deadlines_refusal};` imports the reading and the memory,
+/// `use crate::bounded_run_deadline_refusal::{REFUSED_BY_THE_MANAGER, forget_the_deadline_refusal,
+/// remember_the_deadline_refusal, the_deadline_refusal, the_deadlines_refusal,
+/// the_words_of_a_launcher_that_knows_no_assignment};` imports the reading and the memory,
 /// which are what this file holds controls of.
 /// Why:
 /// Both halves are private to the crate,
@@ -58,12 +59,12 @@ use std::process::ExitStatus;
 /// import { refusedByTheLauncher, refusedByTheManager, forgetTheRefusal, rememberTheRefusal, theRefusal, theDeadlinesRefusal } from './bounded-run-deadline-refusal.ts'
 /// ```
 use crate::bounded_run_deadline_refusal::{
-    REFUSED_BY_THE_LAUNCHER,
     REFUSED_BY_THE_MANAGER,
     forget_the_deadline_refusal,
     remember_the_deadline_refusal,
     the_deadline_refusal,
     the_deadlines_refusal,
+    the_words_of_a_launcher_that_knows_no_assignment,
 };
 /// What:
 /// `use std::process::Command;` imports the builder of a child process:
@@ -145,7 +146,14 @@ const THE_LAUNCHER_S_CAPTURE: &str = "Unknown assignment: BogusProp=1\n";
 /// const aLauncherThatKnowsNoAssignment = (): string => `Unknown assignment: RuntimeMaxSec=1810s\n`
 /// ```
 fn a_launcher_that_knows_no_assignment() -> String {
-    return format!("{REFUSED_BY_THE_LAUNCHER}1810s\n");
+    // What:     `format!` puts this control's own deadline after the words, and the whole is the tail expression.
+    // Why:      The words are built from the property the launcher carries, so a renamed setting moves this control with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${theWordsOfALauncherThatKnowsNoAssignment()}1810s\n`
+    // ```
+    return format!("{}1810s\n", the_words_of_a_launcher_that_knows_no_assignment());
 }
 
 /// What:
