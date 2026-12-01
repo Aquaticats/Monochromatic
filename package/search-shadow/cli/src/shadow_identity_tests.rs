@@ -55,6 +55,7 @@ use crate::shadow_identity::{
     programs_on_path,
     programs_text,
     shadow_behind,
+    unreadable_file_sentence,
     vet,
 };
 use crate::test_scratch::scratch;
@@ -1169,6 +1170,86 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
         assert!(!line.contains(ARRIVAL_VARIABLE), "a stop that is not the cap names the count's variable: {line}");
         assert!(!line.contains("env --unset="), "a stop that is not the cap offers a way past the count: {line}");
     }
+}
+
+/// What:
+/// A copy whose own file this account cannot read gains one sentence that says so,
+/// names the file by its path and the tool by its name,
+/// gives the three repairs that fit,
+/// and does not say that a search chose the copy.
+/// Why:
+/// This is the case a lookup leaves behind when it meets a candidate it cannot read:
+/// no verdict, so the copy is started and stops,
+/// and until this sentence existed the line gave a person no reason for it (issues 6767 and 6778).
+/// The sentence is the hedged one,
+/// because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop without any search
+/// having chosen the copy (issue 6766).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = unreadableFileSentence('grep', '/home/a/copy grep\xFF');
+/// assert(!sentence.includes('\n'));
+/// assert(sentence.includes('"grep"'));
+/// ```
+#[test]
+fn an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chose_it() {
+    // The path holds a space and a byte that is no text, so the sentence has to escape it:
+    // this is the shape of a real copy's path, never a path that only looks tidy.
+    let own: PathBuf = PathBuf::from(OsStr::from_bytes(b"/home/a/copy grep\xff"));
+
+    let sentence: String = unreadable_file_sentence("grep", &own);
+
+    assert_eq!(sentence.lines().count(), 1, "the sentence ends the line: {sentence}");
+    // The reason, in the words a person who knows nothing about shadows can act on.
+    assert!(
+        sentence.contains("cannot be read by the account that ran it"),
+        "the sentence does not say the file cannot be read: {sentence}"
+    );
+    // The cause, said as a search's limitation rather than as what this copy knows happened.
+    assert!(
+        sentence.contains("a search that meets a file it cannot read cannot see what that file is"),
+        "the sentence does not say what a search cannot see: {sentence}"
+    );
+    // It is one way to reach this stop, not the way this stop was surely reached.
+    assert!(
+        sentence.contains("which is one way to reach this stop"),
+        "the sentence does not hedge how the stop was reached: {sentence}"
+    );
+    // The three repairs, with the one that is on the file itself first.
+    assert!(
+        sentence.contains("make the file readable with `chmod u+r"),
+        "the sentence does not give the repair that is on the file: {sentence}"
+    );
+    assert!(sentence.contains(", remove it, or put the real `grep` before it on PATH"), "the sentence does not give the other two repairs: {sentence}");
+    // The path goes through the folder's own text helper, so the byte that is no text is escaped and the space stays.
+    assert!(
+        sentence.contains(&path_text(&own)),
+        "the sentence does not name the copy's own file as {}: {sentence}",
+        path_text(&own)
+    );
+    // The claim this sentence must never make: that the lookup chose this copy.
+    for claim in ["chose", "chosen", "picked", "took it for"] {
+        assert!(
+            !sentence.contains(claim),
+            "the sentence says a search chose the copy: {sentence}"
+        );
+    }
+
+    // The twin, which is the other arm of the condition: this test program's own file can be read,
+    // so the line it prints is the line it printed before the sentence existed.
+    let arrival: Arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-pnpm-shadow 0.1.3-alpha.4".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(1),
+    };
+    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+    assert!(
+        !line.contains("cannot be read by the account that ran it"),
+        "a program whose file can be read gained the sentence: {line}"
+    );
 }
 
 /// What:

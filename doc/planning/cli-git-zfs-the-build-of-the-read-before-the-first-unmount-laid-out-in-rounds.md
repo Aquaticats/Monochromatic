@@ -902,6 +902,43 @@ What a reader of the old revision looked for in A2 is now here:
   one guest arm with a file-backed pool for the socket question only.
 - Waits for:
   nothing.
+- Note of 2026-12-01T12:36:19-05:00,
+  after the round merged as `0e73bfa63b`:
+  the round built a third source file beside the two this section names,
+  `the_reads_of_one_process_of_the_commands_namespace.rs`,
+  with its tests,
+  which holds the reads one process answers
+  (`exe`,
+  `map_files`,
+  its tasks,
+  the `Uid` row of `status`,
+  the socket table);
+  the two named files hold the words and rows,
+  and the pass.
+  A later round that this page sends to the read of the path holders finds three files.
+  The socket question was settled first,
+  on a guest with a file-backed pool,
+  and is recorded in the package
+  (`package/git-policy/cli/doc/a-bound-socket-refuses-the-clones-unmount-2026-12-01.md`):
+  a process bound to a socket file inside the clone,
+  or listening on one,
+  makes the kernel refuse the clone's unmount as busy;
+  an abstract socket whose name spells the mount's path refuses nothing,
+  and so does the same socket file outside the mount.
+  So the read reads path sockets and leaves abstract names out.
+  The read is wired to nothing yet.
+  Two things the round names for round C4:
+  a process of this account that hides itself from such reads,
+  with `PR_SET_DUMPABLE` set to 0 as a screen locker or a password manager does,
+  is answered as a sentence that says the read is blind there,
+  and not as a holder;
+  and the command's own process,
+  when the wrapper was started inside the clone,
+  is a row this read answers although the set of processes never ended already spares it,
+  so the weighing decides it.
+  Not measured by the round:
+  the size of the read,
+  and any bound on the number of processes or holders.
 
 ### Round C2: the holders in place are ended before the plan
 

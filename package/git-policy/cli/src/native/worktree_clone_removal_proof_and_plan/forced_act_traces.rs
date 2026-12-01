@@ -15,8 +15,10 @@
 //!  so the record readers that list the home by name read the same names they always read.
 //!  Two files stand there per clone,
 //!  both named by the clone's GUID:
-//!  the answer, in the receipt's own grammar so one reader serves both folders,
-//!  and the lines the act's own steps made, which the receipt's fixed fields have no room for.
+//!  the answer,
+//!  in the receipt's own grammar so one reader serves both folders,
+//!  and the lines the act's own steps made,
+//!  which the receipt's fixed fields have no room for.
 //!  This file holds where they are and how they are read;
 //!  the child writes them through `worktree_clone_forced_removal::forced_receipt`,
 //!  and the sentence a person reads is `the_failed_acts_receipt_sentence.rs`'s.
@@ -60,9 +62,31 @@ const RECEIPT_LIMIT: u64 = 64 * 1024;
 /// What:
 ///  The most bytes of a forced act's own lines this folder reads back.
 /// Why:
-///  The lines are one per holder the act ended and one per step it stopped at,
-///  so a bound of a few thousand holders is far above any act,
-///  and a bound keeps a file a person or a broken writer left from being read into memory.
+///  A bound keeps a file a person or a broken writer left from being read into memory,
+///  and the file the act itself files is three things:
+///  two lines for every holder it ended,
+///  the sentence a person reads and the `blocker-ended` line,
+///  which `the_acts_shapes_and_endings.rs:207-208` pushes one after the other;
+///  one more for the step that stopped the rest (`the_childs_act.rs:504`);
+///  and the report of what a removal that finished destroyed,
+///  which `the_childs_act.rs:545` appends to the same file,
+///  one line per thing the plan records,
+///  and which nothing measured.
+///  Measured on this workstation on 2026-12-01:
+///  one ending's two lines are 341 and 256 bytes at a slot path of 163 bytes,
+///  so 597 bytes an ending,
+///  and the 1,024 endings `MOST_BLOCKERS_ONE_ACT_HOLDS` allows file 611,328 bytes,
+///  which is 2.33 times this bound before the report is counted;
+///  the bound holds 439 endings,
+///  and not the "few thousand holders" an earlier reason claimed.
+///  A file past it is not read at all,
+///  and the command that would count its lines says the act filed none
+///  (`the_failed_acts_receipt_line.rs:129-130`),
+///  so an act of 440 endings or more leaves a record a person cannot read,
+///  and a finished removal's report puts a smaller act in the same state.
+///  No record decides the value,
+///  and raising it reads more of a file and refuses less than this command does today,
+///  which is the owner's choice and not a round's.
 pub(crate) const LINES_LIMIT: u64 = 256 * 1024;
 
 /// What:
