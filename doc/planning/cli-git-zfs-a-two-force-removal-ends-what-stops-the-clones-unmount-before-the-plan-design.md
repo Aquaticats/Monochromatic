@@ -634,7 +634,7 @@ Opened:
 `removal_command_path.rs:162` and `:219` wire the answer,
 `the_cancelled_removal.rs:99-119`,
 `:214-276` and `:279-281` build the report and the status,
-and `package/git-policy/cli/e2e/README.md:3440-3467` records the run.
+and `package/git-policy/cli/e2e/README.md:3426-3480` records the run.
 What the page says now:
 "What a person meets today" quotes the recorded run and traces that route,
 names the stop the sentence about a refused unmount belongs to,
@@ -670,7 +670,7 @@ which the other answer forbids as a first stage.
 Held.
 Opened:
 `cli-git-zfs-removal-destruction-plan-record-design.md:1361-1365`,
-its acceptance at `cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md:7-10` and `:30-33`,
+its acceptance at `cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md:6-9` and `:30-33`,
 and the 2026-11-30 answer at `:4204-4211`.
 The question is not asked.
 Shape 5 is described once,
@@ -1644,9 +1644,14 @@ and the plan if one was written;
 and what stands in memory.
 Memory holds only the two process numbers a descendant needs,
 the claim's owner and the caller's recorded identity,
-which the new process writes into the claim it takes over and into the property it writes,
-so a death between the parent's exit and the child's first write leaves the claim naming a process that has gone,
-which the next command takes over.
+which the new process writes into the claim it takes over and into the property it writes.
+The build's child takes the claim over before it says which session it started,
+and its command reads that line before it returns,
+so no window stands in which the claim names a process that has gone
+[read `src/native/worktree_clone_forced_removal/the_detached_child.rs:303-322` and `:386-401`].
+A kill inside that window still leaves a claim naming a gone process,
+and the next command takes it over under the claim's own rule,
+which is the state no loss follows from.
 Nothing else is held in memory that a death could lose:
 the removal's decisions are all made from the records it rereads under the claim.
 
@@ -2145,8 +2150,9 @@ and the machine's first process.
 [read `the_acts_shapes_and_endings.rs:81-107`,
 `the_never_end_set.rs:288-297` and `:340-362`,
 which are the child's own refusals beside the command's].
-Everything else this account can read is ended in the removal's own process,
-in place.
+Everything else this account can read in the command's own namespace is ended in the removal's own process,
+in place,
+and the tasks of other namespaces are the act's own after the plan.
 
 Two facts make the first of those sets wider here than a person might expect.
 On this workstation every session's Bash commands share one control group unless a command is given a scope of its own
@@ -2517,6 +2523,11 @@ because of what each delivers for a removal:
 - A carries the session's adopted placement for a person's lock,
   and B cannot,
   because its read waits for an unmount the build answers that lock before.
+- A refuses before anything has moved when the read cannot be completed or when the new program cannot be started,
+  because the command waits for that program's first line;
+  B refuses only after a removal has asked,
+  been refused,
+  and put the clone back.
 - A has a refused request to worry about only where an earlier run was killed over one,
   and that window closes when A replaces the request before its first signal;
   B passes through a window with a refused request standing on every removal that has a holder,
@@ -2792,7 +2803,7 @@ and this round destroyed no guest because it started none.
   at this branch's tree with `origin/main`'s `9e6ecf5793` merged into it as `90d6a3bfec`:
   the question is that read's own draft,
   checked statement by statement against every file its `Backing:` lines name,
-  with ten statements corrected from the source and none cut;
+  with fifteen statements corrected from the source and none cut;
   its three blocking findings,
   its twelve before-asking findings and its six minor ones are answered by their numbers;
   what the build tells a person about a handed-on removal is stated from the code,
