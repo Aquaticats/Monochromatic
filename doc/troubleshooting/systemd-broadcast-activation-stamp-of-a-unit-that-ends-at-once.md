@@ -560,7 +560,7 @@ read with the harness's `records` mode
 - **Waiting for a short-lived unit to exist before asking about it,
   to learn its stamp.**
   The unit is created,
-  made active and collected in 63 ms to 160 ms here,
+  made active and collected in 61 ms to 187 ms here,
   which is the same order as one `systemctl show`,
   so the ask lands before or after the unit and not during it.
 
@@ -584,7 +584,8 @@ which is the one defect found here:
   which is longer than `SWEEP_GRACE` (10 s) for every machine that has been up for more than ten seconds;
 - an active unit carrying that zero was stopped at once by the second arm,
   instead of being left as a unit whose age no clock can place,
-  which is what the same function's doc and its fifteenth control say must happen;
+  which is the rule the function's own doc states for a stamp the clock cannot place,
+  and what the same module's fifteenth control holds for a stamp later than the clock's reading;
 - the code's own comment called `18446744073709551615` the value the manager writes for a stamp it never set,
   and this manager writes `0`
   (measured;
