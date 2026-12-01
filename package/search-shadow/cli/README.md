@@ -549,7 +549,11 @@ So a run whose standard output is not a terminal passes that output through the 
 
   The same run of `grep` names `grep`'s own options (measured the same minute),
   and each of the seventeen shadowed names has a sentence of its own,
-  whose backing is the help text quoted in `doc/what-each-shadowed-tools-own-help-offers-to-print-less.md`.
+  whose backing is the help text quoted in that doc,
+  `doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md`,
+  beside what a capped run of `du`,
+  `tree`,
+  `tokei` and `cloc` printed with each option those four rows name.
   Reading less never means a file:
   a file is the shape of the incident the cap answers,
   whose search wrote 13,328,044,032 bytes into a 16 GiB tmpfs.
