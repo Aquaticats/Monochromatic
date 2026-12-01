@@ -468,6 +468,10 @@ Yes, read, not run.
   The module's own control names the opposite shape as the reason for the answer:
   its table `THEIR_MOUNTS` (`worktree_process_mount_namespace_tests.rs:55`) is "the same file systems, mounted with numbers of their own ... A namespace made from this one copies every mount, and a copy is a mount of its own with a number of its own",
   and `a_table_whose_mounts_are_all_another_namespaces_is_outside` (`:89`) asserts that copy is outside.
+  Note added in place 2026-12-01T18:12:21-05:00:
+  that control is `a_table_that_is_a_copy_of_this_commands_mounts_is_not_outside` since `a36690771e` (2026-12-01T13:10:29-05:00),
+  and it asserts the opposite of what the name above says,
+  that such a copy is not outside the worktree.
 - The kernel claim the issue calls memory is supported two ways.
   The package's own measurement of 2026-11-30: a process in `unshare --user --map-root-user --mount --propagation private` "shows the same file systems under numbers none of this command's table holds"
   (`what-proc-answers-about-a-process-that-hides-its-working-folder-2026-11-30.md:128-132`).
@@ -519,6 +523,9 @@ That keeps more worktrees in one rare case, with the notice the sweep already pr
 - The existing fixture controls: refused, unparsable or empty table keeps the worktree; a shared number keeps it.
 - `a_table_whose_mounts_are_all_another_namespaces_is_outside` (`:89`) flips on purpose, because its fixture is a copy, and its doc and the module doc's sentence at `:23-25` change with it.
   Changing that control is the mend and not a loosening of a guard.
+  Note added in place 2026-12-01T18:12:21-05:00:
+  that control is `a_table_that_is_a_copy_of_this_commands_mounts_is_not_outside` since `a36690771e` (2026-12-01T13:10:29-05:00),
+  which is the flip this bullet asks for.
 
 ### What a round must not change
 
