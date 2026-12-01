@@ -70,6 +70,26 @@ and both arms of the broken-pipe shape end with status 141:
 the shell's number for a death by `SIGPIPE`,
 with an empty standard error.
 
+The same shape on this machine's own tools,
+`egrep PATTERN FILE | head -1` over 400,000 matching lines,
+with standard error captured and `pipefail` on so the arm's status is the tool's and not `head`'s:
+
+- `/usr/bin/egrep` run directly:
+  status 141,
+  and its standard error holds only its own obsolescence warning;
+- `/usr/bin/egrep` with `SIGPIPE` ignored,
+  which is the disposition the start without the reset handed it:
+  status 2,
+  and `grep: write error: Broken pipe` after the warning;
+- the shadow's `egrep` link after the mend:
+  status 141,
+  and only the warning.
+
+The middle arm is the read's sentence reproduced.
+It is also what the shadowed arm printed before the mend,
+when its real tool was `yes` standing in for GNU `grep`:
+`yes: standard output: Broken pipe` and status 1.
+
 ## M3: a signal the caller had already ignored
 
 `listen_for_stop_signals` installed its recording handler for the four signals it carries
