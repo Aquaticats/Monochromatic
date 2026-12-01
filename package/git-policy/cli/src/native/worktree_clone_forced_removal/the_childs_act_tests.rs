@@ -454,7 +454,9 @@ fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
         "the line names the first reason: {said}"
     );
     assert!(
-        said.contains("another is in this command's own unit or control group"),
+        said.contains(
+            "a process that holds the clone runs in this command's own unit or control group"
+        ),
         "the line names the second reason: {said}"
     );
     assert!(

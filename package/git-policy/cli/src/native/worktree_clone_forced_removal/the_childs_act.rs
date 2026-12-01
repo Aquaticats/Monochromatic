@@ -267,15 +267,13 @@ pub(super) enum TheReasonTheChildIsAsked {
     /// A holder stands in the unit or control group the command itself runs in,
     /// which is the group's own name as the never-end set reads it.
     AProcessOfItsOwnGroup {
-        /// The unit's name,
-        /// or the group's path where the line names no unit.
+        /// The unit's name, or the group's path where the line names no unit.
         group: String,
     },
     /// Both of the above,
     /// each by its own reading.
     Both {
-        /// The unit's name,
-        /// or the group's path where the line names no unit.
+        /// The unit's name, or the group's path where the line names no unit.
         group: String,
     },
 }
@@ -299,18 +297,17 @@ impl TheReasonTheChildIsAsked {
     /// reasons.why();
     /// ```
     pub(super) fn why(&self) -> String {
+        let beneath: &str = "a process that holds the clone is one this command runs beneath (the leader of its own session, or a program it was started from), and this command runs beneath it: a process that ends it does not go on to finish the removal";
         return match self {
-            TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(
-                "a process that holds the clone is one this command runs beneath (the leader of its own session, or a program it was started from), and a program that ends one of those ends itself",
-            ),
+            TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(beneath),
             TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
                 group,
-            } => self.why_the_group(group.as_str()),
+            } => self.why_it_runs_in_the_commands_group(group.as_str()),
             TheReasonTheChildIsAsked::Both {
                 group,
             } => format!(
-                "one process that holds the clone is one this command runs beneath (the leader of its own session, or a program it was started from), and another is {}, and a program that ends either of those from here ends itself",
-                self.the_group_clause(group.as_str())
+                "{beneath}. {}",
+                self.why_it_runs_in_the_commands_group(group.as_str())
             ),
         };
     }
@@ -330,24 +327,21 @@ impl TheReasonTheChildIsAsked {
     /// reasons.whatAPersonCanDo();
     /// ```
     pub(super) fn what_a_person_can_do(&self) -> String {
+        let beneath: &str = "Nothing keeps a process this command runs beneath: a program the child ends cannot be restored, and every command this removal was started from stops with it";
+        let about_the_group: &str = "The child ends every process of that group that holds the clone, so a command you had running in it stops with them: end that job yourself before the removal runs again, or run the removal from a unit or scope of its own (`systemd-run --user --scope`)";
         return match self {
-            TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(
-                "Nothing keeps that process: a program the child ends cannot be restored, and every command this removal was started from stops with it.",
-            ),
+            TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(beneath),
             TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
                 ..
-            } => self.what_a_person_can_do_about_the_group(),
+            } => String::from(about_the_group),
             TheReasonTheChildIsAsked::Both {
                 ..
-            } => format!(
-                "Nothing keeps a process this command runs beneath, and a program the child ends cannot be restored. {}",
-                self.what_a_person_can_do_about_the_group()
-            ),
+            } => format!("{beneath}. {about_the_group}"),
         };
     }
 
     /// What:
-    ///  Why a holder of the command's own group is one a removal never ends from there,
+    ///  Why a holder of the command's own unit or control group is one no removal ends from there,
     ///  with the group named.
     /// Why:
     ///  The two variants that name a group say the same thing about it,
@@ -355,14 +349,14 @@ impl TheReasonTheChildIsAsked {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// `a process that holds the clone is ${theGroupClause(group)}, and a command cannot end a process of the group it runs in without ending itself`;
+    /// `a process that holds the clone runs in ${theGroupClause(group)}, and a command that ends a process of its own group ends the job that asked for this removal`;
     /// ```
-    fn why_the_group(
+    fn why_it_runs_in_the_commands_group(
         &self,
         group: &str,
     ) -> String {
         return format!(
-            "a process that holds the clone is {}, and a command cannot end a process of the group it runs in without ending itself",
+            "a process that holds the clone runs in {}, and a command that ends a process of its own group ends the job that asked for this removal",
             self.the_group_clause(group)
         );
     }
@@ -387,23 +381,6 @@ impl TheReasonTheChildIsAsked {
         return format!(
             "in this command's own unit or control group (`{}`), the group a shell or a service gives every command it starts",
             shown_so_it_cannot_rewrite_the_line(group, TheWrappingAroundTheName::Backticks)
-        );
-    }
-
-    /// What:
-    ///  What a person can do about a holder of the command's own group.
-    /// Why:
-    ///  The child ends the holder,
-    ///  so the two things that keep the next one are ending the job first and giving the removal a unit of its own;
-    ///  the second is the command the release's own sentence about a line that names no unit already names.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// 'The child ends every process of that group that holds the clone, so a command you had running in it stops with them: end that job yourself before the removal runs again, or run the removal from a unit or scope of its own (`systemd-run --user --scope`).';
-    /// ```
-    fn what_a_person_can_do_about_the_group(&self) -> String {
-        return String::from(
-            "The child ends every process of that group that holds the clone, so a command you had running in it stops with them: end that job yourself before the removal runs again, or run the removal from a unit or scope of its own (`systemd-run --user --scope`).",
         );
     }
 }
@@ -454,21 +431,20 @@ pub(super) fn the_reasons_the_weighing_gave(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (beneath && group !== undefined) return { kind: 'both', group };
-    // if (beneath) return 'runs-beneath-this-command';
-    // if (group !== undefined) return { kind: 'in-this-commands-group', group: group };
-    // return undefined;
+    // if (group === undefined) return beneath ? 'runs-beneath-this-command' : undefined;
+    // return beneath ? { kind: 'both', group } : { kind: 'in-this-commands-group', group };
     // ```
-    return match (beneath, group) {
-        (true, Some(named)) => Some(TheReasonTheChildIsAsked::Both {
-            group: String::from(named),
-        }),
-        (true, None) => Some(TheReasonTheChildIsAsked::ARunsBeneathThisCommand),
-        (false, Some(named)) => Some(TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
-            group: String::from(named),
-        }),
-        (false, None) => None,
+    let Some(named) = group else {
+        return beneath.then_some(TheReasonTheChildIsAsked::ARunsBeneathThisCommand);
     };
+    return Some(match beneath {
+        true => TheReasonTheChildIsAsked::Both {
+            group: String::from(named),
+        },
+        false => TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
+            group: String::from(named),
+        },
+    });
 }
 
 /// What:
