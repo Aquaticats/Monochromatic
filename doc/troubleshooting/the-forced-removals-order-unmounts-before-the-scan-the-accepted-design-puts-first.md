@@ -538,7 +538,7 @@ The read that the accepted design calls the preflight is not on that path at all
 `plan_the_forced_removal` (`holder_preflight.rs:445`) has no caller outside its own folder's tests;
 the specification says so itself:
 
-<!-- quote-block: package/git-policy/cli/SPEC.md:7253-7262 -->
+<!-- quote-block: package/git-policy/cli/SPEC.md:7276-7285 -->
 ```text
 The command's own preflight read is not made by anything,
 and where it were made,
