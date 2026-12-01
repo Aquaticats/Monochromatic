@@ -9,9 +9,11 @@ import {
   isContextOverflow,
   normalizeContext,
   type Api,
+  type AssistantMessageEventStream,
   type Model,
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
+import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/openai-completions';
 import { clampMaxTokensToContext, } from '@earendil-works/pi-ai/api/simple-options';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, {
@@ -27,14 +29,22 @@ import {
   paddingBelowWindow,
   paddingNearWindow,
 } from './member-limits-fixture.ts';
-import { SIZE_REFUSAL, } from './size-refusal-fixture.ts';
+import {
+  SIZE_REFUSAL,
+  SIZE_REFUSAL_BODY_ERROR,
+  SIZE_REFUSAL_STATUS,
+  UNRECOGNIZED_REFUSAL,
+  UNRECOGNIZED_REFUSAL_BODY_ERROR,
+} from './size-refusal-fixture.ts';
 import {
   assistant,
   collect,
   fixture,
   immediate,
+  MEMBER_KEY,
   type MemberCall,
   poolModel,
+  TRANSCRIPT,
 } from './stand-in-pi-fixture.ts';
 
 /**
@@ -207,6 +217,79 @@ function refusingEverywhere({ model, context, }: MemberCall,) {
 }
 
 //endregion Stand-in members
+
+//region A member answering through the installed adapter
+
+/**
+ One member's refusal as its provider sends it: an HTTP status and a JSON body.
+
+ @param errorText - text the body's `error` field carries
+
+ @returns the response the installed adapter reads
+
+ @example
+ ```ts
+ refusalBody(SIZE_REFUSAL_BODY_ERROR);
+ ```
+ */
+function refusalBody(errorText: string,): Response {
+  return Response.json({ error: errorText, }, { status: SIZE_REFUSAL_STATUS, },);
+}
+
+/**
+ Answer one member's request through the installed Completions adapter, over a transport that sends
+ the given body.
+
+The adapter composes the terminal text from the status and the body, so a case built this way asks
+ the pool what a real answer becomes instead of handing it a text this suite decided.
+
+ @param call - member request the stand-in host is answering
+
+ @param errorText - text the refusal body's `error` field carries
+
+ @param composed - collects the text the adapter composed for each answer it produced
+
+ @returns the adapter's own stream, which the pool consumes as it consumes any member's
+
+ @example
+ ```ts
+ throughTheAdapter({ call, errorText: SIZE_REFUSAL_BODY_ERROR, composed });
+ ```
+ */
+function throughTheAdapter({
+  call,
+  errorText,
+  composed,
+}: {
+  readonly call: MemberCall;
+  readonly errorText: string;
+  readonly composed: Promise<string>[];
+},): AssistantMessageEventStream {
+  const stream = streamCompletions(
+    // The recorded member's own API is `openai-completions`, which the runs' session file states on
+    // every answer it gave; naming it here is what tells Pi's adapter which wire form to speak.
+    { ...call.model, api: 'openai-completions', },
+    call.context,
+    {
+      ...call.options,
+      maxRetries: 0,
+      apiKey: MEMBER_KEY,
+      fetch() {
+        return Promise.resolve(refusalBody(errorText,),);
+      },
+    },
+  );
+  composed.push((async function composedText() {
+    /**
+     The member's terminal result, whose error text the adapter wrote.
+     */
+    const message = await stream.result();
+    return message.errorMessage ?? '';
+  })());
+  return stream;
+}
+
+//endregion A member answering through the installed adapter
 
 //region Dispatch through the writer pool
 
@@ -415,6 +498,141 @@ await describe({
     },),
 
     //endregion Handing the refusal on
+
+    //region The answer as the recorded member gave it
+
+    it({
+      name: 'hands on the 400 the recorded member sent, as the installed adapter composes it from that body',
+      fn: async function recordedBody() {
+        /**
+         Text the installed adapter composed for each answer it produced.
+         */
+        const composed: Promise<string>[] = [];
+        const { provider, calls, options, } = await fixture({
+          extension,
+          models: MEMBER_MODELS,
+          play(call,) {
+            return labelOf(call.model,)
+              === labelOf(HEAD,)
+              ? throughTheAdapter({
+                call,
+                errorText: SIZE_REFUSAL_BODY_ERROR,
+                composed,
+              },)
+              : immediate({ model: call.model, },);
+          },
+        },);
+        const pool = poolModel({
+          provider,
+          id: 'writer-pool',
+        },);
+        const { result, } = await collect(provider.streamSimple(
+          pool,
+          TRANSCRIPT,
+          {
+            ...options,
+            maxTokens: pool.maxTokens,
+          },
+        ),);
+        // The stand-in answered exactly what the recorded member answered: the installed adapter
+        // composed the run's own text from the status and the body's shape this suite sent.
+        expect(await composed[0],).toBe(SIZE_REFUSAL,);
+        // Control: that text is one Pi's own overflow list does not read, so the pool's handoff is
+        // what moves the request on rather than Pi's recovery.
+        expect(isContextOverflow({
+          ...assistant({
+            model: HEAD,
+            errorMessage: SIZE_REFUSAL,
+          },),
+        },),).toBe(false,);
+        // The finding: the request was asked of the member after the refusing one, which answered it.
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(HEAD,), labelOf(SECOND,),],);
+        expect(result.stopReason,).toBe('stop',);
+        expect(result.model,).toBe(SECOND.id,);
+      },
+    },),
+    it({
+      name: 'hands the same answer on in the reviewer pool, whose router decides it',
+      fn: async function reviewerPool() {
+        /**
+         Text the installed adapter composed for each answer it produced.
+         */
+        const composed: Promise<string>[] = [];
+        const { provider, calls, options, } = await fixture({
+          extension,
+          models: MEMBER_MODELS,
+          play(call,) {
+            return labelOf(call.model,)
+              === labelOf(HEAD,)
+              ? throughTheAdapter({
+                call,
+                errorText: SIZE_REFUSAL_BODY_ERROR,
+                composed,
+              },)
+              : immediate({ model: call.model, },);
+          },
+        },);
+        const pool = poolModel({
+          provider,
+          id: 'reviewer-pool',
+        },);
+        const { result, } = await collect(provider.streamSimple(
+          pool,
+          TRANSCRIPT,
+          {
+            ...options,
+            maxTokens: pool.maxTokens,
+          },
+        ),);
+        expect(await composed[0],).toBe(SIZE_REFUSAL,);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(HEAD,), labelOf(SECOND,),],);
+        expect(result.stopReason,).toBe('stop',);
+        expect(result.model,).toBe(SECOND.id,);
+      },
+    },),
+    it({
+      name: 'ends the request at the member when the same status and body carry words no reading knows',
+      fn: async function unknownWordingThroughTheAdapter() {
+        /**
+         Text the installed adapter composed for each answer it produced.
+         */
+        const composed: Promise<string>[] = [];
+        const { provider, calls, options, } = await fixture({
+          extension,
+          models: MEMBER_MODELS,
+          play(call,) {
+            return labelOf(call.model,)
+              === labelOf(HEAD,)
+              ? throughTheAdapter({
+                call,
+                errorText: UNRECOGNIZED_REFUSAL_BODY_ERROR,
+                composed,
+              },)
+              : immediate({ model: call.model, },);
+          },
+        },);
+        const pool = poolModel({
+          provider,
+          id: 'writer-pool',
+        },);
+        const { result, } = await collect(provider.streamSimple(
+          pool,
+          TRANSCRIPT,
+          {
+            ...options,
+            maxTokens: pool.maxTokens,
+          },
+        ),);
+        // This arm is what makes the case above able to move: the same status, the same body shape
+        // and the same adapter, and only the wording differs.
+        expect(await composed[0],).toBe(UNRECOGNIZED_REFUSAL,);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(HEAD,),],);
+        expect(result.stopReason,).toBe('error',);
+        expect(result.errorMessage,).toBe(UNRECOGNIZED_REFUSAL,);
+      },
+    },),
+
+    //endregion The answer as the recorded member gave it
 
     //region When no member can hold the request
 
