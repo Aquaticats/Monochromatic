@@ -1,0 +1,10 @@
+error: option 'cf-protection=return' cannot be specified on this target
+error: option 'cf-protection=branch' cannot be specified on this target
+2 errors generated.
+flag -fcf-protection=full status=1
+[...]
+[...]
+error: option 'cf-protection=return' cannot be specified on this target
+error: option 'cf-protection=branch' cannot be specified on this target
+2 errors generated.
+flag -fcf-protection=full status=1
