@@ -2,14 +2,14 @@
  The one script a rented machine runs for a whole gate: the worktree unpacked, the checks started beside the gate, the
  gate itself, and the two files a reader takes its stages from.
 
- The gate's words are the workstation's, read out of `mise.toml` by `bin/native-rented-gate-script.unit.test.ts` and
- repeated here as {@link GATE_PROGRAM_WORDS}: `native:test:container`'s second step is the program, run from the crate's
- own folder as the task runs it, and `native:ts-checks`'s program is the checks' one, run from the repository's own
- folder as the checks unit runs it. The container bounds are the gate's own, so nothing here names a `--memory` or a
- `--cpus`: what the machine does not need is the workstation's `systemd` unit caps, whose bounds exist because that
- machine is shared with every other round.
+ The gate's steps are `bin/native-rented-gate-program.ts`, which is the four steps of `native:test:container` in the order
+ that task runs them, on a machine with no `systemd` unit around it; `bin/native-rented-gate-images.ts` holds the image
+ builds and the container bounds those steps run under, and those bounds are the gate's own measured ones. The checks'
+ words are `native:ts-checks`'s program, read out of `mise.toml` by `bin/native-rented-gate-script.unit.test.ts` and
+ repeated here as {@link CHECKS_PROGRAM_WORDS}. Nothing here names a `--memory` or a `--cpus`: the workstation's `systemd`
+ unit caps exist because that machine is shared with every other round, and this one is not.
 
- Three files are this script's own evidence, and each names one producer:
+ Four files are this script's own evidence, and each names one producer:
 
  - {@link RENTED_GATE_LOG}, every line the gate printed, each with the machine's epoch second in front of it, written by
    an `awk` filter that prints `systime()` and flushes every line so a follower's page is never left behind;
@@ -32,8 +32,8 @@ import { shellQuote, } from './mvm-guest-command-line.ts';
 import {
   RENTED_ACCOUNT_HOME,
   RENTED_GIT_PREFIX,
-  RENTED_MACHINE_ACCOUNT,
   RENTED_MACHINE_ROOT,
+  RENTED_NODE_PREFIX,
   RENTED_PNPM_PREFIX,
 } from './native-rented-machine-prepare.ts';
 import {
@@ -44,11 +44,15 @@ import {
 //region The words a rented gate repeats
 
 /**
- The program the gate runs, which is `native:test:container`'s second step word for word.
+ The program the gate runs: the four steps of `native:test:container`, run by the module that is that task's second step
+ repeated for a machine with no `systemd` unit around it.
+
+ `bin/native-rented-gate-program.ts` names every stage each step is, and `bin/native-rented-gate-images.ts` holds the
+ bounds those steps run under.
  */
 export const GATE_PROGRAM_WORDS: readonly string[] = [
   'node',
-  'bin/test-native-container.ts',
+  'bin/native-rented-gate-program.ts',
 ];
 
 /**
@@ -58,11 +62,6 @@ export const CHECKS_PROGRAM_WORDS: readonly string[] = [
   'node',
   'bin/native-ts-checks.ts',
 ];
-
-/**
- The repository inside the machine the gate builds from, which every call replaces whole.
- */
-export const RENTED_GATE_REPOSITORY_DIR: string = RENTED_REPOSITORY_DIR;
 
 //endregion The words a rented gate repeats
 
@@ -87,11 +86,6 @@ export const RENTED_GATE_TIMELINE: string = `${RENTED_MACHINE_ROOT}/rented-timel
  One line a second holding the machine's memory in use and the containers `podman ps` named.
  */
 export const RENTED_GATE_SAMPLES_FILE: string = `${RENTED_MACHINE_ROOT}/rented-samples.txt`;
-
-/**
- The Node release this repository pins, unpacked under the machine's own root and put first on a script's search path.
- */
-export const RENTED_NODE_PREFIX: string = `${RENTED_MACHINE_ROOT}/node`;
 
 /**
  The line the gate's script stamps into the gate's own log when the gate has answered, followed by its status.
@@ -200,11 +194,11 @@ function checksStartLinesOf({
 },): readonly string[] {
   return [
     `: > ${RENTED_GATE_CHECKS_LOG}`,
-    `( set -o pipefail; cd ${shellQuote(RENTED_GATE_REPOSITORY_DIR,)} && ${wordsLineOf({
+    `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && ${wordsLineOf({
       words: [
         ...CHECKS_PROGRAM_WORDS,
         '--worktree',
-        RENTED_GATE_REPOSITORY_DIR,
+        RENTED_REPOSITORY_DIR,
         '--deadline-seconds',
         String(checksDeadlineSeconds,),
       ],
@@ -255,7 +249,7 @@ export function gateScriptOf({
     `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     // The workspace's own tools are the ones this repository pins, so mise reads the repository's configuration and
     // installs nothing while it runs a task.
-    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_GATE_REPOSITORY_DIR}`,
+    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_REPOSITORY_DIR}`,
     `export MISE_YES=1`,
     // A control that walks a path deeper than a chain may keep opens one descriptor per component, and a stock image's
     // soft limit is below what such a chain takes; the machine's own hard limit is what this asks for.
@@ -264,12 +258,12 @@ export function gateScriptOf({
     markLineOf({ mark: 'unpack-start', },),
     // The tree is replaced whole, so a file the round deleted is gone from the machine too, and the path is written out
     // rather than held in a variable, as the rule for a deletion asks.
-    `rm --recursive --force ${RENTED_GATE_REPOSITORY_DIR}`,
-    `mkdir --parents ${RENTED_GATE_REPOSITORY_DIR}`,
-    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_GATE_REPOSITORY_DIR}`,
+    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
+    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
+    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
     markLineOf({ mark: 'unpack-end', },),
     markLineOf({ mark: 'install-start', },),
-    `cd ${shellQuote(RENTED_GATE_REPOSITORY_DIR,)}`,
+    `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
     // The TypeScript checks run the workspace's own programs, so the workspace's dependencies are installed once here
     // from the lockfile the tree carries; nothing is installed from a resolution this call made up.
     'pnpm install --frozen-lockfile',
@@ -280,6 +274,10 @@ export function gateScriptOf({
       checksDeadlineSeconds,
       checksProcess: 'checks_process',
     },),
+    // The gate's image build vendors the crate's registry sources out of the machine's own Cargo cache, and every step
+    // of it runs offline, so the cache is filled once here rather than by a step of the gate.
+    `cd ${shellQuote(RENTED_CRATE_DIR,)}`,
+    'cargo fetch --locked',
     markLineOf({ mark: 'gate-start', },),
     // The gate's own defaults are the container bounds the workstation runs it with, so nothing is passed but the
     // program: a bound the machine cannot spare is not this script's to lower.
@@ -319,10 +317,10 @@ export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDead
     'set -eu',
     `export HOME=${RENTED_ACCOUNT_HOME}`,
     `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
-    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_GATE_REPOSITORY_DIR}`,
+    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_REPOSITORY_DIR}`,
     `export MISE_YES=1`,
     `: > ${RENTED_GATE_TIMELINE}`,
-    `cd ${shellQuote(RENTED_GATE_REPOSITORY_DIR,)}`,
+    `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
     'pnpm install --frozen-lockfile',
     'set +e',
     `set -o pipefail`,
@@ -330,7 +328,7 @@ export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDead
       words: [
         ...CHECKS_PROGRAM_WORDS,
         '--worktree',
-        RENTED_GATE_REPOSITORY_DIR,
+        RENTED_REPOSITORY_DIR,
         '--deadline-seconds',
         String(checksDeadlineSeconds,),
       ],
@@ -341,15 +339,6 @@ export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDead
     'exit "$checks_status"',
     '',
   ].join('\n',);
-}
-
-/**
- The account whose home holds the tree, the toolchains and the build folder a gate writes.
-
- @returns the account name, which is the image's own
- */
-export function rentedGateAccount(): string {
-  return RENTED_MACHINE_ACCOUNT;
 }
 
 //endregion The two scripts

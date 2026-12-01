@@ -302,20 +302,24 @@ export function gateStagesOf({
   /**
    The derived base's build, which needs both of its ends.
    */
-  const imageBuild = ((baseCommit === undefined) || (baseStart === undefined) || (compileStart === undefined))
+  const baseStartLine = baseStart === undefined ? undefined : lines[baseStart];
+  const baseCommitLine = baseCommit === undefined ? undefined : lines[baseCommit];
+  const compileStartLine = compileStart === undefined ? undefined : lines[compileStart];
+  const testCommitLine = testCommit === undefined ? undefined : lines[testCommit];
+  const imageBuild = ((baseStartLine === undefined) || (baseCommitLine === undefined) || (compileStartLine === undefined))
     ? undefined
     : spanOf({
-      startMilliseconds: lines[baseStart].atMilliseconds,
-      endMilliseconds: lines[baseCommit].atMilliseconds,
+      startMilliseconds: baseStartLine.atMilliseconds,
+      endMilliseconds: baseCommitLine.atMilliseconds,
     },);
   /**
    The test image's build, from its first step line to the commit that ends it.
    */
-  const compile = ((compileStart === undefined) || (testCommit === undefined))
+  const compile = ((compileStartLine === undefined) || (testCommitLine === undefined))
     ? undefined
     : spanOf({
-      startMilliseconds: lines[compileStart].atMilliseconds,
-      endMilliseconds: lines[testCommit].atMilliseconds,
+      startMilliseconds: compileStartLine.atMilliseconds,
+      endMilliseconds: testCommitLine.atMilliseconds,
     },);
   /**
    The suite's container, as the sampler saw it.
@@ -332,12 +336,12 @@ export function gateStagesOf({
     suffix: CLIPPY_CONTAINER_SUFFIX,
   },);
   return {
-    ...(first === undefined ? {} : { startMilliseconds: first.atMilliseconds, },),
-    ...(gateEnd === undefined ? {} : { endMilliseconds: gateEnd.atMilliseconds, },),
-    ...(imageBuild === undefined ? {} : { imageBuild, },),
-    ...(compile === undefined ? {} : { compile, },),
-    ...(suite === undefined ? {} : { suite, },),
-    ...(clippy === undefined ? {} : { clippy, },),
+    ...(first && { startMilliseconds: first.atMilliseconds }),
+    ...(gateEnd && { endMilliseconds: gateEnd.atMilliseconds }),
+    ...(imageBuild && { imageBuild }),
+    ...(compile && { compile }),
+    ...(suite && { suite }),
+    ...(clippy && { clippy }),
   };
 }
 

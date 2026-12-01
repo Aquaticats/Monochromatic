@@ -1,0 +1,274 @@
+/**
+ The two images a rented gate builds and the bounds its two containers run under, each step the gate's own module.
+
+ The base is the pull of the CachyOS image this machine's CPU runs and the derived base the gate's own
+ `native-test-base.ts` makes from it; the test image is the gate's own Containerfile, built from a build context this
+ module fills with the snapshot, the vendored sources and the Containerfile. The bounds are
+ `bin/native-gate-container-limits.ts`'s, which are the ones this workstation measured, so a container on a rented
+ machine is held to what the gate's own record says it needs: four CPUs, 8 GiB for the build, 4 GiB for the suite and
+ 8 GiB for Clippy, and 256 processes per test thread.
+
+ Unapproved and non-final: the owner declares completion.
+
+ @module
+ */
+
+import { writeFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  buildLimitArguments,
+  parallelJobs,
+} from './container-limits.ts';
+import {
+  gateContainerBounds,
+  gateContainerLimits,
+  gateLimitsFrom,
+} from './native-gate-container-limits.ts';
+import type { GateSyscallProfile, } from './native-gate-syscall-profile.ts';
+import { imageRootDirectory, writeDependencyStubs, } from './native-layered-build.ts';
+import { rentedGateStepDeadlineMilliseconds, stepOf, } from './native-rented-gate-step.ts';
+import { vendorLockedDependencies, } from './native-scanner-snapshot.ts';
+import { copySourceSnapshot, } from './native-test-snapshot.ts';
+import {
+  ensureTestBase,
+  pullCachyosLatest,
+  type PulledCachyos,
+} from './native-test-base.ts';
+import { testContainerfile, } from './native-test-containerfile.ts';
+import { repositorySettingsFileName, } from './native-test-settings-file.ts';
+import { NativeVerificationError, runCommand, } from './native-verification-process.ts';
+import { wrapperCrates, } from './native-wrapper-snapshot.ts';
+
+/**
+ The container bounds this gate runs under, read from the gate's own limit module and never from the machine's size.
+
+ @returns the limits of the suite, of Clippy and of the build, which are the gate's measured ones
+
+ @example
+ ```ts
+ const bounds = gateBoundsForThisRun();
+ ```
+ */
+export function gateBoundsForThisRun(): ReturnType<typeof gateLimitsFrom> {
+  return gateLimitsFrom({
+    given: gateContainerLimits,
+    givenFlags: [],
+  },);
+}
+
+/**
+ Pull the CachyOS image this machine's CPU runs, which is the base every stage of the gate starts from.
+
+ @returns the image reference the pull used and the ID of the copy the machine holds
+
+ @example
+ ```ts
+ const pulled = await pullTheBase();
+ ```
+ */
+export async function pullTheBase(): Promise<PulledCachyos> {
+  return await pullCachyosLatest();
+}
+
+/**
+ Make sure the derived base image exists, building it only when the machine has not held one for these inputs.
+
+ @param pulled - the CachyOS image the pull left on the machine
+
+ @returns the derived base's content-addressed ID, which the test image's build starts from
+
+ @example
+ ```ts
+ const base = await ensureTheBase({ pulled });
+ ```
+ */
+export async function ensureTheBase({ pulled, }: { readonly pulled: PulledCachyos; },): Promise<string> {
+  /**
+   The bounds this run's containers carry, whose suite bound the base build is given as the gate gives it.
+   */
+  const bounds = gateBoundsForThisRun();
+  await stepOf({
+    name: 'base image',
+    run: async function ensureBase(): Promise<number> {
+      await ensureTestBase({
+        limits: bounds.limits,
+        source: pulled,
+      },);
+      return 0;
+    },
+  },);
+  return (await ensureTestBase({
+    limits: bounds.limits,
+    source: pulled,
+  },)).id;
+}
+
+/**
+ The build context the test image is built from: the snapshot, the vendored sources and the Containerfile.
+
+ The image has no network, so every registry source it compiles is vendored here, out of the machine's own Cargo cache,
+ which the gate's script filled with `cargo fetch` before this run started.
+
+ @param context - the empty folder the context is written into
+
+ @param base - the content-addressed base image every stage starts from
+
+ @param jobs - the compile jobs the build is given, which follows the gate's own CPU count
+
+ @throws NativeVerificationError when a copy, a vendoring or the Containerfile write failed
+
+ @example
+ ```ts
+ await writeTheBuildContext({ context, base, jobs: 4 });
+ ```
+ */
+export async function writeTheBuildContext({
+  context,
+  base,
+  jobs,
+}: {
+  readonly context: string;
+  readonly base: string;
+  readonly jobs: number;
+},): Promise<void> {
+  await copySourceSnapshot({ context, },);
+  await writeDependencyStubs({
+    treeRoot: context,
+    crates: wrapperCrates,
+  },);
+  await vendorLockedDependencies({
+    context,
+    vendorName: `${imageRootDirectory}/vendor`,
+    configName: `${imageRootDirectory}/.cargo`,
+  },);
+  await writeFile(
+    join(
+      context,
+      'Containerfile',
+    ),
+    testContainerfile({
+      base,
+      jobs,
+      settingsFile: await repositorySettingsFileName(),
+    }),
+  );
+}
+
+/**
+ Build the test image and answer its content-addressed ID.
+
+ @param base - the derived base's ID, which the build starts from
+
+ @param context - the filled build context
+
+ @param testImage - the reference this build writes
+
+ @returns the image's ID, or nothing when the build failed, whose status the report already printed
+
+ @throws NativeVerificationError when the build failed and the machine holds no such image
+
+ @example
+ ```ts
+ const image = await buildTheTestImage({ base, context, testImage });
+ ```
+ */
+export async function buildTheTestImage({
+  base,
+  context,
+  testImage,
+}: {
+  readonly base: string;
+  readonly context: string;
+  readonly testImage: string;
+},): Promise<string | undefined> {
+  /**
+   The bounds this run's containers carry, whose build bound the image build is given.
+   */
+  const bounds = gateBoundsForThisRun();
+  /**
+   The build's report, whose last layers are the compile.
+   */
+  const compile = await stepOf({
+    name: 'compile',
+    run: async function buildTheImage(): Promise<number> {
+      await writeTheBuildContext({
+        context,
+        base,
+        jobs: parallelJobs(bounds.limits,),
+      },);
+      return (await runCommand({
+        command: 'podman',
+        args: [
+          'build',
+          '--network=none',
+          '--http-proxy=false',
+          '--pull=never',
+          ...buildLimitArguments(bounds.buildLimits),
+          '--tag',
+          testImage,
+          context,
+        ],
+        allowFailure: true,
+        deadlineMilliseconds: rentedGateStepDeadlineMilliseconds,
+      },)).status ?? 1;
+    },
+  },);
+  if (compile.status !== 0)
+    return undefined;
+  /**
+   What `podman image inspect` printed about the image just built.
+   */
+  const inspected = await runCommand({
+    command: 'podman',
+    args: [
+      'image',
+      'inspect',
+      testImage,
+      '--format',
+      '{{.Id}}',
+    ],
+    capture: true,
+  },);
+  /**
+   The image's own ID, which every check after the build runs from.
+   */
+  const image = inspected.stdout
+    .trim();
+  if (image === '')
+    throw new NativeVerificationError(`the build of ${testImage} finished but the machine holds no such image`);
+  return image;
+}
+
+/**
+ The bounds both gate containers share: removed on exit, no network, and the statement that they allow the two
+ mount-number calls the crate's sweep needs.
+
+ @param syscallProfile - the profile this run's containers carry, as the gate's own module derived it
+
+ @returns each container's complete `podman run` bounds
+
+ @example
+ ```ts
+ const bounds = containerBoundsOf({ syscallProfile });
+ ```
+ */
+export function containerBoundsOf({ syscallProfile, }: { readonly syscallProfile: GateSyscallProfile; },): {
+  readonly suite: readonly string[];
+  readonly clippy: readonly string[];
+} {
+  /**
+   The bounds this run's containers carry, which are the gate's measured ones.
+   */
+  const bounds = gateBoundsForThisRun();
+  return gateContainerBounds({
+    shared: [
+      '--rm',
+      '--init',
+      '--network=none',
+      ...syscallProfile.arguments,
+    ],
+    limits: bounds.limits,
+    clippyLimits: bounds.clippyLimits,
+  },);
+}

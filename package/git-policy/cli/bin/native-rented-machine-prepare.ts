@@ -185,6 +185,71 @@ export const RENTED_GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885f
  release `toolchain.lock.json` names rather than one a distribution ships.
  */
 export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
+
+/**
+ Where the Node release this repository pins is unpacked, which `/usr/local/bin/node` links.
+
+ A gate runs the package's own programs and the workspace's tasks under this Node: the TypeScript checks beside the gate
+ are the workspace's, and Node is what they run in.
+ */
+export const RENTED_NODE_PREFIX: string = `${RENTED_MACHINE_ROOT}/node`;
+
+/**
+ Where the `mise` release a gate's checks are started by is unpacked, which `/usr/local/bin/mise` links.
+
+ The checks are three tasks of the workspace (`native:ts-checks` runs `mise run` for each), so the machine carries the
+ task runner rather than a copy of what each task's line says. The release is pinned by the digest of its own tarball,
+ measured from the release GitHub publishes for it.
+ */
+export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
+
+/**
+ The `mise` release a rented machine installs.
+
+ It is the release this workstation ran on 2026-12-01 (`mise --version` answered `2026.11.14 linux-x64`), so a gate's
+ tasks are read by the same runner here and there.
+ */
+export const RENTED_MISE_RELEASE = '2026.11.14';
+
+/**
+ The address that release's Linux tarball is downloaded from.
+ */
+export const RENTED_MISE_TARBALL_URL: string =
+  `https://github.com/jdx/mise/releases/download/v${RENTED_MISE_RELEASE}/mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`;
+
+/**
+ sha256 of that tarball, as the release's own asset listing publishes it.
+
+ Read on 2026-12-01 with `gh api /repos/jdx/mise/releases/tags/v2026.11.14 --jq '.assets[] | "\(.name) \(.size) \(.digest)"'`,
+ whose row for this file held this digest and a size of 61,412,167 bytes.
+ */
+export const RENTED_MISE_TARBALL_SHA256 = '42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831';
+
+/**
+ Where the container engine a gate's own image builds and runs are started by is unpacked, which `/usr/local/bin` links.
+
+ A gate builds two images and runs two containers, so its machine needs an engine of its own. Ubuntu 24.04 ships podman
+ 4.9.3, and the gate's first step is `podman pull --policy=newer`, which that release has no word for; the release this
+ machine installs is the one this workstation runs (both answered `podman version 6.2.1` on 2026-12-01), as a static
+ build that carries the engine and every program it starts: `crun`, `conmon`, `netavark`, `passt` and `fuse-overlayfs`.
+ Its own configuration lands under `/usr/local`, which leaves the seccomp profile the gate reads at
+ `/usr/share/containers/seccomp.json` to be copied from the archive's own `etc/containers/seccomp.json`.
+ */
+export const RENTED_PODMAN_RELEASE = '6.2.1';
+
+/**
+ The address the static podman release is downloaded from.
+ */
+export const RENTED_PODMAN_TARBALL_URL: string =
+  `https://github.com/mgoltzsche/podman-static/releases/download/v${RENTED_PODMAN_RELEASE}/podman-linux-amd64.tar.gz`;
+
+/**
+ sha256 of that tarball, as the release's own asset listing publishes it.
+
+ Read on 2026-12-01 with `gh api /repos/mgoltzsche/podman-static/releases/tags/v6.2.1 --jq '.assets[] | "\(.name) \(.digest)"'`,
+ whose row for this file held this digest, and the archive's own `podman --version` answered `podman version 6.2.1`.
+ */
+export const RENTED_PODMAN_TARBALL_SHA256 = 'e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f';
 /**
  The Debian packages this crate's build, its library controls and the Git build below need, in one list.
 

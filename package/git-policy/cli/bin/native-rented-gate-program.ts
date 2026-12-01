@@ -1,0 +1,242 @@
+/**
+ The gate's own run on a machine that is not this workstation: the base image, the compile inside the test image, the
+ suite and Clippy, each step printed with its length.
+
+ The steps are the gate's own modules, in the order `native:test:container` runs them, and they are the reason a rented
+ gate means what the workstation's gate means:
+
+ - `bin/native-test-base.ts` pulls the CachyOS image this machine's CPU runs and builds the derived base under the
+   `localhost/git-policy-native-test-base:<hash>` tag its own inputs name;
+ - `bin/native-test-containerfile.ts` is the test image, built from that content-addressed base with the gate's own build
+   bound and the host's seccomp profile with the two mount-number calls added;
+ - the suite's container is started with the gate's own `podman run` arguments: the fixture tmpfs, no network, the
+   syscall statement and the gate's container bounds, whose `--memory`, `--cpus` and `--pids-limit` are the ones this
+   workstation measured;
+ - Clippy runs in a container of its own from the repository's locked toolchain, after the suite rather than beside it,
+   because this run bought one machine for the day and the suite is what it is for.
+
+ The program ends with the gate's answer: zero only when the suite and Clippy both passed.
+
+ Unapproved and non-final: the owner declares completion.
+
+ @module
+ */
+
+import { mkdir, mkdtemp, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { fixtureRootArguments, } from './native-gate-fixture-root.ts';
+import { gateClippyToolchain, } from './native-gate-clippy-toolchain.ts';
+import { gateImageTagOf, nativeTestImageRepository, } from './native-gate-image-tag.ts';
+import { syscallProfileForTheGateContainers, } from './native-gate-syscall-profile.ts';
+import {
+  buildTheTestImage,
+  containerBoundsOf,
+  ensureTheBase,
+  pullTheBase,
+} from './native-rented-gate-images.ts';
+import { rentedGateStepDeadlineMilliseconds, stepOf, } from './native-rented-gate-step.ts';
+import { runCommand, } from './native-verification-process.ts';
+
+/**
+ The scratch folder this run works in, under the tree it was pushed into, so nothing it writes sits in a tracked file.
+ */
+const SCRATCH_ROOT = 'node_modules/.monochromatic/git-policy-rented-gate';
+
+/**
+ The crate's own folder, found from this file so the run never depends on the directory it was started in.
+ */
+const CRATE_DIRECTORY: string = join(
+  import.meta.dirname,
+  '..',
+);
+
+/**
+ One container's report, whose status is the status that container's program exited with.
+
+ @param bounds - the container's complete `podman run` bounds
+
+ @param args - the words after those bounds: the image, and the command it runs
+
+ @param name - the step's own name, as the report prints it
+
+ @returns the report of that step
+
+ @example
+ ```ts
+ const suite = await containerStepOf({ bounds: bounds.suite, args: [image], name: 'suite' });
+ ```
+ */
+async function containerStepOf({
+  bounds,
+  args,
+  name,
+}: {
+  readonly bounds: readonly string[];
+  readonly args: readonly string[];
+  readonly name: string;
+},): Promise<{ readonly status: number }> {
+  return await stepOf({
+    name,
+    run: async function runTheContainer(): Promise<number> {
+      return (await runCommand({
+        command: 'podman',
+        args: [
+          'run',
+          ...bounds,
+          ...args,
+        ],
+        allowFailure: true,
+        deadlineMilliseconds: rentedGateStepDeadlineMilliseconds,
+      },)).status ?? 1;
+    },
+  },);
+}
+
+/**
+ Clippy's own container: the repository's locked toolchain mounted read-only, every target linted, warnings denied.
+
+ @param image - the test image's ID, which Clippy runs from
+
+ @param bounds - Clippy's complete `podman run` bounds
+
+ @returns the report of the Clippy step
+
+ @example
+ ```ts
+ const clippy = await clippyStepOf({ image, bounds: bounds.clippy });
+ ```
+ */
+async function clippyStepOf({
+  image,
+  bounds,
+}: {
+  readonly image: string;
+  readonly bounds: readonly string[];
+},): Promise<{ readonly status: number }> {
+  /**
+   The repository's locked Rust toolchain, whose sysroot the Clippy container mounts read-only.
+   */
+  const toolchain = await gateClippyToolchain({ startDirectory: CRATE_DIRECTORY, },);
+  console.log(`The Clippy step runs the repository's locked Rust toolchain ${toolchain.toolchain}`,);
+  return await containerStepOf({
+    name: 'clippy',
+    bounds: [
+      ...bounds,
+      '--security-opt',
+      'label=disable',
+      '--volume',
+      `${toolchain.sysroot}:/toolchain:ro`,
+      '--env',
+      'PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+      '--env',
+      'RUSTC=/toolchain/bin/rustc',
+      '--env',
+      'RUSTDOC=/toolchain/bin/rustdoc',
+    ],
+    args: [
+      image,
+      '/toolchain/bin/cargo',
+      'clippy',
+      '--offline',
+      '--locked',
+      '--all-targets',
+      '--',
+      '-D',
+      'warnings',
+    ],
+  },);
+}
+
+/**
+ The gate's whole run on this machine, from the pull of the base to Clippy's status.
+
+ @returns zero only when the suite and Clippy both passed, which is the gate's answer
+
+ @example
+ ```ts
+ process.exitCode = await main();
+ ```
+ */
+async function main(): Promise<number> {
+  /**
+   The scratch folder of this run, under the tree the call pushed.
+   */
+  const scratch = join(
+    CRATE_DIRECTORY,
+    SCRATCH_ROOT,
+  );
+  await mkdir(
+    scratch,
+    { recursive: true, },
+  );
+  /**
+   The folder this run's own seccomp profile is written to, which the containers then carry.
+   */
+  const evidence = await mkdtemp(join(
+    scratch,
+    'evidence-',
+  ),);
+  /**
+   The source snapshot image this run builds, tests and lints.
+   */
+  const testImage = `${nativeTestImageRepository}:${gateImageTagOf(process.env,)}`;
+  /**
+   The CachyOS base the registry holds now, which the pull reports.
+   */
+  const pulled = await pullTheBase();
+  console.log(`The CachyOS base for this machine's CPU is ${pulled.cachyosImage}`,);
+  /**
+   The seccomp profile the gate's containers carry, and the statement that they allow the two mount-number calls.
+   */
+  const syscallProfile = await syscallProfileForTheGateContainers({ evidenceDirectory: evidence, },);
+  for (const line of syscallProfile.lines)
+    console.log(line,);
+  /**
+   The derived base's ID, whose build is a step of its own.
+   */
+  const base = await ensureTheBase({ pulled, },);
+  /**
+   The build context of the test image, which the build fills and then reads.
+   */
+  const context = await mkdtemp(join(
+    scratch,
+    'context-',
+  ),);
+  /**
+   The test image's ID, absent when its build failed.
+   */
+  const image = await buildTheTestImage({
+    base,
+    context,
+    testImage,
+  },);
+  if (image === undefined)
+    return 1;
+  /**
+   Each container's own `podman run` bounds, which are the gate's measured ones.
+   */
+  const bounds = containerBoundsOf({ syscallProfile, },);
+  /**
+   The suite's report, whose status is the gate's answer.
+   */
+  const suite = await containerStepOf({
+    name: 'suite',
+    bounds: bounds.suite,
+    args: [
+      ...fixtureRootArguments(),
+      image,
+    ],
+  },);
+  /**
+   Clippy's report, whose status is the gate's other answer.
+   */
+  const clippy = await clippyStepOf({
+    image,
+    bounds: bounds.clippy,
+  },);
+  return ((suite.status === 0) && (clippy.status === 0)) ? 0 : 1;
+}
+
+if (import.meta.main)
+  process.exitCode = await main();

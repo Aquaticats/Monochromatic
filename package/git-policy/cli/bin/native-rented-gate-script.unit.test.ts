@@ -145,13 +145,56 @@ await describe({
       name: 'the words a rented gate runs',
       children: [
         it({
-          name: 'runs the gate task\'s own program, word for word',
+          name: 'runs the steps the workstation\'s gate program runs, module for module',
           fn: async () => {
             /**
-             The steps of `native:test:container`, whose second step is the gate's own program.
+             The workstation's own gate program, whose four steps this run repeats on a machine with no unit around it.
+             */
+            const workstation = await readFile(
+              resolve(
+                packageDirectory,
+                'bin',
+                'test-native-container.ts',
+              ),
+              'utf8',
+            );
+            /**
+             The rented program, which is the second step of `native:test:container` for a machine that has no unit, with
+             the module that holds its two image builds and its container bounds.
+             */
+            const rented = (await Promise.all(['native-rented-gate-program.ts', 'native-rented-gate-images.ts',].map(
+              async function textOf(name: string,): Promise<string> {
+                return await readFile(
+                  resolve(
+                    packageDirectory,
+                    'bin',
+                    name,
+                  ),
+                  'utf8',
+                );
+              },
+            ),)).join('\n',);
+            /**
+             Every module one of the two reads its steps from, which both must name: a step the workstation's gate takes
+             and the rented one does not is a gate that checks something else.
+             */
+            const stepModules = [
+              'native-test-base.ts',
+              'native-test-containerfile.ts',
+              'native-gate-clippy-toolchain.ts',
+              'native-gate-container-limits.ts',
+              'native-gate-fixture-root.ts',
+              'native-gate-syscall-profile.ts',
+            ];
+            for (const module of stepModules) {
+              expect(workstation,).toContain(module,);
+              expect(rented,).toContain(module,);
+            }
+            /**
+             The gate's own program, which this script runs from the crate's folder.
              */
             const taskWords = await taskRunWordsOf({ task: 'native:test:container', },);
-            expect(taskWords,).toEqual(GATE_PROGRAM_WORDS,);
+            expect(taskWords,).toEqual(['node', 'bin/test-native-container.ts',],);
           },
         },),
         it({
@@ -166,14 +209,14 @@ await describe({
         },),
         it({
           name: 'runs the gate from the crate\'s own folder, as the task does',
-          fn: () => {
+          fn: async () => {
             expect(gateScript,).toContain(`cd '${RENTED_REPOSITORY_DIR}/package/git-policy/cli'`,);
-            expect(gateScript,).toContain(`'node' 'bin/test-native-container.ts'`,);
+            expect(gateScript,).toContain(`'node' 'bin/native-rented-gate-program.ts'`,);
           },
         },),
         it({
           name: 'starts the checks in the repository\'s own folder, at the crate task\'s deadline',
-          fn: () => {
+          fn: async () => {
             expect(checksScript,).toContain(`cd '${RENTED_REPOSITORY_DIR}'`,);
             expect(checksScript,).toContain(`'node' 'bin/native-ts-checks.ts'`,);
             expect(checksScript,).toContain(`'--deadline-seconds' '${String(deadlineSeconds,)}'`,);
@@ -181,27 +224,27 @@ await describe({
         },),
         it({
           name: 'stamps every line of the gate\'s log and flushes it',
-          fn: () => {
+          fn: async () => {
             expect(gateScript,).toContain(`awk '{ print systime(), $0; fflush() }'`,);
             expect(gateScript,).toContain(RENTED_GATE_LOG,);
           },
         },),
         it({
           name: 'reads the gate\'s status through pipefail and never through PIPESTATUS',
-          fn: () => {
+          fn: async () => {
             expect(gateScript,).toContain('set -o pipefail',);
             expect(gateScript,).not.toContain('PIPESTATUS',);
           },
         },),
         it({
           name: 'names the gate\'s own end, so the checks\' lines after it are no part of the gate',
-          fn: () => {
+          fn: async () => {
             expect(gateScript,).toContain(GATE_END_MARK,);
           },
         },),
         it({
           name: 'names every path it deletes literally',
-          fn: () => {
+          fn: async () => {
             for (const script of [gateScript, checksScript,])
               for (const line of script.split('\n',))
                 if (/\brm\b/.test(line,))
@@ -210,7 +253,7 @@ await describe({
         },),
         it({
           name: 'writes the samples and the timeline where the reader reads them',
-          fn: () => {
+          fn: async () => {
             expect(gateScript,).toContain(RENTED_GATE_SAMPLES_FILE,);
             expect(gateScript,).toContain(RENTED_GATE_TIMELINE,);
             expect(gateScript,).toContain(RENTED_GATE_CHECKS_LOG,);
