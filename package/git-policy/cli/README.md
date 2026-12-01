@@ -2986,6 +2986,16 @@ an open file,
 or a mapping,
 and a task of a locked namespace counts with no such read at all,
 and its own control-group line is read.
+A read of a task's mount-namespace link or of its control-group line that this account is refused
+is no refusal of the removal:
+it passes that task over, signals nothing to it,
+and prints a line naming the task, the file and the kernel's answer,
+because a task it could not weigh may be the one that still holds the clone
+(issue 6821 of the two reads of `0.6.1-alpha.59`,
+and the answer under "Four Low findings of the forced removal" of
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+which took the option that goes on and says which process it could not read),
+while a read that answers that the task ended is churn and is passed over with no line.
 Every ending leaves two lines:
 the sentence a person reads,
 naming the process,
@@ -2998,6 +3008,10 @@ and in the lines file the detached child files beside its receipt where the act 
 and this build writes no journal for either
 (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
 `TheActsJournal::a_blocker_ended`).
+A task the act could not weigh leaves one line of its own in the same two places,
+before the lines of the endings it made
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+`ATaskTheActCouldNotWeigh::said`).
 The unmount comes after the refusals and before the plan:
 a holder that refuses it stops the removal before the plan is written,
 and every holder the act meets is one that did not refuse the unmount.
