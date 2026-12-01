@@ -7839,9 +7839,19 @@ and a copy that ended always leaves its record.
   so a green `stock` job is no refutation and the tries of one run are not independent.
   The copy's ninth commit,
   pushed at about 20:42:29,
-  makes the step wait until the daemon's log stands still before the tries;
-  four runs of it are being read,
-  and if the count does not clearly move the wait comes out again.
+  made the step wait before the tries.
+  Its four runs misjudged none,
+  six,
+  four and one of ten tries in the `stock` job and none of forty in the `patched` job,
+  which is no clear change,
+  so the tenth commit,
+  pushed at about 20:51:33,
+  takes the wait out again.
+  Counted over the six runs of ten tries,
+  the `stock` job showed the fault in four runs and on 14 of 60 tries,
+  and the `patched` job on none of 60;
+  the folder's README holds every run with its link.
+  The run the tenth commit's push started is not yet read.
   Owed:
   the link and every run into the OpenSnitch record,
   the staging repository's commit service stopped when nothing is ahead,
@@ -7862,7 +7872,8 @@ and a copy that ended always leaves its record.
   and a whole gate started at 20:12:01 on `main` at `2f1b2d1dad`
   (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-2f1b2d1dad-20261130T201201-0500.log`,
   scratch).
-  It ended red at about 20:33:
+  Its log was last written at 20:32:11,
+  and it ended red:
   13,326 tests ran and two failed,
   with the package's TypeScript unit tests,
   type check and oxlint passing beside it.
@@ -7885,6 +7896,33 @@ and a copy that ended always leaves its record.
   in its section on how `mpm-shadow` closes the state of a mounted config folder that is away).
   A gate reader is on the shadow tools' later questions,
   with its review to come under `~/temp/agent/gate-read-of-ten-later-shadow-tool-questions-2026-11-30/keep/`.
+- **Rounds started later that evening**,
+  each by a brief script under `~/temp/agent/briefs-script-of-2026-11-29/`
+  (scratch):
+  on the second pass of cargo-shadow `0.1.5-alpha.28`,
+  the sweep's clocks and bounds,
+  the README with the read committed as the package's record,
+  and the lean pass's fault states;
+  on the second pass of mpm-shadow `0.2.7-alpha.31`,
+  whose read is in the repository
+  (`package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.31-of-2026-11-30.md`),
+  the waits after a kill,
+  the scope of every printed command,
+  and what `prune --toolchain` keeps;
+  from the gate read of the shadow tools' later questions,
+  the stop line's words,
+  the measurement that the question on standard error waits for,
+  the measurement of a starting scope,
+  and the Android completion marker;
+  the OpenSnitch record brought up to the public runs;
+  issue 6799,
+  a case of mvm's unit run that fails only in its suite;
+  the two advisor plugin rounds for issues 411 and 412;
+  and the landings index page's round,
+  resumed to mask eight request identifiers its scan flags.
+  What the session took of those later questions is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  in its section on the shadow tools' later questions.
 - **The nightly scratch clean is mended and has not yet run**:
   the AppArmor profile of `systemd-tmpfiles` gave the scratch tree read and write and no lock,
   and the tool skips a folder it cannot lock;
