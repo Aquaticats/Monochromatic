@@ -22,8 +22,12 @@ and its own commits are:
 - `6d7030e0ee`,
   the walk reader's head doc,
   joined where its break stood at no boundary,
-- and the commit that carries this file,
-  which is also where the doc breaks the linter refused lost their lines.
+- `10952ca46b`,
+  the record itself,
+- `0ff3c04e85`,
+  every figure in the record set to what the run that produced it printed,
+- and the commit that carries this text,
+  which is the record's last line break and the check of every quotation it makes.
 
 ## What the linter said before
 
@@ -203,10 +207,12 @@ with these limits:
 
 - `mise run //package/search-shadow/cli:lint`,
   which is `cargo check`,
-  and printed `Finished dev profile [unoptimized + partial debuginfo] target(s) in 0.24s`,
+  and printed no finding,
+  its last line naming the `Finished` profile as `dev` and `unoptimized + partial debuginfo`,
 - `mise run //package/search-shadow/cli:lint:clippy`,
   which is `cargo clippy --release --all-targets -- --deny warnings`.
-  It printed `Finished release profile [optimized] target(s) in 1.13s`,
+  It printed no finding,
+  its last line naming the `Finished` profile as `release` and `optimized`,
   with no warning and no error,
 - `mise run //package/search-shadow/cli:test`,
   which is `cargo nextest run --release`,
@@ -398,7 +404,17 @@ so a formatted tree is not a gate it can claim.
   the two Markdown files after the mending,
 - `lint/code-line-count-with-a-limit-of-one.log`,
   each file's count as the rule measures it,
-- `check-the-moved-bytes-output.txt` and `compare-the-two-linter-runs-output.txt`,
-  what the two scripts printed last,
-- `scripts/check-the-moved-bytes.ts` and `scripts/compare-the-two-linter-runs.ts`,
-  the two scripts themselves.
+- `lint/lint-task-after-the-merge.log` and `lint/clippy-task-after-the-merge.log`,
+  the package's check and clippy tasks after the merge,
+- `lint/lint-on-the-report.log`,
+  the linter on this file,
+- `mise-and-linter-failures/`,
+  the two runs that could not check closures,
+  one with no toolchain installed and one whose `dylint-link` found no `RUSTUP_TOOLCHAIN`,
+  and the `mise` run that an empty home stopped,
+- `check-the-moved-bytes-output.txt`,
+  `compare-the-two-linter-runs-output.txt` and `check-the-quotations-output.txt`,
+  what the three scripts printed last,
+- `scripts/check-the-moved-bytes.ts`,
+  `scripts/compare-the-two-linter-runs.ts` and `scripts/check-the-quotations.ts`,
+  the three scripts themselves.
