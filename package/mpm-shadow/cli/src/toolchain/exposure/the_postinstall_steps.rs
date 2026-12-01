@@ -17,6 +17,13 @@
 
 /// Imports `BTreeMap` from `std::collections`.
 use std::collections::BTreeMap;
+/// Imports the operating-system text types,
+/// whose text-only cousins are `&str` and `String`,
+/// so an inherited `PATH` that is not text reaches this module whole.
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 /// Imports what this module uses from `std::path`.
 use std::path::{
     Path,
@@ -193,27 +200,39 @@ pub struct CommandReport {
 /// The `PATH` a postinstall command runs with:
 /// the exposure directory and the toolchain bin directory first,
 /// then the inherited `PATH`.
+/// The inherited list arrives as operating-system text,
+/// so an entry whose bytes are not valid UTF-8 is an entry like any other (issue 6803).
 /// Why:
 /// A directory name holding the path separator cannot be joined into `PATH`,
 /// so the failure is returned for the caller to report instead of being thrown away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function postinstallPath(exposure: string, toolchainBin: string, inherited?: string): string  // throws
+/// export function postinstallPath(exposure: string, toolchainBin: string, inherited?: Buffer): string  // throws
 /// ```
 pub(crate) fn postinstall_path(
     exposure: &Path,
     toolchain_bin: &Path,
-    inherited: Option<&str>,
+    inherited: Option<&OsStr>,
 ) -> Result<String, std::env::JoinPathsError> {
     let mut directories: Vec<PathBuf> = vec![exposure.to_path_buf(), toolchain_bin.to_path_buf()];
+    // What: `split_paths(inherited)` splits the inherited list at this platform's own separator, one owned path at
+    // a time, with each entry's bytes handed over untouched.
+    // Why: The list is the platform's to split, and a text read would have lost a value that is not text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inherited !== undefined) directories.push(...splitPaths(inherited))
+    // ```
     if let Some(existing) = inherited {
         directories.extend(std::env::split_paths(existing));
     }
     return std::env::join_paths(&directories).map(path_text);
 }
 
-/// One joined `PATH` entry as text.
+/// One joined `PATH` list as text.
+/// The list's bytes are written as their nearest text, because the command's environment is text:
+/// a directory name that is not text is one the command finds nothing in, and every other entry stands as it was.
 /// A named function and not a closure:
 /// nothing is captured,
 /// and a reader sees where the text comes from.
@@ -237,10 +256,19 @@ pub fn run_postinstall_commands(
     tools: &[&LockedTool],
 ) -> CommandReport {
     let mut report: CommandReport = CommandReport::default();
+    // What: `ctx.env.path_variable()` answers the inherited `PATH` as operating-system text, and `.as_deref()`
+    // lends it as `Option<&OsStr>`.
+    // Why: The command's own environment is text, but the list this one is built from need not be.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inherited: Buffer | undefined = ctx.env.pathVariable()
+    // ```
+    let inherited: Option<OsString> = ctx.env.path_variable();
     let joined: String = match postinstall_path(
         &ctx.scope.exposure_dir,
         &ctx.scope.toolchain_bin_dir,
-        ctx.env.get("PATH"),
+        inherited.as_deref(),
     ) {
         Ok(path) => path,
         Err(error) => {
