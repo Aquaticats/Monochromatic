@@ -268,13 +268,15 @@ pub(super) enum TheReasonTheChildIsAsked {
     /// A holder stands in the unit or control group the command itself runs in,
     /// which is the group's own name as the never-end set reads it.
     AProcessOfItsOwnGroup {
-        /// The unit's name, or the group's path where the line names no unit.
+        /// The unit's name,
+        /// or the group's path where the line names no unit.
         group: String,
     },
     /// Both of the above,
     /// each by its own reading.
     Both {
-        /// The unit's name, or the group's path where the line names no unit.
+        /// The unit's name,
+        /// or the group's path where the line names no unit.
         group: String,
     },
 }
@@ -290,7 +292,8 @@ impl TheReasonTheChildIsAsked {
     ///  The clause is the same words in the line and in the two refusals beside it,
     ///  so a person reads one reason rather than three spellings of it,
     ///  and neither reason is stated in a word this package invented.
-    ///  The group's clause is `why_it_runs_in_group`'s, escaped there before it enters a line.
+    ///  The group's clause is `why_it_runs_in_group`'s,
+    ///  escaped there before it enters a line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
