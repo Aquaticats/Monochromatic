@@ -182,14 +182,18 @@ pub fn recording_of(path: &Path) -> Option<(PathBuf, ReadRecording)> {
 /// Why:
 /// A record that cannot be read is treated as absent,
 /// so the wait starts again rather than counting from a moment nothing recorded.
+/// The text is not this record when it does not end with a line feed either,
+/// which is what a write a power loss stopped inside the last line leaves:
+/// the moment the record keeps is its last line,
+/// and cut to the digits the disk had it is a moment no pass ever wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const parseRecord = (text: string): AccessRecord | undefined => { const lines = text.split('\n'); if (lines[0] !== HEADER) return undefined; ... };
+/// const parseRecord = (text: string): AccessRecord | undefined => { if (!text.endsWith('\n')) return undefined; const lines = text.split('\n'); if (lines[0] !== HEADER) return undefined; ... };
 /// ```
 pub fn parse_record(text: &str) -> Option<AccessRecord> {
     let mut lines = text.lines();
-    if lines.next() != Some(ACCESS_RECORD_HEADER) {
+    if !text.ends_with('\n') || lines.next() != Some(ACCESS_RECORD_HEADER) {
         return None;
     }
     let mut mount: Option<PathBuf> = None;
