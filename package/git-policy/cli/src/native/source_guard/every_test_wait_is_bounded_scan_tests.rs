@@ -88,7 +88,10 @@ const BOUND_WORDS: &[&str] = &[
     "Duration", "BOUND", "CEILING", "DEADLINE", "PATIENCE", "TIMEOUT",
 ];
 
-/// The characters that open a bracket: an argument list, an array, or a block.
+/// The characters that open a bracket:
+/// an argument list,
+/// an array,
+/// or a block.
 const OPENING_BRACKETS: &str = "([{";
 
 /// The characters that close a bracket.
@@ -99,7 +102,8 @@ const CLOSING_BRACKETS: &str = ")]}";
 
 /// What:
 ///  `struct Code { ... }` is one source file's masked lines read as one text:
-///  every character the scan reads, with one newline between two lines,
+///  every character the scan reads,
+///  with one newline between two lines,
 ///  and the offset each line begins at.
 ///  `Vec<char>` is an owned growable list of characters (siblings:
 ///  `String`,
@@ -122,9 +126,11 @@ const CLOSING_BRACKETS: &str = ")]}";
 /// type Code = { characters: string[]; lineStarts: number[] }
 /// ```
 struct Code {
-    /// Every character of the file's masked lines, with a newline where a line ended.
+    /// Every character of the file's masked lines,
+    /// with a newline where a line ended.
     characters: Vec<char>,
-    /// Where each line begins, as an offset into `characters`.
+    /// Where each line begins,
+    /// as an offset into `characters`.
     line_starts: Vec<usize>,
 }
 
@@ -434,7 +440,8 @@ fn matching_close(
 
 /// What:
 ///  `fn opener_around(code: &Code, at: usize) -> Option<usize>` is the offset of the bracket the wait at `at` stands
-///  inside, when the code before it opened one and has not closed it yet.
+///  inside,
+///  when the code before it opened one and has not closed it yet.
 /// Why:
 ///  A wait written as an argument of another call is given that call's bound,
 ///  and its own argument list is inside that one.
