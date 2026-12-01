@@ -14,9 +14,9 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  BACKENDS,
   createWithFallback,
   hetznerClone,
-  hetznerCreate,
 } from '../../../dist/final/node/index.mjs';
 
 /**
@@ -152,11 +152,17 @@ await describe({
         using _t = withToken();
         using mock = installQueue([],);
         /**
+         The backend the registry assembles, which is where `hetznerCreate` reaches a
+         caller: this file's create goes through it rather than through an export the
+         package's entry does not need.
+         */
+        const backend = await BACKENDS.hetzner.load();
+        /**
          The refusal this call threw, when it threw one.
          */
         let caught: unknown;
         try {
-          await hetznerCreate({
+          await backend.create({
             name: 'quiet',
             network: 'none',
           },);
