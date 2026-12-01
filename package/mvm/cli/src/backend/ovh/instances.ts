@@ -14,6 +14,13 @@
  `./repeatable-reads.ts`: a read that failed for a moment is read again inside
  their own bound, and only a refusal ends them.
 
+ A command that resolves a machine by this listing makes one read of it, not a
+ wait, and `./resolving-reads.ts` states what that read does: it is sent again by
+ the same statuses, three reads at most, and only a refusal ends the command at
+ once. Every resolving read of the listing goes through
+ {@link listInstancesForResolution}, so a command that resolves a machine, reports
+ the listing, or asks whether a name is free reads it the same way.
+
  @module
  */
 
@@ -34,6 +41,10 @@ import {
   failedReadsSentence,
   readForWait,
 } from './repeatable-reads.ts';
+import {
+  readForResolution,
+  RESOLVING_READ_ATTEMPTS,
+} from './resolving-reads.ts';
 import {
   type OvhImage,
   type OvhInstance,
@@ -79,6 +90,47 @@ const USABLE_IMAGE_STATUS = 'active';
 const SNAPSHOT_TIMEOUT_MS = 120_000;
 
 //endregion Constants
+
+//region Reading the listing for a command
+
+/**
+ Reads the project's instance listing once for a command that resolves a machine
+ by it, sending the read again inside `./resolving-reads.ts`'s bound when the
+ provider gave no answer, and ending with that module's sentence when the bound
+ passes.
+
+ Every command that finds a machine by name reads the listing here: `exec`,
+ `push`, `pull` and `shell` through {@link findMvmInstance}, `create` and `clone`
+ through {@link assertNameIsFree}, `list` and `destroy --all` through
+ {@link listMvmInstances}, and `destroy` through its own read in
+ `./destroy-and-list.ts`. The read changes nothing at the provider, which is what
+ makes sending it again safe: only {@link RESOLVING_READ_ATTEMPTS} reads of one
+ listing can ever be sent, and no request that creates, deletes or copies anything
+ is made from this module at all.
+
+ @returns every instance of the project, as the first read that answered found it
+
+ @throws Error from `./resolving-reads.ts`'s sentence when no read answered named
+ every failed read
+
+ @throws {@link OvhApiError} when the provider refused the read as a wrong
+ request, which is never sent again
+
+ @example
+ ```ts
+ const instances = await listInstancesForResolution();
+ ```
+ */
+export async function listInstancesForResolution(): Promise<
+  readonly OvhInstance[]
+> {
+  return readForResolution({
+    read: listInstances,
+    subject: "the project's listing",
+  },);
+}
+
+//endregion Reading the listing for a command
 
 //region Ownership
 
@@ -185,7 +237,7 @@ export async function mvmInstancesNamed({
    Owned instances whose name is exactly the full name.
    */
   const matches = mvmNamedIn({
-    instances: await listInstances(),
+    instances: await listInstancesForResolution(),
     name,
   },);
   if (matches.length > 1) {
@@ -241,7 +293,7 @@ export async function findMvmInstance({
  ```
  */
 export async function listMvmInstances(): Promise<readonly OvhInstance[]> {
-  return mvmInstances({ instances: await listInstances(), },);
+  return mvmInstances({ instances: await listInstancesForResolution(), },);
 }
 
 /**
@@ -311,7 +363,7 @@ export async function assertNameIsFree({
    The listed machines holding that name, in the listing's order.
    */
   const held = mvmNamedIn({
-    instances: await listInstances(),
+    instances: await listInstancesForResolution(),
     name,
   },);
   if (held.length === 0) {
