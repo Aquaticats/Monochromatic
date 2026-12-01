@@ -552,9 +552,27 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
 ## 11. Processes, units, containers and guests left
 
 None.
-`ps` shows no process of this round,
-and `systemctl --user list-units` shows no unit of it;
-both answers are quoted in the round's report.
+Every scope this round started answered `systemctl --user list-units` with nothing left:
+the names of the fourteen scopes this round started are not in that list,
+read from the `Running as unit` line of each:
+`run-p4151034`,
+`run-p143012`,
+`run-p185709`,
+`run-p219355`,
+`run-p290273`,
+`run-p334176`,
+`run-p352489`,
+`run-p353736`,
+`run-p356439`,
+`run-p706835`,
+`run-p816222`,
+`run-p1084685`,
+`run-p1172749` and `run-p1249831`.
+`ps` shows no process of this round:
+the only processes whose working directory is this worktree are this run's own `pi`
+and the driver that started it,
+which are the run itself and not work it left.
+No container and no guest was started.
 The scratch folder holds the throwaway accounts,
 the fixture programs and the logs,
 and expires a day after its last change;
