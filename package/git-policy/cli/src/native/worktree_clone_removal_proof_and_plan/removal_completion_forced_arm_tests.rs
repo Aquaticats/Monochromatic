@@ -845,7 +845,7 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
         crate::test_support::finished_within(move || return hidden.wait());
     assert!(
-        ended.is_some_and(|status| return status.is_ok()),
+        ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
     );
 }
@@ -1123,7 +1123,7 @@ fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
         crate::test_support::finished_within(move || return hidden.wait());
     assert!(
-        ended.is_some_and(|status| return status.is_ok()),
+        ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
     );
 }
