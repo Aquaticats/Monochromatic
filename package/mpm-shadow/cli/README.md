@@ -822,19 +822,29 @@ so `list` prints its report,
 the row is drift,
 and its `drift` line carries that question's sentence after `its components and targets could not be read: `,
 which "The plan" describes beside the listing it names.
-A question the deadline ends is stopped and then waited for at most 100 ms:
+A question the deadline ends is stopped and then waited for at most 300 ms:
 a program the kernel is holding inside a call acts on no signal until that call returns,
 so a wait for the program itself would be the silence the deadline exists to end.
-When the 100 ms run out the sentence adds a clause saying the program was still there,
+When the 300 ms run out the sentence adds a clause saying the program was still there,
 that a program the kernel is holding acts on no signal until its call returns,
 and that it may still be in the process table and ends when that call does.
 That state is reported and not waited for.
-The 100 ms rests on 1,200 stops of ordinary programs measured on 2026-11-30,
-600 of a stand-in that had closed both its pipes and 600 of one that had not,
-whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms:
-the bound is 17 times the slowest of them,
-and it is below the question's own deadline,
-so an ended question still costs under 0.6 s.
+The 300 ms rests on two measurements,
+both in the record this paragraph ends at.
+The first is of the program this wait really holds,
+the installed repository link check,
+stopped the way the launcher stops it,
+2,226 times on 2026-12-01:
+its stops took 0.2768 ms at the median and 26.1044 ms at the slowest,
+so 300 ms is 11.5 times the slowest of them.
+The second is of `sh` and `sleep` stand-ins,
+1,200 stops measured on 2026-11-30,
+600 of one that had closed both its pipes and 600 of one that had not,
+whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms,
+and that measurement is what the bound was set from before the check itself was stopped;
+the real program's slowest stop is 15.9 times the stand-in's.
+The bound is below the question's own deadline,
+so an ended question still costs under 0.8 s.
 While a question whose pipes have closed is awaited before its deadline,
 the command asks the system whether the program has ended once a millisecond.
 Two counts of what that costs are in the record,
@@ -1003,6 +1013,18 @@ and the install a machine-global launcher whose record leads back names.
 A run in a checkout names the same repairs through `mpm`,
 because only a worktree's own install links that name (`tests/printed_remedy/` reads both).
 
+One of these sentences is the old-copy cleanup's.
+Its two arms are the two scopes,
+as the heading "When a copy stays" under "Old copies of this repository's tools" says:
+a checkout's run names this tree's lock and `mpm update <tool id>`,
+and a machine-wide run names this machine's global lock and `mpm-shadow update -g <tool id>`.
+`tests/old_copies/` runs the built binary as a machine-wide run,
+in a directory outside every checkout and over a disposable home,
+and holds three things about that arm:
+a cargo record above the managed version prints the machine's own words and leaves the copy and its link untouched,
+a record that only ties it prints no upgrade at all and moves the link to the managed copy,
+and `list --global` prints the same words and writes nothing.
+
 ### Bins the exposure folder links nowhere
 
 After the installers,
@@ -1087,7 +1109,9 @@ and why:
   its row is judged by `rustup`'s account of the components and targets it holds,
   and the programs it declares are those components' own binaries.
 - `go-install` and `android-sdk` already ask every declared program,
-  so a lost one already reads drift and the install that follows puts it back.
+  so a lost one already reads drift and the install that follows puts it back,
+  and an Android copy is also asked for the SDK's record of every package the plan names,
+  which a package step that did not finish leaves no trace of.
 
 ### Tool environment
 
@@ -1513,23 +1537,42 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   the packages are fetched after the archive was verified,
   so the archive's SHA-256 would not describe what the directory holds,
   and nothing publishes an Android copy the way the `archive` route publishes a marked one.
-  `list` reads the tool as installed when the `cmdline-tools` directory is there and every program the plan declares is
-  found,
+  `list` reads the tool as installed when the `cmdline-tools` directory is there,
+  every program the plan declares is found,
+  and every package the plan names carries the SDK's own record of it,
   because the unpacking finishes before the package step runs,
   so neither the directory nor the marker says anything about the packages.
-  What it reads is the programs and not the packages:
+  What it reads is the programs and the SDK's records,
+  and not the marker:
+  the marker stays `prune --toolchain`'s to read,
+  as the owner's answer of 2026-11-30 keeps it.
+  The programs alone are not enough.
   The shipped plan declares seventeen programs,
-  and every one of them exists in an SDK whose package step finished.
-  A package step that failed after `platform-tools` landed,
-  such as `platforms/android-*` or the NDK,
-  is one no declared program names,
-  so `list` keeps reading `ok`.
+  every one of them exists in an SDK whose package step finished,
+  and `platform-tools` is the last package the plan names while `adb` is one of the declared programs,
+  so a package step that failed after `platform-tools` landed leaves a copy every declared program is in.
+  The SDK writes one
+  `package.xml`
+  into a package's own directory once it has installed that package,
+  beside the files it placed,
+  so a package the step did not finish has its directory and no record of itself,
+  and `list` reads such a copy as drift rather than `ok`.
+  The next `install` then runs the package step again over the copy that is there.
+  This is the SDK's record and not this tool's own:
+  an Android copy an install of this tool finished carries both,
+  and one whose packages the SDK's own programs fetched into it carries only the packages' records.
+  Two limits stay open.
+  A copy whose packages are all recorded but whose install was killed between the last package and this tool's
+  marker still reads as installed here,
+  while `prune --toolchain` keeps it for want of the marker;
+  a package whose own installation `sdkmanager` records before its files are all in place would read as finished too,
+  and nothing on a machine of this project can show that order without downloading a package.
   A re-run does `remove_dir_all` of `<install dir>/cmdline-tools/<version>` and then renames the fresh one in,
   so for that window the command-line tools a person uses are gone;
   no exchange covers that step.
   The packages the earlier run fetched are not removed by it.
-  Both limits are open,
-  and closing the first needs a record of the packages an install placed.
+  Both of those limits are open too,
+  and closing the first needs an exchange of the tools' directory rather than a removal and a rename.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
   so each must be one plain directory name:
@@ -3659,7 +3702,8 @@ when:
   or no finished managed copy of the bin exists (a version directory that cargo never recorded does not count),
   because the old copy may be the only working one.
 - cargo's record says the old copy is newer than the managed one:
-  upgrade this tree's lock with `mpm update <tool id>`.
+  upgrade this tree's lock with `mpm update <tool id>` in a checkout,
+  or this machine's global lock with `mpm-shadow update -g <tool id>` in a machine-wide run.
 - the entry in the cargo bin directory is a symbolic link and not a copy.
 - some place could not be searched:
   git could not list the worktrees,

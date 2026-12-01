@@ -46,6 +46,7 @@ use crate::shadow_identity::{
     identity_of_open_file,
     is_meant_for,
     is_same_file,
+    name_text,
     own_identity,
     parse_arrival,
     path_text,
@@ -61,6 +62,25 @@ use crate::test_scratch::scratch;
 /// which carries the identity because it links this crate.
 fn test_program() -> PathBuf {
     return std::env::current_exe().expect("the test program's own path");
+}
+
+/// What:
+/// `fn shown_escaped(text: &str) -> String` is a text with every character outside printable ASCII written as
+/// `<U+XXXX>`.
+/// Why:
+/// A failure message has to say which character a line held:
+/// `{text:?}` renders a raw direction override and the text of an escape alike,
+/// and the text as it is would let the terminal receiving the message hide or reorder what the message says.
+fn shown_escaped(text: &str) -> String {
+    let mut shown: String = String::new();
+    for character in text.chars() {
+        if character.is_ascii() && !character.is_ascii_control() {
+            shown.push(character);
+        } else {
+            shown.push_str(&format!("<U+{:04X}>", character as u32));
+        }
+    }
+    return shown;
 }
 
 /// Writes a program in a folder,
@@ -1178,6 +1198,117 @@ fn a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped()
     // A byte that is no text at all is named rather than replaced, so two paths that differ by it cannot read alike.
     let no_text: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(b"/tmp/bad\xffbyte"));
     assert_eq!(path_text(&no_text), "\"/tmp/bad\\xFFbyte\"");
+}
+
+#[test]
+fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_a_backtick_arrives_escaped() {
+    let arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-example-shadow 0.2.1".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(1),
+    };
+    // Each name is one a person can put on `PATH`: a right-to-left override and a zero-width space, which reorder or
+    // hide the words beside them, a line break, which ends the one line, and the two characters an escape of this
+    // line is made of, the backslash and the backtick the name is shown between.
+    let cases: [(&str, &str); 5] = [
+        ("gre\u{202e}p", "gre\\u{202e}p"),
+        ("gre\u{200b}p", "gre\\u{200b}p"),
+        ("gre\np", "gre\\np"),
+        ("gre`p", "gre\\`p"),
+        ("gre\\p", "gre\\\\p"),
+    ];
+    for (name, escaped) in cases {
+        let line: String = arrival_line(name, &arrival, ArrivalStop::SameTool);
+        // Every message below shows the line with a raw character named by its number, never as itself: the terminal
+        // reading this failure message would act on a character that reached the line, and `{line:?}` would render a raw
+        // direction override and the text of an escape alike.
+        let shown: String = shown_escaped(&line);
+
+        assert_eq!(line.lines().count(), 1, "one line, whatever the name holds: {name:?}");
+        assert!(
+            shown.contains(&format!("as the real `{escaped}`")),
+            "the name the start looked up is not shown escaped: {shown}"
+        );
+        assert!(
+            shown.contains(&format!("Put the real `{escaped}` before the shadows")),
+            "the repair does not name the tool as the line shows it: {shown}"
+        );
+        assert!(
+            shown.contains(&format!("called `{escaped}`")),
+            "the list of programs does not name the tool as the line shows it: {shown}"
+        );
+        assert!(!line.contains(name), "the raw name reached the line: {shown}");
+    }
+    // A name of ordinary characters is shown as it is, so every stop of a tool this repository shadows reads as it
+    // always did.
+    let ordinary: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+    assert!(ordinary.contains("as the real `grep`"), "{ordinary}");
+}
+
+#[test]
+fn a_tool_name_is_shown_escaped_as_a_path_is_shown() {
+    // The name is the last segment of the path the shadow was started through, so the two are shown by one rule.
+    let cases: [(&str, &str); 9] = [
+        ("grep", "grep"),
+        ("", ""),
+        ("a b", "a b"),
+        ("gre\u{202e}p", "gre\\u{202e}p"),
+        ("gre\u{200b}p", "gre\\u{200b}p"),
+        ("gre\u{200e}p", "gre\\u{200e}p"),
+        ("gre\np", "gre\\np"),
+        ("gre`p", "gre\\`p"),
+        ("gre\\p", "gre\\\\p"),
+    ];
+    for (name, escaped) in cases {
+        let shown: String = name_text(name);
+
+        assert_eq!(shown, escaped, "{name:?}");
+        // What a terminal must not receive from a name: any character it could act on, so every character of the shown
+        // name is printable ASCII.
+        assert!(
+            shown.chars().all(|character| return character.is_ascii() && !character.is_ascii_control()),
+            "a name is shown with a character a terminal acts on: {name:?} -> {shown:?}"
+        );
+    }
+    // A name that is shown escaped reads back as the one name it was, because every escape names one character.
+    assert_ne!(name_text("gre\u{202e}p"), name_text("gre\\u{202e}p"));
+}
+
+#[test]
+fn a_marker_carrying_a_direction_override_a_zero_width_space_or_a_line_break_arrives_escaped() {
+    // The starter's identity text is the one field of the line that a program other than a shadow writes: the marker a
+    // shadow writes for the child it starts names that shadow's process, which is the child's parent.
+    let cases: [(&str, &str); 3] = [
+        ("monochromatic-\u{202e}example 0.1", "monochromatic-\\u{202e}example 0.1"),
+        ("monochromatic-\u{200b}example 0.1", "monochromatic-\\u{200b}example 0.1"),
+        ("monochromatic\nexample 0.1", "monochromatic\\nexample 0.1"),
+    ];
+    for (starter, escaped) in cases {
+        let arrival = Arrival {
+            mode: StartMode::Spawn,
+            pid: 4242,
+            birth: "1".to_string(),
+            starter: starter.to_string(),
+            tool: Some("grep".to_string()),
+            hops: Some(1),
+        };
+        let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+        let shown: String = shown_escaped(&line);
+
+        assert_eq!(
+            line.lines().count(),
+            1,
+            "one line, whatever the starter's text holds: {starter:?}"
+        );
+        assert!(
+            shown.contains(&format!("started by {escaped} (process 4242)")),
+            "the starter's text is not shown escaped: {shown}"
+        );
+        assert!(!line.contains(starter), "the raw starter text reached the line: {shown}");
+    }
 }
 
 #[test]

@@ -45,9 +45,12 @@ pub use self::bin_search::{
     is_executable,
 };
 /// Re-exports the install directory of one tool version,
+/// an Android package's own directory and the record the SDK leaves in it,
 /// the Go `bin` directory and the downloads' directory.
 pub use self::install_directories::{
+    ANDROID_PACKAGE_RECORD,
     GO_BIN_DIRECTORY_NAME,
+    android_package_directory,
     go_bin_dir_of,
     install_dir_name,
     tool_directory,
