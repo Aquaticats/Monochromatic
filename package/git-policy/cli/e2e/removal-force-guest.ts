@@ -410,37 +410,37 @@ const recipeSteps = {
 const steps: ReadonlyMap<string, (chosen: Options,) => Promise<void>> = new Map([
   [
     'create',
-    async function createStep(chosen: Options) {
+    async function createStep(chosen: Options): Promise<void> {
       await recipeSteps.create({ chosen, },);
     },
   ],
   [
     'prepare',
-    async function prepareStep(chosen: Options) {
+    async function prepareStep(chosen: Options): Promise<void> {
       await recipeSteps.prepare({ chosen, },);
     },
   ],
   [
     'build',
-    async function buildStep(chosen: Options) {
+    async function buildStep(chosen: Options): Promise<void> {
       await build({ chosen, },);
     },
   ],
   [
     'arm',
-    async function armStep(chosen: Options) {
+    async function armStep(chosen: Options): Promise<void> {
       await arm({ chosen, },);
     },
   ],
   [
     'destroy',
-    async function destroyStep(chosen: Options) {
+    async function destroyStep(chosen: Options): Promise<void> {
       await recipeSteps.destroy({ chosen, },);
     },
   ],
   [
     'all',
-    async function allStep(chosen: Options) {
+    async function allStep(chosen: Options): Promise<void> {
       await all({ chosen, },);
     },
   ],

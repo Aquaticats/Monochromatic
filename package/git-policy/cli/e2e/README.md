@@ -1669,7 +1669,20 @@ and the run passes only when the pulled log holds every line and no `SKIPPED` li
   a unit whose task stayed past the stop,
   and a unit the manager brought back
   each have their tasks ended through the signal stage,
-  with the pool read after them.
+  with the pool read after them;
+- a task of another account,
+  which the pin and the signals reach through the handler's own privilege,
+  ended after the ask,
+  with the host's unmount and the head destroy after it;
+- a task of a transient unit of the guest's system manager,
+  asked in the mount namespace the units see,
+  whose control unmount is refused `EBUSY` while that task works in the copy,
+  and whose unit is gone after the ask,
+  with the host's unmount and the head destroy after it.
+
+`e2e/forced-act-driver-marker-lines.unit.test.ts` holds that list to the arm's own `phase_line` calls in both
+directions,
+so a phase the arm adds and a marker nothing prints are a failing unit test instead of a guest round.
 
 ### The release the destroy's re-ask waits for, measured
 

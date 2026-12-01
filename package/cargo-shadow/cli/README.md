@@ -1088,7 +1088,8 @@ and an HTTP 429 is retried after its `Retry-After`.
   with no record read from it,
   so that run's scope is out of the recovery's reach;
   a scoped call made outside a journal records nothing for a later run to name;
-  and a workspace nobody runs again keeps its leftover unit until its own deadline,
+  and a workspace nobody runs again keeps its leftover unit until the sweep below stops it,
+  or until its own deadline,
   which the manager enforces (guarantee A5),
   or until the manager is reloaded,
   re-executed or restarted,
@@ -1579,6 +1580,104 @@ and an HTTP 429 is retried after its `Retry-After`.
 - The step needs the network only for the policy checks of newly locked versions and for a frozen install's verification of a lockfile it has not seen;
   the lock check and the update run offline (the check drops `--offline` in CI,
   where no registry index is cached).
+- Before a run asks for a scope of its own,
+  and once in the life of the process,
+  it stops the `cargo-shadow-*.scope` units of this account that an earlier run left empty
+  (`sweep_scopes` in `src/control_group_sweep.rs`).
+  The owner chose this sweep on 2026-11-30 as one of three clean-ups
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "What clears a scope a `cargo-shadow` run leaves"),
+  and its own words say what it costs:
+  nothing proves such a scope abandoned,
+  so this is an exception to "stop only what you started",
+  and the grace it uses is a guess.
+  The exception is cut as narrow as the kernel and the manager let it be cut,
+  and it has two arms:
+  a scope whose control group once held a process and holds none now has run and ended,
+  so its unit is stopped at once,
+  with no clock in the decision;
+  and a scope whose group never held one cannot be told from a run filling its own group,
+  so only time separates them.
+  The manager settles most of that arm for free:
+  `scope_enter_running` attaches the process and only then makes the unit active
+  (`src/core/scope.c` at v262.2,
+  the version this host runs),
+  so a scope that is empty and whose unit the manager does not report `active` is a run filling its own group,
+  and it is left whatever its age.
+  What is left is a unit that became active and whose group still holds nothing,
+  and only its age decides that:
+  a sweep stops it once it has been active for `SWEEP_GRACE`,
+  which is 10 s,
+  and the measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
+  the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight
+  (median 1.03 ms,
+  9 in 10 under 10.1 ms,
+  a look every 15.2 µs),
+  while a whole start took 4.3 ms to 163 ms,
+  so the grace is 660 times the slowest empty period measured
+  (`doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`).
+  The sweep asks the manager one thing,
+  and it is a read:
+  `systemctl --user --no-ask-password show cargo-shadow-*.scope --property=Id --property=ActiveState --property=ActiveEnterTimestampMonotonic`,
+  so the manager's own pattern keeps a unit of another name out of the answer
+  (`SCOPE_GLOB` in `src/control_group_sweep.rs`);
+  each unit's two kernel files are then read out of the slice the run is about to make its own scope in.
+  A unit is stopped only through `retire_unit`,
+  the same one-question stop the end of a run asks,
+  bounded at `RETIRE_BOUND`,
+  and exit status 5 counts as a unit the manager had already collected.
+  The lines are the whole of what a person sees:
+  one line per scope the manager stopped,
+  naming it and the fact it was judged by
+  (`its control group held a process and holds none now`,
+  or its age against the grace);
+  one line for a manager that cannot be reached,
+  saying that no scope was looked for and what the manager answered;
+  one line for a unit whose stop the manager refused or did not answer,
+  naming the exact command that ran;
+  and nothing at all otherwise,
+  which is the ordinary run.
+  A manager that cannot be reached never stops a run:
+  the control group is used where available and its absence may not stop a cargo command.
+  What the exception still risks:
+  nothing in the kernel says an empty scope is abandoned,
+  so a unit that became active and then waited out the grace with nothing in its group is stopped,
+  and the case that makes that reachable is the one the decision named:
+  two shells that start in the same second under load,
+  where the second's sweep meets the first's scope while the manager has not attached its launcher ten seconds
+  after the unit became active,
+  and stopping it fails the first build.
+  The kernel's files cannot narrow that window further;
+  a marker in the unit's name could,
+  and nothing in the package writes one today.
+  Measured 2026-11-30 against a build of `main` without the sweep,
+  the same shadow call making four scoped cargo calls in a fixture,
+  twelve passes alternating the two arms:
+  median ratio 1.006 with a range of 0.713 to 1.661,
+  and one question to the manager measures 4.4 ms (shortest) to 18.8 ms (slowest) with a median of 5.8 ms over
+  forty calls on the same machine at load average 21 on 6 CPUs.
+  The ratio's range is the machine's own spread,
+  not a cost that appears in it:
+  a positive control that made the sweep's own question sleep 300 ms moved the median to 1.156 with a range of
+  0.923 to 1.406,
+  and both the range and the median of the sweep arm sit inside the control's,
+  so this measurement bounds the sweep's cost above at one manager question and its two file reads per scope,
+  and the question is 5.8 ms at the median here.
+  The tables are `doc/the-cost-of-the-sweep-measured-2026-11-30.tsv`,
+  `doc/the-cost-of-one-manager-question-measured-2026-11-30.tsv`,
+  `doc/the-positive-control-of-the-cost-measured-2026-11-30.tsv` and the empty-window table above.
+  The controls are over a stand-in manager and a stand-in slice with the clock handed in
+  (`src/control_group_sweep_tests.rs`,
+  `src/control_group_sweep_reports_tests.rs`):
+  a scope that held a process is stopped at once,
+  one that never held one and is young or not yet active is left,
+  one that never held one and is older than the grace is stopped,
+  one that holds a member is never stopped,
+  a unit of another name is never listed,
+  a manager that cannot be reached stops nothing and says one line,
+  a unit the manager had already collected is asked for and not claimed as stopped,
+  two runs that start together leave the first's young scope alone,
+  and the sweep asks the manager once per process.
 
 ## Keeping the build folders lean
 

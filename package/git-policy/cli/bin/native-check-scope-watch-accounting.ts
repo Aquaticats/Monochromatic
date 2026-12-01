@@ -145,7 +145,7 @@ export function watchScopeAccounting({
     await reading;
   }
   return {
-    lastRead: function read() {
+    lastRead: function read(): ScopeAccountingRead {
       return state.lastRead;
     },
     stop,
