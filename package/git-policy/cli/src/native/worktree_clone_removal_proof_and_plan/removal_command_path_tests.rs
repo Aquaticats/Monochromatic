@@ -197,14 +197,13 @@ impl TheHoldersAForceEnds for APlacementAControlStates {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const question = { slot: 'fix-flaky-test', dataset: 'tank/clones/topic', holders: [], blind: [] };
+/// const question = { slot: 'fix-flaky-test', dataset: 'tank/clones/topic', holders: [] };
 /// ```
 fn the_question() -> TheHoldersAForceAsksAbout<'static> {
     return TheHoldersAForceAsksAbout {
         slot: "fix-flaky-test",
         dataset: CLONE,
         holders: &[],
-        blind: &[],
     };
 }
 

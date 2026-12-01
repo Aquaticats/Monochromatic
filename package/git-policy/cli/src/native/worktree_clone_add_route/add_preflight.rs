@@ -292,6 +292,16 @@ pub(super) fn preflight_the_add(
 /// ```
 fn refuse_a_container_that_cannot_serve_clones(facts: &DatasetFacts) -> Result<(), StepRefusal> {
     let container: &str = facts.name.as_str();
+    // What: the container's name quoted for a shell, because one sentence prints it inside a `zfs get` command.
+    // Why:  a dataset name may hold a space (OpenZFS's `valid_char`, `module/zcommon/zfs_namecheck.c`), and a name printed
+    //       bare is a word a shell splits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedContainer = shellQuote(container);
+    // ```
+    let operand_container: String =
+        crate::shell_quote::operand_after_the_end_of_options(container.as_bytes());
     let answer: CheckOutcome = check_dataset(facts);
     return match answer {
         CheckOutcome::Pass {
@@ -306,7 +316,7 @@ fn refuse_a_container_that_cannot_serve_clones(facts: &DatasetFacts) -> Result<(
         CheckOutcome::Unknown {
             reason,
         } => Err(StepRefusal::refused(format!(
-            "the clone container `{container}` cannot be judged from this account: {reason}. No claim, slot, Git registration, snapshot or clone was written. Ways forward: as root, read the container's properties (`zfs get mountpoint,canmount,setuid,devices {container}`), then run the add again"
+            "the clone container `{container}` cannot be judged from this account: {reason}. No claim, slot, Git registration, snapshot or clone was written. Ways forward: as root, read the container's properties (`zfs get mountpoint,canmount,setuid,devices {operand_container}`), then run the add again"
         ))),
     };
 }
