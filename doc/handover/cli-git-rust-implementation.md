@@ -8082,8 +8082,9 @@ and a copy that ended always leaves its record.
   rounds on the issues it files follow its merge.
   The prefixes `xa-` to `xz-`,
   `wa-`,
-  `wb-` and `wc-` are all taken;
-  the next free one is `wd-`,
+  `wb-`,
+  `wc-` and `wd-` are all taken;
+  the next free one is `we-`,
   which the brief scripts' own scan finds.
   The count of standing machines against running rounds is one script,
   `~/temp/agent/records-script-of-2026-12-01/list-rented-machines-by-prefix-against-running-rounds.py`
@@ -8247,9 +8248,21 @@ and a copy that ended always leaves its record.
   the migration refusing for one entry absent from the destination:
   issue 6827,
   whose round runs since 09:18 with the prefix `wb-`.
-  One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run:
-  a comment on that issue says so,
-  and its round got the kept log's path by an inbox note.
+  One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run,
+  with the log kept.
+  That issue's first round merged as `848139b739`:
+  it measured the state both controls meet,
+  a control group the service manager has already removed when the run's own end looks,
+  gave the look a switch of its own,
+  and left the kept run unexplained,
+  because that run printed a refusal naming another iteration's injection and a look that read a live member.
+  The issue stays open.
+  The session's comment on it withdrew two conditions that cannot hold as written,
+  and a second round on that capture was started at 09:38:51
+  (its name begins `cargo-shadow-cli-issue-6804-the-quiescence-controls-capture`).
+  The merge also changed the shipped tool:
+  it prints no warning of a unit left loaded when the kernel answers `ENODEV` for a group being removed,
+  which the next release's read is to weigh.
   That last merge's page also records five pushes to a rented machine that failed on the provider's 500,
   told to the person only as a step that exited 1:
   issue 6829 is the driver's side
@@ -8262,6 +8275,14 @@ and a copy that ended always leaves its record.
   open to the owner's veto in `doc/handover/questions-for-the-owner.md`,
   that the single read is sent again by the rule the waits use,
   inside a bound the round can cite a reason for.
+  Merge `bf4c11e678` quoted the operand in the four removal commands a foreign volume's report prints,
+  and measured what quoting does not reach:
+  an operand that begins with a dash is read by Git as options,
+  eleven printed commands still name an operand bare,
+  and no guard holds the class.
+  That is issue 6832,
+  whose round was started at 2026-12-01T09:41:47-05:00 with the prefix `wd-`;
+  it leaves the forced-removal folder's places to issue 6818 and to the rounds building there.
   One more name failed once with no issue yet,
   `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`;
   the wrapper's merge owner keeps the log if it shows again.
