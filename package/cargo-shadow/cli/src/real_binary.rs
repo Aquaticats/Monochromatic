@@ -758,11 +758,20 @@ pub fn no_real_cargo_line(purpose: &str) -> String {
     // return `cargo-shadow: PATH is not set, ...`;
     // ```
     if path_variable().is_none() {
-        return format!(
-            "cargo-shadow: {PATH_VARIABLE} is not set,
-            so there is no list of folders to search for the real {SHADOWED_NAME}{purpose},
-            and the shadow keeps no default path of its own; set {PATH_VARIABLE} and run the command again"
-        );
+        // What: `format!(...)` fills three named arguments into the template: `variable` is the variable's name,
+        // `tool` is the name the shadow is started under, and `purpose` is the phrase the caller passes.
+        // Why: `concat!` pastes the pieces into one literal, and a template a macro expanded captures no variable by its name,
+        // so every filled value is named here; the pieces stay short enough that no line of this file is a long one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return format('cargo-shadow: {variable} is not set, ...', { variable: PATH_VARIABLE, tool: SHADOWED_NAME, purpose });
+        // ```
+        return format!(concat!(
+            "cargo-shadow: {variable} is not set, so there is no list of folders to search for the real ",
+            "{tool}{purpose}, and the shadow keeps no default path of its own; set {variable} ",
+            "and run the command again"
+        ), variable = PATH_VARIABLE, tool = SHADOWED_NAME, purpose = purpose);
     }
     return format!("cargo-shadow: no real {SHADOWED_NAME} found on {PATH_VARIABLE}{purpose}");
 }

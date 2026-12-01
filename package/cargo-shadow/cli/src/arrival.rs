@@ -370,11 +370,11 @@ pub fn arrival_message(
     // ```
     let seen_list: String = match path_variable {
         Some(value) => format!(
-            "The PATH this program saw (the list of folders searched for `cargo`, in order):\n \x20 {}\n\n",
+            "The PATH this program saw (the list of folders searched for `cargo`, in order):\n \x20 {}\n",
             value.to_string_lossy()
         ),
         None => format!(
-            "This program's {PATH_VARIABLE} is not set, so there was no list of folders to search for `cargo`.\n\n"
+            "This program's {PATH_VARIABLE} is not set, so there was no list of folders to search for `cargo`.\n"
         ),
     };
     return format!(
@@ -389,7 +389,7 @@ pub fn arrival_message(
          \x20 3. that file is the one that started this cargo-shadow, the program {own}.\n\
          \n\
          {seen_list}\
-\
+         \n\
          The files named `cargo` on that PATH, in the order they are searched:\n\
          {listing}\
          \n\
