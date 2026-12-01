@@ -1188,7 +1188,7 @@ fn a_unit_whose_group_has_no_peak_is_left_and_nothing_is_said() {
 
 /// A fifteenth control:
 /// a unit whose own stamp the clock cannot place is left,
-/// whether the stamp is later than the uptime read or the value the manager writes for a stamp it never set.
+/// whether the stamp is later than the uptime read or the value `u64::MAX`, which no reading of the clock has passed.
 #[test]
 fn a_unit_whose_stamp_the_clock_cannot_place_is_left() {
     let root: tempfile::TempDir = scratch();
@@ -1208,6 +1208,35 @@ fn a_unit_whose_stamp_the_clock_cannot_place_is_left() {
         stopped(&manager),
         "",
         "a unit whose stamp this machine's clock cannot place was stopped"
+    );
+    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+}
+
+/// A seventeenth control:
+/// a unit the manager answers for with a stamp of zero is left,
+/// and the zero is the value this manager really answers with:
+/// `systemctl --user --no-ask-password show <unit> --property=ActiveEnterTimestampMonotonic` read `0`
+/// for a unit that had never been active, measured on `systemd 262 (262.2-1-arch)`
+/// (`doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
+/// Why the age must not be `now - 0`:
+/// that is the machine's whole uptime,
+/// so an active unit would read as older than every grace and be stopped at once,
+/// which is the opposite of what a stamp this machine cannot place is supposed to do.
+#[test]
+fn a_unit_whose_stamp_is_the_zero_the_manager_writes_is_left() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let never_active: &str = "cargo-shadow-stamp-zero.scope";
+    a_unit(&manager, never_active, "active", 0);
+    a_group(&slice, never_active, 0, 0);
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        stopped(&manager),
+        "",
+        "a unit whose stamp the manager answered as zero was stopped"
     );
     assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
 }
