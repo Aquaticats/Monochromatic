@@ -1916,7 +1916,10 @@ so each count below is the controls one fact removed from that figure:
   A control reads `/proc/<pid>/exe` of the process it started and compares it with `/usr/bin/git`,
   and a link leaves that read naming `/opt/git/bin/git`,
   so the path now holds the built release as one file.
-  One control answered `process <n> never became /usr/bin/git`.
+  One control answered its own panic,
+  `process {} never became {REAL_GIT}` with the number and path filled in
+  (`src/native/binary/binary_forwarding_tests.rs`,
+  `wait_until_git`).
 - **a `git-lfs` as new as the crate's own expected bytes.**
   Ubuntu ships 3.4.1,
   whose `git lfs install` writes the older `echo` hook,
