@@ -855,6 +855,13 @@ pub mod worktree_removal_said_before_it_runs;
 /// in their own file so the decision that chooses them stays under the linter's
 /// line bound.
 #[cfg(unix)]
+/// The controls for the operand part of a printed command:
+/// one mended sentence of each program this round touched,
+/// with the awkward values and the words a program reads as an option.
+#[cfg(test)]
+#[path = "one_mended_command_of_each_program_tests.rs"]
+mod one_mended_command_of_each_program_tests;
+
 pub mod a_bound_slots_removal_sentences;
 
 /// The sentence one `git worktree remove` of a bound slot prints,

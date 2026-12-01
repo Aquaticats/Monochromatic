@@ -350,10 +350,10 @@ pub(crate) fn not_woken_warning(
     why: &str,
 ) -> String {
     let path: String = target.display().to_string();
-    let quoted_path: String =
-        crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
+    let operand_path: String =
+        crate::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes());
     return format!(
-        "the removal of {path} is recorded and not woken ({why}). Your next `git commit` here finishes it; `git worktree remove {quoted_path}` removes it now."
+        "the removal of {path} is recorded and not woken ({why}). Your next `git commit` here finishes it; `git worktree remove {operand_path}` removes it now."
     );
 }
 
