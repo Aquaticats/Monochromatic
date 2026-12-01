@@ -1,0 +1,5 @@
+patching file arch/arm/include/asm/unified.h
+arm-clang-asm-fix status=0
+[...]
+patching file arch/arm/include/asm/unified.h
+arm-clang-asm-fix status=0
