@@ -9,8 +9,15 @@ Every section names what it rests on.
 Repo state this work rests on:
 `main` at `65f68006a3`,
 merged into the branch as a fast-forward at `2026-12-01T13:49:56-05:00`,
-before the first edit,
-and again `PENDING` before the last checks.
+before the first edit.
+`main` moved twice while the round ran.
+It was merged again at `fcec072cb9`,
+as `39cb5e03cd`,
+which brought the landing's carried stat data into places this round does not touch.
+And again at `6e64349b20`,
+as `a79eba230a`,
+which brought a troubleshooting record of another round.
+Neither merge moved a file this round wrote or mended.
 
 ## 1. What each driver did with a failed listing on `main`, from the source
 
@@ -278,5 +285,211 @@ They are kept as history:
 they describe `main` at that round,
 which is what a record of a round says.
 
-PENDING.
-The rest of the report is written as the work lands.
+## 7. Tasks run, with the suite and test names read from their output
+
+Rest on:
+every `keep/` log named here,
+and on the task names of `package/git-policy/cli/mise.toml`.
+Every run was a foreground `systemd-run --user --scope`,
+with `--slice=agent-work.slice`,
+`--expand-environment=no`,
+and its own `MemoryMax`,
+`CPUQuota`,
+`TasksMax`,
+`IOWeight` and `RuntimeMaxSec`.
+
+- `mise run //package/git-policy/cli:test:unit` over `e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`:
+  red first,
+  with the three failures of section 2,
+  kept in `keep/red-run-1-the-three-drivers-against-their-main-code.log`.
+  Green after the change,
+  in `keep/green-run-1-the-three-drivers-with-the-change.log`,
+  whose suites are `doctor-zfs-route-guest.ts`,
+  `shutdown-unmount-guest.ts` and `sanoid-coverage-guest.ts`.
+  Green again on the first merged tree,
+  with the two files beside it,
+  in `keep/green-run-3-the-three-files-after-the-merge-of-main.log`.
+- `mise run //package/git-policy/cli:test:unit` over `bin/native-rented-machine.unit.test.ts` and
+  `bin/mvm-guest-step-command.unit.test.ts`:
+  green,
+  in `keep/green-run-2-the-rented-machine-and-step-command-suites.log`.
+  Its sixteen `[PASS]` lines hold `[machineListing]`'s seven cases,
+  `[main]`'s refusal case,
+  and `[mvm-guest-step-command]`'s four,
+  so the words `bin/` prints are held by their own controls.
+- `mise run //package/git-policy/cli:test:unit` over the whole package:
+  red on one control of another module,
+  kept in `keep/whole-package-unit-after-the-merge.log`.
+  The finding was this round's:
+  `[the code under e2e/] [takes its backend from the one module and never spells one at a call site of its own]`
+  refused the new file for spelling the backend variable in a doc comment.
+  After the mend,
+  `keep/green-run-4-the-backend-guard-and-the-three-drivers-after-the-mend.log` holds that control passing.
+  The whole package's suite ran green on the final tree,
+  with 243 `[PASS]` lines and no `[FAIL]` line,
+  in `keep/whole-package-unit-final.log`.
+- `mise run //package/git-policy/cli:lint:types`:
+  green,
+  in `keep/lint-types-1.log` and `keep/lint-types-final.log`.
+  The task prints only the build info's path,
+  because the type checker counts no file without `--extendedDiagnostics`.
+- `mise run //package/git-policy/cli:lint:oxlint:paths` over the six TypeScript files this round changed:
+  red on one warning of this round's,
+  the `import-per-line` shape of a two-name import,
+  kept in `keep/lint-oxlint-changed-files-1.log`.
+  Green after the mend,
+  `Found 0 warnings and 0 errors.` over 6 files,
+  in `keep/lint-oxlint-changed-files-2.log`.
+- `mise run //package/git-policy/cli:lint:oxlint` over the whole package:
+  green,
+  `Found 0 warnings and 0 errors.` over 417 files,
+  in `keep/lint-oxlint-final.log`.
+- the repository linter from the worktree's top over all eight files this round changed:
+  green and silent,
+  in `keep/repository-linter-final.txt`.
+  Its earlier runs on the two records are kept too:
+  `keep/repository-linter-docs-3.txt`,
+  `-4` and `-5`,
+  because the first two found the semantic line breaks this package's records must have.
+- `pandoc --from=gfm --to=html5` rendered both Markdown files this round changed,
+  and both were read.
+
+## 8. What a running round would see differently
+
+Rest on:
+the three drivers' source as this branch holds them,
+and `keep/the-three-errors-as-printed.txt`.
+
+- The drivers' arguments are unchanged,
+  and every line they print on the listed and the not-listed paths is unchanged.
+- A listing that could not be read now ends the step at status 1 with the refusal of section 3.
+  Before this change the step went on to the recipe's `create`,
+  so a round that saw the recipe's own lines saw those lines instead.
+- The `mvm` calls are the same ones:
+  one listing per `create` as before.
+- No log file appears or disappears:
+  the listing is asked through `answerOfHostCommand`,
+  which writes no log,
+  as `captureHostCommand` wrote none.
+- The listing keeps its own bound,
+  which is `HOST_COMMAND_TIMEOUT_MS`,
+  as before.
+
+A round that runs these three drivers against a provider that answers is unaffected.
+
+## 9. Which commit of `main` this work rests on
+
+Rest on:
+`git log` of this branch.
+
+The round began at `65f68006a3`,
+which the branch took as a fast-forward.
+Two merges of `main` followed,
+`fcec072cb9` as `39cb5e03cd`,
+and `6e64349b20` as `a79eba230a`.
+The whole package's unit suite,
+the type check and the package's oxlint ran green on the tree after the second of those.
+Neither merge touched a file this round wrote.
+
+## 10. What was not verified, and why
+
+Rest on:
+the rules this round ran under.
+
+- No real `mvm` was reached,
+nor a provider,
+nor a machine.
+  The round may start no guest and no machine,
+  so every answer comes from the stand-in `mvm`.
+  The provider's line in the fixtures is copied from the record of issue 6829,
+  whose producer is `OvhApiError`'s constructor
+  (`package/mvm/cli/src/backend/ovh/api.ts:568`),
+  and not from a live 500.
+- The three drivers' other steps were not run:
+  `prepare`,
+  `build`,
+  `arm`,
+  `run` and `destroy` each reach a guest.
+- The recipe's own `create` never ran in any case.
+  The stand-in `node` answers it,
+  so what a driver does after that step is unchanged and unproven here.
+- No review by another model vendor was taken of this branch.
+- The crate's Rust was not built,
+  was not checked,
+  and was not tested:
+  this round changed no Rust,
+  and this workstation's rules send a crate build to a rented machine.
+
+## 11. What this round chose that its brief did not decide
+
+Rest on:
+the source and the report above.
+
+### One refusal sentence for four callers
+
+`refusalOfAListingThatCouldNotBeRead` lives beside the question it refuses for,
+and both `bin/` and the three drivers read it.
+So the words `bin/` prints stayed exactly as they were,
+and there is one spelling to keep true.
+Way not taken:
+a sentence in each driver,
+which is four spellings that a later round would have to keep in step,
+and which would have let the drivers' words drift from the wrapper's.
+
+### Each driver keeps its own error class
+
+The refusal is thrown as a plain `Error` in the doctor driver,
+and as a `GuestDriverError` in the other two.
+Way not taken:
+`RentedMachineError` everywhere,
+which would change a contract every caller of these three drivers already reads.
+
+### `captureHostCommand` is left as it is
+
+Three callers still read a machine's samples,
+a file inside the machine,
+and the pages of a log.
+Its own doc already points at `answerOfHostCommand`.
+Way not taken:
+deleting it,
+which would touch three modules this task does not need to change.
+
+### The new control starts each driver's file as a child
+
+Importing a driver would run its own top-level `await step(chosen)`.
+Way not taken:
+exporting `create` from each driver for the test,
+which widens the surface of three scripts to make a control easier.
+
+## 12. What was not run, and why
+
+Rest on:
+the round's brief and the package's guide.
+
+- Every Rust task of this package:
+  `native:check`,
+  `native:clippy`,
+  `native:test:host`,
+  `native:test:container` and the gate.
+  This round changed no Rust,
+  and a crate build here belongs on a rented machine.
+- `native:rented:*`:
+  the round may start no machine.
+- the `e2e:*` guest tasks:
+  the round may start no guest.
+- the repository's root `mise run lint` and `mise run test:unit`:
+  they reach every package,
+  and this round changed one.
+
+## 13. Nothing of this round is left running
+
+Rest on:
+`ps` and `systemctl --user --no-ask-password list-units`.
+
+Every command ran as a foreground `systemd-run --user --scope` with a `RuntimeMaxSec`,
+and the last one ended before this report was written.
+`ps` holds no process whose command names this run's folder or this worktree,
+but the launcher's own driver processes.
+`systemctl --user list-units --type=scope` holds no scope of this round's:
+the failed scopes it lists name other rounds' folders and commands.
+No container and no guest of this round was ever started.
