@@ -122,13 +122,17 @@ pub(super) struct Site {
     pub(super) item: String,
 }
 
-/// The words a `fn` declaration writes before its own keyword:
-/// the visibility,
+/// The words a `fn` declaration writes before its own keyword,
+/// as one word each:
+/// the bare `pub`,
 /// the `const` and `async` qualifiers,
 /// and `unsafe` or `extern` before the `fn`.
 /// Why a list at all:
 ///  a declaration is read by finding the word `fn`,
 /// and a line that opens with one of these words is no declaration when no `fn` follows it.
+///  A visibility that carries a bracket of its own,
+///  `pub(crate)` or `pub(in path)`,
+/// is read by the reader itself rather than by this list.
 const DECLARATION_WORDS: &[&str] = &["pub", "const", "async", "unsafe", "extern"];
 
 /// What:
