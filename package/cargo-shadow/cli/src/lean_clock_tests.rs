@@ -544,3 +544,117 @@ fn this_machines_own_boot_clock_is_a_number_of_seconds_that_grows() {
         "this machine reports its own uptime: {first:?}"
     );
 }
+
+/// What:
+/// `mod the_parser_of_the_last_two_releases` is the clock record's reader exactly as `0.1.5-alpha.29` and
+/// `0.1.5-alpha.30` have it:
+/// `parse_record`,
+/// copied from `src/lean_clock.rs`,
+/// at the tags `monochromatic-cargo-shadow-v0.1.5-alpha.29` and `monochromatic-cargo-shadow-v0.1.5-alpha.30`.
+/// Why:
+/// The text of that function is the same at both tags
+/// (`git diff monochromatic-cargo-shadow-v0.1.5-alpha.29 monochromatic-cargo-shadow-v0.1.5-alpha.29..monochromatic-cargo-shadow-v0.1.5-alpha.30 -- src/lean_clock.rs`
+/// changes the doc blocks around it and adds `ClockReading`, and not one line of it),
+/// so one copy answers for both releases.
+/// It is frozen rather than imported,
+/// because a test that read the live parser would move with the shape it is here to hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namespace theParserOfTheLastTwoReleases { export const parseRecord = (text: string): ClockRecord | undefined => { ... } }
+/// ```
+mod the_parser_of_the_last_two_releases {
+    // What: `use super::ClockRecord;` imports the value the release's reader answered with.
+    // Why: the three fields are the same at both tags, so the frozen copy answers the crate's own type and no line of
+    // the reading is spelled twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type ClockRecord = { wall: number; uptime: number; skew: number }
+    // ```
+    use super::ClockRecord;
+
+    /// What:
+    /// `pub(super) fn parse_record(text: &str) -> Option<ClockRecord>` is the record a block of lines holds,
+    /// as the two releases read it.
+    /// Why:
+    /// The control asks these readers about the text this crate's writer wrote,
+    /// and about a line a later version might add.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const parseRecord = (text: string): ClockRecord | undefined => { const lines = text.split('\n'); if (lines[0] !== 'cargo-shadow lean clock 1') return undefined; const fields = Object.fromEntries(lines.slice(1).map((l) => l.split(' '))); const wall = Number(fields.wall); const uptime = Number(fields.uptime); const skew = Number(fields.skew); return Number.isFinite(wall) && Number.isFinite(uptime) && Number.isFinite(skew) ? { wall, uptime, skew } : undefined; };
+    /// ```
+    pub(super) fn parse_record(text: &str) -> Option<ClockRecord> {
+        let mut lines = text.lines();
+        if lines.next() != Some("cargo-shadow lean clock 1") {
+            return None;
+        }
+        let mut wall: Option<i64> = None;
+        let mut uptime: Option<i64> = None;
+        let mut skew: Option<i64> = None;
+        for line in lines {
+            let Some((tag, rest)): Option<(&str, &str)> = line.split_once(' ') else {
+                continue;
+            };
+            match tag {
+                "wall" => wall = rest.trim().parse::<i64>().ok(),
+                "uptime" => uptime = rest.trim().parse::<i64>().ok(),
+                "skew" => skew = rest.trim().parse::<i64>().ok(),
+                _ => continue,
+            }
+        }
+        return Some(ClockRecord {
+            wall: wall?,
+            uptime: uptime?,
+            skew: skew?,
+        });
+    }
+}
+
+#[test]
+fn the_releases_that_are_out_read_every_line_of_the_clock_record_this_writer_writes() {
+    // What: the record this writer writes, its four lines, and what the two releases out make of them, then the same
+    // text with a line a later version might add.
+    // Why: one state directory is shared by the copy a person has installed and the copy a later release installs,
+    // so the writer of today is held to the reader of the releases that are out, and a line this branch does not write
+    // is a line those readers have to skip rather than read as a fault.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = recordText({ wall: WALL, uptime: 1000, skew: 259200 }); assert(text.split('\n').slice(0, 4) === ['cargo-shadow lean clock 1', `wall ${WALL}`, 'uptime 1000', 'skew 259200']); const read = theParserOfTheLastTwoReleases.parseRecord(text); assert(read.wall === WALL && read.skew === 259200); const later = theParserOfTheLastTwoReleases.parseRecord(`${text}note ${WALL}\n`); assert(later.wall === WALL);
+    // ```
+    let record: ClockRecord = ClockRecord {
+        wall: WALL,
+        uptime: 1_000,
+        skew: 259_200,
+    };
+    let text: String = record_text(&record);
+    let lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    assert_eq!(
+        lines,
+        vec![
+            String::from("cargo-shadow lean clock 1"),
+            format!("wall {WALL}"),
+            String::from("uptime 1000"),
+            format!("skew {}", 259_200),
+        ],
+        "the record is a header and three lines, one for each number the rule reads"
+    );
+    let read: ClockRecord =
+        the_parser_of_the_last_two_releases::parse_record(&text).expect("a record both releases read");
+    assert_eq!(
+        (read.wall, read.uptime, read.skew),
+        (WALL, 1_000, 259_200),
+        "the releases read every number this writer wrote"
+    );
+    let later: ClockRecord = the_parser_of_the_last_two_releases::parse_record(&format!(
+        "{text}note {WALL}\n"
+    ))
+    .expect("a line those readers do not know is skipped, not read as a fault");
+    assert_eq!(
+        (later.wall, later.uptime, later.skew),
+        (WALL, 1_000, 259_200),
+        "a line added after this branch reads is no part of what those readers answer"
+    );
+}

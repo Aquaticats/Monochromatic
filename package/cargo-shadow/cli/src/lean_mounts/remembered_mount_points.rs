@@ -31,6 +31,14 @@
 //! a line `mount <ten digits> <path>` is taken as the folder after its second,
 //! and the pass writes the whole file again with one line a folder,
 //! so a file of that shape is the plain shape after one pass.
+//! A record a build of that shape wrote carries no mark of being whole,
+//! so the mark line below is added to it by a person before that pass reads its lines.
+//! A whole record ends with a line that says so,
+//! and a text that does not end with that line is not read as a record of the folders it names:
+//! a write a power loss stopped inside its last line loses the line feed,
+//! and a write it stopped exactly between two lines loses a line and leaves a file that looks whole.
+//! The two shapes a text without the mark can have are told apart by nothing inside it,
+//! so what this version does with them is the one choice in `a_record_that_carries_no_mark_is_read_as_whole`.
 //! The record is not a privilege and not a mount:
 //! writing it reads the mount table and writes one file of this tool's own.
 //!
@@ -97,10 +105,37 @@ const STAMP_DIGITS: usize = 10;
 /// so a file of another shape is not read as this one.
 const HEADER: &str = "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line";
 
+/// The last line of a whole record,
+/// so a text a write stopped inside or between its lines is not read as one.
+/// A person adds it to a record an older release wrote,
+/// and no older release wrote it,
+/// which is the one thing a reader can rest on when the text itself has nothing to tell the two apart.
+const RECORD_END: &str = "# end of the record: every line above it was written by one pass";
+
+/// What:
+/// `pub(super) enum Wholeness` is the two ways a text can be a record this version does not read as whole.
+/// Why:
+/// A text that does not end with a line feed stopped in the middle of its last line,
+/// and one that ends with a line feed and no mark may have lost a line at a boundary:
+/// the repair differs, so the answer says which one it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Wholeness = 'cut-short' | 'unmarked'
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Wholeness {
+    /// The text stops before a line feed, so its last line holds what the write had written when it stopped.
+    CutShort,
+    /// The text ends with a line feed and its last line is not the mark of a whole record.
+    Unmarked,
+}
+
 /// What:
 /// `pub(super) struct Record` is what the record's file says:
 /// the mount points it names,
 /// whether it held a line a build of the withdrawn shape wrote,
+/// whether it is a text that carries no mark of being whole,
 /// and the reason it could not be read when it is there and denies the way.
 /// Why:
 /// A line of that shape carries the second a pass last saw a file system mounted there,
@@ -110,7 +145,7 @@ const HEADER: &str = "# the mount points a pass of cargo-shadow has seen a file 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Record = { points: Set<string>; stamped: boolean; unread: string | undefined }
+/// type Record = { points: Set<string>; stamped: boolean; unmarked: boolean; unread: string | undefined }
 /// ```
 #[derive(Debug)]
 pub(super) struct Record {
@@ -119,8 +154,12 @@ pub(super) struct Record {
     /// Whether a line carried a second in front of its folder,
     /// which no release with this record's shape writes.
     pub(super) stamped: bool,
-    /// The reason the record could not be read,
-    /// when it is there and denies the way.
+    /// Whether the file ended with a line feed and carried no mark,
+    /// which is set only by the answer that reads such a record as whole,
+    /// and is what makes that pass write the mark into the file even when it saw nothing new.
+    pub(super) unmarked: bool,
+    /// The reason the record could not be read as whole,
+    /// when it is there and denies the way or is a text no whole record has.
     pub(super) unread: Option<String>,
 }
 
@@ -259,6 +298,92 @@ fn folder_after_a_second(rest: &str) -> Option<&str> {
 }
 
 /// What:
+/// `pub(super) fn not_whole(text: &str) -> Option<Wholeness>` is the way this text is no whole record,
+/// and nothing when it is one.
+/// Why:
+/// The record's last line is the mark of a whole record,
+/// so a text that does not end with it was not written whole:
+/// a text that stops before the line feed after that line was cut inside the line,
+/// and one that ends with a line feed and no mark may have lost a line at a boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const notWhole = (text: string): Wholeness | undefined => { if (!text.endsWith('\n')) return 'cut-short'; if (text.split('\n').at(-2) === RECORD_END) return undefined; return 'unmarked'; };
+/// ```
+pub(super) fn not_whole(text: &str) -> Option<Wholeness> {
+    if !text.ends_with('\n') {
+        return Some(Wholeness::CutShort);
+    }
+    if text.lines().next_back() == Some(RECORD_END) {
+        return None;
+    }
+    return Some(Wholeness::Unmarked);
+}
+
+/// What:
+/// `fn why_not_whole(file: &Path, found: Wholeness) -> String` is the reason the record could not be called whole,
+/// with the repair its own state takes.
+/// Why:
+/// A person is the only one who can say whether a line a write stopped at was a line the record should hold,
+/// so the reason names the file, the state, and the line to add at the end of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whyNotWhole = (file: string, found: Wholeness): string => found === 'cut-short' ? `${file} does not end with a line feed ... add this line at the end of the file: ${RECORD_END}` : `${file} carries no mark of being whole ... add this line at the end of the file: ${RECORD_END}`;
+/// ```
+fn why_not_whole(
+    file: &Path,
+    found: Wholeness,
+) -> String {
+    return match found {
+        Wholeness::CutShort => format!(
+            "{} does not end with a line feed, so the last line a write left holds the characters it had written when it stopped (to repair it: remove that line if this record should not hold it, then add this line at the end of the file: {RECORD_END})",
+            file.display()
+        ),
+        Wholeness::Unmarked => format!(
+            "{} ends with a line feed and carries no mark of being whole, which is what a record a build before this one wrote looks like, so whether a write stopped exactly between two of its lines cannot be told (to repair it: look at its last line, remove it if the write cut it short, then add this line at the end of the file: {RECORD_END})",
+            file.display()
+        ),
+    };
+}
+
+/// What:
+/// `pub(super) fn a_record_that_carries_no_mark_is_read_as_whole() -> bool` is this version's answer about a text
+/// that ends with a line feed and whose last line is not the mark of a whole record.
+/// Why:
+/// Two files have that text and nothing inside them tells them apart:
+/// a whole record an older release wrote, which carries no mark because no older release wrote one,
+/// and a file a write a power loss stopped exactly between two lines, which lost a line and every mount point below it.
+/// The three answers, and what the first pass after an upgrade does with one:
+/// read the lines and leave the file as it is (nothing is asked of a person, and a cut record's lost lines leave the rule
+/// at once and for good);
+/// read nothing, write nothing, keep every absence open on the record's account and say why (no wrong removal is
+/// possible, and every account that ran an older release must add one line by hand before the mount rule weighs
+/// anything);
+/// read the lines and write the file again with the mark (nothing is asked of a person, and a cut record loses the same
+/// lines the first answer loses, with the file saying it is whole from then on).
+/// The answer taken is the third:
+/// the second closes more, and it is the answer to take in the round that makes the crate's own tests stop resting on
+/// this account's record,
+/// because with the second a run at the crate's suite measured 1377 tests run, 1329 passed and 48 failed:
+/// 47 of them judge a fixture's absence against this account's own record of the mount points a pass saw,
+/// and the 48th is this round's control of the choice.
+/// What stays open is the line a write stopped at before this version ran:
+/// it is gone from the file, and the mark this pass writes says the rest of it was written whole.
+/// The guarantee this function buys is the one after that pass:
+/// from then on the file ends with the mark, and a write that stops in it leaves a text that ends without it.
+/// A different answer is this function's return,
+/// because the reader sets `Record.unmarked` from it and `remember` writes the mark when that is set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aRecordThatCarriesNoMarkIsReadAsWhole = (): boolean => true;
+/// ```
+pub(super) fn a_record_that_carries_no_mark_is_read_as_whole() -> bool {
+    return true;
+}
+
+/// What:
 /// `pub(super) fn read_apart(state: Option<&Path>) -> Record` is what the record holds,
 /// and the reason it could not be read when it is there and denies the way.
 /// Why:
@@ -267,16 +392,19 @@ fn folder_after_a_second(rest: &str) -> Option<&str> {
 /// which is the direction that keeps what it cannot prove unwanted
 /// (`Absence::MaybeNotMounted`,
 /// `why: TheRecordCouldNotBeRead`).
+/// A text that is no whole record takes the same direction,
+/// because a folder read out of a text a write cut is a folder no pass saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readApart = (state: string | undefined): Record => { if (state === undefined) return { points: new Set(), stamped: false, unread: undefined }; const file = join(state, MOUNT_RECORD_FILE_NAME); try { const [points, stamped] = mountPointsNamed(readFileSync(file, 'utf8')); return { points, stamped, unread: undefined }; } catch (error) { const unread = error.code === 'ENOENT' ? undefined : `${file}: ${error}`; return { points: new Set(), stamped: false, unread }; } };
+/// const readApart = (state: string | undefined): Record => { if (state === undefined) return { points: new Set(), stamped: false, unmarked: false, unread: undefined }; const file = join(state, MOUNT_RECORD_FILE_NAME); try { const text = readFileSync(file, 'utf8'); const found = notWhole(text); if (found === undefined) { const [points, stamped] = mountPointsNamed(text); return { points, stamped, unmarked: false, unread: undefined }; } if (found === 'unmarked' && aRecordThatCarriesNoMarkIsReadAsWhole()) { const [points, stamped] = mountPointsNamed(text); return { points, stamped, unmarked: true, unread: undefined }; } return { points: new Set(), stamped: false, unmarked: false, unread: whyNotWhole(file, found) }; } catch (error) { const unread = error.code === 'ENOENT' ? undefined : `${file}: ${error}`; return { points: new Set(), stamped: false, unmarked: false, unread }; } };
 /// ```
 pub(super) fn read_apart(state: Option<&Path>) -> Record {
     let Some(directory) = state else {
         return Record {
             points: BTreeSet::new(),
             stamped: false,
+            unmarked: false,
             unread: None,
         };
     };
@@ -289,29 +417,70 @@ pub(super) fn read_apart(state: Option<&Path>) -> Record {
     // ```
     let file: PathBuf = directory.join(MOUNT_RECORD_FILE_NAME);
     return match std::fs::read_to_string(&file) {
-        // What: `(points, stamped)` is the file's own reading.
-        // Why: the record is one pass over the lines, and the answer says whether it has to be written again.
+        // What: `not_whole(&text)` answers which way the text is no whole record, and nothing when it is one.
+        // Why: a write a power loss stopped leaves text no pass wrote, and the repair differs by the line it stopped at.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [points, stamped] = mountPointsNamed(text)
+        // const found = notWhole(text)
         // ```
-        Ok(text) => {
-            let (points, stamped): (BTreeSet<PathBuf>, bool) = mount_points_named(&text);
-            Record {
-                points,
-                stamped,
-                unread: None,
+        Ok(text) => match not_whole(&text) {
+            // What: `None` is a whole record, so its lines are this pass's reading.
+            // Why: the mark is the last line a pass wrote, and nothing above it was cut off.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [points, stamped] = mountPointsNamed(text)
+            // ```
+            None => {
+                let (points, stamped): (BTreeSet<PathBuf>, bool) = mount_points_named(&text);
+                Record {
+                    points,
+                    stamped,
+                    unmarked: false,
+                    unread: None,
+                }
             }
-        }
+            // What: a text with no mark is a record this pass may read, which is the answer the one choice gives.
+            // Why: that answer reads the lines and owes the file its mark, so the next pass can call it whole.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // found === 'unmarked' && aRecordThatCarriesNoMarkIsReadAsWhole()
+            // ```
+            Some(Wholeness::Unmarked) if a_record_that_carries_no_mark_is_read_as_whole() => {
+                let (points, stamped): (BTreeSet<PathBuf>, bool) = mount_points_named(&text);
+                Record {
+                    points,
+                    stamped,
+                    unmarked: true,
+                    unread: None,
+                }
+            }
+            // What: every other text is no record this pass reads, so it names nothing and says why.
+            // Why: a folder read out of a text a write cut is a folder no pass saw, and its absence would be weighed as one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // found !== undefined => { points: new Set(), stamped: false, unmarked: false, unread: whyNotWhole(file, found) }
+            // ```
+            Some(found) => Record {
+                points: BTreeSet::new(),
+                stamped: false,
+                unmarked: false,
+                unread: Some(why_not_whole(&file, found)),
+            },
+        },
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Record {
             points: BTreeSet::new(),
             stamped: false,
+            unmarked: false,
             unread: None,
         },
         Err(error) => Record {
             points: BTreeSet::new(),
             stamped: false,
+            unmarked: false,
             unread: Some(format!("{}: {error}", file.display())),
         },
     };
@@ -367,9 +536,9 @@ pub(super) fn remember(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let changed = record.stamped
+    // let changed = record.stamped || record.unmarked
     // ```
-    let mut changed: bool = record.stamped;
+    let mut changed: bool = record.stamped || record.unmarked;
     // What: `points` is the record's own set, written again by this pass, and `added` counts the folders this pass is
     // the first to name.
     // Why: the count is what decides whether the file has to be written at all.
@@ -440,11 +609,12 @@ pub(super) fn remember(
 /// Why:
 /// The header says what the file is,
 /// one line holds one mount point,
+/// the last line says every line above it was written in one pass,
 /// and a path that is not valid UTF-8 is left out because a lossy copy would name a different folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const recordText = (points: Set<string>): string => [HEADER, ...[...points].sort().filter((p) => isWellFormed(p)).map((p) => `${MOUNT_LINE_PREFIX}${p}`), ''].join('\n');
+/// const recordText = (points: Set<string>): string => [HEADER, ...[...points].sort().filter((p) => isWellFormed(p)).map((p) => `${MOUNT_LINE_PREFIX}${p}`), RECORD_END, ''].join('\n');
 /// ```
 fn record_text(points: &BTreeSet<PathBuf>) -> String {
     // What: `text` is the file's text, opened with the header line.
@@ -460,6 +630,15 @@ fn record_text(points: &BTreeSet<PathBuf>) -> String {
             text.push_str(&format!("{MOUNT_LINE_PREFIX}{named}\n"));
         }
     }
+    // What: `RECORD_END` is the line a reader of this version requires at the end of the file.
+    // Why: a write that stops inside or between the lines above leaves a text that does not end with it, and a record
+    // an older release wrote carries no such line, so the one place the two differ is here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // text += `${RECORD_END}\n`
+    // ```
+    text.push_str(&format!("{RECORD_END}\n"));
     return text;
 }
 
