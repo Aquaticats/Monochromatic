@@ -22,7 +22,7 @@
 //! and a capped start (a child,
 //! every run whose standard output is not a terminal),
 //! where the shadow stays and the tool is its child.
-//! The control for the capped route read the shadow's own name for two releases
+//! The control for the capped route read the shadow's own name from its first release
 //! (finding M8 of `doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md`):
 //! it took the number of the process it had started,
 //! which a capped start never replaces,
