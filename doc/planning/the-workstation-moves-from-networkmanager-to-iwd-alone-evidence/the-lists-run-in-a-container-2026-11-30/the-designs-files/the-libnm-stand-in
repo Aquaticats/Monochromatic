@@ -44,6 +44,12 @@ rm -rf /root/iwd-alone/the-libnm-stand-in.build
 pacman --upgrade --noconfirm "$package"
 echo "the stand-in is installed; pacman answers these names as provided by"
 pacman --query --info libnm-stand-in | sed -n 's/^Provides *: */  /p'
-echo "and answers nothing for a dependency it does not satisfy:"
-# `--deptest` prints each dependency that is not satisfied, and nothing at all when all of them are.
-pacman --deptest libnm lib32-libnm
+echo "and what each name answers a query with, which is what an update of a package that needs it reads:"
+# A query per name and not one `--deptest` for both:
+#  a machine that never had one of the two names,
+#  and a container of this image is one,
+#  answers with `error: target not found` and a non-zero status for that name alone,
+#  which is pacman saying it has no such package to ask about rather than that the name is unsatisfied.
+for name in libnm lib32-libnm; do
+	printf '  %s: %s\n' "$name" "$(pacman --query "$name" 2>&1 | tr '\n' ' ' || true)"
+done

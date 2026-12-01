@@ -2986,7 +2986,9 @@ and files its receipt,
 and the command stops with the line that names the child,
 what the command had already done
 (unmounting the clone and writing the plan),
-the receipt's file and the status it ends with.
+the receipt's file,
+and the status it ends with,
+which is `1`.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
@@ -3025,7 +3027,9 @@ A line whose last component names no unit refuses only where the account's servi
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
 a command no manager started,
 such as one inside a container that reads `0::/`,
-keeps its removal.
+keeps its removal and spares the control group its own line printed,
+which that container's own cgroup namespace makes the root of the container,
+so every holder there is handed to the child rather than ended by the command's own process.
 What this caller does not reach is the structural stage of one holder namespace,
 and its unmount stage;
 the `T_release` wait the destroy is re-asked under it does reach,
@@ -3046,7 +3050,9 @@ rereads the plan it was handed,
 ends the holders,
 makes the rest of the removal,
 files its receipt,
-while the command stops with the line naming the child and the receipt's file and ends `0`.
+while the command stops with the line naming the child and the receipt's file,
+and ends `1`,
+the status every removal that did not finish answers with.
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
@@ -8121,6 +8127,7 @@ mise run //package/git-policy/cli:native:test:host:btrfs -- <test name filter>
 mise run //package/git-policy/cli:native:rented:check -- <machine>
 mise run //package/git-policy/cli:native:rented:clippy -- <machine>
 mise run //package/git-policy/cli:native:rented:test -- <machine> <test name filter>
+mise run //package/git-policy/cli:native:rented:test:binary -- <machine> <test name filter>
 mise run //package/git-policy/cli:native:rented:destroy -- <machine>
 mise run //package/git-policy/cli:native:release:host-controls
 mise run //package/git-policy/cli:native:test:container
@@ -8131,31 +8138,35 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
-- The four `native:rented:*` tasks run the crate's check,
-  clippy and tests on a machine rented on OVHcloud instead
-  of on the workstation,
-  because one build of this crate holds 2.6 to 4.8 GiB and the rounds share one machine
+- The five `native:rented:*` tasks run the crate's check,
+  its clippy,
+  and the two test targets on a machine rented on OVHcloud instead of on the workstation,
+  because one build of this crate holds 2.6 to 4.8 GiB
+  and the rounds share one machine
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Demanding work goes to rented machines,
   the firewall is opened beforehand,
   and paused rounds resume by search").
+  `native:rented:test` runs the library's controls
+  and `native:rented:test:binary` the executable's,
+  each repeating its own local task's cargo line word for word.
   Each takes the machine's name after the action,
-  and the backend is named the way every guest task of this package
-  names it (`--backend <kind>` after the action,
+  and the backend is named the way every guest task of this package names it
+  (`--backend <kind>` after the action,
   or `MVM_BACKEND`),
   so no task here names a backend itself.
   A call makes the machine when none of that name is listed,
   prepares it once,
   pushes this worktree's snapshot,
-  runs the action's own cargo line and ends with its exit status;
+  runs the action's own cargo line
+  and ends with its exit status;
   the machine keeps its build folder,
-  so a second call
-  compiles only what changed,
+  so a second call compiles only what changed,
   and `native:rented:destroy` takes the machine away.
-  `doc/how-to-write-this-packages-code-and-tests.md`,
-  "One round's check,
-  clippy and tests run on a rented machine",
-  is the order a round types them in and what cannot run there.
+  The guide's section on one round's rented machine,
+  in `doc/how-to-write-this-packages-code-and-tests.md`,
+  is the order a round types them in
+  and what cannot run there.
 - A development or test build writes incremental data for this crate's own units and for no other crate's,
   which is what makes the rebuild after an edit cheap:
   `[profile.dev.package.monochromatic-git-policy-cli] incremental = true` sits beside

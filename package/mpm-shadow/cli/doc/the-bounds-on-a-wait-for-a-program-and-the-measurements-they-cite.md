@@ -228,24 +228,38 @@ egrep: warning: egrep is obsolescent; using grep -E
 monochromatic-search-shadow 0.2.3-alpha.2: stopped at once, before doing anything, because it was started by monochromatic-search-shadow 0.2.3-alpha.2 (process 3815256) as the real `grep`; a shadow never starts a shadow. Put the real `grep` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status 2 means this stop.
 ```
 
-Two things are measured there.
-The chain made two shadow starts,
-one under `egrep` and one under `grep` that the
-system's own script handed it,
-so the longest honest chain this family makes is two.
+What this run measures,
+and what it does not:
+the chain made two shadow starts,
+one under `egrep` and one under `grep` that the system's own script handed it,
+and that is all the line above shows.
+It shows no marker the real tool was handed,
+because the real tool never started:
+the second shadow was stopped before it started anything.
+The release that ran (`monochromatic-search-shadow 0.2.3-alpha.2`) writes no start count into the marker at all (its `shadow_identity/arrival_marker.rs` holds no such field;
+`0.2.3-alpha.3` is the release that adds it,
+per `git show monochromatic-search-shadow-v0.2.3-alpha.2:package/search-shadow/cli/src/shadow_identity/arrival_marker.rs`),
+so a marker naming a count could not have come out of this run either.
+So the count of two is read from the refusal line and from the two shadow processes it names,
+and it is not a marker reading;
+the sentence beside `MAX_ARRIVAL_HOPS` in the four shadow crates said the marker the real tool was started with carried the second start's count and the tool it was looked up as,
+which this run cannot have produced,
+and that sentence was mended under L-8 of the second pass of `0.2.7-alpha.31` by writing the two facts above in its place.
 And what stopped it was the same-name rule,
 not the count:
-the second start was
-looked up as `grep` and arrived under the name `grep`.
+the second start was looked up as `grep` and arrived under the name `grep`.
 A count is what a chain that changes its name at every hand-over needs,
 and no honest script of this family does that.
-Eight is four times the two starts an honest chain makes.
+Eight is four times the two starts an honest chain makes,
+which leaves room for two more hand-overs of the same shape before a stop that would have been a loop;
+the four is the delegated pick,
+not a second measurement.
 
 ## The bounds, each with the figure beside it
 
 ### 100 ms between a stop and giving up on it
 
-`THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner.rs`.
+`THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner/the_bounds_on_a_wait.rs`.
 100 ms is 17 times the slowest of the 1,200 waits measured above (5.8619 ms),
 which is the room an ordinary stop keeps on a machine slower than the one measured.
 It is below the 0.5 s a question waits before it is stopped at all,
@@ -261,32 +275,43 @@ and the sentence is the report.
 
 ### 1 ms between two asks
 
-`THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES` in `src/toolchain/runner.rs`.
+`THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES` in `src/toolchain/runner/the_bounds_on_a_wait.rs`.
 The loop it belongs to is reached only by a request that carries a deadline:
 a request with no deadline blocks in `wait(2)` after both pipes end,
-which is the
-old behaviour and costs no timer at all.
+which is the old behaviour and costs no timer at all.
 A millisecond is a thousand asks a second,
 and each ask was measured at 0.4045 microseconds,
-so the asking costs 0.405 ms of this process's own CPU per second of waiting,
-which is four hundredths of one percent of a core.
-The whole 0.5 s a `rustup` question may spend in that loop is 458 asks and 0.203 ms
-of CPU.
+so at that nominal thousand a second the asking costs 0.405 ms of this process's own CPU per second of waiting,
+which is four hundredths of one percent of a core,
+and a whole 0.5 s `rustup` question is 500 asks and 0.203 ms of CPU.
+The measured loop makes fewer asks than the grain alone says,
+because a `sleep` of a millisecond really takes a little longer than a millisecond:
+911 to 925 asks a second,
+which is about 0.37 ms of CPU per second,
+and a whole 0.5 s `rustup` question is 458 asks and 0.185 ms of CPU.
+So the two sentences that stood here before the round of 2026-11-30 that mended L-10 of the second pass of `0.2.7-alpha.31` were mixed:
+the nominal pair (a thousand asks a second,
+0.405 ms) and the measured count (458 asks) stood in the same sentence,
+and 458 asks at 0.4045 microseconds is 0.185 ms and not the 0.203 ms the nominal pair gives.
+The control `the_grain_spends_the_cpu_per_second_the_record_says` holds the nominal pair,
+and the README paragraph next to the 100 ms bound holds the measured pair;
+both name which they are.
 What it gives up:
-a program that ends just after an ask is reported up to one
-millisecond later.
+a program that ends just after an ask is reported up to one millisecond later.
 The way not taken is 10 ms,
 which the control arm above measured:
-it would delay that report ten times as far to save 0.365 ms of CPU per second.
-
+it would delay that report ten times as far to save 0.365 ms of CPU per second at the grain's own count and 0.33 at the measured rate.
 ### 8 starts in one chain
 
 `MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`,
 and the same figure in
 the other three shadow crates' copies of that file.
-Eight is four times the two starts the honest chain above made,
+Eight is four times the two starts the chain above made,
 which leaves room for two more hand-overs of the same shape before a stop that
 would have been a loop.
+The four is the delegated pick:
+nothing measured stands behind it,
+and what it rests on is the owner's rule that nothing waits or recurses without end.
 It is not a measurement of a longer chain nobody has written:
 no record of one was found in `package/search-shadow`,
 this package's `doc/` or its
@@ -294,6 +319,93 @@ README,
 and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
 written
 there as a delegated pick under the owner's rule that nothing waits without end.
+
+### The figures a later round took for the limits L-9 named
+
+Recorded by the round of 2026-11-30 that mended L-9 of the second pass of `0.2.7-alpha.31`,
+with its own harness,
+`doc/the-measurement-harness-of-the-limits-the-second-pass-named.rs`,
+run in a scope of its own on this machine on 2026-11-30 (the shape is the one under "Taking the figures again"):
+
+```sh
+./the_limits pause-overshoot 100
+./the_limits cost-of-an-ask 2000
+./the_limits program-start 40
+```
+
+How far a pause overshoots,
+including the two sizes outside the busy file's series,
+100 samples each:
+
+- 1 ms asked:
+1.053 ms at the median,
+1.012 ms at the smallest and 1.350 ms at the largest.
+- 2 ms asked:
+2.053 ms,
+2.026 ms and 2.057 ms.
+- 10 ms asked,
+the grain the check that asks about the repository link polls at:
+10.055 ms,
+10.018 ms and 10.064 ms.
+- 500 ms asked,
+the longest pause of the process-limited start:
+500.061 ms,
+500.026 ms and 500.074 ms.
+
+What one ask costs,
+three samples of 2,000 asks each:
+0.901 ms,
+1.125 ms and 0.942 ms,
+which is 0.450,
+0.562 and 0.471 microseconds an ask,
+against the 0.4045 microseconds the section above took.
+The spread is the machine's,
+not a change in the code,
+and every sample is of the same call.
+
+What a program this crate starts takes to answer at all,
+40 starts each:
+
+- `sh -c 'exec true'`:
+2.321 ms at the median,
+1.528 ms at the smallest and 3.719 ms at the largest.
+- `node --eval ''`:
+16.907 ms at the median,
+14.026 ms at the smallest and 24.528 ms at the largest.
+
+What each of those figures now stands beside:
+
+- `CHECK_POLL` (10 ms):
+a pause of that size really took 10.055 ms at the median and 10.064 ms at the slowest of 100,
+so the check's 10 s deadline is acted on within a thousandth of itself,
+and a hundredth of a second of its own;
+one ask costs 0.45 to 0.56 microseconds,
+so about 0.05 ms of this process's own CPU per second of waiting.
+- `CHECK_DEADLINE` (10 s):
+the check's own five seconds for the drive (`package/repository-link/check/src/constants.ts`,
+`DEFAULT_DEADLINE_SECONDS`) and the time to start Node,
+which this round measured at 16.907 ms at the median and 24.528 ms at the slowest of 40 starts;
+10 s is twice the check's own wait,
+and the Node start is about a six-hundredth of the bound.
+- `LONGEST_PAUSE` (500 ms):
+a pause of that size took 500.061 ms at the median of 100,
+and the budget it sits in is five seconds,
+ten of these pauses.
+- `FIRST_PAUSE` (10 ms):
+a pause of that size took 10.018 ms at the smallest of 100,
+which is where a pause may not end sooner than it asked.
+
+What no measurement here stands beside,
+and the code now says so where the figure is:
+`START_RETRY_BUDGET` (5 s),
+the budget for a start refused for lack of processes,
+because measuring it means putting this host at its process or task limit and a run may not add that load;
+`MAX_NESTING` (4),
+which is reasoning about which programs start which;
+the four HTTP timeouts and the redirect count,
+because a program built in a worktree on this machine is refused every connection to an outside host and the client's own controls answer from a local fake;
+and the two figures the launcher chains stop at,
+which the code already labelled a delegated pick under the owner's rule.
 
 ### The two bounds this round moved nothing of
 
@@ -320,7 +432,7 @@ gets less room than the 14 times.
 The figures themselves are unchanged and are the ones the deadline's own record
 holds.
 A control,
-`toolchain::runner_tests::the_readme_quotes_the_sentence_the_deadline_really_prints`,
+`toolchain::runner::the_request_and_what_a_program_answers_tests::the_readme_quotes_the_sentence_the_deadline_really_prints`,
 reads `README.md` and holds it to the sentence this code builds,
 word for word.
 
@@ -431,6 +543,36 @@ on a loaded host,
 and a slower
 host makes every figure larger.
 
+## The file this record names, split
+
+`src/toolchain/runner.rs` held 457 code lines against the linter's 300,
+and it was over that bound before the round that wrote this record
+(384 code lines at `54e9af49f8`,
+475 once the state a program ends in and the bounded ending were added).
+The round of 2026-11-30 split it (`AGENTS.md` rule `MXL`),
+in commit `48aa903362`.
+Every part now sits under `src/toolchain/runner/`:
+the figures above,
+in `the_bounds_on_a_wait.rs`,
+each with the measurement this record cites;
+the state a program ends in,
+in `the_request_and_what_a_program_answers.rs`;
+the bounded ending and the asks after the stop,
+in `ending_a_program_at_its_deadline.rs`;
+and the wait with its one line and its two readers,
+in `waiting_for_a_program.rs`.
+
+The linter reports no `rust/max-lines` finding on any file of the module,
+since the split,
+and the same counter,
+run over the module's 16 files with its limit lowered to one line,
+so that it reports every count,
+gives 183 code lines for the largest part (`waiting_for_a_program.rs`),
+and 274 for the largest file overall (`waiting_for_a_program_tests.rs`).
+Each control this record names moved beside the part it holds,
+into that part's `_tests` file,
+so a path here that names a test names the new file.
+
 ## What is open
 
 - The measurement behind the 100 ms bound is of ordinary stops only.
@@ -445,14 +587,3 @@ and its CPU figure is
 - The four copies of `arrival_marker.rs` carry the sentence about the honest chain
   in all four crates,
   so the copies check is unchanged in what it decides.
-- `src/toolchain/runner.rs` is over the repository linter's 300-code-line limit,
-  and was before this round:
-  384 code lines at `54e9af49f8`,
-  475 after the state
-  and the bounded ending were added to it.
-  Splitting it (`AGENTS.md` rule `MXL`) is the way out and is not part of this
-  round:
-  the wait,
-  its bounds and the state a program ends in belong in a file of
-  their own,
-  and the seam's types belong where they are.

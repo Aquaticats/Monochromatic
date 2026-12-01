@@ -149,6 +149,7 @@ pub(crate) use self::leftovers_of_a_killed_install::{
     AnOlderVersion,
     FinishedCopy,
     HoldingInstaller,
+    Holds,
     Recovered,
     RemovedFinishedCopy,
     RemovedLeftover,
@@ -200,6 +201,23 @@ pub(crate) const REPLACED_PURPOSE: &str = "replaced";
 /// before it published it,
 /// so no other install publishes from the same directory.
 pub(crate) const RECOVERED_PURPOSE: &str = "recovered";
+
+/// What:
+/// The purpose in a hidden sibling's name that holds a copy `prune --toolchain` moved aside in order to delete it.
+/// Why:
+/// A rename is one step,
+/// so a prune killed while it removes a version directory leaves that name rather than a half-removed version,
+/// and the pass over hidden names judges that name like any other:
+/// the remover it names has ended,
+/// so the copy goes.
+/// An install never writes this purpose,
+/// because no install publishes a copy a prune decided to delete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REMOVING_PURPOSE = 'removing';
+/// ```
+pub(crate) const REMOVING_PURPOSE: &str = "removing";
 
 /// What:
 /// What a later install does with the finished copy a failed publish names,

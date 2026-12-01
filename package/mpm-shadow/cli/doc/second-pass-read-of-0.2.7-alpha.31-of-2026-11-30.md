@@ -63,6 +63,33 @@ Mend: replace the `child.wait()` with a bounded `try_wait` loop like `runner.rs:
 
 Read, not run (no stalled program can be produced on this machine, as the bounds record itself says).
 
+This round (2026-11-30,
+the round of branch `fix/mpm-shadow-cli-alpha-31-read-no-wait-after-a-kill-is-unbounded-anywhere-and-each-bound-says-where-it-comes-from`):
+**confirmed**,
+and mended at `ad36cd14a7`.
+The wait after the stop now asks the system whether the program has gone,
+for at most `THE_BOUND_ON_ENDING_THE_CHECK`,
+which is the runner's own `THE_BOUND_ON_ENDING_A_PROGRAM` (100 ms,
+17 times the slowest of the 1,200 stops measured on 2026-11-30),
+and when that bound runs out the sentence says the check may still be in the process table ("so it may still be in the process table and ends when that call does").
+`wait_for_check` reads its clock from a parameter,
+and `repository_link_verdict_with_the_clock_given` hands it the process clock,
+so the one state this machine cannot produce is a control instead.
+Control `a_check_the_system_does_not_report_gone_is_not_waited_for`:
+with the released `child.wait()` put back in place of the bound it fails with "the sentence says the check program may still be running:
+the repository link check did not answer within 0.1 s,
+so the state of the repository is unknown",
+and it passes with the bound in place.
+A second control,
+`a_check_the_stop_ends_is_reported_as_a_check_that_did_not_answer`,
+holds the other direction:
+a check the stop ends says nothing about a program that is still there.
+Every `kill` followed by a `wait` in the crate was found with `rg` over `\bkill\b` and `\.wait\(\)|try_wait`,
+and the rest are named in the round's report:
+the shim's wait for the real `mpm`,
+which is not after a kill and has no bound by the owner's choice,
+and the reaps a control makes of its own stand-in.
+
 #### M-2: five printed sentences still name a command with no scope word, or the wrong repair, in a machine-wide run, and the control cannot see them
 
 Where:
@@ -88,6 +115,82 @@ Mend: route the three sites through `the_command(scope, ...)` (the launcher need
 
 Read, not run.
 
+### What the round of 2026-12-01 did with M-2
+
+Unapproved and non-final;
+the owner declares completion.
+The round is `fix/mpm-shadow-cli-alpha-31-read-every-printed-command-carries-its-runs-scope-held-by-a-list-taken-from-the-source-and-the-readme-says-what-prune-refuses`.
+The finding is confirmed;
+it is also wider by one site:
+`old_copies::precondition_reason` printed an upgrade hint naming this tree's lock
+and `mpm update <tool id>` from `install --global` as well,
+which the scan below found and this round mended.
+All six sentences now take their scope from the run that prints them.
+`the_host_tuple_could_not_be_read_sentence` takes a `ScopeKind`,
+through `the_line_for_a_question_that_could_not_be_read` and `the_notice`.
+`what_a_rustup_components_row_holds` builds the install from `ctx.scope.kind`.
+`launcher_chain::chain_problem` takes the repair sentence its caller builds,
+which `repair_command(record.scope, &record.lock_file)` words for that record's scope,
+so a machine-global launcher names `mpm-shadow install -g`.
+`old_copies::precondition_reason` names the machine's global lock
+and `mpm-shadow update -g` in a machine-wide run.
+`the_command_a_remedy_prints` gained `the_command_in_a_checkout` and `TREE_PROGRAM_NAME`,
+so a checkout's `mpm` and the machine's `mpm-shadow` are spelled in that one file.
+
+The control the mend asked for is `tests/printed_remedy/every_command_the_source_prints_is_a_listed_site.rs`.
+It takes its sites from the source and not from a list somebody made.
+It reads every `.rs` file of `src`,
+joins a string a line continuation splits,
+skips comment lines and the crate's `*_tests.rs` modules,
+and every backticked command it finds must be one of two things:
+one built from the scope of its run,
+or a site that file lists with the reason its own spelling is right
+and with a count of how often the source writes it.
+A sentence added anywhere fails it by file and line;
+an entry left behind fails it too.
+Its own sample shows the reader reporting a new sentence at its line,
+which is what makes the control's silence worth anything.
+It also fails if the walk reads too few files or skips too few test modules.
+
+Red on 2026-12-01,
+kept in that round's `keep/red-M-2-host-tuple.log` and `keep/red-M-2-components.log`.
+With the host-tuple site put back to `mpm-shadow install`,
+`a_run_that_could_not_read_the_host_tuple_prints_a_command_that_runs_where_it_is_pasted` fails,
+naming `the machine-wide sentence names the machine-wide command: mpm-shadow install`.
+With the components site put back,
+`a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_where_it_is_pasted` fails,
+naming `must not be refused for want of a scope: mpm-shadow: no toolchain.plan.jsonc in`,
+and the refusal behind it is the one issue 6402 reported.
+With `chain_problem` put back to printing its own words,
+`the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes` fails on the whole refusal,
+which ends `(running `mpm install` in the tree writes it again)` (`keep/red-M-2-launcher.log`).
+Green after,
+in the three controls of `the_commands_of_a_machine_wide_sentence_run_outside_every_checkout.rs`:
+each sentence's command was pasted in a fresh shell outside every checkout
+over the disposable home of `a_machine_with_both_scopes_installed`.
+The launcher's two arms are held by
+`launcher_chain_tests::the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes`
+and by `a_launchers_repair_names_the_install_of_its_own_scope` in the per-site suite.
+
+The components row's own install step fails on this host,
+so that control holds that the pasted command reaches the machine-wide plan
+and is not refused for want of a scope,
+and not that it exits 0;
+the round's report says so.
+Two listed sites stay as they were,
+each with its reason in the list.
+The `--help` texts in `cli.rs` and `shadow_notice.rs` and `verb_grammar.rs` describe an invocation
+and tell nobody to paste a repair.
+`start_failure/cause_and_remedy.rs`'s `mpm install` is a shadow found where the real `mpm` runs,
+which only a checkout puts there,
+so its words name that tree and its shim has read no scope to name.
+What is not held:
+an entry in the per-site tests of `every_sentence_names_the_scope_of_the_run_that_prints_it.rs`,
+which hold none of these sites,
+because each builder is not public API;
+the end-to-end runs hold them instead.
+The README's passage on the scope word now names this control and the three run-as-printed ones.
+
 ### Low
 
 #### L-1: a second concurrent prune aborts on a directory the first already removed
@@ -106,6 +209,70 @@ New or older: the walk is from alpha.30; the cargo and archive passes are older.
 Mend: treat `NotFound` at the top path as already removed (record the path, go on), as the hidden pass does.
 Read, not run; the Rust standard library behaviour for an absent top path is from my knowledge of it and from the hidden pass's own handling (see "Not verified").
 
+##### This round on L-1, 2026-11-30T21:37:08-05:00: confirmed, mended at all three removal sites, one control
+
+Unapproved and non-final;
+the owner declares completion.
+**Confirmed by a control that fails on the code this round started from**:
+`a_version_another_prune_removed_before_this_one_reached_it_is_no_failure`
+(`src/toolchain/prune_cargo_tests.rs`) plants two versions no lock names and removes the first one at the worktree
+listing,
+which is after this run listed what is installed and before its deletions.
+Before the change the run stopped on it and never reached the second version:
+
+```text
+a path another run already took is no failure: ToolchainError { kind: Failure, message: "cannot remove …/toolchain/cargo/fastmod/0.2.0: No such file or directory (os error 2); part of it may be gone" }
+```
+
+The log is `red-L-1-a-copy-another-run-removed.log` in this round's scratch folder,
+which expires.
+After the change the run ends 0,
+deletes the copy it still has,
+and reports that one only.
+
+**The control needed L-3's mend first,
+and that is a fact about this finding and not about the fix**:
+the walk's copy
+had to pass its finish check at judging time to reach the removal at all,
+so a copy taken by the other run before the
+judging was skipped in silence and the failure the finding describes could not be built.
+With the listing-time read in
+place the copy is judged from what it showed when the run listed it,
+the removal then meets the gone path,
+and the state is deterministic instead of a race.
+
+**The mend is one helper,
+`remove_a_version_directory`** in `what_a_failed_run_says_it_removed.rs`,
+used by the cargo
+versions,
+the release archives and the version directories of the other routes:
+a `NotFound` at the top path is the
+state the other run left,
+the run goes on,
+and the path is **not** counted as this run's deletion,
+because the report
+a person reads says what this run did.
+That is narrower than the finding's "record the path":
+a line reading
+`deleted <path>` about a copy another run deleted would be a false claim,
+and a run that took no copy prints the
+`nothing to delete under …` line instead.
+The line for a removal that fails for another reason is unchanged (`partly_removed`,
+which names the path and says part
+of it may be gone).
+
+**Sites without a control,
+and why**:
+the walk's and the archive pass's `NotFound` arm need the copy to vanish between
+their last read of it and the removal,
+which is one instant and not a state a fixture can pose without a seam;
+only the
+cargo pass reads what is installed before the locks,
+so only it has a state to build.
+The arm is the same three lines in
+all three places,
+held by that one control.
+
 #### L-2: a prune killed in the middle of a removal leaves a copy no later prune judges
 
 Where: `the_version_directories_under_the_toolchain_root.rs:244-311` (`the_copy_finished`) and `:433`.
@@ -120,6 +287,87 @@ Harmless to any install; it is disk that only a person's hand frees, and the REA
 New or older: new in this release's shape rule (alpha.30 judged any `bin`-bearing copy).
 Mend: have `prune` move a copy to a hidden name (rename, atomic) before it removes it, so a kill leaves a name the hidden pass already judges.
 Read, not run.
+
+##### This round on L-2, 2026-11-30T21:58:50-05:00: confirmed, mended with the finding's own rename, two controls
+
+Unapproved and non-final;
+the owner declares completion.
+
+**The state as a fixture,
+and what happened before**:
+a Go copy no lock names,
+whose removal this run cannot finish
+because a directory inside its `bin` is one this account may not write.
+Before the change the run unlinked part of the tree where it stood and the failure named the version directory:
+
+```text
+the version's name holds no half-removed tree: cannot remove …/toolchain/goserve/1.0.0: Permission denied (os error 13); part of it may be gone
+```
+
+That version directory,
+with no completion marker and not the `bin`-alone shape,
+is what no later run judges:
+the listing reads it,
+`the_copy_finished` answers false,
+and the pass over hidden names never sees a name that does not
+start with a dot.
+The log is `red-L-2-guard-out-rename-removed.log` in this round's scratch folder,
+which expires.
+
+**What happens after**:
+`prune --toolchain` renames the copy to
+`<tool id>/.<version>.removing.<process id>.<start>.<namespace>.<boot>` and only then unlinks anything inside it,
+so a run killed at any instruction leaves that name.
+The pass over hidden names removes a name whose run has ended,
+**whatever the known locks say**,
+because a copy under that purpose was already decided against;
+and it prints one line
+for a name whose run cannot be judged:
+
+```text
+mpm-shadow: left <path>: the run that moved it aside to remove it cannot be judged, so it is not removed; the next `prune --toolchain` in this process namespace, or after a reboot, removes it, and deleting it by hand loses whatever that name holds
+```
+
+**Controls** (all in `src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs` and
+`tests/toolchain.rs`):
+
+- `a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges`:
+  the failing removal above,
+  after
+  which the version's name is gone,
+  the `removing` name holds the remains,
+  and the failure names it.
+  Fails with the
+  rename taken out (the red log above).
+- `a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name`:
+  a finished,
+  vouched copy of a version
+  a lock names under that purpose,
+  and a half-removed one,
+  both removed by the next run.
+- `the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge` (`tests/toolchain.rs`):
+  the one line,
+  read from the real binary's standard error,
+  for a name an earlier shape wrote,
+  which no run can judge.
+
+The purpose is a fourth value of `Holds` (`archive_staging`,
+`holds_of`),
+so every reader of a hidden name knows it,
+no install publishes such a copy (`may_be_published` answers false for it),
+and an install's own recovery removes a
+half-removed one when it installs that tool.
+
+**What is left open by this mend**:
+an install in another process namespace,
+or a name an earlier release wrote,
+is never
+judged by a later run either,
+and such a copy now waits under the `removing` name for a person,
+which its line says.
+A finished copy under that purpose is left where it is by an install that recovers another version's copies,
+and a later
+`prune --toolchain` removes it.
 
 #### L-3: the listing snapshots names, not finish, and the Go route's finish proof is an executable that a running `go install` shows
 
@@ -141,6 +389,74 @@ New or older: older route code, the README sentence is new in this release.
 Mend: record each listed version's finish state at listing time and judge only copies whose finish was already showing then (or say in the README that the Go route's judging is by the state at judging time).
 Read, not run.
 
+##### This round on L-3, 2026-11-30T21:37:08-05:00: confirmed in part, and the mend is the finding's first form
+
+Unapproved and non-final;
+the owner declares completion.
+**Confirmed by a control that fails with the mend taken out**:
+`a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan`
+(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) plants what a `go install` has on disk
+while it runs (`<toolchain root>/goserve/1.0.0/bin` and no program),
+and writes the program at the worktree listing,
+which is after this run listed the versions and before it judges them.
+With the mend in place the plan is empty and the control passes.
+With the listing-time read taken out of the judgement
+(`green-L-3-snapshot-walk-tests.log`,
+then `red-L-3-guard-out-snapshot-removed.log` in this round's scratch folder,
+which expires) the dry run lists the copy:
+
+```text
+a copy whose finish arrived after the listing is not in the plan: ["…/toolchain/goserve/1.0.0"]
+```
+
+**What is mended**:
+the listing now keeps,
+for each version directory,
+the three reads a route's finish is written by
+(the Android route's `cmdline-tools/<version>`,
+the completion marker,
+whether the copy is `bin` alone,
+and the names of
+the executable files in that `bin`),
+and a copy is judged only when its finish showed **both** at the listing and at the
+judging.
+The second read is the one the code already made,
+so no copy this run deletes can be one whose finish
+appeared only later,
+and a copy whose marker or `bin` is gone by judging time (an install replacing it) is still kept.
+Full suite after the change and after `origin/main` was merged:
+1,280 tests run,
+1,280 passed,
+6 skipped (`green-L-3-and-L-1-full-suite-1280-tests.log`).
+
+**What remains,
+and it is the half this mend cannot close**:
+a `go install` that is *still copying its program at the
+listing moment* shows the target with its final mode and the execute bit,
+because Go opens the target itself and
+writes into it (`cmd/go/internal/work/shell.go`,
+read at `go1.27.4` on this machine at `:162` and `:213`,
+not run).
+A listing-time read and a judging-time read of such a copy agree that an executable is there,
+so the copy is judged
+finished and removed.
+Nothing readable on disk tells that state from a finished copy,
+so this round did not pretend to
+close it:
+the README bullet that says a Go copy is finished by the programs `go` wrote now also says the shape is read
+twice,
+and the residual is what the finding's own sequence names ("or if `go` is mid-copy").
+A person who wants that half closed too needs a rule of a different kind,
+for example an install writing a record of its
+own process into the version directory,
+which is a change to the `go-install` route and not to this verb.
+
+Not verified:
+no real `go install` was run,
+so the overserving claim rests on the installed Go source and not on a
+capture.
+L-4's README sentence (which passes list after the locks) is not this finding and is left as it stands.
+
 #### L-4: the README says every version directory the run judges is listed before the first lock is read; two passes list after
 
 Where:
@@ -153,6 +469,33 @@ Mend: say "the cargo versions and the version directories of the other routes ar
 New: the sentence was rewritten in this release (`ffceeec8a8`).
 Read, not run.
 
+### What the round of 2026-12-01 did with L-4
+
+Unapproved and non-final.
+Confirmed against the source and mended in the README.
+The round is the one named under M-2.
+`the_prune_itself.rs:222` lists the cargo versions
+and `:236` lists every tool directory's versions,
+both before `known_locks` at `:241`.
+`prune_archives` lists the release archives of this repository itself
+through `present_archive_versions` (`the_prune_itself.rs:179`),
+after the locks and after the cargo deletions.
+`prune_hidden_siblings` reads each listed tool directory again for the hidden names an install left,
+through `hidden_siblings` at `the_hidden_installs_it_names.rs:265-266`,
+which is a second read after the locks,
+and it is a read of hidden names and not of version directories:
+this review's second site stands.
+The passage now says the `cargo` versions and every tool directory's versions are listed before the first lock is read,
+which is the whole of what the run judges as a version directory.
+It also says a release archive of this repository is listed inside the pass that judges it,
+after the locks.
+`plan_archive_prune` keeps a version newer than the newest finished one
+and removes one older than that
+(`published_archive/what_a_lock_names.rs:253-281`).
+Not run,
+and the report says so:
+no invocation can observe the order of two listings inside one run,
+so these words rest on the source.
 #### L-5: the hidden-install pass looks a tool up by directory name in a map keyed by tool id
 
 Where:
@@ -169,6 +512,73 @@ New or older: older (the pass was written against `tool_directories`, whose doc 
 Mend: key the lookup by `install_dir_name(id)` or carry the id in the listing.
 Read, not run.
 
+##### This round on L-5, 2026-11-30T21:10:26-05:00: confirmed, mended, with two controls
+
+Unapproved and non-final;
+the owner declares completion.
+**Confirmed by a control that fails on the code this round started from**:
+`a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently`
+(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) plants a hidden,
+finished,
+vouched copy of
+`0.5.2-alpha.31` in `<toolchain root>/cargo-monochromatic-lint` for a lock row whose id is `cargo:monochromatic-lint`,
+under a name whose installer ended (a made-up boot id,
+so the pass acts on it),
+and asks the prune for nothing.
+Before the change its dry run listed that copy for deletion:
+
+```text
+a dry run removes nothing: ["/home/user/.cargo/build/…/test-scratch/.tmpnDe4Ov/home/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-lint/.0.5.2-alpha.31.staging.42.100.7.00000000-0000-4000-8000-000000000000"]
+```
+
+The log of that run is `red-L-5-hidden-copy-of-a-named-version.log` in this round's scratch folder,
+which expires.
+After the change the same control passes,
+beside the eighteen controls of that file
+(`green-L-5-walk-and-hidden-tests.log`,
+same folder:
+19 tests run,
+19 passed).
+
+The count the finding rests on is re-measured here and is right:
+of the eighteen `archive` rows of this repository's own lock (`toolchain.lock.json` at `de75b5b53c`),
+eight carry an id that `install_dir_name` rewrites
+(`cargo:monochromatic-lint`,
+`cargo:monochromatic-git-policy-cli`,
+`cargo:monochromatic-cargo-shadow`,
+`cargo:monochromatic-pnpm-shadow`,
+`cargo:monochromatic-search-shadow`,
+`cargo:monochromatic-file-enforcer-cli`,
+`cargo:monochromatic-nested-wayland-session`,
+and `conda:bubblewrap`).
+The command was a `node --input-type=module` one-liner that read the lock and applied the same rewrite
+(`:`,
+`/`,
+`@` and every other non-name character to one `-`) to each id:
+it printed `rows 67`,
+`archive: 18` and `rewritten ids 35`,
+and each `archive` row with its directory name.
+
+The mend is the finding's first form:
+`NamedByTheLocks.every_archive` is now keyed by the directory name
+(`named_by_all` re-keys each row with `install_dir_name`),
+because that is the name the pass over hidden names stands
+at.
+`NamedArchive` gained `ids`,
+the spellings a known lock writes for the copies under one directory name,
+so a line about a directory prints the tool id a person can look up in a plan and not the directory's own name
+(the second half of the finding).
+A control for that line is in `tests/toolchain.rs`:
+`the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name`.
+
+The guard for this mend is the control itself:
+put `every_archive.entry(id)` back and it fails as above.
+Not verified:
+no real toolchain root was read or changed,
+so what a person's `cargo-monochromatic-lint` directory holds
+is not measured;
+the fixture builds the state the install leaves.
+
 #### L-6: a lock row whose `route` is present and not text is read as naming nothing
 
 Where:
@@ -182,6 +592,57 @@ Speculative; recorded so the next format change checks it.
 Mend: treat a present `route` that is not text as unknown.
 Read, not run.
 
+##### This round on L-6, 2026-11-30T21:58:50-05:00: confirmed by reading and by two controls, mended as a keep
+
+Unapproved and non-final;
+the owner declares completion.
+
+The reading is right and the state is buildable without inventing a lock writer:
+a row whose `route` is an object is
+what a later format could write,
+and the two reads split the damage.
+
+**The state as a fixture,
+and what happened before**:
+the scope's own lock holds one row whose `route` is
+`{"kind": "a-route-of-a-later-release"}`.
+Before the change the walk judged the directory that row names as one no lock
+names and deleted the finished copy in it,
+and the cargo read skipped the row and planned every version of the crate it
+names:
+
+```text
+["…/toolchain/newroute-tool/1.0.0"]
+["…/toolchain/cargo/fd-find/1.1.0"]
+```
+
+Both reds are in `red-L-6-guard-out-both-mends-removed.log` in this round's scratch folder,
+which expires.
+
+**What happens after**:
+a `route` that is present and not text is read as a route this build does not know.
+The walk keeps the directory it names (`unknown_route_directories`),
+and the cargo read keeps the version that row names
+under the crate it names,
+because a version kept costs a directory and a version removed costs an install.
+
+**Controls**:
+`a_row_whose_route_is_not_text_keeps_its_directory`
+(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) and
+`a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names` (`src/toolchain/prune_cargo_tests.rs`),
+both green in `green-L-6-both-controls.log` and both red with the two mends taken out (the log above).
+
+**One residual,
+recorded and not mended**:
+`every_archive_named` still reads a non-text `route` as no archive row,
+so a hidden copy of a tool a later format would name as an archive is judged unnamed and removed,
+at the cost of one
+download.
+Closing that has no keep to write,
+because the pass over hidden names keeps a copy only for a version a lock
+names,
+and a row this build cannot place does not name a version to it.
+
 #### L-7: the shared toolchain root means one repository's prune removes another repository's finished tools, and the new routes widen that
 
 Where:
@@ -194,6 +655,81 @@ Before alpha.30 this reached cargo crates, which `cargo binstall` fetches again 
 Documented, older, and a design choice; recorded as the largest remaining cost of a wrong answer.
 Mend: when the root holds a tool directory no known lock names at all, say so in the output (or require `--lock`) before it deletes.
 Read, not run.
+
+##### This round on L-7, 2026-11-30T22:06:32-05:00: confirmed and measured, not decided
+
+Unapproved and non-final;
+the owner declares completion.
+L-7 is a documented choice and is not this round's to decide,
+so nothing here changes the behaviour.
+**Measured on a fixture**,
+with the release binary and a disposable home,
+in one account-wide toolchain root holding a
+checkout A's finished copies (named by A's lock) and a repository B's (named only by B's lock,
+which the run never
+reads):
+
+- A's `prune --toolchain` deleted four of B's copies,
+  on four routes:
+  `cargo-binstall` 3,000,072 bytes,
+  `archive` 2,000,082,
+  `cargo-git` 4,000,028 and `go-install` 5,000,000.
+- That is 14,000,182 bytes of a 23,000,265-byte root.
+- The routes alpha.30 added reach 11,000,110 of those bytes in three copies;
+  the `cargo-binstall` copy is the reach the verb had before.
+- A's own copies stayed,
+  and so did B's `android-sdk` copy,
+  which no shape judges.
+- Before the run the dry run prints the same four paths,
+  which is the only warning a person gets.
+
+The whole measurement,
+with the commands and their output,
+is kept beside this round's report in its scratch folder
+(`what-a-prune-of-one-repository-removes-from-the-shared-toolchain-root-2026-11-30.txt`),
+which expires.
+
+**The question it leaves,
+and what each answer would do** (the owner's,
+not this round's):
+
+1.  Say it in the output and delete:
+    a run whose toolchain root holds a tool directory no known lock names prints one
+    line before it deletes,
+    naming the directory and the `--lock` flag.
+    A person then sees the state;
+    a scheduled run still deletes B's copies unless B's lock is given.
+    This is the finding's own mend and costs one sentence and one line of output per such directory.
+2.  Refuse the run until `--lock` names something that does:
+    `prune --toolchain` refuses when it would delete a
+    directory no known lock names,
+    and the refusal says which directory and which flag.
+    That closes the wrong answer entirely and makes the verb refuse in the ordinary case of a tool directory whose rows
+    left every lock,
+    which is the cleanup the verb exists for;
+    a person then removes that directory by hand or passes
+    `--lock`.
+3.  Keep the root private to one repository:
+    a root per checkout (or per `MONOCHROMATIC_WORKTREE_ROOT`),
+    so no run can
+    reach another repository's copies.
+    That ends the class of wrong answers,
+    and it changes the layout every installed tool lives at:
+    every tool becomes
+    one copy per checkout,
+    and a machine with several checkouts downloads and builds each tool once per checkout.
+4.  Keep the shared root and a register of every repository's lock:
+    a run reads the locks of the trees this tool has
+    installed into,
+    from a record it writes,
+    and treats each as known.
+    That keeps one copy per account and makes a prune see the other repositories,
+    and it needs a record that can go
+    stale (a tree that was deleted leaves its lock named for ever or not at all),
+    which is the same class of problem as
+    the mount record this tool already admits it cannot close (the section on the open state above).
+
+This round chose none of them and changed nothing for L-7.
 
 #### L-8: the `MAX_ARRIVAL_HOPS` comment states an observation the recorded run did not make
 
@@ -209,6 +745,30 @@ The figure may well be right; the sentence about the marker is not a measurement
 Mend: say the count is two shadow processes in the recorded chain and drop the claim about the marker the real tool received (or take the run again with a release that writes `hop`).
 Read, not run.
 
+This round (2026-11-30):
+**confirmed**,
+and mended at `78908b7076`.
+`git show monochromatic-search-shadow-v0.2.3-alpha.2:package/search-shadow/cli/src/shadow_identity/arrival_marker.rs` answers no `hop` at all,
+so the release that ran could not write the marker the comment quoted,
+and what the record prints is the second start's refusal by the same-name rule,
+which is reached before the real tool starts:
+the stand-in `grep` printed nothing,
+so no marker of the real tool exists in that run.
+The sentence now says what the run shows (two shadow starts,
+one under `egrep` and one under `grep` the system's script handed it,
+the count read from that refusal line),
+naming the release's missing count field,
+and the record's section is worded the same way and says the multiplier four is the delegated pick and not a second measurement.
+Eight keeps its value.
+Control `the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed`,
+in the four crates' copies of `src/shadow_identity_tests.rs`,
+reads `src/shadow_identity/arrival_marker.rs` and the record from disk and holds the bounds' own sentences to the run's text:
+**red** with the old sentence put back ("the bounds cite the two starts the recorded run made,
+and no marker naming a count"),
+**green** with the new one.
+The four copies stay byte-identical,
+which `cargo nextest run --test shadow_identity_copies` answered `PASS` for.
+
 #### L-9: shipped limits elsewhere in the crate still have no measurement or owner decision beside the value
 
 Where:
@@ -218,6 +778,46 @@ The earlier read's L-8 named two bounds and the release mended those two; the re
 Older; recorded so the "each bound has its measurement" sentence is read as "each bound in the runner and the busy-start budget".
 Mend: cite or label each.
 Read, not run.
+
+This round (2026-11-30):
+**confirmed** for six of them and **refuted** for the two launcher-chain figures.
+`.agents/skills/dum-dum-non-ts` and the record's own sections were the sources for what could be measured here,
+and the round measured three figures with a harness of its own (`doc/the-measurement-harness-of-the-limits-the-second-pass-named.rs`,
+run in a capped scope on 2026-11-30;
+the sample sizes and the spread are in the record's section "The figures a later round took for the limits L-9 named"):
+a 10 ms pause took 10.055 ms at the median and 10.064 ms at the slowest of 100,
+a 500 ms pause 500.061 ms,
+one ask of the system about a running program cost 0.45 to 0.56 microseconds over three samples of 2,000 asks,
+and `node --eval ''` started and answered in 16.907 ms at the median and 24.528 ms at the slowest of 40.
+So `CHECK_POLL` cites the ask's cost and the pause's own overshoot,
+`CHECK_DEADLINE` cites the check's own five seconds plus that measured Node start,
+and `FIRST_PAUSE` and `LONGEST_PAUSE` cite the pause sizes that were taken.
+`START_RETRY_BUDGET` (5 s),
+`MAX_NESTING` (4),
+the four HTTP timeouts and the redirect count keep their values and now say in one sentence beside the value that neither a measurement nor an owner decision stands beside them,
+with what does and why none could be taken here:
+the budget needs a host at its process limit,
+the nesting limit is reasoning about which programs start which,
+and a program built in a worktree on this machine cannot reach an outside host,
+so no run of the HTTP client met a registry.
+The two launcher-chain figures were not a defect of this kind:
+both already say "Delegated pick under the owner's rule that nothing waits without end" and then "not a measurement",
+which names the decision the rule asks for,
+so nothing about them changed.
+Control `every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_has_neither` reads each declaring file with `include_str!`,
+takes the doc block directly above the declaration,
+and requires a record under `doc/`,
+the owner's rule,
+or the sentence that says neither stands there.
+**Red** against the release's own blocks ("start_retry.rs:
+START_RETRY_BUDGET states no record,
+no owner's rule and no sentence that neither stands beside it:
+/// How long refused starts may pause in total."),
+**green** with the mends.
+The control reads a written list,
+which is the read's list plus the bounds this crate had already cited,
+and not every constant of the crate;
+that limit is stated in its own file.
 
 #### L-10: the release's own texts disagree about what the 1 ms grain costs
 
@@ -230,6 +830,24 @@ Nothing here changes the bound; the control holds the nominal figure and the REA
 New in this release.
 Mend: state both (nominal and measured) in one place and have the control name which it holds.
 Read, not run.
+
+This round (2026-11-30):
+**confirmed**,
+and mended at `eb4fc62453`.
+Both counts are now stated and named in all three texts:
+the grain's own thousand asks a second,
+0.405 ms of CPU per second and 500 asks and 0.203 ms in the whole 0.5 s deadline;
+and the measured rate,
+911 to 925 asks a second,
+about 0.37 ms of CPU per second and 458 asks and 0.185 ms in that deadline,
+which is what a pause of a millisecond really costs.
+The control says it holds the nominal pair and now derives the measured pair as well,
+and the constant's doc block no longer repeats a clause or leaves a sentence without its stop.
+New control `the_readme_and_the_record_state_the_same_two_figures_of_the_grain` reads `README.md` and the record from disk and holds both to both pairs and to the measured rate as a range.
+**Red** with the README's old sentence put back ("the README states the grain's figure 0.405"),
+**green** with the two counts stated apart.
+No shipped value changed:
+1 ms stays the grain for the reasons the record gives.
 
 #### L-11: two of the release's new runner controls cannot fail on the behaviour they are named for
 
@@ -246,6 +864,28 @@ Where:
 New in this release.
 Read, not run.
 
+This round (2026-11-30):
+**confirmed**,
+both controls,
+and mended at `8f9db7f9ab`.
+The first control now hands the wait a clock that counts its own readings and holds the count under ten:
+the blocking wait reads the clock twice,
+and the asking loop reads it once a pass,
+which for a half-second wait is hundreds.
+**Red** with `None => child.wait()` put back to the loop ("the blocking wait read the clock 463 times in 503.239631ms;
+the asking loop reads it once a millisecond,
+which is hundreds"),
+**green** with the blocking wait.
+The second control no longer depends on the race:
+the wait reads its bound before it asks the system about the program,
+so a clock that has spent the bound answers `StillRunningAfterTheStop` whatever the kernel has done with the program meanwhile.
+**Red** with the ask put back before the bound and a planted 20 ms deschedule between the stop and the first ask,
+which is the shape this finding names ("a program the system never reports gone is answered as still there:
+StoppedAtTheDeadline(199.99669ms)"),
+**green** as shipped.
+The trait the finding suggests was not needed:
+reordering two statements made the state the control's own.
+
 #### L-12: the README's refusal list for `prune --toolchain` is older than the code
 
 Where:
@@ -256,6 +896,39 @@ Older.
 Mend: point the Cleanup bullet at the wider list.
 Read, not run.
 
+### What the round of 2026-12-01 did with L-12
+
+Unapproved and non-final.
+Confirmed and run;
+the README mends it.
+The round is the one named under M-2.
+A disposable fixture of 2026-12-01 held a Git repository with one worktree per state,
+in that round's `l12-refusals` folder beside `keep/`.
+The branch's built `mpm-shadow` was run as `prune --toolchain --dry-run` from that repository,
+with `HOME` inside the fixture:
+
+- a prunable entry whose directory is gone:
+  the lock's line says the directory is missing with git's own mark,
+  that nothing was deleted,
+  and that the ways out are mounting the disk and running `git worktree prune`.
+- a locked entry whose directory is gone:
+  the line says git lists it,
+  that it is locked,
+  and that its directory is missing.
+- a prunable entry whose directory is still there,
+  its `.git` file removed:
+  the line says git marks the entry prunable while the directory is still there.
+- a listed worktree whose directory is there,
+  unlocked and holding no lock file:
+  exit 0,
+  with `nothing to delete under` and the toolchain root,
+  so that state names nothing and is not one of the refusals.
+
+The three refusals are logged in that round's `keep/l12-refusal-*.log`.
+The bullet now says a worktree whose directory is gone is that state whether git marks the entry prunable or not,
+names the directory-there-and-prunable state,
+and points at "What a manager installed and the lock no longer declares" for the whole list,
+together with the command that ends each state.
 ### Nits (not counted)
 
 - `start_retry.rs`, the comment in `retry_refused_start_with` says one cause's wait never includes the other cause's; `measure_the_waits` measures each from its own first refusal to the answer, so alternating causes put the other's pauses inside it (the printed line stays true: "N ms after the first refusal").

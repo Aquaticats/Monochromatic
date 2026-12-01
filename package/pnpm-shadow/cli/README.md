@@ -232,6 +232,43 @@ A marker that names another tool below that count means another tool's shadow ha
 as a script of the family does when its last line runs `pnpm`,
 so the shadow runs the real `pnpm` and writes the next start of the same chain.
 That one state ran no `pnpm` in `0.1.3-alpha.2` and runs it here.
+A fourth state ends a start whatever the marker's name says:
+a marker handed on through a program this shadow's chain started,
+whose count has reached those eight shadow starts,
+stops the start that reaches it,
+because a `pnpm` script on `PATH` that runs this shadow as a child of its own is a process the marker does not name,
+and the count is what ends the ring it makes.
+Measured 2026-11-30T21:12:58-05:00 against the built shadow,
+in a scope with a process limit so a ring the rule does not end was cut short by the scope:
+that script made the shadow start itself 62 times,
+every start's marker counting `hop=1`,
+and with the count carried the same script ends the ring at the eighth start of the program on `PATH`,
+where the shadow that start began prints one line and exits with status 2:
+"monochromatic-pnpm-shadow 0.1.3-alpha.3:
+stopped at once,
+before doing anything,
+because a program in between handed it the marker written by monochromatic-pnpm-shadow 0.1.3-alpha.3 (process 3465364) for the real `pnpm`;
+a shadow never starts a shadow,
+and this chain of starts has made as many shadow starts as one chain of starts may,
+and a program between its shadows handed the marker on."
+The count a marker holds is continued by every start that inherits it,
+whoever it was written for,
+so a chain that hands itself on through the programs it starts reaches no ninth shadow.
+Two states read alike in the first part of that line
+(issue 6766):
+an execute-only copy of this shadow that came second on `PATH`,
+and a wrapper script that narrows `PATH` and execs `pnpm` by name onto this shadow's link.
+The same crate and version then stand on both sides,
+and the name `pnpm` names several files,
+so the line adds two sentences.
+The first of them names this shadow's own program file,
+which is the file `/proc/self/exe` names:
+the file the kernel started,
+not the word anyone typed.
+The second lists every program called `pnpm` that the `PATH` this shadow was given holds,
+in that `PATH`'s order,
+because the entry a person has to remove is not the file the first sentence names.
+A `PATH` that holds no program of that name is said as well.
 The full description,
 the measurement and the cost are in `package/search-shadow/cli/README.md`,
 section "Never starts a shadow",
@@ -243,6 +280,8 @@ so it may be a loop under this shadow's own name or a chain from an older shadow
 The line names the shadow that started this one,
 and the repair for the second source is to update that shadow:
 a release that names the tool it looked up lets this chain run.
+This release's line says that sentence itself,
+after the PATH advice.
 The repair for the first source is the one the line's PATH advice gives.
 
 The loop guard below is older and stays:

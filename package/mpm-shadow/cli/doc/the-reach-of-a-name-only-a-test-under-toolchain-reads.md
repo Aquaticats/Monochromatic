@@ -86,6 +86,15 @@ The file and line are the declaration's on `main` before the change.
   `:668`,
   `:734`,
   `:773` and `:820` alone.
+  The file and the lines are those of the read of 2026-11-27:
+  the split of 2026-11-30 (commit `48aa903362`) moved `wait_for_the_program` to
+  `src/toolchain/runner/waiting_for_a_program.rs`,
+  and its test readers to `src/toolchain/runner/waiting_for_a_program_tests.rs`
+  and `src/toolchain/runner/the_stand_ins_the_controls_of_a_wait_share_tests.rs`,
+  and `runner_tests.rs` no longer exists.
+  The name keeps its size,
+  `pub(in crate::toolchain)`,
+  so what this file decides is unchanged.
 - `src/toolchain/the_bin_names_the_exposure_folder_can_hold.rs:92`,
   `the_bytes_a_temporary_name_adds`.
   Its readers outside the file are these test-only lines:
@@ -161,7 +170,10 @@ and the reader that decides each is production code in that file:
   called at `:240`;
 - `TheProgramsAnswer`,
   `src/toolchain/runner.rs:391`,
-  the return type at `:440`;
+  the return type at `:440`.
+  The type moved in the split of 2026-11-30,
+  to `src/toolchain/runner/the_request_and_what_a_program_answers.rs`,
+  commit `48aa903362`;
 - `BeforeRename`,
   `src/toolchain/util.rs:143`,
   the parameter type at `:394`.

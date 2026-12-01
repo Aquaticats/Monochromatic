@@ -1531,9 +1531,187 @@ A case alone cannot be asked of the harness,
 which runs a whole file and has no filter,
 so one case alone is replayed by a probe against the built `dist` and the same stand-in.
 
-## A fixture that looks for a line starting `unit ` while the runner glues the helper's output onto its own status line
+## A bound case that counted the reads a real 25 ms allowed: the case of issue 6799 that failed in the whole run and passed alone
 
-Recorded `2026-11-30T20:53:34-05:00`.
+Recorded `2026-11-30T20:55:31-05:00`.
+This covers the case of issue 6799 in `package/mvm/cli/src/backend/ovh/instances.unit.test.ts`,
+"waitUntilRunning ends at its bound keeping the last status an answering read gave,
+and saying what failed",
+which failed in the whole-package unit run of `package/mvm/cli`
+and passed when its file ran alone.
+
+### Symptom
+
+`mise run //package/mvm/cli:test:unit` on `main` at `92b6a6fed3`,
+in a scope of 350% CPU and 14 GiB,
+exited 1 at `2026-11-30T20:35:36-05:00`
+and named one file,
+`src/backend/ovh/instances.unit.test.ts`,
+with one case red:
+
+```text
+[error] [2026-12-01T01:35:18.330Z] [ovh instances] [waitUntilRunning ends at its bound keeping the last status an answering read gave, and saying what failed] [FAIL] (107ms) AssertionError: expected 'instance dev did not reach ACTIVE wit…' to include '0 reads of the instance failed, each …'  @instances.unit.test.ts:853 expect(message,).toContain( at fn (file://package/mvm/cli/src/backend/ovh/instances.unit.test.ts:853:26)
+```
+
+Line 853 of the file at `92b6a6fed3` asks the message for the sentence of `instanceReads(...) - 1` failed reads.
+So the case itself expected the words `0 reads of the instance failed, each with ...`.
+
+### What the failing line read
+
+The wait the case drives reads the instance until its own bound passes,
+and it checks that bound once at the top of each read:
+
+```ts
+const deadline = Date.now() + timeoutMs;
+while (Date.now() < deadline) { ... }
+```
+
+The case gives it `timeoutMs: 25` and `pollIntervalMs: 1` on this machine's clock,
+and its stand-in answers the first read with a status and every later one with `500`.
+So everything the case asserts about failed reads follows from how much real time the first read was given:
+with the whole package's 32 test files running at once on four cores,
+the process holding this file can be off the processor for longer than 25 ms,
+the first read then returns after the deadline has already passed,
+the loop exits before it reads a second time,
+and the message carries the status and no sentence about failed reads at all.
+
+The fixture then answered that with a sentence no message writes,
+`0 reads of the instance failed, each with ...`,
+and the case failed comparing two strings that had nothing to do with the wait.
+What it read was its own arithmetic,
+not the wait.
+
+### Measured
+
+The body of the case was replayed against the built `dist` and the same stand-in,
+in a scope at a quarter of one CPU,
+so that one read can be descheduled the way the whole run deschedules it.
+Five runs of that body are what the replay printed,
+and the first of them is the one that failed:
+it read the instance once,
+its one read took 104 ms of wall clock,
+and line 853 then asked the message for the sentence of zero failed reads.
+The four runs after it read the instance more than twenty times each,
+spent 24 or 25 ms on the whole wait,
+and passed:
+
+```text
+arm 1: reads=1 wait=104ms gaps=[] line853=FAIL
+arm 2: reads=21 wait=25ms gaps=[1,2,1,1,1,2,1,1,1,2,1,1,1,1,1,2,1,1,1,1] line853=PASS
+```
+
+The same file at two CPUs passed in all five runs of the same replay:
+the first read can be slow,
+and every later read cannot be,
+because each one is awaited inside a loop iteration whose pause is one millisecond.
+
+The mechanism was then isolated in the same replay.
+Holding the first read of the instance 40 ms,
+past the case's 25 ms bound,
+leaves one read,
+a message with the status and no sentence about failed reads,
+and line 853 red;
+the same body with no delay reads the instance five times and passes.
+
+The whole-package run itself was red once in four runs on the same tree,
+its four runs ending at `2026-11-30T20:35:36-05:00`,
+`2026-11-30T20:43:04-05:00`,
+`2026-11-30T20:44:28-05:00`
+and `2026-11-30T20:45:24-05:00`.
+The failure is rare enough that one red run is what a reader gets,
+and the replay above is what says why.
+The file alone,
+`mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/backend/ovh/instances.unit.test.ts`
+at `2026-11-30T20:45:43-05:00`,
+exited 0 in 10.33 s with one `[PASS]` record naming all of its cases.
+A single case cannot be asked of the harness,
+which runs a whole file and has no filter,
+so the case alone is what the probe replays.
+
+### What was changed
+
+The three waits of this backend that end at a bound now take the two players a wait over a deadline needs,
+`now` and `waitFor`,
+`Date.now` and `wait` by default,
+the way `src/session-daemon-retry.ts` already takes its own:
+`waitUntilRunning` and `waitForSnapshotReady` in `src/backend/ovh/instances.ts`,
+and `waitUntilDeleted` in `src/backend/ovh/delete-wait.ts`.
+Nothing changes for a caller that passes neither.
+
+Two sibling cases of this file counted their failed reads the same way,
+and are mended with it:
+"waitForSnapshotReady ends at its bound keeping the last status an answering read gave,
+and saying what failed",
+and "waitUntilDeleted ends at its bound keeping the status the last read that answered gave,
+and the reads that failed after it".
+The three cases now hand the wait a clock that reports the few values the case wrote,
+and a pause that resolves at once,
+so the number of reads each bound holds is the case's own statement about the wait
+rather than this machine's behaviour.
+None of them spends 25 ms on the bound any more.
+
+The file's own `failedReadsSentence` now throws for a count of 0
+instead of writing a sentence the message never carries,
+so a case that lands on zero reads says which count it could not write for.
+
+A case was added for the branch the failure sat in:
+"waitUntilRunning ends at its bound saying nothing about a read that failed when every read answered"
+holds the message to the sentence it writes when no read failed,
+as a whole string,
+because two claims about that clause had come from the same builder in the same case.
+
+### Shown to fail and shown to hold
+
+The added case was shown red by taking the source's guard out,
+which is the line that writes the clause only when a read failed:
+
+```diff
+-  if (readFailures.length > 0) {
+-    known.push(failedReadsSentence({ readFailures, subject: 'the instance' }));
+-  }
++  known.push(failedReadsSentence({ readFailures, subject: 'the instance' }));
+```
+
+With it out,
+the file alone exited 1 at `2026-11-30T20:51:44-05:00`:
+
+```text
+[error] [2026-12-01T01:51:44.228Z] [ovh instances] [waitUntilRunning ends at its bound saying nothing about a read that failed when every read answered] [FAIL] (1.0ms) AssertionError: expected 'instance dev did not reach ACTIVE wit…' to equal 'instance dev did not reach ACTIVE wit…'  @instances.unit.test.ts:984 expect(message,).toBe(
+```
+
+and with it back the same file exited 0 in 12 s.
+
+### The whole run after
+
+`mise run //package/mvm/cli:test:unit` over the package,
+on this branch with `origin/main` at `92b6a6fed3` (`2026-11-30T20:29:05-05:00`) as its base,
+in a scope of 350% CPU and 14 GiB,
+exited 0,
+its last line written at `2026-11-30T20:54:56-05:00`,
+and printed 118 `[PASS]` records with no `[FAIL]` line.
+Both cases are named in the suite's record.
+The first is `waitUntilRunning ends at its bound keeping the last status an answering read gave, and saying what failed`,
+and the second is `waitUntilRunning ends at its bound saying nothing about a read that failed when every read answered`.
+
+### What is left open
+
+A bound a case gives a wait is not the only place where a test file of this package counts what a real clock allowed.
+What is mended here is the three cases that count failed reads as `reads - 1`;
+a case that counts something else after a real bound is still worth reading for this shape.
+
+### Verification
+
+```sh
+# from the worktree root
+mise run //package/mvm/cli:test:unit
+mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/backend/ovh/instances.unit.test.ts
+mise run //package/mvm/cli:lint
+```
+
+## A fixture that looked for a line starting `unit ` while the runner glues the helper's output onto its own status line
+
+Recorded `2026-11-30T20:53:34-05:00`,
+mended `2026-11-30T21:23:06-05:00` in `46c0157bcf`.
 This covers one red test of `package/cargo-shadow/cli` on `main`,
 found while a round read the crate's own suite:
 
@@ -1567,29 +1745,106 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1219 filtered out; f
 
 The `unit <name>` text the test wanted is in that output.
 `retire_warning_fixture` (`src/bounded_run_retire_tests.rs`) starts an inner `cargo nextest run`
-of one test of the same binary and reads the unit's name with `line.strip_prefix("unit ")`,
-which finds nothing here because the runner writes its own status words on the same line
+of one test of the same binary,
+and read the unit's name with `line.strip_prefix("unit ")`,
+which found nothing here because the runner writes its own status words on the same line
 (`test <name> ... ` before the test's output and `ok` after it),
-so the helper's line does not begin with `unit `.
-The fixture passed when the runner wrote its status differently,
-and the reading is what broke,
-not the crate.
+so the helper's line did not begin with `unit `.
+
+### What the runner does, measured
+
+The runner is libtest,
+and it decides where a test's name goes by one number:
+`let is_multithreaded = opts.test_threads.unwrap_or_else(get_concurrency) > 1;`
+(`library/test/src/console.rs:290`),
+where `get_concurrency` answers `RUST_TEST_THREADS` or `thread::available_parallelism()`
+(`library/test/src/helpers/concurrency.rs:7` to `17`).
+With two or more,
+the name is written together with the result
+(`write_result`,
+`library/test/src/formatters/pretty.rs:239`);
+with one,
+it is written before the test runs
+(`write_test_start`,
+`library/test/src/formatters/pretty.rs:224`),
+so the test's own output continues that line.
+Those line numbers are the `rust-src` copy of `nightly-2026-11-16`,
+the only installed toolchain that carries one;
+the measurement below was taken with the active `nightly-2026-11-29`.
+
+`available_parallelism()` follows the cgroup CPU quota,
+and a probe of this round printed it under four scopes of its own
+(`systemd-run --user --scope --slice=agent-work.slice`,
+one process each):
+
+```text
+## CPUQuota=100%
+cpu.max=100000 100000 available_parallelism=1
+## CPUQuota=150%
+cpu.max=150000 100000 available_parallelism=1
+## CPUQuota=200%
+cpu.max=200000 100000 available_parallelism=2
+## CPUQuota=400%
+cpu.max=400000 100000 available_parallelism=4
+```
+
+So the same binary,
+and this control,
+are red inside a scope of one CPU and green inside a scope of two:
+
+```sh
+# from the worktree root, the red arm (kept in the round's log)
+systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=100% \
+  --property=Delegate=yes -- bash -c 'cd package/cargo-shadow/cli && \
+  cargo nextest run --release -E "test(=bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"'
+```
+
+The failing arm printed the same glued line the earlier round read,
+with the helper's own `unit ` text inside the runner's status line.
+Which of the two arms the round that first recorded this ran in is not in its log:
+that log names the unit of its scope (`run-p982372-i26098551.scope`) and no property of it.
+
+### The mend
+
+The defect was the fixture's reading and not the crate's wording:
+a line the runner also writes is not a line the fixture may match at its start.
+The helper now prints `WARNING_UNIT_MARKER`,
+a constant defined once in `src/bounded_run_retire_tests.rs`,
+and the control looks for that marker anywhere in a line and takes the token after it,
+so the two cannot drift apart and no other writer of that stream can be taken for it.
+
+The words the control judges come from the code that prints them,
+in the same commit:
+`WARNING_LEAD` in `src/bounded_run_end.rs` is what `retire_and_warn` writes in front of a warning;
+`warning_about_the_unit` in `src/control_group_retire.rs` is the beginning all four of the step's answers share;
+and the three answers and two tails are constants beside `retire`.
+The control builds the head of the line it looks for from the unit it read,
+so it cannot match another warning the same run prints,
+such as the sweep's of an earlier run's scopes,
+which carries the same lead.
 
 ### What is left open
 
-Nothing here mends it:
-the test names a shape of the runner's output rather than of the crate,
-and the repair is the fixture's own (read the line that holds `unit ` wherever it sits,
-or have the helper print a line of its own).
-The crate's suite is red until that is done,
-so every round of the crate reads one failure it did not cause.
-The round that wrote this record left the file and its fixture untouched.
+Nothing here needs another round:
+the control is green in both arms,
+and the crate's own suite is green.
+The lesson worth keeping is the general one:
+a fixture that reads its child's output through the child's own test runner has to look for a marker of its own,
+and never for the shape of a line the runner writes.
+The crate's other warnings still type `cargo-shadow: warning: ` where they print it;
+`WARNING_LEAD` is the one the retirement's warning reads,
+and a later change could give the rest that source.
 
 ### Verification
 
 ```sh
 # from the worktree root
 mise run //package/cargo-shadow/cli:test
-# from `package/cargo-shadow/cli`, for the one test
-cargo nextest run --release -E "test(a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"
+# the one test, in both arms
+systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=100% --property=Delegate=yes \
+  -- bash -c 'cd package/cargo-shadow/cli && \
+  cargo nextest run --release -E "test(=bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"'
+systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=200% --property=Delegate=yes \
+  -- bash -c 'cd package/cargo-shadow/cli && \
+  cargo nextest run --release -E "test(=bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"'
 ```

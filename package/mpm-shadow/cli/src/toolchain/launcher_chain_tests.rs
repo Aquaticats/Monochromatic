@@ -18,7 +18,17 @@ use crate::toolchain::launcher::{
     record_path,
     render_record,
 };
+use crate::toolchain::launcher_current_link::repair_command;
 use crate::toolchain::scope::ScopeKind;
+
+/// What:
+/// The command a checkout's launcher refusal names,
+/// which these controls hand in and read back.
+/// Why:
+/// The refusal's command is the caller's,
+/// so a control that asserts only "the chain was refused" would pass with any words at all,
+/// and the two scopes must be told apart by name.
+const REPAIR: &str = "run `mpm install` in /a/tree to make this tree's links again";
 
 /// A file standing for a launcher or a program,
 /// with a record beside it when `real` is given.
@@ -46,7 +56,7 @@ fn a_launcher_that_names_a_program_has_no_problem() {
     make(&program, None);
     make(&own, Some(&program));
 
-    assert_eq!(chain_problem(&own, &program), None);
+    assert_eq!(chain_problem(&own, &program, REPAIR), None);
 }
 
 #[test]
@@ -61,7 +71,7 @@ fn a_chain_of_launchers_that_ends_at_a_program_has_no_problem() {
     make(&middle, Some(&program));
     make(&own, Some(&middle));
 
-    assert_eq!(chain_problem(&own, &middle), None);
+    assert_eq!(chain_problem(&own, &middle, REPAIR), None);
 }
 
 #[test]
@@ -71,7 +81,7 @@ fn a_record_that_names_its_own_launcher_leads_back_to_itself() {
     make(&own, Some(&own));
 
     let problem: String =
-        chain_problem(&own, &own).expect("a launcher that starts itself is a problem");
+        chain_problem(&own, &own, REPAIR).expect("a launcher that starts itself is a problem");
 
     assert!(problem.contains("leads back to itself"), "{problem}");
 }
@@ -84,7 +94,7 @@ fn two_launchers_that_name_each_other_lead_back_to_the_first() {
     make(&other, Some(&own));
 
     let problem: String =
-        chain_problem(&own, &other).expect("launchers that start each other are a problem");
+        chain_problem(&own, &other, REPAIR).expect("launchers that start each other are a problem");
 
     assert!(problem.contains("leads back to itself"), "{problem}");
 }
@@ -101,7 +111,7 @@ fn launchers_that_circle_without_the_running_one_are_a_circle() {
     make(&first, Some(&second));
     make(&second, Some(&first));
 
-    let problem: String = chain_problem(&own, &first).expect("a circle of launchers is a problem");
+    let problem: String = chain_problem(&own, &first, REPAIR).expect("a circle of launchers is a problem");
 
     assert!(problem.contains("lead in a circle"), "{problem}");
 }
@@ -124,10 +134,10 @@ fn a_chain_longer_than_the_bound_is_refused_and_one_at_the_bound_is_not() {
 
     // The chain from `launchers[MAX_LAUNCHER_CHAIN - 1]` holds MAX_LAUNCHER_CHAIN launchers before the program: at the bound.
     assert_eq!(
-        chain_problem(&own, &launchers[MAX_LAUNCHER_CHAIN - 1]),
+        chain_problem(&own, &launchers[MAX_LAUNCHER_CHAIN - 1], REPAIR),
         None
     );
-    let problem: String = chain_problem(&own, &next).expect("a chain past the bound is a problem");
+    let problem: String = chain_problem(&own, &next, REPAIR).expect("a chain past the bound is a problem");
     assert!(problem.contains("without reaching a program"), "{problem}");
 }
 
@@ -140,6 +150,39 @@ fn a_missing_program_or_an_unreadable_record_ends_the_walk_with_no_problem() {
     make(&broken, None);
     fs::write(record_path(&broken), "{not json").expect("write the record");
 
-    assert_eq!(chain_problem(&own, &folder.path().join("missing")), None);
-    assert_eq!(chain_problem(&own, &broken), None);
+    assert_eq!(chain_problem(&own, &folder.path().join("missing"), REPAIR), None);
+    assert_eq!(chain_problem(&own, &broken, REPAIR), None);
+}
+
+/// What:
+/// The control that each refusal names the repair command its caller gave,
+/// in both scopes a launcher can be made in.
+/// Why:
+/// A machine-global launcher's record is written by the machine-global install,
+/// and no checkout owns it:
+/// a refusal that named `mpm install` in a tree sent a person to the real `mpm`,
+/// which refuses `-g`,
+/// or to a checkout they do not have (M-2 of the second-pass read of `0.2.7-alpha.31`).
+#[test]
+fn the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes() {
+    let folder = scratch();
+    let own: PathBuf = folder.path().join("own");
+    make(&own, Some(&own));
+
+    let tree_repair: String = repair_command(ScopeKind::Repo, &own);
+    let machine_repair: String = repair_command(ScopeKind::Global, &own);
+    let tree_problem: String =
+        chain_problem(&own, &own, &tree_repair).expect("a launcher that starts itself is a problem");
+    let machine_problem: String =
+        chain_problem(&own, &own, &machine_repair).expect("a launcher that starts itself is a problem");
+
+    assert!(tree_problem.contains("`mpm install` in"), "{tree_problem}");
+    assert!(
+        machine_problem.contains("`mpm-shadow install -g`"),
+        "{machine_problem}"
+    );
+    assert!(
+        !machine_problem.contains("`mpm install`"),
+        "the machine-global refusal names no tree's install: {machine_problem}"
+    );
 }

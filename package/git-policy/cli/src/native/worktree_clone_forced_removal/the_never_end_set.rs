@@ -391,16 +391,48 @@ fn components_of(path: &str) -> Vec<&str> {
 }
 
 /// What:
+///  Whether a control-group path is the root of the hierarchy that printed it.
+/// Why:
+///  A process whose control-group namespace makes its own group the root prints `0::/` and no component at all,
+///  which is every task of a container that has such a namespace:
+///  measured 2026-11-30 in a container started as the gate starts its own,
+///  the command,
+///  its child and the container's first process each printed `0::/`.
+///  The root holds every process of that hierarchy,
+///  and an empty text is no path and is not the root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTheRootOfItsHierarchy = (path: string): boolean => path.startsWith('/') && components(path).length === 0;
+/// ```
+fn is_the_root_of_its_hierarchy(path: &str) -> bool {
+    return path.starts_with('/') && components_of(path).is_empty();
+}
+
+/// What:
 ///  Whether a process runs in the requester's unit's own control group,
 ///  or in a control group below it.
 /// Why:
 ///  The kernel's own tasks file names the processes of one control group and not of the groups below it,
 ///  and a process that moved into a group of its own under the unit is still one the unit holds,
 ///  so the two are spared as one half.
+///  The requester's group is the root of its hierarchy when its namespace makes it one,
+///  which is the group a container that has such a namespace prints of every task,
+///  so a holder of that container is spared:
+///  the design hands such a holder to the child the command detaches,
+///  and a rule that answered no group there ended a holder that stood exactly where the removal itself stood,
+///  which the gate's container showed on 2026-11-30.
+///  Every group of that container sits below the root,
+///  which is why the root's answer is every path of its hierarchy:
+///  the unit half above already spares a group below the unit,
+///  and a root answers its groups the same way.
+///  Whether a group below a command's own group is the command's own group is the one reading this rests on,
+///  and the design's sentence names only the group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const runsInTheUnitsCgroup = (where: string, unit: string): boolean => {
+///   if (isTheRootOfItsHierarchy(unit)) return where.startsWith('/');
 ///   const held = components(where); const mine = components(unit);
 ///   return held.length >= mine.length && mine.every((part, at) => held[at] === part);
 /// };
@@ -409,6 +441,18 @@ pub(crate) fn runs_in_the_units_cgroup(
     where_it_runs: &str,
     the_requesters_cgroup: &str,
 ) -> bool {
+    // What: the root of the hierarchy spares every path of it, as the unit's own group spares every group below it.
+    // Why:  a component-wise prefix cannot place a path of no component at all, and dropping the test there answered no
+    //  group for the one group a container's command stands in; sparing every path of that hierarchy is what the
+    //  unit half answers, applied to a group every other group of the container sits under.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isTheRootOfItsHierarchy(theRequestersCgroup)) return whereItRuns.startsWith('/');
+    // ```
+    if is_the_root_of_its_hierarchy(the_requesters_cgroup) {
+        return where_it_runs.starts_with('/');
+    }
     let holder: Vec<&str> = components_of(where_it_runs);
     let requester: Vec<&str> = components_of(the_requesters_cgroup);
     // What: whether every component of the requester's path begins the holder's, in the same order.

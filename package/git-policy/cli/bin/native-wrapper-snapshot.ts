@@ -59,10 +59,12 @@ export const wrapperCrates: readonly string[] = [
  A file a test reads at run time is part of this list too, or the control that reads it fails in the image while the
  path is there on a checkout: `README.md` is included by a test, `SPEC.md` is read by the control that holds the
  longest runtime directory the prose states to the number the function returns, and `clippy.toml` is read by the
- `source_guard` controls that pin the typed ban's disallowed calls.
+ `source_guard` controls that pin the typed ban's disallowed calls. The crate's `.config` folder holds the `nextest`
+ profile, which no test reads and the runner around all of them does.
  */
 const crateEntryNames = {
   'git-policy/cli': [
+    '.config',
     'Cargo.toml',
     'Cargo.lock',
     'README.md',

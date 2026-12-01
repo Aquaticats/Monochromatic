@@ -111,6 +111,27 @@ use std::process::Child;
 use std::rc::Rc;
 
 /// What:
+/// `pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";` is the text this program writes in front of a warning:
+/// the program's own name and the word that marks the line.
+/// `&str` is a borrowed string slice;
+/// the sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
+/// Why:
+/// The retirement's warning is printed with these words,
+/// and the control that reads a run's standard error picks that warning out by them,
+/// so the printer and the control read one constant instead of two copies of the same text.
+/// The crate's other warnings type the same words where they print them,
+/// so a change to this constant would move the retirement's warning alone,
+/// and a later change that gave every warning this one source would settle that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WARNING_LEAD = 'cargo-shadow: warning: ';
+/// ```
+pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";
+
+/// What:
 /// `fn retire_and_warn(group: &ControlGroup, systemctl: &str)` runs the last look at a run's scope and prints the one warning it
 /// answers,
 /// if it answers one.
@@ -139,7 +160,7 @@ fn retire_and_warn(
     // if (word) console.error(`cargo-shadow: warning: ${word}`)
     // ```
     if let Some(word) = retire(group, systemctl, RETIRE_BOUND) {
-        eprintln!("cargo-shadow: warning: {word}");
+        eprintln!("{WARNING_LEAD}{word}");
     }
 }
 

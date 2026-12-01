@@ -21,7 +21,10 @@
 //!  so this file only chooses them and turns the order's two answers into a
 //!  line and a status:
 //!  a finished removal prints its report and exits `0`,
-//!  and a refusal or a cancellation prints its own sentence and exits `1`.
+//!  and every stop prints its own sentence and exits `1`,
+//!  whether it is a refusal,
+//!  a cancellation,
+//!  or a removal handed to a child of its own session.
 //!  It lives in the order's own folder because the wrapper's forwarded command
 //!  path may name this folder and may not name the cancellation's,
 //!  and the layout allow list may only shrink

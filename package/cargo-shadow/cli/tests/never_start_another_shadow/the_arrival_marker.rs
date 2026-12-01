@@ -406,9 +406,10 @@ fn a_marker_from_an_older_release_stops_and_names_the_shadow_a_person_has_to_upd
 }
 
 #[test]
-fn a_marker_left_for_another_process_passes_and_the_count_starts_fresh_at_one() {
-    // The marker names a process that is not this shadow and not its parent, as one a real tool's own child would
-    // inherit: the process number alone decides that, whatever birth identity sits beside it.
+fn a_marker_left_for_another_process_passes_and_its_count_goes_on() {
+    // The marker names a process that is not this shadow and not its parent, as one a program the shadow's chain
+    // started would hand it on: a `cargo` script that runs this shadow as a child of its own inherits the marker and
+    // passes it on unchanged, so the process it names is one further up than the parent.
     let elsewhere: u32 = std::process::id() + 1;
     let marker: String = format!(
         "spawn {elsewhere} {} {STARTER_ANOTHER_TOOL} hop=5 tool=mpm",
@@ -420,11 +421,95 @@ fn a_marker_left_for_another_process_passes_and_the_count_starts_fresh_at_one() 
     let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
-    // The count of a marker meant for someone else is not this chain's:
-    // the shadow starts a fresh chain at one.
+    // The name the marker holds is not this process's to stop on, and the count is:
+    // this start is the sixth of the chain the marker counts, so a ring that hands the marker on reaches the limit.
     assert!(
         the_marker_the_real_tool_was_started_with(&stdout)
-            .ends_with(&format!(" {OWN_VERSION} hop=1 tool={TOOL}")),
-        "a marker for another process was counted: {stdout}"
+            .ends_with(&format!(" {OWN_VERSION} hop=6 tool={TOOL}")),
+        "the count of the chain this shadow sits in did not go on: {stdout}"
     );
+}
+
+/// What:
+///     `const THE_FIXTURES_OWN_BOUND: u32 = MAX_ARRIVAL_HOPS + 4;` is how many starts the ring fixture allows before
+///     it stops itself.
+/// Why:
+///     A test of a ring has to end even when the rule does not end it,
+///     and it has to end with every process of the ring gone:
+///     the fixture's own bound is what a run without the cap meets,
+///     so that run fails on the assertions below instead of hanging the suite or leaving a ring behind.
+///     Four past the limit is far enough that no other bound can be mistaken for the rule's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIXTURES_OWN_BOUND = MAX_ARRIVAL_HOPS + 4;
+/// ```
+const THE_FIXTURES_OWN_BOUND: u32 = MAX_ARRIVAL_HOPS + 4;
+
+#[test]
+fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints() {
+    let root: tempfile::TempDir = scratch();
+    let shadow_folder: PathBuf = root.path().join("shadow");
+    let scripts: PathBuf = root.path().join("scripts");
+    let real_folder: PathBuf = root.path().join("real");
+    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow_folder.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&shadow_folder);
+    write_real_script(&real_folder);
+    fs::create_dir_all(&scripts).expect("make the folder");
+    // One line per start of the program on PATH, with the marker it inherited, so the count comes from the runs themselves,
+    // and the number of starts beside it, which the script reads and writes with the shell's own builtins: the shadow's
+    // `PATH` here holds no `wc` to count with.
+    let log: PathBuf = root.path().join("starts.txt");
+    let counter: PathBuf = root.path().join("starts.number");
+    // A `cargo` that runs this shadow as a child of its own, which is the hand-off no check of a file sees; its own bound
+    // stands past the rule's, so a run the rule does not end stops here.
+    let script: String = format!(
+        "#!/bin/sh\nn=0\nif [ -f '{counter}' ]; then read -r n < '{counter}'; fi\nn=$((n + 1))\nprintf '%s\\n' \"$n\" > '{counter}'\nprintf 'start %s\\n' \"${{MONOCHROMATIC_SHADOW_STARTED_BY:-none}}\" >> '{log}'\nif [ \"$n\" -gt {bound} ]; then\n  printf 'the fixture ended a ring that did not end\\n' >&2\n  exit 1\nfi\n'{shadow}' \"$@\"\n",
+        counter = counter.display(),
+        log = log.display(),
+        bound = THE_FIXTURES_OWN_BOUND,
+        shadow = link.display(),
+    );
+    let written: PathBuf = scripts.join(TOOL);
+    fs::write(&written, script).expect("write the script");
+    fs::set_permissions(&written, fs::Permissions::from_mode(0o755))
+        .expect("make it executable");
+
+    let command: Command = command_with_arguments(
+        &link,
+        &[&shadow_folder, &scripts, &real_folder],
+        PASS_THROUGH_ARGUMENTS,
+    );
+    let output: Output = finished(run_bounded(command));
+
+    let starts: u32 = fs::read_to_string(&counter)
+        .expect("read the number of starts")
+        .trim()
+        .parse()
+        .expect("the number of starts is a number");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    // The fixture's own bound was not what ended the ring.
+    assert!(
+        !stderr.contains("the fixture ended a ring that did not end"),
+        "the rule did not end the ring: {stderr}"
+    );
+    // The chain ended at its limit: the last start of the program on PATH is the one that reached the cap, and the shadow
+    // it started is the one that stopped.
+    assert_eq!(
+        starts,
+        MAX_ARRIVAL_HOPS,
+        "the ring's starts on PATH: {starts}, stderr: {stderr}"
+    );
+    assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 1, "stderr: {stderr}");
+    // The process the marker names is one further up than this shadow's parent, and the line says so.
+    assert!(
+        stderr.contains("a program in between handed it the marker written by"),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains("has made as many shadow starts as one chain of starts may"),
+        "stderr: {stderr}"
+    );
+    assert!(output.stdout.is_empty(), "the real cargo must not have run");
 }

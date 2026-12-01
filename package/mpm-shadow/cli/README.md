@@ -812,68 +812,71 @@ llama-cpu-cli \
   mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets less room than 14 times. A busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than the measurement was. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
   ```
 
-  What each command does when that first question is ended is under its own bullet:
-  `list` prints no report and exits 1,
-  `install` starts no `rustup` and adds nothing for that row,
-  and no command writes down that the toolchain holds no parts.
-  An ended `rustup component list --installed` is the other state:
-  the toolchain itself was read,
-  so `list` prints its report,
-  the row is drift,
-  and its `drift` line carries that question's sentence after
-  `its components and targets could not be read: `,
-  which "The plan" describes beside the listing it names.
-  A question the deadline ends is stopped and then waited for at most 100 ms:
-  a program the kernel is holding inside a call acts on no signal until that call returns,
-  so a wait for the program itself would be the silence the deadline exists to end.
-  When the 100 ms run out the sentence adds a clause saying the program was still there,
-  that a program the kernel is holding acts on no signal until its call returns,
-  and that it may still be in the process table and ends when that call does.
-  That state is reported and not waited for.
-  The 100 ms rests on 1,200 stops of ordinary programs measured on 2026-11-30,
-  600 of a stand-in that had closed both its pipes and 600 of one that had not,
-  whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms:
-  the bound is 17 times the slowest of them,
-  and it is below the question's own deadline,
-  so an ended question still costs under 0.6 s.
-  While a question whose pipes have closed is awaited before its deadline,
-  the command asks the system whether the program has ended once a millisecond:
-  about 915 asks a second,
-  and 0.37 ms of this command's own CPU per second of waiting,
-  one ask having been measured at 0.4045 microseconds over 2,000 asks on 2026-11-30.
-  What that trades is the lag between a program ending and this command noticing it,
-  which is one millisecond.
-  The three measurements,
-  their commands and their figures are in the package's record
-  `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-  The bound rests on a measurement of the two real questions,
-  taken on 2026-11-30 in two runs of 300 rounds each:
-  the slowest of the 1,200 answers was 34.559 ms,
-  the slower question's median 21.081 ms,
-  and the control `rustup --version` 12.928 ms and 12.572 ms at its two medians.
-  0.5 s is 14 times that slowest answer,
-  and it is below the 2 s at which the wait line prints,
-  so neither question ever reaches a line that would say no deadline ends its wait.
-  The full method,
-  the ratios with their ranges,
-  and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
-  Every other program a toolchain command starts through that runner keeps no deadline and is waited for however long it needs,
-  and its exit is waited for by the system's own blocking wait rather than by any timer,
-  so a `cargo binstall`,
-  a `tar`,
-  a `rustup toolchain install` or a compile that takes minutes is not ended;
-  one that never answers makes that command wait for ever,
-  and the line below is the only word it gives.
-  Three starts do not go through the runner and print no such line,
-  which is what each needs:
-  the shadow mode starts the real `mpm` with the standard streams inherited and waits for it
-  (`src/shim.rs`),
-  a launcher replaces itself with the program its record names
-  (`src/toolchain/launcher/starting_it.rs`),
-  and the check for the repository link to the 860 drive starts its own program under its own deadline
-  (`src/toolchain/repository_link_cause.rs`).
-  What such a wait says is one line on standard error once it has passed 2 s,
-  naming the program and every argument it was started with:
+What each command does when that first question is ended is under its own bullet:
+`list` prints no report and exits 1,
+`install` starts no `rustup` and adds nothing for that row,
+and no command writes down that the toolchain holds no parts.
+An ended `rustup component list --installed` is the other state:
+the toolchain itself was read,
+so `list` prints its report,
+the row is drift,
+and its `drift` line carries that question's sentence after `its components and targets could not be read: `,
+which "The plan" describes beside the listing it names.
+A question the deadline ends is stopped and then waited for at most 100 ms:
+a program the kernel is holding inside a call acts on no signal until that call returns,
+so a wait for the program itself would be the silence the deadline exists to end.
+When the 100 ms run out the sentence adds a clause saying the program was still there,
+that a program the kernel is holding acts on no signal until its call returns,
+and that it may still be in the process table and ends when that call does.
+That state is reported and not waited for.
+The 100 ms rests on 1,200 stops of ordinary programs measured on 2026-11-30,
+600 of a stand-in that had closed both its pipes and 600 of one that had not,
+whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms:
+the bound is 17 times the slowest of them,
+and it is below the question's own deadline,
+so an ended question still costs under 0.6 s.
+While a question whose pipes have closed is awaited before its deadline,
+the command asks the system whether the program has ended once a millisecond.
+Two counts of what that costs are in the record,
+and they differ because a pause of a millisecond really takes a little longer than a millisecond:
+by the grain alone it is a thousand asks a second,
+0.405 ms of this command's own CPU per second of waiting,
+and 500 asks and 0.203 ms in the whole 0.5 s a question may spend there;
+measured,
+the same loop made 911 to 925 asks a second,
+about 0.37 ms of CPU per second,
+and 458 asks and 0.185 ms in that whole deadline.
+One ask was measured at 0.4045 microseconds over 2,000 asks on 2026-11-30,
+and the rates came from ten rounds of three seconds at this grain.
+What that trades is the lag between a program ending and this command noticing it,
+which the grain makes one millisecond and a measured pause makes that little bit more.
+The three measurements,
+their commands and their figures are in the package's record `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+The bound rests on a measurement of the two real questions,
+taken on 2026-11-30 in two runs of 300 rounds each:
+the slowest of the 1,200 answers was 34.559 ms,
+the slower question's median 21.081 ms,
+and the control `rustup --version` 12.928 ms and 12.572 ms at its two medians.
+0.5 s is 14 times that slowest answer,
+and it is below the 2 s at which the wait line prints,
+so neither question ever reaches a line that would say no deadline ends its wait.
+The full method,
+the ratios with their ranges,
+and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
+Every other program a toolchain command starts through that runner keeps no deadline and is waited for however long it needs,
+and its exit is waited for by the system's own blocking wait rather than by any timer,
+so a `cargo binstall`,
+a `tar`,
+a `rustup toolchain install` or a compile that takes minutes is not ended;
+one that never answers makes that command wait for ever,
+and the line below is the only word it gives.
+Three starts do not go through the runner and print no such line,
+which is what each needs:
+the shadow mode starts the real `mpm` with the standard streams inherited and waits for it (`src/shim.rs`),
+a launcher replaces itself with the program its record names (`src/toolchain/launcher/starting_it.rs`),
+and the check for the repository link to the 860 drive starts its own program under its own deadline (`src/toolchain/repository_link_cause.rs`).
+What such a wait says is one line on standard error once it has passed 2 s,
+naming the program and every argument it was started with:
 
   ```text
   mpm-shadow: still waiting for `cargo binstall --no-confirm fd-find` to answer, 2.0 s after this command started it; no deadline ends that wait
@@ -909,6 +912,10 @@ llama-cpu-cli \
   `go-install` and `android-sdk` routes install directly under the toolchain root
   and no known lock names,
   and the superseded versions of this repository's release archives (see "Cleanup").
+  A copy is judged only once its own finish shows,
+  so an Android copy that carries no completion marker stays:
+  that is every copy installed before the release that writes one,
+  and every copy an install was ended in before its marker.
   It removes no component and no target:
   the parts a `rustup-components` row added stay until the toolchain itself goes,
   which the Cleanup section says in the owner's words of 2026-11-30.
@@ -964,9 +971,37 @@ The pasted command was a second refusal instead of the repair.
 Two sentences printed the word before this rule and are the model for the rest:
 the machine-global older-lock warning (`mpm-shadow update -g <tool id>`)
 and the launcher's advice for a missing program (`mpm-shadow install -g`).
-The controls are in `tests/printed_remedy/`:
-one reads every such sentence in both scopes,
-and one runs the three machine-wide sentences a disposable home can build exactly as printed.
+
+The controls are in `tests/printed_remedy/`.
+One reads the sentences its own list names.
+It reads each of them in both scopes:
+in a machine-wide run the command carries `-g`,
+and in a checkout it reads as it did before this rule.
+The sentences a run-as-printed control holds are held there instead.
+One takes its sites from the source and not from a list somebody made:
+it reads every `.rs` file of `src`,
+joins a string a line continuation splits,
+skips comment lines and the crate's test modules,
+and every backticked command it finds must be one of two things:
+one built from the scope of its run (`the_command` or `the_command_in_a_checkout`,
+in `src/toolchain/the_command_a_remedy_prints.rs`),
+or a site that file lists with the reason its own spelling is right.
+A command a new sentence writes inside backticks is found and fails it by file and line,
+and an entry left behind fails it too,
+which is what a hand-made list of sites could not do.
+What it cannot see is written down where the scan is:
+a command assembled from pieces that are not one literal,
+a command whose two ends stand on different lines of a raw string,
+a doc comment a `clap` derive would print as help,
+and text outside `src`.
+Three more controls run a sentence's command where a person pastes it,
+in a fresh shell outside every checkout over a disposable home:
+the three machine-wide sentences earlier controls held,
+the install a run that could not read rustup's host tuple names,
+the install a `rustup-components` row whose channel this host does not hold names,
+and the install a machine-global launcher whose record leads back names.
+A run in a checkout names the same repairs through `mpm`,
+because only a worktree's own install links that name (`tests/printed_remedy/` reads both).
 
 ### Bins the exposure folder links nowhere
 
@@ -1191,6 +1226,10 @@ There is no separate `add` verb.
 With `--global` the command writes the machine's plan and lock;
 without it,
 this repository's.
+A run that leaves the machine-wide lock in place also records it in `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+which is what keeps a checkout from reading that lock's absence as a lock that names nothing
+(see "Cleanup",
+under the machine-wide lock's questions).
 With no tool the command keeps its meaning:
 it brings everything the plan holds to its lock.
 
@@ -1465,10 +1504,19 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   `list` reads drift and the next install replaces it (see "A program an install placed and a later change removed").
 - `bin-sourced` tools go through the `bin` CLI.
 - `android-sdk` tools are unpacked from the locked archive into `<install dir>/cmdline-tools/<version>`,
-  and then `android sdk install` runs the packages the plan names.
-  `list` reads the tool as installed when that directory is there and every program the plan declares is found,
+  then `android sdk install` runs the packages the plan names,
+  and the install writes the completion marker into `<install dir>` last,
+  after that step exits 0.
+  The marker is taken away before a re-install writes anything inside the version directory,
+  so a process killed at any instruction of an install leaves a copy no marker calls finished.
+  The marker records the tool and the version and no digest:
+  the packages are fetched after the archive was verified,
+  so the archive's SHA-256 would not describe what the directory holds,
+  and nothing publishes an Android copy the way the `archive` route publishes a marked one.
+  `list` reads the tool as installed when the `cmdline-tools` directory is there and every program the plan declares is
+  found,
   because the unpacking finishes before the package step runs,
-  so the directory alone says nothing about the packages.
+  so neither the directory nor the marker says anything about the packages.
   What it reads is the programs and not the packages:
   The shipped plan declares seventeen programs,
   and every one of them exists in an SDK whose package step finished.
@@ -1476,10 +1524,11 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   such as `platforms/android-*` or the NDK,
   is one no declared program names,
   so `list` keeps reading `ok`.
-  A re-run does `remove_dir_all` of the version directory and then renames the fresh one in,
-  so for that window the programs a person uses are gone;
+  A re-run does `remove_dir_all` of `<install dir>/cmdline-tools/<version>` and then renames the fresh one in,
+  so for that window the command-line tools a person uses are gone;
   no exchange covers that step.
-  Both are open,
+  The packages the earlier run fetched are not removed by it.
+  Both limits are open,
   and closing the first needs a record of the packages an install placed.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
@@ -2709,7 +2758,7 @@ from one list in the code.
       for a folder inside this tool's own config area?
       The lock could not be read,
       and the line names what could not be read.
-  3.  Can the record of the locks this tool has read be read,
+  3.  Can the record of the locks this tool has read or written be read,
       and does it name a lock at or below that folder?
       A record this run cannot read says nothing about that folder,
       and a record that names a lock there is a lock that existed;
@@ -2731,40 +2780,90 @@ from one list in the code.
   That lock names nothing.
   Each state a person meets keeps every install that lock may name.
   It prints one line naming the lock and the state and what to do:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/config/monochromatic-dev/toolchain/toolchain.lock.json is not
-  there, and this tool has read a lock below /x/config/monochromatic-dev before, which its record of the locks it has
-  read names, so the folder above this one is a mount point whose file system is not mounted, or it was removed, so
-  nothing it might still ask for is removed; mount the file system that holds it and run the command again, or delete
-  its line from /x/data/monochromatic-dev/mpm-shadow/read-locks if no machine-wide lock will be at that path again``.
-  The record is written by a run that read that lock and by no read-only verb:
-  `list` and both `--dry-run` verbs and `install --lockfile-only` write nothing.
+  ``toolchain prune: left the pnpm package gone 1.0.0 alone: the lock
+  /x/config/monochromatic-dev/toolchain/toolchain.lock.json is not there, and this tool has recorded a lock below
+  /x/config/monochromatic-dev/toolchain before, which its record of the locks it has read or written names, so the
+  folder above this one is a mount point whose file system is not mounted, or it was removed, so nothing it might
+  still ask for is removed; mount the file system that holds it and run the command again, or delete its line from
+  /x/data/monochromatic-dev/mpm-shadow/read-locks if no machine-wide lock will be at that path again``.
+  Two kinds of run write that line:
+  a run of a verb that read the lock,
+  and a run that leaves the machine-wide lock in place,
+  whether it wrote the lock or found it current.
+  The verbs that read it are the ones whose removal step runs:
+  `install` and `prune --managers` and `prune --toolchain` in a checkout,
+  and the same two prunes with `--global`,
+  and each of them records the machine-wide lock it read when that step runs.
+  `install --global` and `install --global --lockfile-only` and `update --global` each add the line,
+  as the step that leaves their lock in place ends,
+  so an account that ran `install --global` once keeps what that lock names once the folder holding it goes away.
+  A read-only verb writes nothing:
+  `list`,
+  `outdated`,
+  both `--dry-run` verbs and a frozen lock check write neither the lock nor the record.
+  The lock is written first and the record line second,
+  so a lock this account's record does not name is one a kill can leave:
+  the lock stands,
+  the record does not name it,
+  and no line was printed,
+  because the process that would have printed it is gone.
+  A run whose lock step ends with a lock the record does not name,
+  because the record is a folder this account cannot write or a text this tool cannot read,
+  says so in one sentence naming the lock,
+  the record and what to mend,
+  and ends non-zero;
+  running that command again records the lock once the record can be written.
   A run that read the lock and could not record it says so in the same report,
   because a later run whose folder is unreachable would then read that lock as not there.
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
   and the line of a lock that will never be at that path again is deleted.
+  The record's first line still says `read`,
+  because a record an earlier release wrote must stay readable;
+  this release writes a first line that names both,
+  and reads either.
   `cargo-shadow` keeps the same kind of record for the mount points its build folder sits on
   (`package/cargo-shadow/cli/doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`).
-  The state this rule cannot close is read as that one and is not:
+- The one state this rule could not close is now closed by the run that writes the lock:
   a mount point whose file system is away,
   whose folder something wrote into while it was away,
-  on an account whose record has never named a lock below it.
-  That folder then holds entries,
+  on an account whose record names no lock below it.
+  That folder holds entries,
   the mount table does not name a file system there,
   and the record names no lock below it,
-  so the rule answers that the lock names nothing.
-  A checkout's `install` and its two `prune` verbs then remove the installs only that lock asks for,
-  with nothing in the output to tell the two states apart.
-  The answer that would close it is a register of mounts:
-  a record of the mount points this tool has seen a file system at,
-  so that a folder the mount table does not name and that record does is read as a file system that is away.
-  This tool keeps no such register;
-  what it keeps is the record of the locks it has read,
-  which names a lock only where a run read one,
-  so an account that never read this lock keeps no evidence of where it was.
-  Whether to keep a register of mounts is the owner's to decide,
-  and no release does.
+  so the fifth question above answers "not empty" and the rule says the lock names nothing.
+  The owner chose the smaller of two answers on 2026-11-30
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "How `mpm-shadow` closes the state of a mounted config folder that is away"):
+  `install --global` records the lock it writes,
+  as one line in the record that already exists,
+  so the third question above finds that line and every install the lock may name stays,
+  with the line quoted above.
+  What that leaves open,
+  in plain words:
+  - An account is covered only after an `install --global`,
+    or a removal step that read the lock,
+    has run on a machine with this release or a later one.
+    A machine-wide lock an earlier release wrote and no run read stays uncovered until then.
+  - A machine-wide lock put at that path by hand is never covered,
+    because no run of this tool wrote it or read it.
+  - A machine-wide lock whose write a kill cut short before its record line stays uncovered until an
+    `install --global` or an `update --global` runs again
+    (neither has to write the lock for it:
+    the record is written as the run's lock step ends)
+    or a removal step in a checkout reads the lock while its folder is there.
+  - The keep line says the tool has recorded a lock below that folder,
+    and no longer that it has read one,
+    because the run that wrote this lock never read it.
+    Those words are the owner's to veto.
+- The answer the owner did not take is a record of seen mounts,
+  as `cargo-shadow` keeps for its build folder:
+  a file of its own listing the mount points this tool has seen a file system at,
+  so that a folder the mount table does not name and that file does would be read as a file system that is away.
+  This tool keeps no such file;
+  the record it keeps names the locks a run read or wrote,
+  and the run that writes the machine-wide lock is the one that adds it.
 - Hidden installs under `<toolchain root>/<tool id>/` are judged too:
   one whose installer has provably ended is removed,
   except a finished copy whose marker records an archive digest,
@@ -2778,6 +2877,16 @@ from one list in the code.
   and a copy whose marker an earlier release wrote without an archive digest.
   Delete such a directory by hand once no install is using that tool,
   which costs the copy its line names.
+  One name is a run's own rather than an install's:
+  a copy under `<tool id>/.<version>.removing.<facts of the run>` is one `prune` moved aside in order to delete it,
+  which it does in one rename so that a run killed while it removes the copy leaves that name
+  and not a version directory part of whose tree is gone.
+  Such a copy is removed whatever the known locks say,
+  because it was already decided against,
+  and a name whose run cannot be judged is printed and left with the same words:
+  the next `prune --toolchain` in that process namespace,
+  or after a reboot,
+  removes it.
 - A third-party version is kept when any known lock names it;
   a repository-published crate keeps only its newest finished version,
   and nothing when no known lock names the crate.
@@ -2794,21 +2903,37 @@ from one list in the code.
   and a version any known lock names stays while the rest goes.
   A copy is judged only once its own finish shows,
   because a copy whose install is still running belongs to that install:
-  an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
-  and a Go copy is a `bin` directory alone,
+  an `archive`,
+  `cargo-git` or `android-sdk` copy carries the completion marker the install writes last,
+  and when a known lock names the tool's directory the copy must also still hold the first program that lock declares,
+  while a Go copy is a `bin` directory alone,
   holding the executables `go install` wrote.
-  Each of those shapes is the whole of what its route writes:
-  the `archive` and `cargo-git` routes build the copy under a hidden name and rename a marked copy into the version's
+  The `archive` and `cargo-git` shapes are the whole of what those routes write:
+  both build the copy under a hidden name and rename a marked copy into the version's
   name,
   so a copy with no marker is no copy of theirs and is read as a Go copy only when its `bin` directory is the whole of
   it.
-  A copy the `android-sdk` route made is never judged here:
-  that route unpacks `cmdline-tools/<version>` and then runs `android sdk install` for as long as the packages take,
-  and it writes nothing afterwards that shows that step ended,
-  because the packages are not the programs the plan declares.
-  So an Android copy no known lock names stays,
-  and a person deletes its version directory by hand once no install is using that tool;
-  the SDK is the one route whose copies this verb leaves.
+  Android is the route whose shape this release changed:
+  that route unpacks `cmdline-tools/<version>`,
+  runs `android sdk install` for as long as the packages take,
+  and writes the completion marker last,
+  so a marked Android copy whose version no known lock names goes
+  and a copy without the marker stays.
+  The marker is taken away before a re-install writes anything inside the version directory,
+  so a re-install that ends before its own marker leaves an unmarked copy rather than a marked half one.
+  A copy installed before this marker existed carries none,
+  so it stays until an install of that version runs again;
+  that is every Android copy on a machine whose SDK predates the release that writes it.
+  The same directory is `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the rest of the repository,
+  so an install's copy can also receive packages written by the SDK's own programs,
+  `sdkmanager` among them and a Gradle build that installs a missing component:
+  those writes carry no marker of their own,
+  the copy is judged by the marker the install wrote,
+  and the packages go with it when no known lock names its version any more,
+  which costs one download of them.
+  A copy this run deletes is moved aside in one rename first,
+  so a run killed at any instruction leaves a name the pass over hidden names judges,
+  never a version directory that only a person's hand frees.
   A directory whose name two different tool ids share,
   one this build would spell differently,
   and one a row of a route this build does not know names,
@@ -2818,12 +2943,18 @@ from one list in the code.
 - It refuses,
   deleting nothing,
   when git cannot list the worktrees,
-  when a listed worktree's directory is missing and not marked prunable,
+  when a worktree git lists holds no `toolchain.lock.json` this run can read,
   or when a known lock exists but cannot be read,
   or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
   version or first bin that is not one
   plain directory name.
+  A worktree git lists whose directory is gone is that state whether git marks the entry prunable or not,
+  a registration git marks prunable while its directory is still there is another,
+  and a locked registration whose slot holds no lock file is a third whose words depend on what the slot holds.
+  "What a manager installed and the lock no longer declares" names every one of them,
+  with each state's own words and the command that ends it,
+  because `prune --managers` meets the same list and keeps what it cannot read instead of refusing.
   The scope's own lock is the one state where the other three verbs and this one have to agree:
   `install` and `list` and `prune --managers` refuse a checkout with no lock with
   ``<lock> does not exist; run `mpm-shadow update` to resolve the plan's tools and write it``,
@@ -2839,6 +2970,10 @@ from one list in the code.
   and a link loop.
   A lock in the TypeScript tool's format is read for `tools.<id>.version`,
   `route` and `packageId` only.
+  A row whose `route` is there and is not text is read as a route this build does not know:
+  the directory it names is kept,
+  and the crate version it names is kept,
+  because a later lock format that changes that field's shape is no licence to delete what it asks for.
 - When two known locks name the same release archive with different first bins,
   the lock read last decides which program shows an install finished
   (this scope's lock first,
@@ -2850,13 +2985,34 @@ from one list in the code.
   so the plan can delete a version the newer lock names.
   That takes a second command writing the lock inside that window,
   and the next `install` puts the version back.
-  Every version directory the run judges is listed before the first lock is read,
-  the `cargo` ones and the ones the other routes install into alike,
-  so a version that arrives after that listing,
+  The `cargo` version directories and every tool directory's version directories are listed before the first lock is
+  read,
+  so a version of those that arrives after that listing,
   which is any concurrent install,
   is never in the plan at all.
+  A release archive of this repository is listed inside the pass that judges it,
+  after the locks are read,
+  and that pass removes only versions older than the newest finished one of that tool,
+  and nothing at all when no version of it finished.
+  So a version arriving in that window is kept when it is newer than that one,
+  and removed when it is older even if its own install has not finished,
+  which is a state the completion marker of the `archive` and `cargo-git` routes makes unreachable for them
+  and not for an older release a person asked for.
   A `cargo` version directory is judged by cargo's own record inside it,
   and a copy of another route by the shapes above.
+  Each of those reads is made twice:
+  once when the run lists the versions,
+  and once when it judges the copy.
+  A copy is judged only when both reads show its finish,
+  so a copy that only reached its finish between the two,
+  which is an install that finished inside that window,
+  and a copy whose marker or `bin` directory is gone by then,
+  which is an install replacing it,
+  are both kept.
+  One state that stays open is a Go install still copying its program at the listing moment:
+  `go` creates its target with its final mode and its execute bit before it writes the bytes,
+  so a listing-time read and a judging-time read both see an executable,
+  and nothing on disk tells that copy from a finished one.
   When a run deletes nothing it says so and names what it may have left behind:
   it prints that it found no version it may delete,
   and that a copy whose finish does not show,
@@ -3756,7 +3912,7 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   and the marker says which tool that start looked up and how many shadow starts its chain has made.
   It stops before doing anything,
   with one line and exit status 2,
-  in three states:
+  in three states of a marker written for this process:
   the marker names the tool this shadow runs as,
   so looking that tool up again would reach this program once more;
   the chain has made eight shadow starts
@@ -3764,6 +3920,16 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   which is what ends a chain that changes its name at every start;
   and the marker names no tool,
   which is the shape a release older than this one wrote.
+  A fourth state stops a start the marker's name says nothing about:
+  a count of eight reached through a program the chain started,
+  in a marker that names a process this start is not,
+  stops the start that reaches it,
+  because the name such a marker holds is not this process's to stop on,
+  and the count is.
+  The count survives that hand-off:
+  every start writes the next start of the chain it inherited,
+  whoever the marker was written for,
+  so no chain of starts reaches a ninth shadow.
   A marker that names another tool and counts fewer than eight starts
   is a script of the family that handed this shadow another name,
   as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
@@ -3789,6 +3955,18 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   indirect recursion through programs the real `mpm` runs,
   and a chain that changes its name at every start,
   which reaches this count's refusal at its fourth level.
+  Measured 2026-11-30T21:12:58-05:00 against the built shadow:
+  a program named `mpm` on `PATH` that runs this shadow as a child of its own is a process the shared arrival marker does not name,
+  so the marker's name does not decide it,
+  and this count does,
+  at four starts of that program,
+  where the shadow the fifth start would have been prints a line whose first words are
+  "refusing to start" and which says this mpm-shadow was started by another mpm-shadow,
+  with the nesting level and the limit in it,
+  and exits with status 126.
+  The shared marker's count is carried through the same hand-off,
+  the four starts' markers reading `hop=1` to `hop=4`,
+  so this crate's own count is the tighter of the two limits.
 - Starts the real `mpm` again,
   with pauses that double up to half a second and total at most five seconds,
   when the system refuses the start for lack of processes (`EAGAIN`,

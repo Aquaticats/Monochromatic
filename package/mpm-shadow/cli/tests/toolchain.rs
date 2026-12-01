@@ -698,13 +698,14 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
     assert!(!stdout.contains("no unnamed cargo version"), "{stdout}");
 }
 
-/// The version directories the `archive` and `go-install` routes install into are named one per line by a dry run,
+/// The version directories the `archive`,
+/// `go-install` and `android-sdk` routes install into are named one per line by a dry run,
 /// and taken by a real run,
-/// once no known lock names them,
-/// and an `android-sdk` copy of the same state is named by neither and stays,
-/// because that route writes nothing after the package step it runs last.
+/// once no known lock names them:
+/// the three markers a finished install of each route leaves are the whole difference between a copy this walk
+/// judges and one it keeps.
 #[test]
-fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_routes() {
+fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_the_other_routes() {
     let fixture = Fixture::new();
     fs::create_dir_all(global_config(&fixture)).expect("make the machine-global config");
     // What: a machine-global lock naming no row.
@@ -745,22 +746,28 @@ fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_
     // ```
     let go: PathBuf = root.join("goserve").join("1.0.0");
     write_program(&go.join("bin").join("goserve"));
-    // What: a copy an `android-sdk` install leaves: the command-line tools under `cmdline-tools/<version>` and the
-    //  programs the package step wrote beside them.
-    // Why: a version directory alone is created before the tools are unpacked, so the programs are the proof.
+    // What: a copy a finished `android-sdk` install leaves: the command-line tools under `cmdline-tools/<version>`,
+    //  the programs the package step wrote beside them,
+    //  and the completion marker that step's end writes last.
+    // Why: the marker is what says the step ended, and its text is the form
+    //  `writeCompletionMarkerWithoutADigest` writes (`archive_staging/the_completion_marker.rs`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const android = join(root, 'android-sdk', '23.0');
     // writeProgram(join(android, 'cmdline-tools', '23.0', 'bin', 'android'));
     // writeProgram(join(android, 'platform-tools', 'adb'));
+    // writeFileSync(join(android, COMPLETE_MARKER), 'android-sdk 23.0\n');
     // ```
     let android: PathBuf = root.join("android-sdk").join("23.0");
     write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
     write_program(&android.join("platform-tools").join("adb"));
+    fs::write(android.join(COMPLETE_MARKER), "android-sdk 23.0\n")
+        .expect("write the Android copy's completion marker");
 
-    // The tool directories are listed in name order, and each version the same way, so the two lines have one order.
+    // The tool directories are listed in name order, and each version the same way, so the three lines have one order.
     let expected: Vec<String> = vec![
+        format!("deleted {}", android.display()),
         format!("deleted {}", go.display()),
         format!("deleted {}", archive.display()),
     ];
@@ -777,7 +784,7 @@ fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_
     );
     assert!(archive.is_dir(), "a dry run deletes nothing");
     assert!(go.is_dir(), "a dry run deletes nothing");
-    assert!(android.is_dir(), "a dry run deletes nothing, and no shape judges an Android copy");
+    assert!(android.is_dir(), "a dry run deletes nothing");
 
     let real = fixture.run(&["prune", "--toolchain", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
@@ -789,8 +796,8 @@ fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_
     assert!(!archive.exists(), "the archive copy no lock names went");
     assert!(!go.exists(), "the Go copy no lock names went");
     assert!(
-        android.is_dir(),
-        "the Android copy stays, because nothing shows that its package step ended"
+        !android.exists(),
+        "the marked Android copy no lock names went, as the other routes' finished copies do"
     );
     assert!(
         root.join("uv").is_dir() && root.join("goserve").is_dir() && root.join("android-sdk").is_dir(),
@@ -1097,6 +1104,104 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
         "nothing is at the version's name, so nothing makes this a second copy: {stderr}"
     );
     assert!(only.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
+/// A copy a `prune --toolchain` moved aside to delete and a kill left behind is judged by the next run,
+/// and one whose remover cannot be judged is named in one line that says who removes it and what deleting it by hand
+/// costs.
+/// The name below is the shape an earlier release wrote,
+/// which carries no boot and no namespace,
+/// so no run can judge the process that made it.
+#[test]
+fn the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge() {
+    let fixture = Fixture::new();
+    a_global_lock_naming_nothing(&fixture);
+    let tool_directory = global_toolchain_root(&fixture).join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool directory");
+    // What: a copy under the name a prune writes for what it is removing, one file left in it.
+    // Why: that is the state a kill inside a removal leaves once the run that made it can no longer be judged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = toolDirectory.join('.0.13.10.removing.42.100');
+    // mkdirSync(join(takenAside, 'bin'), { recursive: true });
+    // writeFileSync(join(takenAside, 'bin', 'uv'), 'part');
+    // ```
+    let taken_aside: PathBuf = tool_directory.join(".0.13.10.removing.42.100");
+    fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
+    fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
+
+    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains(&format!(
+            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             the next `prune --toolchain` in this process namespace, or after a reboot, removes it, \
+             and deleting it by hand loses whatever that name holds",
+            taken_aside.display()
+        )),
+        "the line says who removes it and what deleting it by hand costs: {stderr}"
+    );
+    assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
+#[test]
+fn the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name() {
+    let fixture = Fixture::new();
+    // What: a lock row whose id holds a colon, which the directory name cannot, and a tool directory spelled the way
+    //  the install spells it.
+    // Why: a line that printed the directory name as the tool id sends a person looking for a plan row that no plan
+    //  can hold; this repository's own lock spells eight `archive` ids that way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = join(fixture.directory.path(), 'cargo-lint.lock.json');
+    // writeFileSync(lock, JSON.stringify({ tools: { 'cargo:monochromatic-lint': { request: 'github:Aquaticats/Monochromatic@latest', version: '0.5.2-alpha.31', route: 'archive', bins: ['monochromatic-lint'], options: { tagPrefix: 'monochromatic-lint-v' } } } }));
+    // ```
+    let lock: PathBuf = fixture.directory.path().join("cargo-lint.lock.json");
+    fs::write(
+        &lock,
+        r#"{"schemaVersion":1,"tools":{"cargo:monochromatic-lint":{"request":"github:Aquaticats/Monochromatic@latest","version":"0.5.2-alpha.31","route":"archive","bins":["monochromatic-lint"],"env":{},"options":{"tagPrefix":"monochromatic-lint-v"},"artifacts":{}}}}"#,
+    )
+    .expect("write the lock that names the tool");
+    let tool_directory = global_toolchain_root(&fixture).join("cargo-monochromatic-lint");
+    // What: a name an earlier release wrote, which carries no boot and no namespace, under a version the lock names.
+    // Why: such a name is never judged, so this run prints what it read there and leaves the directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hidden = toolDirectory.join('.0.5.2-alpha.31.staging.42.100');
+    // writeProgram(join(hidden, 'bin', 'monochromatic-lint'));
+    // writeFileSync(join(hidden, COMPLETE_MARKER), 'cargo:monochromatic-lint 0.5.2-alpha.31 sha256:' + '0'.repeat(64) + '\n');
+    // ```
+    let hidden: PathBuf = tool_directory.join(".0.5.2-alpha.31.staging.42.100");
+    write_program(&hidden.join("bin").join("monochromatic-lint"));
+    fs::write(
+        hidden.join(COMPLETE_MARKER),
+        "cargo:monochromatic-lint 0.5.2-alpha.31 sha256:0000000000000000000000000000000000000000000000000000000000000000\n",
+    )
+    .expect("write the hidden copy's completion marker");
+    a_global_lock_naming_nothing(&fixture);
+    let output = fixture.run(&[
+        "prune",
+        "--toolchain",
+        "--global",
+        "--dry-run",
+        "--lock",
+        lock.to_str().expect("utf-8"),
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains("of cargo:monochromatic-lint 0.5.2-alpha.31"),
+        "the line names the tool id a lock spells, not the directory's own name: {stderr}"
+    );
+    assert!(
+        !stderr.contains("of cargo-monochromatic-lint 0.5.2-alpha.31"),
+        "the directory's own name is no tool id: {stderr}"
+    );
+    assert!(hidden.is_dir(), "a dry run removes nothing: {stderr}");
 }
 
 #[test]

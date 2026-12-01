@@ -51,6 +51,18 @@ use std::path::{
 /// and what a register declares
 /// and what an earlier pass saw.
 use super::declared_and_mounted::DeclaredMounts;
+/// Imports the question whether a folder's line and a path name one folder when they are spelled differently.
+/// Why:
+/// A mount point is written as the kernel writes it,
+/// and a person reaches it through a link,
+/// so a rule that compared bytes matched no line at all,
+/// and removed what lay under an unmounted file system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sameFolder } from './one_folder_in_two_spellings.ts'
+/// ```
+use super::one_folder_in_two_spellings::same_folder;
 /// Imports the operating system's own answer about whether an entry is there,
 /// which is where every question here starts.
 use crate::lean_identity::missing;
@@ -81,6 +93,12 @@ pub enum WhyNotConfirmed {
     /// The folder holds nothing and is no mount point of a mounted file system,
     /// so a file system that is not mounted there answers as it does.
     TheFolderHoldsNothing,
+    /// The folder that held the path is a symbolic link whose target is not there,
+    /// so what it named is not reachable at all.
+    ALinkLeadsNowhere,
+    /// The folder itself is not there at all,
+    /// so the file system it is meant to hold may be away and everything of it is out of reach.
+    TheFolderIsNotThere,
     /// The table of the file systems mounted in this process could not be read,
     /// so no folder can be told from a mount point nothing is mounted at.
     TheMountTableCouldNotBeRead,
@@ -195,6 +213,22 @@ impl Absence {
                     "mount it and run again, or remove that empty folder if nothing will be mounted there again, and the next pass then reads the file it held as absent",
                 ),
             ),
+            WhyNotConfirmed::ALinkLeadsNowhere => (
+                format!(
+                    "the folder {named} that held it is a symbolic link that leads nowhere, so the file system it names is not mounted or the folder behind it is gone"
+                ),
+                String::from(
+                    "mount the file system and run again, or remove that link if nothing will be behind it again, and the next pass then reads the file it held as absent",
+                ),
+            ),
+            WhyNotConfirmed::TheFolderIsNotThere => (
+                format!(
+                    "the folder {named} is not there at all, so the file system it is meant to hold may be away and every ledger and pin file of it is out of reach"
+                ),
+                String::from(
+                    "mount the file system and run again, or create that folder if it is what went, and the next pass then reads the ledgers it holds",
+                ),
+            ),
             WhyNotConfirmed::TheMountTableCouldNotBeRead => (
                 String::from("no folder can be told from a mount point nothing is mounted at, because the table of the file systems mounted in this process could not be read"),
                 String::from(
@@ -256,15 +290,27 @@ pub(super) fn absence_of_the_path(
         };
     }
     // What: `nearest_existing_directory(path)` is the deepest folder above the path that is there, which is the folder a file
-    // system that is not mounted would have to be mounted at.
-    // Why: everything below such a mount point answers `NotFound`, and the mount point itself is an ordinary directory.
+    // system that is not mounted would have to be mounted at, and `nearest_existing_entry(path)` is the same question answered
+    // about an entry of any kind.
+    // Why: everything below such a mount point answers `NotFound`, and the mount point itself is an ordinary directory;
+    // and an entry that is a link whose target is not there is no `NotFound` of the kernel's, so it may stand where a mount point
+    // was and its absence is never the pass's to rest on.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const folder = nearestExistingDirectory(path); if (folder === undefined) return { kind: 'gone' };
+    // const folder = nearestExistingDirectory(path); if (folder === undefined) return nearestExistingEntry(path) === undefined ? { kind: 'gone' } : { kind: 'maybe-not-mounted', folder: nearestExistingEntry(path), why: 'the-folder-holds-nothing' };
     // ```
-    let Some(folder): Option<PathBuf> = nearest_existing_directory(path) else {
-        return Absence::Gone;
+    let folder: PathBuf = match nearest_existing_directory(path) {
+        Some(found) => found,
+        None => match nearest_existing_entry(path) {
+            Some(found) => {
+                return Absence::MaybeNotMounted {
+                    folder: found,
+                    why: WhyNotConfirmed::ALinkLeadsNowhere,
+                };
+            }
+            None => return Absence::Gone,
+        },
     };
     // What: `not_mounted_at_or_above(mounted, declared, remembered, path.ancestors().take_while(|above| above != folder))` asks about every folder
     // between the path and the deepest folder that is there: those folders are not there at all, so a mount point among them is the mount
@@ -310,11 +356,9 @@ pub(super) fn absence_of_the_path(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (mounted.kind === 'names' && mounted.names.includes(folder)) return { kind: 'gone' };
+    // if (namedPoint(mounted, folder) !== undefined) return { kind: 'gone' };
     // ```
-    if let DeclaredMounts::Names(names) = mounted
-        && names.contains(&folder)
-    {
+    if named_point(mounted, &folder).is_some() {
         return Absence::Gone;
     }
     // What: a register of mounts that names the folder says a file system is meant to be there.
@@ -323,13 +367,11 @@ pub(super) fn absence_of_the_path(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (declared.kind === 'names' && declared.names.includes(folder)) return { kind: 'maybe-not-mounted', folder, why: 'a-register-names-it' };
+    // if (namedPoint(declared, folder) !== undefined) return { kind: 'maybe-not-mounted', folder: namedPoint(declared, folder), why: 'a-register-names-it' };
     // ```
-    if let DeclaredMounts::Names(names) = declared
-        && names.contains(&folder)
-    {
+    if let Some(point) = named_point(declared, &folder) {
         return Absence::MaybeNotMounted {
-            folder,
+            folder: point,
             why: WhyNotConfirmed::ARegisterNamesIt,
         };
     }
@@ -355,13 +397,11 @@ pub(super) fn absence_of_the_path(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (remembered.kind === 'names' && remembered.names.includes(folder)) return { kind: 'maybe-not-mounted', folder, why: 'a-pass-saw-it-mounted' };
+    // if (namedPoint(remembered, folder) !== undefined) return { kind: 'maybe-not-mounted', folder: namedPoint(remembered, folder), why: 'a-pass-saw-it-mounted' };
     // ```
-    if let DeclaredMounts::Names(names) = remembered
-        && names.contains(&folder)
-    {
+    if let Some(point) = named_point(remembered, &folder) {
         return Absence::MaybeNotMounted {
-            folder,
+            folder: point,
             why: WhyNotConfirmed::APassSawItMounted,
         };
     }
@@ -433,30 +473,29 @@ fn not_mounted_at_or_above<'a>(
     ancestors: impl Iterator<Item = &'a Path>,
 ) -> Option<(PathBuf, WhyNotConfirmed)> {
     for above in ancestors {
-        if let DeclaredMounts::Names(names) = mounted
-            && names.iter().any(|point| {
-                return point.as_path() == above;
-            })
-        {
+        // What: `named_by(mounted, above)`, `named_by(declared, above)` and `named_by(remembered, above)` ask each reading whether
+        // one of its lines names this folder, comparing the folders rather than the bytes of their spellings.
+        // Why: a path reached through a symbolic link or a bind mount is the same folder as the line the table wrote, and comparing
+        // the bytes matched no line at all, so the absence under a mount point that holds strays was read as a deletion
+        // (Low 3 of the second-pass read of `0.1.5-alpha.27`;
+        // Medium 3 of the third reader's read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (namedPoint(mounted, above) !== undefined) continue;
+        // ```
+        if named_point(mounted, above).is_some() {
             continue;
         }
-        if let DeclaredMounts::Names(names) = declared
-            && names.iter().any(|point| {
-                return point.as_path() == above;
-            })
-        {
+        if let Some(point) = named_point(declared, above) {
             return Some((
-                above.to_path_buf(),
+                point,
                 WhyNotConfirmed::ARegisterNamesIt,
             ));
         }
-        if let DeclaredMounts::Names(names) = remembered
-            && names.iter().any(|point| {
-                return point.as_path() == above;
-            })
-        {
+        if let Some(point) = named_point(remembered, above) {
             return Some((
-                above.to_path_buf(),
+                point,
                 WhyNotConfirmed::APassSawItMounted,
             ));
         }
@@ -502,11 +541,80 @@ pub(super) fn file_system_not_mounted_at(
             why,
         });
     }
+    // What: `crate::lean_identity::missing(folder)` says the folder itself is not there at all, which no reading above has named.
+    // Why: a build base whose own folder went with its dataset is that state,
+    // and its ledgers are unreachable rather than empty, so the nightly one of them pins was retired with no line about the base
+    // (the state the second-pass read of `0.1.5-alpha.28` named as the third reader's Medium 3,
+    // and the one the README names as a mount point whose folder went with its dataset and that no line of the record names).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (missing(folder)) return { kind: 'maybe-not-mounted', folder, why: 'the-folder-is-not-there' };
+    // ```
+    if crate::lean_identity::missing(folder) {
+        return Some(Absence::MaybeNotMounted {
+            folder: folder.to_path_buf(),
+            why: WhyNotConfirmed::TheFolderIsNotThere,
+        });
+    }
     if matches!(remembered, DeclaredMounts::NotRead(_)) {
         return Some(Absence::MaybeNotMounted {
             folder: folder.to_path_buf(),
             why: WhyNotConfirmed::TheRecordCouldNotBeRead,
         });
+    }
+    return None;
+}
+
+/// What:
+/// `fn named_point(reading: &DeclaredMounts, folder: &Path) -> Option<PathBuf>` is the line of one reading that names this folder
+/// as a mount point,
+/// spelled as that reading spells it.
+/// Why:
+/// The three readings keep the spelling the kernel or a person gave them,
+/// and a path is asked about under the spelling the pass was handed,
+/// so the folders are compared rather than the bytes;
+/// and the sentence a person reads names the folder of the line they have to find and remove,
+/// which is the reading's own spelling and not the temporary link they walked through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPoint = (reading: DeclaredMounts, folder: string): string | undefined => reading.kind === 'names' ? reading.names.find((point) => sameFolder(point, folder)) : undefined;
+/// ```
+fn named_point(
+    reading: &DeclaredMounts,
+    folder: &Path,
+) -> Option<PathBuf> {
+    let DeclaredMounts::Names(names) = reading else {
+        return None;
+    };
+    return names
+        .iter()
+        .find(|point| {
+            return same_folder(point, folder);
+        })
+        .cloned();
+}
+
+/// What:
+/// `pub(super) fn nearest_existing_entry(path: &Path) -> Option<PathBuf>` is the deepest entry at or above a path that is there,
+/// whether it is a folder or not.
+/// Why:
+/// `nearest_existing_directory` answers `None` for a path under a link that leads nowhere,
+/// and that answer stood for `Gone` with no reading of the mount table,
+/// the register or the record asked at all:
+/// a mount point whose folder went with its dataset leaves exactly such a link,
+/// so the absence below it is no more the pass's to rest on than one under an empty folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nearestExistingEntry = (path: string): string | undefined => { for (const above of ancestors(path)) { if (lstatSync(above, { throwIfNoEntry: false }) !== undefined) return above; } return undefined; };
+/// ```
+pub(super) fn nearest_existing_entry(path: &Path) -> Option<PathBuf> {
+    for above in path.ancestors() {
+        if std::fs::symlink_metadata(above).is_ok() {
+            return Some(above.to_path_buf());
+        }
     }
     return None;
 }
@@ -520,14 +628,30 @@ pub(super) fn file_system_not_mounted_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nearestExistingDirectory = (path: string): string | undefined => { for (const above of ancestors(path)) { const s = lstatSync(above, { throwIfNoEntry: false }); if (s === undefined) continue; return s.isDirectory() ? above : undefined; } return undefined; };
+/// const nearestExistingDirectory = (path: string): string | undefined => { for (const above of ancestors(path)) { const link = lstatSync(above, { throwIfNoEntry: false }); if (link === undefined) continue; const found = statSync(above, { throwIfNoEntry: false }); return found !== undefined && found.isDirectory() ? above : undefined; } return undefined; };
 /// ```
 pub(super) fn nearest_existing_directory(path: &Path) -> Option<PathBuf> {
     for above in path.ancestors() {
         let Ok(found) = std::fs::symlink_metadata(above) else {
             continue;
         };
-        return if found.is_dir() {
+        // What: `std::fs::metadata(above)` is this entry's target when it is a symbolic link, and the entry itself otherwise.
+        // Why: a folder reached through a link is the folder the mount table names its mount point as, and reading the link as
+        // "not a folder" answered `Gone` about every path under it on no reading at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const target = found.isSymbolicLink() ? statSync(above, { throwIfNoEntry: false }) : found;
+        // ```
+        let target = if found.is_symlink() {
+            match std::fs::metadata(above) {
+                Ok(reached) => reached,
+                Err(_) => return None,
+            }
+        } else {
+            found
+        };
+        return if target.is_dir() {
             Some(above.to_path_buf())
         } else {
             None

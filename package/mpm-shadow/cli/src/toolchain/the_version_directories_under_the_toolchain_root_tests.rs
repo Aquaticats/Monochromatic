@@ -14,7 +14,10 @@ use std::path::{
     PathBuf,
 };
 
-use super::archive_staging::write_complete_marker;
+use super::archive_staging::{
+    write_complete_marker,
+    write_completion_marker_without_a_digest,
+};
 use super::fakes::{
     Rig,
     write_executable,
@@ -119,25 +122,61 @@ fn write_a_go_copy(
 }
 
 /// What:
-/// The copy an `android-sdk` install leaves:
+/// The copy a finished `android-sdk` install leaves:
 /// the command-line tools under `cmdline-tools/<version>`,
 /// the packages the `android sdk install` step wrote beside them,
-/// and no marker,
-/// because that route writes none.
+/// and the completion marker that step's end writes last.
 /// Why:
 /// The version directory is created before the tools are unpacked,
-/// so a copy this test calls finished has to hold the programs the packages put there.
+/// so a copy this test calls finished has to hold the programs the packages put there as well as the marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeAnAndroidCopy(root, id, version, packages: [string, string][]): string {
 ///   const dir = versionDirectory(root, id, version);
 ///   writeExecutable(join(dir, 'cmdline-tools', version, 'bin', 'sdkmanager'));
+///   writeExecutable(join(dir, 'cmdline-tools', version, 'bin', 'android'));
 ///   for (const [where, name] of packages) writeExecutable(join(dir, where, name));
+///   writeCompletionMarkerWithoutADigest(dir, id, version);
 ///   return dir;
 /// }
 /// ```
 fn write_an_android_copy(
+    root: &Path,
+    id: &str,
+    version: &str,
+    packages: &[(&str, &str)],
+) -> PathBuf {
+    let directory: PathBuf = version_directory(root, id, version);
+    write_executable(&directory.join("cmdline-tools").join(version).join("bin").join("sdkmanager"));
+    write_executable(&directory.join("cmdline-tools").join(version).join("bin").join("android"));
+    for (where_it_sits, name) in packages {
+        write_executable(&directory.join(where_it_sits).join(name));
+    }
+    write_completion_marker_without_a_digest(&directory, id, version).expect("write the marker the package step's end writes");
+    return directory;
+}
+
+/// What:
+/// The copy an `android-sdk` install that was cut short leaves:
+/// the command-line tools under `cmdline-tools/<version>`,
+/// the packages written so far,
+/// and no marker,
+/// because the marker is the install's last write.
+/// Why:
+/// This is the shape a copy installed before the marker existed has too,
+/// and both are kept by the prune.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAnUnfinishedAndroidCopy(root, id, version, packages): string {
+///   const dir = versionDirectory(root, id, version);
+///   writeExecutable(join(dir, 'cmdline-tools', version, 'bin', 'sdkmanager'));
+///   for (const [where, name] of packages) writeExecutable(join(dir, where, name));
+///   return dir;
+/// }
+/// ```
+fn write_an_unfinished_android_copy(
     root: &Path,
     id: &str,
     version: &str,
@@ -307,19 +346,94 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
 }
 
 /// Issue 6695's third route,
-/// and the reason this walk cannot judge it:
-/// an `android-sdk` copy publishes `cmdline-tools/<version>` and then runs `android sdk install` for however
-/// long it takes,
-/// and nothing it writes afterwards says that the step ended,
-/// because the packages are not the programs the plan declares.
-/// A copy whose programs are all there is therefore still one an install may be writing,
-/// which is the harder half of the state,
-/// and it stays.
+/// now that the route writes a marker after its package step:
+/// a marked Android copy that no known lock names is printed by the dry run and removed by the real run,
+/// as a copy of the archive and Go routes is.
 #[test]
-fn an_android_copy_with_every_declared_program_is_still_left_alone() {
+fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_an_android_copy(
+        &root,
+        "android-sdk",
+        "23.0",
+        &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
+    );
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert_eq!(
+        the_lines_a_person_would_see(&planned),
+        vec![format!("would delete {}", directory.display())],
+        "a dry run names the Android version directory no known lock names"
+    );
+    assert!(directory.is_dir(), "a dry run deletes nothing");
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert_eq!(removed, vec![directory.clone()], "{removed:?}");
+    assert!(!directory.exists(), "the Android version no lock names went");
+}
+
+/// The other half of the same rule:
+/// an Android copy the route's install did not finish carries no marker,
+/// and an unmarked copy is the one state in which this walk cannot tell a finished copy
+/// from one an install is writing,
+/// so it stays.
+/// A copy installed before the marker existed is in this state too,
+/// which is why the marker deletes nothing the day it ships.
+#[test]
+fn an_unmarked_android_copy_is_left_alone_whatever_its_packages_hold() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: the copy an install cut short leaves, and the copy an earlier release made.
+    // Why: the two are one shape here, because nothing on disk tells them apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cutShort = writeAnUnfinishedAndroidCopy(root, 'android-sdk', '24.0', [['platform-tools', 'adb']]);
+    // const beforeTheMarker = writeAnUnfinishedAndroidCopy(root, 'android-sdk', '25.0', [['platform-tools', 'adb'], ['platforms', 'android.jar']]);
+    // ```
+    let cut_short: PathBuf = write_an_unfinished_android_copy(
+        &root,
+        "android-sdk",
+        "24.0",
+        &[("platform-tools", "adb")],
+    );
+    let before_the_marker: PathBuf = write_an_unfinished_android_copy(
+        &root,
+        "android-sdk",
+        "25.0",
+        &[("platform-tools", "adb"), ("platforms", "android.jar")],
+    );
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "{planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        cut_short.is_dir(),
+        "nothing shows the package step ended, so this copy may be one an install is writing"
+    );
+    assert!(
+        before_the_marker.is_dir(),
+        "a copy installed before the marker existed carries none and stays kept"
+    );
+}
+
+/// The shape before the marker reaches this walk:
+/// an Android copy whose packages and programs are all there and which carries no marker
+/// is one no shape here can rule out as an install still running,
+/// so it stays.
+#[test]
+fn an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let directory: PathBuf = write_an_unfinished_android_copy(
         &root,
         "android-sdk",
         "23.0",
@@ -335,24 +449,24 @@ fn an_android_copy_with_every_declared_program_is_still_left_alone() {
     assert!(removed.is_empty(), "{removed:?}");
     assert!(
         directory.is_dir(),
-        "an Android copy shows no finish, so no shape here judges it"
+        "no marker shows the package step ended, so the programs alone judge nothing"
     );
 }
 
 /// The same state with no lock naming the tool at all:
-/// a copy whose packages are there is still one whose package step no shape here can rule out.
+/// a copy whose packages are there is still one whose package step no marker shows ended.
 #[test]
-fn an_android_copy_no_known_lock_names_is_left_alone() {
+fn an_unmarked_android_copy_no_known_lock_names_is_left_alone() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let directory: PathBuf = write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
+    let directory: PathBuf = write_an_unfinished_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert!(removed.is_empty(), "{removed:?}");
-    assert!(directory.is_dir(), "no shape shows an Android package step ended");
+    assert!(directory.is_dir(), "no marker shows an Android package step ended");
 }
 
 /// A copy an earlier release unpacked in place carries no completion marker,
@@ -549,15 +663,16 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     // ```
     let an_android_install_unpacking: PathBuf = version_directory(&root, "android-sdk", "24.0");
     write_executable(&an_android_install_unpacking.join(".cmdline-tools-staging").join("bin").join("android"));
-    // What: an Android copy whose tools are published and whose package step has not written its programs.
-    // Why: the declared program a known lock names is what proves that step ran, and this copy has none.
-    //  The lock below names a version that is not installed, so this copy is judged and not kept for being named.
+    // What: an Android copy whose tools are published and whose marker no install has written yet.
+    // Why: the marker is the install's last write, so a copy without one is one an install may still be finishing;
+    //  the lock below names a version that is not installed, so this copy is judged and not kept for being named.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const anAndroidPackageStep = writeAnAndroidCopy(root, 'android-sdk', '25.0', []);
+    // const anAndroidPackageStep = writeAnUnfinishedAndroidCopy(root, 'android-sdk', '25.0', [['platform-tools', 'adb']]);
     // ```
-    let an_android_package_step: PathBuf = write_an_android_copy(&root, "android-sdk", "25.0", &[]);
+    let an_android_package_step: PathBuf =
+        write_an_unfinished_android_copy(&root, "android-sdk", "25.0", &[("platform-tools", "adb")]);
     // What: a version directory an archive route cut short left, with no marker and no program.
     // Why: nothing here can tell it from one an earlier release unpacked in place, so it stays.
     //
@@ -584,7 +699,7 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     );
     assert!(
         an_android_package_step.is_dir(),
-        "an Android copy without the program its lock names is unfinished"
+        "an Android copy no marker shows finished is one an install may be writing"
     );
     assert!(a_cut_short_archive.is_dir(), "a copy with no marker and no program is not judged");
 }
@@ -691,6 +806,161 @@ fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     assert!(!superseded.exists(), "the version no lock names went");
 }
 
+/// A copy that only reaches its finish after the listing is not judged,
+/// because a version an install finished inside that window is one this command promises never to touch:
+/// a Go install creates `<toolchain root>/<id>/<version>/bin` first,
+/// runs `go install` for however long it needs,
+/// and writes the executables into that `bin` directory as `go` finishes each one.
+/// The effect below writes a Go copy's executable while the locks are read,
+/// which is the state a `go install` running through the listing leaves.
+#[test]
+fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: the version directory a Go install made, with its `bin` directory and no executable in it yet.
+    // Why: that is the whole of what a Go install has on disk while it runs `go install`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = versionDirectory(root, 'goserve', '1.0.0');
+    // mkdirSync(join(directory, 'bin'), { recursive: true });
+    // ```
+    let directory: PathBuf = version_directory(&root, "goserve", "1.0.0");
+    fs::create_dir_all(directory.join("bin")).expect("make the Go copy's bin directory");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    // What: whether the executable has already been written, so the dry run and the real run plant one copy.
+    // Why: the effect runs on every worktree listing, and a second plant would pose no new state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let finished = false;
+    // ```
+    let finished: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let finishing_directory: PathBuf = directory.clone();
+    rig.runner.on(
+        "git -C",
+        Box::new(move |_request| {
+            if finished.replace(true) {
+                return;
+            }
+            write_executable(&finishing_directory.join("bin").join("goserve"));
+        }),
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(
+        planned.is_empty(),
+        "a copy whose finish arrived after the listing is not in the plan: {planned:?}"
+    );
+    assert!(directory.is_dir(), "a dry run deletes nothing");
+}
+
+/// What:
+/// The boot identifier a hidden name carries when the fixture's installer ended in another boot.
+/// Why:
+/// A name of another boot is an installer that certainly ended,
+/// so the pass over hidden names acts on it,
+/// and a made-up identifier keeps the control off this machine's own boot id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_BOOT: string = '00000000-0000-4000-8000-000000000000';
+/// ```
+const ANOTHER_BOOT: &str = "00000000-0000-4000-8000-000000000000";
+
+/// What:
+/// The hidden name an ended run of `tool_directory`'s `version` left,
+/// for `purpose`:
+/// `.<version>.<purpose>.<process id>.<start>.<namespace>.<boot>`.
+/// Why:
+/// The name is the whole record of who made the copy,
+/// so a control that wants the pass over hidden names to judge the copy has to write one in that shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aNameAnEndedInstallLeft(toolDirectory: string, purpose: string, version: string, boot: string): string {
+///   return toolDirectory + '/' + `.${version}.${purpose}.42.100.7.${boot}`;
+/// }
+/// ```
+fn a_name_an_ended_install_left(
+    tool_directory: &Path,
+    purpose: &str,
+    version: &str,
+    boot: &str,
+) -> PathBuf {
+    return tool_directory.join(format!(".{version}.{purpose}.42.100.7.{boot}"));
+}
+
+/// What:
+/// The copy a finished install of `id` `version` left under the hidden name `hidden`:
+/// the program the lock declares and the completion marker that records the archive's digest.
+/// Why:
+/// A hidden copy is kept only when it is finished and vouched for,
+/// so a control that plants a name without those two files poses a state no install leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAFinishedCopyUnderTheHiddenName(hidden: string, id: string, version: string, bin: string): void {
+///   writeExecutable(join(hidden, 'bin', bin));
+///   writeCompleteMarker(hidden, id, version, SAMPLE_SHA256);
+/// }
+/// ```
+fn write_a_finished_copy_under_the_hidden_name(
+    hidden: &Path,
+    id: &str,
+    version: &str,
+    bin: &str,
+) {
+    write_executable(&hidden.join("bin").join(bin));
+    write_complete_marker(hidden, id, version, SAMPLE_SHA256).expect("mark the hidden copy");
+}
+
+/// A hidden,
+/// finished,
+/// vouched copy of a version a known lock names is kept,
+/// and the lock spells that tool's id with a colon while the directory on disk spells it with a hyphen:
+/// the pass over hidden names looks the tool up by its directory name,
+/// so a lookup keyed by the id the lock writes finds no row and removes a copy the lock names.
+/// This repository's own lock holds eight such rows on the `archive` route today
+/// (`cargo:monochromatic-lint` becomes `cargo-monochromatic-lint`,
+/// and seven more).
+#[test]
+fn a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: the id the lock writes, and the directory name the install makes of it.
+    // Why: the two differ by exactly the characters `install_dir_name` rewrites, which is the whole subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const id = 'cargo:monochromatic-lint';
+    // const directory = 'cargo-monochromatic-lint';
+    // ```
+    let id: &str = "cargo:monochromatic-lint";
+    let directory: PathBuf = root.join("cargo-monochromatic-lint");
+    fs::create_dir_all(&directory).expect("make the tool's directory");
+    let hidden: PathBuf = a_name_an_ended_install_left(
+        &directory,
+        super::archive_staging::STAGING_PURPOSE,
+        "0.5.2-alpha.31",
+        ANOTHER_BOOT,
+    );
+    write_a_finished_copy_under_the_hidden_name(&hidden, id, "0.5.2-alpha.31", "monochromatic-lint");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[(id, "archive", "0.5.2-alpha.31", &["monochromatic-lint"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "a dry run removes nothing: {planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "a version a known lock names is not this run's to delete: {removed:?}");
+    assert!(
+        hidden.is_dir(),
+        "the copy of a version a known lock names stays, and the lock spells the id with a colon"
+    );
+}
+
 /// A lock row whose route this build does not know names a copy this build cannot place,
 /// and a newer release may add a route that installs one per version at the same place,
 /// so the directory it names is kept rather than judged.
@@ -713,6 +983,39 @@ fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
     assert!(
         copy.is_dir(),
         "a row of a route this build does not know names a copy this build cannot place"
+    );
+}
+
+/// A row whose `route` is there and is not text is no row this build reads,
+/// and a newer lock format that changes that field's shape must not make the copies it names look unnamed:
+/// the directory it would name is kept,
+/// exactly as a row of a route this build does not know is.
+#[test]
+fn a_row_whose_route_is_not_text_keeps_its_directory() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let copy: PathBuf = write_a_go_copy(&root, "newroute-tool", "1.0.0", &["newroute-tool"]);
+    // What: a lock row whose route is an object, which is the shape a later format could give that field.
+    // Why: the two reads that judge copies have to agree that such a row names something this build cannot place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(rig.scope.root, 'toolchain.lock.json'), JSON.stringify({ tools: { 'newroute-tool': { request: 'newroute-tool@latest', version: '1.0.0', route: { kind: 'a-route-of-a-later-release' }, bins: ['newroute-tool'] } } }));
+    // ```
+    write_the_scopes_lock(
+        &rig,
+        r#"{"tools":{"newroute-tool":{"request":"newroute-tool@latest","version":"1.0.0","route":{"kind":"a-route-of-a-later-release"},"bins":["newroute-tool"]}}}"#,
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "{planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        copy.is_dir(),
+        "a row whose route is not text names a copy this build cannot place"
     );
 }
 
@@ -827,4 +1130,125 @@ fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
         superseded.is_dir(),
         "a directory an unknown route names is no directory this build judges"
     );
+}
+
+/// A removal this run cannot finish leaves the copy under a hidden name and says which one,
+/// because the copy is moved aside in one step before anything in it is unlinked:
+/// a version directory part of whose tree is gone is a state no later run judges.
+#[test]
+fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let victim: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
+    // What: the name this run moves the copy aside to, built from the same owner facts the run writes.
+    // Why: this process is the run, so the name is the one it used, and a control that guessed it would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = hiddenSibling(victim, REMOVING_PURPOSE, here());
+    // ```
+    let taken_aside: PathBuf = super::archive_staging::hidden_sibling(
+        &victim,
+        super::archive_staging::REMOVING_PURPOSE,
+        super::archive_staging::Owner::here(),
+    );
+    // What: a directory inside the copy that this account may not write, so the removal stops partway through it.
+    // Why: a real removal that fails is the one state a kill inside `remove_dir_all` leaves, and no test can kill
+    //  itself at an instruction; it sits inside `bin` so the copy keeps the shape a Go install leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = join(victim, 'bin', 'held'); mkdirSync(held); writeFileSync(join(held, 'inside'), ''); chmodSync(held, 0o500);
+    // ```
+    let held: PathBuf = victim.join("bin").join("held");
+    fs::create_dir(&held).expect("make a directory the removal cannot empty");
+    fs::write(held.join("inside"), "").expect("write a file into it");
+    fs::set_permissions(&held, fs::Permissions::from_mode(0o500)).expect("take its write bit away");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    let failure: super::error::ToolchainError = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect_err("the removal stops partway");
+    // What: the directory with its write bit back, at the place the copy stands now.
+    // Why: the copy was moved aside before the removal failed, so the temporary directory's own cleanup needs the
+    //  permission this control took away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const restore = takenAside.isDirectory() ? join(takenAside, 'bin', 'held') : held;
+    // chmodSync(restore, 0o755);
+    // ```
+    let restore: PathBuf = if taken_aside.is_dir() {
+        taken_aside.join("bin").join("held")
+    } else {
+        held
+    };
+    fs::set_permissions(&restore, fs::Permissions::from_mode(0o755)).expect("give the write bit back");
+    assert!(
+        !victim.exists(),
+        "the version's name holds no half-removed tree: {failure}"
+    );
+    assert!(
+        taken_aside.is_dir(),
+        "the copy waits under a name the pass over hidden names judges: {failure}"
+    );
+    assert!(
+        failure.message.contains(&taken_aside.display().to_string()),
+        "the failure names the name it left: {failure}"
+    );
+    assert!(
+        failure.message.contains("the next `prune --toolchain`"),
+        "the failure says what a person does about it: {failure}"
+    );
+}
+
+/// A copy a prune moved aside and did not remove is removed by the next run whatever the known locks say,
+/// because that copy was already decided against:
+/// a finished,
+/// vouched copy of a version a lock names would be kept under any other purpose,
+/// and a half-removed one would be kept for ever.
+#[test]
+fn a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let tool_directory: PathBuf = root.join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool's directory");
+    // What: a finished, vouched copy of a version a lock names, under the name a prune leaves it at.
+    // Why: a purpose-aware keep rule must not keep it, and no arm of the keep rule would catch a half-removed one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const finished = aNameAnEndedInstallLeft(toolDirectory, REMOVING_PURPOSE, '0.13.10', ANOTHER_BOOT);
+    // writeAFinishedCopyUnderTheHiddenName(finished, 'uv', '0.13.10', 'uv');
+    // ```
+    let finished: PathBuf = a_name_an_ended_install_left(
+        &tool_directory,
+        super::archive_staging::REMOVING_PURPOSE,
+        "0.13.10",
+        ANOTHER_BOOT,
+    );
+    write_a_finished_copy_under_the_hidden_name(&finished, "uv", "0.13.10", "uv");
+    // What: the same name for a copy a kill cut in half: no marker and one file left in it.
+    // Why: that is the state a kill inside a removal leaves, and nothing else judges it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const half = aNameAnEndedInstallLeft(toolDirectory, REMOVING_PURPOSE, '0.12.0', ANOTHER_BOOT);
+    // mkdirSync(join(half, 'bin')); writeFileSync(join(half, 'bin', 'uv'), 'part');
+    // ```
+    let half: PathBuf = a_name_an_ended_install_left(
+        &tool_directory,
+        super::archive_staging::REMOVING_PURPOSE,
+        "0.12.0",
+        ANOTHER_BOOT,
+    );
+    fs::create_dir_all(half.join("bin")).expect("make the half-removed copy's bin directory");
+    fs::write(half.join("bin").join("uv"), "part").expect("leave one file of it");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("uv", "archive", "0.13.10", &["uv"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert_eq!(removed.len(), 2, "both names went: {removed:?}");
+    assert!(!finished.exists(), "the finished copy a prune moved aside went");
+    assert!(!half.exists(), "the half-removed copy a prune left went");
 }

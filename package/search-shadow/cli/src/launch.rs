@@ -69,7 +69,7 @@ use crate::shadow_identity::{
     ARRIVAL_VARIABLE,
     StartMode,
     Vetted,
-    arrival_at_this_process,
+    arrival_in_this_environment,
     arrival_value,
     vet,
 };
@@ -179,9 +179,10 @@ fn arrival_for_exec(tool: &str) -> String {
     let mut hops_in: u32 = 0;
     // What:     `if let Some(found) = ... && let Some(hops) = found.hops` runs the block when the marker names this
     // very process and counts the starts of its chain.
-    // Why:      A marker meant for someone else was inherited by a process the shadow did not start, and its count
-    // would limit an unrelated run.
-    if let Some(found) = arrival_at_this_process()
+    // Why:      The count is read whoever the marker was written for, because a program this shadow started can run the
+    // next shadow as its own child: that shadow is not the process the marker names, and a count that started again at
+    // one there would never reach the cap.
+    if let Some(found) = arrival_in_this_environment()
         && let Some(hops) = found.hops
     {
         hops_in = hops;

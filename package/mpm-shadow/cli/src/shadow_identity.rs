@@ -31,7 +31,11 @@
 //! or when the chain has made as many starts as one chain may,
 //! and it runs the real tool when a script of the family handed it another name (GNU's `egrep` ends in `exec grep`).
 //! Anything started further down (a script the real tool runs,
-//! which may call the shadow again) has another process in between and passes.
+//! which may call the shadow again) has another process in between and passes,
+//! and the count it carries is the one of the chain it inherited:
+//! a chain that has made as many starts as one chain may stops there,
+//! whoever the marker was written for,
+//! which is what ends a ring a program the starter ran makes by running this shadow as a child of its own.
 //!
 //! This module is one of four byte-identical copies,
 //! one per shadow crate (`cargo-shadow`,
@@ -52,16 +56,22 @@
 //! export function arrivalAtThisProcess(value: string | undefined): Arrival | undefined { /* pid + birth identity */ }
 //! ```
 //!
-//! The rule's parts are one file each:
+//! The rule's parts are one file each,
+//! in the order they depend on one another:
 //! the identity text and the carried section (`identity_text.rs`),
 //! the section reader (`elf_section.rs`),
 //! the launcher records (`launcher_chain.rs`),
 //! the checked start (`vetted_program.rs`),
 //! the arrival marker (`arrival_marker.rs`),
-//! and the same-file comparison (`same_file.rs`).
+//! the stops that marker decides and the line each prints (`arrival_stops.rs`),
+//! and the same-file comparison (`same_file.rs`),
+//! in that order.
 
 /// The arrival marker that stops a shadow a shadow started.
 mod arrival_marker;
+/// The stops that marker decides,
+/// and the line each one prints.
+mod arrival_stops;
 /// The reader for the ELF section that holds the identity text.
 mod elf_section;
 /// The identity text and what this program says it is.
@@ -83,22 +93,40 @@ pub use self::arrival_marker::{
     ARRIVAL_EXIT_CODE,
     ARRIVAL_VARIABLE,
     Arrival,
-    ArrivalStop,
     MAX_ARRIVAL_HOPS,
     StartMode,
     THE_LONGEST_HONEST_CHAIN_MEASURED,
-    arrival_at_this_process,
-    arrival_line,
-    arrival_stop,
+    arrival_in_this_environment,
     arrival_value,
     birth_in,
-    is_meant_for,
     mark_start,
     parse_arrival,
     process_birth,
 };
+/// Re-exports the stops a marker decides,
+/// the line each prints,
+/// and the list of programs that line names.
+pub use self::arrival_stops::{
+    ArrivalStop,
+    arrival_at_this_process,
+    arrival_handed_on_at_its_cap,
+    arrival_line,
+    arrival_stop,
+    chain_at_its_cap,
+    is_meant_for,
+    path_text,
+    programs_on_path,
+    programs_text,
+};
 /// Re-exports the reader for the identity section.
 pub use self::elf_section::identity_of_open_file;
+/// Re-exports the three text helpers the stop line is built from:
+/// one path as that line spells it,
+/// the programs of a tool's name that a `PATH` text holds,
+/// and the sentence that names them.
+/// Why they leave the crate:
+/// the shared unit tests hold each of them,
+/// and a helper reached only through the line would be held only as far as one run of the line goes.
 /// Re-exports the identity text's names and what this program says it is.
 pub use self::identity_text::{
     IDENTITY_PREFIX,

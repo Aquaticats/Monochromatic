@@ -259,8 +259,12 @@ fn one_byte_past_the_cap_is_cut_at_the_cap_and_named() {
     assert!(stderr.contains("was dropped"), "the line must say what was cut: {stderr}");
     assert!(stderr.contains("narrower path"), "the line must name a narrower search: {stderr}");
     assert!(
-        stderr.contains("send its output to a file"),
-        "the line must name a file as a way to keep the whole answer: {stderr}"
+        stderr.contains("send it to a file"),
+        "the line must name a file as a way to keep the whole answer, after the count: {stderr}"
+    );
+    assert!(
+        stderr.contains("wc --bytes"),
+        "the line must say to count the output before a file: {stderr}"
     );
 }
 
@@ -572,7 +576,32 @@ fn start_standing_tool(
         "printf '%s\\n' \"$$\" > '{}'\nprintf 'x\\n'\nexec sleep 30",
         pid_file.display()
     );
-    write_script(&root.join("real"), "rg", &body);
+    return start_in_its_own_group(root, path_variable, &body);
+}
+
+/// What:
+/// `fn start_in_its_own_group(root: &Path, path_variable: &str, body: &str) -> (Child, PathBuf)` writes that stand-in
+/// body as the real `rg`,
+/// starts the shadow link as the leader of a process group of its own,
+/// and answers the started shadow and the path of the file the stand-in writes its number into.
+/// Why:
+/// The two cases about `kill -9` send a signal to the whole group,
+/// which no case can do to a group it does not lead,
+/// and every other case shares the start with them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startInItsOwnGroup(root: string, pathVariable: string, body: string): { child: ChildProcess; pidFile: string }
+/// ```
+fn start_in_its_own_group(
+    root: &Path,
+    path_variable: &str,
+    body: &str,
+) -> (Child, PathBuf) {
+    use std::os::unix::process::CommandExt;
+
+    let pid_file: PathBuf = root.join("tool-pid");
+    write_script(&root.join("real"), "rg", body);
     // What:     `fs::File::create(root.join("search-output"))` is a file as standard output, which is not a terminal,
     // so the shadow takes the cap's path.
     // Why:      A terminal would take the other path and the shadow would replace itself, which is not what a script's
@@ -592,6 +621,16 @@ fn start_standing_tool(
     command.stdin(Stdio::null());
     command.stdout(Stdio::from(out));
     command.stderr(Stdio::piped());
+    // What:     `command.process_group(0)` starts the shadow as the leader of a process group of its own, which is
+    // what a shell with job control does for a foreground command and what this case needs to send the group a signal.
+    // Why:      `kill -9 -- -<group>` reaches every process of the group, and the tool the shadow starts joins the
+    // shadow's group because it is not moved anywhere else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.detached = true; // its own process group
+    // ```
+    command.process_group(0);
     // What:     `command.spawn()` answers the started shadow, whose process number is the one a caller of a search has.
     // Why:      That number is what the signal is sent to, and it is the number this process's own start returned.
     //
@@ -700,6 +739,106 @@ fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
         }
         assert!(!still_running(tool_number), "the tool must not outlive the shadow (signal {signal})");
     }
+}
+
+/// What:
+/// `fn start_capped_and_quiet(root: &Path, path_variable: &str) -> (Child, PathBuf)` starts the shadow link with a
+/// stand-in that writes its own process number,
+/// prints one byte more than the cap,
+/// and then sleeps.
+/// Why:
+/// The two cases about `kill -9` must catch a search the cap has already stopped passing output on,
+/// and a tool that is then quiet is the shape the README calls out as keeping to read the disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startCappedAndQuiet(root: string, pathVariable: string) { ... }
+/// ```
+fn start_capped_and_quiet(
+    root: &Path,
+    path_variable: &str,
+) -> (Child, PathBuf) {
+    let pid_file: PathBuf = root.join("tool-pid");
+    let body: String = format!(
+        "printf '%s\\n' \"$$\" > '{}'\n{}\nexec sleep 30",
+        pid_file.display(),
+        printing(MAX_OUTPUT_BYTES + 1)
+    );
+    return start_in_its_own_group(root, path_variable, &body);
+}
+
+/// A `kill -9` of the search alone leaves the tool it started running:
+/// no program can handle that signal,
+/// so the shadow ends without stopping the tool,
+/// and a quiet tool keeps reading the disk with nobody watching its output.
+#[test]
+fn a_kill_of_the_search_alone_leaves_a_quiet_tool_running() {
+    let (root, path_variable) = make_world();
+    // What:     `start_standing_tool` here starts the stand-in that prints past the cap and then sleeps, so the cap
+    // has fired and the tool is quiet when the signal arrives.
+    // Why:      The measurement must be of a capped search, which is the case the README describes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { child, pidFile } = startStandingTool(root, pathVariable);
+    // ```
+    let (mut child, pid_file) = start_capped_and_quiet(root.path(), &path_variable);
+    let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+    // The shadow's process number is the group number, because the start made it the group's leader.
+    let group_number: i32 = child.id() as i32;
+    // A pause lets the stand-in print past the cap and reach its sleep, so the signal lands while the shadow waits.
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    // What:     `libc::kill(group_number, libc::SIGKILL)` is `kill -9 <shadow pid>`, the signal that only the shadow
+    // receives.
+    // Why:      The case is what a caller who knows only the search's number can do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // process.kill(groupNumber, 'SIGKILL');
+    // ```
+    unsafe {
+        libc::kill(group_number, libc::SIGKILL);
+    }
+    let _ = child.wait().expect("wait for the shadow");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let tool_still_there: bool = still_running(tool_number);
+    // The tool this case left behind is ended by the group number the case itself created, before the case answers.
+    unsafe {
+        libc::kill(-group_number, libc::SIGKILL);
+    }
+    assert!(
+        tool_still_there,
+        "the tool must outlive a SIGKILL sent to the search alone, which is what the README states"
+    );
+}
+
+/// A `kill -9` of the search's whole process group ends the tool too:
+/// the tool joins the shadow's process group,
+/// so a group signal reaches it as well.
+#[test]
+fn a_kill_of_the_searches_process_group_ends_the_tool_too() {
+    let (root, path_variable) = make_world();
+    let (mut child, pid_file) = start_capped_and_quiet(root.path(), &path_variable);
+    let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+    let group_number: i32 = child.id() as i32;
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    // What:     The negative process number is how `kill(2)` sends a signal to every process of a group, which is what
+    // `kill -9 -- -<group>` does.
+    // Why:      A reader whose caller signals a whole group must learn that the tool does not survive it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // process.kill(-groupNumber, 'SIGKILL');
+    // ```
+    unsafe {
+        libc::kill(-group_number, libc::SIGKILL);
+    }
+    let _ = child.wait().expect("wait for the shadow");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(
+        !still_running(tool_number),
+        "the tool must not outlive a SIGKILL sent to the search's whole process group"
+    );
 }
 
 /// The control for a carried signal:

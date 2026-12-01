@@ -10,6 +10,7 @@
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -41,12 +42,16 @@ use crate::shadow_identity::{
     arrival_stop,
     arrival_value,
     birth_in,
+    chain_at_its_cap,
     identity_of_open_file,
     is_meant_for,
     is_same_file,
     own_identity,
     parse_arrival,
+    path_text,
     process_birth,
+    programs_on_path,
+    programs_text,
     shadow_behind,
     vet,
 };
@@ -721,12 +726,103 @@ fn an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_
 }
 
 /// What:
+/// The count is the one thing in the marker that ends a chain whose names never repeat,
+/// and the start that reaches it is the one where a ring through a program in between ends.
+/// Why:
+/// A shift in what a count at its cap means would leave every end-to-end case green while the bound moved,
+/// so the figure is read here as the code reads it.
+#[test]
+fn a_count_at_its_cap_is_read_whoever_the_marker_was_written_for() {
+    // What:
+    // a marker with only a count under test, built from the constant the code reads.
+    // Why:
+    // The three answers below are about the count alone, so nothing else in the marker is given a value to disagree on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const withHops = (hops: number | undefined) => ({ hops });
+    // ```
+    let with_hops = |hops: Option<u32>| -> Arrival {
+        return Arrival {
+            mode: StartMode::Exec,
+            pid: 10,
+            birth: "500".to_string(),
+            starter: "s".to_string(),
+            tool: Some("grep".to_string()),
+            hops,
+        };
+    };
+
+    // One start below the cap is a chain that still runs.
+    assert!(!chain_at_its_cap(&with_hops(Some(MAX_ARRIVAL_HOPS - 1))));
+    // The cap itself ends the chain, and so does every count past it.
+    assert!(chain_at_its_cap(&with_hops(Some(MAX_ARRIVAL_HOPS))));
+    assert!(chain_at_its_cap(&with_hops(Some(MAX_ARRIVAL_HOPS + 1))));
+    // A marker an older release wrote counts nothing, which is the first start rather than one at its cap.
+    assert!(!chain_at_its_cap(&with_hops(None)));
+}
+
+/// What:
+/// The line a start prints when a program in between handed it a marker at its cap
+/// names the count as the reason and the process the marker was written for,
+/// and says that a program in between passed it on.
+/// Why:
+/// The process the marker names is not this shadow's starter,
+/// so the same words the other stops use would name the wrong process and leave a reader looking for a parent that is not there.
+#[test]
+fn the_line_of_a_cap_reached_through_another_process_names_the_count_and_the_way_it_arrived() {
+    // What:
+    // the marker one start past the cap, as a program in between passed it on.
+    // Why:
+    // This is the shape that rings and stops the start, and the line is what a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrival = parseArrival('spawn 10 500 monochromatic-search-shadow 0.2.3 hop=9 tool=grep');
+    // ```
+    let arrival: Arrival =
+        parse_arrival("spawn 10 500 monochromatic-search-shadow 0.2.3 hop=9 tool=grep")
+            .expect("the marker parses");
+
+    // What:
+    // the one line this stop prints, built by the function the shims call.
+    // Why:
+    // The words are the contract between the rule and a person with no context.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = arrivalLine('grep', arrival, 'too-many-hops-through-another-process');
+    // ```
+    let line: String = arrival_line(
+        "grep",
+        &arrival,
+        ArrivalStop::TooManyHopsThroughAnotherProcess,
+    );
+
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(
+        line.contains("a program in between handed it the marker written by"),
+        "{line}"
+    );
+    assert!(line.contains("(process 10)"), "{line}");
+    assert!(
+        line.contains("has made as many shadow starts as one chain of starts may"),
+        "{line}"
+    );
+    // The repair is the one every arrival stop names.
+    assert!(line.contains("Put the real `grep` before the shadows on PATH"), "{line}");
+    // And it does not claim this process was started by the process the marker names.
+    assert!(!line.contains("because it was started by"), "{line}");
+}
+
+/// What:
 /// The check that the shipped limit on a chain of starts stays far above the longest honest chain measured,
 /// made while this file is compiled so a bound that shrank toward a chain that really happens does not build.
 /// Why:
-/// L-8 of the second pass: eight had a reason for being a count and no figure for being eight.
-/// The measurement is two starts, from the run recorded in
-/// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// L-8 of the second pass:
+/// eight had a reason for being a count and no figure for being eight.
+/// The measurement is two starts,
+/// from the run recorded in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
 /// and the room past it is what the figure was chosen for.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -786,6 +882,123 @@ fn the_measured_chain_is_one_that_runs_and_stops_on_its_own_name() {
         arrival_stop(&the_measured_chain[1], "grep"),
         Some(ArrivalStop::SameTool),
         "the measured chain ended on the same name, which is the rule that stops every honest chain of this family"
+    );
+}
+
+/// What:
+/// The token a marker line uses for the second start of a chain,
+/// which is the one the recorded run of the chain could not have printed.
+/// Why:
+/// The control below looks for it in a comment and in the record,
+/// and a token written once cannot drift from the two places it is looked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MARKER_FIELD = 'hop=';
+/// ```
+const MARKER_FIELD: &str = "hop=2";
+
+/// What:
+/// The sentence beside the two bounds cites only what the recorded run printed:
+/// the run made two shadow starts,
+/// and the marker naming a start count appears neither in the bound's own documentation nor in the
+/// record's evidence block.
+/// Why:
+/// L-8 of the second pass of `0.2.7-alpha.31`:
+/// the sentence said the marker the real tool was started with named `hop=2 tool=grep`,
+/// and the run it named could not have produced that marker,
+/// because the installed release it ran (`0.2.3-alpha.2`) writes no start count at all,
+/// and because the real tool was never started in that chain.
+/// A comment that quotes a captured field is a claim about a run,
+/// so this control reads the comment and the record beside it and holds one to the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rule = readFileSync('src/shadow_identity/arrival_marker.rs', 'utf8');
+/// const bounds = rule.slice(0, rule.indexOf('pub const THE_LONGEST_HONEST_CHAIN_MEASURED'));
+/// expect(bounds).not.toContain(MARKER_FIELD);
+/// expect(readFileSync(RECORD, 'utf8')).not.toContain(MARKER_FIELD);
+/// ```
+#[test]
+fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed() {
+    // What:
+    // the file this control lives beside and the record it names,
+    // compiled into this test binary so the control reads the shipped files themselves.
+    // Why:
+    // A sentence copied into a control proves nothing about the files a reader opens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrivalRule = readFileSync('src/shadow_identity/arrival_marker.rs', 'utf8');
+    // const record = readFileSync('doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md', 'utf8');
+    // ```
+    let arrival_rule: &str = include_str!("shadow_identity/arrival_marker.rs");
+    let record: &str = include_str!(
+        "../../../mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md"
+    );
+    // What:
+    // the part of that file that documents the two bounds:
+    // from the first line of the doc block above the first bound to the declaration of the second.
+    // Why:
+    // The module doc above them and the code below them both write the marker's fields on purpose,
+    // and the claim under test is the one the bounds' own sentences make.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const boundAt = arrivalRule.indexOf('pub const MAX_ARRIVAL_HOPS');
+    // const blockStart = arrivalRule.lastIndexOf('\n/// What:', boundAt) + 1;
+    // const declaredAt = arrivalRule.indexOf('pub const THE_LONGEST_HONEST_CHAIN_MEASURED');
+    // const boundsDocumentation = arrivalRule.slice(blockStart, declaredAt);
+    // ```
+    let bound_at: usize = arrival_rule
+        .find("pub const MAX_ARRIVAL_HOPS")
+        .expect("this file declares the first bound");
+    let block_start: usize = arrival_rule[..bound_at]
+        .rfind("\n/// What:")
+        .map(|found| return found + 1)
+        .expect("the first bound has a doc block of its own");
+    let declared_at: usize = arrival_rule
+        .find("pub const THE_LONGEST_HONEST_CHAIN_MEASURED")
+        .expect("this file declares the second bound");
+    let bounds_documentation: &str = &arrival_rule[block_start..declared_at];
+    // What:
+    // whether the bounds' own documentation quotes a marker field,
+    // and whether the record holds a line of one to quote.
+    // Why:
+    // The run the record holds printed a refusal and no marker,
+    // so a comment quoting one is quoting a run nobody took.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(boundsDocumentation.includes(MARKER_FIELD)).toBe(false);
+    // expect(record.includes(MARKER_FIELD)).toBe(false);
+    // ```
+    assert!(
+        !bounds_documentation.contains(MARKER_FIELD),
+        "the bounds cite the two starts the recorded run made, and no marker naming a count"
+    );
+    assert!(
+        !record.contains(MARKER_FIELD),
+        "the record holds the run's own printed lines, and none of them names a marker field"
+    );
+    // What:
+    // whether the record still says the two facts the bound's sentence rests on.
+    // Why:
+    // The count of two and the real tool never starting are what replaced the marker claim,
+    // so a record edited without the sentence beside it would leave the figure resting on nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(record).toContain('the real tool never started');
+    // expect(record).toContain('two shadow starts');
+    // ```
+    assert!(
+        record.contains("the real tool never started"),
+        "the record says the real tool was never started in the chain it holds"
+    );
+    assert!(
+        record.contains("two shadow starts"),
+        "the record says how many shadow starts the chain made"
     );
 }
 
@@ -942,6 +1155,117 @@ fn the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
     assert_ne!(other, older);
     assert_ne!(ARRIVAL_EXIT_CODE, 0);
     assert!(ARRIVAL_VARIABLE.starts_with("MONOCHROMATIC_SHADOW_"));
+}
+
+#[test]
+fn a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped() {
+    // Every case is a path a person can make on this machine, and each one would end the one line or change how the
+    // rest of it reads if it were printed as it is.
+    let cases: [(&str, &str); 5] = [
+        ("/tmp/a b/pnpm", "\"/tmp/a b/pnpm\""),
+        ("/tmp/one\ntwo", "\"/tmp/one\\ntwo\""),
+        ("/tmp/pn\"q", "\"/tmp/pn\\\"q\""),
+        // A backtick is not a delimiter of the quoted path, which the double quotes are, so it stays as it is.
+        ("/tmp/back`tick", "\"/tmp/back`tick\""),
+        ("/tmp/esc\u{1b}[31mred", "\"/tmp/esc\\u{1b}[31mred\""),
+    ];
+    for (path, expected) in cases {
+        let text: String = path_text(Path::new(path));
+
+        assert_eq!(text, expected, "{path:?}");
+        assert_eq!(text.lines().count(), 1, "one line, whatever the path holds: {path:?}");
+    }
+    // A byte that is no text at all is named rather than replaced, so two paths that differ by it cannot read alike.
+    let no_text: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(b"/tmp/bad\xffbyte"));
+    assert_eq!(path_text(&no_text), "\"/tmp/bad\\xFFbyte\"");
+}
+
+#[test]
+fn the_arrival_line_is_one_line_naming_the_stopped_programs_own_path_and_the_programs_on_its_path() {
+    let arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-example-shadow 0.2.1".to_string(),
+        tool: Some("grep".to_string()),
+        hops: Some(2),
+    };
+
+    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+
+    assert_eq!(line.lines().count(), 1, "{line}");
+    // The program that was stopped is named by its own path, which is what `/proc/self/exe` answers with.
+    let own: PathBuf = std::env::current_exe().expect("the test program's own path");
+    assert!(
+        line.contains(&path_text(&own)),
+        "the stopped program's own path is not on the line: {line}"
+    );
+    // And a person is told what the PATH it was given holds beneath the file this line names.
+    assert!(
+        line.contains("on the PATH it was given"),
+        "the line does not name the programs of the tool on the PATH the shadow was given: {line}"
+    );
+}
+
+#[test]
+fn the_arrival_line_names_the_programs_of_the_tool_that_the_path_it_was_given_holds() {
+    let folder = scratch();
+    let (first, second) = (folder.path().join("first"), folder.path().join("second"));
+    fs::create_dir_all(&first).expect("make the first folder");
+    fs::create_dir_all(&second).expect("make the second folder");
+    // Three files of the tool's name: two a shell would run, and one without an execute bit, which it would not.
+    write_a_program(&first.join("grep"), b"#!/bin/sh\nexit 0\n");
+    fs::write(second.join("grep"), b"#!/bin/sh\nexit 0\n").expect("write the file");
+    let mut path_variable: std::ffi::OsString = first.clone().into_os_string();
+    path_variable.push(":");
+    path_variable.push(second.as_os_str());
+    // An empty entry is the current directory to a shell, and this shadow's lookup refuses it.
+    path_variable.push(":");
+
+    let found: Vec<PathBuf> = programs_on_path(&path_variable, "grep");
+
+    assert_eq!(found, vec![first.join("grep")], "{found:?}");
+    assert_eq!(
+        programs_text("grep", &found),
+        format!(
+            "The programs called `grep` on the PATH it was given are {}.",
+            path_text(&first.join("grep"))
+        )
+    );
+    // A PATH with no program of that name is said as well, and it says so without a list.
+    assert_eq!(
+        programs_text("grep", &Vec::new()),
+        "No program called `grep` is on the PATH it was given."
+    );
+}
+
+#[test]
+fn the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is_and_the_others_do_not() {
+    let arrival = Arrival {
+        mode: StartMode::Exec,
+        pid: 4242,
+        birth: "1".to_string(),
+        starter: "monochromatic-example-shadow 0.2.1".to_string(),
+        tool: None,
+        hops: None,
+    };
+
+    let older: String = arrival_line("grep", &arrival, ArrivalStop::NoToolName);
+    let same: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+
+    // A marker with no tool name has two sources, and only one of them is repaired on PATH (finding 4 of the second
+    // pass read of `0.1.3-alpha.3`).
+    assert!(
+        older.contains("updating that shadow to a release that names the tool it looked up"),
+        "{older}"
+    );
+    assert!(
+        !same.contains("updating that shadow"),
+        "the repair for a same-name loop is on PATH alone: {same}"
+    );
+    // The sentence about the older release's own reason is still there, and the two repairs are both named.
+    assert!(older.contains("older release"), "{older}");
+    assert!(older.contains("Put the real `grep` before the shadows"), "{older}");
 }
 
 #[test]

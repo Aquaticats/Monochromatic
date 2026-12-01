@@ -36,8 +36,10 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Imports `std::time::Duration` for the one bound of the stop.
+/// Imports `std::time::Duration` for the two bounds of the stop.
 use std::time::Duration;
+/// Imports `std::time::Instant` for the deadline the whole step is counted from.
+use std::time::Instant;
 
 /// Imports the launcher verdict,
 /// the record of a scope,
@@ -78,6 +80,22 @@ use crate::journal::GROUPS_FILE;
 /// and rule `OLR` keeps a limit nobody here owns out of the code;
 /// this one is the owner's own number.
 pub(crate) const ABANDONED_SCOPE_STOP_BOUND: Duration = Duration::from_secs(5);
+
+/// The whole time the stop this step asks may take,
+/// once for every scope every open journal of one workspace names.
+/// Why it is a bound of its own:
+/// the owner's answer bounds one stop at five seconds,
+/// and the number of scopes and journals decides how many of those a recovery is held for while it holds the
+/// workspace lock.
+/// Where the number comes from:
+/// it is the owner's own five seconds twice,
+/// and the measurement beside the per-scope bound is a 3.8 ms median for one stop on this host on 2026-11-27,
+/// so ten seconds is 2,600 times a stop and a step that meets an unanswered one twice ends rather than waits again.
+/// What it gives up:
+/// a recovery still meeting unanswered stops when the ten seconds are gone stops asking,
+/// leaves the journal open and says how many scopes it did not ask about,
+/// and the next run in the workspace asks about them again.
+pub(crate) const ABANDONED_SCOPE_TOTAL_BOUND: Duration = Duration::from_secs(10);
 
 /// The program that asks this account's manager to stop a unit.
 /// Why:
@@ -373,9 +391,10 @@ fn unit_name(directory: &Path) -> Option<String> {
 }
 
 /// What:
-/// `pub(crate) fn stop_abandoned_scopes(directory: &Path, messages: &mut Vec<String>)` asks the manager to stop each scope unit this
-/// journal names whose scope is shown abandoned,
+/// `pub(crate) fn stop_abandoned_scopes(directory: &Path, messages: &mut Vec<String>, deadline: Instant)` asks the manager to stop
+/// each scope unit this journal names whose scope is shown abandoned,
 /// once for each,
+/// inside the deadline the whole recovery is given,
 /// and says what happened for each one that was stopped or could not be.
 /// Why:
 /// The recovery reaches this only for an open journal whose containment assessment cleared it,
@@ -391,18 +410,23 @@ fn unit_name(directory: &Path) -> Option<String> {
 /// and a manager that is not there,
 /// refuses,
 /// or does not answer inside the bound is one warning and no second request.
+/// The deadline is the caller's,
+/// so every journal of one recovery spends one budget rather than one each,
+/// and a step that is out when the next scope comes says how many it left and leaves the journal open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function stopAbandonedScopes(journalDirectory: string, messages: string[]): void
+/// export function stopAbandonedScopes(journalDirectory: string, messages: string[], deadline: Instant): void
 /// ```
 pub(crate) fn stop_abandoned_scopes(
     directory: &Path,
     messages: &mut Vec<String>,
+    deadline: Instant,
 ) {
     let records: Vec<Record> = records_of(directory);
     let program: String = the_manager_program();
-    for scope in scopes_shown_abandoned(&records) {
+    let abandoned: Vec<AbandonedScope> = scopes_shown_abandoned(&records);
+    for (asked, scope) in abandoned.iter().enumerate() {
         // What:     `recorded_scope_state(...)` is the kernel's answer about the scope, read in the namespace and the view the journal
         //           recorded.
         // Why:      Only a directory that is there and reads `populated 0` is the leftover state.
@@ -418,16 +442,34 @@ pub(crate) fn stop_abandoned_scopes(
             Some(found) => found,
             None => continue,
         };
-        // What:     `retire_unit(...)` runs `systemctl --user --no-ask-password stop <unit>` once under the bound, and answers `Ok`
-        //           for a manager that carried the stop out and for one that does not load the unit (exit status 5).
+        // What:     `left` is how much of the whole step's budget is still unspent, and zero means it is over.
+        // Why:      the number of scopes and journals must not decide how long a recovery holds the workspace lock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const left = Math.max(0, deadline - now())
+        // ```
+        let left: Duration = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            messages.push(format!(
+                "the scope stop of this recovery spent its {} s budget, so {} of {} scope unit(s) of earlier runs were not asked about and the journals holding them are left open for a later run",
+                ABANDONED_SCOPE_TOTAL_BOUND.as_secs(),
+                abandoned.len() - asked,
+                abandoned.len()
+            ));
+            return;
+        }
+        // What:     `retire_unit(...)` runs `systemctl --user --no-ask-password stop <unit>` once under the smaller of
+        //           the per-scope bound and what is left, and answers `Ok` for a manager that carried the stop out and for
+        //           one that does not load the unit (exit status 5).
         // Why:      The request the end of a run makes is used rather than a second spelling of it:
         //           one place decides the flags, the bound, the "not loaded" status and the reaping of a killed program.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const answered = retireUnit(program, unit, ABANDONED_SCOPE_STOP_BOUND)
+        // const answered = retireUnit(program, unit, Math.min(ABANDONED_SCOPE_STOP_BOUND, left))
         // ```
-        match retire_unit(&program, &unit, ABANDONED_SCOPE_STOP_BOUND) {
+        match retire_unit(&program, &unit, ABANDONED_SCOPE_STOP_BOUND.min(left)) {
             // What:     `Ok(StopAnswer::Stopped)` is the manager having carried the stop out.
             // Why:      That is the one answer worth a line: the unit was there, and this request ended it.
             //
