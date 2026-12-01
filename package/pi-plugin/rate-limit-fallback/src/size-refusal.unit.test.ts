@@ -59,7 +59,7 @@ const NOT_AN_OVERFLOW_WORDING = 'is larger than the limit of';
  Writer members in the pool's order: the head, the member after it, and the member with the largest
  window.
  */
-const [HEAD, SECOND, , LAST,] = WRITER_TARGETS;
+const [HEAD, SECOND, THIRD, LAST,] = WRITER_TARGETS;
 
 /**
  Contract of the head's window and output limit, read from the fixture that records them.
@@ -420,6 +420,46 @@ await describe({
         expect(asked,).toEqual([labelOf(HEAD,), labelOf(SECOND,),],);
         expect(result.stopReason,).toBe('stop',);
         expect(result.model,).toBe(SECOND.id,);
+      },
+    },),
+    it({
+      name: 'asks the member after the one that refused, when the refusing member stands second in the pool',
+      fn: async function refusedSecond() {
+        const { provider, calls, options, } = await fixture({
+          extension,
+          // The first member is left out of the catalog: the recorded runs' session file holds no
+          // answer from their head and no failed record naming it, and a member Pi's registry does not
+          // resolve is the one way this pool passes one over without leaving either. That the recorded
+          // head was absent for this reason is not proved by it, and the record does not say.
+          models: MEMBER_MODELS.filter(model => model.id !== HEAD.id,),
+          play({ model, context, }: MemberCall,) {
+            const refuses = (labelOf(model,) === labelOf(SECOND,))
+              && (estimateRequestTokens(context,) > SECOND_LIMITS.maxTokens);
+            return immediate({
+              model,
+              ...(refuses ? { errorMessage: SIZE_REFUSAL, } : {}),
+            },);
+          },
+        },);
+        const pool = poolModel({
+          provider,
+          id: 'writer-pool',
+        },);
+        // The size the recorded runs' member refused: above its own output limit, below the window it
+        // publishes, so the pool asks it and only its own answer can stop the request there.
+        expect(estimateRequestTokens(REFUSED_REQUEST,),).toBeGreaterThan(SECOND_LIMITS.maxTokens,);
+        expect(estimateRequestTokens(REFUSED_REQUEST,),).toBeLessThan(SECOND_LIMITS.contextWindow,);
+        const { result, } = await collect(provider.streamSimple(
+          pool,
+          REFUSED_REQUEST,
+          {
+            ...options,
+            maxTokens: pool.maxTokens,
+          },
+        ),);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(SECOND,), labelOf(THIRD,),],);
+        expect(result.stopReason,).toBe('stop',);
+        expect(result.model,).toBe(THIRD.id,);
       },
     },),
     it({
