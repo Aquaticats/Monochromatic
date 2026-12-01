@@ -49,9 +49,15 @@
 //!  and a mount table is a fact about where a path leads for that process:
 //!  two processes share a mount namespace only when their tables name the same mounts,
 //!  because a mount's number is unique on the machine and never reused while it is mounted,
-//!  so a process whose table shares no mount with this command's stands in a namespace of its own,
-//!  where the folder at this worktree's path is not this worktree at all.
-//!  Such a process is taken to work outside the worktree and the removal goes on
+//!  so a process whose table shares no mount with this command's stands in a namespace of its own.
+//!  Two namespaces are not by themselves two folders at this worktree's path:
+//!  a namespace copied from this one holds every mount of it under a number of its own,
+//!  and the folder at the path is then this worktree,
+//!  so the mount that covers the path in each table is read as well,
+//!  by the device it is on and the root within that filesystem,
+//!  and the same two in both tables keep the process with this command.
+//!  A process that reaches this worktree through another filesystem or another root is taken to work outside it
+//!  and the removal goes on
 //!  (measured on this host,
 //!  2026-11-30:
 //!  `cwd`,
@@ -317,17 +323,19 @@ pub fn process_working_inside(
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(_refused) => {
                 // A program that hides its working folder can still be one of another mount namespace, where this
-                // worktree's path names a folder that has nothing to do with this worktree. The kernel answers its mount
-                // table, and a table that shares no mount with this command's puts it in such a namespace, which is the
-                // one fact that places it: the removal goes on past it. Nothing else does, so a table the kernel refuses
-                // or one that shares a mount with this command's leaves the age of the process deciding, as before.
+                // worktree's path may name a folder that has nothing to do with this worktree. The kernel answers its mount
+                // table, and a table whose covering mount reaches this worktree through another filesystem or another root
+                // puts it there, which is the one fact that places it: the removal goes on past it. A copy of this
+                // command's mount namespace reaches this worktree through the same device and the same root and is not
+                // outside, and nothing else proves it either, so a table the kernel refuses, one it cannot match and one
+                // that shares a mount with this command's leave the age of the process deciding, as before.
                 if could_be_working_inside(
                     entry.path().as_path(),
                     proc_root,
                     pid,
                     uptime,
                     worktree_age,
-                ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root)
+                ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root, root)
                 {
                     return Some(working_process(
                         entry.path().as_path(),

@@ -1,14 +1,17 @@
 //! What:
-//!  Controls for the read that says whether a process this account may not look into stands in a mount namespace of
-//!  its own.
+//!  Controls for the read that says whether a process this account may not look into stands where this worktree's
+//!  path is not this worktree.
 //! Why:
 //!   The answer lets a removal go on past such a process,
 //!  so it must be read from the one file the kernel still answers about one,
-//!  and a table the reading cannot parse must never answer that the process is outside.
+//!  a table the reading cannot parse must never answer that the process is outside,
+//!  and a namespace that copied this command's mounts must never answer it either:
+//!  the folder at the path is this worktree there,
+//!  which is what the mount covering that path says by its device and its root.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(standsInItsOwnMountNamespace('/proc/4242', '/proc')).toBe(true);
+//! expect(standsInItsOwnMountNamespace('/proc/4242', '/proc', '/worktrees/one')).toBe(false);
 //! ```
 
 use super::stands_in_its_own_mount_namespace;
@@ -27,34 +30,87 @@ use std::path::{
 };
 use std::process::Child;
 
+/// The path the tables below are read for:
+/// a worktree that no fixture has to make,
+/// because the reading touches the filesystem for the two tables and for nothing else.
+/// Why:
+///  A mount covers a path by its text,
+///  so the controls that are about two namespaces write tables whose mount points are this path's ancestors,
+///  and only the one control that starts a real process works in a folder that exists.
+const THE_WORKTREE: &str = "/worktrees/one";
+
 /// The mount-table lines a fixture writes for this command's own namespace,
 /// five fields and the separator the kernel writes between them and the file system's own words.
 /// Why:
-///  The reading takes the number each line starts with and nothing else,
-///  so a fixture needs the first field to be the whole of what it stands for,
+///  The reading takes the number each line starts with to find one mount,
+///  the mount point to find the one that covers the path,
+///  and the device and the root to tell one folder from another,
+///  so a fixture needs those fields to be the whole of what they stand for,
 ///  and the rest is the shape `proc(5)` gives a mount-table line
 ///  ("Mount info",
 /// the fields `36 35 98:0 /mnt1 /mnt2 rw,noatime ...`).
 ///  These are a stand-in:
 /// the numbers are made up for the fixture,
-///  and no claim about the kernel rests on them.
+///  and no claim about the kernel rests on them,
+///  which is what the two controls that start a real process are for.
 const OUR_MOUNTS: &str = "\
 30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
 299 1 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 ";
 
-/// The mount-table a process of another namespace shows:
-/// the same file systems,
-/// mounted with numbers of their own.
+/// The mount table a process of a namespace copied from this one shows:
+/// this command's own file systems and roots,
+/// each mount under a number of its own.
 /// Why:
-///  A namespace made from this one copies every mount,
-///  and a copy is a mount of its own with a number of its own,
-///  which is what the reading compares.
+///  A copy made by `unshare --mount` holds every mount of the namespace it was copied from,
+///  and a mount of a copy is a mount of its own with a number of its own,
+///  which is what makes the two tables share no number while the folder at the path is the same one.
 ///  This is a stand-in with made-up numbers,
-/// as `OUR_MOUNTS` is.
-const THEIR_MOUNTS: &str = "\
+///  as `OUR_MOUNTS` is.
+const A_COPY_OF_OUR_MOUNTS: &str = "\
 300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
 301 300 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+";
+
+/// The mount table of a namespace that mounted a tmpfs over the worktree's parent:
+/// this command's own file systems under numbers of their own,
+/// and one mount of another file system at the folder holding the worktree.
+/// Why:
+///  This is the shape the rule was made for:
+///  the worktree's path leads through another file system there,
+///  so the folder at the path is not this worktree,
+///  and the device is what says so while the root within it is `/` in both.
+///  It is a stand-in with made-up numbers,
+///  as `OUR_MOUNTS` is.
+const ANOTHER_FILE_SYSTEM_OVER_THE_WORKTREES_PARENT: &str = "\
+310 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
+312 310 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+311 310 0:52 / /worktrees rw,relatime - tmpfs wz-over rw
+";
+
+/// The mount table of a namespace that mounted this command's own file system's root at another point:
+/// the same device and the same root,
+/// under a number of its own,
+/// at the folder holding the worktree.
+/// Why:
+///  The two fields the reading compares cannot tell this mount from this command's own root mount,
+///  so the answer is "not outside",
+///  which keeps the worktree and loses nothing:
+///  the control pins that limit of the reading rather than pretending the two fields name a mount.
+///  It is a stand-in with made-up numbers,
+///  as `OUR_MOUNTS` is.
+const ONE_FILE_SYSTEM_AT_ANOTHER_POINT: &str = "\
+320 299 0:32 / /worktrees rw,relatime - zfs zpcachyos/ROOT/cos/root rw,xattr
+30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
+";
+
+/// A mount table of a namespace that shows no mount covering the worktree's path at all,
+/// as a namespace whose root is a folder of its own shows.
+/// Why:
+///  A table that cannot be matched proves nothing about the folder at the path,
+///  and nothing proved is never "outside".
+const A_TABLE_THAT_COVERS_NO_SUCH_PATH: &str = "\
+30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
 ";
 
 /// What:
@@ -63,7 +119,8 @@ const THEIR_MOUNTS: &str = "\
 /// Why:
 ///  The reading compares two files,
 ///  and a fixture writes both without starting a process,
-///  so a table that shares nothing and a table that shares a mount are each one written file.
+///  so a table that is a copy and a table that reaches the path through another file system are each one
+///  written pair of files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,21 +142,81 @@ fn a_table(
     return table;
 }
 
+/// What:
+///  The read of one stand-in pair of tables,
+///  for the worktree path every one of these controls reads.
+/// Why:
+///  Seven controls differ only in the two tables,
+///  so the path they are read for is written once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outside = standsInItsOwnMountNamespace(table.join('4242'), table, THE_WORKTREE);
+/// ```
+fn outside(
+    name: &str,
+    ours: &str,
+    theirs: &str,
+) -> bool {
+    let table: PathBuf = a_table(name, ours, theirs);
+    return stands_in_its_own_mount_namespace(
+        table.join("4242").as_path(),
+        table.as_path(),
+        Path::new(THE_WORKTREE),
+    );
+}
+
 #[test]
-fn a_table_whose_mounts_are_all_another_namespaces_is_outside() {
-    let table: PathBuf = a_table("mount-namespace-elsewhere", OUR_MOUNTS, THEIR_MOUNTS);
+fn a_table_that_is_a_copy_of_this_commands_mounts_is_not_outside() {
     assert!(
-        stands_in_its_own_mount_namespace(table.join("4242").as_path(), table.as_path()),
-        "a table that shares no mount with this command's is another namespace"
+        !outside("mount-namespace-copy", OUR_MOUNTS, A_COPY_OF_OUR_MOUNTS),
+        "a namespace copied from this one holds this command's own file systems and roots, so the folder at the \
+         worktree's path is this worktree"
     );
 }
 
 #[test]
 fn a_table_whose_mounts_are_this_commands_own_is_not_outside() {
-    let table: PathBuf = a_table("mount-namespace-here", OUR_MOUNTS, OUR_MOUNTS);
     assert!(
-        !stands_in_its_own_mount_namespace(table.join("4242").as_path(), table.as_path()),
+        !outside("mount-namespace-here", OUR_MOUNTS, OUR_MOUNTS),
         "one shared mount puts the process in this command's own namespace"
+    );
+}
+
+#[test]
+fn a_table_that_mounts_another_file_system_over_the_worktrees_parent_is_outside() {
+    assert!(
+        outside(
+            "mount-namespace-another-file-system",
+            OUR_MOUNTS,
+            ANOTHER_FILE_SYSTEM_OVER_THE_WORKTREES_PARENT
+        ),
+        "a mount of another file system at the folder holding the worktree is not this worktree"
+    );
+}
+
+#[test]
+fn one_file_system_named_at_another_point_is_read_as_this_folder() {
+    assert!(
+        !outside(
+            "mount-namespace-another-point",
+            OUR_MOUNTS,
+            ONE_FILE_SYSTEM_AT_ANOTHER_POINT
+        ),
+        "the device and the root cannot tell this mount from this command's own, so nothing proves the process \
+         outside and the worktree stays"
+    );
+}
+
+#[test]
+fn a_table_that_covers_no_such_path_is_never_outside() {
+    assert!(
+        !outside(
+            "mount-namespace-no-covering-mount",
+            OUR_MOUNTS,
+            A_TABLE_THAT_COVERS_NO_SUCH_PATH
+        ),
+        "a mount nobody found proves nothing about the folder at the path"
     );
 }
 
@@ -119,21 +236,28 @@ fn one_shared_mount_keeps_the_process_with_this_command() {
     let shared: &str = "\
 30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
 ";
-    let table: PathBuf = a_table("mount-namespace-shared", OUR_MOUNTS, shared);
     assert!(
-        !stands_in_its_own_mount_namespace(table.join("4242").as_path(), table.as_path()),
+        !outside("mount-namespace-shared", OUR_MOUNTS, shared),
         "the shared mount number keeps the process inside this command's own namespace"
     );
     let missing: PathBuf = a_table("mount-namespace-missing", OUR_MOUNTS, OUR_MOUNTS);
     std::fs::remove_file(missing.join("4242").join("mountinfo").as_path())
         .expect("the process's mount table goes");
     assert!(
-        !stands_in_its_own_mount_namespace(missing.join("4242").as_path(), missing.as_path()),
+        !stands_in_its_own_mount_namespace(
+            missing.join("4242").as_path(),
+            missing.as_path(),
+            Path::new(THE_WORKTREE)
+        ),
         "a refused table is never a proof"
     );
     let unreadable: PathBuf = a_table("mount-namespace-unparseable", OUR_MOUNTS, "");
     assert!(
-        !stands_in_its_own_mount_namespace(unreadable.join("4242").as_path(), unreadable.as_path()),
+        !stands_in_its_own_mount_namespace(
+            unreadable.join("4242").as_path(),
+            unreadable.as_path(),
+            Path::new(THE_WORKTREE)
+        ),
         "an empty table is never a proof"
     );
 }
@@ -141,23 +265,32 @@ fn one_shared_mount_keeps_the_process_with_this_command() {
 #[test]
 fn this_command_stands_in_its_own_namespace() {
     assert!(
-        !stands_in_its_own_mount_namespace(Path::new("/proc/self"), Path::new("/proc")),
+        !stands_in_its_own_mount_namespace(
+            Path::new("/proc/self"),
+            Path::new("/proc"),
+            Path::new(THE_WORKTREE)
+        ),
         "this command's own table is the table it is compared with"
     );
 }
 
 /// The variable that says a started child is the body below,
-/// and the folder it stands in.
+/// and the file it says it is ready in.
 const STAND_IN_ANOTHER_MOUNT_NAMESPACE: &str = "CLI_GIT_TEST_MOUNT_NAMESPACE_CHILD";
+
+/// The variable that names the folder the same child works in.
+const ITS_WORKING_FOLDER: &str = "CLI_GIT_TEST_MOUNT_NAMESPACE_FOLDER";
 
 /// What:
 ///  The child body:
 ///  wait in a mount namespace of its own,
 ///  saying it is ready in the file it is given.
 /// Why:
-///   Only a real process proves the kernel writes the table this reading compares:
+///   Only a real process proves the kernel writes the tables this reading compares:
 ///  a namespace made from this one copies every mount,
-///  and the copies take numbers of their own.
+///  and the copies take numbers of their own while the folder at a path stays the one it was.
+///  It works in the folder the control named because the shell it is started through changed into it,
+///  and not by a call here.
 ///  It is inert unless the control set the variable.
 ///
 /// In TS you'd write (pseudocode):
@@ -175,23 +308,34 @@ fn a_process_in_another_mount_namespace_waits() {
 }
 
 /// What:
-///  A real process in a mount namespace of its own answers the read with yes.
+///  A real process in a copy of this command's mount namespace,
+///  its working folder in the worktree,
+///  answers the read with no:
+///  the folder at this path there is this worktree.
 /// Why:
 ///   The stand-in tables write what the control believes the kernel writes;
 ///  only a real namespace shows it,
-///  and this is the fact the removal goes on past a hidden process on.
+///  and the two fields the reading compares are the kernel's own answer here,
+///  on whichever file system the fixture root stands on.
 ///  `unshare` gives an account without privilege a user namespace and a mount namespace inside it,
-///  and the copy of every mount takes a number of its own,
-///  so the child's table and this command's share none.
+///  and the copy of every mount takes a number of its own while its device and its root stay this command's,
+///  which is the state a removal must not read as another folder.
 #[test]
-fn a_real_process_in_another_mount_namespace_is_outside() {
+fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
     let root: PathBuf = fixture("mount-namespace-real");
     let ready: PathBuf = root.join("it-waits");
     let mut child: Child = started(ChildTest {
         exact_test: "worktree::worktree_process_mount_namespace::tests::a_process_in_another_mount_namespace_waits",
-        environment: &[(STAND_IN_ANOTHER_MOUNT_NAMESPACE, ready.as_os_str())],
+        environment: &[
+            (STAND_IN_ANOTHER_MOUNT_NAMESPACE, ready.as_os_str()),
+            (ITS_WORKING_FOLDER, root.as_os_str()),
+        ],
         ignored: true,
         running_program: Some(ProgramRunningTheTest {
+            // `unshare` makes the namespace, and the child's own shell changes into the worktree before the test
+            // binary is started: a directory belongs to the whole process, so no source of this crate may change
+            // this one (`source_guard::no_test_changes_the_process_directory_tests`). `$@` is the test binary and
+            // the words it is given, which follow the shell's own name.
             program: "unshare",
             arguments_before_the_test_binary: &[
                 "--user",
@@ -199,6 +343,10 @@ fn a_real_process_in_another_mount_namespace_is_outside() {
                 "--mount",
                 "--propagation",
                 "private",
+                "sh",
+                "-c",
+                "cd \"$CLI_GIT_TEST_MOUNT_NAMESPACE_FOLDER\" && exec \"$@\"",
+                "the-child",
             ],
         }),
         standard_output: std::process::Stdio::null(),
@@ -212,11 +360,30 @@ fn a_real_process_in_another_mount_namespace_is_outside() {
         "the child says it is waiting"
     );
     let entry: PathBuf = Path::new("/proc").join(child.id().to_string());
-    let outside: bool = stands_in_its_own_mount_namespace(entry.as_path(), Path::new("/proc"));
+    // What:     `readlink` of each `ns/mnt` link answers the namespace's own identifier, and the two are compared as
+    //           text.
+    // Why:      The control has to prove the child really stands in a copy of this command's namespace, which is the
+    //           state the read is about; a child that shared this command's would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readlinkSync(`/proc/${pid}/ns/mnt`)).not.toBe(readlinkSync('/proc/self/ns/mnt'));
+    // ```
+    let theirs: PathBuf =
+        std::fs::read_link(entry.join("ns").join("mnt")).expect("the child's namespace");
+    let ours: PathBuf =
+        std::fs::read_link(Path::new("/proc/self/ns/mnt")).expect("this command's own namespace");
+    let outside: bool =
+        stands_in_its_own_mount_namespace(entry.as_path(), Path::new("/proc"), root.as_path());
     let _killed: std::io::Result<()> = child.kill();
     let _waited: std::io::Result<std::process::ExitStatus> = child.wait();
+    assert_ne!(
+        theirs, ours,
+        "`unshare --mount` puts the child in a mount namespace of its own"
+    );
     assert!(
-        outside,
-        "a mount namespace made by `unshare` copies every mount under a number of its own"
+        !outside,
+        "a copy of this command's mount namespace reaches this worktree through the same device and root, so the \
+         folder at its path is this worktree"
     );
 }
