@@ -22,7 +22,8 @@ use super::end_here;
 ///  The sentence this folder's controls read the second half of,
 ///  which the folder's own file defines and hands its `tests` module as a child sees a parent's item.
 /// Why:
-///  The control that tries an awkward slot needs the function itself, not a copy of its words.
+///  The control that tries an awkward slot needs the function itself,
+///  not a copy of its words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -753,7 +754,8 @@ fn the_line_names_the_process_and_the_journal_holds_the_same() {
 ///  `git worktree remove -rf` read `-rf` as options and refused with its usage,
 ///  and `git worktree remove -- -rf` removed that worktree.
 ///  Both sentences are issue 6818's own report of the first two.
-///  The words are read back from the sentence by the parser the crate prints with,
+///  The words are read back from the sentence by the library's own test-only parser,
+///  whose reading is held against a real shell's,
 ///  so the assertion is about the bytes a person copies.
 ///
 /// In TS you'd write (pseudocode):

@@ -236,11 +236,30 @@ fn the_line_naming_a_child(
     child: &TheDetachedChild,
     receipt: &Path,
 ) -> String {
+    // What: the slot as one shell word, quoted where the text becomes a command and nowhere earlier, and the `--`
+    //       that ends `git worktree remove`'s options before it.
+    // Why:  a slot is a folder name a person typed and may hold a space, a quote, a `$`, a backtick or a line break,
+    //       so printed bare it reaches Git as several operands or as shell syntax, and one that begins with a dash
+    //       reaches it as an option: on Git 2.56.1 `git worktree remove -rf` read `-rf` as options and refused with
+    //       its usage, while `git worktree remove -- -rf` removed that worktree.
+    // Gotcha: this folder may not take `crate::shell_quote` itself,
+    //       because `rust/folder-uses-links` closes it against the folder that holds the quoter and no allow-list
+    //       line may be added, so the line asks the delegation the crate already keeps beside the quoter,
+    //       `lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and
+    //       decides no spelling of its own.
+    //       A slot is a name, so a bare name that begins with a dash cannot dodge the option reading;
+    //       `--` is what makes such a name the operand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(Path.from(request.slot));
+    // ```
+    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its own answer in the receipts folder at {receipt}.\n\
          {can_do}\n\
-         This command ends here with status {status} and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove {slot}` adopts the plan and finishes the removal.\n",
+         This command ends here with status {status} and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove -- {quoted_slot}` adopts the plan and finishes the removal.\n",
         reasons.why(),
         slot = request.slot,
         dataset = request.dataset,

@@ -481,7 +481,6 @@ missing-link src/native/worktree_clone_link_repair -> src/native/zfs_compatibili
 missing-link src/native/worktree_clone_mount_handler -> src/native/lock
 missing-link src/native/worktree_clone_record_settling -> src/native/subvolume
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/clone_holder_scan
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/lock
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/mount_namespace_scan
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/process
 missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_managed_lock

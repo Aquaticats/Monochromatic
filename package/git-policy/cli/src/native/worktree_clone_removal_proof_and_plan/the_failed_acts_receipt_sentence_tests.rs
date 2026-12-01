@@ -295,7 +295,8 @@ fn the_words(slot: &str) -> [Vec<Vec<u8>>; 2] {
 ///  `git worktree remove -rf` read `-rf` as options and refused with its usage,
 ///  and `git worktree remove -- -rf` removed that worktree.
 ///  Both sentences are issue 6818's own report of the first two.
-///  The words are read back from the printed line by the parser the crate prints with,
+///  The words are read back from the printed line by the library's own test-only parser,
+///  whose reading is held against a real shell's,
 ///  so the assertion is about the bytes a person copies,
 ///  never about what these functions meant to write.
 ///

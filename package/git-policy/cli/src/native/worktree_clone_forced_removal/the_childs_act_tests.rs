@@ -182,8 +182,27 @@ static A_NAMESPACE_READ_THIS_MODULE_NEVER_ASKS: ANamespaceReadThisModuleNeverAsk
 /// The act one line is made for,
 /// over the slot and the clone this module states.
 fn the_act() -> TheActTheArmMakes<'static> {
+    return the_act_for(SLOT);
+}
+
+/// What:
+///  The act one line is made for,
+///  over the slot a control hands it and the clone this module states.
+/// Why:
+///  The line prints the slot inside a command,
+///  so a control that tries an awkward value has to build the act from that value,
+///  and the rest of the act is the same in every arm.
+///  The lifetime is the slot's own,
+///  because the act borrows the slot rather than copying it,
+///  which is what the release's own request does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theActFor = (slot: string): TheActTheArmMakes => ({ slot, dataset: DATASET, holders: [], ... });
+/// ```
+fn the_act_for<'a>(slot: &'a str) -> TheActTheArmMakes<'a> {
     return TheActTheArmMakes {
-        slot: SLOT,
+        slot,
         dataset: DATASET,
         common_dir: Path::new("/repo/.git"),
         dataset_guid: 7,
@@ -781,7 +800,8 @@ fn the_child_files_no_report_for_a_rest_that_stopped() {
 ///  `git worktree remove -rf` read `-rf` as options and refused with its usage,
 ///  and `git worktree remove -- -rf` removed that worktree.
 ///  Both sentences are issue 6818's own report of the first two.
-///  The words are read back from the line by the parser the crate prints with,
+///  The words are read back from the line by the library's own test-only parser,
+///  whose reading is held against a real shell's,
 ///  so the assertion is about the bytes a person copies.
 ///
 /// In TS you'd write (pseudocode):
