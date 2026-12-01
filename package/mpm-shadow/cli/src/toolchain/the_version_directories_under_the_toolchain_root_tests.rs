@@ -691,6 +691,55 @@ fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     assert!(!superseded.exists(), "the version no lock names went");
 }
 
+/// A copy that only reaches its finish after the listing is not judged,
+/// because a version an install finished inside that window is one this command promises never to touch:
+/// a Go install creates `<toolchain root>/<id>/<version>/bin` first, runs `go install` for however long it needs,
+/// and writes the executables into that `bin` directory as `go` finishes each one.
+/// The effect below writes a Go copy's executable while the locks are read,
+/// which is the state a `go install` running through the listing leaves.
+#[test]
+fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: the version directory a Go install made, with its `bin` directory and no executable in it yet.
+    // Why: that is the whole of what a Go install has on disk while it runs `go install`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = versionDirectory(root, 'goserve', '1.0.0');
+    // mkdirSync(join(directory, 'bin'), { recursive: true });
+    // ```
+    let directory: PathBuf = version_directory(&root, "goserve", "1.0.0");
+    fs::create_dir_all(directory.join("bin")).expect("make the Go copy's bin directory");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    // What: whether the executable has already been written, so the dry run and the real run plant one copy.
+    // Why: the effect runs on every worktree listing, and a second plant would pose no new state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let finished = false;
+    // ```
+    let finished: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let finishing_directory: PathBuf = directory.clone();
+    rig.runner.on(
+        "git -C",
+        Box::new(move |_request| {
+            if finished.replace(true) {
+                return;
+            }
+            write_executable(&finishing_directory.join("bin").join("goserve"));
+        }),
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(
+        planned.is_empty(),
+        "a copy whose finish arrived after the listing is not in the plan: {planned:?}"
+    );
+    assert!(directory.is_dir(), "a dry run deletes nothing");
+}
+
 /// What:
 /// The boot identifier a hidden name carries when the fixture's installer ended in another boot.
 /// Why:

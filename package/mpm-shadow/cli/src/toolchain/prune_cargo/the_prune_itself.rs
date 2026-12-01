@@ -97,7 +97,7 @@ use super::the_version_directories_under_the_toolchain_root::{
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
     after_removing,
-    partly_removed,
+    remove_a_version_directory,
 };
 /// Imports what the known locks name,
 /// in the four shapes the passes below read them in.
@@ -189,8 +189,15 @@ fn prune_archives(
     for (id, version) in plan_archive_prune(&present) {
         let directory: PathBuf = tool_install_dir(&scope.toolchain_root, &id, &version)
             .map_err(|error| return after_removing(error, removed))?;
-        if !dry_run && let Err(error) = fs::remove_dir_all(&directory) {
-            return Err(partly_removed(&directory, &error, removed));
+        // What: whether this run unlinked the copy, which is false when another prune took it first.
+        // Why: the same rule the cargo versions follow, on the same window between this run's read and its deletions.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!dryRun && removeAVersionDirectory(directory, removed)) removed.push(directory);
+        // ```
+        if !dry_run && !remove_a_version_directory(&directory, removed)? {
+            continue;
         }
         removed.push(directory);
     }
@@ -362,8 +369,16 @@ pub fn prune_toolchain(
     }
     let mut removed: Vec<PathBuf> = Vec::new();
     for (_crate_name, _version, directory) in planned {
-        if !dry_run && let Err(error) = fs::remove_dir_all(&directory) {
-            return Err(partly_removed(&directory, &error, &removed));
+        // What: whether this run unlinked the copy, which is false when another prune took it first.
+        // Why: a copy another run removed is no failure and no deletion of this run, and the remaining versions are
+        //  still this run's work (L-1 of the second-pass read of `0.2.7-alpha.31`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!dryRun && removeAVersionDirectory(directory, removed)) removed.push(directory);
+        // ```
+        if !dry_run && !remove_a_version_directory(&directory, &removed)? {
+            continue;
         }
         removed.push(directory);
     }

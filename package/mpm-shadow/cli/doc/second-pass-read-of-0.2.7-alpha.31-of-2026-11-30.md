@@ -106,6 +106,42 @@ New or older: the walk is from alpha.30; the cargo and archive passes are older.
 Mend: treat `NotFound` at the top path as already removed (record the path, go on), as the hidden pass does.
 Read, not run; the Rust standard library behaviour for an absent top path is from my knowledge of it and from the hidden pass's own handling (see "Not verified").
 
+##### This round on L-1, 2026-11-30T21:37:08-05:00: confirmed, mended at all three removal sites, one control
+
+Unapproved and non-final; the owner declares completion.
+**Confirmed by a control that fails on the code this round started from**:
+`a_version_another_prune_removed_before_this_one_reached_it_is_no_failure`
+(`src/toolchain/prune_cargo_tests.rs`) plants two versions no lock names and removes the first one at the worktree
+listing, which is after this run listed what is installed and before its deletions.
+Before the change the run stopped on it and never reached the second version:
+
+```
+a path another run already took is no failure: ToolchainError { kind: Failure, message: "cannot remove …/toolchain/cargo/fastmod/0.2.0: No such file or directory (os error 2); part of it may be gone" }
+```
+
+The log is `red-L-1-a-copy-another-run-removed.log` in this round's scratch folder, which expires.
+After the change the run ends 0, deletes the copy it still has, and reports that one only.
+
+**The control needed L-3's mend first, and that is a fact about this finding and not about the fix**: the walk's copy
+had to pass its finish check at judging time to reach the removal at all, so a copy taken by the other run before the
+judging was skipped in silence and the failure the finding describes could not be built. With the listing-time read in
+place the copy is judged from what it showed when the run listed it, the removal then meets the gone path, and the
+state is deterministic instead of a race.
+
+**The mend is one helper, `remove_a_version_directory`** in `what_a_failed_run_says_it_removed.rs`, used by the cargo
+versions, the release archives and the version directories of the other routes: a `NotFound` at the top path is the
+state the other run left, the run goes on, and the path is **not** counted as this run's deletion, because the report
+a person reads says what this run did. That is narrower than the finding's "record the path": a line reading
+`deleted <path>` about a copy another run deleted would be a false claim, and a run that took no copy prints the
+`nothing to delete under …` line instead.
+The line for a removal that fails for another reason is unchanged (`partly_removed`, which names the path and says part
+of it may be gone).
+
+**Sites without a control, and why**: the walk's and the archive pass's `NotFound` arm need the copy to vanish between
+their last read of it and the removal, which is one instant and not a state a fixture can pose without a seam; only the
+cargo pass reads what is installed before the locks, so only it has a state to build. The arm is the same three lines in
+all three places, held by that one control.
+
 #### L-2: a prune killed in the middle of a removal leaves a copy no later prune judges
 
 Where: `the_version_directories_under_the_toolchain_root.rs:244-311` (`the_copy_finished`) and `:433`.
@@ -140,6 +176,44 @@ The test `a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan` plant
 New or older: older route code, the README sentence is new in this release.
 Mend: record each listed version's finish state at listing time and judge only copies whose finish was already showing then (or say in the README that the Go route's judging is by the state at judging time).
 Read, not run.
+
+##### This round on L-3, 2026-11-30T21:37:08-05:00: confirmed in part, and the mend is the finding's first form
+
+Unapproved and non-final; the owner declares completion.
+**Confirmed by a control that fails with the mend taken out**:
+`a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan`
+(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) plants what a `go install` has on disk
+while it runs (`<toolchain root>/goserve/1.0.0/bin` and no program), and writes the program at the worktree listing,
+which is after this run listed the versions and before it judges them.
+With the mend in place the plan is empty and the control passes.
+With the listing-time read taken out of the judgement
+(`green-L-3-snapshot-walk-tests.log`, then `red-L-3-guard-out-snapshot-removed.log` in this round's scratch folder,
+which expires) the dry run lists the copy:
+
+```
+a copy whose finish arrived after the listing is not in the plan: ["…/toolchain/goserve/1.0.0"]
+```
+
+**What is mended**: the listing now keeps, for each version directory, the three reads a route's finish is written by
+(the Android route's `cmdline-tools/<version>`, the completion marker, whether the copy is `bin` alone, and the names of
+the executable files in that `bin`), and a copy is judged only when its finish showed **both** at the listing and at the
+judging. The second read is the one the code already made, so no copy this run deletes can be one whose finish
+appeared only later, and a copy whose marker or `bin` is gone by judging time (an install replacing it) is still kept.
+Full suite after the change and after `origin/main` was merged: 1,280 tests run, 1,280 passed, 6 skipped
+(`green-L-3-and-L-1-full-suite-1280-tests.log`).
+
+**What remains, and it is the half this mend cannot close**: a `go install` that is *still copying its program at the
+listing moment* shows the target with its final mode and the execute bit, because Go opens the target itself and
+writes into it (`cmd/go/internal/work/shell.go`, read at `go1.27.4` on this machine at `:162` and `:213`, not run).
+A listing-time read and a judging-time read of such a copy agree that an executable is there, so the copy is judged
+finished and removed. Nothing readable on disk tells that state from a finished copy, so this round did not pretend to
+close it: the README bullet that says a Go copy is finished by the programs `go` wrote now also says the shape is read
+twice, and the residual is what the finding's own sequence names ("or if `go` is mid-copy").
+A person who wants that half closed too needs a rule of a different kind, for example an install writing a record of its
+own process into the version directory, which is a change to the `go-install` route and not to this verb.
+
+Not verified: no real `go install` was run, so the overserving claim rests on the installed Go source and not on a
+capture. L-4's README sentence (which passes list after the locks) is not this finding and is left as it stands.
 
 #### L-4: the README says every version directory the run judges is listed before the first lock is read; two passes list after
 

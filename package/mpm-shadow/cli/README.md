@@ -2857,6 +2857,19 @@ from one list in the code.
   is never in the plan at all.
   A `cargo` version directory is judged by cargo's own record inside it,
   and a copy of another route by the shapes above.
+  Each of those reads is made twice:
+  once when the run lists the versions,
+  and once when it judges the copy.
+  A copy is judged only when both reads show its finish,
+  so a copy that only reached its finish between the two,
+  which is an install that finished inside that window,
+  and a copy whose marker or `bin` directory is gone by then,
+  which is an install replacing it,
+  are both kept.
+  One state that stays open is a Go install still copying its program at the listing moment:
+  `go` creates its target with its final mode and its execute bit before it writes the bytes,
+  so a listing-time read and a judging-time read both see an executable,
+  and nothing on disk tells that copy from a finished one.
   When a run deletes nothing it says so and names what it may have left behind:
   it prints that it found no version it may delete,
   and that a copy whose finish does not show,
