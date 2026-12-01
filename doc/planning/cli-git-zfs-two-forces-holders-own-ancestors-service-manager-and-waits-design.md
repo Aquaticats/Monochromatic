@@ -4708,6 +4708,8 @@ ends those holders,
 makes the rest of the removal through `TheRestOfTheRemoval`,
 and files its receipt,
 and the command stops with the line that names the child and the receipt's file and ends `0`.
+The status this passage states is `1` since `0b1f8f0121` (2026-11-30T07:52:00-05:00);
+note added 2026-11-30T20:54:09-05:00.
 The fresh scan before each destroy still refuses a holder it sees after that act,
 with its own sentence,
 so no destroy is sent under a holder that took the clone afterwards.
