@@ -213,6 +213,12 @@ export function destructionTimeoutMessage({
  
  @param timeoutMs - how long to read before giving up, {@link DELETE_TIMEOUT_MS} by default
 
+ @param now - clock the bound is measured against, `Date.now` by default, so a
+ caller can run the bound on a clock of its own
+
+ @param waitFor - the pause between two reads of the listing, {@link wait} by
+ default, so that same caller can take the pause without waiting for it
+
  @returns every instance of the project, as the read that let the machines go found it
  
  @throws Error from {@link destructionTimeoutMessage} when a machine is still listed at the bound
@@ -227,14 +233,18 @@ export function destructionTimeoutMessage({
  */
 export async function waitUntilDeleted({
   instances,
+  now = Date.now,
   pollIntervalMs = POLL_INTERVAL_MS,
   rl,
   timeoutMs = DELETE_TIMEOUT_MS,
+  waitFor = wait,
 }: {
   readonly instances: readonly DeletedInstance[];
+  readonly now?: () => number;
   readonly pollIntervalMs?: number;
   readonly rl?: Logger;
   readonly timeoutMs?: number;
+  readonly waitFor?: (milliseconds: number,) => Promise<void>;
 },): Promise<readonly OvhInstance[]> {
   /**
    Logger scoped to this wait so its lines are namespaced.
@@ -244,9 +254,10 @@ export async function waitUntilDeleted({
     l,
   },);
   /**
-   Deadline after which the wait gives up and names what is still listed.
+   Deadline after which the wait gives up and names what is still listed,
+   measured on the clock the caller gave.
    */
-  const deadline = Date.now() + timeoutMs;
+  const deadline = now() + timeoutMs;
   /**
    Statuses already said, per instance, so a status met twice is said once.
    */
@@ -271,7 +282,7 @@ export async function waitUntilDeleted({
         `the project's listing gave no read: ${read.detail}; reading it again in ${String(pollIntervalMs,)}ms`,
       );
       // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
-      await wait(pollIntervalMs,);
+      await waitFor(pollIntervalMs,);
       continue;
     }
     /**
@@ -312,8 +323,8 @@ export async function waitUntilDeleted({
       return read.value;
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
-    await wait(pollIntervalMs,);
-  } while (Date.now() < deadline);
+    await waitFor(pollIntervalMs,);
+  } while (now() < deadline);
   throw new Error(
     destructionTimeoutMessage({
       pending: [...stillListed.values(),],
