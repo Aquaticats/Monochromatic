@@ -267,7 +267,7 @@ Its list of what the pass cannot tell has the unreadable record as loud and not 
 
 `mise run //package/cargo-shadow/cli:lint` ran `cargo check` and finished with `Finished dev profile`.
 `mise run //package/cargo-shadow/cli:lint:clippy` ran `cargo clippy --release --all-targets -- --deny warnings` and printed no warning.
-`mise run //package/cargo-shadow/cli:test` ran the package's suite five times.
+`mise run //package/cargo-shadow/cli:test` ran the package's suite six times.
 The first run was before the merge of `main`.
 Its summary line was `1330 tests run: 1330 passed, 27 skipped`.
 That log is `keep/full-suite-release-1330-tests.log`.
@@ -280,11 +280,12 @@ Five of them are this round's and each is named here.
 `no_lean_source_weighs_an_age_against_the_raw_wall_clock`.
 Also read from it are `a_wall_clock_set_forward_keeps_a_nightly_only_the_step_pushed_out_of_its_grace`
 and `a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle` and `a_wall_clock_put_back_forgets_the_step`.
-The last one is the tree after the third merge of `main`.
+The last one is the tree after the fourth merge of `main`.
+The widened clock scan is in it.
 Its summary line was `1338 tests run: 1338 passed, 27 skipped`.
-Its log is `keep/full-suite-on-the-tree-after-the-third-merge.log`.
+Its log is `keep/full-suite-with-the-widened-clock-scan.log`.
 The 1338 are the six controls another round's H-2 answer added to the 1332.
-Each of this round's controls is a `PASS` line in all five.
+Each of this round's controls is a `PASS` line in all six.
 `mise run //package/cargo-shadow/cli:lint` and its clippy task ran again on that tree and both finished with no error.
 The 27 skipped are the tests this host cannot give a delegated control group,
 which the task names as it does on `main`.
