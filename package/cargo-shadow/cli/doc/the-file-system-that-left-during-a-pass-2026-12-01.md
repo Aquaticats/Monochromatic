@@ -252,7 +252,7 @@ Cost,
 measured in five rounds with the arms alternating inside each round,
 over a build base of 40,000 trees
 (`keep/the-qualification-of-40,000-trees-timed.tsv`,
-`keep/measure-the-qualification-of-40000-trees-vk-6842-r1.log`),
+`keep/measure-the-qualification-of-40000-trees.log`),
 a dry `lean run --only trees` whose 40,000 trees all name live workspaces,
 so the arm is asked about every tree and removes nothing:
 
@@ -556,7 +556,7 @@ An earlier run of the same suite on the tree before the merge was
 `1383 tests run: 1383 passed, 28 skipped` in 109.530 s;
 the two runs differ by the nine tests `origin/main` added.
 
-On the rented machine `vk-6842-r1`:
+On the rented machine:
 
 - `cargo build --release` of `34b8f2cb9f` (the unchanged build) in 52.51 s,
   and of this branch in 29.57 s,
@@ -568,7 +568,7 @@ On the rented machine `vk-6842-r1`:
   six passes in three rounds;
 - `strace -c -f -e trace=statx` over one dry pass on the 4,001-tree world for each of two arms;
 - one C probe of `statx`'s `STATX_ATTR_MOUNT_ROOT` around a real bind mount,
-  kept as `keep/the-bind-mount-probe-on-vk-6842-r1.log`:
+  kept as `keep/the-bind-mount-probe.log`:
   the source folder answers `MOUNT_ROOT=no`,
   the bind mount point answers `yes`,
   and after the unmount it answers `no` again.
