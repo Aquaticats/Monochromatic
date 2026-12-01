@@ -60,9 +60,25 @@ const RECEIPT_LIMIT: u64 = 64 * 1024;
 /// What:
 ///  The most bytes of a forced act's own lines this folder reads back.
 /// Why:
-///  The lines are one per holder the act ended and one per step it stopped at,
-///  so a bound of a few thousand holders is far above any act,
-///  and a bound keeps a file a person or a broken writer left from being read into memory.
+///  A bound keeps a file a person or a broken writer left from being read into memory,
+///  and the file the act itself files is two lines for every holder it ended
+///  (the sentence a person reads and the `blocker-ended` line,
+///  which `the_acts_shapes_and_endings.rs:207-208` pushes one after the other)
+///  and one more for the step that stopped the rest (`the_childs_act.rs:505`).
+///  Measured on this workstation on 2026-12-01:
+///  one ending's two lines are 341 and 256 bytes at a slot path of 163 bytes,
+///  so 597 bytes an ending,
+///  and the 1,024 endings `MOST_BLOCKERS_ONE_ACT_HOLDS` allows file 611,328 bytes,
+///  which is 2.33 times this bound;
+///  the bound holds 439 endings,
+///  and not the "few thousand holders" an earlier reason claimed.
+///  A file past it is not read at all,
+///  and the command that would count its lines says the act filed none
+///  (`the_failed_acts_receipt_line.rs:129-130`),
+///  so an act of 440 endings or more leaves a record a person cannot read.
+///  No record decides the value,
+///  and raising it reads more of a file and refuses less than this command does today,
+///  which is the owner's choice and not a round's.
 pub(crate) const LINES_LIMIT: u64 = 256 * 1024;
 
 /// What:

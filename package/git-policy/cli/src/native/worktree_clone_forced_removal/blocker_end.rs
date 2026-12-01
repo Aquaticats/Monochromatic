@@ -63,12 +63,35 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 
-/// How many blockers one signal stage handles.
+/// What:
+///  How many holders one act ends,
+///  which is one number for four counts:
+///  the list the signal stage is handed,
+///  the holders one request names,
+///  the processes one namespace holds,
+///  and the tasks a stopped unit's fallback ends.
 /// Why:
-///  The holder scan lists at most this many findings,
-///  and a namespaces' blockers come from that report,
-///  so a longer list is a list this arm was never handed
-///  (`clone_holder_scan::holder_scan::MAXIMUM_DETAIL_LINES`).
+///  One number makes one answer to a person whatever step found the list too long,
+///  and every one of the four refuses the whole list rather than serving a prefix of it.
+///  Two of the four are the holder scan's own reach:
+///  a scan lists at most `clone_holder_scan::holder_scan::MAXIMUM_DETAIL_LINES` findings,
+///  which is 1,024,
+///  adopted with the project's veto open where a guest's results held at most four
+///  (`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md`,
+///  "The bounds the scan ships, against these numbers").
+///  The other two are the host's own state:
+///  a namespace's processes were read on this workstation on 2026-11-30
+///  (3,811 threads and a few hundred processes in this command's own namespace)
+///  and on 2026-12-01,
+///  when the fullest of its four namespaces held 756 processes and 5,559 threads,
+///  which is 0.74 of this number;
+///  and a stopped unit's tasks are that manager's processes, which nothing measured.
+///  No measurement of how many holders one removal names exists,
+///  and each holder namespace's weighing can name one holder per process it holds,
+///  so two fully held namespaces can name more than this number and the request is then
+///  refused whole with nothing sent.
+///  Its size is the scan's adopted bound and not a workload's,
+///  so moving it is the owner's choice.
 pub const MOST_BLOCKERS_ONE_ACT_HOLDS: usize = 1024;
 
 /// The signals the stage sends,
