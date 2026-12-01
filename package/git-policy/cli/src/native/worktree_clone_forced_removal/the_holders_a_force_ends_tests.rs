@@ -367,16 +367,17 @@ fn a_holder_in_the_commands_own_session_takes_the_detach() {
         said.contains("child of its own session"),
         "the line names the child: {said}"
     );
-    // What: the reason the line gives, which is the process this command may not end, and no group.
-    // Why:  no holder of this removal stands in the command's own unit or group, so a line naming one
-    //  would name a reason the weighing did not find (the gate read of 2026-12-01, item 1).
+    // What: the reason the line gives, which is the process this command may not end.
+    // Why:  the line gave only this reason until the round of 2026-12-01, and a mend that lost it would
+    //  send a person to the wrong reading (the gate read's item 1).
+    //  The group's reason is not asserted absent here:
+    //  this holder is a child of the control,
+    //  so a machine whose unit read lists that child spares it as the requester's own unit too,
+    //  and both reasons are then true of the one weighing.
+    //  The controls that state the weighing itself pin each single reason's words.
     assert!(
         said.contains("may not end from where it stands"),
         "the line names the process this command may not end: {said}"
-    );
-    assert!(
-        !said.contains("unit or control group"),
-        "the line names no group, because no holder of one made this act hand on: {said}"
     );
     let status: i32 = owned.done();
     assert_eq!(status, 0, "the child ended as one that finished");
