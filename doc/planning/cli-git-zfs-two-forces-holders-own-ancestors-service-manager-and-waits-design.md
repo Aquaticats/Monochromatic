@@ -1032,7 +1032,8 @@ which decision 2 now ends through decision 1's mechanism.
    Noted 2026-12-01T13:05:47-05:00,
    after the owner's answer of that day
    (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-   "One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal",
+   "One answer of 2026-12-01:
+   no unfinished read of the holder scan stops a two-force removal",
    chosen as "No unfinished read stops it"):
    this refusal keeps the half that is a read the preflight itself could not make,
    and the half that is a read of the holder scan is decided the other way

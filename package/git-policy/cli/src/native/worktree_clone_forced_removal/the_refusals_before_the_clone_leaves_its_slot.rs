@@ -24,12 +24,13 @@
 //!  so a removal with no holder asks neither the unit's guard nor the weighing,
 //!  and this read keeps the same reach rather than refusing where nothing refused before.
 //!  A read the holder scan could not finish is no refusal here:
-//!  by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force
-//!  removal,
-//!  which ends the holders it saw and lets the report print how many reads were
-//!  unfinished
+//!  by the owner's answer of 2026-12-01,
+//!  no unfinished read of the scan stops a two-force removal,
+//!  which ends the holders it saw and goes on,
+//!  and the report prints how many reads were unfinished
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal").
+//!  "One answer of 2026-12-01:
+//!  no unfinished read of the holder scan stops a two-force removal").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -28,12 +28,13 @@
 //!  is ended only by the detached child,
 //!  because a command cannot end either without ending itself.
 //!  A read the holder scan could not finish is no refusal of this act:
-//!  by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force
-//!  removal,
-//!  which ends the holders it saw and lets the report print how many reads were
-//!  unfinished
+//!  by the owner's answer of 2026-12-01,
+//!  no unfinished read of the scan stops a two-force removal,
+//!  which ends the holders it saw and goes on,
+//!  and the report prints how many reads were unfinished
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal").
+//!  "One answer of 2026-12-01:
+//!  no unfinished read of the holder scan stops a two-force removal").
 //!  The decision and the reason the line gives are one read
 //!  (`the_reasons_the_weighing_gave`),
 //!  so a line can never name a reason the weighing did not find.

@@ -150,8 +150,7 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
 ///  which the controls of this file never ask.
 /// Why:
 ///  The other controls of this file call `end_here` with holders they built themselves,
-///  and the one test that drives the act through its own builder refuses before any
-///  namespace is read,
+///  and the one test that drives the act through its own builder refuses before any namespace is read,
 ///  so this read must exist and is never used.
 ///
 /// In TS you'd write (pseudocode):

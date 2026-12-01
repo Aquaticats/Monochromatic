@@ -24,12 +24,13 @@
 //!  with the sentence that says the clone stays unmounted,
 //!  and a scan that saw no holder asks nothing and the removal goes on.
 //!  A read the holder scan could not finish is no refusal here:
-//!  the owner's answer of 2026-12-01 makes no unfinished read of the scan stop a
-//!  two-force removal,
-//!  so this read weighs the holders the scan named and the report prints how many
-//!  reads were unfinished
+//!  by the owner's answer of 2026-12-01,
+//!  no unfinished read of the scan stops a two-force removal,
+//!  so this read weighs the holders the scan named and goes on,
+//!  and the report prints how many reads were unfinished
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal").
+//!  "One answer of 2026-12-01:
+//!  no unfinished read of the holder scan stops a two-force removal").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

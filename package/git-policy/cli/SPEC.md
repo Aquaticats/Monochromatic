@@ -7184,7 +7184,8 @@ removal,
 at either placement,
 and the report prints how many reads were unfinished
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal").
+"One answer of 2026-12-01:
+no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`)
 makes,
@@ -7237,7 +7238,8 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   goes on,
   and the report prints the count of reads that could not be completed
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal").
+  "One answer of 2026-12-01:
+  no unfinished read of the holder scan stops a two-force removal").
   The kinds are the scan's own,
   and every one of them is such a read:
   the `/proc` listing the kernel refused,

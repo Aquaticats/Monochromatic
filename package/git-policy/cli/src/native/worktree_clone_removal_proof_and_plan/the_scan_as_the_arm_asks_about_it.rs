@@ -11,12 +11,14 @@
 //!  neither may use the other,
 //!  which the crate's file-order rule holds.
 //!  The reads a scan could not finish are not part of it:
-//!  the owner's answer of 2026-12-01 makes no unfinished read of the scan stop a
-//!  two-force removal,
-//!  so the arm is asked only about the holders the scan named and the report
-//!  prints how many reads were unfinished
+//!  by the owner's answer of 2026-12-01,
+//!  no unfinished read of the scan stops a two-force removal,
+//!  so the arm is asked about the holders the scan named alone,
+//!  and the report prints how many reads were unfinished,
+//!  which is where the answer puts the count
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal").
+//!  "One answer of 2026-12-01:
+//!  no unfinished read of the holder scan stops a two-force removal").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

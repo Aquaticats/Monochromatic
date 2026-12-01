@@ -643,7 +643,8 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
 ///  No kind of these stops a two-force removal that named a holder,
 ///  because the owner chose "No unfinished read stops it" on 2026-12-01
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal"),
+///  "One answer of 2026-12-01:
+///  no unfinished read of the holder scan stops a two-force removal"),
 ///  and a control that plants one kind would leave the other eight untried:
 ///  the kinds the release refused on were four,
 ///  and which four depended on no record at all.
@@ -720,8 +721,7 @@ fn every_kind_of_unfinished_read() -> Vec<IncompleteRead> {
 }
 
 /// What:
-///  The namespace a control's scan names when it needs a holder namespace no
-///  task of the machine is in.
+///  The namespace a control's scan names when it needs a holder namespace no task of the machine is in.
 /// Why:
 ///  Weighing one holder reads every task of that holder's namespace,
 ///  so a control that named this machine's own namespace would read whatever
@@ -745,8 +745,7 @@ const A_NAMESPACE_NO_TASK_IS_IN: &str = "mnt:[4026532001]";
 /// Why:
 ///  The scan is the removal's own reader of holders,
 ///  so one value states both facts the removal asks about,
-///  and the weighing of this holder refuses before it reads any task of this
-///  machine.
+///  and the weighing of this holder refuses before it reads any task of this machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -776,18 +775,15 @@ fn a_scan_of_a_holder_no_task_is_in(reads: Vec<IncompleteRead>) -> HolderScan {
 ///  A scan that named a holder and could not finish one read of every kind
 ///  does not stop a two-force removal at the read before the unmount.
 /// Why:
-///  That is the owner's answer of 2026-12-01 at the first of the two places it
-///  covers:
+///  That is the owner's answer of 2026-12-01 at the first of the two places it covers:
 ///  the read before the unmount refuses nothing for a read of the scan,
 ///  so the refusal a person reads there is the holder's own.
 ///  The holder is one no task of the machine is in,
-///  so the removal's own weighing of it is refused before any task of this
-///  machine is read,
-///  and that refusal is what the removal stops at once the scan's reads stop
-///  stopping it.
+///  so the removal's own weighing of it is refused before any task of this machine is read,
+///  and that refusal is what the removal stops at once the scan's reads stop stopping it.
 ///  Red before the mend:
-///  the stop was the scan's own refusal, whose sentence names the unfinished
-///  read and says nothing was ended.
+///  the stop was the scan's own refusal,
+///  whose sentence names the unfinished read and says nothing was ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -842,8 +838,7 @@ fn an_unfinished_read_before_the_unmount_does_not_stop_a_two_force_removal() {
 
 /// What:
 ///  The same at the second place the answer covers:
-///  a scan the removal made after the plan that could not finish one read of
-///  every kind does not stop the act.
+///  a scan the removal made after the plan that could not finish one read of every kind does not stop the act.
 /// Why:
 ///  The first scan of this control names no holder,
 ///  so the read before the unmount refuses nothing whatever it could not read,
@@ -921,10 +916,8 @@ fn an_unfinished_read_after_the_plan_does_not_stop_the_act() {
 ///  and that number is the count of the reads the scan counted,
 ///  not the count of the lines a result lists.
 /// Why:
-///  The owner's answer keeps the report's line and gives it the whole of what
-///  the refusal used to stop,
-///  so a person who reads that the clone is gone also reads what the scans could
-///  not prove;
+///  The owner's answer keeps the report's line and gives it the whole of what the refusal used to stop,
+///  so a person who reads that the clone is gone also reads what the scans could not prove;
 ///  the scan named a holder in this control,
 ///  which is the case the answer covers and the case the old refusal was reached on.
 ///  This control was green before the mend too:
