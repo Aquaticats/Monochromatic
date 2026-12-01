@@ -406,7 +406,10 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   the control the plant below added,
   and the four the crate gained with `main`'s environment work.
   The last two of the four merges touched no file of this crate,
-  and the suite ran once more after the third one.
+  and the suite and clippy ran once more after the fourth:
+  `Summary [  47.030s] 1381 tests run: 1381 passed, 6 skipped`,
+  with clippy finding nothing.
+  `keep/tests-full-suite-after-fourth-merge.log` and `keep/clippy-after-fourth-merge.log`.
   `keep/tests-full-suite.log`,
   `keep/tests-full-suite-after-merge.log`,
   `keep/tests-full-suite-final.log`,
