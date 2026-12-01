@@ -123,10 +123,10 @@ fn simple_target(
         settings.branch.as_str(),
         &format!(
             "it tracks `{tracked}` on `{remote}`, and {}, which pushes a branch only to an upstream of the same name. Push it to the branch it tracks \
-with `git push {quoted_remote} HEAD:{quoted_tracked}`, or to a branch of its own name on that remote with `git push {quoted_remote} HEAD`. Setting `push.default` to \
+with `git push {operand_remote} HEAD:{quoted_tracked}`, or to a branch of its own name on that remote with `git push {operand_remote} HEAD`. Setting `push.default` to \
 `upstream` makes the first choice permanent and to `current` the second; `git help config` describes both.",
             simple_setting_words(settings.mode.as_str()),
-            quoted_remote = crate::shell_quote::shell_quote(remote.as_bytes()),
+            operand_remote = crate::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
             quoted_tracked = crate::shell_quote::shell_quote(tracked.as_bytes()),
         ),
     ));
@@ -170,9 +170,9 @@ fn no_upstream_note(
         branch,
         &format!(
             "`push.default` is `{mode}`, which pushes a branch to the branch it tracks, and this branch tracks none, so Git refuses it \
-(\"The current branch {branch} has no upstream branch\"). Push it to a branch of its own name with `git push {quoted_remote} {quoted_branch}`, or set \
+(\"The current branch {branch} has no upstream branch\"). Push it to a branch of its own name with `git push {operand_remote} {quoted_branch}`, or set \
 `push.default` to `current`.",
-            quoted_remote = crate::shell_quote::shell_quote(settings.push_remote.as_bytes()),
+            operand_remote = crate::shell_quote::operand_after_the_end_of_options(settings.push_remote.as_bytes()),
             quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
         ),
     );
@@ -196,10 +196,10 @@ fn upstream_target<'a>(
             branch,
             &format!(
                 "`push.default` is `{mode_name}` but its push remote `{}` is not the remote it tracks (`{}`), so Git refuses to say which \
-             branch to update. Set `push.default` to `simple` or `current`, or push it with `git push {quoted_remote} {quoted_branch}`.",
+             branch to update. Set `push.default` to `simple` or `current`, or push it with `git push {operand_remote} {quoted_branch}`.",
                 settings.push_remote,
                 settings.tracked_remote,
-                quoted_remote = crate::shell_quote::shell_quote(settings.push_remote.as_bytes()),
+                operand_remote = crate::shell_quote::operand_after_the_end_of_options(settings.push_remote.as_bytes()),
                 quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
             ),
         ));
@@ -218,8 +218,8 @@ fn upstream_target<'a>(
         return ByMode::Refused(skip(
             branch,
             &format!(
-                "it tracks `{merge}`, which is not a branch under `refs/heads`. Push it yourself with `git push {quoted_remote} {quoted_branch}`.",
-                quoted_remote = crate::shell_quote::shell_quote(settings.push_remote.as_bytes()),
+                "it tracks `{merge}`, which is not a branch under `refs/heads`. Push it yourself with `git push {operand_remote} {quoted_branch}`.",
+                operand_remote = crate::shell_quote::operand_after_the_end_of_options(settings.push_remote.as_bytes()),
                 quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
             ),
         ));
@@ -296,8 +296,8 @@ fn by_mode_with_an_upstream(
             branch,
             &format!(
                 "`push.default` is `nothing`, so Git pushes no branch without a refspec. Set `push.default` to `simple` or `current`, or push it \
-             with `git push {quoted_remote} {quoted_branch}`.",
-                quoted_remote = crate::shell_quote::shell_quote(settings.push_remote.as_bytes()),
+             with `git push {operand_remote} {quoted_branch}`.",
+                operand_remote = crate::shell_quote::operand_after_the_end_of_options(settings.push_remote.as_bytes()),
                 quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
             ),
         )),

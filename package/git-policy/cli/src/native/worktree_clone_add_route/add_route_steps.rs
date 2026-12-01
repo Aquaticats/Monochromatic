@@ -215,9 +215,26 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     ) else {
         return Ok(());
     };
+    // What: the clone's name quoted for a shell, because the two reads the sentence prints name it as an operand.
+    // Why:  a dataset name may hold a space, and a name printed bare is a word a shell splits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedName = shellQuote(facts.name);
+    // ```
+    let quoted_name: String = crate::shell_quote::shell_quote(facts.name.as_bytes());
+    // What: the container dataset the clone sits under, quoted the same way for its own read.
+    // Why:  the second command takes a dataset name, and the same quoting decides its words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedContainer = shellQuote(steps.route.container_dataset);
+    // ```
+    let quoted_container: String =
+        crate::shell_quote::shell_quote(steps.route.container_dataset.as_bytes());
     return Err(StepRefusal::refused(format!(
-        "{failure}. What the add left stays as it stands: the claim, the slot, the Git registration, the origin snapshot and the clone at {}. Nothing was destroyed, and a clone this add cannot use is the removal's to settle (plan step 14). Ways forward: as root, read the container's own `mountpoint` (`zfs get mountpoint {}`) and set it to `legacy` as the design's setup does, then put the clone back under it (`zfs inherit mountpoint {}`), then run the add again",
-        facts.name, steps.route.container_dataset, facts.name
+        "{failure}. What the add left stays as it stands: the claim, the slot, the Git registration, the origin snapshot and the clone at {}. Nothing was destroyed, and a clone this add cannot use is the removal's to settle (plan step 14). Ways forward: as root, read the container's own `mountpoint` (`zfs get mountpoint {quoted_name}`) and set it to `legacy` as the design's setup does, then put the clone back under it (`zfs inherit mountpoint {quoted_container}`), then run the add again",
+        facts.name
     )));
 }
 

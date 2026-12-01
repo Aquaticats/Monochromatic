@@ -163,15 +163,31 @@ fn state(
 /// What a person does about a marked origin,
 /// which the wrapper cannot finish for them.
 fn marked_ways_forward(origin_snapshot: &str) -> String {
+    // What: the snapshot's name as a shell reads it back, quoted through the crate's one quoter.
+    // Why:  the two reads the sentence prints name it, and a name printed bare is a word this sentence cannot promise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSnapshot = shellQuote(originSnapshot);
+    // ```
+    let quoted_snapshot: String = crate::shell_quote::shell_quote(origin_snapshot.as_bytes());
     return format!(
-        "`zfs get -H -o value defer_destroy {origin_snapshot}` and `zfs holds {origin_snapshot}` show the mark and the holds. The mark cannot be cleared in place, so this slot's removal finishes only outside the wrapper: either you accept that snapshot's destruction and destroy the clone yourself, which takes the worktree's files with it and needs the worktree taken down first, where a program holding it may refuse; or you clone that snapshot elsewhere first, which pins it, and then destroy the clone. Either way, the wrapper's own removal refuses a marked origin and prints this same mark until it is gone."
+        "`zfs get -H -o value defer_destroy {quoted_snapshot}` and `zfs holds {quoted_snapshot}` show the mark and the holds. The mark cannot be cleared in place, so this slot's removal finishes only outside the wrapper: either you accept that snapshot's destruction and destroy the clone yourself, which takes the worktree's files with it and needs the worktree taken down first, where a program holding it may refuse; or you clone that snapshot elsewhere first, which pins it, and then destroy the clone. Either way, the wrapper's own removal refuses a marked origin and prints this same mark until it is gone."
     );
 }
 
 /// What a person does about a mark the wrapper could not read.
 fn unreadable_mark_ways_forward(origin_snapshot: &str) -> String {
+    // What: the snapshot's name quoted for a shell, as the reads beside this one quote theirs.
+    // Why:  this sentence prints the name inside a command, so it arrives as one word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSnapshot = shellQuote(originSnapshot);
+    // ```
+    let quoted_snapshot: String = crate::shell_quote::shell_quote(origin_snapshot.as_bytes());
     return format!(
-        "`zfs get -H -o value defer_destroy {origin_snapshot}` shows the property the wrapper could not read, and a mark it cannot read is never taken as off, so nothing here goes on until the reply carries 0 or 1. A reply that never does names a pool or a module this wrapper cannot judge, which a person settles before the removal is run again."
+        "`zfs get -H -o value defer_destroy {quoted_snapshot}` shows the property the wrapper could not read, and a mark it cannot read is never taken as off, so nothing here goes on until the reply carries 0 or 1. A reply that never does names a pool or a module this wrapper cannot judge, which a person settles before the removal is run again."
     );
 }
 
@@ -180,8 +196,24 @@ fn live_objects_ways_forward(
     name: &str,
     other: &str,
 ) -> String {
+    // What: both names quoted for a shell, since each stands inside a printed command.
+    // Why:  a name printed bare is a word this sentence cannot promise, and a pool's own namespaces decide their bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedName = shellQuote(name); const quotedOther = shellQuote(other);
+    // ```
+    let quoted_name: String = crate::shell_quote::shell_quote(name.as_bytes());
+    // What: the second read's operand, quoted the same way.
+    // Why:  it is the other object's name, printed inside its own command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedOther = shellQuote(other);
+    // ```
+    let quoted_other: String = crate::shell_quote::shell_quote(other.as_bytes());
     return format!(
-        "`zfs list -H -o name,guid,createtxg {name}` and `zfs get -H -o origin {other}` show what the live objects are now, and the only object this removal may destroy is the one its plan recorded, so a person reconciles those names before the removal is run again."
+        "`zfs list -H -o name,guid,createtxg {quoted_name}` and `zfs get -H -o origin {quoted_other}` show what the live objects are now, and the only object this removal may destroy is the one its plan recorded, so a person reconciles those names before the removal is run again."
     );
 }
 

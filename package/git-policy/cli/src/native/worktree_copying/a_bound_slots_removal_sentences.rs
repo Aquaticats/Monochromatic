@@ -58,6 +58,14 @@ pub(super) fn repair_of(
     slot: &str,
     stopped_by: ProofStoppedBy,
 ) -> String {
+    // What: the slot as a shell reads one word back, spelled by the crate's one quoter.
+    // Why:  every command below puts it inside a sentence a person pastes, so a name holding a space or a quote pastes as
+    //       the one name it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(slot);
+    // ```
     let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
     return match stopped_by {
         ProofStoppedBy::AMountNoRecordNames => String::from(
@@ -70,10 +78,10 @@ pub(super) fn repair_of(
             "Read this process's mount table again, and the mount at the slot, so the slot's state can be proved; then run the removal again.",
         ),
         ProofStoppedBy::ADestructionPlanThatCannotBeRead => format!(
-            "The plan's file is named above. `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through such a plan: `git worktree remove --force {quoted_slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records."
+            "The plan's file is named above. `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through such a plan: `git worktree remove --force {operand_slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records."
         ),
         ProofStoppedBy::ACloneAtTheStagingFolder => format!(
-            "`git monochromatic-git-policy-cli cancel-worktree-removal {quoted_slot}` puts the clone back at its slot from the staging folder, and `git worktree remove --force {quoted_slot}` is this route's way through a clone standing there: it unmounts the clone and destroys it once the record's GUID proves it. Issue 6673 records that this release's handler does not finish that unmount."
+            "`git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}` puts the clone back at its slot from the staging folder, and `git worktree remove --force {operand_slot}` is this route's way through a clone standing there: it unmounts the clone and destroys it once the record's GUID proves it. Issue 6673 records that this release's handler does not finish that unmount."
         ),
         ProofStoppedBy::AnotherReading => {
             String::from("Read what the reason names, then run the removal again.")
@@ -135,8 +143,9 @@ pub(super) fn unproved_slot_sentence(
 /// const sentence = anUnmountedClonesSentence('one');
 /// ```
 pub(super) fn an_unmounted_clones_sentence(slot: &str) -> String {
-    let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
+    let operand_slot: String =
+        crate::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
-        "`git worktree remove` is refused: the clone bound to the slot `{slot}` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force {quoted_slot}`, which destroys the clone with whatever its dataset holds: one force passes this refusal."
+        "`git worktree remove` is refused: the clone bound to the slot `{slot}` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force {operand_slot}`, which destroys the clone with whatever its dataset holds: one force passes this refusal."
     );
 }

@@ -180,10 +180,11 @@ pub struct BesideAVolume<'a> {
 /// and it never says
 ///  nothing was removed when the tree shows otherwise,
 /// nor that entries are missing when none is.
-/// Every command it prints takes the operand the person typed,
-///  through `crate::shell_quote`,
+/// Every command it prints takes the operand part the person typed,
+///  through `crate::shell_quote::operand_after_the_end_of_options`,
 ///  so a worktree whose name holds a space,
-///  a quote or a line break pastes as the one removal the sentence promises.
+///  a quote or a line break pastes as one word,
+///  and one that begins with a dash is the worktree the sentence names rather than an option.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,16 +196,17 @@ pub fn refused_beside_a_volume_report(
     left: &[Boundary],
     beside: BesideAVolume<'_>,
 ) -> String {
-    // What: the operand as a shell reads one word back, spelled by the crate's one quoter.
-    // Why:  the four sentences below put it inside a command a person pastes, and an operand holding a space,
-    //       a quote or a line break would paste as several words, or as shell syntax.
-    // Gotcha: this quotes the words the shell hands Git; it cannot change Git reading a leading dash as an option.
+    // What: the operand part of the command each sentence below prints: the end-of-options mark and the operand as a
+    //       shell reads one word back, built through the crate's one quoter.
+    // Why:  the four sentences put it inside a command a person pastes, so an operand holding a space, a quote or a line
+    //       break pastes as several words without the quoting, and an operand beginning with a dash is read by Git as an
+    //       option without the mark.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const quotedOperand = shellQuote(operand);
+    // const operandPart = operandAfterTheEndOfOptions(operand);
     // ```
-    let quoted_operand: String = quoted(operand);
+    let operand_part: String = crate::shell_quote::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());
     let way_on: String = match (beside.begun, beside.reported) {
         // A record of this program proves the missing entries are its own, and the removal then finishes without a word
         // about them; this branch is unreachable while that record is read, and is worded for a record that went away
@@ -216,19 +218,19 @@ pub fn refused_beside_a_volume_report(
         ),
         (true, Reported::Nothing | Reported::Something) => format!(
             "A record of this program says an earlier removal of this worktree was cut short, and what stands there now is \
-             more than the entries it removed: {reason}. `git worktree remove --force {quoted_operand}` finishes this removal, and \
+             more than the entries it removed: {reason}. `git worktree remove --force {operand_part}` finishes this removal, and \
              what is named above stays exactly as it is.",
             reason = beside.reason,
-            quoted_operand = quoted_operand
+            operand_part = operand_part
         ),
         (false, Reported::OnlyDeletions) => format!(
             "Git reports nothing about the worktree but entries missing from it, apart from what stands inside the volumes \
              named above: {reason}. No record of this program says a removal of this worktree removed them, so nothing here \
-             proves they are not yours: `git worktree remove --force {quoted_operand}` finishes this state, and what is named above \
+             proves they are not yours: `git worktree remove --force {operand_part}` finishes this state, and what is named above \
              stays exactly as it is. Moving what is named above out would not finish it, because the missing entries would \
              still be missing.",
             reason = beside.reason,
-            quoted_operand = quoted_operand
+            operand_part = operand_part
         ),
         // Git names nothing at all: no entry is missing, no change stands there, and the proof of cleanliness is what
         // refused. Nothing is half emptied, so nothing of the pass's wording applies.
@@ -236,19 +238,19 @@ pub fn refused_beside_a_volume_report(
             "Git reports no change in the worktree at all, and the proof of cleanliness this removal makes could not settle it: \
              {reason}. This is no state a pass of this program left: the tree holds what Git already holds, and only the \
              question of whether the files are the ones the index names is open. Nothing was removed, and what is named above \
-             stays exactly as it is. `git worktree remove --force {quoted_operand}` removes every other entry of the worktree now; \
+             stays exactly as it is. `git worktree remove --force {operand_part}` removes every other entry of the worktree now; \
              to keep what Git would delete as well, move what is named above out and run this removal again, which then \
              hands the tree to Git.",
             reason = beside.reason,
-            quoted_operand = quoted_operand
+            operand_part = operand_part
         ),
         (false, Reported::Something) => format!(
-            "What Git refuses to delete without `--force` stands there too: {reason}. `git worktree remove --force {quoted_operand}` \
+            "What Git refuses to delete without `--force` stands there too: {reason}. `git worktree remove --force {operand_part}` \
              removes every other entry of the worktree and leaves what is named above exactly as it is. To keep what Git would \
              delete as well, move that out first and run this removal again; to keep everything, move what is named above out \
              and run it again.",
             reason = beside.reason,
-            quoted_operand = quoted_operand
+            operand_part = operand_part
         ),
     };
     return format!(

@@ -148,8 +148,8 @@ pub(crate) fn write_the_record_and_look_at_the_index(
                 {
                     match capture.reference.as_deref() {
                         Some(kept) => format!(
-                            ", and the keep of your edits is still on {quoted_kept}, which nothing removes: `git update-ref -d {quoted_kept}` deletes it",
-                            quoted_kept = crate::shell_quote::shell_quote(kept.as_bytes())
+                            ", and the keep of your edits is still on {quoted_kept}, which nothing removes: `git update-ref -d {operand_kept}` deletes it",
+                            operand_kept = crate::shell_quote::operand_after_the_end_of_options(kept.as_bytes())
                         ),
                         None => String::new(),
                     }
