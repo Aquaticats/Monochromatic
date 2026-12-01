@@ -129,12 +129,66 @@ so a change to either figure meets a failing control rather than quietly weakeni
 The release code's own silence bound is unchanged,
 and nothing in this round found it wrong.
 
+## Red with the beats taken out, then green with them back
+
+The one behaviour the wait rests on is the beat the service writes every `HEARTBEAT_EVERY`,
+`src/native/service/service_reply.rs`:271.
+It was taken out of `write_until_answered_noting`,
+and the release file was then restored as `HEAD` has it,
+so nothing of the plant is committed.
+One call of the module alone on the same machine failed with the commit itself,
+and the wrapper's own words in the assertion's message are these:
+
+```text
+assertion `left == right` failed: a commit whose landing waits longer than the silence bound lands: monochromatic-git-policy-cli: waiting for PID 540857 (native_binary-f), which holds /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-540857/native-binary-540857-0-service-slow-but-working/repo/.git/index.lock (proven by an open descriptor); this waits until that process lets go, for at most 60 seconds; after that, this commit is withdrawn and its change stays uncommitted, and the lock is left in place.
+The holder is PID 540857 (native_binary-f), started 2026-12-01T22:18:54.604Z; if it is stuck, `kill 540857` ends it and Git removes its lock, and a commit still waiting then lands.
+The commit service has said nothing for 5 seconds, so the same commit is being sent to it again; a commit cannot land twice, and this command goes on by itself, so there is nothing for you to do.
+The commit service of this worktree stopped answering: it said nothing for 5 seconds, the longest a service that is working stays silent. The branch could not be read afterwards, so whether the commit was made is not known: run `git log -1` to see, and `git status` to see what is still staged. Your staged changes and your working files are as they were.
+```
+
+The third of those sentences is said five times,
+once for each send the client gives a silent service,
+and the two process numbers in the message are this control's own test process,
+which held the lock.
+Without the beats a landing that outlasts the silence bound does not land,
+and the control says which wait it was.
+With the beats back the module's nine controls pass,
+and this one takes about 11 s because two notices ten seconds apart are what it counts.
+
+## The checks, and the whole runs of the executable's target
+
+On the tree with `origin/main` merged at `c0809408c7`:
+
+- `native:rented:check` answered zero,
+  `Finished dev profile ... in 1m 16s`,
+  5,725 MiB at its highest;
+- `native:rented:clippy` answered zero,
+  `Finished dev profile ... in 1m 30s`,
+  6,055 MiB at its highest;
+- `native:rented:test:binary` with the module's filter,
+  three separate calls,
+  each `9 tests run: 9 passed, 1449 skipped`,
+  and this control passed in every one of them;
+- `native:rented:test:binary --no-fail-fast`,
+  three separate calls,
+  each `1,452 tests run: 1,442 passed, 10 failed, 6 skipped`,
+  and this control passed in every one of them in about ten and a half seconds.
+- `format:rust -- --check` answered zero and printed its own `cargo fmt --check` line only.
+
+The ten failures are the same ten in all three whole runs:
+the eight controls that ask for a ZFS fixture root,
+which a rented machine cannot give them,
+`fault_limits::a_memory_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository`,
+and `push_failure::a_skipped_service_push_is_shown_on_the_next_command`,
+whose expectation still spells the remedy `git push <remote> main` where the release now prints
+`git push <remote> -- main`,
+which is issue 6832's class of printed command and came in with the merge of `origin/main`.
+Neither of the two last is this control's or this round's.
+
 ## What is not verified, and what is open
 
 - The release code's silence bound and its beat interval were read and not changed.
 - The five-second bound is compared with the client's own record and not with a stopwatch,
   so this page states no figure the machine's speed can move.
-- Whole runs of the executable's target fail other controls that are no part of this issue:
-  the eight that ask for a ZFS fixture root,
-  and one memory-limit control of another folder,
-  named where this round reports its runs.
+- Whole runs of the executable's target fail ten controls that are no part of this issue,
+  named above.
