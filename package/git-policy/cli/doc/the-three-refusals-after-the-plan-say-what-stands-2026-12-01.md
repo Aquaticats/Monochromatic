@@ -15,7 +15,8 @@ The branch is
 made from `main`.
 
 The work rests on `main`'s `4453edce4b` (2026-12-01T15:56:53-05:00),
-and `main`'s `49b27b2e4b` (2026-12-01T17:49:57-05:00) is merged into it.
+and `main`'s `49b27b2e4b` (2026-12-01T17:32:00-05:00),
+with `54839e8ab2` (2026-12-01T17:48:27-05:00) merged after it.
 
 ## Step 1: every statement of the round's section about the source, checked against this base
 
@@ -278,9 +279,8 @@ were run on `vf-r1`.
   The one reason clause it changed belongs to the half `AboveTheRequesterUnit`,
   whose text the existing controls of the ending's site read as a prefix,
   so they still hold.
-- The second merge,
-  `main`'s `54839e8ab2` (2026-12-01T18:12:31-05:00),
-  merged as `77e380cf2a`.
+- The second merge made `77e380cf2a` (2026-12-01T17:58:44-05:00),
+  with `main` at `54839e8ab2` (2026-12-01T17:48:27-05:00).
   It brought three paths and no source file:
   a planning page on which process carries the rest of a two-force removal,
   `doc/handover/questions-for-the-owner.md`,
