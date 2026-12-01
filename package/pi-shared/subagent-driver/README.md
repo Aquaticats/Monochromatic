@@ -16,6 +16,9 @@ and `start-pi-runs-from-a-batch-list` starts a whole list of runs.
 Two more commands read the same runs folder:
 `watch-overdue-pi-runs` ends when a run should have come back,
 and `check-in-on-pi-runs` describes one run that has not.
+A run's own driver also names a tool call it holds open past the limit the watch computes,
+in `overdue-call.txt` in its run folder,
+so a session meets such a run without having started a watch for it.
 
 The skill `.agents/skills/pi-as-subagent/SKILL.md` says how to start a run
 and which command to run to watch for one that should have come back.
@@ -1476,6 +1479,14 @@ It takes these options:
   `--runs-folder`,
   and `--checkout-folder`.
 
+A start prints what every run going now holds open past the limit the finished runs give,
+one line per finding under the unit it belongs to,
+as soon as it has read its options and before its first refusal,
+so even a start that is refused names them
+(the section "What names a run with no watch running").
+That read is no part of the start: a runs folder or a unit listing it cannot read is printed as what could not be read,
+and the start goes on.
+
 `--provider` and `--model` name the pool the run takes.
 A run naming a pool that takes no new run is refused before the worktree,
 before the unit,
@@ -2680,6 +2691,15 @@ before it makes anything
   A `main-checkout-guard` line says which folders the run's guard holds,
   or that it holds none and why
   (the section "The main checkout is read-only for a run").
+- `overdue-call.txt`:
+  one line per tool call this run held open past the limit the finished runs give,
+  as the watch names a stuck call
+  (the section "What names a run with no watch running").
+  Absent while every call stays inside that limit.
+  The driver appends to it while the run goes,
+  so a reader takes whole lines only,
+  and it is never written to the feed,
+  which keeps the quiet a reader of the feed sees truthful.
 - `pi-plugins-refresh.txt`:
   every line the refresh of the built Pi plugins owed a reader,
   from both checks a start makes
@@ -3942,6 +3962,77 @@ A sample too small for the percentile it is asked for answers its own largest va
 so a machine with four finished calls compares against its longest one rather than inventing a shorter limit.
 A runs folder with no finished run at all sets no limit,
 and the command says so instead of calling every run overdue.
+
+### What names a run with no watch running
+
+On 2026-11-30 two runs each sat about eleven hours inside one tool call,
+and nothing named them until a person read every running round's feed at 19:07 (-05:00)
+(issue 6795).
+Both commands above are commands a session starts,
+and one ends at its own deadline,
+so through those hours neither was running for either run.
+The driver of a run is alive for the whole of it,
+so it is now the process that names a call of its own:
+on every look of its watch it compares the calls Pi holds open
+against the same limit `watch-overdue-pi-runs` computes for a call,
+read from the finished runs of the runs folder its own run folder sits in,
+and a call that has been open longer than that limit is named in a file in the run folder:
+
+```text
+# --runs-folder=$HOME/temp/agent/pi-runs
+$HOME/temp/agent/pi-runs/copy-route-4/overdue-call.txt
+STUCK? bash open 25 min, and 99.9% of 24,728 finished calls ended within 19 min; started 4 min into the run
+```
+
+The limit is the one the watch computes,
+never a number written down here:
+a runs folder whose finished runs hold no ended call sets no limit,
+and then nothing is named.
+A run whose call is still inside the limit is not named,
+which is what a long test under the limit looks like from the outside,
+and a call is named once,
+not on every look after it.
+The file gets one line per call that passes the limit,
+so a run that hangs twice names both.
+A length under a minute is printed as seconds,
+which tells a limit a test plants apart from the age of a call.
+
+Nothing here ends,
+signals or steers a run.
+The feed is not written to either,
+so a run waiting in one call keeps the quiet a reader sees in it.
+The finished runs are read when the first call opens and then only when an open call passes the limit already held,
+which costs this machine's runs folder 2,882 ms a reading
+(3,128 finished runs and 191,119 finished calls, read with `evidenceFromRunsFolder` on 2026-11-30),
+and a folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
+the five minutes the watch leaves between two of its looks,
+rather than on every look.
+
+Where a session or a person meets the line without having started a watch for that run:
+
+- a start of any run prints what every run going now names,
+one line per finding under the unit it belongs to,
+on the standard error of `start-pi-run-in-a-worktree` before its first refusal,
+which `start-pi-run-when-a-pool-has-room` and `retry-pi-run-start-until-a-pool-has-room` carry through
+and which a batch leaves in its unit's output file;
+- `check-in-on-pi-runs` prints the run's lines under the run it describes;
+- and the run folder holds them under a name that says what they are.
+
+So a session that starts a run is told about a run that has not come back,
+which is the moment the owner's rule is about:
+the rule says to check in on subagents regularly,
+and a session that starts one more run is at that check anyway.
+
+What a session does when it meets a line is what a watch's line asks for:
+read where the run stands with `check-in-on-pi-runs`,
+drop a message in its `inbox/` so the agent is told after the call it is in,
+and end the hung process by the number that command prints.
+A message reaches Pi only between tool calls,
+so a call that will never return gets the message first,
+and the process is ended after it.
+
+A start that cannot read the runs going now prints what it could not read and starts anyway:
+naming another run is no part of the start it was asked for.
 
 ### Checking in on one run
 
