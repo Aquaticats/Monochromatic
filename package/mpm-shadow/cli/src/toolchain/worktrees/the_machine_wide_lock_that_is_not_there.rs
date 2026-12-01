@@ -638,7 +638,8 @@ pub fn record_that_this_run_wrote_the_machine_wide_lock(scope: &Scope) -> Option
 /// and a record this run could not write is a failure of its own work and not a notice:
 /// an ordinary notice left the person free to read the run as one that did everything it said,
 /// with the installs of that lock unprotected.
-/// A run that does not write, a dry run and a read-only verb call none of this,
+/// A run that does not write,
+/// a dry run and a read-only verb call none of this,
 /// and a checkout's lock is not recorded at all.
 ///
 /// In TS you'd write (pseudocode):

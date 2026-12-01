@@ -90,10 +90,10 @@ const HEADER: &str = "# the lock files a run of mpm-shadow has read or written, 
 /// The first line an earlier release of this tool wrote,
 /// which named the locks a run has read and no other.
 /// Why:
-/// A record an earlier release wrote holds lines for locks a run read, and every one of them is a lock this run may
-/// still meet behind an unreachable folder;
-/// reading a file of that shape as another program's text would keep every install on the account, so this release
-/// reads the older header as its own and writes the newer one.
+/// A record an earlier release wrote holds a line for every lock a run read,
+/// and each of those may still be a lock behind an unreachable folder;
+/// reading a file of that shape as another program's text would keep every install on the account,
+/// so this release reads the older header as its own and writes the newer one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

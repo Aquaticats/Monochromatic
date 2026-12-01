@@ -12,7 +12,8 @@
 //! with nothing in the output saying so
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //! "How `mpm-shadow` closes the state of a mounted config folder that is away").
-//! The run that closes it is `install --global`, which records the lock it writes,
+//! The run that closes it is `install --global`,
+//! which records the lock it writes,
 //! so this control runs the built binary twice:
 //! once to write the lock the way a person does,
 //! and once in a checkout that meets the state the lock's folder leaves.
@@ -65,10 +66,13 @@ const THE_VERSION: &str = "1.0.0";
 /// What:
 /// The directory a tool id becomes under the toolchain root:
 /// `npm:kept` becomes `npm-kept`,
-/// because `:`, `/` and `@` are separators a directory name may not hold.
+/// because `:`,
+/// `/` and `@` are separators a directory name may not hold.
 /// Why:
-/// The fixture plants the copy the removal takes, and its path is what the plan's own naming rule makes it
-/// (read from `install_dir_name`, which the fixture asserts against the copy it wrote).
+/// The fixture plants the copy the removal takes,
+/// and its path is what the plan's own naming rule makes it
+/// (read from `install_dir_name`,
+/// which the fixture asserts against the copy it wrote).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,7 +158,8 @@ fn a_lock_naming(
 /// Why:
 /// The machine-wide lock lives under the config home and the copies live under the data home,
 /// so both have to be inside the fixture;
-/// `prune --toolchain` asks git for the repository's worktrees, so the checkout has to be a real repository.
+/// `prune --toolchain` asks git for the repository's worktrees,
+/// so the checkout has to be a real repository.
 struct Fixture {
     /// Removes everything when the fixture drops.
     directory: tempfile::TempDir,
@@ -254,8 +259,8 @@ impl Fixture {
     /// The record of the locks this tool has read or written,
     /// which lives under the data home.
     /// Why:
-    /// The record is what a later run reads the lock's absence against, so a control of the state reads the file the
-    /// shipped binary writes rather than a copy of the rule.
+    /// The record is what a later run reads the lock's absence against,
+    /// so a control of the state reads the file the shipped binary writes rather than a copy of the rule.
     fn the_record(&self) -> PathBuf {
         return self
             .directory
@@ -266,7 +271,8 @@ impl Fixture {
             .join("read-locks");
     }
 
-    /// Makes the checkout a Git repository, which `prune --toolchain` asks for its worktrees.
+    /// Makes the checkout a Git repository,
+    /// which `prune --toolchain` asks for its worktrees.
     fn git_init(&self) {
         let status = Command::new("git")
             .args(["init", "--quiet"])
@@ -306,10 +312,14 @@ impl Fixture {
     /// the machine-wide lock's folder is there and holds an entry something else wrote,
     /// and the lock itself is out of reach.
     /// Why:
-    /// A file system that is away leaves the bare mount point behind, so the folder is not empty;
-    /// nothing here unmounts anything, and the file the lock was is removed instead of the file system going away,
-    /// which is the same four answers this tool reads (no lock at the path, a folder that is there, an entry in it, and
-    /// a record that names the lock).
+    /// A file system that is away leaves the bare mount point behind,
+    /// so the folder is not empty;
+    /// nothing here unmounts anything,
+    /// and the file the lock was is removed instead of the file system going away,
+    /// which is the same four answers this tool reads (no lock at the path,
+    /// a folder that is there,
+    /// an entry in it,
+    /// and a record that names the lock).
     fn the_file_system_goes_away(&self) {
         fs::remove_file(self.the_machine_wide_lock()).expect("the machine-wide lock is out of reach");
         fs::write(self.the_machine_wide_folder().join("mimeapps.list"), "a file another program keeps here\n")

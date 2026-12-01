@@ -644,9 +644,11 @@ fn the_global_scope_of_a_fresh_account_is_not_a_mount_point_state() {
 /// something wrote into the bare mount point so the folder holds entries,
 /// and the lock itself is out of reach.
 /// Why:
-/// The rule answered "the lock names nothing" here, because the folder is neither empty nor named by the mount table
+/// The rule answered "the lock names nothing" here,
+/// because the folder is neither empty nor named by the mount table
 /// and no lock was read below it;
-/// the run that wrote the lock records it, so the record is the fact that closes the state
+/// the run that wrote the lock records it,
+/// so the record is the fact that closes the state
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 /// "How `mpm-shadow` closes the state of a mounted config folder that is away").
 #[test]
@@ -715,7 +717,8 @@ fn a_lock_a_global_install_wrote_is_kept_when_its_folder_holds_an_entry_and_noth
 }
 
 /// What:
-/// The record of a lock a machine-wide run wrote, and the line every other scope's run leaves alone.
+/// The record of a lock a machine-wide run wrote,
+/// and the line every other scope's run leaves alone.
 /// Why:
 /// A checkout's own lock is its own file and git vouches for it,
 /// so a run in a checkout must not put that lock into the account's record of machine-wide ones;
