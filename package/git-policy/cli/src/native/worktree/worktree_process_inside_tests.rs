@@ -1310,6 +1310,7 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
         super::super::worktree_process_mount_namespace::stands_in_its_own_mount_namespace(
             entry.as_path(),
             Path::new("/proc"),
+            elsewhere.as_path(),
         );
     let _killed: std::io::Result<()> = child.kill();
     let _waited: std::io::Result<std::process::ExitStatus> = child.wait();
