@@ -453,8 +453,10 @@ as the crate asks ("Show that a guard works").
 - Must not touch:
   `the_acts_shapes_and_endings.rs`,
   whose guard and whose release lines this round reads and does not change,
-  and `the_childs_act_tests.rs`,
-  which round B5 holds.
+  `the_childs_act_tests.rs`,
+  which round B5 holds,
+  and `the_never_end_set_tests.rs`,
+  which a round running now writes for the empty own-group path it pins.
 - Controls:
   each new control is shown red by loosening the guard it holds (`!detached`) or by removing the refusal it names,
   rebuilt,
