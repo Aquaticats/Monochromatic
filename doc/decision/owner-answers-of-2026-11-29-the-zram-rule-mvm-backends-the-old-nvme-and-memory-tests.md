@@ -5715,3 +5715,113 @@ and the option's text named its cost.
 This answer replaces what this record says under "Two questions that are not asked":
 that bullet called it decided that an incomplete scan is reported and does not refuse a two-force removal,
 and a refusal for four kinds of unfinished read reached `main` an hour after it was written (`ea0a741cd1`).
+
+### Four Low findings of the forced removal: what the session takes after a gate read, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T11:43:52-05:00 by the coordinating session.
+None of this is an answer of the owner's.
+A Claude Sonnet reader weighed five Low findings of the two reads of the wrapper's `0.6.1-alpha.59`,
+each of which would change what a removal refuses,
+ends or destroys
+(`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`).
+One of the five,
+issue 6820,
+went to the owner and is answered under this record's heading on one answer of 2026-12-01 about the holder scan.
+After that answer the reader weighed the other four again,
+and its second part is in the same page.
+For three it gave a verdict that needs no decision.
+For the fourth it wrote a question,
+and the session takes one of that question's options without asking,
+for the reason given under it.
+
+Issue 6816,
+the removal's own control-group line cannot be read.
+Taken as the reader's verdict:
+a defect with one mend.
+Where the command was started by no service manager and its own control-group line cannot be read,
+the set of processes no force count ends has nothing to measure "above the command" from,
+so a holder in the account's manager's own group would be ended.
+The mend refuses the whole act before any signal,
+before the unmount and again after the plan,
+with a sentence that names the file and what the kernel answered.
+What decides it:
+the package's README promises that no count ends the account's manager or any control group above the command's unit,
+and the two-forces design states the same rule.
+Its cost:
+a removal stops in a state where today it goes on,
+and the state needs two reads of one small file to fail.
+
+Issue 6825,
+a control-group path that climbs out of the root.
+Taken as the reader's verdict:
+a defect with one mend.
+A command whose own group is the root of its control-group namespace reads a group outside that namespace as a path that begins with `/..`,
+and today the code takes every path that begins with a slash as lying below the root.
+The mend treats every holder path with a `..` part as lying above the command,
+for any requester,
+so such a holder is refused with a sentence and never ended.
+What decides it:
+the session's pick of 2026-12-01T04:51:04-05:00 says "below",
+and a path that climbs is not below.
+Its cost,
+stated by the reader:
+a task of a sibling unit,
+seen from a private control-group namespace that shares the host's process namespace,
+is refused and not ended,
+because its printed path cannot be told from the account's manager's.
+
+Issue 6824,
+the landed sweep reads a copied mount namespace as another folder.
+Taken as the reader's verdict.
+This is the merge's own removal of a landed worktree and no forced removal.
+A process that hides its working folder and stands in a copy of this command's mount namespace sees the same folder at the worktree's path,
+and today the sweep reads it as outside and removes the worktree under it.
+The mend compares,
+where no mount number is shared,
+the mount that covers the worktree's path in each table by its device and its root,
+and a copy keeps the worktree,
+with the notice the sweep already prints.
+What decides it:
+the owner's "Skip own parent chain" of 2026-11-14 and "Accept the gap" of 2026-11-15,
+by which a process the wrapper cannot place keeps its worktree.
+The round's first step reads a real copy's mount table on a rented machine,
+on ZFS and on btrfs,
+and stops if the two fields differ.
+
+Issue 6821,
+the weighing skips a task whose namespace link or control-group line it cannot read.
+Here the reader's second verdict is to ask,
+and it recommends stopping the removal.
+The session takes the reader's option B instead:
+the removal goes on as it does today,
+the process it could not weigh is not signalled,
+and the report gains a line that names it,
+the file the kernel refused and the kernel's answer.
+The reasons:
+compared with today this changes nothing that is ended,
+unmounted or destroyed,
+and adds only the line;
+it is the shape the owner chose on the same day for the scan's unfinished reads,
+going on with what was unread printed;
+and stopping would add a refusal,
+which is the direction the owner had just declined for the neighbouring state.
+What the option gives up is in the reader's words:
+"Any check that every candidate was weighed.
+If 4321 kept the clone,
+the last destroy fails busy after the history is gone."
+The reader's own ranking put stopping first,
+on the ground that here the wrapper knows exactly which process it did not weigh.
+The owner's veto on this taking is a choice between going on with the line and stopping,
+and the reader's question with all three options is in the page,
+under the heading that begins "Question for the owner" and asks what a two-force removal does with a process it found and cannot read.
+
+The order the rounds take,
+from the reader:
+the round on issue 6820 follows round B4 of the unmount build,
+and the round on issue 6816 follows the round on issue 6820,
+because all three change the act's file;
+issues 6816 and 6825 both come before round C4,
+which would otherwise copy both gaps into a second place;
+issue 6821 follows round B2 and comes before rounds C2 and E1;
+issue 6824 shares no file with any of them.
