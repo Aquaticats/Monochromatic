@@ -3842,6 +3842,14 @@ and the new subvolume's directory there is the only copy of what it holds:
 the rollback names those entries and
  deletes nothing until `--discard-left-out` is given with `--rollback`
  (or you delete the new subvolume yourself).
+The folder of this program's own lock-holder records,
+`<common git dir>/cli-git-lock-holders/`,
+is left alone whole by that carry
+and never counts as an entry either kind of deletion holds back for:
+those records are this program's bookkeeping of the commands it started in a tree,
+and a record the checkout no longer holds is one a later command of this program swept there,
+never a file you deleted or unpacked
+(issue 6827).
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,

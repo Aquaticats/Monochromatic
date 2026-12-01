@@ -2976,6 +2976,12 @@ names both identities and changes nothing.
 `--remove-old` carries into the checkout what was written to the old tree after the catch-up,
 and that carry leaves out an entry the checkout lacks whose modification time is older than the catch-up,
 because that is also the shape of a file the person deleted from the checkout on purpose.
+The folder of the program's own lock-holder records,
+`<common git dir>/cli-git-lock-holders/`,
+is left alone whole by that carry:
+a record the checkout no longer holds is one a later command of the program swept there,
+never a file the person deleted or unpacked,
+so it neither counts as a left-out entry nor holds the deletion back.
 A path where the checkout holds another kind of entry than the old tree does is not carried either:
 the pass keeps
 the checkout's entry as the newer one and records the path,
