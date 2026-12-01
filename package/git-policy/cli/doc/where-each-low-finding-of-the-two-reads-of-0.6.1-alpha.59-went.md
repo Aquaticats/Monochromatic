@@ -84,12 +84,21 @@ and the pages are their readers' text.
 
 The branch was made from `main` at `41558369ea`,
 and `main` was fast-forwarded to `74171c4454` before any reading here.
-`main` then moved to `252ac5fe16` while this round ran,
-and the round merged it once (`42cc0f4da0`).
-No file any finding rests on changed between `74171c4454` and `252ac5fe16`:
-`git log --oneline 74171c4454..252ac5fe16 --` over each finding's path answers nothing,
+`main` then moved twice while this round ran,
+to `252ac5fe16` and then to `00b0573b04`,
+and the round merged both:
+`42cc0f4da0` and `a0b8d37689`.
+`git log --oneline 74171c4454..00b0573b04 --` over each finding's path,
 taken one path at a time,
-and the merge brought only rounds about a copy's ceiling record and the closure lint.
+answers nothing except for `README.md` and `SPEC.md`,
+which the rounds about a copy's ceiling record and its recovery changed.
+Those commits write the copy's own passages,
+not the overlay bullet,
+not the two function names,
+and not the sentence about what a person reads,
+so every finding stands as read;
+the bullet moved from `README.md:8153` to `README.md:8172` with those edits,
+and this page gives the number where it stands now.
 
 ## The part about commits, pushes, merges and the rest
 
@@ -422,7 +431,7 @@ the SPEC and a control all copy,
 and that `landing/service_index_prestage_making_control_window.rs` says its point is "compiled into the release executable" where the read is not.
 
 Checked at `main`:
-the bullet stands at `README.md:8153`,
+the bullet stands at `README.md:8172`,
 two bullets after the one that copies an entry of the walk's own mount;
 `decide` answers `Copy` for the same mount id before it reads kinds (`worktree_copy_other_file_systems.rs:312`);
 the control `a_file_of_the_checkouts_own_overlay_is_copied_though_it_answers_a_layers_device`
