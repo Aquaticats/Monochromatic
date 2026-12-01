@@ -191,6 +191,146 @@ because each builder is not public API;
 the end-to-end runs hold them instead.
 The README's passage on the scope word now names this control and the three run-as-printed ones.
 
+### The machine-wide arm of the old-copy upgrade sentence, held on 2026-12-01
+
+Unapproved and non-final;
+the owner declares completion.
+The round above mended `old_copies::precondition_reason`,
+and its report said the machine-wide arm of that sentence had no control that exercises it:
+the source scan found the old text and failed without the mend,
+and the choice of scope rested on reading.
+This section records the controls that close that gap.
+
+**Every branch of the arm from the source.**
+The function is `src/toolchain/old_copies.rs:218-274`.
+It takes the run's `ScopeKind`.
+It returns the reason a copy is kept,
+or nothing,
+which lets the plan move the links.
+
+- `:226-231` the entry is a symbolic link.
+  Held by `a_symbolic_link_in_the_cargo_bin_directory_is_kept_as_it_is`.
+- `:232-238` the tool's own install failed in this run.
+  Held by `a_tool_whose_install_failed_in_this_run_keeps_its_old_copy_even_when_an_older_managed_one_exists`
+  and by `a_failed_install_of_a_newer_version_leaves_the_old_copy_and_its_links_even_beside_an_older_managed_copy`.
+- `:239-244` no finished managed copy exists.
+  Held by `with_no_finished_managed_copy_the_old_one_and_every_link_to_it_stay_as_they_are`
+  and by `an_unfinished_managed_install_behind_current_is_not_a_managed_copy`.
+- `:245-272` cargo's record puts the old copy above the managed one.
+  This is the only branch whose words differ by scope.
+  The repository arm at `:260` is held by these two tests:
+  `a_record_that_says_the_old_copy_is_newer_than_the_managed_one_keeps_it`
+  and `a_record_newer_than_the_managed_copy_by_the_alpha_number_read_as_a_number_keeps_the_old_copy`.
+  The machine-wide arm at `:261-264` says "this machine's global lock",
+  names `` `mpm-shadow update -g <tool id>` ``,
+  and had no test in any scope before this round.
+- `:273` nothing to keep.
+  The plan moves the links,
+  and the copy stays for the reason `scan_reasons` gives,
+  which in a machine-wide run is always the checkout one (`old_copy_places.rs:189-193`).
+  The repository side is held by
+  `install_moves_every_link_to_the_managed_copy_then_removes_the_old_one_and_a_second_run_does_nothing`.
+  The machine-wide side had no end-to-end control either.
+
+**The controls added at commit `04b84dc84c`** (`2026-12-01T04:43:40-05:00`),
+in `package/mpm-shadow/cli/tests/old_copies/`.
+Each runs the built binary in a directory outside every checkout,
+over a disposable home whose machine plan and lock the fixture writes.
+The fixture's own methods are `write_the_machines_plan_and_lock`,
+`write_cargo_record`
+and `run_global`,
+in `tests/old_copies.rs`.
+
+- `a_machine_wide_run_names_the_machines_lock_for_a_copy_its_record_says_is_newer`
+  (`a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy.rs`).
+  A record at `0.4.6` over a managed `0.4.5`.
+  `install --global --frozen-lockfile` exits 0.
+  It prints the whole reason quoted below,
+  and names neither "this tree's lock" nor the checkout's `mpm update` command anywhere in its report.
+  The copy and `~/.local/bin/git` are where they were.
+- `a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank_the_managed_copy`
+  (`a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank.rs`).
+  The same home with a record that ties the managed version,
+  and again with no record at all.
+  No upgrade is named in either.
+  `~/.local/bin/git` names `<managed root>/current/bin/cli-git-native`,
+  and the copy stays with the sentence about the checkouts.
+  The two runs differ in one file,
+  so together they hold that the sentence is decided by the comparison.
+- `a_machine_wide_listing_names_the_same_lock_and_changes_nothing`
+  (`a_machine_wide_listing_names_the_same_lock_and_changes_nothing.rs`).
+  `list --global` reaches the same branch through `preview_lines`.
+  It prints `toolchain list: warning: old copy <path> of <id> stays:` with the machine's words,
+  exits 0,
+  and leaves the copy,
+  the link and the machine's lock byte for byte as they were.
+
+The sentence the first control reads:
+
+```text
+cargo's record says it is monochromatic-git-policy-cli 0.4.6, newer than the managed 0.4.5; upgrade this machine's global lock with `mpm-shadow update -g cargo:monochromatic-git-policy-cli` so the newest copy is the managed one
+```
+
+The controls were shown red twice,
+over the six tests of `tests/old_copies`.
+With the machine-wide arm put back to `("this tree's lock", the_command_in_a_checkout("update", &word))`,
+which is the text alpha.31 printed,
+the two controls that read the sentence fail and print the checkout's words:
+
+```text
+upgrade this tree's lock with `mpm update cargo:monochromatic-git-policy-cli` so the newest copy is the managed one
+```
+
+The control whose record only ties the managed version passes there,
+because what it holds is that no upgrade is named at all.
+`cargo` also warns `unused import: the_command` there,
+which is the mend taken back out.
+
+With the comparison made `!= Ordering::Less`,
+so that a tie fires the branch,
+only the second control fails.
+It prints the tie it should not have judged and leaves the link where it was:
+
+```text
+cargo's record says it is monochromatic-git-policy-cli 0.4.5, newer than the managed 0.4.5
+```
+
+Green after both,
+with the source restored from `04b84dc84c`:
+`6 tests run: 6 passed` over `tests/old_copies`,
+and `1319 tests run: 1319 passed, 6 skipped` over the crate's 14 test binaries,
+from `cargo nextest run --release` through `mise run //package/mpm-shadow/cli:test`.
+The README's "When a copy stays" bullet and its passage on the scope word now name both arms and these controls.
+
+What the controls do not hold,
+and what a separate run of the built binary says about it.
+The sentence claims that the command it prints makes the newest copy the managed one.
+No control holds that claim,
+and a run outside the tests says it is not the whole story.
+Over a disposable home laid out the same way,
+with a signed machine lock,
+`mpm-shadow install --global --frozen-lockfile` printed the sentence.
+The command it names,
+pasted as printed in that home's shell,
+exited 0 with:
+
+```text
+pinned    cargo:monochromatic-git-policy-cli
+toolchain update: toolchain.lock.json is already current
+```
+
+The plan still asks for the version the lock pins,
+so the paste pins the row and moves nothing.
+Moving the lock to `0.4.6` would then need that version installed,
+and the built program cannot reach a registry here:
+the application firewall refuses a program built in a worktree any outside connection.
+The sentence's own promise is therefore left open.
+It is the checkout arm's promise too,
+which the round above kept as it was.
+That the command's scope word is right rests on the source scan
+(`every_command_the_source_prints_is_a_listed_site.rs`),
+which reads the two builders and no literal.
+
 ### Low
 
 #### L-1: a second concurrent prune aborts on a directory the first already removed

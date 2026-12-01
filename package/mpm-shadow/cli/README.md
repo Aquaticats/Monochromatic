@@ -1003,6 +1003,18 @@ and the install a machine-global launcher whose record leads back names.
 A run in a checkout names the same repairs through `mpm`,
 because only a worktree's own install links that name (`tests/printed_remedy/` reads both).
 
+One of these sentences is the old-copy cleanup's.
+Its two arms are the two scopes,
+as the heading "When a copy stays" under "Old copies of this repository's tools" says:
+a checkout's run names this tree's lock and `mpm update <tool id>`,
+and a machine-wide run names this machine's global lock and `mpm-shadow update -g <tool id>`.
+`tests/old_copies/` runs the built binary as a machine-wide run,
+in a directory outside every checkout and over a disposable home,
+and holds three things about that arm:
+a cargo record above the managed version prints the machine's own words and leaves the copy and its link untouched,
+a record that only ties it prints no upgrade at all and moves the link to the managed copy,
+and `list --global` prints the same words and writes nothing.
+
 ### Bins the exposure folder links nowhere
 
 After the installers,
@@ -3659,7 +3671,8 @@ when:
   or no finished managed copy of the bin exists (a version directory that cargo never recorded does not count),
   because the old copy may be the only working one.
 - cargo's record says the old copy is newer than the managed one:
-  upgrade this tree's lock with `mpm update <tool id>`.
+  upgrade this tree's lock with `mpm update <tool id>` in a checkout,
+  or this machine's global lock with `mpm-shadow update -g <tool id>` in a machine-wide run.
 - the entry in the cargo bin directory is a symbolic link and not a copy.
 - some place could not be searched:
   git could not list the worktrees,
