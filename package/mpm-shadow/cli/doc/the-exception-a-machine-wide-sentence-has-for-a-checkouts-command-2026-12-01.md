@@ -158,8 +158,63 @@ which the source scan catches only as the two spans it already lists.
 
 ## The README's exception
 
-Pending:
-written in the section "The README sentence" of this file's final text.
+The rule is stated in `README.md`,
+under the heading "The scope word of a printed command",
+which opens with the rule and then the issue that reported what a missing word cost (issue 6402).
+The exception is one paragraph,
+put after the rule's own three sentences and before the issue 6402 paragraph,
+so a reader meets it while the rule is still in view:
+
+A machine-wide sentence may name a checkout's command when it says "inside a checkout",
+and no machine-wide command does that work.
+
+That paragraph goes on,
+in the same breath,
+to cite the two sentences that do it:
+the sentence printed for an old copy,
+in `src/toolchain/old_copies/why_the_copy_stays.rs`,
+which names `mpm-shadow install` because a machine-wide install searches no checkout and keeps the copy,
+and the note a machine-wide install records when it searched no checkout,
+in `src/toolchain/old_copy_places.rs`,
+which names the same command for the checkouts it did not read.
+
+That is the whole of the exception:
+no other rule of the README is widened,
+and nothing the tool prints changes.
+The passage gained ten lines,
+and no other line of the README moved.
+
+What was chosen,
+and what it costs:
+the exception is a paragraph of its own rather than a clause inside the rule's sentence,
+because the rule's sentence is quoted by the controls and by other records,
+and a clause inside it would make every one of those quotations stale.
+The way not taken is a section of its own,
+"The exception",
+which would read as a second rule and would put the exception out of sight of the rule it qualifies.
+The cost of the paragraph chosen is that a reader who stops at the rule's three sentences has read an incomplete rule;
+the cost of the section not taken is that the exception would be easy to miss.
+
+### What the linter says about the README, before and after
+
+The README is not at zero findings in this crate,
+so the round measured the file before it and after it.
+`monochromatic-lint package/mpm-shadow/cli/README.md` reports 54 findings at the file this round found and 54 at the
+file it left;
+every finding of the second run is a finding of the first with its line number raised by ten,
+which is the number of lines the paragraph added,
+and no finding is new.
+The 54 include one error,
+`markdown/semantic-line-breaks` at line 2995 of the file before this round (line 3005 after it),
+which stood on `main` before the round,
+in the passage about a copy a killed run was removing:
+it is not on a line this round wrote,
+and this round did not touch it.
+The whole output of both runs is kept,
+as `readme-lint-errors-at-base-4ecdb362c1.jsonl` and `readme-lint-after-the-exception-sentence.jsonl`,
+and a script compared them by shifting every base finding below the insertion by ten lines:
+the two lists are equal,
+and no finding is a shifted base finding's absence.
 
 ## The header of the machine-wide control
 

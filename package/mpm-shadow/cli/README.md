@@ -968,6 +968,16 @@ The scope word follows the verb,
 so `mpm-shadow update -g <tool id>` and `mpm-shadow install -g --lockfile-only --offline` are one command each,
 and every sentence still names the same repair it named before.
 
+A machine-wide sentence may name a checkout's command when it says "inside a checkout",
+and no machine-wide command does that work:
+the sentence printed for an old copy,
+in `src/toolchain/old_copies/why_the_copy_stays.rs`,
+names `mpm-shadow install` that way,
+because a machine-wide install searches no checkout and keeps the copy,
+and the note a machine-wide install records when it searched no checkout,
+in `src/toolchain/old_copy_places.rs`,
+names the same command for the checkouts it did not read.
+
 Issue 6402 reported what the missing word cost.
 In a disposable home that held a machine-global plan and lock,
 `mpm-shadow install --global --lockfile-only --offline` printed
