@@ -137,18 +137,31 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and a line starting with `#` is ignored.
   So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
   and `--no-config` on the command line stops both reads.
-  The shadow reads the file only when it is a regular file whose bytes are valid UTF-8,
-  and it declines to decide when it cannot:
-  a missing file is one it cannot see into,
-  and so are a file it may not read
-  and a pipe or a device,
-  so the real ripgrep decides,
-  as it does for a flag word the shadow cannot place.
+  The bytes are split as bytes,
+  because that is what ripgrep parses:
+  a line that is not valid UTF-8 is still one argument,
+  and a byte that is not text on a comment line costs nothing.
+  A file that cannot be read adds no word,
+  and costs the refusals nothing either:
+  ripgrep itself warns about a missing file,
+  a file this user may not read,
+  and a directory,
+  then searches with the command line alone,
+  so the three refusals stand whatever that file's state is:
+  `rg -rl PATTERN`,
+  a pipe beside a named path,
+  and a `--hidden` walk with no path are refused exactly as they are with no file named at all,
+  while a search that names its path still runs.
+  The message names the file and says it could not be read.
   What that leaves open:
-  a configuration file that is not a regular file can add a widening flag the shadow never saw,
-  and a regular file that changes between the shadow's read and ripgrep's read can too.
-  A file ripgrep itself cannot read makes ripgrep warn and search without it,
-  so nothing it holds can widen that run.
+  a pipe,
+  a socket or a device named by that variable holds words ripgrep applies,
+  and the shadow must not read them,
+  since a second reader would take the bytes ripgrep then misses.
+  So a pipe refusal or a wide-walk refusal beside one would rest on a word the shadow never saw,
+  and is not made,
+  while a `-r` a person typed is refused there as everywhere.
+  A regular file that changes between the shadow's read and ripgrep's read can differ in the same way.
 - Refuses neither of those when the argument list holds a flag it does not know:
   a long flag outside ripgrep's own manual,
   or a one-letter flag ripgrep does not have.
@@ -307,6 +320,11 @@ under the first of `$XDG_RUNTIME_DIR`,
 A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+Only a folder this account owns is used:
+a folder that another account owns,
+with mode `0700` or any other,
+is passed over as the next candidate is tried,
+because that folder's owner could replace the start folder and the link inside it.
 
 `argv[0]` is the name the tool was called by,
 so the tool's own messages name the program the way a person typed it:
@@ -315,6 +333,23 @@ through the shadow as it does directly,
 rather than the real tool's path (issue 6779).
 A multi-call program still picks its applet,
 because the last segment of that name is the one the person typed.
+
+### What the name gives up
+
+The link is a name in a folder this account owns,
+so a process running as the same account could replace it in the instant between its creation and the start.
+That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
+324 to 491 microseconds for one that starts the tool as a child,
+ten rounds for each under a tracer,
+which stops the traced process at every call and so makes each reading longer than it is
+(`doc/start-names/start-folder-life-arms.txt`).
+The release before this one started the tool through `/proc/self/fd/<n>` itself,
+which no name can change,
+and that is what this route gives up.
+Against another account it gives up nothing:
+a folder that is not this account's own is never used,
+so where the first candidate folder belongs to another account the start falls back to that descriptor path and
+the older name.
 
 ### When the name cannot be right
 
@@ -570,7 +605,14 @@ So a run whose standard output is not a terminal passes that output through the 
   and the shadow copies the bytes on while the count is under 8,388,608 bytes (8 MiB).
 - Past the cap the shadow closes the pipe,
   writes one line to standard error,
-  gives the tool five seconds to end and kills it after that.
+  gives the tool five seconds to end,
+  kills it after that,
+  and waits 300 ms for the system to report the killed tool gone.
+  A tool still there at that bound is named in a second line,
+  with the program's path,
+  its process number and the bound,
+  because a kill is a request and the kernel acts on it when the call the tool is inside returns;
+  the run still ends 124.
   The line names the command,
   the cap (and the name of that cap,
   `limit=output-cap`),
@@ -627,6 +669,10 @@ So a run whose standard output is not a terminal passes that output through the 
   the shadow stops copying,
   the tool finds its pipe closed,
   and the run keeps the tool's own status and adds no line.
+  The one exception is a tool the system does not report gone inside the 300 ms after the kill:
+  that tool may still be running,
+  so the shadow prints the line about it and ends `1`,
+  which is what it already ends when a tool it had to kill reported nothing.
 - An output that cannot be written (a full disk) ends with the tool's own failure code,
   or `1` when the tool reported success,
   and one line naming what it failed on,
@@ -652,6 +698,55 @@ What the cap is not:
 - Not a bound on standard error.
   The tool's standard error reaches the caller unchanged,
   so a tool that floods it is not limited.
+  The owner decided on 2026-12-01 that standard error gets a pipe and a bound of its own
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four answers of the morning of 2026-12-01"),
+  and no release carries that yet.
+- Not a bound on the order of a file that receives both streams.
+  `grep PATTERN DIR > file 2>&1` gives the tool's standard error straight to the file,
+  while its standard output goes through the shadow's pipe,
+  so two writers reach one file without taking turns:
+  measured 2026-12-01T06:35:06-05:00 over ten rounds of one tree
+  (ten folders of eight matching files,
+  and a directory nothing may read beside them),
+  the file a capped `grep -rn needle fixture > file 2>&1` left differed from the same direct run's in 10 of 10 rounds,
+  with 13 to 21 lines belonging to neither stream.
+  Its file held 4,807 to 4,810 lines where the direct run's held 4,810,
+  a spliced line is an error line's two halves with a result line between them
+  (as `fixture/folder3/closedfixture/folder3/file1.txt:25:needle 025: Permission denied in folder3 file1`),
+  and 0 to 2 more lines were an error line's prefix glued to a result line;
+  `find fixture -type f` differed in 10 of 10 rounds,
+  with 8 to 10 of its 90 lines glued and 8 to 10 more the half of an error line that was left.
+  The two direct runs differed in 0 of 10 rounds,
+  so the spliced lines are the cap's.
+- Not a guard the tool keeps for an output it can see.
+  GNU `grep` asks the kernel what its own standard output is to answer two questions:
+  whether the output file is also one of its inputs,
+  which it refuses with `input file is also the output`,
+  and whether the output is `/dev/null`,
+  which lets it stop at the first match in each file.
+  A pipe is neither,
+  so both answers change under the cap.
+  `grep -rn needle . > results.txt` inside the searched tree
+  ended with status 2 and `grep: ./results.txt: input file is also the output` in 10 of 10 direct rounds,
+  leaving the file of 29,168 bytes that the tool wrote and skipped;
+  through the shadow it read the file the cap was writing
+  and ended at the cap with status 124 in 7 of 10 rounds,
+  with 8,388,608 bytes of its own output in its own input
+  (`./results.txt:24497:./results.txt:23697:...`),
+  and ended with status 0 in the other 3 rounds,
+  with a file larger than the answer (35,167 or 35,209 or 558,699 bytes)
+  because the tool reached the end of the growing file before the copy caught up.
+  `grep -rn needle DIR > /dev/null` over an 11,000,000-byte file of matching lines
+  ended with status 0 after asking the kernel for 103,104 bytes directly,
+  and ended with status 124 and its stop line after asking for 14,199,188 bytes through the shadow
+  (measured 2026-12-01T06:45:58-05:00,
+  one round of each).
+  The bytes were counted with `strace --trace=read`,
+  and both statuses are the same without `strace`.
+  Running the tool by its own path,
+  which the stop line names,
+  is the way to keep both guards.
 - Not liftable by a variable.
   Running the real tool by its own path is how to read an output larger than 8 MiB,
   and the line on standard error names that path.
@@ -723,6 +818,9 @@ which is more than two thousand times the longest of 45 measured closes (2.30 ms
 2026-11-30T18:57:27-05:00) and the grace this repository's Git wrapper already gives a killed push;
 the stop looks at the tool every ten milliseconds,
 a hundredth of a second;
+the wait after the kill gives up after 300 ms,
+which is 454 times the slowest of 900 stops of `rg`,
+`grep` and `find` measured as this crate kills them (`doc/the-bounds-on-the-stop-of-a-tool-the-cap-caught.md`);
 and the copy reads 65,536 bytes at once,
 the default size of a Linux pipe buffer.
 
@@ -768,7 +866,9 @@ search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <w
 The first name is the tool the person typed,
 which is the name the shadow was started under.
 The path is the program the PATH lookup chose,
-never the descriptor path the kernel is given.
+never the path the kernel was given:
+that one is the link in the start's own folder when this machine gave the start a folder of this account's own,
+and `/proc/self/fd/<n>` when it did not.
 One sentence follows the system's own words,
 chosen by a cause this crate can tell apart:
 
@@ -990,6 +1090,8 @@ which holds the locked ripgrep.
   (the arrival stop in "Never starts a shadow").
 - `124`:
   the cap stopped the real tool after it printed past 8,388,608 bytes.
+  It is `124` whether the killed tool was reported gone or not;
+  the line about a tool that did not go says which.
 - `1`:
   the real tool's output could not be written (a full disk,
   an input/output error),

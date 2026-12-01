@@ -77,7 +77,7 @@ pub struct NamespaceCopy<'a> {
     /// which the child enters.
     pub namespace: &'a std::fs::File,
     /// The namespace's kernel identity,
-    /// for the journal and the report.
+    /// for the `blocker-ended` line and the report.
     pub identity: &'a str,
     /// The checkout's own path as that namespace spells it.
     pub checkout: &'a Path,
@@ -122,7 +122,7 @@ pub struct Ready {
 /// What:
 ///  What the unmount stage took out.
 /// Why:
-///  The journal names the mount id and,
+///  The `propagation-changed` and `destination-directory` lines name the mount id and,
 ///  for way 7,
 ///  the directory whose life the report records.
 ///

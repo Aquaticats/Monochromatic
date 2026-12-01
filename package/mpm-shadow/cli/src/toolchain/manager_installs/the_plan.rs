@@ -103,6 +103,7 @@ use super::super::error::ToolchainError;
 use super::super::model::LockedTool;
 /// Imports the locks the retirement reads,
 /// from the registry of lock files.
+use super::super::the_command_a_remedy_prints::the_command;
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
@@ -368,7 +369,12 @@ pub fn plan_the_retirement(
     if judged.is_empty() {
         return Ok(plan);
     }
-    let locks: KnownLocks = known_locks(ctx.scope, ctx.runner, extra_locks)?;
+    let locks: KnownLocks = known_locks(
+        ctx.scope,
+        ctx.runner,
+        extra_locks,
+        &the_command(ctx.scope.kind, "prune", "--managers"),
+    )?;
     // What: the host tuple rustup resolves a channel with, asked only when this run judges a rustup entry that is
     //  not a dated nightly.
     // Why: two locks that spell one rustup toolchain two ways are one toolchain only when it is the same directory

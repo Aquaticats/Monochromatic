@@ -1,0 +1,119 @@
+// What: the page beside this folder says no two rounds one wave holds name one file.
+// Why: kept as text, because no task runs a script this repository did not ship, and a reader can still read it.
+// Run: copy this file to a name ending .ts, then node <that copy> <the page path>.
+// Read the plan page, take each round's "Changes:" bullet, and report any path two rounds of one wave share.
+// Run: node --input-type=module-typescript <this file> <page>
+import { readFileSync } from "node:fs";
+
+const pagePath: string = process.argv[2] as string;
+const text: string = readFileSync(pagePath, "utf8");
+
+const waves: Record<string, string[]> = {
+  one: ["A1", "B1", "B2", "B3", "B5", "B6", "C1"],
+  two: ["A2", "B4", "C2", "C3", "C7"],
+  three: ["C4"],
+  four: ["C5", "C8"],
+  five: ["C6"],
+  six: ["D1"],
+  seven: ["D2"],
+};
+
+// Every bullet of a round runs from its "- Changes:" line to the next "- " bullet or the next heading.
+const roundFiles: Map<string, Set<string>> = new Map<string, Set<string>>();
+let round: string | undefined;
+let inChanges: boolean = false;
+let listTail: string = "";
+for (const line of text.split("\n")) {
+  const heading: RegExpMatchArray | null = line.match(/^### Round ([A-D]\d):/);
+  if (heading !== null) {
+    round = heading[1] as string;
+    inChanges = false;
+    continue;
+  }
+  if (line.startsWith("### ") || line.startsWith("## ") || line.startsWith("#### ")) {
+    round = undefined;
+    inChanges = false;
+    continue;
+  }
+  if (round === undefined) {
+    continue;
+  }
+  if (/^- Changes:$/.test(line)) {
+    inChanges = true;
+    listTail = "";
+    if (!roundFiles.has(round)) {
+      roundFiles.set(round, new Set<string>());
+    }
+    continue;
+  }
+  if (/^- /.test(line)) {
+    inChanges = false;
+    continue;
+  }
+  if (!inChanges) {
+    continue;
+  }
+  const written: string = (listTail + " " + line).trim();
+  listTail = written;
+  for (const found of written.matchAll(/`([^`]+)`/g)) {
+    const token: string = found[1] as string;
+    const looksLikePath: boolean = token.includes("/") || /\.(rs|md|txt|ts|jsonc)$/.test(token);
+    if (!looksLikePath) {
+      continue;
+    }
+    roundFiles.get(round)?.add(token.replace(/\/$/, ""));
+  }
+}
+
+let collisions: number = 0;
+for (const [name, members] of Object.entries(waves)) {
+  const seen: Map<string, string> = new Map<string, string>();
+  for (const member of members) {
+    const files: Set<string> = roundFiles.get(member) ?? new Set<string>();
+    if (files.size === 0) {
+      console.log(`wave ${name}: round ${member} names no path at all`);
+      collisions += 1;
+    }
+    for (const file of files) {
+      const other: string | undefined = seen.get(file);
+      if (other !== undefined && other !== member) {
+        console.log(`wave ${name}: ${other} and ${member} both name ${file}`);
+        collisions += 1;
+      }
+      seen.set(file, member);
+    }
+  }
+}
+for (const member of [...new Set(Object.values(waves).flat())]) {
+  const files: string[] = [...(roundFiles.get(member) ?? new Set<string>())];
+  console.log(`${member}: ${String(files.length)} paths`);
+}
+console.log(collisions === 0 ? "no path is named by two rounds of one wave" : `${String(collisions)} findings`);
+process.exitCode = collisions === 0 ? 0 : 1;
+
+// A path two rounds of different waves share is allowed only when the later wave's round waits for the earlier one,
+// and every round here names its waits in words; this lists them so the page can state them one by one.
+const waveOf: Map<string, number> = new Map<string, number>();
+Object.entries(waves).forEach(([name, members], index) => {
+  for (const member of members) {
+    waveOf.set(member, index);
+  }
+});
+const byFile: Map<string, string[]> = new Map<string, string[]>();
+for (const [member, files] of roundFiles) {
+  for (const file of files) {
+    byFile.set(file, [...(byFile.get(file) ?? []), member]);
+  }
+}
+console.log("--- shared across waves ---");
+for (const [file, members] of byFile) {
+  if (members.length < 2) {
+    continue;
+  }
+  const waves_ = members.map((member) => waveOf.get(member) as number);
+  if (new Set(waves_).size === 1) {
+    continue;
+  }
+  const sorted = [...members].sort((a, b) => (waveOf.get(a) as number) - (waveOf.get(b) as number));
+  console.log(`${file}: ${sorted.map((m) => `${m} (wave ${String((waveOf.get(m) as number) + 1)})`).join(", ")}`);
+}

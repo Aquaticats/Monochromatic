@@ -61,6 +61,7 @@ use super::super::scope::Scope;
 /// Imports the directory names the toolchain root keeps for something that is no tool.
 use super::super::segment::RESERVED_TOOL_DIRECTORIES;
 /// Imports the locks the cleanup judges what it deletes by.
+use super::super::the_command_a_remedy_prints::the_command;
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
@@ -104,6 +105,12 @@ use super::what_a_failed_run_says_it_removed::{
 use super::what_the_known_locks_name::{
     NamedByTheLocks,
     named_by_all,
+};
+/// Imports the tool folders no known lock names,
+/// and the line this command says about each before it deletes anything.
+use super::the_tool_folders_no_known_lock_names::{
+    the_line,
+    the_tool_folders_no_known_lock_names,
 };
 /// What:
 /// Every tool directory under the toolchain root,
@@ -245,7 +252,12 @@ pub fn prune_toolchain(
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks.
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
-    let locks: KnownLocks = known_locks(scope, runner, extra_locks)?;
+    let locks: KnownLocks = known_locks(
+        scope,
+        runner,
+        extra_locks,
+        &the_command(scope.kind, "prune", "--toolchain"),
+    )?;
     // What: that this run read the machine-wide lock, when it did and when this run writes at all.
     // Why: the record of locks read or written is the only witness a later run has for a machine-wide lock behind a
     //  folder it
@@ -257,7 +269,11 @@ pub fn prune_toolchain(
     // const recordLine = recordThatThisRunReadTheMachineWideLock(scope, !dryRun);
     // if (recordLine) say(`mpm-shadow: ${recordLine}`);
     // ```
-    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(scope, !dry_run) {
+    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(
+        scope,
+        !dry_run,
+        &the_command(scope.kind, "prune", "--toolchain"),
+    ) {
         crate::notices::say(&format!("mpm-shadow: {line}"));
     }
     // What: a known lock this run could not read stops the deletion, with the words and the remedy for that state.
@@ -289,6 +305,25 @@ pub fn prune_toolchain(
         ));
     }
     let names: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;
+    // What: one line on standard error for each tool folder under this account's root that no lock this run reads
+    //  names at all, said before the first deletion of this run.
+    // Why: the root is one per account, so a repository whose lock is none of the files this run reads installs into
+    //  the same folder this checkout prunes, and its finished copies went with no word before them; the line is the
+    //  answer this command already has for a tree git does not list, the `--lock` file, and it changes no decision
+    //  (L-7 of the second-pass read of `0.2.7-alpha.31`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const folder of theToolFoldersNoKnownLockNames(present, listed, names, scope.toolchainRoot)) say(theLine(folder));
+    // ```
+    for folder in the_tool_folders_no_known_lock_names(
+        &present,
+        &listed,
+        &names,
+        &scope.toolchain_root,
+    ) {
+        crate::notices::say(&the_line(&folder));
+    }
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();

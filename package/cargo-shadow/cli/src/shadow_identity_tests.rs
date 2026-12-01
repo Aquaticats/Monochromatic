@@ -609,6 +609,194 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
     use_root_for_test(None);
 }
 
+/// What:
+/// `const ANOTHER_ACCOUNT: u32` is the account number a test gives a folder to,
+/// so the folder belongs to an account that is not the one running the test.
+/// `u32` is the width an account number has in the system's own records;
+/// its siblings are `u16` and `u64`.
+/// `u16` is too narrow,
+/// because account numbers reach past 65535,
+/// and `u64` is wider than the field.
+/// Why:
+/// The check under test compares a folder's owner with this process's account,
+/// so a test of it needs a second number,
+/// and 65534 is the conventional "nobody" account of Linux,
+/// which no process of these tests runs as.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_ACCOUNT = 65534
+/// ```
+const ANOTHER_ACCOUNT: u32 = 65534;
+
+/// What:
+/// `fn a_start_folder_another_account_owns_is_passed_over()` is the control for the owner check:
+/// a folder that exists,
+/// carries mode `0700`
+/// and belongs to another account is not used to name a start.
+/// Why:
+/// The code says the folder it names a start in is "a folder of this account"
+/// and that one "that is not this account's own" is passed over,
+/// and a folder of mode `0700` owned by another account used to pass.
+/// For a shadow run by an account that may write there anyway (root),
+/// that folder's owner could then replace the link between its creation and the start.
+/// Taking the owner check out turns this test red;
+/// the container reading of 2026-12-01 shows it red before the check and green after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a start folder another account owns is passed over', () => {
+///   const roots = mkdirWithMode('start-names', 0o700)
+///   chownSync(roots, ANOTHER_ACCOUNT, ANOTHER_ACCOUNT) // a machine that cannot state an owner skips here
+///   useRootForTest({ kind: 'use', folder: roots })
+///   expect(startNameMake('rg', checked)).toBeUndefined()
+/// })
+/// ```
+#[test]
+fn a_start_folder_another_account_owns_is_passed_over() {
+    let folder = scratch();
+    let roots: PathBuf = folder.path().join("start-names");
+    // What: the folder a start would be named in, made with the mode the code makes it with.
+    // Why: the mode check alone refuses a folder another account may write in, so the mode must be the one
+    // the code uses for the owner check to be what this test measures.
+    use std::os::unix::fs::DirBuilderExt;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&roots)
+        .expect("make the folder a start would be named in");
+    // What: `chown(&roots, Some(ANOTHER_ACCOUNT), Some(ANOTHER_ACCOUNT))` hands the folder to another account;
+    // only a process that may change a file's owner can do that (root, or one holding the capability).
+    // Why: the check under test compares the folder's owner with this process's account, so the test needs the
+    // folder to belong to an account that is not this one.
+    let given: std::io::Result<()> =
+        std::os::unix::fs::chown(&roots, Some(ANOTHER_ACCOUNT), Some(ANOTHER_ACCOUNT));
+    // What: `MetadataExt::uid()` is the account number a file's record carries, and the scratch folder's own
+    // number is this test's account, because this test made it.
+    // Why: a folder whose owner did not change is no folder of another account, and a test that could not state
+    // an owner must not report a pass it did not earn.
+    use std::os::unix::fs::MetadataExt;
+    let ours: u32 = fs::metadata(folder.path())
+        .expect("read the scratch folder's owner")
+        .uid();
+    let owner: u32 = fs::metadata(&roots)
+        .expect("read the folder's owner")
+        .uid();
+    if given.is_err() || owner == ours {
+        eprintln!(
+            "a start folder another account owns: not run, this process cannot give {} away (it belongs to {owner})",
+            roots.display()
+        );
+        return;
+    }
+    use_root_for_test(Some(RootChoice::Use(roots.clone())));
+    let checked: fs::File = fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    let made: Option<StartName> = StartName::make(OsStr::new("rg"), &checked);
+    use_root_for_test(None);
+
+    assert!(
+        made.is_none(),
+        "a folder another account owns named this start: {} belongs to {owner}, not to {ours}",
+        roots.display()
+    );
+}
+
+/// What:
+/// `fn the_sweep_leaves_a_start_folder_another_account_owns()` is the control for the sweep:
+/// a folder left by a replaced start is cleared only when it is this account's own,
+/// and one that is not is left whole,
+/// while a folder of this account is still removed.
+/// Why:
+/// The sweep reads a folder's entries and unlinks them,
+/// which an account that may write in another account's folder (root) can do,
+/// so without the owner check the sweep would empty a folder this account does not own.
+/// Taking the owner check out of the sweep turns this test red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the sweep leaves a start folder another account owns', () => {
+///   const roots = mkdirWithMode('start-names', 0o700)
+///   const foreign = agedStartFolder(roots, 'start-1-0')
+///   const own = agedStartFolder(roots, 'start-2-0')
+///   chownSync(foreign, ANOTHER_ACCOUNT, ANOTHER_ACCOUNT) // a machine that cannot state an owner skips here
+///   startNameMake('rg', checked)                        // the sweep runs inside this call
+///   expect(exists(foreign)).toBe(true)
+///   expect(exists(own)).toBe(false)
+/// })
+/// ```
+#[test]
+fn the_sweep_leaves_a_start_folder_another_account_owns() {
+    let folder = scratch();
+    let roots: PathBuf = folder.path().join("start-names");
+    // What: the folder the starts name themselves in, with the mode the code makes it with.
+    // Why: a folder another account may write in is refused as a root before the sweep is reached at all.
+    use std::os::unix::fs::DirBuilderExt;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&roots)
+        .expect("make the folder the starts name themselves in");
+    // What: two folders a replaced start would leave, each holding one file where its link would be,
+    // and each as old as the sweep's threshold is past.
+    // Why: one of them is handed to another account below, and the other is the control that the sweep still
+    // removes what it is for.
+    let long_ago: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    let mut aged: Vec<PathBuf> = Vec::new();
+    for name in ["start-1-0", "start-2-0"] {
+        let folder_left: PathBuf = roots.join(name);
+        fs::create_dir_all(&folder_left).expect("make a folder a replaced start would leave");
+        fs::write(folder_left.join("rg"), b"").expect("write a file where the link would be");
+        fs::File::open(&folder_left)
+            .expect("open the folder left behind")
+            .set_times(fs::FileTimes::new().set_modified(long_ago))
+            .expect("age the folder left behind");
+        aged.push(folder_left);
+    }
+    let foreign: &PathBuf = &aged[0];
+    let own: &PathBuf = &aged[1];
+    // What: `chown` hands the first folder to another account, and `uid()` reads back who holds it.
+    // Why: the sweep's owner check is what this test measures, and a machine where the owner cannot be changed
+    // says nothing about it.
+    let given: std::io::Result<()> =
+        std::os::unix::fs::chown(foreign, Some(ANOTHER_ACCOUNT), Some(ANOTHER_ACCOUNT));
+    use std::os::unix::fs::MetadataExt;
+    let ours: u32 = fs::metadata(folder.path())
+        .expect("read the scratch folder's owner")
+        .uid();
+    let owner: u32 = fs::metadata(foreign)
+        .expect("read the folder left behind")
+        .uid();
+    if given.is_err() || owner == ours {
+        eprintln!(
+            "the sweep and a folder another account owns: not run, this process cannot give {} away (it belongs to {owner})",
+            foreign.display()
+        );
+        return;
+    }
+    use_root_for_test(Some(RootChoice::Use(roots.clone())));
+    let checked: fs::File = fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    // What: the start itself, which sweeps the abandoned folders before it makes its own.
+    // Why: the sweep has no entry point of its own, so a start is how a test reaches it.
+    let made: StartName = StartName::make(OsStr::new("rg"), &checked).expect("name a start");
+    drop(made);
+    use_root_for_test(None);
+
+    assert!(
+        foreign.exists(),
+        "the sweep removed a folder another account owns: {} belongs to {owner}, not to {ours}",
+        foreign.display()
+    );
+    assert!(
+        foreign.join("rg").symlink_metadata().is_ok(),
+        "the sweep emptied a folder another account owns: {} belongs to {owner}, not to {ours}",
+        foreign.display()
+    );
+    assert!(
+        !own.exists(),
+        "the sweep left a folder this account owns: {}",
+        own.display()
+    );
+}
+
 #[test]
 fn a_script_is_started_by_its_path() {
     let folder = scratch();
