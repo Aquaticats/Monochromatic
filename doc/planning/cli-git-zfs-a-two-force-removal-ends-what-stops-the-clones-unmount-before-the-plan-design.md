@@ -8,7 +8,8 @@
 Unapproved and non-final:
 the owner declares completion.
 This is the fifth revision,
-written at this branch's tree after `origin/main`'s `9e6ecf5793` was merged into it as `90d6a3bfec`,
+written at this branch's tree after `origin/main`'s `dd9cc94f28` was merged into it as `3e2b7c428b`
+(an earlier `9e6ecf5793` stands in it as `90d6a3bfec`),
 by a Pi run on a model of another vendor than the fourth revision's writer,
 not by the project.
 It changes no source file and no test.
@@ -2809,7 +2810,7 @@ and this round destroyed no guest because it started none.
 - Fifth revision,
   written at 2026-11-30T20:51:44-05:00,
   after the second gate read of 2026-11-30,
-  at this branch's tree with `origin/main`'s `9e6ecf5793` merged into it as `90d6a3bfec`:
+  at this branch's tree with `origin/main`'s `dd9cc94f28` merged into it as `3e2b7c428b`: 
   the question is that read's own draft,
   checked statement by statement against every file its `Backing:` lines name,
   with fifteen statements corrected from the source and none cut;
