@@ -32,10 +32,12 @@ use std::path::{
 /// Imports the hidden names this tool leaves,
 /// the question whether their installer ended,
 /// the marker that says whether a copy can be published,
-/// and what a hidden name holds.
+/// what a hidden name holds,
+/// and why this run can conclude nothing about the run that made one.
 use super::super::super::archive_staging::{
     Holds,
     Liveness,
+    WhyItCannotBeJudged,
     has_vouched_marker,
     hidden_siblings,
 };
@@ -50,8 +52,8 @@ use super::super::super::published_archive::{
 /// the sentence about a copy a prune moved aside,
 /// and the listing of the tool directories the prune above took before it read any lock.
 use super::super::what_a_failed_run_says_it_removed::{
-    WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE,
     after_removing,
+    what_a_later_prune_does_with_a_copy_it_moved_aside,
 };
 /// Imports the listing type the prune above hands this pass.
 use super::super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
@@ -233,22 +235,28 @@ fn the_line_for_a_name_it_cannot_judge(
 /// Why:
 /// The copy is the one thing a kill inside a removal can leave,
 /// and a name of another process namespace,
+/// a name no run can place,
 /// or one an earlier shape wrote,
 /// is never judged,
-/// so a person has to be told which run removes it and what deleting it by hand loses.
+/// so a person has to be told which run removes it and what deleting it by hand loses,
+/// and that answer is the one the reason this run concluded nothing supports.
 /// It is one line,
 /// because a person reads it beside the paths the run did delete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theLineForACopyAPruneMovedAside(path: string): string {
-///   return `left ${path}: the run that moved it aside to remove it cannot be judged, so it is not removed; ${WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE}`;
+/// function theLineForACopyAPruneMovedAside(path: string, why: WhyItCannotBeJudged): string {
+///   return `left ${path}: the run that moved it aside to remove it cannot be judged, so it is not removed; ${whatALaterPruneDoesWithACopyItMovedAside({ unknown: why })}`;
 /// }
 /// ```
-fn the_line_for_a_copy_a_prune_moved_aside(path: &Path) -> String {
+fn the_line_for_a_copy_a_prune_moved_aside(
+    path: &Path,
+    why: WhyItCannotBeJudged,
+) -> String {
     return format!(
-        "left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; {WHAT_A_LATER_PRUNE_DOES_WITH_A_COPY_IT_MOVED_ASIDE}",
-        path.display()
+        "left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; {}",
+        path.display(),
+        what_a_later_prune_does_with_a_copy_it_moved_aside(Liveness::Unknown(why))
     );
 }
 
@@ -344,7 +352,7 @@ pub(super) fn prune_hidden_siblings(
             let a_copy_a_prune_moved_aside: bool = sibling.holds == Holds::Removing;
             match sibling.liveness() {
                 Liveness::Running => continue,
-                Liveness::Unknown => {
+                Liveness::Unknown(why) => {
                     // What: what this run read at the name, from the hidden directory and the version's own name.
                     // Why: the line says what was read, and a tool no known lock names gives no program to look for.
                     //
@@ -360,10 +368,10 @@ pub(super) fn prune_hidden_siblings(
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // const line = aCopyAPruneMovedAside ? theLineForACopyAPruneMovedAside(path) : theLineForANameItCannotJudge(namedId, version, path, read);
+                    // const line = aCopyAPruneMovedAside ? theLineForACopyAPruneMovedAside(path, why) : theLineForANameItCannotJudge(namedId, version, path, read);
                     // ```
                     let line: String = if a_copy_a_prune_moved_aside {
-                        the_line_for_a_copy_a_prune_moved_aside(&sibling.path)
+                        the_line_for_a_copy_a_prune_moved_aside(&sibling.path, why)
                     } else {
                         the_line_for_a_name_it_cannot_judge(
                             named_id,

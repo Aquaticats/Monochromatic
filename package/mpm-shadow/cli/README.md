@@ -1019,14 +1019,24 @@ because only a worktree's own install links that name (`tests/printed_remedy/` r
 One of these sentences is the old-copy cleanup's.
 Its two arms are the two scopes,
 as the heading "When a copy stays" under "Old copies of this repository's tools" says:
-a checkout's run names this tree's lock and `mpm update <tool id>`,
-and a machine-wide run names this machine's global lock and `mpm-shadow update -g <tool id>`.
+a checkout's run names this tree's plan,
+`mpm update <tool id>` and `mpm install`,
+and a machine-wide run names this machine's plan,
+`mpm-shadow update -g <tool id>`,
+`mpm-shadow install -g`,
+and the `mpm-shadow install` a checkout runs,
+which is the run that removes the copy.
 `tests/old_copies/` runs the built binary as a machine-wide run,
 in a directory outside every checkout and over a disposable home,
-and holds three things about that arm:
+and holds five things about that arm:
 a cargo record above the managed version prints the machine's own words and leaves the copy and its link untouched,
 a record that only ties it prints no upgrade at all and moves the link to the managed copy,
-and `list --global` prints the same words and writes nothing.
+`list --global` prints the same words and writes nothing,
+and the sentence's own commands,
+read out of the printed text and run as printed,
+end with the copy removed and the link on the managed copy.
+The checkout's arm has the same control,
+in that tree.
 
 ### Bins the exposure folder links nowhere
 
@@ -2820,7 +2830,14 @@ from one list in the code.
   5.  Is that folder inside this tool's own config area and empty?
       It may be the mount point of a file system that is not mounted,
       so the lock could not be read,
-      and the line names `mpm-shadow install --global` and that folder as the ways out.
+      and the line names that folder,
+      the machine-wide plan a person writes in it,
+      and `mpm-shadow install --global` as the ways out.
+      The plan comes first because a folder that holds no lock holds no plan either,
+      and that command reads the plan before it writes anything:
+      measured on 2026-12-01 in that state,
+      `mpm-shadow install --global` ended 2 with
+      `the toolchain plan /x/config/monochromatic-dev/toolchain/toolchain.plan.jsonc does not exist`.
 
   Anything else is the state before anyone ran `--global`.
   That lock names nothing.
@@ -2861,6 +2878,51 @@ from one list in the code.
   running that command again records the lock once the record can be written.
   A run that read the lock and could not record it says so in the same report,
   because a later run whose folder is unreachable would then read that lock as not there.
+  What the verbs do in that state is not the same:
+
+  - `install --global` and `install --global --lockfile-only` and `update --global` end with status 1,
+    and the install step does not run:
+    a run whose plan is ahead of its lock writes the lock and then stops,
+    so **the lock stands and that run installs nothing**.
+    Measured on 2026-12-01 in a throwaway account:
+    the lock named both rows of a two-row plan afterwards,
+    the toolchain root held no exposure folder,
+    and the run printed no `toolchain install:` line.
+  - `prune --global --toolchain` and `prune --global --managers` end with status 0 and go on:
+    a prune records the lock it read,
+    so a record it cannot write does not change what it judges or deletes,
+    and it prints the same sentence as a notice before the lines about what it removed.
+    Measured on 2026-12-01 in the same state:
+    `mpm-shadow prune --global --toolchain` printed the notice and then deleted a copy no lock names,
+    and `mpm-shadow prune --global --managers` printed the notice and ended 0.
+
+  The sentence names what a person does first,
+  and then the command.
+  What to do first is about the record:
+  its path,
+  the operating system's own words for what is wrong with it,
+  and then what to mend.
+  Three kinds of record failure are told apart that way:
+  a record that cannot be read,
+  at `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+  with the kernel's `Permission denied (os error 13)` or the first line that is not this tool's header;
+  a record whose folder may not be written,
+  which names the temporary file it could not publish;
+  and a record whose folder cannot be made at all,
+  which names that folder and the answer the kernel gave.
+  A record of a text this tool does not read as its own is the first of the three,
+  and its mend says what the file has to be,
+  or that an account that never read or wrote a lock may delete it.
+  The command comes last,
+  and it is the command that run was in its plain form,
+  without the optional flags it may have carried:
+  `mpm-shadow install -g`,
+  `mpm-shadow update -g`,
+  `mpm-shadow prune -g --toolchain`,
+  or that same command for a checkout's own scope with no `-g`.
+  A run whose command line is not this tool's own keeps the older words,
+  `then run the command again`,
+  because no command it never ran may be printed for a person to paste.
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
@@ -2929,10 +2991,30 @@ from one list in the code.
   and not a version directory part of whose tree is gone.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
-  and a name whose run cannot be judged is printed and left with the same words:
-  the next `prune --toolchain` in that process namespace,
-  or after a reboot,
-  removes it.
+  and a name whose run cannot be judged is printed and left,
+  with words that name which run judges it, or that no run does.
+  Such a run reads three facts before it removes anything:
+  its own boot,
+  its own process namespace,
+  and the record of the run that moved the copy aside;
+  a run after a reboot needs the first two and no record,
+  because no process survives one.
+  So a `prune --toolchain` of the process namespace that wrote the name removes the copy once that run has ended,
+  and any prune after a reboot does,
+  each of them once its own reads answer.
+  Two states are narrowed in their own words:
+  a name that carries no boot and no process namespace is one no run ever judges,
+  not even after a reboot,
+  so deleting it by hand is the only thing that removes it,
+  and a name of this boot whose start time is the zero is one no run of this boot judges,
+  so only a run after a reboot that can read its own boot and process namespace removes it.
+  A copy this run cannot place,
+  because it cannot read its own boot or its own process namespace,
+  is one the next prune that can read both judges by the facts its name carries,
+  which the line says instead of promising a removal it cannot know of;
+  a copy whose remover's record this run could not read is removed by a run whose own read of that record answers.
+  Deleting any of those by hand loses nothing a prune keeps,
+  because the run that moved the copy aside had already chosen to delete it whatever the known locks say.
 - A third-party version is kept when any known lock names it;
   a repository-published crate keeps only its newest finished version,
   and nothing when no known lock names the crate.
@@ -3726,8 +3808,17 @@ when:
   or no finished managed copy of the bin exists (a version directory that cargo never recorded does not count),
   because the old copy may be the only working one.
 - cargo's record says the old copy is newer than the managed one:
-  upgrade this tree's lock with `mpm update <tool id>` in a checkout,
-  or this machine's global lock with `mpm-shadow update -g <tool id>` in a machine-wide run.
+  the version a scope installs is the version its plan's `request` names,
+  and the lock keeps that entry until the plan's text changes,
+  so this copy goes only after a person raises the request in the plan file the sentence names,
+  and then runs an install:
+  `mpm update <tool id>` then `mpm install` in a checkout,
+  and for a machine-wide run `mpm-shadow update -g <tool id>`,
+  `mpm-shadow install -g`,
+  and then `mpm-shadow install` inside a checkout,
+  because a machine-wide run searches no checkout and so never removes the copy itself.
+  No command of this tool raises a pinned request:
+  that edit is the person's.
 - the entry in the cargo bin directory is a symbolic link and not a copy.
 - some place could not be searched:
   git could not list the worktrees,
@@ -4019,6 +4110,14 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   every start writes the next start of the chain it inherited,
   whoever the marker was written for,
   so no chain of starts reaches a ninth shadow.
+  A stop at the cap says the count the marker holds,
+  the cap,
+  and the variable the count rides in,
+  `MONOCHROMATIC_SHADOW_STARTED_BY`,
+  and the two ways past it for a chain a person meant to run;
+  the tool it names is the one the marker was written for,
+  not only the one this shadow runs as
+  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A marker that names another tool and counts fewer than eight starts
   is a script of the family that handed this shadow another name,
   as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
