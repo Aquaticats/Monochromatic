@@ -102,6 +102,22 @@ export type AdvisorOperationEnd = 'complete' | 'exhausted' | 'deadline' | 'colle
 export type AdvisorRequestState = 'running' | 'answered' | 'failed' | 'cancelled';
 
 /**
+ Why the scheduler started one attempt, beside the recovery its request is.
+
+ This is the decision a recovery reason cannot carry. The ledger cannot derive
+ it from the attempts themselves: a second model started while the first one
+ still runs is an overlap, while one started after the first settled unusable is
+ a fallback, and both read the same from two attempt records, and a recovery
+ note calls both `initial` because each one sends its own endpoint's first
+ request.
+
+ `no-text-retry` is here because the decision is the scheduler's, though a
+ reader of a row already learns it from the attempt's recovery note and the row
+ does not print the two twice.
+ */
+export type AdvisorAttemptStartReason = 'initial' | 'no-text-retry' | 'fallback' | 'hedge';
+
+/**
  One provider request's immutable ledger entry, finalized at its own boundary.
 
  A logical attempt holds one of these per provider request: a model asked again
@@ -196,7 +212,7 @@ export type AdvisorAttemptRecord = {
    */
   readonly attempt: number;
   /**
-   Why this attempt was started, `initial` for a newly tried endpoint.
+   Why this attempt's own request was sent, `initial` for an endpoint's first one.
    */
   readonly recovery: AdvisorRequestRecovery;
   /**
@@ -207,6 +223,12 @@ export type AdvisorAttemptRecord = {
    Current locally observed state.
    */
   readonly state: AdvisorAttemptState;
+  /**
+   Scheduling decision that started this attempt, which its own recovery reason
+   cannot state; absent only on records written before the operation recorded
+   one.
+   */
+  readonly startReason?: AdvisorAttemptStartReason;
   /**
    Preparation start, included in operation deadline.
    */

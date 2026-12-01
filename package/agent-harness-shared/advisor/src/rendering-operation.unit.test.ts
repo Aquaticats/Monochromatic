@@ -55,4 +55,39 @@ await describe({ name: '', children: [
     const result = renderAdvisorOperationSummary({ details, text: 'Review text', expanded: false, theme, },);
     expect(result,).not.toContain('Initial selection',);
   }, },),
+  it({ name: 'collapsed summary keeps the reason an attempt was started', fn: async (): Promise<void> => {
+    const details = { operation: {
+      attempts: [
+        { model: 'prov/alpha', attempt: 1, state: 'failed', startReason: 'initial' },
+        { model: 'other/beta', attempt: 1, state: 'succeeded', startReason: 'fallback' },
+        { model: 'other/beta', attempt: 2, state: 'succeeded', startReason: 'no-text-retry' },
+      ],
+      reviews: [{ model: 'other/beta' }], usageIncomplete: false, end: 'complete',
+    } };
+    const result = renderAdvisorOperationSummary({ details, text: 'Review text', expanded: false, theme, },);
+    expect(result,).toContain('prov/alpha #1 failed;',);
+    expect(result,).toContain('other/beta #1 succeeded (fallback to this model)',);
+    // The no-text retry is named by the attempt's own recovery note, so the
+    // summary does not say it a second time.
+    expect(result,).toContain('other/beta #2 succeeded',);
+    expect(result,).not.toContain('retry after no visible text',);
+  }, },),
+  it({ name: 'summary of a record written before start decisions names no reason', fn: async (): Promise<void> => {
+    const details = { operation: {
+      attempts: [{ model: 'q/b', attempt: 1, state: 'succeeded' }],
+      reviews: [{ model: 'q/b' }], usageIncomplete: false, end: 'complete',
+    } };
+    const result = renderAdvisorOperationSummary({ details, text: 'Review text', expanded: false, theme, },);
+    expect(result,).toContain('q/b #1 succeeded',);
+    expect(result,).not.toContain('(',);
+  }, },),
+  it({ name: 'summary of a record naming a decision this version does not know adds no guess', fn: async (): Promise<void> => {
+    const details = { operation: {
+      attempts: [{ model: 'q/b', attempt: 1, state: 'failed', startReason: 'retry-after-transient-transport' }],
+      reviews: [], usageIncomplete: false, end: 'exhausted',
+    } };
+    const result = renderAdvisorOperationSummary({ details, text: 'no usable review', expanded: false, theme, },);
+    expect(result,).toContain('q/b #1 failed',);
+    expect(result,).not.toContain('retry-after-transient-transport',);
+  }, },),
 ], },);

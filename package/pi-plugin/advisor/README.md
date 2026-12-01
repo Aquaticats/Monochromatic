@@ -286,11 +286,34 @@ Tool progress contains model identities,
  attempt states,
  context sizes,
  reasoning level names,
- and remaining timing bounds.
+ recovery reasons,
+ elapsed time,
+ remaining timing bounds,
+ and the scheduling decision that started an attempt.
+A recovery reason names why a request was sent:
+ an endpoint's first request,
+ the same endpoint asked one reasoning level down after an answer with nothing visible,
+ or the same endpoint asked again with evidence short enough for its refusal.
+The scheduling decision is the fact no recovery reason can carry.
+A fallback to another model and an overlapping reviewer both send their own endpoint's first request,
+ which is why a recovery reason names neither.
+The scheduler records it on the attempt it starts,
+ and the row prints it only where the recovery reason does not already say it:
+ a fallback after an attempt left nothing usable,
+ or an overlapping reviewer the launch delay started.
+ The final collapsed result names the same decisions,
+ so the transient row is not the only place they appear.
 Partial updates exclude provider diagnostics,
  serialized evidence,
  and review text.
 Final results retain the operation ledger and display every attempted model.
+
+Probe of the rule above,
+ measured on this branch with `mise run //package/pi-plugin/advisor:verify:host`:
+ a fallback reads `fallback to this model`,
+ an empty answer's retry reads `recovery=no-text-lower-reasoning`,
+ and a provider that never answers leaves a row naming `fixture-credit/a attempt 1: running`
+ with its remaining deadline.
 
 The ledger records one immutable entry per provider request.
 An attempt holds the requests it sent.
@@ -484,6 +507,9 @@ It verifies actual tool results,
  an exhausted-credit provider blocked before its sibling model dispatches,
  a refusal for size answered with shorter evidence,
  and an empty answer asked again one reasoning level lower.
+A slow provider keeps its row readable while it waits,
+ and the recovery a row names is read back out of the host's own partial updates
+ rather than out of the extension's own word for it.
 It supplies no ambient credentials or live conversation,
  bounds captured output,
  and rejects child stderr.
