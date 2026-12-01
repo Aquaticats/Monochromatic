@@ -22,17 +22,22 @@
 //! ```
 
 /// What:
-/// `use std::collections::BTreeMap;` imports the sorted map one path's answers are kept in while its folders are asked about.
+/// `use std::collections::HashMap;` imports the unordered map one path's answers are kept in while its folders are asked about
+/// (sibling:
+/// `BTreeMap`,
+/// sorted,
+/// which measured no better here on 2026-12-01,
+/// and nothing here is iterated,
+/// so there is no order for a hash to lose).
 /// Why:
 /// A folder above one path is asked about twice or three times by the walk,
-/// and a sorted map answers the second ask without resolving the folder again;
-/// its sibling `HashMap` would do the same lookup with a hash instead of a comparison.
+/// and a sorted map answers the second ask without resolving the folder again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const asked = new Map<string, string | undefined>()
 /// ```
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types a folder and its spelling are.
 /// Why:
@@ -147,10 +152,10 @@ pub(super) struct Readings<'a> {
 pub(super) struct Answers {
     /// The mount table's line for each folder of this path,
     /// and nothing for a folder it does not name.
-    pub(super) mounted: BTreeMap<PathBuf, Option<PathBuf>>,
+    pub(super) mounted: HashMap<PathBuf, Option<PathBuf>>,
     /// The record's line for each folder of this path,
     /// and nothing for a folder it does not name.
-    pub(super) remembered: BTreeMap<PathBuf, Option<PathBuf>>,
+    pub(super) remembered: HashMap<PathBuf, Option<PathBuf>>,
 }
 
 /// What:
@@ -176,14 +181,14 @@ impl Answers {
     /// ```
     pub(super) fn new() -> Answers {
         return Answers {
-            mounted: BTreeMap::new(),
-            remembered: BTreeMap::new(),
+            mounted: HashMap::new(),
+            remembered: HashMap::new(),
         };
     }
 }
 
 /// What:
-/// `fn is_named(lookups: &Spellings, kept: &mut BTreeMap<PathBuf, Option<PathBuf>>, folder: &Path) -> Option<PathBuf>`
+/// `pub(super) fn is_named(lookups: &Spellings, kept: &mut HashMap<PathBuf, Option<PathBuf>>, folder: &Path) -> Option<PathBuf>`
 /// is the line of one reading that names the folder,
 /// asked once for each folder of a path.
 /// Why:
@@ -198,7 +203,7 @@ impl Answers {
 /// ```
 pub(super) fn is_named(
     lookups: &Spellings,
-    kept: &mut BTreeMap<PathBuf, Option<PathBuf>>,
+    kept: &mut HashMap<PathBuf, Option<PathBuf>>,
     folder: &Path,
 ) -> Option<PathBuf> {
     if let Some(was) = kept.get(folder) {

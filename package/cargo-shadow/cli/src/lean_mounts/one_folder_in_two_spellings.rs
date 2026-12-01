@@ -49,13 +49,17 @@
 /// ```
 use std::{
     cell::RefCell,
-    collections::BTreeMap,
-    collections::BTreeSet,
-    ffi::OsString,
+    collections::HashMap,
+    collections::HashSet,
+    ffi::{
+        OsStr,
+        OsString,
+    },
     path::{
         Path,
         PathBuf,
     },
+    rc::Rc,
 };
 
 thread_local! {
@@ -67,7 +71,7 @@ thread_local! {
     /// ```ts
     /// const ANSWERS: Map<string, string | undefined> = new Map()
     /// ```
-    static ANSWERS: RefCell<BTreeMap<PathBuf, Option<PathBuf>>> = const { RefCell::new(BTreeMap::new()) };
+    static ANSWERS: RefCell<HashMap<PathBuf, Option<Rc<PathBuf>>>> = RefCell::new(HashMap::new());
 }
 
 /// What:
@@ -92,10 +96,27 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
     // ```ts
     // const kept = ANSWERS.get(path); if (kept !== undefined) return kept;
     // ```
-    if let Some(kept) = ANSWERS.with(|slot| {
-        return slot.borrow().get(path).cloned();
-    }) {
-        return kept;
+    if let Some(kept) = known_answer(path) {
+        return Some((*kept).clone());
+    }
+    // What: `through_the_parent` is this folder's answer built from its parent's, when the parent's is known and this folder is no
+    // symbolic link of its own.
+    // Why: the walk up the path calls `canonicalize` on every folder that is not there, once each, and a pass asks this question about
+    // ten thousand folders; one `lstat` against the parent's known answer is what made a question cost 31 µs instead of 55 µs
+    // (measured 2026-12-01, `doc/the-cost-of-the-mount-match-measured-2026-12-01.md`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const throughTheParent = resolvedThroughItsParent(path); if (throughTheParent !== undefined) { ANSWERS.set(path, throughTheParent); return throughTheParent; }
+    // ```
+    if let Some(answer) = resolved_through_its_parent(path) {
+        ANSWERS.with(|slot| {
+            slot.borrow_mut().insert(
+                path.to_path_buf(),
+                Some(answer.clone()),
+            );
+        });
+        return Some((*answer).clone());
     }
     // What: `below` collects the path's own last components while the folders above it do not exist, deepest first.
     // Why: the components below the deepest folder that is there were never followed by the kernel, so they are kept as written.
@@ -118,10 +139,22 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
             for part in below.iter().rev() {
                 whole.push(part);
             }
+            // What: `shared` is the answer as one counted pointer, so a later ask of the same path copies the pointer and not the path.
+            // Why: the walk asks about the same folder once per reading and once per tree, and copying a path per ask was an allocation
+            // this round removed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const shared = whole
+            // ```
+            let shared: Rc<PathBuf> = Rc::new(whole);
             ANSWERS.with(|slot| {
-                slot.borrow_mut().insert(path.to_path_buf(), Some(whole.clone()));
+                slot.borrow_mut().insert(
+                    path.to_path_buf(),
+                    Some(shared.clone()),
+                );
             });
-            return Some(whole);
+            return Some((*shared).clone());
         }
         let Some(name) = above.file_name() else {
             ANSWERS.with(|slot| {
@@ -138,10 +171,121 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
 }
 
 /// What:
+/// `fn known_answer(path: &Path) -> Option<Rc<PathBuf>>` is the answer this thread already has for the path,
+/// if it has one.
+/// Why:
+/// Two questions ask it:
+/// the path's own,
+/// and the shortcut below it that builds a child's answer from its parent's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const knownAnswer = (path: string): string | undefined => ANSWERS.get(path);
+/// ```
+fn known_answer(path: &Path) -> Option<Rc<PathBuf>> {
+    return ANSWERS.with(|slot| {
+        return slot.borrow()
+            .get(path)
+            .cloned()
+            .flatten();
+    });
+}
+
+/// What:
+/// `fn resolved_through_its_parent(path: &Path) -> Option<Rc<PathBuf>>` is the parent's resolved spelling with this folder's own
+/// name added,
+/// when the parent's answer is already known and this folder is no symbolic link.
+/// Why:
+/// `canonicalize` on a folder that is not there fails,
+/// and the walk then asks its parent,
+/// so a path five folders below the last one that exists pays five failing calls;
+/// a folder that is not there and a folder that is not a link both resolve to the parent's spelling plus their own name,
+/// which is one `lstat` once the parent has been asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const resolvedThroughItsParent = (path: string): string | undefined => { const parent = dirname(path); const known = ANSWERS.get(parent); if (known === undefined) return undefined; if (isSymlink(path)) return undefined; return join(known, basename(path)); };
+/// ```
+fn resolved_through_its_parent(path: &Path) -> Option<Rc<PathBuf>> {
+    // What: `parent` is the folder this one would be written under.
+    // Why: the shortcut needs an answer to build on, and the root has no parent to ask.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parent = dirname(path)
+    // ```
+    // What: the `?` at the end of `path.parent()?` returns `None` from this function when the path has no parent, which is the root.
+    // Why: the shortcut has nothing to build on above the root, and `?` says that in one line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parent = dirname(path); if (parent === '/') return undefined;
+    // ```
+    let parent: &Path = path.parent()?;
+    // What: `known` is the answer the parent already has, and the shortcut is nothing without it.
+    // Why: asking the parent here would be the same failing call the walk makes, one folder at a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const known = ANSWERS.get(parent)
+    // ```
+    // What: the `?` returns `None` when the parent's answer is not known yet.
+    // Why: asking the parent here would be the same failing call the walk makes, one folder at a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const known = ANSWERS.get(parent); if (known === undefined) return undefined;
+    // ```
+    let known: Rc<PathBuf> = known_answer(parent)?;
+    // What: a folder that is a symbolic link of its own is the one state this shortcut cannot answer.
+    // Why: its spelling resolves to its target's, and only the file system knows that;
+    // a folder that is not there and a folder that is not a link both resolve to the parent's spelling plus their own name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isSymlink(path)) return undefined
+    // ```
+    let link: bool = matches!(std::fs::symlink_metadata(path), Ok(found) if found.is_symlink());
+    if link {
+        return None;
+    }
+    // What: `name` is this folder's own last component, which the parent's answer does not hold.
+    // Why: building the child's spelling is the parent's plus this word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = basename(path)
+    // ```
+    // What: the `?` returns `None` for a path whose last component is `..` or the root, which has no name to add.
+    // Why: the parent's answer plus this word is the whole answer, and a path with no word has none to build.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = basename(path); if (name === '') return undefined;
+    // ```
+    let name: &OsStr = path.file_name()?;
+    // What: `whole` is the parent's spelling with this folder's name added, which is what `canonicalize` would answer.
+    // Why: it is the answer a caller compares with a mount point's line, and it must be one owned path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whole = join(known, name)
+    // ```
+    let mut whole: PathBuf = (*known).clone();
+    whole.push(name);
+    return Some(Rc::new(whole));
+}
+
+/// What:
 /// `pub(super) struct Spellings` is one reading's mount points prepared for the question whether a folder is one of them:
 /// the paths as the reading spells them,
 /// and the one spelling each of them resolves to,
-/// each in a sorted set so a lookup is logarithmic rather than a look at every line.
+/// each in a hash set or map so a lookup is one hash of the path's bytes rather than a comparison with every line
+/// (sibling:
+/// `BTreeSet`/`BTreeMap`,
+/// sorted and slower to look up,
+/// and nothing here is iterated,
+/// so there is no order for a hash to lose).
 /// Why:
 /// The rule used to ask a folder against every line of every reading,
 /// which is ancestors times names,
@@ -162,7 +306,7 @@ pub struct Spellings {
     /// Every mount point of this reading,
     /// exactly as the reading spells it,
     /// so a path spelled the way the reading spells it is answered without asking the file system anything.
-    as_written: BTreeSet<PathBuf>,
+    as_written: HashSet<PathBuf>,
     /// The spelling each mount point resolves to,
     /// against the spelling the reading itself wrote for it,
     /// because the sentence a person reads names the folder of the line they have to find and remove,
@@ -170,7 +314,7 @@ pub struct Spellings {
     ///
     /// A path reached through a link is matched by this half,
     /// and building it once per reading takes both halves out of the walk over a path's ancestors.
-    resolved: BTreeMap<PathBuf, PathBuf>,
+    resolved: HashMap<PathBuf, PathBuf>,
 }
 
 /// What:
@@ -203,7 +347,7 @@ impl Spellings {
         // ```ts
         // const asWritten = new Set<PathBuf>(points)
         // ```
-        let as_written: BTreeSet<PathBuf> = points.iter().cloned().collect();
+        let as_written: HashSet<PathBuf> = points.iter().cloned().collect();
         // What: `resolved_points` holds one entry per point the file system answered for, from the spelling it resolved to to the
         // line the reading wrote.
         // Why: a point that no longer exists resolves to nothing, and a map from a spelling to nothing has nothing to look up.
@@ -212,7 +356,7 @@ impl Spellings {
         // ```ts
         // const resolvedPoints = new Map<string, string>()
         // ```
-        let mut resolved_points: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
+        let mut resolved_points: HashMap<PathBuf, PathBuf> = HashMap::new();
         for point in &as_written {
             // What: `resolved(point)` is the point with every link in its existing part followed, and nothing when no part of it is there.
             // Why: this is the spelling half of the question, taken once instead of once per question.
@@ -263,9 +407,14 @@ impl Spellings {
         // const found = resolved(folder)
         // ```
         let found: Option<PathBuf> = resolved(folder);
-        let Some(reached) = found else {
-            return None;
-        };
+        // What: the `?` returns `None` when no part of the folder is there, so no spelling of it can be compared.
+        // Why: a folder no part of which exists names no folder, and this reading's lines are folders.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reached = found; if (reached === undefined) return undefined;
+        // ```
+        let reached: PathBuf = found?;
         // What: `written` is the line the reading wrote whose own spelling resolves to this one.
         // Why: the sentence a person reads names the folder to find and remove, and the line is how they find it.
         //

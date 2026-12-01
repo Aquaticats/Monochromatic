@@ -366,17 +366,17 @@ pub(super) fn absence_of_the_path(
     // ```ts
     // if (namedPoint(declared, folder) !== undefined) return { kind: 'maybe-not-mounted', folder: namedPoint(declared, folder), why: 'a-register-names-it' };
     // ```
-    // What: `point` is the register's own line that names the folder, under either spelling.
+    // What: `row` is the register's own line that names the folder, under either spelling.
     // Why: a person's sentence names the folder of the row to find and remove, which is the register's own spelling.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const point = declared.spellings().namedPoint(folder)
+    // const row = declared.spellings().namedPoint(folder)
     // ```
-    let point: Option<&Path> = readings.declared.spellings().named_point(&folder);
-    if let Some(found) = point {
+    let row: Option<&Path> = readings.declared.spellings().named_point(&folder);
+    if let Some(declared_line) = row {
         return Absence::MaybeNotMounted {
-            folder: found.to_path_buf(),
+            folder: declared_line.to_path_buf(),
             why: WhyNotConfirmed::ARegisterNamesIt,
         };
     }
@@ -404,17 +404,17 @@ pub(super) fn absence_of_the_path(
     // ```ts
     // if (namedPoint(remembered, folder) !== undefined) return { kind: 'maybe-not-mounted', folder: namedPoint(remembered, folder), why: 'a-pass-saw-it-mounted' };
     // ```
-    // What: `point` is the record's own line that names the folder, under either spelling.
+    // What: `line` is the record's own line that names the folder, under either spelling.
     // Why: a person's sentence names the folder of the line to find and remove, which is the record's own spelling.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const point = readings.remembered.spellings().namedPoint(folder)
+    // const line = readings.remembered.spellings().namedPoint(folder)
     // ```
-    let point: Option<&Path> = readings.remembered.spellings().named_point(&folder);
-    if let Some(found) = point {
+    let line: Option<&Path> = readings.remembered.spellings().named_point(&folder);
+    if let Some(recorded_line) = line {
         return Absence::MaybeNotMounted {
-            folder: found.to_path_buf(),
+            folder: recorded_line.to_path_buf(),
             why: WhyNotConfirmed::APassSawItMounted,
         };
     }
@@ -429,7 +429,7 @@ pub(super) fn absence_of_the_path(
     // ```ts
     // const above = notMountedAtOrAbove(mounted, declared, remembered, path.ancestors().slice(indexOf(folder) + 1)); if (above) return { kind: 'maybe-not-mounted', folder: above[0], why: above[1] };
     // ```
-    if let Some((point, why)) = not_mounted_at_or_above(
+    if let Some((named_above, why)) = not_mounted_at_or_above(
         &readings,
         &mut answers,
         path.ancestors()
@@ -439,7 +439,7 @@ pub(super) fn absence_of_the_path(
             .skip(1),
     ) {
         return Absence::MaybeNotMounted {
-            folder: point,
+            folder: named_above,
             why,
         };
     }
