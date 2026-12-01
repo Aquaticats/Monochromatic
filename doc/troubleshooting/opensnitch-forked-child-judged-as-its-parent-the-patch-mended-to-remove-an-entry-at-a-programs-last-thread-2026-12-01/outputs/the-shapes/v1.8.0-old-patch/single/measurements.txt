@@ -1,0 +1,12 @@
+=== arm v1.8.0-old-patch, shape single, at 2026-12-01T18:23:02+0000
+gate folder /root/threadtable/gates/v1.8.0-old-patch-single-4
+table: lru_hash max_entries=1024
+probe: probe pid 73969 mode single
+table before go-1: entries=3 key=(group 0, thread 73969)
+probe: connect-1 failed: errno 103 (Software caused connection abort)
+probe: second-thread none
+table after the thread stage: entries=3 key=(group 0, thread 73969)
+probe: connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: entries=3 key=(group 0, thread 73969)
+probe exit status: 0
+table after the process ended: entries=2

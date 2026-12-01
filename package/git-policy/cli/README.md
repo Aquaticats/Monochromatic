@@ -3842,6 +3842,14 @@ and the new subvolume's directory there is the only copy of what it holds:
 the rollback names those entries and
  deletes nothing until `--discard-left-out` is given with `--rollback`
  (or you delete the new subvolume yourself).
+The folder of this program's own lock-holder records,
+`<common git dir>/cli-git-lock-holders/`,
+is left alone whole by that carry
+and never counts as an entry either kind of deletion holds back for:
+those records are this program's bookkeeping of the commands it started in a tree,
+and a record the checkout no longer holds is one a later command of this program swept there,
+never a file you deleted or unpacked
+(issue 6827).
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,
@@ -4879,7 +4887,7 @@ and every push of `main` failed from then on with
 with nothing recording which command had made it.
 A push address like that ends its retry plan at once and is reported once:
 the record names the address,
-says that no try of it can land,
+says that it is a name below the clone's own directory and that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and gives `git remote set-url --push <remote> <address>` and `git push <remote> <branch>` as the ways on.
 A clone that was given such a word on purpose,
@@ -4893,6 +4901,12 @@ so neither of those ends a plan
 (`src/native/push/push_address_that_cannot_be_a_remote.rs`;
 the owner's decision of 2026-11-13 is recorded in
 `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
+A name below the worktree keeps that same retry where the filesystem cannot prove no drive will fill it:
+a symbolic link among the name's parts or a place whose nearest existing directory holds nothing is what an unmounted
+drive looks like,
+so the plan is kept (issue 6806).
+The word rule `APQ` of `AGENTS.md` plants is neither of those,
+so its plan still ends (issue 6320).
 
 In a linked worktree,
  the one whose Git directory is not the common one,
@@ -6135,6 +6149,13 @@ none is waited out or retried on the moved head yet:
   A runtime directory whose path leaves no room for the service's socket file is not such a cause:
   the service is listened at an abstract name derived from that directory instead,
   and the commit is made (`SPEC.md`,
+  "Where the service listens").
+  The home folder's length decides nothing here:
+  the service's socket path is built from the session's runtime directory,
+  `/run/user/<your number>`,
+  which the home folder is no part of,
+  so a home folder whose name is long changes nothing about where the service listens,
+  and every commit goes as it does for anyone else (`SPEC.md`,
   "Where the service listens").
   An account without user services is still told `loginctl enable-linger`,
   which is also what a session bus with no user manager behind it says.
@@ -8064,6 +8085,15 @@ with what ended it in that record,
 so the later lines say which entry differs,
 not only that files are missing,
 and no later command stages the source again for it.
+One worktree can hold two records,
+one named after the journal of its copy and one after the claim an add wrote,
+and one line names it however many records do:
+the line carries the words of the earliest written of the records that give the answer every record of that worktree
+gives,
+by the moment each record's own file holds,
+because a record's name begins with a random identifier and says nothing about which record a command wrote first.
+So a line says a second attempt comes only when one does,
+and names the removal that is the way left only when nothing tries that copy again.
 The record is named after the journal of the copy it describes,
 so the command that finishes that journal takes the record with it:
 a copy the ceiling stopped writes its record before it removes its journal and its stage,

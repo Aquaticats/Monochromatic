@@ -1,0 +1,14 @@
+=== arm master-old-patch, shape leader, at 2026-12-01T18:21:06+0000
+gate folder /root/threadtable/gates/master-old-patch-leader-4
+table: lru_hash max_entries=1024
+probe: probe pid 73503 mode leader-exits
+table before go-1: entries=3 key=(group 0, thread 73503)
+probe: leader exiting
+table after the leader ended: entries=2
+probe: second-thread connect-1 failed: errno 103 (Software caused connection abort)
+table after connect-1: entries=2
+probe: second-thread connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: entries=2
+probe: second-thread ending
+probe exit status: 0
+table after the process ended: entries=2
