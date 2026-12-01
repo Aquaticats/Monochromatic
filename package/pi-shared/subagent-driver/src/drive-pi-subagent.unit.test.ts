@@ -63,6 +63,7 @@ import {
   type RunSummary,
   SCRATCH_ROOT_VARIABLE,
   scratchFolderLineOf,
+  sayTheCallPastTheLimit,
   START_ATTEMPTS,
   STOP_FILE_NAME,
   TEMPORARY_FOLDER_LINKS_NAME,
@@ -405,6 +406,12 @@ const ABSENT_SUMMARY: RunSummary = {
 type Finished = {
   readonly status: number;
   readonly standardError: string;
+
+  /**
+   What the driver wrote to its own standard output, which is the stream a caller reads its answer on and the one a line a
+   reader of the journal needs must never reach.
+   */
+  readonly standardOutput: string;
   readonly summary: RunSummary;
   readonly feed: readonly Record<string, unknown>[];
   readonly commands: readonly string[];
@@ -829,10 +836,10 @@ async function installStandIn(folder: string,): Promise<void> {
   await chmod(launcher, 0o700,);
 }
 
-async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<readonly [number, string,]> {
+async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<readonly [number, string, string,]> {
   try {
     const result = await running;
-    return [CLEAN_STATUS, String(result.stderr,),];
+    return [CLEAN_STATUS, String(result.stderr,), String(result.stdout,),];
   }
   catch (error) {
     /**
@@ -842,16 +849,19 @@ async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<reado
       readonly code?: unknown;
       readonly signal?: unknown;
       readonly stderr?: unknown;
+      readonly stdout?: unknown;
     };
     // A driver the test's own outer deadline killed has no exit code, so the signal that ended it is named in the text a
     // failing test prints, instead of the test reporting a bare null status.
     const endedBySignal = (typeof failure.signal) === 'string';
     const exitCodeIsNumber = (typeof failure.code) === 'number';
     const standardErrorIsText = (typeof failure.stderr) === 'string';
+    const standardOutputIsText = (typeof failure.stdout) === 'string';
     const signalNote = endedBySignal ? `\n[the driver was ended by ${failure.signal}]` : '';
     return [
       exitCodeIsNumber ? failure.code : FAILED_STATUS,
       `${standardErrorIsText ? failure.stderr : ''}${signalNote}`,
+      standardOutputIsText ? failure.stdout : '',
     ];
   }
 }
@@ -1025,7 +1035,7 @@ async function runDriver(
     killSignal: 'SIGKILL',
   },);
   await using driver = await owningDriver(running,);
-  const [[status, standardError,],] = await Promise.all([
+  const [[status, standardError, standardOutput,],] = await Promise.all([
     exitOf(driver.running,),
     whileRunning?.({
       runFolder,
@@ -1047,6 +1057,7 @@ async function runDriver(
   return {
     status,
     standardError,
+    standardOutput,
     scratchFolder,
     summary: await readSummary(join(runFolder, 'summary.json',),),
     feed: (await readLines(join(runFolder, 'feed.jsonl',),)).map((line,) => JSON.parse(line,) as Record<string, unknown>),
@@ -3337,6 +3348,59 @@ await describe({
         expect(named,).toContain(`99.9% of 1 finished calls ended within ${String(CLOSED_CALL_LIMIT_MILLISECONDS / MILLISECONDS_PER_SECOND,)} s`,);
         // One line for one call, however many looks of the watch followed it.
         expect(named.trim().split('\n',),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'writes the line it names to its own standard error, which its unit\'s journal reads, and nothing to its standard output',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: 'call-never-returns',
+          wallSeconds: NAMING_WALL_SECONDS,
+          // The same limit as the test above plants: one finished call that took the whole limit, which this run's call passes.
+          prepare: async function plantTheLimit({ runFolder, }) {
+            await plantAFinishedCall({
+              runsFolder: dirname(runFolder,),
+              closedCallMilliseconds: CLOSED_CALL_LIMIT_MILLISECONDS,
+            },);
+          },
+          whileRunning: async function waitForTheLine({ runFolder, driverHasStopped, }) {
+            await waitForLine({
+              file: join(
+                runFolder,
+                OVERDUE_CALL_FILE_NAME,
+              ),
+              text: 'STUCK?',
+              driverHasStopped,
+            },);
+            await writeFile(
+              join(
+                runFolder,
+                STOP_FILE_NAME,
+              ),
+              '',
+            );
+          },
+        },);
+        expect(run.summary.endReason,).toBe('stop-file',);
+        /**
+         The driver's own lines about a call, which its unit's journal takes from its standard error.
+         */
+        const journal = run.standardError.split('\n',)
+          .filter(function namesACall(line,) {
+            return line.includes('STUCK?',);
+          },);
+        // One line for the one call named, however many looks of the watch followed it: the journal is told once, as the file is
+        // written once.
+        expect(journal,).toHaveLength(1,);
+        // The line names the run whose folder holds the call, the tool, and the limit the call passed.
+        expect(journal[0],).toContain(`${basename(run.runFolder,)}: STUCK? bash open `,);
+        expect(journal[0],).toContain(
+          `99.9% of 1 finished calls ended within ${String(CLOSED_CALL_LIMIT_MILLISECONDS / MILLISECONDS_PER_SECOND,)} s`,
+        );
+        // The line is tagged with the function that writes it, as every line this package logs is.
+        expect(journal[0],).toContain(`[${sayTheCallPastTheLimit.name}]`,);
+        // A run's answer is what a caller reads on its standard output, which holds no journal line.
+        expect(run.standardOutput,).not.toContain('STUCK?',);
       },
     },),
     it({
