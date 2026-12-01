@@ -142,6 +142,78 @@ fn a_file_the_source_does_not_hold_stops_the_checkout() {
     remove(root.as_path());
 }
 
+/// A tracked file the killed clone left with no bytes is the add's own,
+/// so Git's own checkout fills it and the worktree is finished.
+/// Why:
+///   The placement ladder's clone creates the destination file and then clones the source's bytes into it
+///   (`worktree_clone_entry::clone_one_entry`),
+///   so this is the state a kill at that clone leaves;
+///   a file of no bytes holds nothing of anyone's,
+///   and leaving the worktree unfinished is what refuses every command in it
+///   (the file the rung's copy left empty can be the repository's own configuration,
+///   which a command of the wrapper reads before it does anything).
+#[test]
+fn an_empty_file_the_killed_copy_left_is_filled_by_the_checkout() {
+    let (root, repo, destination) = interrupted_checkout("checkout-unfilled-copy");
+    std::fs::write(destination.join("a.txt"), b"").expect("the file the killed clone left empty");
+    let end: CheckoutFinish = finish_interrupted_checkout(
+        repo.join(".git").as_path(),
+        destination.as_path(),
+        repo.as_path(),
+        &git_context(),
+        true,
+        &CopyCeiling::unbounded(),
+    )
+    .expect("the pass answers");
+    assert!(
+        matches!(end, CheckoutFinish::Finished(_)),
+        "the checkout is finished: {end:?}"
+    );
+    assert_eq!(
+        std::fs::read(destination.join("a.txt")).expect("the tracked file"),
+        b"first\n",
+        "Git's own checkout fills the file the clone never did"
+    );
+    assert_eq!(
+        std::fs::read(destination.join("deep/b.txt")).expect("the tracked file below"),
+        b"second\n"
+    );
+    assert!(
+        add_is_finished(
+            destination.as_path(),
+            admin_of(repo.as_path(), destination.as_path()).as_path()
+        ),
+        "and the worktree holds an index now"
+    );
+    remove(root.as_path());
+}
+
+/// A file of one byte at a tracked name is the person's,
+/// so the rule that a file of other bytes is never replaced keeps its force.
+#[test]
+fn one_byte_at_a_tracked_name_stops_the_checkout() {
+    let (root, repo, destination) = interrupted_checkout("checkout-one-byte");
+    std::fs::write(destination.join("a.txt"), b"f").expect("one byte of the person's");
+    let end: CheckoutFinish = finish_interrupted_checkout(
+        repo.join(".git").as_path(),
+        destination.as_path(),
+        repo.as_path(),
+        &git_context(),
+        true,
+        &CopyCeiling::unbounded(),
+    )
+    .expect("the pass answers");
+    assert!(
+        matches!(end, CheckoutFinish::NotProvable(_)),
+        "one byte of other bytes stops the finish: {end:?}"
+    );
+    assert_eq!(
+        std::fs::read(destination.join("a.txt")).expect("the bytes stay"),
+        b"f"
+    );
+    remove(root.as_path());
+}
+
 /// A file at a tracked name that does not hold the source's bytes is the person's,
 /// so it is not replaced by Git's checkout.
 #[test]

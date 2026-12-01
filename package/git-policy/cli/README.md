@@ -8036,6 +8036,11 @@ with what ended it in that record,
 so the later lines say which entry differs,
 not only that files are missing,
 and no later command stages the source again for it.
+The record is named after the journal of the copy it describes,
+so the command that finishes that journal takes the record with it:
+a copy the ceiling stopped writes its record before it removes its journal and its stage,
+and a kill between the two leaves the whole journal and its stage beside the record,
+which the next command installs and ends the record with.
 An add records the worktree its ignored state comes from and which of that worktree's ignored paths it takes,
 so a command killed after the checkout and before the copy's own records leaves enough for the next command run in that
 worktree to make
@@ -8056,7 +8061,21 @@ and when the wrapper removes one").
 
 A `git worktree add` killed between Git's registration of the worktree and the end of its checkout leaves a record in the
  common Git directory.
-Every command that runs the recovery before it prints one line on standard error about that worktree,
+The recovery finishes that checkout itself where everything standing at the destination is provably the interrupted add's
+own,
+and the line below is the answer for a destination holding something else.
+A file of no bytes at a name the source holds a file at is the add's own copy of it:
+the placement ladder's clone creates the destination file and then clones the source's bytes into it,
+so a kill at that clone leaves the file empty,
+and filling it replaces no byte of anyone's
+(`src/native/worktree_copying/worktree_copy_interrupted_checkout.rs`,
+`is_the_adds_unfilled_copy`).
+A file of one byte of other bytes is still the person's and is named,
+never replaced.
+That matters because the empty file can be the repository's own configuration,
+which every command of this program reads before it does anything,
+so a worktree left unfinished that way refuses even the reset line below with `config-invalid`.
+Every command that runs the recovery before it prints one line on standard error about a worktree it did not finish,
 with `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` to finish the checkout and
 `git worktree remove --force <path>` to remove it,
 and names the worktree's `index.lock` first when a Git killed inside the index install left one,

@@ -764,9 +764,13 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
     // Why: a pass that forgot what it saw could not keep the next state, and one that dropped the line a person wrote would lose
     // the evidence it just acted on.
     let kept: String = std::fs::read_to_string(&record).expect("the record after the pass");
+    // What: the folder is one of the lines the pass left, in the shape a pass writes it: a second, then the folder.
+    // Why: the pass reads the line a person wrote and writes the record again in its own shape, so the assertion is about the
+    // folder the record names and not about the bytes of the line.
     assert!(
-        kept.contains(&format!("mount {}\n", mount_point.display()))
-            || kept.contains(&format!("mount {}", mount_point.display())),
+        recorded_mount_points(&world).iter().any(|point| {
+            return point == &mount_point.display().to_string();
+        }),
         "the record still names the folder it kept the tree for: {kept}"
     );
     // What: an empty mount point with no record is the state the rule already kept.
@@ -803,17 +807,49 @@ fn the_mount_record(world: &World) -> PathBuf {
     return world.state_directory().join("lean-mount-points");
 }
 
+/// The second a fixture writes into a record line,
+/// which is the second a pass of the fixture is at.
+/// Why:
+/// A line a pass writes carries when it last saw a file system mounted there,
+/// and a fixture that wrote a second of its own would state a pass that ran at another time;
+/// this is the clock of the machine the fixture runs on,
+/// which is the second a pass of it reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mountRecordSecond = (): number => Math.floor(Date.now() / 1000);
+/// ```
+fn mount_record_second() -> i64 {
+    return i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("a clock after the epoch")
+            .as_secs(),
+    )
+    .expect("a second the record can hold");
+}
+
 /// Writes a record naming these mount points,
-/// the way a pass that saw them writes it.
+/// the way a pass that saw them writes it:
+/// `mount <seconds> <path>`,
+/// with the second a pass saw the file system mounted at.
+/// The second is the pass's own clock,
+/// which the fixture sets,
+/// so these lines are a pass's own and not a file's time.
 fn record_mount_points(
     world: &World,
     points: &[&Path],
 ) {
     std::fs::create_dir_all(world.state_directory()).expect("the state directory");
-    let mut text: String =
-        String::from("# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n");
+    let mut text: String = String::from(
+        "# the mount points a pass of cargo-shadow has seen a file system mounted at, and the second it last saw one there, one to a line\n",
+    );
     for point in points {
-        text.push_str(&format!("mount {}\n", point.display()));
+        text.push_str(&format!(
+            "mount {} {}\n",
+            mount_record_second(),
+            point.display()
+        ));
     }
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
@@ -825,7 +861,17 @@ fn recorded_mount_points(world: &World) -> Vec<String> {
     return text
         .lines()
         .filter_map(|line| {
-            return line.strip_prefix("mount ").map(str::to_owned);
+            // What: a line is `mount <seconds> <path>`, so the folder is what stands after the second and its space.
+            // Why: the pass writes a line's second before the folder, and a reader that took the rest of the line would take the
+            // second for part of the folder.
+            return line
+                .strip_prefix("mount ")
+                .and_then(|rest| {
+                    return rest.split_once(' ')
+                        .map(|(_second, point)| {
+                            return point.to_owned();
+                        });
+                });
         })
         .collect();
 }
@@ -1297,7 +1343,9 @@ fn a_wall_clock_set_forward_keeps_a_nightly_only_the_step_pushed_out_of_its_grac
 /// which dropped the step it counted and removed on the wall clock.
 /// The mount record's rule is the other one:
 /// a record that cannot be read keeps every absence open.
-/// The first arm has no record at all, which is the ordinary first pass, and shows the same fixture removing.
+/// The first arm has no record at all,
+/// which is the ordinary first pass,
+/// and shows the same fixture removing.
 #[test]
 fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let world: World = make_mount_world();
@@ -1540,6 +1588,121 @@ fn a_build_base_whose_own_folder_is_not_there_retires_no_nightly_and_the_line_na
         started(&world)
     );
     assert!(installed.is_dir(), "the nightly is still installed");
+}
+
+//endregion
+
+//region The clock the Podman pass judges an image's age by
+
+/// The id of the image nothing uses,
+/// twelve characters,
+/// which is what `podman images` prints and what the inspect answer is cut to.
+const AN_OLD_IMAGE: &str = "aaaaaaaaaaaa";
+
+/// The id of the newest image of the same repository,
+/// which the judgement keeps as the repository's current one in either arm.
+const THE_NEWEST_IMAGE: &str = "bbbbbbbbbbbb";
+
+/// Writes a stand-in `podman` that answers the four calls the pass makes,
+/// and the log it appends to.
+/// Why:
+/// The pass is the real `run_podman`,
+/// which starts the `podman` its search path names,
+/// and this fixture's search path begins with the folder this program is written in.
+/// It is a stand-in built from the shapes `parse_images`,
+/// `parse_volumes` and `RealPodman::image_id_of` read,
+/// so no claim about this machine's Podman rests on it.
+fn a_podman_that_lists_two_images(
+    world: &World,
+    old_created: i64,
+    new_created: i64,
+) {
+    let images: String = format!(
+        "[{{\"Id\":\"{AN_OLD_IMAGE}\",\"Names\":[\"localhost/fixture:old\"],\"Created\":{old_created}}},\
+         {{\"Id\":\"{THE_NEWEST_IMAGE}\",\"Names\":[\"localhost/fixture:new\"],\"Created\":{new_created}}}]"
+    );
+    let program: PathBuf = world.fakes.join("podman");
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" >> \"{log}\"\n\
+             case \"$1\" in\n\
+             images) printf '%s\\n' '{images}' ;;\n\
+             ps) exit 0 ;;\n\
+             volume) printf '%s\\n' '[]' ;;\n\
+             image) case \"$5\" in localhost/fixture:old) printf '%s\\n' 'sha256:{AN_OLD_IMAGE}' ;; *) printf '%s\\n' 'sha256:{THE_NEWEST_IMAGE}' ;; esac ;;\n\
+             *) exit 0 ;;\n\
+             esac\n",
+            log = world.log.display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+}
+
+/// What:
+/// `fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock()` is the control of the clock the Podman pass
+/// reads:
+/// one image nothing uses and one tag of its repository that is newer,
+/// so the age alone decides the older one,
+/// with the wall clock set forward two days.
+/// Why:
+/// The eight-day-old image is six days old to the corrected clock and inside the seven-day grace,
+/// and eight days old to the wall clock,
+/// so a pass that read `now_seconds()` instead of `pass_now()` at `lean_run_steps.rs:374` would say it would remove it.
+/// Nothing in the suite set a step for this pass,
+/// which is M-2 of the second-pass read of `0.1.5-alpha.29`.
+#[test]
+fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock() {
+    let world: World = make_world();
+    let wall: i64 = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("a clock after the epoch")
+            .as_secs(),
+    )
+    .expect("a second the fixture can hold");
+    a_podman_that_lists_two_images(
+        &world,
+        wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
+        wall - 60,
+    );
+    // What: the first arm is a minute of ordinary time, which moved both of this machine's clocks and no step.
+    // Why: the image is eight days old and past the seven-day grace, so this arm shows the fixture removing and the pass reading
+    // the clock it was given.
+    record_the_clock(&world, 60, 60);
+    let ordinary: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "podman"],
+    );
+    let removing: String = everything(&ordinary);
+    assert_eq!(ordinary.status.code(), Some(0), "{removing}");
+    assert!(
+        started(&world).contains("images --all --format json"),
+        "the pass never listed the images this control wrote: {removing} {}",
+        started(&world)
+    );
+    assert!(
+        removing.contains("podman: would remove 1 images"),
+        "an image eight days old is past the seven-day grace while the two clocks agree: {removing}"
+    );
+    // What: the second arm is the same images with the wall clock set two days and a minute forward of the last pass's second.
+    // Why: the image is six days old to the corrected clock and inside the grace, and eight days old to the wall clock, so a pass
+    // that read the wall clock itself would still say it would remove it.
+    record_the_clock(&world, TWO_DAYS_AND_A_MINUTE, 60);
+    let stepped: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "podman"],
+    );
+    let keeping: String = everything(&stepped);
+    assert_eq!(stepped.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("podman: would remove 0 images"),
+        "an image six days old to the corrected clock was judged against the wall clock: {keeping}"
+    );
 }
 
 //endregion
