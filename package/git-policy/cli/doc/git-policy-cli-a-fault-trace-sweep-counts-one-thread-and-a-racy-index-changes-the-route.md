@@ -9,10 +9,11 @@ and neither of them is the machine's load.
 Measured 2026-12-01T11:30:07Z to 11:30:20Z on one `c3-16-flex` rented machine,
 whose fixture root is a btrfs image
 (`CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture`).
-The probe that made the runs is `fault_trace::probe_the_copy_flow_ioctls` of this round,
-removed before the control
-was final;
-its output is `call-3-probe-count.log` of the round's kept files.
+The probe that made the runs is `fault_trace::probe_the_copy_flow_ioctls`,
+written and removed in this round before the
+control was final;
+its output is the round's kept file `call-3-probe-count.log`,
+and it is no part of the tree this doc lands in.
 
 ## The tracer sees the first thread alone
 
