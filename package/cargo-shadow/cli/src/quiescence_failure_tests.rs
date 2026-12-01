@@ -438,7 +438,7 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         Point::ContainmentStopStuck,
     ] {
         // The control: no fault armed, the same program and writer.
-        let the_arm: String = the_arm_these_words_are_about(fault, TheArm::WithoutAFault);
+        let words_of_the_run_without_a_fault: String = the_arm_these_words_are_about(fault, TheArm::WithoutAFault);
         let control_root = repository();
         let control_transaction = begin(control_root.path(), &[snapshot()], false).expect("begin");
         let control_ready: PathBuf = control_root.path().join("writer-ready");
@@ -449,7 +449,7 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         );
         assert!(
             control.is_ok(),
-            "{the_arm}: the run with nothing armed was refused, so the refusal below has another cause: {control:?}"
+            "{words_of_the_run_without_a_fault}: the run with nothing armed was refused, so the refusal below has another cause: {control:?}"
         );
         // What:     `let control_scope: PathBuf = scope_directory_of(&control_root_groups(...))` is the directory of the scope
         //           the control run's own journal recorded, and the write below is the run's proof that nothing it started can
@@ -473,13 +473,13 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         });
         assert!(
             control_empty,
-            "{the_arm}: the scope the run with nothing armed returned from, {control_scope:?}, still listed a process {empty_wait} after that run returned: {}; the run itself answered {}",
+            "{words_of_the_run_without_a_fault}: the scope the run with nothing armed returned from, {control_scope:?}, still listed a process {empty_wait} after that run returned: {}; the run itself answered {}",
             what_was_read(&control_scope, &control_root_groups(control_root.path())),
             the_runs_own_answer(&control)
         );
         assert!(
             control_ready.exists() && !control_transaction.writers_may_remain(),
-            "{the_arm}: the run with nothing armed did not run its writer or reported writers that may remain"
+            "{words_of_the_run_without_a_fault}: the run with nothing armed did not run its writer or reported writers that may remain"
         );
         drop(control_transaction);
 
@@ -489,7 +489,7 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
             .into_iter()
             .next()
             .expect("a journal");
-        let the_arm: String = the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
+        let words_of_the_fault_arm: String = the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
         let ready: PathBuf = root.path().join("writer-ready");
         arm(fault);
 
@@ -518,17 +518,17 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         clean_up(&scope);
         assert!(
             consumed,
-            "{the_arm}: the fault was never reached, so the refusal has another cause"
+            "{words_of_the_fault_arm}: the fault was never reached, so the refusal has another cause"
         );
         assert!(
             ready.exists(),
-            "{the_arm}: the writer was not ready before the fault"
+            "{words_of_the_fault_arm}: the writer was not ready before the fault"
         );
         // The payload saw the writer ready before it ended (and so before the stop that the fault is in), and it ran in the very scope
         // the journal recorded, so the writer that is left is a member of the scope under test.
         assert!(
             root.path().join("writer-ready.seen").exists(),
-            "{the_arm}: the payload ended without having seen the writer ready"
+            "{words_of_the_fault_arm}: the payload ended without having seen the writer ready"
         );
         assert_ran_in_recorded_scope(
             &groups,
@@ -538,12 +538,12 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         );
         assert!(
             matches!(result, Err(RunError::NotQuiescent { .. })),
-            "{the_arm}: {result:?}"
+            "{words_of_the_fault_arm}: {result:?}"
         );
         if !matches!(fault, Point::ContainmentInspection) {
             assert!(
                 writer_alive,
-                "{the_arm}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
+                "{words_of_the_fault_arm}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
                 scope.display(),
                 what_was_read(&scope, &groups),
                 the_runs_own_answer(&result)
@@ -551,11 +551,11 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         }
         assert!(
             transaction.writers_may_remain(),
-            "{the_arm}: the scope was not told that writers may remain"
+            "{words_of_the_fault_arm}: the scope was not told that writers may remain"
         );
         assert!(
             journal.exists() && !journal.to_string_lossy().ends_with(".done"),
-            "{the_arm}: the journal was not retained"
+            "{words_of_the_fault_arm}: the journal was not retained"
         );
         drop(transaction);
     }
