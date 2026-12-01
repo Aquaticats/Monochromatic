@@ -129,7 +129,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
                 reached = crate::notices::report_line(&format!(
                     "nothing to delete under {}: this run found no cargo version, no tool version and no release archive \
                      of this repository it may delete; a copy whose finish does not show, a directory this run does not \
-                     judge, a version an install finished after this run listed the versions, and the newest finished \
+                     judge, a version that arrived after this run listed the versions, and the newest finished \
                      version of a tool this repository publishes are kept",
                     scope.toolchain_root.display()
                 ));

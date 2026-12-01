@@ -545,25 +545,35 @@ The README says so.
 Second half.
 An Android copy was judged finished by an executable in `cmdline-tools/<version>/bin`,
 which is the state right after the unpacking and before `android sdk install` runs,
-and that executable is there as soon as the unpacking ends,
 so the walk could remove a copy an install was still writing.
-The walk can show that the package step ended only through the programs the plan declares,
-because that step's own output is those programs,
-so a copy of that route with no declared program is now kept.
-A lock that declares them still judges the copy:
-`an_android_version_no_known_lock_names_goes_once_a_lock_declares_the_programs` pins that,
-and `an_android_copy_no_known_lock_names_is_left_alone` is the control for the keep,
-which was removed before the mend and is removed again with the empty-program guard taken out.
-`tests/toolchain.rs` keeps its coverage of all three routes at the boundary by naming the `android-sdk` tool
-in the machine-global lock at a version that is not installed,
-with the program the planted copy holds.
+The first repair I wrote kept such a copy only when no lock declared a program for it,
+and let a declared program stand for the end of the package step.
+That is still not a proof,
+for the reason this package's own README gives:
+a package step that failed after `platform-tools` landed declares nothing that shows it,
+so every declared program can be there while the step runs.
+So no shape judges a copy of this route at all:
+`the_copy_finished` answers "not finished" for any copy holding `cmdline-tools/<version>`,
+and a person deletes such a version directory by hand once no install uses that tool.
+`an_android_copy_with_every_declared_program_is_still_left_alone` is the control for the harder half,
+and `an_android_copy_no_known_lock_names_is_left_alone` for the state with no row;
+the copy was removed before the mend and is removed again with the Android guard taken out.
+`tests/toolchain.rs` covers the boundary for the other two routes,
+and asserts that a planted Android copy of the same state stands.
+
+What this lets go is issue 6695's third route:
+an Android copy whose row has left every lock is never removed by this verb,
+where the first repair would have removed the ones with a declared program present.
+That is a keep on a path that deletes,
+and it is the whole of what the read's own evidence allows.
 
 The way not taken:
 the `android-sdk` route could write a completion marker after `android sdk install` exits 0,
 as the `cargo-git` route does,
-and the walk would then judge a copy no lock names by that marker alone,
-which keeps the copy of issue 6695 that this round now leaves.
-This round weighed two costs against it and put the choice to the owner:
+and the walk would then judge a copy by that marker,
+which gives the cleanup back.
+Two costs go with it,
+and this round puts the choice to the owner:
 it adds a file to what an install writes on a route no finding names,
 and `observe_android_sdk` would have to read that same marker,
 or `list` and `prune` would judge a copy differently,

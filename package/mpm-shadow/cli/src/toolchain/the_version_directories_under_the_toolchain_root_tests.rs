@@ -307,14 +307,16 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
 }
 
 /// Issue 6695's third route,
-/// as far as a copy of it can be judged without a lock:
-/// an `android-sdk` copy unpacks `cmdline-tools/<version>` before `android sdk install` runs the packages,
-/// so the programs the plan declares are the only proof that the step ended,
-/// and a tool no known lock names declares no program at all.
-/// Such a copy stays,
-/// because the moment right after the unpacking looks exactly like this one.
+/// and the reason this walk cannot judge it:
+/// an `android-sdk` copy publishes `cmdline-tools/<version>` and then runs `android sdk install` for however
+/// long it takes,
+/// and nothing it writes afterwards says that the step ended,
+/// because the packages are not the programs the plan declares.
+/// A copy whose programs are all there is therefore still one an install may be writing,
+/// which is the harder half of the state,
+/// and it stays.
 #[test]
-fn an_android_copy_no_known_lock_names_is_left_alone() {
+fn an_android_copy_with_every_declared_program_is_still_left_alone() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_an_android_copy(
@@ -323,7 +325,7 @@ fn an_android_copy_no_known_lock_names_is_left_alone() {
         "23.0",
         &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
     );
-    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
@@ -333,25 +335,24 @@ fn an_android_copy_no_known_lock_names_is_left_alone() {
     assert!(removed.is_empty(), "{removed:?}");
     assert!(
         directory.is_dir(),
-        "an Android copy no lock names is one whose package step may still be running"
+        "an Android copy shows no finish, so no shape here judges it"
     );
 }
 
-/// The same route with a lock that names the tool:
-/// the declared program is the proof the package step ended,
-/// so a version of that tool no lock names still goes.
+/// The same state with no lock naming the tool at all:
+/// a copy whose packages are there is still one whose package step no shape here can rule out.
 #[test]
-fn an_android_version_no_known_lock_names_goes_once_a_lock_declares_the_programs() {
+fn an_android_copy_no_known_lock_names_is_left_alone() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let going: PathBuf = write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
-    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    let directory: PathBuf = write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert_eq!(removed, vec![going.clone()], "{removed:?}");
-    assert!(!going.exists(), "the version no lock names went");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(directory.is_dir(), "no shape shows an Android package step ended");
 }
 
 /// A copy an earlier release unpacked in place carries no completion marker,
@@ -797,4 +798,33 @@ fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
     assert!(planned.is_empty(), "a copy that arrived after the listing: {planned:?}");
     let arriving: PathBuf = version_directory(&root, "uv", "0.14.0");
     assert!(arriving.is_dir(), "a dry run deletes nothing");
+}
+
+/// A known route and a route this build does not know can name one directory between them,
+/// and this walk then judges nothing in it:
+/// it cannot tell which of the copies there the unknown route owns,
+/// so the known route's unnamed version stays as well.
+/// That is the cost of the keep,
+/// and a lock that says what the newer route installs is what ends it.
+#[test]
+fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let superseded: PathBuf = write_an_archive_copy(&root, "shared-tool", "1.0.0", &["tool"]);
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[
+            ("shared-tool", "archive", "2.0.0", &["tool"]),
+            ("shared-tool", "a-route-of-a-later-release", "2.0.0", &["tool"]),
+        ]),
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        superseded.is_dir(),
+        "a directory an unknown route names is no directory this build judges"
+    );
 }

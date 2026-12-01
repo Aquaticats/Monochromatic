@@ -18,6 +18,9 @@
 //! A copy is judged only when its own finish shows:
 //! a copy still being written is another command's install,
 //! and this walk would otherwise remove it before that install publishes it.
+//! A copy of the `android-sdk` route shows no finish at all,
+//! because that route writes nothing after the package step it runs last,
+//! so no copy of it is judged here.
 //! Those copies are therefore listed before any lock is read,
 //! so a version a concurrent install reaches after that listing is never judged at all.
 //! A tool directory this repository publishes is not judged here at all:
@@ -54,10 +57,9 @@ use super::super::cargo_installs::CURRENT_LINK_NAME;
 use super::super::error::ToolchainError;
 /// Imports the name a tool id becomes as a directory under the toolchain root,
 /// the directory name a Go install writes its executables into,
-/// and the bounded search for one program below a directory.
+/// and the executable check its `bin` directory is read by.
 use super::super::layout::{
     GO_BIN_DIRECTORY_NAME,
-    find_bin_under,
     install_dir_name,
     is_executable,
 };
@@ -224,7 +226,8 @@ fn holds_only_the_go_bin(directory: &Path) -> bool {
 /// Whether the copy at `directory` is one an install finished,
 /// judged by the shape that install left:
 /// a release archive or a build from a Git source writes the completion marker last,
-/// an Android install publishes `cmdline-tools/<version>` before it runs the package step,
+/// an Android install publishes `cmdline-tools/<version>` before it runs the package step and writes nothing
+/// afterwards that shows that step ended,
 /// and a Go install is finished when its `bin` directory holds the programs `go` wrote there.
 /// Why:
 /// A copy whose install is still running belongs to that install,
@@ -244,33 +247,21 @@ fn the_copy_finished(
     bins: &[String],
 ) -> bool {
     // What: the directory the Android route moves the command-line tools into, named for the version.
-    // Why: the unpacking finishes before `android sdk install` runs the packages, so a version directory that
-    //  holds this directory is one whose package step may still be running.
+    // Why: that route publishes the tools and then runs `android sdk install` for however long it takes,
+    //  and nothing it writes shows that the step ended:
+    //  the packages are not the programs the plan declares,
+    //  and the package README's own passage says a step that failed after `platform-tools` landed still reads `ok`.
+    //  So a copy of this route is one no shape here can judge, and it is kept
+    //  (L-2 of the second-pass read of `0.2.7-alpha.30`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const theCommandLineTools = join(directory, 'cmdline-tools', version);
+    // if (theCommandLineTools.isDirectory()) return false;
     // ```
     let the_command_line_tools: PathBuf = directory.join("cmdline-tools").join(version);
     if the_command_line_tools.is_dir() {
-        // What: whether any known lock names the programs the package step wrote.
-        // Why: the tools a copy of this route holds are unpacked before `android sdk install` runs, so only those
-        //  programs show that the step ended; with no lock naming them nothing here can tell a copy whose step is
-        //  still running from a finished one, and it is kept (L-2 of the second-pass read of `0.2.7-alpha.30`).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (bins.length === 0) return false;
-        // ```
-        if bins.is_empty() {
-            return false;
-        }
-        for name in bins {
-            if find_bin_under(directory, name).is_none() {
-                return false;
-            }
-        }
-        return true;
+        return false;
     }
     // What: the marker the archive and Git routes write last, inside the copy they publish.
     // Why: the marker is written after the unpacking or the build finished, so a copy with no marker is one an earlier
@@ -387,8 +378,12 @@ pub(super) fn prune_version_directories(
         // Why: two ids that are not the same text can become one directory name
         //  (`install_dir_name` turns `:`, `/` and `@` into `-`), so such a directory could be either tool's,
         //  and a version it holds may be one of them; this walk judges no such directory.
-        //  One id that is spelled differently but becomes this name is this tool's alone, so the copy is judged
+        //  One id that is spelled differently but becomes this name is that tool's, so the copy is judged
         //  (L-1 of the second-pass read of `0.2.7-alpha.30`).
+        //  What that leaves open is a directory this build attributes to the one id a known lock spells,
+        //  while a tool whose own id is that spelling, and whose row has left every known lock, owns the copies in it;
+        //  the command's own answer for a tree no known lock can see is the `--lock` file, and the cost here is one
+        //  reinstall.
         //
         // In TS you'd write (pseudocode):
         // ```ts

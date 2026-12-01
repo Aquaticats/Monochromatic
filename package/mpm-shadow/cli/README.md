@@ -2725,16 +2725,20 @@ from one list in the code.
   A copy is judged only once its own finish shows,
   because a copy whose install is still running belongs to that install:
   an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
-  a Go copy is a `bin` directory alone,
-  holding the executables `go install` wrote,
-  and an Android copy holds `cmdline-tools/<version>` and the programs the plan declares.
+  and a Go copy is a `bin` directory alone,
+  holding the executables `go install` wrote.
   Each of those shapes is the whole of what its route writes:
   the `archive` and `cargo-git` routes build the copy under a hidden name and rename a marked copy into the version's
   name,
   so a copy with no marker is no copy of theirs and is read as a Go copy only when its `bin` directory is the whole of
-  it,
-  and the Android route unpacks `cmdline-tools/<version>` before it runs the package step,
-  so a copy of that route whose tool no known lock names declares no program to look for and is kept.
+  it.
+  A copy the `android-sdk` route made is never judged here:
+  that route unpacks `cmdline-tools/<version>` and then runs `android sdk install` for as long as the packages take,
+  and it writes nothing afterwards that shows that step ended,
+  because the packages are not the programs the plan declares.
+  So an Android copy no known lock names stays,
+  and a person deletes its version directory by hand once no install is using that tool;
+  the SDK is the one route whose copies this verb leaves.
   A directory whose name two different tool ids share,
   one this build would spell differently,
   and one a row of a route this build does not know names,

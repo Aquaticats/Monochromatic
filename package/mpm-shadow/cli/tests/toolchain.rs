@@ -697,33 +697,24 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
     assert!(!stdout.contains("no unnamed cargo version"), "{stdout}");
 }
 
-/// The version directories the `archive`,
-/// `go-install` and `android-sdk` routes install into are named one per line by a dry run,
+/// The version directories the `archive` and `go-install` routes install into are named one per line by a dry run,
 /// and taken by a real run,
-/// once no known lock names them;
-/// that is the whole of issue 6695 at the boundary a person meets it,
-/// where before it a dry run in this state printed that it had nothing to delete.
-/// The `android-sdk` row below is named by the machine-global lock at a version that is not installed,
-/// because a copy of that route is judged by the programs the plan declares:
-/// with no lock naming them,
-/// nothing could show its package step ended.
+/// once no known lock names them,
+/// and an `android-sdk` copy of the same state is named by neither and stays,
+/// because that route writes nothing after the package step it runs last.
 #[test]
-fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_routes() {
+fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_routes() {
     let fixture = Fixture::new();
     fs::create_dir_all(global_config(&fixture)).expect("make the machine-global config");
-    // What: the machine-global lock, naming one row: the `android-sdk` tool at a version no copy below stands at.
-    // Why: that row declares the program the Android copy holds, which is what shows its package step ended,
-    //  and it names no version of the copy, so the copy is still one no known lock names.
+    // What: a machine-global lock naming no row.
+    // Why: the state each copy below is judged in is one no known lock names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), JSON.stringify({ tools: { 'android-sdk': { request: 'android-sdk@latest', route: 'android-sdk', version: '26.0', bins: ['adb'] } } }));
+    // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), JSON.stringify({ tools: {} }));
     // ```
-    fs::write(
-        global_config(&fixture).join(LOCK_FILE_NAME),
-        "{\"tools\":{\"android-sdk\":{\"request\":\"android-sdk@latest\",\"route\":\"android-sdk\",\"version\":\"26.0\",\"bins\":[\"adb\"]}}}",
-    )
-    .expect("write the machine-global lock");
+    fs::write(global_config(&fixture).join(LOCK_FILE_NAME), "{\"tools\":{}}")
+        .expect("write the machine-global lock");
     let root = global_toolchain_root(&fixture);
     // What: a copy an `archive` install of a third-party release leaves: the program and the completion marker.
     // Why: the marker is what that route writes last, and its text is the form
@@ -767,9 +758,8 @@ fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_ro
     write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
     write_program(&android.join("platform-tools").join("adb"));
 
-    // The tool directories are listed in name order, and each version the same way, so the three lines have one order.
+    // The tool directories are listed in name order, and each version the same way, so the two lines have one order.
     let expected: Vec<String> = vec![
-        format!("deleted {}", android.display()),
         format!("deleted {}", go.display()),
         format!("deleted {}", archive.display()),
     ];
@@ -786,7 +776,7 @@ fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_ro
     );
     assert!(archive.is_dir(), "a dry run deletes nothing");
     assert!(go.is_dir(), "a dry run deletes nothing");
-    assert!(android.is_dir(), "a dry run deletes nothing");
+    assert!(android.is_dir(), "a dry run deletes nothing, and no shape judges an Android copy");
 
     let real = fixture.run(&["prune", "--toolchain", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
@@ -797,7 +787,10 @@ fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_ro
     );
     assert!(!archive.exists(), "the archive copy no lock names went");
     assert!(!go.exists(), "the Go copy no lock names went");
-    assert!(!android.exists(), "the Android copy no lock names went");
+    assert!(
+        android.is_dir(),
+        "the Android copy stays, because nothing shows that its package step ended"
+    );
     assert!(
         root.join("uv").is_dir() && root.join("goserve").is_dir() && root.join("android-sdk").is_dir(),
         "each tool's own directory stays, for the hidden names an install may have left in it"
