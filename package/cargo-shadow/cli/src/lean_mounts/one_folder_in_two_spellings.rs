@@ -147,7 +147,8 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
 /// which is ancestors times names,
 /// and it asked the file system about the two spellings of every pair whose bytes differed,
 /// so a record of 40 mount points cost 43 µs a question on this machine and one of 4,000 cost 1.55 ms
-/// (measured 2026-12-01, `doc/the-cost-of-the-mount-match-measured-2026-12-01.md`).
+/// (measured 2026-12-01,
+/// `doc/the-cost-of-the-mount-match-measured-2026-12-01.md`).
 /// The resolved spelling is the half that repeats:
 /// the same few dozen mount points are asked about from thousands of paths,
 /// and a path's spelling follows every symbolic link in the part of it that is there.
@@ -158,24 +159,17 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Spellings {
-    // What: `as_written` is every mount point of this reading exactly as the reading spells it.
-    // Why: a path spelled the way the reading spells it is answered without asking the file system anything.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // asWritten: Set<string>
-    // ```
+    /// Every mount point of this reading,
+    /// exactly as the reading spells it,
+    /// so a path spelled the way the reading spells it is answered without asking the file system anything.
     as_written: BTreeSet<PathBuf>,
-    // What: `resolved` goes from the spelling a mount point resolves to to the spelling the reading itself wrote for it.
-    // Why: the sentence a person reads names the folder of the line they have to find and remove,
-    // which is the reading's own spelling and not the link a pass walked through,
-    // and a path reached through a link is matched by the folder it names.
-    // Building this once per reading takes both halves out of the walk over a path's ancestors.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // resolved: Map<string, string>
-    // ```
+    /// The spelling each mount point resolves to,
+    /// against the spelling the reading itself wrote for it,
+    /// because the sentence a person reads names the folder of the line they have to find and remove,
+    /// which is the reading's own spelling and not the link a pass walked through.
+    ///
+    /// A path reached through a link is matched by this half,
+    /// and building it once per reading takes both halves out of the walk over a path's ancestors.
     resolved: BTreeMap<PathBuf, PathBuf>,
 }
 
@@ -189,22 +183,6 @@ pub struct Spellings {
 /// ```ts
 /// const of = (points: PathBuf[]): Spellings => ({ asWritten: new Set(points), resolved: new Set(points.map((p) => resolved(p)).filter(defined)) });
 /// ```
-/// What:
-/// `pub static NONE: Spellings` is a reading that names no folder,
-/// which is what a file that could not be read answers.
-/// Why:
-/// The walk asks three readings about every folder above a path,
-/// and a file that could not be read is one empty set rather than an `Option` unwrapped at each ask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NONE: Spellings = { asWritten: new Set(), resolved: new Map() }
-/// ```
-pub static NONE: Spellings = Spellings {
-    as_written: BTreeSet::new(),
-    resolved: BTreeMap::new(),
-};
-
 impl Spellings {
     /// What:
     /// `pub(super) fn of(points: &[PathBuf]) -> Spellings` is one reading's mount points,
@@ -301,23 +279,6 @@ impl Spellings {
         });
     }
 
-    /// What:
-    /// `pub fn names(&self, folder: &Path) -> bool` says whether this reading names the folder,
-    /// which is the question `named_point` answers, asked without the line.
-    /// Why:
-    /// An arm that only keeps or passes over a folder needs no spelling,
-    /// and one name for one question keeps the two callers in step.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const names = (s: Spellings, folder: string): boolean => namedPoint(s, folder) !== undefined;
-    /// ```
-    pub fn names(
-        &self,
-        folder: &Path,
-    ) -> bool {
-        return self.named_point(folder).is_some();
-    }
 }
 
 /// The tests of the two questions.

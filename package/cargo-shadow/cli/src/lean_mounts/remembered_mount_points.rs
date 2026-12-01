@@ -29,11 +29,11 @@
 //! and that no pass has seen mounted for `MOUNT_RECORD_STALE_SECONDS`,
 //! which is the seven days the age rule removes a tree at:
 //! a line older than that cannot be keeping a tree the age rule would keep.
-//! Every other line stays, however long its file system is away,
+//! Every other line stays,
+//! however long its file system is away,
 //! because the folder is still there and something may be mounted at it again.
 //! The record is not a privilege and not a mount:
-//! writing it reads the mount table and writes one file of this tool's
-//! own.
+//! writing it reads the mount table and writes one file of this tool's own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -159,7 +159,8 @@ pub(super) fn mount_points_seen(
 /// A line this release writes opens with ten digits and one space,
 /// a line an earlier release wrote opens with the folder itself,
 /// and the two are told apart without a second field or an escape:
-/// an absolute path begins with `/`, so it can never open with ten digits and a space.
+/// an absolute path begins with `/`,
+/// so it can never open with ten digits and a space.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

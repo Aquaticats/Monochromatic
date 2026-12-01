@@ -405,7 +405,8 @@ fn a_pass_writes_a_line_s_second_again_once_it_is_a_day_old() {
 /// `fn let_record_of_that_age(directory: &Path, point: &Path, seconds_ago: i64) -> ()` writes a record of the older shape and gives
 /// the file that age.
 /// Why:
-/// The two controls above are about the time the record itself shows, and no test can wait a week for one.
+/// The two controls above are about the time the record itself shows,
+/// and no test can wait a week for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

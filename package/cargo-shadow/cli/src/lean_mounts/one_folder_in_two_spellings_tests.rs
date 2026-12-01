@@ -16,9 +16,29 @@ use super::{
 use crate::test_scratch::scratch;
 
 /// What:
-/// `fn naming(points: &[&Path]) -> Spellings` is one reading's mount points, prepared the way a pass prepares them.
+/// `fn named(reading: &Spellings, folder: &Path) -> bool` is whether the reading names the folder,
+/// which is the question a pass asks.
 /// Why:
-/// Every test here asks the same question a pass asks, of a reading a host can build without mounting anything.
+/// The answer a person's sentence is written from is the line's own spelling,
+/// and the tests below ask only whether there is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const named = (reading: Spellings, folder: string): boolean => reading.namedPoint(folder) !== undefined;
+/// ```
+fn named(
+    reading: &Spellings,
+    folder: &Path,
+) -> bool {
+    return reading.named_point(folder).is_some();
+}
+
+/// What:
+/// `fn naming(points: &[&Path]) -> Spellings` is one reading's mount points,
+/// prepared the way a pass prepares them.
+/// Why:
+/// Every test here asks the same question a pass asks,
+/// of a reading a host can build without mounting anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,11 +66,11 @@ fn one_folder_reached_through_a_link_is_the_folder_the_link_names() {
     let link: PathBuf = root.path().join("link");
     symlink(&folder, &link).expect("a link to the folder");
     let through_the_link: Spellings = naming(&[&folder.join("ws")]);
-    assert!(through_the_link.names(&link.join("ws")));
-    assert!(through_the_link.names(&folder.join("ws")));
+    assert!(named(&through_the_link, &link.join("ws")));
+    assert!(named(&through_the_link, &folder.join("ws")));
     let the_folder_itself: Spellings = naming(&[&folder]);
-    assert!(the_folder_itself.names(&link));
-    assert!(the_folder_itself.names(&folder));
+    assert!(named(&the_folder_itself, &link));
+    assert!(named(&the_folder_itself, &folder));
 }
 
 #[test]
@@ -93,8 +113,8 @@ fn two_folders_of_one_name_under_different_parents_are_two_folders() {
     fs::create_dir_all(&one).expect("the first folder");
     fs::create_dir_all(&other).expect("the second folder");
     let reading: Spellings = naming(&[&one]);
-    assert!(!reading.names(&other));
-    assert!(!reading.names(&other.join("ws")));
+    assert!(!named(&reading, &other));
+    assert!(!named(&reading, &other.join("ws")));
 }
 
 #[test]
@@ -111,7 +131,7 @@ fn a_path_under_a_link_that_leads_nowhere_is_not_resolved_and_is_no_other_folder
     let link: PathBuf = root.path().join("link");
     symlink("/nowhere/to/a/folder", &link).expect("a link that leads nowhere");
     let reading: Spellings = naming(&[Path::new("/nowhere/to/a/folder/ws")]);
-    assert!(!reading.names(&link.join("ws")));
+    assert!(!named(&reading, &link.join("ws")));
     // What: a reading that names the link's own spelling answers yes without asking the file system, and its resolved spelling is
     // nothing because the link leads nowhere.
     // Why: the bytes are the cheaper half of the question and the answer a person's sentence is written from.
@@ -121,6 +141,6 @@ fn a_path_under_a_link_that_leads_nowhere_is_not_resolved_and_is_no_other_folder
     // const linksOwn = naming([link.join('ws')]); assert(linksOwn.names(link.join('ws')));
     // ```
     let links_own: Spellings = naming(&[&link.join("ws")]);
-    assert!(links_own.names(&link.join("ws")));
-    assert!(!links_own.names(Path::new("/nowhere/to/a/folder/ws")));
+    assert!(named(&links_own, &link.join("ws")));
+    assert!(!named(&links_own, Path::new("/nowhere/to/a/folder/ws")));
 }

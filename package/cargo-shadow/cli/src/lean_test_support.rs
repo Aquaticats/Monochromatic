@@ -517,7 +517,7 @@ pub fn no_mount_named() -> crate::lean_mounts::MountTable {
 /// export const named = (points: string[]): DeclaredMounts => ({ kind: 'names', names: points });
 /// ```
 pub fn named(points: &[&Path]) -> crate::lean_mounts::DeclaredMounts {
-    return crate::lean_mounts::DeclaredMounts::naming(points.iter().map(|point| {
+    return crate::lean_mounts::DeclaredMounts::Names(points.iter().map(|point| {
         return (*point).to_path_buf();
     }).collect());
 }
