@@ -1,4 +1,4 @@
-# What each shadowed tool's own help offers to print less
+# What each shadowed tool offers to print less, and what a capped run of it showed
 
 Unapproved and non-final:
 the owner declares completion.
@@ -6,16 +6,25 @@ the owner declares completion.
 The stopped line a capped run prints names one sentence per tool on how to make
 that tool print less
 (`src/output_cap/ways_to_read_less.rs`).
-This file is that table's backing:
-for each shadowed name,
-the lines of the tool's own `--help` the sentence was read from,
-quoted as printed,
-beside the version that printed them.
+This file is that table's backing,
+in two kinds:
 
-Every quotation below was taken from a run of the real tool on 2026-11-30,
+- for every shadowed name,
+  the lines of the tool's own `--help` the sentence was read from,
+  quoted as printed,
+  beside the version that printed them;
+- for the four whole-tree readers,
+  `du`,
+  `tree`,
+  `tokei` and `cloc`,
+  what a run of the real tool under the shadow's cap printed,
+  and what each option the row names took off that answer.
+
+The quotations were taken from a run of the real tool on 2026-11-30,
 between 20:59 and 21:25 -05:00,
 in a folder of the round's own.
-A script checked after the file was written that each one still appears in the capture it names.
+A script checked after the file was written,
+that each one still appears in the capture it names.
 Two kinds of capture stand behind the quotations:
 
 - the tools this host has,
@@ -25,7 +34,8 @@ Two kinds of capture stand behind the quotations:
   `/usr/bin/egrep`,
   `/usr/bin/fgrep`,
   `/usr/bin/find`,
-  `/usr/bin/fd` and `/usr/bin/du`;
+  `/usr/bin/fd`,
+  and `/usr/bin/du`;
 - the tools this host lacks,
   run inside the image `localhost/monochromatic/search-shadow-test:latest`
   (image id `bd3c4f01ed21d09d1fac795894a1ea1bb35abca9eba3b77270b8c8159fc4449e`),
@@ -34,6 +44,50 @@ Two kinds of capture stand behind the quotations:
   so each run was `podman run --rm --network=none` with `--cpus 2`,
   `--memory 2g`,
   `--pids-limit 256` and `--blkio-weight 10`.
+
+## What a capped run of the four whole-tree readers showed
+
+Measured 2026-12-01T09:41:24Z,
+beside commit `359f330de5`,
+with `tests/ways_to_read_less_measured/measure_the_ways_to_read_less.ts`
+and the fixture `tests/ways_to_read_less_measured/make_the_deep_forest_fixture.ts` builds:
+ten chains of 900 folders,
+each chain ending in a `vendor` folder of 330 Rust files and a `kept` folder of 110 Python files,
+9,030 folders and 4,400 files.
+The numbers are the table `tests/ways_to_read_less_measured/table.json`,
+which the test `src/output_cap/ways_to_read_less_measured_tests.rs` reads.
+
+Each run went through a `search-shadow` link named for the tool,
+so its standard output was a pipe and the cap was on.
+The cap is 8,388,608 bytes and a run it stops ends with status 124.
+The three tools this workstation does not have ran in a container of the round's own,
+started from that image with the round's `search-shadow` copied in,
+and `du` ran from `/usr/bin/du` (GNU coreutils 9.12) on this workstation.
+
+What the four runs printed before the cap cut them:
+
+- `du <forest>` printed 13,617,413 bytes,
+  and the cap passed on 8,388,608 of them;
+- `tree <forest>` printed 33,046,996 bytes,
+  and the cap passed on 8,388,608;
+- `tokei --output json --files <forest>` printed 26,158,303 bytes,
+  and the cap passed on 8,388,608;
+- `cloc --by-file <forest>` printed 13,037,428 bytes,
+  and the cap passed on 8,388,608.
+
+`tokei` is the one of the four whose table output cannot reach the cap:
+its rows are 80 characters wide whatever the path,
+so `tokei --files` printed 358,432 bytes on this fixture.
+The capped `tokei` run is the machine format `--output json --files`,
+which prints each file's whole path.
+The version that printed both lines above is `tokei 15.0.0 compiled with serialization support: json, cbor, yaml`.
+
+A capped `tokei` run also ends with a line of its own after the shadow's,
+`thread 'main' panicked at library/std/src/io/stdio.rs:1166:9`
+with `failed printing to stdout: Broken pipe (os error 32)`,
+because the tool writes again after the cap has closed its pipe.
+Standard error is not capped,
+so the line stays.
 
 ## `rg`
 
@@ -221,6 +275,36 @@ and `-maxdepth` bounds what is walked.
   --filelimit # Do not descend dirs with more than # files in them.
 ```
 
+What the capped run showed,
+on the fixture above:
+
+- `tree -L 2 <forest>` printed 221 bytes of the 33,046,996-byte answer.
+- `tree --filelimit 3 <forest>` printed 87 bytes,
+  and the three lines it printed name what stopped the walk:
+
+  ```text
+  /fixture/forest  [10 entries exceeds filelimit, not opening dir]
+
+  1 directory, 0 files
+  ```
+
+So `--filelimit N` is not a filter over the walk.
+It stops at the first folder between the command line and the rest,
+where that folder holds more than N entries,
+it counts entries rather than files
+(the top folder of that fixture holds ten folders and no files),
+and answers the command line and the folders above it.
+Only a depth that keeps such a folder out of the walk lets the rest through,
+which is what the row now says.
+The help text says "files";
+the tool's own notice says "entries",
+and the run says the notice is right.
+The row now reads:
+
+```text
+`-L LEVEL` descends fewer levels, and `--filelimit N` stops at a folder holding more than N entries, which only a depth that leaves that folder out of the walk keeps from being the first one
+```
+
 ## `du`
 
 `/usr/bin/du --version` printed `du (GNU coreutils) 9.12`.
@@ -238,6 +322,23 @@ and `-s, --summarize` is the second:
 
 ```text
          display only a total for each argument
+```
+
+What the capped run showed,
+on the fixture above:
+
+- `du --max-depth=2 <forest>` printed 3,283 bytes in 21 lines,
+  of an answer of 13,617,413 bytes,
+  and through the shadow it ended 0 with no stop line.
+- `du --summarize <forest>` printed 153 bytes in one line.
+
+Both hold the row as it stands,
+and both are the options a reader of the capped answer needs:
+`-d` prints the totals within a depth and `-s` prints one total per argument.
+The row reads:
+
+```text
+`-d/--max-depth=N` prints fewer totals, and `-s/--summarize` prints one total per argument
 ```
 
 ## `ncdu`
@@ -288,6 +389,33 @@ So its row says there is nothing to narrow but the folder or the scan.
   -C, --compact                        Do not print statistics about embedded languages.
 ```
 
+What the capped run showed,
+on the fixture above:
+
+- `--exclude vendor` printed 6,536,401 bytes of the 26,158,303-byte answer,
+  and through the shadow it ended 0 with no stop line.
+- `--types Rust` printed 19,621,997 bytes,
+  which is one language where the fixture holds two,
+  and the answer it leaves is still past the cap,
+  so it narrows what a reader gets without bringing it under the cap.
+- `--compact` printed 26,158,303 bytes,
+  byte for byte what the run printed without it,
+  and `tokei --files <forest>` printed 358,432 bytes both ways.
+
+So `-C` shortens the language table,
+by one line per embedded language,
+and takes nothing off a per-file listing:
+a table of one HTML page with a script printed the page's JavaScript as a
+`|- JavaScript` row without `-C` and one line per language with it.
+Every `tokei` answer that reaches the cap is a per-file or machine-format one,
+so the row cannot offer `-C` as a way to read less,
+and says instead what it shortens.
+The row now reads:
+
+```text
+`-e/--exclude PATTERN` and `-t/--types LANG` count fewer files or languages in any output, and `-C/--compact` shortens only the table, by one line per language
+```
+
 ## `cloc`
 
 `cloc --version` printed `2.10`.
@@ -306,6 +434,37 @@ So its row says there is nothing to narrow but the folder or the scan.
    --quiet                   Suppress all information messages, including errors,
                              except for the final report.  Add --show-errors to
                              see errors.
+```
+
+What the capped run showed,
+on the fixture above:
+
+- `--exclude-dir=vendor` printed 3,270,516 bytes of the 13,037,428-byte answer.
+- `--exclude-ext=rs` printed 3,270,515 bytes.
+- `--quiet` printed 13,037,428 bytes,
+  byte for byte the same answer,
+  and through the shadow both runs ended 124 with the cap's stop line.
+
+The table holds 13,037,427 bytes for the capped request itself:
+`cloc` writes its own elapsed time into the first line it prints,
+so its count moves by a byte or two between runs of the same command.
+
+`--quiet` takes nothing off an answer the cap stopped,
+because `cloc` writes its progress lines only when its standard output is a terminal,
+and then on standard error.
+With a pseudo-terminal on it,
+the same run printed the progress lines
+(`     100 files ... 4400 files. 4400 text files.`,
+`classified 4400 files`,
+`Duplicate file check 4400 files (6 known unique)`,
+`Counting:  100 ...`),
+13,043,364 bytes with them and 13,041,835 without.
+So the row names `--quiet` only to say when it applies,
+and the cap never sees that case.
+The row now reads:
+
+```text
+`--exclude-dir=D1,D2` and `--exclude-ext=EXT` count fewer files, and `--quiet` drops the progress lines only when the output is a terminal, which the cap never sees
 ```
 
 `cloc` and `tokei` have no option that bounds how much they print.
