@@ -11,6 +11,9 @@
 //! so a reader checks each of those in a file that adds one.
 
 use super::*;
+/// A comparison of two names that the control of issue 6813 asks about,
+/// which is named beside the other names this file reads rather than in the module it belongs to.
+use crate::service::systemd_dbus_session_address::the_same_socket;
 use crate::source_guard::{
     HoldingLine,
     MayHold,
@@ -1453,5 +1456,122 @@ fn an_address_that_names_the_system_bus_is_no_session_bus() {
         refusal.said().contains("system manager"),
         "the refusal says which manager the socket belongs to: {}",
         refusal.said()
+    );
+}
+
+/// What:
+///  Every name that leads to one socket answers as that socket,
+///  and a name that leads elsewhere answers no.
+/// Why:
+///  The guard keeps a stop away from the machine's system manager,
+///  and the address it reads may spell the machine's bus socket by any name that leads there:
+///  this account's own `/var/run` reaching `/run`,
+///  a `..` part in the middle of the name,
+///  a link made anywhere,
+///  and a second name the kernel gives one file.
+///  The file system decides which names are one place,
+///  and never the two texts
+///  (`SPEC.md`,
+///  "the file system decides that question and never the two texts";
+///  issue 6813,
+///  which is the first page's L10 and the second page's L9 of the two reads of `0.6.1-alpha.59`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theSameSocket(`${root}/var/run/dbus/system_bus_socket`, socket)).toBe(true);
+/// expect(theSameSocket(`${root}/user/1000/bus`, socket)).toBe(false);
+/// ```
+#[test]
+fn every_name_that_leads_to_one_socket_answers_as_that_socket() {
+    // What: `crate::test_support::fixture(name)` makes one empty folder for this call of this test,
+    //  and the thread's own fixtures remove it however the test ends; `PathBuf` is the owned path,
+    //  whose sibling `Path` only borrows one.
+    // Why: every name below is made inside a folder of this test's own, so no other test's work and no place of
+    //  the real machine is read.
+    let root: std::path::PathBuf = crate::test_support::fixture("the-names-one-socket-has");
+    // What: the fixture's own `run/dbus` folder, standing where this machine's `/run/dbus` stands.
+    let bus_folder: std::path::PathBuf = root.join("run").join("dbus");
+    std::fs::create_dir_all(bus_folder.as_path()).expect("the bus folder of the fixture");
+    // What: the file the guard is about, at the name the machine gives it.
+    // Why: the comparison reads the file a name reaches and not what that file is, so an empty plain file stands
+    //  in for the socket at its own path.
+    let socket: std::path::PathBuf = bus_folder.join("system_bus_socket");
+    std::fs::write(socket.as_path(), b"").expect("the stand-in socket");
+    // What: `var/run` reaching `run` by a link, which is the shape this account's own `/var/run` has
+    //  (`/var/run -> ../run`),
+    //  and `std::os::unix::fs::symlink(target, link)` makes it with the target written first.
+    // Why: a name that spells the socket through that link is one of the spellings the guard must answer as the
+    //  socket itself.
+    let var_folder: std::path::PathBuf = root.join("var");
+    std::fs::create_dir_all(var_folder.as_path()).expect("the var folder of the fixture");
+    let var_run: std::path::PathBuf = var_folder.join("run");
+    std::os::unix::fs::symlink(root.join("run"), var_run.as_path()).expect("the var/run link");
+    let through_var: std::path::PathBuf = var_run.join("dbus").join("system_bus_socket");
+    assert!(
+        the_same_socket(through_var.as_path(), socket.as_path()),
+        "a name that reaches the socket through `var/run`, a link to `run`, is the same socket: {}",
+        through_var.display()
+    );
+    // What: the same socket spelled with a `..` part, which the file system reads against the parts before it.
+    let through_dot_dot: std::path::PathBuf = bus_folder
+        .join("..")
+        .join("dbus")
+        .join("system_bus_socket");
+    assert!(
+        the_same_socket(through_dot_dot.as_path(), socket.as_path()),
+        "a name with a `..` part in it is the same socket: {}",
+        through_dot_dot.display()
+    );
+    // What: a link made anywhere at all, and a second link that leads through the first.
+    let elsewhere: std::path::PathBuf = root.join("elsewhere");
+    std::fs::create_dir_all(elsewhere.as_path()).expect("the elsewhere folder of the fixture");
+    let a_link: std::path::PathBuf = elsewhere.join("a-link");
+    std::os::unix::fs::symlink(socket.as_path(), a_link.as_path()).expect("the link to the socket");
+    assert!(
+        the_same_socket(a_link.as_path(), socket.as_path()),
+        "a link that leads to the socket is the same socket: {}",
+        a_link.display()
+    );
+    let a_link_to_a_link: std::path::PathBuf = elsewhere.join("a-link-to-a-link");
+    std::os::unix::fs::symlink(a_link.as_path(), a_link_to_a_link.as_path())
+        .expect("the link to the link");
+    assert!(
+        the_same_socket(a_link_to_a_link.as_path(), socket.as_path()),
+        "a link on the way to the socket is the same socket: {}",
+        a_link_to_a_link.display()
+    );
+    // What: a second name the kernel gives the one file, which no link leads from one name to the other for
+    //  (`std::fs::hard_link(from, to)`).
+    // Why: two names that reach one file are one place even where the file system's resolved spelling of each
+    //  differs, and the kernel's own record of the file is what says so.
+    let another_name: std::path::PathBuf = elsewhere.join("another-name");
+    std::fs::hard_link(socket.as_path(), another_name.as_path()).expect("the second name");
+    assert!(
+        the_same_socket(another_name.as_path(), socket.as_path()),
+        "a second name of the one file is the same socket: {}",
+        another_name.display()
+    );
+    // What: the socket a session of this account listens on, which is not the machine's,
+    //  and a name nothing stands at.
+    // Why: the comparison has to be able to answer no, or the arms above prove nothing about it.
+    let session_bus: std::path::PathBuf = root.join("run").join("user").join("1000").join("bus");
+    std::fs::create_dir_all(session_bus.parent().expect("the user folder")).expect("the user folder");
+    std::fs::write(session_bus.as_path(), b"").expect("the stand-in session bus");
+    assert!(
+        !the_same_socket(session_bus.as_path(), socket.as_path()),
+        "a socket of the session's own is not the machine's: {}",
+        session_bus.display()
+    );
+    let nowhere: std::path::PathBuf = root.join("nowhere").join("at-all");
+    assert!(
+        !the_same_socket(nowhere.as_path(), socket.as_path()),
+        "a name the file system cannot answer for proves nothing: {}",
+        nowhere.display()
+    );
+    // What: the entry the callers ask, about the fixture's own socket.
+    assert!(
+        !is_the_system_bus(socket.as_path()),
+        "the fixture's socket is not the machine's system bus socket: {}",
+        socket.display()
     );
 }

@@ -40,10 +40,26 @@ pub(crate) const THE_SYSTEM_BUS_SOCKET: &str = "/run/dbus/system_bus_socket";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isTheSystemBus = (socket) => socket === THE_SYSTEM_BUS_SOCKET;
+/// const isTheSystemBus = (socket) => theSameSocket(socket, THE_SYSTEM_BUS_SOCKET);
 /// ```
 pub(crate) fn is_the_system_bus(socket: &Path) -> bool {
-    return socket == Path::new(THE_SYSTEM_BUS_SOCKET);
+    return the_same_socket(socket, Path::new(THE_SYSTEM_BUS_SOCKET));
+}
+
+/// What:
+///  Whether two names are one socket,
+///  compared as this branch compares them today:
+///  the two texts.
+/// Why:
+///  The guard that keeps a stop away from the machine's system manager
+///  decides it in this one comparison and nowhere else,
+///  and the control of issue 6813 is red on this comparison.
+///  The commit after this one reads the file system instead.
+pub(crate) fn the_same_socket(
+    named: &Path,
+    socket: &Path,
+) -> bool {
+    return named == socket;
 }
 
 /// What:
