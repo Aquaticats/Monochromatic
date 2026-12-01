@@ -542,6 +542,11 @@ and none of them against this account's build folders.
   The lines it did report are ones that were there before it,
   and the rule reads one clause to a line,
   so this page was reformatted by `monochromatic-lint --fix-content` before it was committed.
+- The same three after `origin/main` was merged into the branch,
+  which is the tree the round ended on:
+  `1380 tests run: 1380 passed, 28 skipped`,
+  `cargo check` with no output and `Finished` twice in 4 and 11 seconds,
+  and `cargo clippy --release --all-targets -- --deny warnings` with no warning.
 - `pandoc --from=gfm --to=html5` over the same three files:
   all three render,
   and this page was read after the render.
