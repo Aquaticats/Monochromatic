@@ -7,6 +7,14 @@ import * as v from 'valibot';
 //region Shared schema and bound constants
 
 /**
+ Suffix every provider dispatch trace record carries.
+ */
+const DISPATCH_EVENT_SUFFIX = '-dispatch';
+/**
+ Wording pi-ai's OpenAI-compatible overflow reading matches, which the fixture's refusal quotes.
+ */
+const SIZE_REFUSAL_WORDING = 'maximum context length';
+/**
  JSON object boundary used before inspecting host output.
  */
 const RecordSchema = v.record(
@@ -81,7 +89,7 @@ function verifyUsage(value: unknown,): Record<string, unknown> {
       endedAtMs: v.exactOptional(v.number(),),
       stopReason: v.exactOptional(v.string(),),
       diagnostic: v.exactOptional(v.string(),),
-      usage: v.exactOptional(v.record(v.string(), v.unknown(),),),
+      usage: v.exactOptional(RecordSchema,),
     },),),
     operation.requests,
   );
@@ -242,8 +250,14 @@ export function verifyAdvisorHostEvidence({
   /**
    Actual provider calls, independent of the extension's ledger claims.
    */
-  const dispatches = trace.filter(function dispatched(record): boolean {
-    return typeof record.event === 'string' && record.event.endsWith('-dispatch',);
+  const dispatches = trace.filter(function dispatched(record: Readonly<Record<string, unknown>>,): boolean {
+    /**
+     Event name this trace record carries, when it carries one.
+     */
+    const { event, } = record;
+    if ((typeof event) !== 'string')
+      return false;
+    return event.endsWith(DISPATCH_EVENT_SUFFIX,);
   },);
   assert.equal(
     dispatches.length,
@@ -281,7 +295,7 @@ export function verifyAdvisorHostEvidence({
       operation.requests,
     );
     assert.ok(
-      refused !== undefined && accepted !== undefined,
+      (refused !== undefined) && (accepted !== undefined),
       'size refusal must leave two request entries',
     );
     assert.equal(
@@ -292,9 +306,9 @@ export function verifyAdvisorHostEvidence({
       refused.stopReason,
       'error',
     );
-    assert.match(
-      refused.diagnostic ?? '',
-      /maximum context length/u,
+    assert.ok(
+      (refused.diagnostic ?? '').includes(SIZE_REFUSAL_WORDING,),
+      'the refused request keeps the provider refusal that shortened the evidence',
     );
     assert.equal(
       accepted.stopReason,

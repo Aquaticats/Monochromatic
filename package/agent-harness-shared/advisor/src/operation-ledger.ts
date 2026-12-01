@@ -25,7 +25,7 @@ const l = tagged({ tag: 'advisor/operation-ledger', },);
 /**
  Attempt carrying its own requests as the ledger finalized them, and their usage.
  
- @param attempt - published attempt snapshot
+ @param attempt - attempt to rebuild
  
  @param requests - every finalized request entry
  
@@ -33,8 +33,13 @@ const l = tagged({ tag: 'advisor/operation-ledger', },);
  usage, or the attempt unchanged when none of its requests reported any
  */
 function withRequestUsage(
-  attempt: AdvisorAttemptRecord,
-  requests: readonly AdvisorRequestRecord[],
+  {
+    attempt,
+    requests,
+  }: {
+    readonly attempt: AdvisorAttemptRecord;
+    readonly requests: readonly AdvisorRequestRecord[];
+  },
 ): AdvisorAttemptRecord {
   /**
    Requests this attempt sent, in the state the ledger finalized them in.
@@ -56,6 +61,22 @@ function withRequestUsage(
     requests: own,
     ...(usages.length === 0 ? {} : { usage: aggregateAdvisorUsage(usages,), }),
   };
+}
+
+/**
+ Stable key for one request entry: the attempt that sent it and its ordinal there.
+ 
+ @param entry - request entry to key
+ 
+ @returns key that changes never once that request is dispatched
+ 
+ @example
+ ```ts
+ const key = requestKey(entry);
+ ```
+ */
+function requestKey(entry: AdvisorRequestRecord,): string {
+  return `${String(entry.attemptId,)}:${String(entry.request,)}`;
 }
 
 //region Ledger
@@ -81,9 +102,9 @@ export function createAdvisorOperationLedger(timing: {
    */
   const attempts = new Map<number, AdvisorAttemptRecord>();
   /**
-   Provider requests indexed by the identity of the attempt that sent them.
+   Provider requests in dispatch order, keyed by the attempt that sent each one and its ordinal.
    */
-  const requests = new Map<number, Map<number, AdvisorRequestRecord>>();
+  const requests = new Map<string, AdvisorRequestRecord>();
   /**
    Usable reviews indexed by their successful attempt.
    */
@@ -99,15 +120,6 @@ export function createAdvisorOperationLedger(timing: {
     collectionEndsAtMs?: number;
     end?: AdvisorOperationEnd
   } = {};
-
-  /**
-   Every request this operation sent, in dispatch order.
-   */
-  function allRequests(): readonly AdvisorRequestRecord[] {
-    return [...requests.values(),].flatMap(function inOrder(byAttempt: Map<number, AdvisorRequestRecord>,): readonly AdvisorRequestRecord[] {
-      return [...byAttempt.values(),];
-    },);
-  }
 
   /**
    Insert or replace an attempt snapshot while the operation is open.
@@ -149,10 +161,10 @@ export function createAdvisorOperationLedger(timing: {
     const value = attempts.get(id,);
     if (value === undefined)
       throw new Error(`advisor: unknown attempt ${String(id,)}`,);
-    return withRequestUsage(
-      value,
-      allRequests(),
-    );
+    return withRequestUsage({
+      attempt: value,
+      requests: [...requests.values(),],
+    },);
   }
 
   /**
@@ -172,19 +184,8 @@ export function createAdvisorOperationLedger(timing: {
   function recordRequest(value: AdvisorRequestRecord,): void {
     if (state.end !== undefined)
       return;
-    /**
-     This attempt's requests, created when it sends its first one.
-     */
-    const byAttempt = requests.get(value.attemptId,);
-    if (byAttempt === undefined) {
-      requests.set(
-        value.attemptId,
-        new Map([[value.request, value,],],),
-      );
-      return;
-    }
-    byAttempt.set(
-      value.request,
+    requests.set(
+      requestKey(value,),
       value,
     );
   }
@@ -276,21 +277,19 @@ export function createAdvisorOperationLedger(timing: {
         );
       }
     }
-    for (const byAttempt of requests.values()) {
-      for (const entry of byAttempt.values()) {
-        if (entry.state !== 'running')
-          continue;
-        byAttempt.set(
-          entry.request,
-          {
-            ...entry,
-            state: 'cancelled',
-            endedAtMs: now,
-            diagnostic: `${end}: cancellation requested; remote settlement not confirmed`,
-            usageIncomplete: true,
-          },
-        );
-      }
+    for (const [key, entry,] of requests.entries()) {
+      if (entry.state !== 'running')
+        continue;
+      requests.set(
+        key,
+        {
+          ...entry,
+          state: 'cancelled',
+          endedAtMs: now,
+          diagnostic: `${end}: cancellation requested; remote settlement not confirmed`,
+          usageIncomplete: true,
+        },
+      );
     }
     state.end = end;
   }
@@ -309,16 +308,16 @@ export function createAdvisorOperationLedger(timing: {
     /**
      Every request this operation sent, in dispatch order.
      */
-    const entries = allRequests();
+    const entries = [...requests.values(),];
     /**
      Stable attempt order inherited from insertion, each carrying its own requests' usage.
      */
     const records = [...attempts.values(),]
       .map(function withUsage(value: AdvisorAttemptRecord,): AdvisorAttemptRecord {
-        return withRequestUsage(
-          value,
-          entries,
-        );
+        return withRequestUsage({
+          attempt: value,
+          requests: entries,
+        },);
       },);
     return {
       ...timing,

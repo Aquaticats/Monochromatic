@@ -20,6 +20,7 @@ import { extractAdvisorText, } from './advisor-client.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
 import type {
   AdvisorAttemptRecord,
+  AdvisorAttemptState,
   AdvisorDispatchMetadata,
   AdvisorRequestOutcome,
   AdvisorRequestRecord,
@@ -46,6 +47,51 @@ export type AdvisorOperationCandidate = AdvisorCandidateIdentity & {
    Whether this endpoint received reduced evidence.
    */
   readonly truncated: boolean;
+};
+
+/**
+ Attempt fields one write settles.
+ 
+ The request history, its usage, and whether that usage may still grow are
+ derived from the requests themselves, so no write may set them here.
+ */
+type AdvisorAttemptChanges = {
+  /**
+   Where this attempt now stands.
+   */
+  readonly state?: AdvisorAttemptState;
+  /**
+   Local time of the latest request's dispatch.
+   */
+  readonly dispatchedAtMs?: number;
+  /**
+   Local finalization time, not proof of remote settlement.
+   */
+  readonly endedAtMs?: number;
+  /**
+   Requested reasoning level of the latest request, absent for non-reasoning models.
+   */
+  readonly reasoning?: string;
+  /**
+   Serialized evidence characters of the latest request.
+   */
+  readonly contextChars?: number;
+  /**
+   Host estimator's count for the latest request.
+   */
+  readonly estimatedInputTokens?: number;
+  /**
+   Whether the latest request's evidence was cut to fit its budget.
+   */
+  readonly truncated?: boolean;
+  /**
+   Provider terminal state, when one actually arrived.
+   */
+  readonly stopReason?: string;
+  /**
+   Provider error text or the thrown failure's text.
+   */
+  readonly diagnostic?: string;
 };
 
 /**
@@ -145,25 +191,33 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
    
    @param changes - attempt fields this write settles
    
-   @returns the attempt as published
-   
-   @mutates ledger - replaces this attempt's snapshot and keeps its request entries
+   @returns the attempt as published, which the ledger now holds
    */
-  function publish(changes: Partial<Omit<AdvisorAttemptRecord, 'requests'>>): AdvisorAttemptRecord {
+  function publish(changes: AdvisorAttemptChanges,): AdvisorAttemptRecord {
+    /**
+     Attempt as the ledger last published it, which this write builds on.
+     */
+    const current = ledger.attempt(id,);
     /**
      Attempt state after this write, which decides whether its accounting is still open.
      */
-    const state = changes.state ?? ledger.attempt(id,)
-      .state;
+    const state = changes.state ?? current.state;
+    /**
+     Whether any request this attempt sent may still add to its usage.
+     */
+    const requestOpen = requests.some(function incomplete(entry: AdvisorRequestRecord,): boolean {
+      return entry.usageIncomplete;
+    },);
     /**
      Attempt carrying its own request history, written as one replacement.
      */
     const value: AdvisorAttemptRecord = {
-      ...ledger.attempt(id,),
+      ...current,
       ...changes,
       requests: [...requests,],
-      usageIncomplete: (state === 'preparing') || (state === 'running')
-        || requests.some(function incomplete(entry: AdvisorRequestRecord,): boolean { return entry.usageIncomplete; },),
+      usageIncomplete: requestOpen
+        || (state === 'preparing')
+        || (state === 'running'),
     };
     ledger.record(value,);
     return value;
@@ -204,10 +258,16 @@ export async function observeAdvisorAttempt(options: ForeignHostCapability<{
          */
         const attemptRecord = ledger.attempt(id,);
         /**
-         Evidence metrics the request boundary reported, or the candidate's own.
+         Evidence characters the request boundary reported, or the candidate's own.
          */
         const contextChars = metadata.contextChars ?? candidate.contextChars;
+        /**
+         Input estimate the request boundary reported, or the candidate's own.
+         */
         const estimatedInputTokens = metadata.estimatedInputTokens ?? candidate.estimatedInputTokens;
+        /**
+         Whether the request boundary reported truncated evidence, or the candidate's own.
+         */
         const truncated = metadata.truncated ?? candidate.truncated;
         /**
          One request entry, opened before its provider is invoked.

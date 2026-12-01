@@ -203,6 +203,7 @@ const AttemptViewSchema = v.object({
  */
 const OperationViewSchema = v.object({
   attempts: v.array(AttemptViewSchema,),
+  requests: v.array(RequestViewSchema,),
   usage: v.object({
     totalTokens: v.number(),
     input: v.number(),
@@ -254,6 +255,8 @@ await describe({
          */
         const operation = readOperation(result.details.operation,);
         expect(operation.attempts,).toHaveLength(1,);
+        // Every request entry is published once, across attempts as well as inside them.
+        expect(operation.requests,).toHaveLength(2,);
         /**
          Requests the one logical attempt recorded.
          */

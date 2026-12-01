@@ -25,7 +25,10 @@ import type {
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
 import { askAdvisorWithShrinkingEvidence, } from './evidence-size-retry.ts';
-import type { AdvisorDispatchMetadata, AdvisorRequestOutcome, } from './operation-types.ts';
+import type {
+  AdvisorDispatchMetadata,
+  AdvisorRequestOutcome,
+} from './operation-types.ts';
 
 import { ADVISOR_SYSTEM_PROMPT, } from './constants.ts';
 import { buildAdvisorUserMessageText, } from './advisor-request.ts';
@@ -446,11 +449,32 @@ export async function requestAdvisor(
       truncated,
     },);
     /**
-     Terminal message this request received, absent when the provider threw.
+     Terminal message this request received.
      */
-    let response: AssistantMessage;
+    const response = await askRegisteredProvider(advisorContext,);
+    options.onRequestSettled?.({
+      stopReason: response.stopReason,
+      ...(response.errorMessage === undefined ? {} : { diagnostic: response.errorMessage, }),
+      usage: copyAdvisorUsage(response.usage,),
+    },);
+    return response;
+  }
+
+  /**
+   Invoke the provider for one request, reporting a thrown failure as that request's own.
+   
+   A request that throws settles here, before the failure leaves this boundary,
+   so the ledger keeps its diagnostic beside the request that produced it.
+   
+   @param advisorContext - evidence and budget this request carries
+   
+   @returns terminal provider response
+   
+   @throws the provider's own failure, unchanged
+   */
+  async function askRegisteredProvider(advisorContext: AdvisorContext,): Promise<AssistantMessage> {
     try {
-      response = await completeModel({
+      return await completeModel({
         ctx: options.ctx,
         model: mutableModel,
         context: providerContextFor(advisorContext,),
@@ -464,17 +488,11 @@ export async function requestAdvisor(
       },);
     }
     catch (error) {
-      // Reported outside the settlement below so one observer failure cannot
-      // be read as this request's provider failure and asked again.
+      // Settled apart from the answered case so one observer failure cannot be
+      // read as this request's provider failure and asked again.
       options.onRequestSettled?.({ diagnostic: caughtValueText(error,), },);
       throw error;
     }
-    options.onRequestSettled?.({
-      stopReason: response.stopReason,
-      ...(response.errorMessage === undefined ? {} : { diagnostic: response.errorMessage, }),
-      usage: copyAdvisorUsage(response.usage,),
-    },);
-    return response;
   }
   /**
    Evidence room derived again by the caller, so a size refusal shortens it.

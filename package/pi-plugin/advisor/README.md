@@ -275,9 +275,10 @@ Partial updates exclude provider diagnostics,
 Final results retain the operation ledger and display every attempted model.
 
 The ledger records one immutable entry per provider request.
-An attempt holds the requests it sent,
- so a model asked again with shorter evidence after refusing a request for its size
- keeps both requests: the refused one with its own sizes,
+An attempt holds the requests it sent.
+A model asked again with shorter evidence after refusing a request for its size
+ keeps both requests:
+ the refused one with its own sizes,
  terminal state,
  diagnostic,
  and usage,
