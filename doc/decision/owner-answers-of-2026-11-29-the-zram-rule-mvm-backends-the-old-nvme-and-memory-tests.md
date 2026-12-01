@@ -5898,3 +5898,142 @@ What happened while the dialog stood:
 every held batch started,
 and about twenty rounds merged,
 so by the time it was answered seven rounds were running and nothing was held.
+
+### Two questions of 2026-12-01 in one dialog: an older record of mount points, and how a removal's rest is started
+
+Unapproved and non-final.
+Written at 2026-12-01T16:05:08-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T16:01:45-05:00,
+and the session read the clock at 2026-12-01T16:04:01-05:00 with both answered;
+the transcript carries no time for the answers themselves.
+Before it the session gave the wrapper's merge owner its three standing words,
+and answered every round that waited on the session's word.
+
+#### An older release's record of mount points that a power loss cut between two lines: "Stated limit (Recommended)"
+
+The question,
+as the owner saw it:
+
+> cargo-shadow's cleanup keeps a record of the mount points a pass saw,
+> so that a workspace on a file system that is away is not read as deleted.
+> A round merged today makes that record end with a line that says it is whole,
+> so a record a power loss cut short is refused.
+> One case nothing in the file can settle:
+> a record an older release wrote has no such line,
+> and so does a record that a power loss cut exactly between two lines.
+> If it was cut,
+> the lost line's folder reads as gone,
+> and the build trees of workspaces below it are removed once they are idle seven days while their file system is away:
+> the loss is a rebuild.
+> It needs a power loss at that instant under an older release,
+> and the reader could not show this machine's file system leaves such a file.
+> Your bar for turning the cleanup timer on counts a wrong removal in any state,
+> so this state is either a stated limit,
+> as the mount-point state and the three clock states are,
+> or it is closed by asking a person once.
+> My ranking:
+> Stated limit > Ask a person once:
+> the first asks nothing of anyone for a state nobody could produce;
+> the second closes it completely and stops every account's cleanup until a person edits a file.
+> Which?
+
+The options were "Stated limit (Recommended)" and "Ask a person once".
+The owner chose:
+
+> Stated limit (Recommended)
+
+whose text read:
+"How it works:
+as merged today.
+The first pass of the new release reads a record with no last line as whole and writes the line into it;
+from then on a cut record is refused.
+The decision record names the state and the README says you accepted it,
+as for the mount-point state;
+the bar then reads with one more exception.
+Stores for good:
+that section and that sentence.
+Gives up:
+on an account whose older record a power loss cut between two lines,
+trees below the lost folder can be removed while its file system is away,
+and no line says so.
+Example:
+a record lost its line for a drive's mount point in a power cut last month;
+the drive is unplugged;
+a tree whose workspace is on it has been idle eight days and is removed;
+its next build compiles from scratch.
+Ranks first:
+nothing is asked of anyone."
+
+What it covers:
+a record of mount points with no last line,
+read by the first pass of a release that writes one,
+as the round on issue 6844 built it (merge `c0ab766312`,
+the function `a_record_that_carries_no_mark_is_read_as_whole`).
+The bar for turning the cleanup service on now reads:
+no wrong removal in any state,
+except the mount-point state,
+the three clock states,
+and this one.
+What it does not cover:
+a record cut inside its last line,
+which is refused;
+a record a release with the last line wrote,
+which is refused when the line is missing;
+and any other state a read names.
+
+#### How the rest of a two-force removal is started: the owner's reply, and no option chosen
+
+The question,
+as the owner saw it:
+
+> Two of your decisions meet at one place in the two-force removal's build.
+> Your rule of 2026-11-03:
+> "We should never invoke ourselves recursively.
+> That's bad design.
+> Audit,
+> remove,
+> and ban that design aggressively."
+> A source guard built from it fails any release code that starts the wrapper's own executable,
+> with the one exception you gave on 2026-11-24 (the ZED hook's file name).
+> Your answer of 2026-12-01 took an option whose text says the command
+> "ends in place what it may,
+> or starts the wrapper again as a new program for the rest and exits 1 after that program's first line".
+> The question I put then did not tell you this breaks the rule,
+> and the round that came to build it stopped at the guard (it built only the seam).
+> Why the design wanted a new program:
+> the rest of a removal must outlive the command's shell,
+> and by fork(2) a forked copy of a threaded program may call only async-signal-safe functions until it execs.
+> My ranking:
+> One more exception > A helper program > Fork,
+> no exec.
+> An exception gives the rest a clean process and changes nothing a person installs;
+> a helper gives the same clean process without the wrapper starting itself,
+> at the price of a second installed program;
+> a fork keeps both of your decisions and carries the fork hazard into a removal that destroys things.
+> Which holds for this one start?
+
+The options were "One more exception (Recommended)",
+"A helper program" and "Fork,
+no exec".
+The owner chose none and wrote instead:
+
+> Don't we already have the service?
+
+What that reply is:
+no option is chosen,
+so nothing is decided about the start,
+and the rule that the wrapper never starts itself stands as it is.
+The owner points at the commit service:
+a process of the same program that the account's service manager starts,
+which has a session of its own and no shell above it.
+Neither the design page of the unmount question nor this question weighed it as the process that carries a removal on;
+a search of that page for the service finds nothing.
+That is an omission of the session's:
+the repository's rule on options asks for the incumbents of the repository to be weighed before a ranking,
+and the service is one.
+What follows:
+a design round weighs the service as the carrier beside the three ways,
+a reader of another model reads its page,
+and the question goes back to the owner with the service in it.
+Until then rounds C4 and C7 of the unmount build are not briefed,
+and the seat round C3 merged (`4453edce4b`) serves every way.
