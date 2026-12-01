@@ -101,15 +101,6 @@ pub struct TheHoldersAForceAsksAbout<'a> {
     pub dataset: &'a str,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
-    /// The reads a scan could not make that say it did not read every namespace
-    /// it meant to,
-    /// one sentence each,
-    /// which refuse the removal before the clone leaves its slot.
-    /// Why:
-    ///  A namespace whose mounts are unknown is a state force has nothing to pass,
-    ///  so the removal does not know what stands and ends nothing
-    ///  (`ForcedRefusal::Blind`).
-    pub blind: &'a [String],
 }
 
 /// What:
@@ -203,7 +194,7 @@ pub trait TheHoldersAForceEnds {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders, blind });   // throws AHolderItCannotEnd
+    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders });   // throws AHolderItCannotEnd
     /// ```
     fn before_the_clone_leaves_its_slot(
         &self,
@@ -252,17 +243,6 @@ pub struct TheActToMake<'a> {
     pub plan_path: std::path::PathBuf,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
-    /// The reads a scan could not make that say it did not read every
-    /// namespace it meant to,
-    /// one sentence each,
-    /// which the act refuses rather than ending what it happened to see.
-    /// Why:
-    ///  A read the scan could not make is a namespace whose mounts are unknown,
-    ///  so the act does not know what stands and force has nothing to pass
-    ///  (`ForcedRefusal::Blind`),
-    ///  while a namespace link this account may not read at all is the
-    ///  destroy-anyway residual the project accepted and is not one of these.
-    pub(crate) blind: &'a [String],
     /// The removal's own reader of the plan the detached child rereads,
     /// which the order supplies because only its folder knows the plan's grammar.
     pub reread: &'a dyn Fn(&ThePlanToReread<'_>) -> Result<(), String>,

@@ -242,7 +242,6 @@
 //! - `the_refusals_before_the_clone_leaves_its_slot.rs`:
 //!   the refusals the account's own reads make before the removal asks for the unmount:
 //!   the unit guard,
-//!   a scan that could not read every namespace it meant to,
 //!   a holder's record this account may not read,
 //!   and a holder of a kind the table does not end.
 //! - `the_act_the_removal_asks_for.rs`:

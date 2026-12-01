@@ -170,7 +170,6 @@ fn the_act_to_make<'a>(
         dataset_guid: A_GUID,
         plan_path: common.join("a-plan"),
         holders,
-        blind: &[],
         reread: &a_plan_that_stands,
         rest: &A_REST_THAT_FINISHES,
         records_root,

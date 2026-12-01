@@ -188,7 +188,6 @@ fn the_act() -> TheActTheArmMakes<'static> {
         common_dir: Path::new("/repo/.git"),
         dataset_guid: 7,
         holders: &[],
-        blind: &[],
         namespaces: &A_NAMESPACE_READ_THIS_MODULE_NEVER_ASKS,
         reread: &a_plan_that_stands,
         rest: &A_REST,
