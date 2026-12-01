@@ -604,6 +604,7 @@ export * from './list.ts';
 export * from './machines-of-round.ts';
 export * from './meta.ts';
 export * from './meta-errors.ts';
+export * from './network-mode.ts';
 /**
  The move of the images an earlier mvm left in the data folder into the account's
  cache folder, exposed for built-artifact verification.
