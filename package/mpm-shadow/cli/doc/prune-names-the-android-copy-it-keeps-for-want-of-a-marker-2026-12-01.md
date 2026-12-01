@@ -26,9 +26,11 @@ and items 2 and 3 of the gate read
 which is a second pass by the same vendor and not an independent review.
 
 The work rests on `main` at `6aa71be9f2c239a98dba1bbe02b09d62ffb692d4`,
-and the branch merged `origin/main` three times as it moved,
-the last of them when `origin/main` was `972ee2d731c0c67fa5c3e11d8c9476294334ca31`,
-which touched no file of this crate.
+and the branch merged `origin/main` four times as it moved.
+The last of those merges,
+when `origin/main` was `a6a8b97f7f`,
+touched no file of this crate,
+and neither did the one before it at `972ee2d731c0c67fa5c3e11d8c9476294334ca31`.
 
 ## 1. The reproduction, before the change
 
@@ -403,8 +405,8 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   the nine more being the five tests `main` gained first,
   the control the plant below added,
   and the four the crate gained with `main`'s environment work.
-  The last of the three merges touched no file of this crate,
-  and the suite ran once more after it.
+  The last two of the four merges touched no file of this crate,
+  and the suite ran once more after the third one.
   `keep/tests-full-suite.log`,
   `keep/tests-full-suite-after-merge.log`,
   `keep/tests-full-suite-final.log`,
