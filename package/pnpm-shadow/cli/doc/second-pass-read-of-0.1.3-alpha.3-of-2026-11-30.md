@@ -468,6 +468,155 @@ I would fix it the next time the folder is touched,
 because the fix has to land in four copies and the format is meant
 to grow.
 
+#### What the reader of 0.1.3-alpha.3 did
+
+The reader cut the tail at the last ` tool=`,
+then cut the text before it at the last ` hop=`,
+parsed that as the count,
+and took every character after ` tool=` as the tool name.
+These are the three lines of `new_fields` at the parent of `31457ce0ef`,
+quoted:
+
+```text
+let (before_tool, tool) = text.rsplit_once(" tool=")?;
+let (before_hop, hop) = before_tool.rsplit_once(" hop=")?;
+let hops: u32 = hop.parse().ok()?;
+```
+
+So a marker of `exec 10 500 monochromatic-other-shadow 0.0.1 hop=1 tool=grep epoch=2` was read with the tool name
+`grep epoch=2`,
+which is not the name any shadow runs as,
+and a `grep` shadow then ran the real tool where the same name arriving once more should have stopped it.
+The count was still read,
+so the chain stayed bounded at eight starts,
+and the loop guard skipped the launcher on the next round,
+which is why this was ranked low rather than medium.
+
+#### What the reader does now
+
+Commit `31457ce0ef`,
+in all four copies.
+The tail after the starting shadow's birth identity is read as plain words followed by named fields:
+
+- a word of the shape `name=value` begins a field,
+  and its name holds at least one character and no space;
+- the first such word ends the starting shadow's identity text,
+  and every plain word after it continues the value of the field before it;
+- fields are looked up by name,
+  so ` hop=1 epoch=2 tool=grep` and ` hop=1 tool=grep epoch=2` are the same marker,
+  and a field this release has never heard of is ignored instead of being read as part of a value.
+
+A field therefore ends where the next named field begins,
+whatever that field is called.
+Two fields of one name make the marker one nothing here wrote;
+the reader then answers "no tool name",
+which stops the start,
+and that is the safe direction,
+and it is the only shape a duplicate can be assigned.
+
+What a tool name holding a space or an equals sign does,
+held by `a_tool_name_holding_a_space_or_an_equals_sign_is_read_up_to_the_next_keyed_field` (run;
+`mise run //package/pnpm-shadow/cli:test -- shadow_identity`):
+
+- `tool=a=b` names `a=b`:
+  an equals sign inside a value is part of the value,
+  because only the first `=` of a word names the field.
+- `tool=a b` names `a b`:
+  the value runs on over plain words until a word of the shape `name=value` appears.
+- `tool=a hop=2` cannot be written at all:
+  the second word is a field named `hop`,
+  so the marker carries two counts,
+  and the reader answers no tool name and the shadow stops.
+  A name holding ` hop=` or ` tool=` is therefore unrepresentable,
+  which is written into the module doc beside the growth rule.
+
+The control,
+`a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool`,
+runs in all four copies and was committed red at `f9475228d9` before the reader changed.
+Its red output:
+
+```text
+thread 'shadow_identity_tests::a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool' (3107763) panicked at src/shadow_identity_tests.rs:570:5:
+assertion `left == right` failed
+  left: Some("grep epoch=2")
+ right: Some("grep")
+```
+
+Its output after the mend:
+
+```text
+        PASS [   0.005s] ( 2/26) monochromatic-pnpm-shadow shadow_identity_tests::a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool
+     Summary [   0.094s] 26 tests run: 26 passed, 80 skipped
+```
+
+The whole shadow is held too,
+by `a_marker_of_a_later_shape_still_stops_this_shadows_own_name_and_runs_another_tools_name`
+in `tests/never_start_another_shadow.rs` of `pnpm-shadow` (run):
+a marker of `spawn <pid> <birth> monochromatic-other-shadow 0.0.0 hop=1 tool=pnpm epoch=2` left for the shadow's
+parent stops it with exit status 2 and prints the line naming the same name,
+and the same shape naming `mpm` runs the real tool and writes `hop=2 tool=pnpm`,
+so the count continues past a field this release does not know.
+
+#### What a release that adds a field has to keep true
+
+Written into the module doc of `src/shadow_identity/arrival_marker.rs`,
+in the four copies,
+because that is where a release adding a field will read it:
+
+- the field is one word of the shape ` name=value`,
+  with no space in its name,
+  written after every field the release already wrote;
+- its value holds no ` hop=` and no ` tool=`,
+  because a release that predates it reads those two names anywhere after the identity text;
+- its value holds no other word of the shape `name=value` unless that word is meant as another field,
+  because a field's value ends where the next such word begins;
+- it does not change what a field already written means,
+  because an installed release still reads that field by its name.
+
+The order of the fields is the one thing a later release may change,
+and appending at the end is no longer required:
+a reader of this release finds each field by name.
+
+An installed older release still stops on what this release writes,
+because the writer did not change and every older reader took the whole tail as the starter's identity:
+
+- `pnpm-shadow` 0.1.3-alpha.2,
+  started by this branch's build (`0.1.3-alpha.3`) through a handoff script in a folder of the run's own,
+  printed its one stop line and exited 2,
+  reading `monochromatic-pnpm-shadow 0.1.3-alpha.3 hop=1 tool=pnpm` as the starter's name.
+  That is the real chain:
+  the marker the built shadow wrote,
+  quoted by the handoff script,
+  then `exec` of the installed binary.
+- The same binary,
+  started with that same marker assembled for its own parent and no other shadow in the chain,
+  printed the identical line and exited 2,
+  and so did it with `... tool=pnpm epoch=2` appended.
+- `cargo-shadow` 0.1.5-alpha.25 stopped with exit status 2 on
+  `monochromatic-cargo-shadow 0.1.5-alpha.27 hop=1 tool=cargo`.
+  Its real-chain run stops with that release's own launcher report,
+  which names the handoff script as a program that leads back to a shadow,
+  so the isolated marker is the arm that shows its arrival reader answering that marker;
+  both runs are quoted in the round's report.
+- `mpm-shadow` 0.2.7-alpha.28 stopped with exit status 2,
+  on `monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=mpm`,
+  in the real chain and with the isolated marker,
+  with the same line.
+- `search-shadow` 0.2.3-alpha.2 stopped with exit status 2,
+  on `monochromatic-search-shadow 0.2.3-alpha.3 hop=1 tool=grep`,
+  in the real chain and with the isolated marker,
+  with the same line.
+
+So finding 2 is mended and the promise it names holds in both directions:
+a release of this shape stops an installed older release,
+and a release that appends one more field no longer runs where it should stop.
+
+What is still open:
+the branch is unapproved and non-final,
+no release carries the mend yet,
+and a shadow built from an older tag still reads the appended fields as part of the starter's name,
+which is why the cosmetic line above reads `... 0.1.3-alpha.3 hop=1 tool=pnpm` as that name.
+
 ### 3. This crate's tests do not reach its own new call sites (low)
 
 Where and what:
