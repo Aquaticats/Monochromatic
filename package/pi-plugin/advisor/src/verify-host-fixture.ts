@@ -54,6 +54,8 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       'collect',
       'straggler',
       'size-retry',
+      'no-text-retry',
+      'slow-provider',
       'slash',
       'slash-error',
     ].includes(mode ?? '',)))
@@ -174,6 +176,13 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       }
       return fauxAssistantMessage('INITIAL_REVIEW',);
     }
+    if (mode === 'no-text-retry') {
+      // The first answer is a successful response carrying no visible text,
+      // which is the outcome the ledger retries once on the same model.
+      return initialRequests.count === 1
+        ? fauxAssistantMessage('   ',)
+        : fauxAssistantMessage('INITIAL_REVIEW',);
+    }
     if ((mode === 'serial-credit') || (mode === 'explicit-credit')
       || (mode === 'slash-error')) {
       return fauxAssistantMessage(
@@ -184,7 +193,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
         },
       );
     }
-    if (mode === 'straggler') {
+    if ((mode === 'straggler') || (mode === 'slow-provider')) {
       if (options?.signal === undefined)
         throw new AdvisorCompletionError('fixture expected an operation cancellation signal',);
       if (!options.signal
