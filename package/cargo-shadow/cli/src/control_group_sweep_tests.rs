@@ -18,7 +18,8 @@
 /// What:
 /// `use std::fs;` imports the file-system calls that write the stand-in manager and the stand-in groups.
 /// Why:
-/// Every fixture here is a file: a program the sweep starts and the kernel's own files as text.
+/// Every fixture here is a file:
+/// a program the sweep starts and the kernel's own files as text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -28,7 +29,8 @@ use std::fs;
 /// What:
 /// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
 /// Why:
-/// The stand-in manager has to be executable, or the sweep reads it as a manager that cannot be started.
+/// The stand-in manager has to be executable,
+/// or the sweep reads it as a manager that cannot be started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,7 +65,8 @@ use std::time::Duration;
 /// `use super::{SCOPE_GLOB, SWEEP_BOUND, SWEEP_GRACE, SweepReport, SweepSettings, sweep, sweep_once, uptime_now};`
 /// imports the step under test and the constants it decides with.
 /// Why:
-/// Every control drives the very `sweep` the run calls, with its own manager and slice.
+/// Every control drives the very `sweep` the run calls,
+/// with its own manager and slice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +82,8 @@ use super::{
     sweep_once,
     uptime_now,
 };
-/// The crate's own scratch directory, under the build directory and never `/tmp`.
+/// The crate's own scratch directory,
+/// under the build directory and never `/tmp`.
 use crate::test_scratch::scratch;
 
 /// The uptime every control hands in,
@@ -91,14 +95,19 @@ const NOW: Duration = Duration::from_secs(1_000);
 pub(crate) struct StandInManager {
     /// The program the sweep starts instead of `systemctl`.
     pub(crate) program: String,
-    /// The units it lists, one `<name> <ActiveState> <microseconds>` per line.
+    /// The units it lists,
+    /// one `<name> <ActiveState> <microseconds>` per line.
     pub(crate) table: PathBuf,
-    /// Every call it was given, as the arguments it saw.
+    /// Every call it was given,
+    /// as the arguments it saw.
     pub(crate) questions: PathBuf,
     /// Every unit it was asked to stop.
     pub(crate) stops: PathBuf,
     /// A file whose presence makes it answer like a manager that cannot be reached.
     pub(crate) unreachable: PathBuf,
+    /// A file whose presence makes its stop answer exit status 5,
+    /// which is a unit it does not load.
+    pub(crate) not_loaded: PathBuf,
 }
 
 /// What:
@@ -111,7 +120,8 @@ pub(crate) struct StandInManager {
 /// The program filters its table by the glob it is given,
 /// exactly as the manager does,
 /// so a unit of another name is never listed here either.
-/// It is a stand-in: no claim about a real manager rests on it.
+/// It is a stand-in:
+/// no claim about a real manager rests on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,6 +133,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
     let questions: PathBuf = directory.join("the-calls-it-was-given");
     let stops: PathBuf = directory.join("the-units-it-was-asked-to-stop");
     let unreachable: PathBuf = directory.join("a-manager-that-cannot-be-reached");
+    let not_loaded: PathBuf = directory.join("a-manager-that-loads-none-of-them");
     let text: String = format!(
         "#!/bin/sh\n\
          printf '%s\\n' \"$*\" >> '{questions}'\n\
@@ -148,11 +159,13 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
          done < '{table}'\n\
          fi\n\
          if [ \"$verb\" = stop ]; then printf '%s\\n' \"$target\" >> '{stops}'; fi\n\
+         if [ \"$verb\" = stop ] && [ -f '{not_loaded}' ]; then exit 5; fi\n\
          exit 0\n",
         questions = questions.display(),
         unreachable = unreachable.display(),
         table = table.display(),
         stops = stops.display(),
+        not_loaded = not_loaded.display(),
     );
     fs::write(&program, text).expect("write the stand-in manager");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
@@ -164,6 +177,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
         questions,
         stops,
         unreachable,
+        not_loaded,
     };
 }
 
@@ -220,7 +234,8 @@ pub(crate) fn a_group(
 /// What:
 /// `pub(crate) fn settings(manager: &StandInManager, slice: &Path) -> SweepSettings` is one sweep's whole input.
 /// Why:
-/// A control names the manager, the slice and the clock in one place,
+/// A control names the manager,
+/// the slice and the clock in one place,
 /// and the grace and the bound are the ones the binary ships.
 ///
 /// In TS you'd write (pseudocode):
@@ -243,7 +258,9 @@ pub(crate) fn settings(
 /// What:
 /// `pub(crate) fn asked(manager: &StandInManager) -> String` is what the stand-in manager was called with.
 /// Why:
-/// A control that says the manager was asked nothing, or asked once, reads that from the log.
+/// A control that says the manager was asked nothing,
+/// or asked once,
+/// reads that from the log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,14 +283,11 @@ pub(crate) fn stopped(manager: &StandInManager) -> String {
     return fs::read_to_string(&manager.stops).unwrap_or_default();
 }
 
-/// A scope's directory in the stand-in slice,
-/// and the manager that lists it:
-/// the two fixtures every control begins with (`stand_in`, `a_group`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // see standIn() and aGroup() below
-/// ```
+/// The first control:
+/// an empty scope whose group once held a process is stopped at once,
+/// and no grace decides it:
+/// its unit is put down as one that was never active,
+/// so the arm that needs the clock could not have stopped it.
 #[test]
 fn an_empty_scope_that_held_a_process_is_stopped_at_once() {
     let root: tempfile::TempDir = scratch();
@@ -479,7 +493,8 @@ fn the_manager_that_cannot_be_reached_leaves_every_unit_and_prints_one_line() {
     );
 }
 
-/// The option's own example, as a control:
+/// An eighth control,
+/// which is the option's own example:
 /// two runs start together,
 /// and the second's sweep leaves the first's young scope alone while it stops the leftover beside it.
 #[test]
@@ -528,6 +543,35 @@ fn a_unit_whose_group_is_gone_is_left_without_a_line() {
 }
 
 /// A tenth control:
+/// a unit the manager does not load any more was collected before this sweep's stop,
+/// so the stop was asked and nothing was stopped:
+/// no line claims one.
+#[test]
+fn a_scope_the_manager_had_already_collected_is_not_a_stop_the_sweep_reports() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    let unit: &str = "cargo-shadow-collected-a-moment-ago.scope";
+    a_unit(&manager, unit, "inactive", 0);
+    a_group(&slice, unit, 0, 1);
+    fs::write(&manager.not_loaded, "").expect("make the manager load none of them");
+
+    let report: SweepReport = sweep(&settings(&manager, &slice));
+
+    assert_eq!(
+        stopped(&manager),
+        format!("{unit}\n"),
+        "the sweep did not ask for the stop of a unit it judged abandoned"
+    );
+    assert_eq!(
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep claimed a stop it did not make: {:?}",
+        report.lines
+    );
+}
+
+/// An eleventh control:
 /// the sweep asks the manager once per process,
 /// which is what the decision's cost rests on.
 #[test]
@@ -550,7 +594,7 @@ fn the_sweep_asks_the_manager_once_per_process() {
     );
 }
 
-/// An eleventh control:
+/// A twelfth control:
 /// the clock the ages are read on is the machine's own,
 /// and a file that holds something else is no answer.
 #[test]
@@ -564,7 +608,7 @@ fn the_age_of_a_unit_is_read_on_the_clock_this_machine_reports() {
     assert!(uptime_now() > Duration::ZERO, "this machine's uptime read as zero");
 }
 
-/// A twelfth control:
+/// A thirteenth control:
 /// the run calls the sweep before it asks for a scope of its own,
 /// which is the one wiring the binary has.
 #[test]

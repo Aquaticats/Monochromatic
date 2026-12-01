@@ -1,6 +1,7 @@
 //! What:
 //! Controls for what a sweep puts on the run's own standard error:
-//! one line per scope it stopped, one line when the manager could not be reached,
+//! one line per scope it stopped,
+//! one line when the manager could not be reached,
 //! and nothing otherwise.
 //! Why:
 //! `eprintln!` writes to the descriptor the process inherited,
@@ -48,7 +49,8 @@ use std::time::Duration;
 /// What:
 /// `use crate::control_group::sweep::{SweepSettings, sweep_once};` imports the step a person hears from.
 /// Why:
-/// The line a run prints is the line `sweep_once` prints, so the child drives that very function.
+/// The line a run prints is the line `sweep_once` prints,
+/// so the child drives that very function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,7 +60,8 @@ use crate::control_group::sweep::{
     SweepSettings,
     sweep_once,
 };
-/// The fixtures the sweep's own controls wrote, reused here instead of a second copy.
+/// The fixtures the sweep's own controls wrote,
+/// reused here instead of a second copy.
 use crate::control_group::sweep::tests::{
     StandInManager,
     a_group,
@@ -80,7 +83,8 @@ use crate::test_scratch::probe_test_in_a_child::{
     is_the_child,
     the_same_test_in_a_child,
 };
-/// The crate's own scratch directory, under the build directory and never `/tmp`.
+/// The crate's own scratch directory,
+/// under the build directory and never `/tmp`.
 use crate::test_scratch::scratch;
 
 /// What:
@@ -165,7 +169,8 @@ fn a_run_whose_sweep_finds_nothing_says_nothing() {
 }
 
 /// A third control:
-/// a manager that cannot be reached is one line on the run's standard error, and no unit is stopped for it.
+/// a manager that cannot be reached is one line on the run's standard error,
+/// and no unit is stopped for it.
 #[test]
 fn a_manager_that_cannot_be_reached_is_one_line() {
     if is_the_child() {

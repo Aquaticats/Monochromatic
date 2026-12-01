@@ -134,8 +134,8 @@ pub(crate) use crate::control_group_records::{
 #[path = "control_group_retire.rs"]
 pub(crate) mod retire;
 
-/// The sweep that stops the empty scope units an earlier run of this account left, made before a run asks for a
-/// scope of its own (split out of this module).
+/// The sweep that stops the empty scope units an earlier run of this account left,
+/// made before a run asks for a scope of its own (split out of this module).
 #[path = "control_group_sweep.rs"]
 pub(crate) mod sweep;
 

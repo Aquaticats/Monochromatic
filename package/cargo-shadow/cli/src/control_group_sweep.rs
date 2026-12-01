@@ -2,8 +2,9 @@
 //! The sweep a run makes before it asks for a scope of its own:
 //! it stops this account's `cargo-shadow-*.scope` units that a run which is gone left empty.
 //! Why:
-//! Two recorded states leave a scope unit `active (running)` with no process in it until the manager is
-//! reloaded, re-executed or restarted:
+//! Two recorded states leave a scope unit `active (running)` with no process in it,
+//! and both last until the manager is reloaded,
+//! re-executed or restarted:
 //! the shadow and its launcher are both killed before the manager attached the launcher,
 //! and the run ends normally while the manager loses its "the group is empty" notification
 //! (`doc/planning/cargo-shadow-a-scope-unit-a-killed-shadow-leaves.md`).
@@ -15,7 +16,8 @@
 //! so it is an exception to "stop only what you started",
 //! and the exception is cut as narrow as the kernel and the manager let it be cut.
 //!
-//! Two arms, and each rests on its own fact:
+//! Two arms,
+//! and each rests on its own fact:
 //! - a scope whose control group once held a process and holds none now has run and ended.
 //!   The kernel's `pids.peak` says it held one and its `populated` line says it holds none,
 //!   which is the proof no clock can add to,
@@ -23,22 +25,27 @@
 //! - a scope whose group never held a process cannot be told from one a run is starting.
 //!   The manager's own state separates most of them:
 //!   `scope_enter_running` attaches the process and only then makes the unit active
-//!   (`src/core/scope.c` at v262.2, the version this host runs),
+//!   (`src/core/scope.c` at v262.2,
+//!   the version this host runs),
 //!   so a scope that is empty and whose unit is not yet active is a run filling its own group,
 //!   and it is left whatever the clock says.
 //!   What is left after that is a unit that became active and whose group still holds nothing,
 //!   and there only time separates a leftover from a start the manager is late with:
-//!   that is the grace, and its value rests on the measurement beside it.
+//!   that is the grace,
+//!   and its value rests on the measurement beside it.
 //!
-//! The manager is asked one question per run, and it is a read:
+//! The manager is asked one question per run,
+//! and it is a read:
 //! `systemctl --user --no-ask-password show cargo-shadow-*.scope --property=Id --property=ActiveState
 //! --property=ActiveEnterTimestampMonotonic`.
 //! A manager that cannot be reached,
 //! or that answers something that is not a success,
 //! leaves every unit alone and prints one line saying so;
-//! the run itself goes on, because a control group is used "where available" and its absence must never
+//! the run itself goes on,
+//! because a control group is used "where available" and its absence must never
 //! stop a cargo command (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`).
-//! A unit is stopped only by `retire_unit`, the same one-question stop the end of a run uses,
+//! A unit is stopped only by `retire_unit`,
+//! the same one-question stop the end of a run uses,
 //! and a stop the manager refuses leaves the unit and prints one warning naming the command that ran.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,19 +71,22 @@
 /// ```
 use crate::control_group::Route;
 /// What:
-/// `use crate::control_group::retire::{RETIRE_BOUND, command_text, first_line, retire_unit, without_the_program};`
-/// imports the one-question stop of a scope unit, its bound,
+/// `use crate::control_group::retire::{RETIRE_BOUND, StopAnswer, command_text, first_line, retire_unit, without_the_program};`
+/// imports the one-question stop of a scope unit,
+/// its bound,
+/// which of two ways a unit went,
 /// and the words a refused or unanswered question is written with.
 /// Why:
 /// The sweep asks for exactly the stop the end of a run asks for and names it the same way,
-/// so one step answers "how is a unit stopped" wherever it is asked.
+/// and it prints a stopped scope only when the manager says it carried the stop out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RETIRE_BOUND, commandText, firstLine, retireUnit, withoutTheProgram } from 'crate/control_group/retire';
+/// import { RETIRE_BOUND, StopAnswer, commandText, firstLine, retireUnit, withoutTheProgram } from 'crate/control_group/retire';
 /// ```
 use crate::control_group::retire::{
     RETIRE_BOUND,
+    StopAnswer,
     command_text,
     first_line,
     retire_unit,
@@ -110,7 +120,8 @@ use crate::control_group_stop::{
 /// What:
 /// `use std::fs;` imports the standard library's file-system module so this file can name it unqualified.
 /// Why:
-/// The machine's uptime is read from `/proc/uptime`, which is the clock the manager's own timestamps are on.
+/// The machine's uptime is read from `/proc/uptime`,
+/// which is the clock the manager's own timestamps are on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +142,8 @@ use std::fs;
 /// ```
 use std::path::PathBuf;
 /// What:
-/// `use std::sync::atomic::{AtomicBool, Ordering};` imports a boolean that every thread may read and set, and the
-/// ordering it is set with.
+/// `use std::sync::atomic::{AtomicBool, Ordering};` imports a boolean that every thread may read and set,
+/// and the ordering it is set with.
 /// Why:
 /// The sweep runs once per process,
 /// so the first scope a run asks for pays for it and every later one does not.
@@ -148,7 +159,8 @@ use std::sync::atomic::{
 /// What:
 /// `use std::time::Duration;` imports a span of time (its sibling `Instant` is a point on the clock).
 /// Why:
-/// The grace, the bound and the uptime are spans.
+/// The grace,
+/// the bound and the uptime are spans.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,7 +168,8 @@ use std::sync::atomic::{
 /// ```
 use std::time::Duration;
 
-/// How old an empty scope must be before a sweep stops it, in seconds.
+/// How old an empty scope must be before a sweep stops it,
+/// in seconds.
 /// Why it is not zero:
 /// a scope whose control group never held a process looks exactly like a run filling its own group,
 /// and only time separates the two.
@@ -171,10 +184,13 @@ use std::time::Duration;
 /// median 1.03 ms and 9 in 10 under 10.1 ms;
 /// a look every 15.2 µs made those readings,
 /// so the true period is at most one look longer than each,
-/// and the whole start, from the launcher's spawn to the group holding its process,
-/// was 4.3 ms to 163 ms at the median 20.7 ms.
+/// and the whole start,
+/// from the launcher's spawn to the group holding its process,
+/// was 4.3 ms to 163 ms,
+/// with a median of 20.7 ms.
 /// The table is `doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`.
-/// Ten seconds is 660 times the slowest empty period measured and 60 times the slowest whole start,
+/// Ten seconds is 660 times the slowest empty period measured,
+/// and 60 times the slowest whole start,
 /// and the margin is for a manager the machine deschedules between creating the group and attaching it:
 /// this manager was measured taking 0.7 ms to 307 ms to remove a group it had just heard empty,
 /// and one re-execution of it took 109 ms.
@@ -184,7 +200,8 @@ use std::time::Duration;
 /// instead of being cleared by the very next run.
 pub(crate) const SWEEP_GRACE: Duration = Duration::from_secs(10);
 
-/// How long the manager is given to answer the one question a sweep asks it, in one whole.
+/// How long the manager is given to answer the one question a sweep asks it,
+/// as one bound for the whole question.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),
 /// veto open,
@@ -199,10 +216,11 @@ pub(crate) const SWEEP_BOUND: Duration = Duration::from_secs(5);
 /// so a unit of another name is never listed to the sweep.
 pub(crate) const SCOPE_GLOB: &str = "cargo-shadow-*.scope";
 
-/// The file `/proc/uptime` is read from:
-/// microseconds of `CLOCK_MONOTONIC` are what `/proc/uptime` reports in its first field, in seconds with two
-/// decimals,
-/// and it is the same clock the manager's timestamps are on.
+/// The file this machine's uptime is read from.
+/// Why:
+/// its first field is the time since boot in seconds with two decimals,
+/// on the same clock the manager's own timestamps are on;
+/// the second field is idle time and is not an age.
 const UPTIME_FILE: &str = "/proc/uptime";
 
 /// Why a sweep judged a scope abandoned when its group once held a process:
@@ -229,18 +247,21 @@ pub(crate) struct SweepSettings {
 
 /// What one sweep did,
 /// as the lines a person reads:
-/// one per scope it stopped, one per manager it could not reach or stop asked of,
+/// one per scope it stopped,
+/// one per manager it could not reach or stop asked of,
 /// and none otherwise.
 #[derive(Debug)]
 pub(crate) struct SweepReport {
-    /// The lines to print, in the order the sweep found them.
+    /// The lines to print,
+    /// in the order the sweep found them.
     pub(crate) lines: Vec<String>,
 }
 
 /// One unit as the manager listed it.
 #[derive(Debug)]
 struct Listed {
-    /// The unit's name as the manager knows it, `.scope` suffix included.
+    /// The unit's name as the manager knows it,
+    /// `.scope` suffix included.
     unit: String,
     /// Whether the manager reports the unit active;
     /// a scope filling its own group is not yet active
@@ -315,7 +336,12 @@ pub(crate) fn sweep(settings: &SweepSettings) -> SweepReport {
             Ok(false) => {}
             _anything_else => continue,
         }
-        lines.push(stop_and_report(settings, &listed_unit.unit, &reason));
+        // What: `stop_and_report(settings, &listed_unit.unit, &reason)` asks for the stop and answers the line a person
+        // reads, or nothing when the manager says the unit was already gone.
+        // Why: a line that claimed a stop this sweep did not make would be false, and a collected unit needs no line.
+        if let Some(line) = stop_and_report(settings, &listed_unit.unit, &reason) {
+            lines.push(line);
+        }
     }
     return SweepReport {
         lines,
@@ -497,26 +523,35 @@ fn past_the_grace(
 }
 
 /// What:
-/// `fn stop_and_report(settings, unit, why) -> String` asks the manager to stop one unit once and answers the line a
-/// person reads.
+/// `fn stop_and_report(settings, unit, why) -> Option<String>` asks the manager to stop one unit once and answers the line a
+/// person reads,
+/// or `None` when the unit was already gone.
 /// Why:
 /// The stop is the same one question the end of a run asks,
-/// so its refusals and its "already collected" answer are read the same way here.
+/// so its refusals and its "already collected" answer are read the same way here,
+/// and the line says a stop only when the manager carried one out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stopAndReport(settings: SweepSettings, unit: string, why: string): string
+/// function stopAndReport(settings: SweepSettings, unit: string, why: string): string | undefined
 /// ```
 fn stop_and_report(
     settings: &SweepSettings,
     unit: &str,
     why: &str,
-) -> String {
+) -> Option<String> {
     return match retire_unit(&settings.systemctl, unit, RETIRE_BOUND) {
-        Ok(()) => format!("cargo-shadow: stopped the scope {unit} an earlier run left: {why}"),
-        Err(reason) => format!(
+        // What: `Ok(StopAnswer::Stopped)` is the manager saying this request ended the unit.
+        // Why: that is the one answer a line may claim a stop for.
+        Ok(StopAnswer::Stopped) => {
+            Some(format!("cargo-shadow: stopped the scope {unit} an earlier run left: {why}"))
+        }
+        // What: `Ok(StopAnswer::AlreadyNotLoaded)` is a unit the manager had collected before the request.
+        // Why: nothing was stopped, and nothing is left to read, so the sweep says nothing.
+        Ok(StopAnswer::AlreadyNotLoaded) => None,
+        Err(reason) => Some(format!(
             "cargo-shadow: warning: the scope {unit} an earlier run left may still be loaded: {reason}"
-        ),
+        )),
     };
 }
 
@@ -644,8 +679,11 @@ fn settings_for(route: &Route) -> Option<SweepSettings> {
 // (`SWEEP_OVERRIDE`).
 #[cfg(test)]
 thread_local! {
-    /// What: `SWEEP_OVERRIDE` is this thread's armed settings, or `None`.
-    /// Why: a thread-local keeps one test's stand-ins out of a test running beside it.
+    /// What:
+    /// `SWEEP_OVERRIDE` is this thread's armed settings,
+    /// or `None`.
+    /// Why:
+    /// a thread-local keeps one test's stand-ins out of a test running beside it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -679,7 +717,8 @@ fn settings_for(_route: &Route) -> Option<SweepSettings> {
 /// and forgets that this process swept,
 /// and `None` disarms it.
 /// Why:
-/// A control drives the whole step, once-ness included,
+/// A control drives the whole step,
+/// once-ness included,
 /// and a test binary that ran another control first must be able to arm it again.
 ///
 /// In TS you'd write (pseudocode):
