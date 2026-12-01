@@ -68,6 +68,7 @@ use super::support::{
     ServiceLaunch,
     fixture,
     fixture_root,
+    git,
     git_within,
     hermetic,
     service_runtime,
@@ -1363,9 +1364,72 @@ fn a_merge_killed_at_each_openat_leaves_a_recoverable_checkout() {
 }
 
 /// A repository whose committed configuration names an ignored rules file,
-/// as the worktree-copy controls make it.
+/// as the worktree-copy controls make it;
+/// and whose index the placement ladder's clone rung may vouch for.
+/// Why:
+///  The rung refuses every tracked entry whose stat data proves nothing;
+///  Git's own rule is that an entry as new as the index is racy
+///  (`worktree_clean_stat_verdicts::stat_finding`).
+///  A fixture that writes its files and commits them inside one second therefore makes its entries racy;
+///  the rung ends and Git's own checkout writes the worktree instead;
+///  so the calls these controls count are not the calls the rung makes.
+///  The flow's `ioctl` is the `FICLONE` of that rung and of the ignored-state copy;
+///  a round whose fixture read as racy therefore counted the calls of one route;
+///  a round whose fixture read clean counted the calls of the other
+///  (measured on 2026-12-01,
+/// the report of this round).
 fn copy_setup(fixture: &Fixture) -> PathBuf {
-    return super::worktree_copy::repository_with_rules(fixture, true);
+    let repo: PathBuf = super::worktree_copy::repository_with_rules(fixture, true);
+    rewrite_the_index_after_the_files_it_records(fixture, repo.as_path());
+    return repo;
+}
+
+/// How long the wait for the clock to pass the index's own second may last.
+/// Why:
+///  A wait has a bound and says what it waited for;
+///  this one waits on the system clock's own second,
+///  which nothing of ours can hurry.
+const CLOCK_SECOND_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// How long one turn of that wait sleeps.
+const CLOCK_SECOND_PAUSE: std::time::Duration = std::time::Duration::from_millis(10);
+
+/// How much later than its entries an index must be written for the clone rung to vouch for them,
+/// which is one whole second:
+/// the rule compares the whole seconds of the two times (`stored.mtime_seconds >= index_seconds`),
+/// so an index written in the same second as its entries proves nothing,
+/// and one written in any later second proves them.
+const A_WHOLE_SECOND_LATER: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Rewrites `repo`'s index once the clock's own second is past the one the index was written in,
+/// which is what makes each tracked file provably clean to the clone rung.
+/// Why:
+///  The racy rule compares a file's whole modification second with the index file's own second;
+///  so the index has to be written in a later second than its files were.
+///  `git update-index --force-write-index` rewrites the same entries,
+///  and gives the index file that later time.
+fn rewrite_the_index_after_the_files_it_records(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let index: PathBuf = repo.join(".git/index");
+    let written: std::time::SystemTime = std::fs::metadata(index.as_path())
+        .and_then(|held| return held.modified())
+        .expect("the index's own time");
+    let began: std::time::Instant = std::time::Instant::now();
+    while std::time::SystemTime::now()
+        .duration_since(written)
+        .unwrap_or_default()
+        < A_WHOLE_SECOND_LATER
+    {
+        assert!(
+            began.elapsed() < CLOCK_SECOND_WAIT,
+            "the clock did not pass the second the index of {} was written in, so its entries stay racy",
+            repo.display()
+        );
+        std::thread::sleep(CLOCK_SECOND_PAUSE);
+    }
+    git(fixture, repo, &["update-index", "--force-write-index"]);
 }
 
 /// The names a directory holds,
@@ -1495,9 +1559,52 @@ fn visit_ignored(
     );
 }
 
+/// The words the wrapper's own report gives for finishing an interrupted add's checkout;
+/// `worktree_finish_commands::finish_and_remove`'s `reset` line without the program and the path.
+/// Why:
+///  The control runs that command;
+///  so the words come from one place,
+///  and a change to them is a change the control meets here.
+const FINISH_THE_CHECKOUT: &[&str] = &[
+    "reset",
+    "--no-enforce-worktree",
+    "--hard",
+    "--no-recurse-submodules",
+];
+
+/// What:
+///  The check that a worktree whose own checkout the kill cut short was named as such,
+///  with the command that finishes it.
+/// Why:
+///   The promise for that state is the report,
+///   never a worktree that looks ordinary;
+///   a control that accepted the state silently would let a wrapper that stopped saying so pass;
+///   one that demanded the finished state would ask the wrapper to replace bytes it cannot prove are the add's own.
+fn require_the_finish_line(
+    told: &str,
+    worktree: &Path,
+) -> Result<(), String> {
+    if !told.contains("registered and possibly incomplete") {
+        return Err(format!(
+            "a worktree whose checkout an interrupted add never finished must be named as such: the next commands said {told:?} about {}",
+            worktree.display()
+        ));
+    }
+    if !told.contains("reset --no-enforce-worktree --hard") {
+        return Err(format!(
+            "the line naming {} must give the command that finishes its checkout: the next commands said {told:?}",
+            worktree.display()
+        ));
+    }
+    return Ok(());
+}
+
 /// After a worktree add killed anywhere:
 /// the next command in the repository answers;
 /// a command in the new worktree recovers what a dead owner left and names it;
+/// a worktree whose own checkout the kill cut short is named as possibly incomplete,
+/// with the command that finishes it,
+/// and running that command and then a command in the worktree leaves it whole and holding the copy;
 /// the worktree,
 /// if Git made it,
 /// holds exactly the ignored entries its source holds,
@@ -1508,6 +1615,22 @@ fn visit_ignored(
 /// A kill before Git made the destination leaves a record the recovery keeps until the window in which that Git may
 /// still be creating it has passed,
 /// and the same command works again.
+///
+/// Why the checkout is one of the shapes:
+///   A kill inside the placement ladder's own copies leaves a tracked file holding part of its source's bytes;
+///   `worktree_clone_entry::clone_one_entry` creates the file and then clones into it;
+///   and the recovery may not finish that checkout,
+///   because `worktree_copy_interrupted_checkout` writes only where every entry standing at the destination
+///   holds the source's bytes,
+///   so a file of other bytes is named and never replaced
+///   (`worktree_copy_interrupted_checkout_tests::a_file_of_other_bytes_stops_the_checkout`).
+///   The promise for that state is the wrapper's own report and the two commands it prints
+///   (`worktree_copy_interrupted_add_settlement` and `worktree_finish_commands`),
+///   which the README states for a kill inside the rung:
+///   "the next command reports as an add that is possibly incomplete and follows with the commands that finish it".
+///   A control that demanded the finished state there would be asking the wrapper to replace bytes it cannot
+///   prove are the add's own;
+///   one that accepted the state silently would let a wrapper that stopped naming it pass.
 fn copy_recovered(
     fixture: &Fixture,
     repo: &Path,
@@ -1570,6 +1693,38 @@ fn copy_recovered(
             "the next commands made no worktree at {}: {told:?}",
             worktree.display()
         ));
+    }
+    // What: the checkout the add never finished, finished by the command the wrapper's own report prints.
+    // Why: the report names that state and gives the command, and the copy is owed to a worktree whose checkout is
+    //  whole, so the report's command comes first and the command that makes the copy after it; a control that
+    //  stopped at the report would leave the ignored state missing and call the wrapper's own promise a failure.
+    if told.contains("registered and possibly incomplete") {
+        require_the_finish_line(told.as_str(), worktree.as_path())?;
+        let finished: super::support::Observed =
+            run_unsettled(fixture, worktree.as_path(), FINISH_THE_CHECKOUT);
+        told.push_str(String::from_utf8_lossy(finished.stderr.as_slice()).as_ref());
+        if finished.code != Some(0) {
+            return Err(format!(
+                "the command the report gives to finish an interrupted add must end well, exit {:?}: {}",
+                finished.code,
+                String::from_utf8_lossy(finished.stderr.as_slice())
+            ));
+        }
+        // The copy is made by a command that runs in the worktree it fills, and the report says the first command run
+        // there makes it, so one more command is asked for now that the checkout is whole.
+        let again: super::support::Observed = run_unsettled(
+            fixture,
+            worktree.as_path(),
+            &["rev-parse", "--is-inside-work-tree"],
+        );
+        told.push_str(String::from_utf8_lossy(again.stderr.as_slice()).as_ref());
+        if again.code != Some(0) {
+            return Err(format!(
+                "a command in the worktree must answer after the report's command finished its checkout, exit {:?}: {}",
+                again.code,
+                String::from_utf8_lossy(again.stderr.as_slice())
+            ));
+        }
     }
     let source_state: std::collections::BTreeMap<Vec<u8>, String> = ignored_state(fixture, repo);
     let worktree_state: std::collections::BTreeMap<Vec<u8>, String> =
@@ -1639,6 +1794,173 @@ fn copy_recovered(
     return Ok(());
 }
 
+/// A repository with the copy flow's own ignored state,
+/// and a worktree Git registered without a checkout,
+/// whose one tracked file holds no bytes at all,
+/// which is the shape a kill at the `FICLONE` of the placement ladder's own copy leaves:
+/// `worktree_clone_entry::clone_one_entry` creates the file and then clones into it.
+/// The add's own records are planted as a killed add leaves them,
+/// because the report the wrapper gives is read from them.
+fn half_checked_out_worktree_setup(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = copy_setup(fixture);
+    git(
+        fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--no-checkout",
+            "--quiet",
+            "-b",
+            "one",
+            "../one",
+        ],
+    );
+    let destination: PathBuf =
+        std::fs::canonicalize(fixture.root.join("one")).expect("canonical worktree");
+    std::fs::write(destination.join("a.txt"), b"").expect("the file the killed clone left empty");
+    let source: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical source");
+    let owed: git_policy_cli::worktree_add_binding::OwedCopy =
+        git_policy_cli::worktree_add_binding::OwedCopy {
+            source,
+            selection: git_policy_cli::worktree_add_binding::OwedSelection::MainCheckout,
+        };
+    let claim = git_policy_cli::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+        repo.join(".git").as_path(),
+        destination.as_path(),
+        &super::support::dead_copy_owner(),
+        Some(&owed),
+    )
+    .expect("the claim an interrupted add leaves");
+    // The add's process died here, so neither record is released nor dropped cleanly.
+    std::mem::forget(claim);
+    return destination;
+}
+
+/// What:
+///  The whole promise for a worktree whose own checkout the kill cut short:
+///  the next commands either finish that checkout themselves and make the copy,
+///  or name the worktree as possibly incomplete with the command that finishes it,
+///  and either way the worktree ends whole and holding the ignored state of its source.
+/// Why:
+///   The state is planted rather than reached by a kill,
+///   so this control holds in every run of the target and on every file system,
+///   and it fails when the wrapper stops naming that state,
+///   when the recovery stops finishing a checkout that stands provably as the add's own,
+///   or when the command the report prints stops finishing it.
+#[test]
+fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_prints_finishes_it() {
+    let fixture: Fixture = fixture("half-checked-out");
+    let worktree: PathBuf = half_checked_out_worktree_setup(&fixture);
+    let repo: PathBuf = fixture.root.join("repo");
+    let status: super::support::Observed =
+        run_unsettled(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let inside: super::support::Observed = run_unsettled(
+        &fixture,
+        worktree.as_path(),
+        &["rev-parse", "--is-inside-work-tree"],
+    );
+    let mut told: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(status.stderr.as_slice()),
+        String::from_utf8_lossy(inside.stderr.as_slice())
+    );
+    let mut finished: Option<super::support::Observed> = None;
+    let mut after: Option<super::support::Observed> = None;
+    if told.contains("registered and possibly incomplete") {
+        finished = Some(run_unsettled(
+            &fixture,
+            worktree.as_path(),
+            FINISH_THE_CHECKOUT,
+        ));
+        if let Some(answer) = finished.as_ref() {
+            told.push_str(String::from_utf8_lossy(answer.stderr.as_slice()).as_ref());
+        }
+        after = Some(run_unsettled(
+            &fixture,
+            worktree.as_path(),
+            &["rev-parse", "--is-inside-work-tree"],
+        ));
+        if let Some(answer) = after.as_ref() {
+            told.push_str(String::from_utf8_lossy(answer.stderr.as_slice()).as_ref());
+        }
+    }
+    let whole: super::support::Observed =
+        super::support::run_direct(&fixture, worktree.as_path(), &["status", "--porcelain=v1"]);
+    let source_state: std::collections::BTreeMap<Vec<u8>, String> =
+        ignored_state(&fixture, repo.as_path());
+    let worktree_state: std::collections::BTreeMap<Vec<u8>, String> =
+        ignored_state(&fixture, worktree.as_path());
+    let verdict: Result<(), String> = (|| {
+        for (command, ran) in [
+            ("the next command in the repository", Some(&status)),
+            ("a command in the worktree Git registered", Some(&inside)),
+            ("the command the report gives", finished.as_ref()),
+            (
+                "a command in the worktree once its checkout is finished",
+                after.as_ref(),
+            ),
+        ] {
+            let Some(answer) = ran else {
+                continue;
+            };
+            if answer.code != Some(0) {
+                return Err(format!(
+                    "{command} must answer, exit {:?}: {}",
+                    answer.code,
+                    String::from_utf8_lossy(answer.stderr.as_slice())
+                ));
+            }
+        }
+        if finished.is_some() {
+            require_the_finish_line(told.as_str(), worktree.as_path())?;
+        }
+        if !told.contains("finished the checkout an interrupted `git worktree add` left incomplete") {
+            return Err(format!(
+                "a command must name the checkout an interrupted add left incomplete in {}: the next commands said {told:?}",
+                worktree.display()
+            ));
+        }
+        if whole.code != Some(0) || !whole.stdout.is_empty() {
+            return Err(format!(
+                "the worktree must hold every tracked file once the commands ran, exit {:?}: {}",
+                whole.code,
+                String::from_utf8_lossy(whole.stdout.as_slice())
+            ));
+        }
+        if source_state == worktree_state {
+            return Ok(());
+        }
+        return Err(format!(
+            "the worktree must hold the ignored state of its source once the commands ran: missing {:?}, extra {:?}; the commands said {told:?}",
+            names_missing(&source_state, &worktree_state),
+            names_missing(&worktree_state, &source_state)
+        ));
+    })();
+    remove_settled(&fixture);
+    if let Err(reason) = verdict {
+        panic!("{reason}");
+    }
+}
+
+/// The names `wanted` holds that `found` does not,
+/// as text,
+/// so a refusal says which entries of the ignored state are missing or extra.
+fn names_missing(
+    wanted: &std::collections::BTreeMap<Vec<u8>, String>,
+    found: &std::collections::BTreeMap<Vec<u8>, String>,
+) -> Vec<String> {
+    return wanted
+        .keys()
+        .filter(|name| {
+            return !found.contains_key(*name);
+        })
+        .map(|name| {
+            return String::from_utf8_lossy(name).into_owned();
+        })
+        .collect();
+}
+
 /// The calls the worktree-copy flow's kill controls cover:
 /// what the wrapper itself makes in it with no forks followed (measured 2026-11-09).
 /// `unlinkat`,
@@ -1652,11 +1974,17 @@ fn copy_recovered(
 /// `rmdir`,
 /// `mkdir`,
 /// `chmod` and `ioctl` are every other state-changing call it makes;
-/// `ioctl` carries the `FICLONE` that fills each staged file and the btrfs subvolume creation (measured 2026-11-09);
+/// `ioctl` carries the btrfs subvolume creation and the `FICLONE` calls of the placement ladder's own copies,
+/// which run on the add's thread;
 /// it stands in this list only where the fixture root's file system shares data blocks between files,
-/// because the copy flow clones there and lets Git check the worktree out everywhere else
+/// because the ladder clones there and lets Git check the worktree out everywhere else
 /// (`may_clone` in `fs_kind`,
 /// recorded in `copy_flow`).
+/// The `FICLONE` calls of the ignored-state copy's stage are not among them:
+/// that copy runs as a job of the process's blocking pool,
+/// and `strace` without `--follow-forks` traces the calling thread alone,
+/// so those calls are neither counted nor killed (measured 2026-12-01,
+/// `package/git-policy/cli/doc/git-policy-cli-a-fault-trace-sweep-counts-one-thread-and-a-racy-index-changes-the-route.md`).
 /// `openat` counts reads too,
 /// because `strace --inject` names a call and an ordinal over all of them.
 const COPY_KILL_CALLS: &[&str] = &[
