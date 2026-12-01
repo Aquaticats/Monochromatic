@@ -917,6 +917,11 @@ and they are the reason a missing path is not a missing defect:
  The trusted-temporary-path pair it centres on is gone:
  `realpathOrUnavailable` and `tryRealpath` exist nowhere now,
  because `7ac15b19b4` removed `pi-plugin/auto-mode`'s legacy source and only `src/index.ts` remains.
+ Note 2026-11-30T19:45:18-05:00:
+  the four trusted-temp files were already deleted by `a3955898f1` on 2026-10-17,
+  before `7ac15b19b4` removed the rest of the source on 2026-10-19.
+ The section `Issue 655 checked` in this file also records that
+ the two survivors named here were removed by `8fd971ff72`.
  Still true are `envWrappedCursor` at
  `package/agent-harness-shared/terminal-title/src/command-wrappers.ts:48` beside
  `niceWrappedCursor` at `:88`,
@@ -1347,3 +1352,134 @@ Why:
   comments on and edits no issue.
 - It does not reshape `doc/troubleshooting/git-policy-wrapper-launcher-path.md`;
   the heading change `#4134` still needs is proposed in that entry.
+
+## Issue 655 checked, 2026-11-30T19:45:18-05:00 against `7b65943b5b`
+
+What:
+ issue 655,
+ the one campaign issue the duplicate-code campaigns section still records as partly true,
+ and whether any of its nine clusters survives in the tree.
+
+Why:
+ its halves were answered by commits that carry no `Closes` line,
+ so the tracker still holds the issue open,
+ and the two survivors the `#655` entry names were removed a day after it was written.
+
+- `#655`:
+ answered on `main`,
+  and nothing of it is left to change.
+
+The three clusters it centres on are gone with the code,
+not refactored.
+The commit `a3955898f1` deleted the four trusted-temp files on 2026-10-17,
+ with the subject `refactor(pi-plugin-auto-mode): remove superseded extension pipeline`.
+They are `src/trusted-agent-temp-paths.ts`,
+ `src/trusted-agent-temp-glob-paths.ts`,
+ `src/trusted-agent-temp-glob-paths-helpers.ts` and `src/path-signals.ts`.
+The commit `7ac15b19b4` removed the rest of the source on 2026-10-19 and left
+ `package/pi-plugin/auto-mode/src/index.ts` as a documented placeholder
+ for the ground-up rebuild in `package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md`.
+The names `realpathOrUnavailable`,
+ `REALPATH_UNAVAILABLE` and `tryRealpath` therefore exist nowhere,
+ and neither the trusted-directory containment test nor either trusted-temp decision has a surviving copy.
+Three of the issue's criteria ask for a shape the tree no longer has:
+ one realpath helper imported by every call site,
+ one containment test,
+ and a recorded choice between one function with explicit gates
+ and two thin entry points over one shared core.
+The replacement plugin is the rebuild plan's to settle.
+
+Two more commits answer the rest.
+
+- `642b6d72cb` deleted the three files whose duplicate closures the issue reports on 2026-10-13,
+  in the commit `refactor(*): delete the TypeScript Git policy wrapper, its tasks, bins and trust workflow`.
+The files are `package/git-policy/cli/src/trust/registry-transaction-apply.ts` for cluster 644,
+ `package/git-policy/cli/src/worktree-copy/snapshot.ts` for cluster 647 and
+ `package/git-policy/cli/src/policy-engine/commit-replay-shared-paths.ts` for cluster 615.
+The Rust rewrite holds that test once,
+ and `fn is_regular_entry` answers it,
+ at `package/git-policy/cli/src/native/shadow/replay_shared_paths.rs:313`,
+ called from `:332` and `:353`.
+- `8fd971ff72` collapsed the other two halves on 2026-11-10,
+ in the commit `refactor(*): one wrapper cursor walk and one static-declaration visitor per plugin`,
+ whose body carries `Refs #655`.
+It left one `wrappedCursor`,
+ at `package/agent-harness-shared/terminal-title/src/command-wrappers.ts:96`,
+ over a table of three wrapper grammars:
+ `env` skips assignments,
+ `nice` takes no value before the command and `timeout` takes one,
+ so the assignment-skipping behaviour survives only in the `env` row.
+In `package/rolldown-plugin/import-attributes`,
+ `transform.ts` keeps `recordStaticReplacements` and `scan-importer.ts` keeps `specifierAttrType`,
+ one helper per file for that file's three source-carrying visitors,
+ with each nullable-source bail and both dynamic-import visitors where they were.
+
+### What the check ran
+
+- `rg --fixed-strings` for every identifier the nine clusters name,
+ over the tree but for `node_modules`,
+ `dist`,
+ `target`,
+ the tracked plugin bundles and `doc/artifact`.
+No hit came back for `REALPATH_UNAVAILABLE`,
+ `trustedDirContainsPath`,
+ `trustedDirContainsCanonicalPath`,
+ `isNonSecretTrustedAgentTempGlobPath`,
+ `isExistingPathUnderTrustedAgentTemp`,
+ `timeoutWrappedCursor`,
+ `removeAcquired` or `nestedRegisteredRoot`.
+One hit each came back for `wrappedCursor` and `is_regular_entry`,
+  both their definitions.
+`trustedAgentTempDirs` stands in two troubleshooting records that quote the removed code,
+ and `envWrappedCursor` and `niceWrappedCursor` stand in the duplicate-code campaigns entry.
+- `git ls-files --error-unmatch` on each of the four auto-mode files:
+ absent from the tree.
+- `git log --diff-filter=D` per path,
+ which is where the four removal commits come from.
+- `git log --format=%cI -1` on the committed bundle and on the two source folders it carries,
+ which is where the rebuild date and the two source commits since it come from.
+- `mise run //package/pi-plugin/auto-mode:lint:types`,
+ `//package/agent-harness-shared/terminal-title:lint:types`,
+ `//package/rolldown-plugin/import-attributes:lint:types`,
+ and `//package/git-policy/cli:lint:types`,
+ the four the issue's last criterion names,
+ each in its own capped scope:
+ all exit 0.
+- `test:unit` of the three packages that hold tests,
+ each in its own capped scope:
+ exit 0.
+The `terminal-title` suites printed 8 `[PASS]` lines:
+ `buildToolTitle`,
+ `lookupToolTitleEntry`,
+ `buildTerminalTitle`,
+ `buildToolTerminalTitle`,
+ `genericUnknownToolTitle`,
+ `safeTerminalTitlePayload`,
+ `terminalTitleCommand`,
+ and `terminalTitlePath`.
+The `import-attributes` suites printed 15,
+ including `transformImportAttributes`,
+ `scanImporterForAttribute` and both `importAttributesPlugin` suites.
+`pi-plugin/auto-mode` reports no `[PASS]` line,
+ because its `src` holds no test file.
+
+### What this section does not do
+
+- It changes no code.
+The issue asks for a refactor of modules that are deleted,
+ so there is nothing left to extract.
+- It edits no entry in the duplicate-code campaigns section,
+ apart from the one note that names the earlier removal commit.
+That section is a snapshot of what the check of 2026-11-08T23:14:28-05:00 found.
+- It rebuilds no committed bundle.
+`package/claude-code-plugin/terminal-title/bundle/node/index.mjs` was last rebuilt on 2026-11-09T23:29:35-05:00,
+ so it still holds `envWrappedCursor`,
+ `niceWrappedCursor` and `timeoutWrappedCursor` as three walks,
+ and its sources changed twice since.
+Nothing builds or checks a bundle against its sources,
+ and issue 6265 owns that drift with three options still undecided.
+- It closes,
+  comments on and edits no issue.
+It edits no handover.
+The cluster inventory in `doc/handover/slopo-cluster-issue-triage.md` still names the auto-mode pair,
+ which is the owner's file to correct.
