@@ -1325,7 +1325,11 @@ fn the_name_read_bound_is_named_for_the_file_this_program_reads() {
         doc_lines.push(line);
     }
     // The same lines in the order the file writes them.
-    let doc: String = doc_lines.into_iter().rev().collect::<Vec<&str>>().join("\n");
+    let doc: String = doc_lines
+        .into_iter()
+        .rev()
+        .collect::<Vec<&str>>()
+        .join("\n");
     assert!(
         doc.contains("`/proc/<pid>/comm`"),
         "the words say which file the bound is on: {doc}"

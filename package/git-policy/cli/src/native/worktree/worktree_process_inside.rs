@@ -390,23 +390,37 @@ fn working_process(
 fn name_of(entry: &Path) -> String {
     let Ok(text) = crate::plain_file::read_plain_text_at(
         entry.join("comm").as_path(),
-        THE_KERNEL_S_COMM_LIMIT,
+        PROCESS_NAME_FILE_LIMIT,
     ) else {
         return String::new();
     };
     return String::from(text.trim_end_matches(['\n', '\r']));
 }
 
-/// How many bytes of a process's name this reads.
+/// How many bytes of `/proc/<pid>/comm` this reads:
+/// this program's own bound on the read,
+/// not the kernel's limit on the name.
 /// Why:
-///  The kernel holds a process's name in `TASK_COMM_LEN`,
-/// which is 16 bytes including its end,
-///  so a name and the newline after it fit in far less than this;
-///  the bound is stated rather than derived from that constant because the name is another program's text and a
-///  bound is all this read needs.
+///  The kernel keeps a process's name in `TASK_COMM_LEN`,
+/// which is 16 bytes including its end
+///  (the kernel's `include/linux/sched.h`,
+///  `TASK_COMM_LEN = 16`),
+///  so the name it keeps is 15 bytes,
+/// and the newline after it makes the file 16 bytes at most,
+///  a quarter of this bound.
+///  The number is this program's,
+/// stated rather than derived from the kernel's constant,
+///  because a name is another program's text and a bound is all this read needs.
+///  It sits above the kernel's own limit,
+/// so the kernel's truncation,
+/// never this read,
+///  decides where a name ends
+///  and no name the kernel writes is refused here.
+///  A file past the bound is refused rather than shortened,
+///  and a refused read leaves the process with no name at all.
 ///  The file is read through `plain_file`,
 /// which opens without blocking and refuses anything but a plain file.
-const THE_KERNEL_S_COMM_LIMIT: u64 = 64;
+const PROCESS_NAME_FILE_LIMIT: u64 = 64;
 
 /// What a read of one process's open files showed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
