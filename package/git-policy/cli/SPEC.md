@@ -2976,6 +2976,12 @@ names both identities and changes nothing.
 `--remove-old` carries into the checkout what was written to the old tree after the catch-up,
 and that carry leaves out an entry the checkout lacks whose modification time is older than the catch-up,
 because that is also the shape of a file the person deleted from the checkout on purpose.
+The folder of the program's own lock-holder records,
+`<common git dir>/cli-git-lock-holders/`,
+is left alone whole by that carry:
+a record the checkout no longer holds is one a later command of the program swept there,
+never a file the person deleted or unpacked,
+so it neither counts as a left-out entry nor holds the deletion back.
 A path where the checkout holds another kind of entry than the old tree does is not carried either:
 the pass keeps
 the checkout's entry as the newer one and records the path,
@@ -12199,8 +12205,8 @@ A rejection by the server with a reason no rule names is tried again,
 and the journal names its line.
 A push whose address holds no repository at all ends its plan at once,
 and the person is told once (`src/native/push/push_address_that_cannot_be_a_remote.rs`):
-no later try reaches such an address,
-so a plan kept for it spends one try every pause for as long as the clone lives.
+this release plans no later try for an address of that shape,
+so a plan kept for it would spend one try every pause for as long as the clone lives.
 The clone rule `APQ` of `AGENTS.md` plants exactly that address,
 and a service retried it from try 5 to 600 s with no end while each later command of the clone printed the retry notice
 again for a commit already on the remote (issue 6320).
@@ -12211,18 +12217,30 @@ say so once (Recommended)",
 "an address that might come back (an unmounted drive,
 a host that is down) keeps its retries"
 (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
-Two facts are asked,
-and both come from the repository:
+Two facts come from the repository,
+and a third from the filesystem:
 the one address the push went to,
 which `git remote get-url --push --all <remote>` answers exactly as Git's own push reads it,
-and Git's own refusal naming that address,
-`'<address>' does not appear to be a git repository`.
-The address's own shape then says whether a later try could reach it:
+Git's own refusal naming that address,
+`'<address>' does not appear to be a git repository`,
+and what the filesystem proves about the place that address names
+(`the_filesystem_proves_no_try_can_reach_it` in the same file,
+which reads every part of the name below the worktree without following a link and then asks
+`unreachable_git_dir_proven_gone.rs`'s own proof about the nearest directory above it that exists).
+The address's own shape then says which shape a later try is aimed at:
 a URL or a `host:path` is a computer that may answer later and a path from the root of the filesystem is where a drive
 may be mounted,
 so both keep their retries,
-while a name below the worktree lives on the filesystem the worktree itself is on and no mount and no host can put a
-repository there.
+while a name below the worktree is read as the shape a word typed where an address belongs has,
+and its plan ends.
+The shape is the text's,
+and the plan of a name below the worktree ends only once the filesystem has answered about the place it reaches:
+a symbolic link among the name's parts proves nothing,
+and neither does a place whose nearest existing directory holds nothing,
+because those are what a drive that is not mounted looks like,
+so the retry the owner's decision of 2026-11-13 keeps for an unmounted drive is kept for them (issue 6806).
+The word `DISABLED` that rule `APQ` of `AGENTS.md` plants is neither,
+so its place is proved to hold nothing and its plan ends as it did (issue 6320).
 A push to two addresses proves nothing this way,
 because the working one may have taken the commit,
 and neither does a failure whose words do not name this address,
@@ -12234,7 +12252,8 @@ and a release that words the refusal differently ends no plan:
 the reading answers nothing and the push keeps the retry it has today.
 The plan of a branch whose try failed this way ends,
 and its record says which address it was,
-that no try of it can land,
+that it is a name below the clone's own directory and no address a computer answers,
+that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and the two commands that carry the commit to a remote.
 The classification reads Git's own words,
@@ -16198,8 +16217,8 @@ and the upstream a push follows comes from that one read.
   A push whose address holds no repository is worded as a fourth thing,
   from the address the record keeps on a line of its own (`address: `):
   the note names that address,
-  says it is a name and no address a computer or a mounted drive answers,
-  that no try of it can land,
+  says it is a name below the clone's own directory and not an address a computer answers,
+  that this release ends a plan for such a name and so plans no further try of it,
   that auto-push is off for that clone while the address stands,
   and gives the two commands that carry the commit to a remote.
   Its own first line (`push no-remote-at-the-address 1`) is what selects that wording,
@@ -24002,7 +24021,13 @@ the wrapper says so on standard error,
 naming the variable to unset
 (`doc/the-word-pass-in-a-layout-the-command-line-names-2026-11-30.md`).
 The index is read in process before Git starts,
-and again when Git exits with a status other than 0.
+and again when Git exits with a status other than 0,
+and both of those reads take the worktree's own index whole,
+up to a gigabyte.
+The index a command line names (`GIT_INDEX_FILE`) is read to that same gigabyte but never held whole:
+it is walked a window at a time to answer whether any entry carries a conflict stage,
+which is what decides whether a person is told the pass did not run
+(`merge/merge_second_pass_worktree_watch_index.rs`).
 Only the paths that were not unmerged before the command and are unmerged after it are candidates,
 so a file a person is
 resolving by hand is never replaced by a later command that fails on it.

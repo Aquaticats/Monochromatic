@@ -194,7 +194,7 @@ pub fn record_push_skip(
 }
 
 /// What:
-///  Leaves the record of one push that went to an address no try can reach,
+///  Leaves the record of one push that went to an address this release asks no later try of,
 ///  naming that address beside the branch and the commit.
 /// Why:
 ///   The plan of that branch ends at once,
