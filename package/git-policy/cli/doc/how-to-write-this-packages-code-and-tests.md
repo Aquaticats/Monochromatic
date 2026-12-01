@@ -2182,8 +2182,8 @@ so a whole run that must show every refusal takes that word after the machine's 
 mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 --no-fail-fast
 ```
 
-The five of those seventeen that were faults take the route a root that can reflink or that can make a subvolume gives an
-add, and a second round on 2026-12-01 mended each
+The five of those seventeen that were faults each take a route an add reaches only on some roots,
+and a second round on 2026-12-01 mended each
 (`doc/the-five-controls-of-the-executables-target-where-the-fixture-root-can-snapshot-or-reflink.md`,
 which holds each failing assertion and both arms after):
 
@@ -2191,11 +2191,13 @@ which holds each failing assertion and both arms after):
   `a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
   `a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
   and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`,
-  are reached where the clone rung runs at all,
-  which is a root that can reflink;
+  are reached where a root that can reflink has no mean-file limit,
+  which is a btrfs root,
+  so the clone rung reads the tree the variables move;
   the code was at fault:
-  `worktree_clone_partial_tracked.rs`'s `read_tracked` asked the object database a command's environment names, so a
-  held `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES` or `GIT_REPLACE_REF_BASE` turned the rung's own
+  `worktree_clone_partial_tracked.rs`'s `read_tracked` asked the object database a command's environment names,
+  so a held `GIT_OBJECT_DIRECTORY`,
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES` or `GIT_REPLACE_REF_BASE` turned the rung's own
   decline into the reader's refusal of a store the source never named.
   It asks `ObjectDatabase::open_of_the_repository_alone` now,
   as the clean check's reader already does;
@@ -2206,7 +2208,8 @@ which holds each failing assertion and both arms after):
   which is no checkout of the tree and so carries no `-c checkout.workers=0`,
   and the line the control read was that step rather than the person's `worktree add`.
   The control was at fault:
-  its fixture said "an untracked file, so neither rung serves an add",
+  its fixture said "an untracked file,
+  so neither rung serves an add",
   and that held on the ZFS fixture root only through the mean-file limit a clean source takes there,
   which the project gives no btrfs root.
   The fixture now carries one tracked file with an uncommitted change,
