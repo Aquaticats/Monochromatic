@@ -44,6 +44,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     the_refusal_text,
 };
+use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
 use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
@@ -457,11 +458,14 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 #[test]
 fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
-    let scan: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let mut child: Child = held.child;
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-spares-a-holder",
-        ScriptedHolders::in_order(vec![scan, a_clear_scan()]),
+        ScriptedHolders::in_order(vec![
+            a_scan_of_the_holder_that_holds_the_clone(&held),
+            a_scan_of_the_holder_that_holds_the_clone(&held),
+            a_clear_scan(),
+        ]),
     );
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
@@ -1102,16 +1106,19 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
             word: RefusalWord::HolderBlind,
         };
     };
-    let said: String = the_tasks_the_act_weighs(
-        &TheHoldersAReadWeighs {
-            records_root: Path::new("/proc"),
-            holders: holders.as_slice(),
-        },
-        &blind,
-        &AStatedHolderNamespace { task },
-        AnEmptyNamespace::IsNoRefusalYet,
+    let said: String = the_refusal_before_the_unmount(
+        SLOT,
+        the_tasks_the_act_weighs(
+            &TheHoldersAReadWeighs {
+                records_root: Path::new("/proc"),
+                holders: holders.as_slice(),
+            },
+            &blind,
+            &AStatedHolderNamespace { task },
+            AnEmptyNamespace::IsNoRefusalYet,
+        )
+        .expect_err("a record the kernel refuses refuses the removal"),
     )
-    .expect_err("a record the kernel refuses refuses the removal")
     .said;
     assert!(
         said.contains("could not be read"),

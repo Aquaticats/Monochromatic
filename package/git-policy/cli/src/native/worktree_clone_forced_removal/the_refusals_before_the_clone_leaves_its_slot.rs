@@ -152,16 +152,15 @@ where
     // if (blind.length > 0) throw aHolderItCannotEnd(`two forces were given, and ... (${blind[0]}), ...\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`);
     // ```
     if let Some(blind) = request.blind.first() {
-        return Err(AHolderItCannotEnd {
-            said: format!(
-                "two forces were given, and the scan that names the holders of {slot} could not read every namespace it meant to ({blind}), so the removal does not know what stands: nothing was ended.\n{changed}",
-                slot = request.slot,
-                changed = what_the_removal_has_changed(
-                    request.slot,
-                    WhatTheRemovalHasChanged::NothingYet
-                )
-            ),
-        });
+        return Err(the_refusal_before_the_unmount(
+            request.slot,
+            AHolderItCannotEnd {
+                said: format!(
+                    "two forces were given, and the scan that names the holders of {slot} could not read every namespace it meant to ({blind}), so the removal does not know what stands: nothing was ended",
+                    slot = request.slot
+                ),
+            },
+        ));
     }
     // SAFETY: `getpid` takes no argument and reads one number.
     let mine: i32 = unsafe { libc::getpid() };
@@ -172,12 +171,16 @@ where
     // ```ts
     // theUnitsATwoForceRemovalKeeps(slot, readTheRequestersUnit(), theManagerStartedThisCommand(recordsRoot, getpid()));
     // ```
-    let _unit = the_units_a_two_force_removal_keeps(
-        request.slot,
-        read_the_requesters_unit(),
-        the_manager_started_this_command(request.records_root, mine),
-        WhatTheRemovalHasChanged::NothingYet,
-    )?;
+    let unit: Result<Option<crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit>, AHolderItCannotEnd> =
+        the_units_a_two_force_removal_keeps(
+            request.slot,
+            read_the_requesters_unit(),
+            the_manager_started_this_command(request.records_root, mine),
+            WhatTheRemovalHasChanged::NothingYet,
+        );
+    if let Err(refusal) = unit {
+        return Err(the_refusal_before_the_unmount(request.slot, refusal));
+    }
     // What: every task of every holder namespace the scan named, read whole, with nothing ended.
     // Why:  a record this account may not read, a locked holder that is its own manager's unit, and a kind the table
     //  does not end are refusals a removal can make before it changes anything, and the act makes the same read again
@@ -187,7 +190,10 @@ where
     // ```ts
     // theTasksTheActWeighs({ recordsRoot, holders }, read, namespaces, 'is-no-refusal-yet');
     // ```
-    let _proved = the_tasks_the_act_weighs(
+    let proved: Result<
+        Vec<crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheTaskWeighed>,
+        AHolderItCannotEnd,
+    > = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {
             records_root: request.records_root,
             holders: request.holders,
@@ -195,7 +201,10 @@ where
         read,
         namespaces,
         AnEmptyNamespace::IsNoRefusalYet,
-    )?;
+    );
+    if let Err(refusal) = proved {
+        return Err(the_refusal_before_the_unmount(request.slot, refusal));
+    }
     // What: no refusal was found, so the removal may ask for the unmount.
     // Why:  the endings are the act's and come after the plan, and this read decides only whether the removal can finish at all.
     //
@@ -204,6 +213,35 @@ where
     // return;   // nothing refused
     // ```
     return Ok(());
+}
+
+/// What:
+///  One refusal a read made before the clone leaves its slot,
+///  with the state that read leaves behind.
+/// Why:
+///  Every such sentence must be true of what the person then finds:
+///  the worktree mounted at its slot,
+///  the snapshots,
+///  bookmarks and registration as they were,
+///  and no destruction plan written.
+///  The clause is added here rather than in each sentence,
+///  because a sentence that forgot it would claim a state the removal is not in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = `${refusal.said}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`;
+/// ```
+pub(crate) fn the_refusal_before_the_unmount(
+    slot: &str,
+    refusal: AHolderItCannotEnd,
+) -> AHolderItCannotEnd {
+    return AHolderItCannotEnd {
+        said: format!(
+            "{}\n{}",
+            refusal.said,
+            what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+        ),
+    };
 }
 
 /// Controls stay out of the release executable.
