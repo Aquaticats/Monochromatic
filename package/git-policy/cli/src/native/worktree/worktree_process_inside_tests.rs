@@ -315,8 +315,64 @@ fn this_command_working_in_the_folder_keeps_it() {
     );
 }
 
+/// What:
+///  A process table this control owns,
+///  whose one numbered entry is the host's own entry for `pid`:
+///  a link to `/proc/<pid>`,
+///  beside a link to this machine's own `self` entry and its `uptime`.
+/// Why:
+///   Every answer the read takes must come from the kernel,
+///  and a control that read the machine's whole table took another process's answer as its own:
+///  a process of this account that hides its working folder is answered "may be inside"
+///  unless its start is proved older than the folder,
+///  and a process that started while the walk ran is exactly that,
+///  so this table holds the one entry the control's own answer can come from.
+///  Measured 2026-11-30,
+///  the whole library on a rented machine:
+///  the walk read a hidden helper of another control that started after the table's own uptime was read,
+///  and answered `left: Some(WorkingProcess { pid: 207182, folder: Unreadable, name: "git_policy_cli-" })`
+///  where the control's own helper stood at 207188.
+///  The kernel still writes every answer here,
+///  which is the subject:
+///  a link is followed,
+///  so `cwd`,
+///  `fd`,
+///  `stat`,
+///  `comm` and `mountinfo` are the kernel's own record of a real process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const table = aTableWhoseOneEntryIsTheHostsOwnAnswerAbout(root, helper.pid);
+/// // table/4242 -> /proc/4242, table/self -> /proc/self, table/uptime -> /proc/uptime
+/// ```
+fn a_table_whose_one_entry_is_the_hosts_own_answer_about(
+    under: &Path,
+    pid: u32,
+) -> PathBuf {
+    let table: PathBuf = under.join("proc");
+    std::fs::create_dir_all(table.as_path()).expect("a process table of this control's own");
+    let host: PathBuf = Path::new("/proc").to_path_buf();
+    std::os::unix::fs::symlink(host.join(pid.to_string()), table.join(pid.to_string()))
+        .expect("the host's own entry for the helper");
+    std::os::unix::fs::symlink(host.join("self"), table.join("self"))
+        .expect("the host's own entry for this command");
+    std::os::unix::fs::symlink(host.join("uptime"), table.join("uptime"))
+        .expect("the machine's own uptime");
+    return table;
+}
+
+/// What:
+///  A real process in a real folder is found through the host's own entry for it.
+/// Why:
+///  The stand-in tables write the links this control assumes;
+///  only a real child proves the kernel writes them that way,
+///  which is what the sweep reads on a person's machine.
+///  The table is the control's own and names the host's own entry,
+///  because the machine's whole table holds processes of every other test of the run:
+///  a hidden one that starts while this walk runs is answered as "may be inside",
+///  and this control failed that way in the whole-library run of 2026-11-30.
 #[test]
-fn a_real_process_in_a_real_folder_is_found_in_the_hosts_own_table() {
+fn a_real_process_in_a_real_folder_is_found_through_the_hosts_own_entry() {
     let root: PathBuf = fixture("process-real");
     let mut child: Child = spawn_owned(
         std::process::Command::new("sleep")
@@ -324,11 +380,12 @@ fn a_real_process_in_a_real_folder_is_found_in_the_hosts_own_table() {
             .current_dir(root.as_path()),
     )
     .expect("a helper working in the folder");
-    // The folder was made a moment ago, so every process that hides its working folder started before it.
+    let table: PathBuf =
+        a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), child.id());
     let found: Option<WorkingProcess> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
-        Path::new("/proc"),
+        table.as_path(),
         Some(Duration::ZERO),
     );
     let _ended = child.kill();
@@ -742,6 +799,46 @@ fn a_hidden_process_younger_than_the_worktree_keeps_it() {
     );
 }
 
+/// What:
+///  A hidden process whose start is later than the uptime the table reports is answered as one that may be inside,
+///  even for a folder made this instant.
+/// Why:
+///  The walk reads the machine's uptime once,
+///  before its loop,
+///  and judges every process it cannot see into by that one number:
+///  a process that started after that read makes the subtraction go below zero,
+///  and a clock cannot report a negative age,
+///  so it is as young as the clock can say and no folder proves it outside.
+///  That is the right answer for a removal,
+///  which must never take a folder a process may be working in,
+///  and it is why a control cannot ask the machine's whole table for its own helper:
+///  measured 2026-11-30 in the whole library on a rented machine,
+///  another control's hidden helper started between that read and the walk's reach of its entry,
+///  and the walk answered it instead
+///  (`left: Some(WorkingProcess { pid: 207182, folder: Unreadable, name: "git_policy_cli-" })`).
+#[test]
+fn a_hidden_process_that_started_after_the_tables_uptime_may_be_inside() {
+    let root: PathBuf = fixture("process-hidden-after-uptime");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    // Up for a thousand seconds and started a second after that, which is the shape a start read after the uptime read leaves.
+    let table: PathBuf = a_table_of_a_hidden_process_started_at(4747, 1_000, 100_100);
+    assert_eq!(
+        process_working_inside(
+            worktree.as_path(),
+            &worktree.join(".git"),
+            table.as_path(),
+            Some(Duration::ZERO)
+        ),
+        Some(WorkingProcess::named(
+            4747,
+            WorkingFolder::Unreadable,
+            "kscreenlocker_greet"
+        )),
+        "a process whose start is not older than the folder may be inside it"
+    );
+}
+
 #[test]
 fn an_age_that_cannot_be_read_keeps_the_worktree() {
     assert!(
@@ -931,7 +1028,8 @@ fn start_a_holder(
 }
 
 /// What:
-///  A real process that holds a file open in a folder and was started elsewhere is found in the host's own table.
+///  A real process that holds a file open in a folder and was started elsewhere is found through the host's own entry
+///  for it.
 /// Why:
 ///  The stand-in table writes the links this control assumes;
 ///  only a real child proves the kernel writes them that way,
@@ -940,8 +1038,10 @@ fn start_a_holder(
 ///  a walk taken straight after the start reads a table in which the helper holds nothing yet,
 ///  which is how this control failed in the gate on `0.6.1-alpha.38`,
 ///  answering `left: None` for a helper that was alive and wrote nothing to its standard error.
+///  The table is the control's own and names the host's own entry,
+///  because the machine's whole table holds processes of every other test of the run.
 #[test]
-fn a_real_process_holding_a_file_open_is_found_in_the_hosts_own_table() {
+fn a_real_process_holding_a_file_open_is_found_through_the_hosts_own_entry() {
     let root: PathBuf = fixture("process-real-open-file");
     let elsewhere: PathBuf = fixture("process-real-open-file-elsewhere");
     let held: PathBuf = root.join("held.txt");
@@ -962,10 +1062,12 @@ fn a_real_process_holding_a_file_open_is_found_in_the_hosts_own_table() {
         "the helper says it holds the file"
     );
     // The folder was made a moment ago, so every process that hides its working folder started before it.
+    let table: PathBuf =
+        a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), helper.id());
     let found: Option<WorkingProcess> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
-        Path::new("/proc"),
+        table.as_path(),
         Some(Duration::ZERO),
     );
     let _ended = helper.kill();
@@ -993,6 +1095,8 @@ fn a_real_process_holding_a_file_open_is_found_in_the_hosts_own_table() {
 ///  and the answer the other order earns is seen in the same run.
 ///  The helper opens nothing until this control says so on the helper's own input,
 ///  so no sleep and no luck decides which order the first walk meets.
+///  The table is the control's own and names the host's own entry,
+///  so the two walks differ in nothing but the helper's own state.
 #[test]
 fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_names_the_helper() {
     let root: PathBuf = fixture("process-real-open-file-orders");
@@ -1007,10 +1111,12 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
         said.as_path(),
         elsewhere.as_path(),
     );
+    let table: PathBuf =
+        a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), helper.id());
     let before: Option<WorkingProcess> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
-        Path::new("/proc"),
+        table.as_path(),
         Some(Duration::ZERO),
     );
     assert!(
@@ -1036,7 +1142,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     let after: Option<WorkingProcess> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
-        Path::new("/proc"),
+        table.as_path(),
         Some(Duration::ZERO),
     );
     let _ended = helper.kill();

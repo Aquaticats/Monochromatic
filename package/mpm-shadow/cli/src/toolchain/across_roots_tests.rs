@@ -167,7 +167,7 @@ impl Duo {
         version: &str,
     ) -> Lock {
         let mut tools: Vec<LockedTool> = Vec::new();
-        for declaration in parse_plan(plan, "plan").expect("the plan parses").tools {
+        for declaration in parse_plan(ScopeKind::Repo, plan, "plan").expect("the plan parses").tools {
             tools.push(LockedTool {
                 declaration,
                 version: version.to_string(),

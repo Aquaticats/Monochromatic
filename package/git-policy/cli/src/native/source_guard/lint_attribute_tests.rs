@@ -163,18 +163,6 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "worktree_clone_forced_removal/the_never_end_set.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/the_never_end_set.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
-        "worktree_clone_forced_removal/the_never_end_set.rs",
-        "#[allow(dead_code)]",
-    ),
-    (
         "worktree_clone_mount_handler/record_checkout_mode_record_file.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),

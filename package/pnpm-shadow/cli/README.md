@@ -137,6 +137,32 @@ and pnpm could not be started.
 There is no switch to turn the warning off:
 the way to silence it is to fix the manifests it names.
 
+## The name the started program shows
+
+The program this crate starts is started the way every shadow of this family starts one:
+through a symbolic link whose own name is the tool's name,
+in a folder made for that one start,
+pointing at the open descriptor of the file that was checked.
+The kernel names a process after the last segment of the path as written,
+so the process is called `pnpm` there (`/proc/<pid>/comm`),
+`pgrep pnpm`,
+`pkill pnpm` and `killall pnpm` find it,
+and a process list shows its name;
+the link still opens the checked file,
+so the program that runs is the one that was checked.
+`argv[0]` is the name the caller used,
+so the program's own messages name it the way a person typed it (issue 6779).
+
+A machine that gives the start no folder this account may write in falls back to the descriptor path itself,
+which runs the same file and shows the descriptor's number as the name;
+the process is then found by its command line
+(`pgrep --full --exact "pnpm <the arguments>"`).
+The lanes,
+the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
+`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
+the code is `src/shadow_identity/start_name_directory.rs`,
+one of the nine files this crate carries byte for byte with the other three shadows.
+
 ## How it hands over
 
 For every command line except a lone version or help word,
@@ -159,6 +185,12 @@ because the notice follows pnpm's text.
   (or,
   checked while open,
   turned out to be a shadow).
+- `2`:
+  this shadow was started by a shadow,
+  under its own name,
+  at the eighth start of a chain that keeps changing names,
+  or by a release whose marker names no tool,
+  so it stops before running anything.
 
 The real pnpm is the first executable named `pnpm` on `PATH` that does not resolve to this binary
 and that no earlier shadow instance in the same chain already picked (see "Launchers and the loop guard").
@@ -188,21 +220,40 @@ or a launcher whose record leads to one,
 without starting it,
 and the start checks the open file again.
 A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
-was started by a shadow:
-it does nothing,
-prints one line and exits with status 2.
+was started by a shadow,
+and what it does next depends on what the marker says.
+It stops with one line on standard error and exit status 2 when the marker names the name it runs as,
+because the lookup of the real `pnpm` would reach this very program again;
+when the chain has already made eight shadow starts,
+which is what ends a chain of programs that keep handing the call to one another;
+and when the marker comes from a release that did not say which name it looked up,
+whose shape cannot be told apart from a loop.
+A marker that names another tool below that count means another tool's shadow handed the call to this one,
+as a script of the family does when its last line runs `pnpm`,
+so the shadow runs the real `pnpm` and writes the next start of the same chain.
+That one state ran no `pnpm` in `0.1.3-alpha.2` and runs it here.
 The full description,
 the measurement and the cost are in `package/search-shadow/cli/README.md`,
 section "Never starts a shadow",
 and the incident in `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
 
+A marker that names no tool is the one stop this release cannot classify.
+An older `pnpm-shadow` wrote that shape for every start,
+so it may be a loop under this shadow's own name or a chain from an older shadow of another tool.
+The line names the shadow that started this one,
+and the repair for the second source is to update that shadow:
+a release that names the tool it looked up lets this chain run.
+The repair for the first source is the one the line's PATH advice gives.
+
 The loop guard below is older and stays:
-it can no longer see a second hop,
-because the second shadow stops on arrival,
-and it still bounds anything the marker cannot see.
+the marker decides the stops above,
+and the guard still bounds anything the marker cannot see,
+such as a link whose next instance the marker does not name.
 A launcher script that leads back to the shadow and has no `.launch` record beside it
 used to be run once and skipped by the second instance;
-now the second instance stops with exit status 2 and the one line.
+now the second instance stops with exit status 2 and the one line when the marker names its own name,
+and runs the real `pnpm` when a script handed it another tool's name,
+so the guard sees a second hop again.
 The toolchain's own launchers always have a record and are skipped before they are run.
 
 ## Launchers and the loop guard

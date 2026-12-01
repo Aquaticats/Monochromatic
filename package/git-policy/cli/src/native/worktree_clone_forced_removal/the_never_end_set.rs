@@ -140,7 +140,9 @@ pub enum SparedBy {
     /// The command's own process.
     Caller,
     /// A task the kernel lists in the requester's own unit's control group,
-    /// or a process in a control group below that unit's.
+    /// a process in a control group below that unit's,
+    /// or a process of the control group the command's own line prints when
+    /// that line names no unit.
     RequesterUnit,
     /// A process of the manager,
     /// of an enclosing unit,
@@ -156,6 +158,7 @@ pub enum SparedBy {
 ///  the command itself,
 ///  the first process,
 ///  the tasks of the requester's own unit,
+///  the command's own control group,
 ///  and every process above that unit.
 /// Why:
 ///  The design gives the never-end set as the tasks in the requester's unit's
@@ -170,28 +173,31 @@ pub enum SparedBy {
 ///  The ancestors are still walked,
 ///  for the set the request records of the processes the detached child may end
 ///  (`caller_chain_walk.rs`).
+///  A command whose line names no unit is answered by the record's narrowing:
+///  it keeps its removal and spares no unit,
+///  and this set spares the control group that line printed all the same,
+///  because that group is the one this machine's own harness gives every
+///  command of one Bash tool
+///  (`.../app.slice/claude-code-bash`),
+///  and a removal that ended a task of its own group would end the job that
+///  asked it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheNeverEndSet = { caller: ProcessRecord; unit: TheRequestersUnit };
+/// type TheNeverEndSet = { caller: ProcessRecord; unit?: TheRequestersUnit; ownCgroup?: string };
 /// ```
-#[allow(
-    dead_code,
-    reason = "the preflight that asks this set has no production caller yet; the round that asks the request from the removal's order deletes this"
-)]
 pub(crate) struct TheNeverEndSet {
     /// The command's own record,
     /// which the walk read and the caller property proved.
     pub(crate) caller: ProcessRecord,
     /// The requester's unit and the tasks the kernel lists in it,
-    /// which is the identity and the set the sixth decision gives.
-    pub(crate) unit: TheRequestersUnit,
+    /// when its own line names one.
+    pub(crate) unit: Option<TheRequestersUnit>,
+    /// The control-group path the command's own line printed,
+    /// whether or not that line names a unit.
+    pub(crate) own_cgroup: Option<String>,
 }
 
-#[allow(
-    dead_code,
-    reason = "the preflight that asks this set has no production caller yet; the round that asks the request from the removal's order deletes this"
-)]
 impl TheNeverEndSet {
     /// What:
     ///  The set one command's own walk and one read of its unit make.
@@ -201,16 +207,38 @@ impl TheNeverEndSet {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const set = TheNeverEndSet.of(caller, readTheRequestersUnit());
+    /// const set = TheNeverEndSet.of(caller, readTheRequestersUnit(), readTheCommandOwnCgroupPath());
     /// ```
     pub(crate) fn of(
         caller: ProcessRecord,
-        unit: TheRequestersUnit,
+        unit: Option<TheRequestersUnit>,
+        own_cgroup: Option<String>,
     ) -> TheNeverEndSet {
         return TheNeverEndSet {
             caller,
             unit,
+            own_cgroup,
         };
+    }
+
+    /// What:
+    ///  The name a refusal gives for the group this set spares.
+    /// Why:
+    ///  A sentence that names no group sends a person to nothing,
+    ///  and the unit's own name is what a manager and a person call the group,
+    ///  so it is used where the line names one and the group's own path
+    ///  otherwise;
+    ///  the sentence's word "unit" covers both, which its own module says.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const named = set.unit?.unit ?? set.ownCgroup ?? '';
+    /// ```
+    pub(crate) fn the_group_a_sentence_names(&self) -> &str {
+        if let Some(unit) = &self.unit {
+            return unit.unit.as_str();
+        }
+        return self.own_cgroup.as_deref().unwrap_or("");
     }
 
     /// What:
@@ -236,8 +264,10 @@ impl TheNeverEndSet {
     /// ```ts
     /// if (holder.pid === caller.pid && holder.started === caller.started) return 'caller';
     /// if (holder.pid === FIRST_PROCESS_NUMBER) return 'the-first-process';
-    /// if (unit.tasks.includes(holder.pid)) return 'requester-unit';
-    /// if (runsAboveTheUnit(whereItRuns, unit.cgroup)) return 'above-the-requester-unit';
+    /// if (unit?.tasks.includes(holder.pid)) return 'requester-unit';
+    /// if (ownCgroup && runsIn(whereItRuns, ownCgroup)) return 'requester-unit';
+    /// if (unit && runsIn(whereItRuns, unit.cgroup)) return 'requester-unit';
+    /// if (reference && runsAbove(whereItRuns, reference)) return 'above-the-requester-unit';
     /// return undefined;
     /// ```
     pub(crate) fn why_spared(
@@ -270,9 +300,28 @@ impl TheNeverEndSet {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (self.unit.tasks.includes(holder.pid)) return SparedBy.RequesterUnit;
+        // if (self.unit?.tasks.includes(holder.pid)) return SparedBy.RequesterUnit;
         // ```
-        if self.unit.tasks.contains(&holder.pid) {
+        if self
+            .unit
+            .as_ref()
+            .is_some_and(|unit| return unit.tasks.contains(&holder.pid))
+        {
+            return Some(SparedBy::RequesterUnit);
+        }
+        // What: a process in the command's own control group, or in one below it.
+        // Why:  a command whose line names no unit still sits in a group, and that group is the one the removal must
+        //       spare: this machine's own harness gives every command of one Bash tool `.../app.slice/claude-code-bash`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (self.ownCgroup && runsInTheUnitsCgroup(whereItRuns, self.ownCgroup)) return SparedBy.RequesterUnit;
+        // ```
+        if self
+            .own_cgroup
+            .as_deref()
+            .is_some_and(|own| return runs_in_the_units_cgroup(where_it_runs, own))
+        {
             return Some(SparedBy::RequesterUnit);
         }
         // What: a process in the requester's unit's own control group or in one below it.
@@ -281,19 +330,34 @@ impl TheNeverEndSet {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (runsInTheUnitsCgroup(whereItRuns, self.unit.cgroup)) return SparedBy.RequesterUnit;
+        // if (self.unit && runsInTheUnitsCgroup(whereItRuns, self.unit.cgroup)) return SparedBy.RequesterUnit;
         // ```
-        if runs_in_the_units_cgroup(where_it_runs, self.unit.cgroup.as_str()) {
+        if self.unit.as_ref().is_some_and(|unit| {
+            return runs_in_the_units_cgroup(where_it_runs, unit.cgroup.as_str());
+        }) {
             return Some(SparedBy::RequesterUnit);
         }
+        // What: the path a comparison with a control group above the requester reads, which is the unit's own where one
+        //       is named and the command's own group otherwise.
+        // Why:  the manager and the slices above the group are never ended by any count, and the group is the one fact
+        //       that says which of them is above this command.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reference = self.unit?.cgroup ?? self.ownCgroup;
+        // ```
+        let reference: Option<&str> = match &self.unit {
+            Some(unit) => Some(unit.cgroup.as_str()),
+            None => self.own_cgroup.as_deref(),
+        };
         // What: a process above the requester's own unit, or in a control group below it.
         // Why:  the manager and the slices above the unit are never ended by any count.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (runsAboveTheUnit(whereItRuns, self.unit.cgroup)) return SparedBy.AboveTheRequesterUnit;
+        // if (reference && runsAboveTheUnit(whereItRuns, reference)) return SparedBy.AboveTheRequesterUnit;
         // ```
-        if runs_above_the_unit(where_it_runs, self.unit.cgroup.as_str()) {
+        if reference.is_some_and(|above| return runs_above_the_unit(where_it_runs, above)) {
             return Some(SparedBy::AboveTheRequesterUnit);
         }
         // What: nothing, which is the answer a holder outside the set gets.
@@ -574,10 +638,6 @@ fn account_slice_number(component: &str) -> Option<String> {
 /// ```ts
 /// const protectedHolder = theHolderTheSetSpares(set, holder, whereItRuns);
 /// ```
-#[allow(
-    dead_code,
-    reason = "the preflight that asks this question has no production caller yet; the round that asks the request from the removal's order deletes this"
-)]
 pub(crate) fn the_holder_the_set_spares(
     set: &TheNeverEndSet,
     holder: &ProcessRecord,

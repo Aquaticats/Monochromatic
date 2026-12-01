@@ -338,18 +338,25 @@ fn a_start_that_stays_busy_says_what_was_tried_before_the_words_and_starts_once_
         Some(EXEC_FAILED_EXIT_CODE),
         "{stderr}"
     );
-    let (tries, waited): (u32, Duration) = retry_lines::tries_and_wait_the_message_says(&stderr);
+    // What:     the three figures the message states, in the order its reader answers them.
+    // Why:      The message gives the whole wait, then the pauses inside it, and the reader returns each at the place it reads it.
+    let (tries, waited, asked): (u32, Duration, Duration) =
+        retry_lines::tries_and_wait_the_message_says(&stderr);
     assert!(
         tries > 1,
         "a start refused as busy is tried again, and the message says {tries} try(ies): {stderr}"
     );
     assert!(
-        waited >= BUSY_FILE_TERMS.first_pause,
-        "the message says it waited {waited:?}, which is less than one of the busy file's pauses: {stderr}"
+        asked >= BUSY_FILE_TERMS.first_pause,
+        "the message says its pauses asked for {asked:?}, which is less than one of the busy file's pauses: {stderr}"
     );
     assert!(
-        waited <= BUSY_FILE_RETRY_BUDGET,
-        "the message says it waited {waited:?}, which is more than the budget {BUSY_FILE_RETRY_BUDGET:?}: {stderr}"
+        asked <= BUSY_FILE_RETRY_BUDGET,
+        "the message says its pauses asked for {asked:?}, which is more than the budget {BUSY_FILE_RETRY_BUDGET:?}: {stderr}"
+    );
+    assert!(
+        waited >= asked,
+        "the message says {waited:?} passed from the first refusal and {asked:?} of it was the pauses: the wait cannot be shorter than what it holds: {stderr}"
     );
     assert!(
         elapsed >= waited,

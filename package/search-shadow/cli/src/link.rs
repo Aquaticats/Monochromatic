@@ -275,19 +275,27 @@ pub fn surviving_target(executable: &Path) -> PathBuf {
 /// What:
 /// `pub fn link_shadows(...) -> io::Result<LinkReport>` declares a public function.
 /// `io::Result<LinkReport>` is a `Result` that is either `Ok(report)` or `Err(an I/O error)`.
+/// `impl AsRef<OsStr>` is a trait bound,
+/// a promise the caller's type meets:
+/// the list may arrive as `&str`,
+/// `&String`,
+/// `&OsStr` or `&OsString`,
+/// and every one of them lends itself as operating-system text.
 /// Why:
 /// `path_variable` is the PATH to search for real tools.
+/// It is not `&str` because a value the caller's environment holds may carry bytes that are not valid UTF-8,
+/// and a list that is not text still names folders (issue 6775).
 /// The shadow links themselves resolve to `executable` and are skipped by that search,
 /// so running `link` twice gives the same answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function linkShadows(directory: string, executable: string, pathVariable: string): LinkReport { // throws on I/O errors
+/// export function linkShadows(directory: string, executable: string, pathVariable: Buffer): LinkReport { // throws on I/O errors
 /// ```
 pub fn link_shadows(
     directory: &Path,
     executable: &Path,
-    path_variable: &str,
+    path_variable: impl AsRef<OsStr>,
 ) -> io::Result<LinkReport> {
     // What:     `fs::create_dir_all(directory)?;` makes the directory and any missing parents. The trailing `?` means "if this
     // returned an error, stop and return that error to my caller; otherwise continue".
@@ -315,7 +323,7 @@ pub fn link_shadows(
     };
     for name in SHADOWED_NAMES {
         let link_path: PathBuf = directory.join(name);
-        let has_real_tool: bool = find_in_path(name, path_variable, &skip).is_some();
+        let has_real_tool: bool = find_in_path(name, &path_variable, &skip).is_some();
 
         // `symlink_metadata` looks at the link itself, not its target, so a dangling link still counts as present.
         let link_exists: bool = link_path.symlink_metadata().is_ok();

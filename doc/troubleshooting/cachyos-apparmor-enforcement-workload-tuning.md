@@ -3841,3 +3841,163 @@ A fixture program kept anywhere else under `~/temp/agent` that Git must run meet
 The rule names the `tests-run` folder,
 which is where the wrapper's test support puts a run's fixtures,
 and the `hooks` rule beside it covers a fixture repository's hooks.
+
+## Batch of 2026-11-30T14:40:28-05:00: a hook Git runs may start only a program the `git` profile allows
+
+### What was denied
+
+A probe asked,
+inside a repository's `.git/hooks/pre-commit` that Git ran under the `git` profile,
+whether a handful of programs could start there.
+`/usr/bin/env`,
+`/bin/echo`,
+`/usr/bin/dd` and `/usr/bin/sleep` ran;
+`/usr/bin/python3`,
+`/usr/bin/python3.14`,
+`/usr/bin/perl`,
+`/usr/bin/node`,
+`/usr/bin/wget` and `/usr/bin/curl` ended with `Permission denied`:
+
+```text
+.git/hooks/pre-commit: line 2: /usr/bin/python3: Permission denied
+```
+
+and `strace -f -e trace=execve` of the same commit showed the refusal at the `execve` itself:
+
+```text
+[pid 3252852] execve("/usr/bin/python3", ["/usr/bin/python3", "-c", "print(3)"], 0x55c6c7ec54e0 /* 15 vars */) = -1 EACCES (Permission denied)
+```
+
+The same script run by `/bin/sh` directly,
+in the same repository and with the same environment,
+printed its answer,
+so the program is not restricted in itself:
+`/etc/apparmor.d/git` runs a repository's hooks with `owner @{user_projects_dirs}/**/.git/hooks/* rix`,
+which keeps the `git` profile,
+and that profile allows only the programs it names (`@{pager_path}`,
+`gh`,
+`man`,
+`meld`,
+the editor and pager transitions,
+`gpg` and `ssh`).
+
+### What this costs, and what was not changed
+
+Nothing was applied for this batch:
+the refusal is the profile working as written,
+and a control or a probe that wants a program inside a hook asks the coordinating session to widen
+`/etc/apparmor.d/local/git` first (`AGENTS.md` rule `AAW`).
+What a round planted instead,
+to hold one native Git command of a fixture for longer than its bound without any load on the host,
+was a program of the fixture's own in front of Git:
+`/usr/bin/python3` there starts from the test,
+not from a hook,
+and waits in the kernel's read of a Unix socket,
+which is the state `binary_supervisor_proc.rs` reads as a wait for an answer.
+A round that needs the denial on record reads `/var/log/audit/audit.log`,
+or the rotated `audit.log.1` when the current one holds nothing.
+
+### Where the denial can show, and what this account cannot read
+
+The `rix` rule covers a hook only under `@{user_projects_dirs}`,
+which this machine's tunables resolve to `~/Monochromatic` and the four names
+`/etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local` adds beside it,
+measured 2026-11-30T18:41:24-05:00:
+
+```text
+/etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local:2:@{XDG_PROJECTS_DIR}+="Monochromatic" "IdeaProjects" "xinyanchen-portfolio" "go"
+```
+
+A repository anywhere else is not the subject of the rule,
+so the denial is a fact about the project's own folders:
+the fixture root of a run defaults to the crate's own `target/test-fixtures`
+(`run_fixture_root` in `src/native/testing/fixture_support_shared_by_both_test_targets.rs`),
+which sits inside the worktree under `~/Monochromatic`.
+
+Reading the entry itself needs root on this machine:
+`/var/log/audit` is `drwx------ root:root`,
+and this account is not root and is in no group that changes that,
+so a session that is not root reads the refusal from the program's own `Permission denied`
+and asks the owner for the audit line when the line itself is what a report needs.
+
+## Batch of 2026-11-30T20:38:24-05:00: `systemd-tmpfiles` may lock the folders of the scratch tree it ages
+
+### What was denied
+
+The account's rule `e %h/temp - - - 24h -` in `~/.config/user-tmpfiles.d/temp.conf` ages the scratch tree,
+and the user unit `systemd-tmpfiles-clean.service` runs it once a day.
+Its run of 2026-11-30T05:24:19-05:00 ended in the same second,
+used 15 ms of processor time,
+and removed nothing.
+A reader that day counted 162 scratch folders older than a day among 190 that held entries beside their kept ones,
+the oldest about 313 hours old.
+The profile's local file gave the tree read and write and no lock:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles, before
+/home/user/temp/{,**} rw,
+```
+
+The tool takes a lock on each folder before it ages it,
+and it skips a folder it cannot lock.
+On a throwaway folder under the scratch tree,
+with one old file at its top and one in a folder inside it,
+the confined tool removed the top one,
+printed `Couldn't acquire exclusive BSD lock on directory "<probe>/victim/inner", skipping: Permission denied`,
+and left the inner one.
+The audit log held `apparmor="DENIED" operation="file_lock"` with `requested_mask="k"` for that folder.
+So every folder directly under `~/temp` was skipped whole,
+which is everything the rule is for.
+The same denial was mended for `~/.cargo/build` on 2026-11-28.
+
+A dry run of the same clean does not show this:
+at about 20:00 it listed 2,659,044 files and 195,077 folders it would remove.
+
+### What was applied
+
+One line in the profile's local file,
+with a dated comment above it,
+and a reload of that one profile:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles, added
+/home/user/temp/{,**} k,
+```
+
+```sh
+sudo --non-interactive apparmor_parser --replace /etc/apparmor.d/systemd-tmpfiles
+```
+
+The owner chose this on 2026-11-30 through the question tool,
+knowing that the unit's next run then removes what the dry run listed.
+
+### Proof
+
+The same throwaway folder,
+after the reload,
+at 2026-11-30T20:38:24-05:00:
+the tool printed `Removing "<probe>/victim/inner/old-file-in-a-folder"`,
+kept the file made that evening,
+and the audit log held no `file_lock` denial for the profile after the run.
+The control is the run before the rule,
+which skipped that folder.
+
+### What it leaves
+
+- The unit's next run is at about 05:24 on 2026-12-01,
+  and it removes everything under `~/temp` unchanged for more than a day:
+  about 2.66 million files by the dry run.
+  That run has not happened as this is written,
+  so that it does on the real tree what the probe did is not yet shown.
+- Before the rule was added,
+  one report of a round whose branch is not merged and ten older files of a merge owner's notes
+  were copied to a fresh folder of the scratch tree.
+  They expire a day after that copy,
+  like everything else there.
+- The rule covers the whole path,
+  as the read and write line beside it does,
+  and has no `owner` qualifier,
+  because the line it completes has none.
+- Two decision records still quote the rule from a file under `/etc/tmpfiles.d/` that is gone.
+  The rule lives in the account's own `~/.config/user-tmpfiles.d/temp.conf`,
+  changed last on 2026-11-26.

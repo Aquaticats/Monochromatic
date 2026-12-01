@@ -1389,6 +1389,11 @@ Read-only commands,
      what it holds,
      the record of the writer when the wrapper keeps one,
      and the command that takes it once nothing writes there.
+     That look belongs to a removal that promised a folder that is gone,
+     which is the destroy and Git's own walk;
+     a removal that went around a volume someone else put inside the worktree answered with that volume's own report,
+     so the folder standing there is what its own report said,
+     and no second line calls it a writer the wrapper cannot name.
      A worktree whose stat fields prove nothing yet,
      because its files and its index were written in the same whole second just after the add,
      is proven by its files instead:
@@ -2912,23 +2917,43 @@ measured on a guest against a real pool and cited beside it in `forced_arm_numbe
 a destroy that has still met a holder when the bound passes stops the removal with a sentence that says
 `holder-still-holds` and the pool's own words.
 With `--force`,
-a removal ends the holders other than the caller and its session,
+a removal ends the holders other than the process it runs in,
+and other than the groups the never-end set names,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks it once,
 after the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
 and it reads every holder the fresh scan named,
-refuses the whole act when a record cannot be read or a kind's ending is not the blockers' end,
+refuses the whole act when a scan's read fell short,
+when a record cannot be read,
+or when a kind's ending is not the blockers' end,
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
 and sends `SIGKILL` to a survivor.
+What it ends is never a process a read does not show to hold the clone:
+the act weighs each task of each holder namespace,
+and a task counts only where the namespace it is in now is the namespace the scan named,
+one read of that task shows the clone in its working directory,
+its root,
+an open file,
+a mapping,
+or a locked namespace whose copy its tasks free,
+and its own control-group line is read.
+Every ending prints two lines:
+the sentence a person reads,
+naming the process,
+the mount namespace it stood in,
+where that namespace kept the clone,
+and what became of it,
+and the journal's own `blocker-ended` line.
 The unmount comes first:
 a holder that refuses it stops the removal before the act is asked,
 and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
-A holder that is the command's own session leader or one of its ancestors is ended by a child of the
-command's own session
+A holder that is the command's own session leader or one of its ancestors,
+or one the never-end set spares by the control group the removal itself runs in,
+is ended by a child of the command's own session
 (`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
 over `the_detached_child.rs`):
 the command forks,
@@ -2954,13 +2979,19 @@ which is the account's own user manager,
 an enclosing unit,
 or a control group the unit's own sits inside;
 the machine's first process is in the set by its number.
-A holder there refuses the removal where the preflight is read,
-and with `--force` the word it answers is `caller-protected-holds`.
-No command reads that set in this release:
-`TheNeverEndSet` answers no caller,
-and what a command's own act spares in place is the command,
-its session leader and its ancestors,
-which is the last entry below.
+A holder there refuses the removal where the command reads the set,
+with a sentence that names the process,
+the half of the set that spared it,
+and the group that half read.
+One half of the set is a route and not a refusal:
+a task of the control group the removal itself runs in is ended by the child of the act's own session,
+which is beneath neither the session the command prints into,
+nor the ancestry it walked,
+and every other half,
+the command itself,
+the manager,
+the first process and every group above the unit,
+refuses both reads.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
@@ -2979,8 +3010,9 @@ the `T_release` wait the destroy is re-asked under it does reach,
 because every removal asks that seam;
 and the rounds beside this one build the two stages.
 
-The child the act runs in is reached by a command whose holder is the command's own session
-leader or one of its ancestors
+The child the act runs in is reached by a command whose holder is the command's own session leader,
+one of its ancestors,
+or a task of the control group the removal itself runs in
 (`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
 after the destruction plan is written,
 the removal forks,
@@ -5427,6 +5459,18 @@ With a clean index the merge is native Git's,
 which writes the markers for the person to resolve in the worktree;
  the second pass then runs on the stopped merge.
 
+Both sites find the repository the way your command line names it:
+`git -c rerere.enabled=false merge topic`,
+`git --git-dir=../cfg.git --work-tree=. merge topic`,
+`GIT_DIR=../cfg.git GIT_WORK_TREE=. git merge topic`,
+and a merge in a linked worktree all get the pass,
+and the worktree your merge runs in needs no `.git` of its own.
+One way of naming the repository leaves the pass off,
+and the wrapper says so on standard error rather than leaving you to wonder:
+`GIT_INDEX_FILE` gives the command an index of its own,
+so the conflicts it writes are not the ones the pass reads.
+Unset it for the merge if you want the pass.
+
 #### What can still end a merge with a nonzero status
 
 Each with its cause:
@@ -7844,13 +7888,24 @@ A copy a kill cut off is finished by the next command run in that worktree,
 from the source its add recorded,
 unless its snapshot was swapped into place already,
 in which case the ignored state came with the files and no command copies anything.
-A copy that ended is not made again:
+A copy that ended is not made again when the whole stage was already paid for or the ceiling stopped it:
 a ceiling that stopped it does not move,
 and an entry the worktree holds with other bytes than the source's is still not replaced,
 so a second attempt would read and write the same gigabytes and stop for the same reason.
-Its record says what ended it and what mends it by hand,
-with `git worktree remove --force <path>` and the same `git worktree add` line that copies the ignored state again,
-and that is the whole of what a person is told.
+A copy whose staging failed is the other case:
+staging fails for a cause of the world's,
+like a directory the stage could not be made in or a full disk,
+so the next command run in that worktree tries the same copy again,
+which is what this program did for every failure before 0.6.1-alpha.58,
+and its record says so.
+Its record says what ended it and what mends it without losing anything,
+by copying the missing files from the source into the worktree by hand;
+the other way,
+for a copy no later command tries,
+is `git worktree remove --force <path>`,
+which discards every change not committed in that worktree and every file Git does not track there,
+and then adding a worktree for that branch again with the same `git worktree add` line minus `-b`,
+because a removal leaves the branch and an add with `-b` would refuse.
 A command in another worktree never pays for that copy:
 it names the worktree whose files are missing,
 that the first command run there makes the copy,
@@ -8018,6 +8073,12 @@ change time and inode instead of reading both files again.
 A source file written to during the copy still fails the copy,
 and a file the filesystem would not clone is compared byte
  for byte.
+Those lines are the staging step's own,
+and the stage keeps them for the command that finishes a copy a kill cut off:
+a command run in that worktree later installs the stage and prints the same lines,
+so an interrupted copy says what it left out as an uninterrupted one does.
+A stage an earlier release filled holds no such record,
+and the command that finishes it says nothing about what its copy left out.
 
 ## Development
 

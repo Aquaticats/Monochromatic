@@ -12725,17 +12725,17 @@ worktree_copying::worktree_copy_transaction fn begin_installing
 worktree_copying::worktree_copy_transaction fn complete_journal
 worktree_copying::worktree_copy_transaction fn snapshot_from_journal
 worktree_copying::worktree_copy_transaction struct TransactionState
-worktree_copying::worktree_copy_unfilled_record enum UnfilledFile
-worktree_copying::worktree_copy_unfilled_record field StandingRecord::destination
-worktree_copying::worktree_copy_unfilled_record field StandingRecord::identity
-worktree_copying::worktree_copy_unfilled_record field StandingRecord::owner
-worktree_copying::worktree_copy_unfilled_record field StandingRecord::path
+worktree_copying::worktree_copy_unfilled_record_reading enum UnfilledFile
+worktree_copying::worktree_copy_unfilled_record_where_it_stands field StandingRecord::destination
+worktree_copying::worktree_copy_unfilled_record_where_it_stands field StandingRecord::identity
+worktree_copying::worktree_copy_unfilled_record_where_it_stands field StandingRecord::owner
+worktree_copying::worktree_copy_unfilled_record_where_it_stands field StandingRecord::path
 worktree_copying::worktree_copy_unfilled_record fn forget_unfilled
 worktree_copying::worktree_copy_unfilled_record fn remember_unfilled
 worktree_copying::worktree_copy_unfilled_record fn remember_unfilled_with
 worktree_copying::worktree_copy_unfilled_record fn report_unfilled_records
-worktree_copying::worktree_copy_unfilled_record fn unfilled_records_exist
-worktree_copying::worktree_copy_unfilled_record struct StandingRecord
+worktree_copying::worktree_copy_unfilled_record_reading fn unfilled_records_exist
+worktree_copying::worktree_copy_unfilled_record_where_it_stands struct StandingRecord
 worktree_copying::worktree_copy_unfilled_record_words field UnfilledCopy::destination
 worktree_copying::worktree_copy_unfilled_record_words field UnfilledCopy::destination_identity
 worktree_copying::worktree_copy_unfilled_record_words field UnfilledCopy::owner
@@ -13488,6 +13488,11 @@ worktree_clone_forced_removal::the_never_end_set enum SparedBy
 #   sentences about a holder take
 worktree_clone_forced_removal::the_refusal_sentences fn why_no_count_ends_it
 
+# New code of the read of the alpha.58 copy round, published because the copy's own control is, one reason per name:
+#   8b1b32e3b8 fix(git-policy-cli): the ceiling's stop names the worktree before its journal and stage go, and only the ceiling ends a copy for good
+#   publishes the answer a copy's last check before its installation gives, which the stop's kill controls read beside the
+#   clock's own answer
+worktree_copying::worktree_copy_ceiling_control_switch fn the_bound_has_passed_before_the_installation
 # New code of the round that stopped calling an account without user services where a program could not load, published
 # because the round's own code is, one reason for the name:
 #   fdecbd65e3 fix(git-policy-cli): a session that names a place and a program is not told its account has no user service manager

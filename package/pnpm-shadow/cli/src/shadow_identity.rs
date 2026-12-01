@@ -70,6 +70,9 @@ mod identity_text;
 mod launcher_chain;
 /// The comparison of two paths by device and inode.
 mod same_file;
+/// The path one start is given,
+/// whose last segment is the tool's own name.
+pub(crate) mod start_name_directory;
 /// The program chosen as the real tool,
 /// opened and checked before it starts.
 mod vetted_program;
@@ -83,6 +86,7 @@ pub use self::arrival_marker::{
     ArrivalStop,
     MAX_ARRIVAL_HOPS,
     StartMode,
+    THE_LONGEST_HONEST_CHAIN_MEASURED,
     arrival_at_this_process,
     arrival_line,
     arrival_stop,
@@ -111,6 +115,9 @@ pub use self::launcher_chain::{
 };
 /// Re-exports the comparison of two paths by the file they name.
 pub use self::same_file::is_same_file;
+/// Re-exports the path one start is given,
+/// which names the process after the tool and still starts the checked file.
+pub use self::start_name_directory::StartName;
 /// Re-exports the checked program,
 /// the check,
 /// and the reasons the check hands nothing back.

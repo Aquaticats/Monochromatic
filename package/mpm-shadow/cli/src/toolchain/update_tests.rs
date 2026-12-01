@@ -6,6 +6,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fakes::{
     FakeHttp,
@@ -119,7 +120,7 @@ pub(super) fn outcome_of<'a>(
 }
 
 pub(super) fn read_lock(scope: &Scope) -> Lock {
-    return parse_lock(
+    return parse_lock(ScopeKind::Repo, 
         &fs::read_to_string(&scope.lock_file).expect("read the lock"),
         "lock",
     )
