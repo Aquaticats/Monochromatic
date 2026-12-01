@@ -1543,3 +1543,118 @@ fn a_build_base_whose_own_folder_is_not_there_retires_no_nightly_and_the_line_na
 }
 
 //endregion
+
+//region The clock the Podman pass judges an image's age by
+
+/// The id of the image nothing uses,
+/// twelve characters,
+/// which is what `podman images` prints and what the inspect answer is cut to.
+const AN_OLD_IMAGE: &str = "aaaaaaaaaaaa";
+
+/// The id of the newest image of the same repository,
+/// which the judgement keeps as the repository's current one in either arm.
+const THE_NEWEST_IMAGE: &str = "bbbbbbbbbbbb";
+
+/// Writes a stand-in `podman` that answers the four calls the pass makes,
+/// and the log it appends to.
+/// Why:
+/// The pass is the real `run_podman`,
+/// which starts the `podman` its search path names,
+/// and this fixture's search path begins with the folder this program is written in.
+/// It is a stand-in built from the shapes `parse_images`,
+/// `parse_volumes` and `RealPodman::image_id_of` read,
+/// so no claim about this machine's Podman rests on it.
+fn a_podman_that_lists_two_images(
+    world: &World,
+    old_created: i64,
+    new_created: i64,
+) {
+    let images: String = format!(
+        "[{{\"Id\":\"{AN_OLD_IMAGE}\",\"Names\":[\"localhost/fixture:old\"],\"Created\":{old_created}}},\
+         {{\"Id\":\"{THE_NEWEST_IMAGE}\",\"Names\":[\"localhost/fixture:new\"],\"Created\":{new_created}}}]"
+    );
+    let program: PathBuf = world.fakes.join("podman");
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" >> \"{log}\"\n\
+             case \"$1\" in\n\
+             images) printf '%s\\n' '{images}' ;;\n\
+             ps) exit 0 ;;\n\
+             volume) printf '%s\\n' '[]' ;;\n\
+             image) case \"$5\" in localhost/fixture:old) printf '%s\\n' 'sha256:{AN_OLD_IMAGE}' ;; *) printf '%s\\n' 'sha256:{THE_NEWEST_IMAGE}' ;; esac ;;\n\
+             *) exit 0 ;;\n\
+             esac\n",
+            log = world.log.display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+}
+
+/// What:
+/// `fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock()` is the control of the clock the Podman pass
+/// reads:
+/// one image nothing uses and one tag of its repository that is newer,
+/// so the age alone decides the older one,
+/// with the wall clock set forward two days.
+/// Why:
+/// The eight-day-old image is six days old to the corrected clock and inside the seven-day grace,
+/// and eight days old to the wall clock,
+/// so a pass that read `now_seconds()` instead of `pass_now()` at `lean_run_steps.rs:374` would say it would remove it.
+/// Nothing in the suite set a step for this pass,
+/// which is M-2 of the second-pass read of `0.1.5-alpha.29`.
+#[test]
+fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock() {
+    let world: World = make_world();
+    let wall: i64 = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("a clock after the epoch")
+            .as_secs(),
+    )
+    .expect("a second the fixture can hold");
+    a_podman_that_lists_two_images(
+        &world,
+        wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
+        wall - 60,
+    );
+    // What: the first arm is a minute of ordinary time, which moved both of this machine's clocks and no step.
+    // Why: the image is eight days old and past the seven-day grace, so this arm shows the fixture removing and the pass reading
+    // the clock it was given.
+    record_the_clock(&world, 60, 60);
+    let ordinary: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "podman"],
+    );
+    let removing: String = everything(&ordinary);
+    assert_eq!(ordinary.status.code(), Some(0), "{removing}");
+    assert!(
+        started(&world).contains("images --all --format json"),
+        "the pass never listed the images this control wrote: {removing} {}",
+        started(&world)
+    );
+    assert!(
+        removing.contains("podman: would remove 1 images"),
+        "an image eight days old is past the seven-day grace while the two clocks agree: {removing}"
+    );
+    // What: the second arm is the same images with the wall clock set two days and a minute forward of the last pass's second.
+    // Why: the image is six days old to the corrected clock and inside the grace, and eight days old to the wall clock, so a pass
+    // that read the wall clock itself would still say it would remove it.
+    record_the_clock(&world, TWO_DAYS_AND_A_MINUTE, 60);
+    let stepped: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "podman"],
+    );
+    let keeping: String = everything(&stepped);
+    assert_eq!(stepped.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("podman: would remove 0 images"),
+        "an image six days old to the corrected clock was judged against the wall clock: {keeping}"
+    );
+}
+
+//endregion
