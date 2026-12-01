@@ -2432,11 +2432,12 @@ and it holds one link per declared bin
 (`.cache/toolchain-bin` in a checkout,
 `<data home>/monochromatic-dev/toolchain-global/exposure` for the machine-global scope).
 
-A program a toolchain command starts reads a `PATH` built here:
-the scope's exposure, toolchain and manager `bin` directories,
+A program a toolchain command starts reads a `PATH` built here,
+which holds the scope's exposure,
+toolchain and manager `bin` directories,
 then every entry of the environment's own `PATH`.
 That inherited list is read as operating-system text,
-so a `PATH` whose bytes are not valid UTF-8 no longer ends a toolchain command:
+so a `PATH` whose bytes are not valid UTF-8 no longer ends a toolchain command.
 `mpm-shadow list` with one entry holding byte `0xFF` used to abort on the standard library's own panic (`exit status 134`),
 and it now reads the toolchain as it does from a list of text alone.
 The child's own environment is text,
