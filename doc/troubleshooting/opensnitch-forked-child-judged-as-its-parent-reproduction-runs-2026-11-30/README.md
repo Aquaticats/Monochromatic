@@ -21,7 +21,7 @@ and the workstation's own paths by `<local path>`,
 because a pushed branch is public at once.
 One more replacement is in these logs:
 a Debian package version of four dotted numbers,
-such as the `12.12ubuntu2.26.04.2` of `build-essential`,
+such as the version the apt transcript gives `build-essential`,
 is one the branch-scan tool reads as one of a machine's addresses,
 as its own source describes the class,
 so those numbers stand here as `<version>`.
