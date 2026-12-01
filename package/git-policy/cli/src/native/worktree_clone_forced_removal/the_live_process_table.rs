@@ -222,6 +222,39 @@ fn the_path_one_link_names(
 }
 
 /// What:
+///  The reason one task's mappings could not be read,
+///  in words a person can act on.
+/// Why:
+///  A table past the bound is neither a damaged file nor a blind spot:
+///  it is a program whose own mapped files are more than this command reads,
+///  and the one thing that shortens the table is that program's end,
+///  so the sentence names the bound and the way forward
+///  rather than the bare `it is larger than this command reads` a person cannot use
+///  (the second-pass read's finding L5 of `0.6.1-alpha.59`).
+///  The two states the plain-file read answers as `InvalidData` are named together,
+///  because both are the same thing to a person here:
+///  the kernel's table is one this command does not read whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reason = error.kind === 'invalidData'
+///   ? `${file} is past the ${MAPPINGS_LIMIT} bytes ... close the program ...`
+///   : `${file} (${error})`;
+/// ```
+fn the_reason_a_mappings_table_could_not_be_read(
+    file: &Path,
+    error: &std::io::Error,
+) -> String {
+    if error.kind() != std::io::ErrorKind::InvalidData {
+        return format!("{} ({error})", file.display());
+    }
+    return format!(
+        "{} is past the {MAPPINGS_LIMIT} bytes this command reads of one task's mapped files, or is not the text it reads, so whether that task holds the clone cannot be told: close the program whose process it is and run the removal again",
+        file.display()
+    );
+}
+
+/// What:
 ///  Whether one refused read of a task's own link means the task ended.
 /// Why:
 ///  `ENOENT` and `ESRCH` are the two answers a read of a task that ended gives,
@@ -316,7 +349,7 @@ fn the_paths_the_mappings_name(task: &Path) -> Result<Vec<PathBuf>, (PathBuf, St
     let text: String = read_plain_text_at(file.as_path(), MAPPINGS_LIMIT).map_err(|error| {
         return (
             file.clone(),
-            format!("{} ({error})", file.display()),
+            the_reason_a_mappings_table_could_not_be_read(file.as_path(), &error),
             is_a_task_that_ended(&error),
         );
     })?;

@@ -19,6 +19,18 @@
 //! ```
 
 use super::end_here;
+/// What:
+///  The sentence this folder's controls read the second half of,
+///  which the folder's own file defines and hands its `tests` module as a child sees a parent's item.
+/// Why:
+///  The control that tries an awkward slot needs the function itself,
+///  not a copy of its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theActThatCouldNotEndEveryHolder } from './the_acts_shapes_and_endings.js';
+/// ```
+use super::the_act_that_could_not_end_every_holder;
 use super::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
@@ -166,8 +178,30 @@ static A_READ: AReadThisModuleNeverAsks = AReadThisModuleNeverAsks;
 /// The act a control asks,
 /// over a fixture folder.
 fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
+    return the_act_for(common, SLOT);
+}
+
+/// What:
+///  The act a control asks,
+///  over a fixture folder and the slot a control hands it.
+/// Why:
+///  One sentence of this folder prints the slot inside two commands,
+///  so a control that tries an awkward value has to build the act from that value,
+///  and the rest of the act is the same in every arm.
+///  The lifetime is the slot's own,
+///  because the act borrows the slot rather than copying it,
+///  which is what the release's own request does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theActFor = (common: string, slot: string): TheActTheArmMakes => ({ slot, dataset: DATASET, commonDir: common, ... });
+/// ```
+fn the_act_for<'a>(
+    common: &'a Path,
+    slot: &'a str,
+) -> TheActTheArmMakes<'a> {
     return TheActTheArmMakes {
-        slot: SLOT,
+        slot,
         dataset: DATASET,
         common_dir: common,
         dataset_guid: 7,
@@ -833,4 +867,103 @@ fn a_task_the_act_could_not_weigh_is_named_when_no_holder_is_ended() {
         "the line says what the file answered: {}",
         lines[0]
     );
+}
+
+///  The two commands this sentence prints name the slot as exactly one shell word,
+///  with the two words that end each command's own options before it,
+///  for every awkward value a slot may hold.
+/// Why:
+///  The sentence tells a person to release a holder and then run one of these two commands,
+///  and each command's operand is the slot they typed.
+///  A slot is a folder name that may hold a space,
+///  a quote,
+///  a `$`,
+///  a `;` or a line break,
+///  and printed bare such a value reaches Git and this wrapper as several operands or as shell syntax,
+///  while one that begins with a dash reaches them as an option.
+///  Measured on Git 2.56.1:
+///  `git worktree remove -rf` read `-rf` as options and refused with its usage,
+///  and `git worktree remove -- -rf` removed that worktree.
+///  Both sentences are issue 6818's own report of the first two.
+///  The words are read back from the sentence by the library's own test-only parser,
+///  whose reading is held against a real shell's,
+///  so the assertion is about the bytes a person copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const value of everyValue()) {
+///   const said = theActThatCouldNotEndEveryHolder(theActFor(fixture('x'), value.toString('utf8')), [], [], false);
+///   expect(wordsOf(commandOf(said, 'git worktree remove'))).toEqual([...'git worktree remove --'.split(' '), value]);
+///   expect(wordsOf(commandOf(said, 'git monochromatic-git-policy-cli cancel-worktree-removal'))).toEqual([...'git monochromatic-git-policy-cli cancel-worktree-removal --'.split(' '), value]);
+/// }
+/// ```
+#[test]
+fn the_two_commands_the_sentence_prints_name_the_slot_as_one_word() {
+    use crate::testing::a_printed_command_and_its_words::{
+        command_of,
+        every_value,
+        expect_words,
+    };
+    let common: PathBuf = fixture("the-act-sentence-commands-name-the-slot");
+    let ended: Vec<String> = vec![String::from(
+        "the holder namespace mnt:[1] holds it at /srv/first",
+    )];
+    let left: Vec<String> = vec![String::from(
+        "the holder namespace mnt:[2] holds it at /srv/second",
+    )];
+    for value in every_value() {
+        // What: the slot as the sentence's own parameter carries it, a text.
+        // Why:  a byte that is not UTF-8 reaches a text as the replacement character,
+        //       so the word the sentence prints is the word this control must compare with.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = value.toString('utf8'); // the replacement characters included
+        // ```
+        let slot: String = String::from_utf8_lossy(value.as_slice()).into_owned();
+        let said: String = the_act_that_could_not_end_every_holder(
+            &the_act_for(common.as_path(), slot.as_str()),
+            ended.as_slice(),
+            left.as_slice(),
+            false,
+        );
+        let commands: [String; 2] = [
+            command_of(said.as_str(), "git worktree remove"),
+            command_of(
+                said.as_str(),
+                "git monochromatic-git-policy-cli cancel-worktree-removal",
+            ),
+        ];
+        // What: the words each command must present, in the order the sentence prints them.
+        // Why:  one list per command says the whole set, and its last entry is the value's own bytes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expected = [
+        //   [...'git worktree remove --'.split(' '), slot],
+        //   [...'git monochromatic-git-policy-cli cancel-worktree-removal --'.split(' '), slot],
+        // ].map((words) => words.map((word) => Buffer.from(word)));
+        // ```
+        let expected: [Vec<Vec<u8>>; 2] = [
+            vec![
+                b"git".to_vec(),
+                b"worktree".to_vec(),
+                b"remove".to_vec(),
+                b"--".to_vec(),
+                slot.as_bytes().to_vec(),
+            ],
+            vec![
+                b"git".to_vec(),
+                b"monochromatic-git-policy-cli".to_vec(),
+                b"cancel-worktree-removal".to_vec(),
+                b"--".to_vec(),
+                slot.as_bytes().to_vec(),
+            ],
+        ];
+        for (command, words) in commands.iter().zip(expected.iter()) {
+            expect_words(command.as_str(), words).unwrap_or_else(|error| {
+                panic!("the sentence about {value:?}: {error}\nsentence: {said}")
+            });
+        }
+    }
 }

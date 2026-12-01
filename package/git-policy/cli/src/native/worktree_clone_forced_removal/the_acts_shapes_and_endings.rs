@@ -52,6 +52,22 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
 };
+/// What:
+///  `Path` is a borrowed view of a path's own bytes
+///  (its siblings are `PathBuf`,
+///  which owns such a path and can grow,
+///  and `&str`,
+///  which must be UTF-8 text).
+/// Why:
+///  The sentence hands the slot to the delegation that quotes it,
+///  and that delegation reads a path,
+///  so the slot's own bytes reach the quoter through this borrowed view and are never decoded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string the runtime keeps as bytes; there is no owning/borrowing split.
+/// ```
+use std::path::Path;
 
 /// What:
 ///  End the holders this command may end,
@@ -477,13 +493,25 @@ pub(super) fn the_act_that_could_not_end_every_holder(
     } else {
         "The act stops at a holder it could not end, and no further signal is sent."
     };
+    // What: the slot as one shell word, quoted where the text becomes a command and nowhere earlier.
+    // Why:  a slot is a folder name a person typed and may hold a space, a quote, a `$`, a backtick or a line break,
+    //       so two commands that print it bare tell the person to run something other than what the sentence says.
+    // Gotcha: this folder asks the delegation the crate keeps beside the quoter, for the reason the line that names
+    //       a child of this act gives: `rust/folder-uses-links` closes this folder against the quoter's own folder,
+    //       and the delegation decides no spelling of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(Path.from(request.slot));
+    // ```
+    let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and this removal of the slot `{slot}` ({dataset}) could not end every holder the holder scan named.\n\
          {why}\n\
          {it_ended}\n\
          It did not end:\n{left}\n\
          Nothing was destroyed: this command had already unmounted the clone from `{slot}` and written its destruction plan, and that plan stands. Every holder named as not ended still holds what it held.\n\
-         Ways forward: read the holders named above, release each one, and run `git worktree remove {slot}` again, which adopts that plan and proves every name in it again before it destroys anything; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes this act ended.\n",
+         Ways forward: read the holders named above, release each one, and run `git worktree remove -- {quoted_slot}` again, which adopts that plan and proves every name in it again before it destroys anything; `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes this act ended.\n",
         left = left.join("\n"),
         slot = request.slot,
         dataset = request.dataset
