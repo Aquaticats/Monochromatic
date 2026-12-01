@@ -831,11 +831,12 @@ so an entry whose bytes are not valid UTF-8 is an entry like any other:
 the value is never decoded,
 an entry that names no folder is passed over,
 and the rest of the list is still searched.
-Measured 2026-12-01T07:41:02-05:00 against this branch's own build,
+Measured 2026-12-01T09:01:30-05:00 against the build of this branch,
 started under its shadowed name by its full path,
 with a `PATH` whose first entry ends in byte `0xFF` and a stand-in real `cargo` in the entry behind it:
 the shadow ran the stand-in and ended with the stand-in's own status,
-where the same shadow before the mend printed `cargo-shadow: no real cargo found on PATH` and ended `127`
+where the same shadow before the mend (2026-12-01T07:41:02-05:00) printed
+`cargo-shadow: no real cargo found on PATH` and ended `127`
 (issue 6802,
 `tests/shim.rs`:
 `runs_the_real_tool_after_a_path_entry_that_is_not_valid_text`).
@@ -857,8 +858,8 @@ the status `bash` and `env` give a program they cannot find
 (measured 2026-12-01T08:10:08-05:00:
 both answered `127` about a program no machine here has).
 A shell does not behave that way:
-`bash` and `env` fall back to a list of their own and still find `/usr/bin/cargo`
-(measured the same minute with `env --ignore-environment --unset=PATH`).
+`bash` and `env` fall back to a list of their own that still finds `/usr/bin/cargo`
+(measured 2026-12-01T08:10:08-05:00 with `env --ignore-environment --unset=PATH`).
 The catalog CLI and the install step say the same thing in their own sentences,
 which name what needed the real cargo.
 
