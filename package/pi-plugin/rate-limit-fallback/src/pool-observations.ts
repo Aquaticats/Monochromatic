@@ -178,9 +178,13 @@ export function spentQuotaStop({
    */
   const until = new Date(spent.until,).toISOString();
   /**
-   What the member answered, with the wording Pi's own retry would repeat replaced.
+   What the member answered, as the adapter reported it.
    */
-  const said = withoutRetryWording(spent.answer,).trim();
+  const answer = withoutRetryWording(spent.answer,);
+  /**
+   The same text without the surrounding space a body may carry.
+   */
+  const said = answer.trim();
   /**
    The member, its state and when it is asked again.
    */

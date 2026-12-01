@@ -155,17 +155,21 @@ export function admissionOf({
       retryAt: 0,
     };
   }
-  if ((capacity.spentQuota !== undefined) && (capacity.spentQuota.until > now)) {
+  /**
+   The member's own answer that its account cannot pay, or undefined when it has none.
+   */
+  const spent = capacity.spentQuota;
+  if ((spent !== undefined) && (spent.until > now)) {
     // The member answered that the account behind it cannot pay for the request. That state ends when
     // a person or a plan change ends it, not while one request waits, so the request does not wait for
     // it: the stop names the member, what it answered and when it will be asked again, and a request
     // that finds every member in this state raises a failure a reader can act on.
-    rl.debug(`${id}: ${label} answered that its quota or balance is spent and is not asked again until ${new Date(capacity.spentQuota.until,).toISOString()}`,);
+    rl.debug(`${id}: ${label} answered that its quota or balance is spent and is not asked again until ${new Date(spent.until,).toISOString()}`,);
     return {
       deferMember: false,
       stop: spentQuotaStop({
         label,
-        spent: capacity.spentQuota,
+        spent,
       },),
       tooLarge: false,
       retryAt: 0,
