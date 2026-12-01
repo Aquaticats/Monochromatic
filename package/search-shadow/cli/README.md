@@ -803,17 +803,19 @@ What the cap is not:
   `grep PATTERN DIR > file 2>&1` gives the shadow one file for both streams,
   and the shadow's copy writes each stream as its own reads arrive,
   so two writers reach one file without taking turns and a line can be cut at the copy's 64 KiB chunk boundary.
-  Measured 2026-12-01T10:57:41-05:00,
+  Measured 2026-12-01T11:14:41-05:00,
   after standard error got its own pipe,
   by running that page's own order measurement through the built shadow over its two fixture trees
   (`doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md`):
   with both streams under their caps,
-  the merged file was identical to a direct run's in 10 of 10 rounds for `grep` and `find` on the small tree,
-  and `find` over the wide tree differed in 2 of 10 rounds with up to 438 positions moved and 0 lines from neither stream;
+  the merged file was identical to a direct run's in 10 of 10 rounds for `grep` and `rg --sort path` on the small tree,
+  8 of 10 for `find` there,
+  7 of 10 for `find` over the wide tree and 8 of 10 for `rg`'s ordinary walk,
+  with 0 to 2 lines per run that neither stream wrote in those rounds;
   with `rg` or `grep` over the wide tree,
   whose answer passes the cap,
   the run ended `124` and the merged file held the 8,388,608 bytes of standard output plus the tool's messages,
-  with 1 line neither stream wrote (the stop line itself) and 2 to 23 of the tool's message/answer meeting points broken.
+  with 1 line neither stream wrote (the stop line itself) and 2 to 27 of the tool's message/answer meeting points broken.
   The same page holds the mechanism and the counts per cell.
 - Not a guard the tool keeps for an output it can see.
   GNU `grep` asks the kernel what its own standard output is to answer two questions:

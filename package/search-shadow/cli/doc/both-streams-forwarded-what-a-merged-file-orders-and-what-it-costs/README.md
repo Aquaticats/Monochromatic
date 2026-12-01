@@ -317,9 +317,19 @@ so the order measurement was run again through the built binary.
 Its driver grew one arm for that (`probes/the-driver-that-counts-order-and-times-the-arms.rs.txt`,
 `--shadow <link folder>`),
 and every arm of the run ran under the same `PATH=/usr/bin:/bin` and a `HOME` and `TMPDIR` of its own.
-The whole log is `readings/order-of-ten-rounds-through-the-shipped-shadow-2026-12-01.txt`;
+The run was made twice:
+once on the branch,
+whose whole log is `readings/order-of-ten-rounds-through-the-shipped-shadow-2026-12-01.txt`,
+and again after `origin/main` was merged into it,
+whose log is `readings/order-of-ten-rounds-through-the-shipped-shadow-final-2026-12-01.txt`
+(started 2026-12-01T11:14:41-05:00,
+the merged tree at `8dd1a60198`).
+The two runs differ only in how many rounds a chunk boundary moved a line:
+every other count is the same,
+and the counts below are the second run's.
 each shipped round is one `order-shipped` line,
-and the counts below are its `identical=`,
+and the figures are its `identical=`,
+`stream_set_identical=`,
 `spliced=` and `broken_pairs=` fields over ten rounds.
 
 What one change of method was needed for:
@@ -334,21 +344,24 @@ which is a fact about the program's name and not about the copy.
 
 Under both caps:
 
-- `grep -rn needle .` on `small-tree`:
-  the merged file was identical to the direct run's in 10 of 10 rounds.
-- `find -type f` on `small-tree`:
-  10 of 10.
 - `rg --no-config --sort path --threads 1 needle .` on `small-tree`:
+  the merged file was identical to the direct run's in 10 of 10 rounds.
+- `grep -rn needle .` on `small-tree`:
   10 of 10.
+- `find -type f` on `small-tree`:
+  8 of 10,
+  with the same 54 lines every round and up to 41 positions and 10 meeting points moved,
+  because one path and one error line meet several times in that tree.
 - `find -type f` on `wide-tree` (4,000 paths and 200 refused folders,
   87,200 bytes):
-  identical in 8 of 10 rounds,
-  0 lines neither stream wrote in any round,
-  and up to 438 positions and 10 meeting points moved in the other two,
-  which is the copy's chunk boundary moving an error line past a path.
+  7 of 10 rounds identical,
+  9 of 10 with the same set of lines,
+  0 to 2 lines per run that neither stream wrote,
+  and up to 486 positions and 11 meeting points moved in the other rounds,
+  which is the copy's chunk boundary cutting a line.
 - `rg` as it is normally invoked on `small-tree`:
-  8 of 10 rounds,
-  0 to 4 lines neither stream wrote,
+  8 of 10 rounds and 9 of 10 with the same line set,
+  0 to 2 lines neither stream wrote,
   which is `rg`'s own walk varying in the same rounds (this page's "The control that must not differ").
 
 Over a cap,
@@ -365,16 +378,23 @@ so a line-by-line comparison says only what the cut left:
   the direct run ended `2` with 10,770,800 bytes;
   the shipped run ended `124` with 8,394,710 bytes,
   1 line neither stream wrote,
-  and 21 to 23 meeting points broken,
+  and 21 to 27 meeting points broken,
   in 10 of 10 rounds.
 - `find -type f` on `wide-tree` ends `1` in both shapes and never reaches either cap,
   so it is the under-the-cap row above.
 
-So the shipped shape differs from a caller's own merge under both caps,
-and the difference is now the one this page's `--both` arm measured:
+So the shipped shape still differs from a caller's own merge,
+and the difference is the one this page's `--both` arm measured:
 a line cut at the copy's 64 KiB chunk boundary and glued to a line of the other stream,
-at 0 to 65 such lines per run on the `wide-tree` cells,
-and at most 4 on the `small-tree` ones.
+at 0 to 2 such lines per run on the cells under both caps and 29 to 67 on `rg`'s ordinary wide walk,
+which is a walk that varies on its own.
+That is fewer than the forwarder's `--both` arm moved on the same trees,
+by a mechanism this run did not instrument:
+the shipped copy waits on both pipes in one thread and steps them in a fixed order,
+while the probe's `--both` arm copies standard error on a thread of its own beside the copy of standard output
+(`probes/a-throwaway-forwarder-that-pipes-both-streams.rs.txt`,
+`thread::spawn`).
+Which of the two orders is easier to read was not put to a person and is not measured.
 What the cap adds is the stop line itself,
 which is one line in the merged file and is written there by the shadow.
 
@@ -770,13 +790,15 @@ is the session's to write.
 - `readings/issue-3474-shape-refused-by-the-shadow.txt`:
   the incident's own command shape,
   refused by the built shadow and run by the real `rg`.
-- `readings/order-of-ten-rounds-through-the-shipped-shadow-2026-12-01.txt`:
+- `readings/order-of-ten-rounds-through-the-shipped-shadow-2026-12-01.txt` and
+  `readings/order-of-ten-rounds-through-the-shipped-shadow-final-2026-12-01.txt`:
   the order measurement run again after standard error got its pipe,
   8 cells,
   10 rounds,
   with the shipped arm's `order-shipped` lines,
   the typed direct arm it is compared with,
-  and the forwarder's arms beside them.
+  and the forwarder's arms beside them;
+  the second is the same measurement after `origin/main` was merged.
 - `readings/status-of-the-shipped-and-typed-arms-per-cell-2026-12-01.txt`:
   what each cell's shipped arm and typed direct arm ended with,
   and the bytes of each merged file.
