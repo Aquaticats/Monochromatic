@@ -1,7 +1,9 @@
 //! What:
-//!  The control of the removal's command path:
+//!  The controls of the removal's command path:
 //!  the one moment it hands the origin cleanup record,
-//!  taken through the very function the command calls.
+//!  taken through the very function the command calls,
+//!  and the placement of a two-force act the arm answers before the plan,
+//!  read from the arm and taken to the status and the line a person meets.
 //! Why:
 //!  The record's reader accepts one spelling of a moment and refuses every other,
 //!  and the command path is the writer no host control reached before this one:
@@ -11,18 +13,32 @@
 //!  A later change of that clock is caught here,
 //!  because this control reads the moment through the command's own function and
 //!  never restates the spelling.
+//!  The placement of the act is the arm's sentence,
+//!  so the control reads it off an arm that gives one,
+//!  rather than off text this folder wrote.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const now = theMomentTheRecordsCarry();
 //! folder.publish(OriginCleanupRecord.owed({ ...tuples, startedAt: now }));
 //! expect(anExistingCleanupRecord(common, ownName).startedAt).toBe(now);
+//! expect(anArmThatSaysNothing().thePlaceOfTheActBeforeThePlan(question)).toBeUndefined();
+//! expect(theAnswerOfAStop({ kind: 'the-act-went-to-a-child-of-its-own-session', said: line })).toEqual({ lines: line, code: 1 });
 //! ```
 
 use super::{
     REMOVED_EXIT_CODE,
     the_answer_of_a_stop,
     the_moment_the_records_carry,
+};
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderItCannotEnd,
+    TheActToMake,
+    TheBoundsOnTheDestroysReAsk,
+    TheEndingsItMade,
+    TheHoldersAForceAsksAbout,
+    TheHoldersAForceEnds,
+    WhereTheActWasMade,
 };
 use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_publication::CleanupFolder;
@@ -79,6 +95,221 @@ fn a_record(now: &str) -> OriginCleanupRecord {
         guid(CLONE_GUID),
         Path::new(SLOT_PATH),
         now,
+    );
+}
+
+/// What:
+///  An arm a control states:
+///  it makes no refusal,
+///  ends nothing,
+///  and answers the placement of the act before the plan with whatever the control gave it.
+/// Why:
+///  The placement of the act is the arm's answer and not a sentence this folder writes,
+///  so the only way to read it back is an arm that gives one,
+///  and an arm that gives none is the shape every arm of this build already has.
+///  The two other answers are the ones this trait has always required,
+///  spelled as the answers that change nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class APlacementAControlStates implements TheHoldersAForceEnds {
+///   constructor(private readonly line: string | undefined) {}
+///   beforeTheCloneLeavesItsSlot() {}
+///   thePlaceOfTheActBeforeThePlan() { return this.line; }
+///   beforeTheRemovalActs() { return { kind: 'in-this-command', lines: [] }; }
+/// }
+/// ```
+struct APlacementAControlStates {
+    /// The line the arm answers with,
+    /// or nothing where it keeps the act in the command.
+    line: Option<String>,
+}
+
+impl TheHoldersAForceEnds for APlacementAControlStates {
+    fn before_the_clone_leaves_its_slot(
+        &self,
+        _over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        // What: no refusal at all, which is what a read that proved nothing answers.
+        // Why:  this control is about the placement alone, so the refusals stay out of its way.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return Ok(());
+    }
+
+    fn the_place_of_the_act_before_the_plan(
+        &self,
+        _over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Option<String> {
+        // What: the line this control gave the arm, or nothing when it gave none.
+        // Why:  the answer must reach the caller as the arm spelled it, and nothing more.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.line;
+        // ```
+        return self.line.clone();
+    }
+
+    fn before_the_removal_acts(
+        &self,
+        _over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
+        // What: an act made in this command that ended nothing.
+        // Why:  no holder of this control is one the act may weigh, so the answer carries no line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'in-this-command', lines: [] };
+        // ```
+        return WhereTheActWasMade::InThisCommand {
+            lines: TheEndingsItMade::default().lines,
+        };
+    }
+
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
+        // What: one whole second of re-asking, a pause of one millisecond, and no refusal.
+        // Why:  a control's arm leaves no bound unset, and neither number reaches a removal that runs this arm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { wait: 1000, pause: 1 };
+        // ```
+        return Ok(TheBoundsOnTheDestroysReAsk {
+            wait: std::time::Duration::from_secs(1),
+            pause: std::time::Duration::from_millis(1),
+        });
+    }
+}
+
+/// What:
+///  An arm that answers the two questions this trait always required and nothing else,
+///  which is every arm of this build and every stand-in another round's control states.
+/// Why:
+///  The placement of the act is a question with a default,
+///  and a default that stopped the build for the arms that never answer it
+///  would have made this round's seam every other round's edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AnArmThatAnswersNothingAboutThePlacement implements TheHoldersAForceEnds { /* the two required answers only */ }
+/// ```
+struct AnArmThatAnswersNothingAboutThePlacement;
+
+impl TheHoldersAForceEnds for AnArmThatAnswersNothingAboutThePlacement {
+    fn before_the_clone_leaves_its_slot(
+        &self,
+        _over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd> {
+        // What: no refusal, because this arm answers only about the placement.
+        // Why:  a refusal here would be read as this control's subject and is not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return Ok(());
+    }
+
+    fn before_the_removal_acts(
+        &self,
+        _over: &TheActToMake<'_>,
+    ) -> WhereTheActWasMade {
+        // What: an act made in this command that ended nothing.
+        // Why:  this arm is never asked past the placement, so its answer names no ending.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'in-this-command', lines: [] };
+        // ```
+        return WhereTheActWasMade::InThisCommand {
+            lines: Vec::<String>::new(),
+        };
+    }
+
+    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
+        // What: the same two whole numbers the control's other arm gives, and no refusal.
+        // Why:  an arm that leaves a bound unset refuses, and this control refuses nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { wait: 1000, pause: 1 };
+        // ```
+        return Ok(TheBoundsOnTheDestroysReAsk {
+            wait: std::time::Duration::from_secs(1),
+            pause: std::time::Duration::from_millis(1),
+        });
+    }
+}
+
+/// What:
+///  The question the pre-plan placement is asked over,
+///  with this slot and no holder namespace.
+/// Why:
+///  The answer must not depend on anything this control did not give,
+///  and an arm that answered a line for a slot it was not told about would be answering blind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const question = { slot: 'fix-flaky-test', dataset: 'tank/clones/topic', holders: [], blind: [] };
+/// ```
+fn the_question() -> TheHoldersAForceAsksAbout<'static> {
+    return TheHoldersAForceAsksAbout {
+        slot: "fix-flaky-test",
+        dataset: CLONE,
+        holders: &[],
+        blind: &[],
+    };
+}
+
+/// What:
+///  The control of the placement the arm answers before the plan:
+///  an arm that answers nothing of it keeps the act in the command,
+///  and an arm that answers a line has that very line read by the person with the status of an unfinished removal.
+/// Why:
+///  The seat is the whole of what this round hands the round that asks the question:
+///  the rest of the removal goes to a program of its own before the plan,
+///  and a command that ended `REMOVED_EXIT_CODE` would say the worktree is gone while that program still works.
+///  The placement is the arm's sentence and not this folder's,
+///  so a line this file wrote would pass a control that read its own text back.
+///  Red first:
+///  a default answer of `Some` in place of `None` fails the first half,
+///  and a `the_answer_of_a_stop` that answered `REMOVED_EXIT_CODE` for this stop fails the second.
+#[test]
+fn the_arm_answers_where_the_act_goes_before_the_plan_and_the_person_reads_its_own_line() {
+    let question: TheHoldersAForceAsksAbout<'static> = the_question();
+    let quiet: AnArmThatAnswersNothingAboutThePlacement = AnArmThatAnswersNothingAboutThePlacement;
+    assert_eq!(
+        quiet.the_place_of_the_act_before_the_plan(&question),
+        None,
+        "an arm that says nothing of the placement leaves the rest of the removal in this command"
+    );
+    let line: String = String::from(
+        "the rest of the removal of the slot `fix-flaky-test` went on in a program of its own",
+    );
+    let handed: APlacementAControlStates = APlacementAControlStates {
+        line: Some(line.clone()),
+    };
+    let said: Option<String> = handed.the_place_of_the_act_before_the_plan(&question);
+    assert_eq!(
+        said.as_deref(),
+        Some(line.as_str()),
+        "the arm's own line is what a caller is handed, and nothing this folder wrote"
+    );
+    let answer: TheRemovalAnswer =
+        the_answer_of_a_stop(RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said: line.clone(),
+        });
+    assert_eq!(
+        answer.code, REFUSED_EXIT_CODE,
+        "a command that handed the rest on ends with the status of an unfinished removal"
+    );
+    assert_eq!(
+        answer.lines, line,
+        "the person reads the arm's own sentence and no copy of it"
     );
 }
 
