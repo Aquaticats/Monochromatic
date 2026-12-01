@@ -584,7 +584,14 @@ So a run whose standard output is not a terminal passes that output through the 
   and the shadow copies the bytes on while the count is under 8,388,608 bytes (8 MiB).
 - Past the cap the shadow closes the pipe,
   writes one line to standard error,
-  gives the tool five seconds to end and kills it after that.
+  gives the tool five seconds to end,
+  kills it after that,
+  and waits 300 ms for the system to report the killed tool gone.
+  A tool still there at that bound is named in a second line,
+  with the program's path,
+  its process number and the bound,
+  because a kill is a request and the kernel acts on it when the call the tool is inside returns;
+  the run still ends 124.
   The line names the command,
   the cap (and the name of that cap,
   `limit=output-cap`),
@@ -641,6 +648,10 @@ So a run whose standard output is not a terminal passes that output through the 
   the shadow stops copying,
   the tool finds its pipe closed,
   and the run keeps the tool's own status and adds no line.
+  The one exception is a tool the system does not report gone inside the 300 ms after the kill:
+  that tool may still be running,
+  so the shadow prints the line about it and ends `1`,
+  which is what it already ends when a tool it had to kill reported nothing.
 - An output that cannot be written (a full disk) ends with the tool's own failure code,
   or `1` when the tool reported success,
   and one line naming what it failed on,
@@ -786,6 +797,9 @@ which is more than two thousand times the longest of 45 measured closes (2.30 ms
 2026-11-30T18:57:27-05:00) and the grace this repository's Git wrapper already gives a killed push;
 the stop looks at the tool every ten milliseconds,
 a hundredth of a second;
+the wait after the kill gives up after 300 ms,
+which is 454 times the slowest of 900 stops of `rg`,
+`grep` and `find` measured as this crate kills them (`doc/the-bounds-on-the-stop-of-a-tool-the-cap-caught.md`);
 and the copy reads 65,536 bytes at once,
 the default size of a Linux pipe buffer.
 
@@ -1055,6 +1069,8 @@ which holds the locked ripgrep.
   (the arrival stop in "Never starts a shadow").
 - `124`:
   the cap stopped the real tool after it printed past 8,388,608 bytes.
+  It is `124` whether the killed tool was reported gone or not;
+  the line about a tool that did not go says which.
 - `1`:
   the real tool's output could not be written (a full disk,
   an input/output error),
