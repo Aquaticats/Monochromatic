@@ -360,19 +360,20 @@ because it cannot set up its terminal:
 [Jncurses: cannot initialize terminal type ($TERM="unknown"); exiting
 ```
 
-Its export mode does print, and that is where the cap meets it.
+Its export mode does print,
+and that is where the cap meets it.
 `-o FILE` writes the tree as JSON and `-O FILE` writes it in the binary format,
 and the manual says of both that a `FILE` of `-` writes the data to standard output
-(`https://dev.yorhel.nl/ncdu/man`, fetched 2026-12-01),
-and that an export of a directory with many files "may grow quite large":
-10,000 files are "in the order of 600 to 700 KiB uncompressed".
+(`https://dev.yorhel.nl/ncdu/man`,
+fetched 2026-12-01).
 So `ncdu -o -` and `ncdu -O -` with a standard output that is not a terminal are exports,
 and one past 8 MiB is cut at the cap:
 measured 2026-12-01T08:33:30-05:00 in that image,
 `ncdu -o -` over a fixture of 310,501 entries wrote 9,633,087 bytes when run directly,
-and 8,388,608 bytes through the shadow, which ended 124 on a document no reader can parse.
-The row says that an export the cap cut is not a valid export,
-and that the whole of it comes from the real tool by its own path,
+and 8,388,608 bytes through the shadow,
+which ended 124 on a document no reader can parse.
+A cut export is not a valid export,
+and the whole of one comes from the real tool by its own path,
 which is the path the line already names.
 Its help has no option that limits an export by size;
 it offers `-x`,
