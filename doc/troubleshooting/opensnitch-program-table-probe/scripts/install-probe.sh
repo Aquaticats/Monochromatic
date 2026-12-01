@@ -11,18 +11,28 @@
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 sources="$here/../sources"
+# What: the files the reproduction repository holds, which this probe shares.
+# Why: the two programs and the listener are one copy in the repository, kept
+# with the reproduction they belong to, so this folder reaches them there.
+shared="$here/../opensnitch-forked-child-judged-as-its-parent-reproduction"
 dir=${PROBE_DIR:-/root/osprobe}
 
-# What: one folder each for the built programs, the rules, the arm logs and the
-# copied sources.
+# What: one folder each for the built programs, the rules, the arm logs, the
+# copied sources and the two helpers an arm starts.
 # Why: an arm's log is the evidence for its counts, and a run of this probe
 # overwrites nothing outside these folders.
-mkdir -p "$dir/bin" "$dir/rules" "$dir/logs" "$dir/src"
+mkdir -p "$dir/bin" "$dir/rules" "$dir/logs" "$dir/src" "$dir/scripts"
 
 # What: copies the sources in beside the built programs.
 # Why: the log of an arm then says which source built the program it ran.
-cp --force "$sources/parent.c" "$sources/child.c" "$sources/threadexec.c" \
-  "$sources/spawnexec.c" "$sources/spin.c" "$dir/src/"
+cp --force "$shared/sources/parent.c" "$shared/sources/child.c" \
+  "$sources/threadexec.c" "$sources/spawnexec.c" "$sources/spin.c" "$dir/src/"
+
+# What: the listener an arm's child connects to, and the counter that reads the
+# table.
+# Why: run-arm.sh and leak.sh start them from $dir/scripts, so a run needs them
+# beside the built programs and not in the checkout they came from.
+cp --force "$shared/scripts/listener.py" "$here/table-count.py" "$dir/scripts/"
 
 # What: the five probe programs.
 # Why: parent forks and its child execs; child connects once; threadexec execs
