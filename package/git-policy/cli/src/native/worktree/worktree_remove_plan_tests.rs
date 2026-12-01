@@ -513,3 +513,46 @@ fn a_command_carrying_an_option_git_refuses_counts_no_force() {
         );
     }
 }
+
+/// What:
+///  A directory that stands at the operand's own spelling but is no worktree of this repository
+///  names no worktree,
+///  even though the person typed a name that resolves to it.
+/// Why:
+///  Under `core.ignorecase` Git's suffix match picks a registered worktree whose path differs from
+///  the typed name only by case (`fspathcmp` in Git's `dir.c`),
+///  while the wrapper compares the bytes
+///  (Git `v2.56.1`'s `find_worktree_by_suffix` in `worktree.c`).
+///  A plan for the folder of the typed spelling would make the look after Git's removal act on a
+///  directory Git never removed,
+///  and that directory is somebody else's.
+#[test]
+fn a_directory_the_repository_does_not_register_names_no_worktree() {
+    let root: PathBuf = fixture("remove-plan-unregistered-directory");
+    let repo: PathBuf = root.join("repo");
+    let common: PathBuf = repo.join(".git");
+    let registered: PathBuf = root.join("hotfix");
+    std::fs::create_dir_all(common.join("worktrees/topic")).expect("registration");
+    std::fs::create_dir_all(registered.as_path()).expect("the registered worktree");
+    std::fs::write(
+        common.join("worktrees/topic/gitdir"),
+        format!("{}/.git\n", registered.display()),
+    )
+    .expect("gitdir");
+    // What: a folder of the typed name's own spelling, which no registration names.
+    // Why:  it stands where the operand resolves, which is the start directory this plan is read with,
+    //       and Git removes the registered worktree instead.
+    let unrelated: PathBuf = repo.join("Hotfix");
+    std::fs::create_dir_all(unrelated.as_path()).expect("a person's folder");
+    assert_eq!(
+        parse_remove_plan(
+            os_arguments(&["worktree", "remove", "Hotfix"]).as_slice(),
+            0,
+            repo.as_path(),
+            Some(common.as_path())
+        ),
+        None,
+        "no registration ends in that spelling, and the folder standing there is no worktree"
+    );
+    remove(root.as_path());
+}
