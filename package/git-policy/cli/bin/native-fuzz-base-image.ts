@@ -70,6 +70,113 @@ const fromInstruction = 'FROM ';
 const baseArgumentInstruction = `ARG ${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}`;
 
 /**
+ Characters a bare image ID may not touch: a run of them beside an ID makes the run part of another word.
+ */
+const lowercaseAlphanumerics = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+/**
+ Characters an image ID is written with, which is lower-case hexadecimal.
+ */
+const hexadecimalDigits = '0123456789abcdef';
+
+/**
+ What a naming rule answers when the reference or the Containerfile breaks none of it.
+
+ A question this module answers has two kinds of answer, `this is wrong, and here is the sentence` and `nothing is wrong`,
+ and the second one travels onward to a caller that refuses only on the first. `undefined` would say it, but this
+ repository models absence without nullish unions, so the absence is a symbol of its own: a sentence a person reads is
+ always a `string`, and every caller narrows with `!==` before it reads the sentence.
+ */
+export const NO_PROBLEM: unique symbol = Symbol(
+  'reference or Containerfile that breaks none of the naming rules',
+);
+
+/**
+ Whether one character is a lower-case letter or a digit.
+
+ @param character - one character, as `String#charAt` gives it, or the empty string past either end
+
+ @returns whether the character is one of {@link lowercaseAlphanumerics}
+ */
+function isLowercaseAlphanumeric(character: string,): boolean {
+  return (character.length === 1) && lowercaseAlphanumerics.includes(character,);
+}
+
+/**
+ Whether one character is a digit an image ID is written with.
+
+ @param character - one character, as `String#charAt` gives it, or the empty string past either end
+
+ @returns whether the character is one of {@link hexadecimalDigits}
+ */
+function isHexadecimalDigit(character: string,): boolean {
+  return (character.length === 1) && hexadecimalDigits.includes(character,);
+}
+
+/**
+ Whether a reference is exactly a bare image ID, which names nothing a later sweep keeps.
+
+ @param reference - the reference to read
+
+ @returns whether every character is a hexadecimal digit and there are exactly {@link imageIdDigits} of them
+
+ @example
+ ```ts
+ isABareImageId('3f4a'); // false, too short
+ ```
+ */
+export function isABareImageId(reference: string,): boolean {
+  if (reference.length !== imageIdDigits)
+    return false;
+  for (let index = 0; index < reference.length; index += 1) {
+    if (!isHexadecimalDigit(reference.charAt(index,),))
+      return false;
+  }
+  return true;
+}
+
+/**
+ Whether a text holds a bare image ID anywhere in it, which is what a pinned base writes.
+
+ The ID is a run of exactly {@link imageIdDigits} hexadecimal digits that touches no lower-case letter or digit on either
+ side: a longer run carries another word's characters, and a run beside one is part of that word. The scan reads each
+ character once, so what it costs is the length of the text.
+
+ @param text - the text to read, one line of a source or a whole Containerfile
+
+ @returns whether the text holds a run of exactly that many hexadecimal digits, touching no other word character
+
+ @example
+ ```ts
+ holdsABareImageId('COPY bin /fuzz/bin'); // false
+ ```
+ */
+export function holdsABareImageId(text: string,): boolean {
+  /**
+   The first character of the word this scan reads next, which advances past every run it has read.
+   */
+  for (let start = 0; start < text.length;) {
+    if (!isHexadecimalDigit(text.charAt(start,),)) {
+      start += 1;
+      continue;
+    }
+    /**
+     The first character after the run of hexadecimal digits that begins at `start`.
+     */
+    let after = start;
+    while ((after < text.length) && isHexadecimalDigit(text.charAt(after,),))
+      after += 1;
+    if (((after - start) === imageIdDigits)
+      && (!isLowercaseAlphanumeric(text.charAt(start - 1,),))
+      && (!isLowercaseAlphanumeric(text.charAt(after,),)))
+      return true;
+    // Every character of this run has been read, so the scan goes on after it and reads each character once.
+    start = after;
+  }
+  return false;
+}
+
+/**
  Containerfile instructions that name a fuzz image's base through the resolver's build argument.
 
  @returns the `ARG` and `FROM` instructions, in the order a Containerfile reads them, with the plainest CachyOS image as
@@ -92,20 +199,16 @@ export function baseImageInstructions(): readonly string[] {
 
  @param base - the reference a sidecar would name
 
- @returns a sentence naming what the reference does that the record forbids, or `undefined` for one of the resolver's
-   CachyOS `latest` references
+ @returns a sentence naming what the reference does that the record forbids, or {@link NO_PROBLEM} for one of the
+   resolver's CachyOS `latest` references
 
  @example
  ```ts
  const problem = baseImageNameProblem({ base: 'docker.io/cachyos/cachyos-v4:latest' });
  ```
  */
-export function baseImageNameProblem({ base }: { readonly base: string; }): string | undefined {
-  /**
-   Whether the reference is exactly a bare image ID, which is neither a name nor a tag.
-   */
-  const bareId = new RegExp(`^[0-9a-f]{${String(imageIdDigits)}}$`, 'u').test(base);
-  if (bareId)
+export function baseImageNameProblem({ base }: { readonly base: string; }): string | typeof NO_PROBLEM {
+  if (isABareImageId(base,))
     return `${base} is a bare image ID, which names nothing a later sweep keeps and which podman refuses once the store no longer holds that image`;
   if (base.includes(digestMarker))
     return `${base} carries a digest, and a base image carries no digest`;
@@ -115,7 +218,7 @@ export function baseImageNameProblem({ base }: { readonly base: string; }): stri
   const allowed = Object.values(CACHYOS_IMAGE_BY_LEVEL);
   if (!allowed.includes(base))
     return `${base} is not one of the CachyOS images the resolver names on the latest tag (${allowed.join(', ')})`;
-  return undefined;
+  return NO_PROBLEM;
 }
 
 /**
@@ -128,7 +231,8 @@ export function baseImageNameProblem({ base }: { readonly base: string; }): stri
 
  @param text - the Containerfile text about to be written
 
- @returns a sentence naming what the file does wrong, or `undefined` when it names its base through the argument alone
+ @returns a sentence naming what the file does wrong, or {@link NO_PROBLEM} when it names its base through the argument
+   alone
 
  @example
  ```ts
@@ -141,7 +245,7 @@ export function containerfileBaseProblem({
 }: {
   readonly containerfile: string;
   readonly text: string;
-}): string | undefined {
+}): string | typeof NO_PROBLEM {
   /**
    Instructions that start a stage or declare the base argument, in the order the file writes them.
    */
@@ -166,10 +270,9 @@ export function containerfileBaseProblem({
   /**
    A run of exactly the digits of an image ID, which a pinned base writes.
    */
-  const pinnedId = new RegExp(`(?<![0-9a-z])[0-9a-f]{${String(imageIdDigits)}}(?![0-9a-z])`, 'u').test(text);
-  if (pinnedId)
+  if (holdsABareImageId(text,))
     return `${containerfile} holds a bare image ID, which names nothing a later sweep keeps`;
-  return undefined;
+  return NO_PROBLEM;
 }
 
 /**
@@ -200,7 +303,7 @@ export function refusePinnedContainerfile({
     containerfile,
     text,
   });
-  if (problem !== undefined)
+  if (problem !== NO_PROBLEM)
     throw new NativeVerificationError(`${problem} (doc/decision/container-base-distro.md).`);
 }
 
@@ -513,7 +616,7 @@ export async function fuzzBaseImage({
    What the resolved reference does that the record forbids, which is nothing for a reference the resolver builds.
    */
   const problem = baseImageNameProblem({ base: resolution.image, });
-  if (problem !== undefined)
+  if (problem !== NO_PROBLEM)
     throw new NativeVerificationError(`The base image resolved for ${imageName} cannot be used: ${problem}.`);
   /**
    Result of the pull, which asks the registry for the tag's digest and downloads only a different image, under the bound

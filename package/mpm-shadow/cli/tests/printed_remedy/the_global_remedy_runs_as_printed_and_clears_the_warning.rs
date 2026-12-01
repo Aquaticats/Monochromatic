@@ -25,6 +25,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use mpm_shadow::toolchain::lock::parse_lock;
+use mpm_shadow::toolchain::scope::ScopeKind;
 
 use crate::a_machine_with_both_scopes_installed::{
     DEMO_BIN,
@@ -89,7 +90,7 @@ fn the_global_remedy_runs_as_printed_and_clears_the_warning() {
 
     let lock: String =
         fs::read_to_string(machine.global_lock_file()).expect("read the global lock");
-    let parsed = parse_lock(&lock, "the lock the remedy wrote").expect("the lock parses");
+    let parsed = parse_lock(ScopeKind::Repo, &lock, "the lock the remedy wrote").expect("the lock parses");
     let tool = parsed
         .lock
         .tool(TOOL_ID)

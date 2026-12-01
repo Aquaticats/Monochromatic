@@ -8,6 +8,7 @@ use serde_json::{
 };
 use std::fs;
 
+use super::scope::ScopeKind;
 use super::bin_paths::{
     bin_paths_output,
     document_fields,
@@ -67,7 +68,7 @@ fn the_output_has_the_three_keys_the_ide_parser_requires_and_lists_only_existing
 fn a_binary_declared_twice_is_refused() {
     let source = SAMPLE_PLAN.replace("\"bins\": [\"fd\"]", "\"bins\": [\"slopo\"]");
     assert!(
-        parse_plan(&source, "plan").is_err(),
+        parse_plan(ScopeKind::Repo, &source, "plan").is_err(),
         "the plan reader already refuses the duplicate"
     );
     let mut plan = sample_plan();

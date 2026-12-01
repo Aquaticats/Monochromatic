@@ -42,6 +42,7 @@ use rustix::pipe::{
 use mpm_shadow::constants::THE_REPORT_WAS_LOST_EXIT_CODE;
 /// Imports the lock reader and writer,
 /// so an arm that needs a lock the program accepts writes it the way the program would.
+use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -238,7 +239,7 @@ impl Fixture {
             .join("work")
             .join(LOCK_FILE_NAME);
         let text: String = fs::read_to_string(&path).expect("read the fixture's lock");
-        let parsed = parse_lock(&text, "the fixture's lock").expect("the fixture's lock parses");
+        let parsed = parse_lock(ScopeKind::Repo, &text, "the fixture's lock").expect("the fixture's lock parses");
         fs::write(&path, render_lock(&parsed.lock)).expect("write the signed lock");
     }
 }

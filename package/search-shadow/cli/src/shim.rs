@@ -7,6 +7,10 @@
 //! and replaces itself with the real tool (which inherits that priority).
 //! A lone version or help flag instead runs the real tool as a child
 //! and then adds the shadow's own line or section (`announce.rs`).
+//! A run whose standard output is not a terminal runs the real tool as a child too,
+//! and passes its output on up to a cap (`output_cap.rs`);
+//! a terminal's output is never capped,
+//! so there the process is still replaced.
 //! Why:
 //! Every search an agent or a script starts goes through here,
 //! so a broad search yields the disk to the desktop instead of stalling it.
@@ -46,6 +50,14 @@ use std::path::PathBuf;
 use crate::announce::{
     announcement_for,
     run_announced,
+};
+
+/// Imports the output cap:
+/// the decision that turns it on and the runner that passes the tool's output on up to it.
+use crate::output_cap::{
+    cap_applies,
+    run_capped,
+    standard_output_is_terminal,
 };
 
 /// Imports the escape-hatch variable name and the exit codes the shim returns.
@@ -355,6 +367,24 @@ pub fn run_shim(
         && let Some(announcement) = announcement_for(name, &arguments)
     {
         return run_announced(name, &real, &arguments, announcement);
+    }
+
+    // What:     `cap_applies(standard_output_is_terminal())` asks whether this run's standard output goes somewhere a
+    // person is not watching, and runs the real tool through the cap when it does;
+    // `!in_a_chain` keeps a shadow that a script of the family reached from capping a second time.
+    // Why:      An output nothing is watching is what filled a 16 GiB tmpfs with 13,328,044,032 bytes of `rg` output
+    // (issue 3474, answered by the owner "Cap its output" on 2026-11-10).
+    // A terminal is left alone, because capping there would cost the real tool its terminal
+    // (colors, and a full-screen tool such as `ncdu`).
+    // A shadow inside a chain writes into the pipe of the shadow that started it, so the outer cap already bounds those
+    // bytes, and a second process there would add a pipe copy and a second stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!inAChain && capApplies(standardOutputIsTerminal())) return runCapped(name, real, args);
+    // ```
+    if !in_a_chain && cap_applies(standard_output_is_terminal()) {
+        return run_capped(name, &real, &arguments);
     }
 
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the

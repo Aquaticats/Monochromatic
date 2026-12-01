@@ -17,7 +17,7 @@
 //! ```ts
 //! // lock.ts
 //! export function renderLock(lock: Lock): string { ... }       // pretty JSON, trailing newline, digest last
-//! export function parseLock(source: string, label: string): ParsedLock { ... }
+//! export function parseLock(scope: 'repo' | 'global', source: string, label: string): ParsedLock { ... }
 //! export function lockDigest(lock: Lock): string { ... }
 //! ```
 
@@ -39,6 +39,9 @@ use super::model::{
 };
 /// Imports the one pretty-JSON renderer the lock and `bin` share.
 use super::model_encode::render_pretty_json;
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope whose plan a refused lock row names the repair for.
+use super::scope::ScopeKind;
 /// Imports the shared named helpers.
 use super::util::find_tool;
 
@@ -187,9 +190,10 @@ pub fn render_lock(lock: &Lock) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function parseLock(source: string, label: string): ParsedLock
+/// export function parseLock(scope: 'repo' | 'global', source: string, label: string): ParsedLock
 /// ```
 pub fn parse_lock(
+    scope: ScopeKind,
     source: &str,
     label: &str,
 ) -> Result<ParsedLock, ToolchainError> {
@@ -225,7 +229,7 @@ pub fn parse_lock(
     };
     let mut tools: Vec<LockedTool> = Vec::new();
     for (id, entry) in tools_value {
-        match decode_lock_entry(id, entry, &format!("tools.{id}")) {
+        match decode_lock_entry(scope, id, entry, &format!("tools.{id}")) {
             Ok(tool) => tools.push(tool),
             Err(message) => return Err(ToolchainError::config(format!("{label}: {message}"))),
         }

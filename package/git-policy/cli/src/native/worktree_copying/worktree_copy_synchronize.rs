@@ -31,12 +31,8 @@ use crate::worktree_copy_error::{
 use crate::worktree_copy_journal::create_journal;
 use crate::worktree_copy_journal_encoding_and_validation::PendingJournal;
 use crate::worktree_copy_notices::{
-    another_file_system_notice,
-    mount_table_unreadable_notice,
+    left_out_notices,
     registration_changed,
-    uncopiable_notice,
-    unreadable_notice,
-    unsettled_notice,
 };
 use crate::worktree_copy_selection::CopySelection;
 use crate::worktree_copy_stage::{
@@ -68,8 +64,7 @@ use std::path::{
 ///   The record is what tells every other command that this worktree is being filled.
 /// A claim that recorded no destination
 ///  would hide a copy that is staging behind nothing,
-/// so another command could stage its source's half-filled
-///  ignored state and never be told.
+/// so another command could stage its source's half-filled ignored state and never be told.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,14 +118,12 @@ pub fn synchronize_created_worktree(
 /// What:
 ///  Stages one source's ignored state,
 /// installs it into one created worktree,
-/// and writes a notice naming the
-///  entries the user could not read.
+/// and writes a notice naming the entries the user could not read.
 /// Why:
 ///   The notice goes to the writer the lifecycle holds for the person;
 /// the count of copied entries is the result.
 /// A `recorded` claim is the record the creating command wrote before real Git ran,
-/// which names the stage
-///  this copy fills;
+/// which names the stage this copy fills;
 /// without one the claim is made here,
 /// after Git,
 /// so an interruption before it is unrecorded.
@@ -179,17 +172,26 @@ pub fn synchronize_created_worktree_noting(
         Ok(snapshot) => snapshot,
         Err(error) => {
             // The claim and its record stay: the destination is not filled, and the next command must see that. The record
-            //  says the copy ended, so no later command stages this source again for a reason that has not changed.
+            //  says whether a later command may try the same copy again: the ceiling every such command holds does not
+            //  move, and every other cause is the world's, which the person may have mended by then.
             crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
                 common_dir,
                 claim_name.as_path(),
                 destination_root,
                 source_root,
                 error.0.as_str(),
+                crate::worktree_copy_unfilled_record_second_attempts::another_attempt_of(ceiling),
             )?;
             return Err(error);
         }
     };
+    // What: the entries this stage left out, written inside the container the journal now names.
+    // Why: the lines belong to the person, and a command that finishes this copy after a kill reads them from here and
+    // says the same ones this command would have; the record goes with the container, so nothing outlives the copy.
+    crate::worktree_copy_stage_left_out::record_stage_left_out(
+        snapshot.stage_container.as_path(),
+        &snapshot,
+    )?;
     // The registration went into the container before the payload did (`stage_ignored_snapshot_for`), so a recovery
     // checks the pair the copy was made for and not the path alone, and a container killed while staging is provably this
     // copy's own.
@@ -225,17 +227,24 @@ pub fn synchronize_created_worktree_noting(
     let staged_after: std::time::Duration = started.elapsed();
     // The last moment before installation: a command that finishes a copy it did not start stops here too, rather than
     //  installing a tree that cost more than its ceiling. The copy has ended, so its journal and its stage go now: a second
-    //  command would stage the same tree again and stop at the same ceiling, and the worktree is named with what ended it
-    //  by the caller that called this.
-    if ceiling.reached() {
-        crate::worktree_copy_journal_removal::remove_pending_journal(&pending)?;
+    //  command would stage the same tree again and stop at the same ceiling.
+    if ceiling.reached()
+        || crate::worktree_copy_ceiling_control_switch::the_bound_has_passed_before_the_installation(
+        )
+    {
+        // What: the record that names this worktree, written before the journal and the stage are removed.
+        // Why: removing a stage costs as long as the tree it holds, and a kill or a failed removal inside it would
+        // otherwise leave nothing that names the worktree, so the next command would call an unfilled worktree recovered;
+        // the record must be durable before the first removal begins.
         crate::worktree_copy_unfilled_record::remember_a_copy_that_ended(
             common_dir,
             claim_name.as_path(),
             destination_root,
             source_root,
             ceiling.stopped_sentence().as_str(),
+            crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
         )?;
+        crate::worktree_copy_journal_removal::remove_pending_journal(&pending)?;
         return Err(ceiling.stopped_error());
     }
     let staged: StagedSnapshot = snapshot.clone();
@@ -253,42 +262,26 @@ pub fn synchronize_created_worktree_noting(
     );
     return match outcome {
         Outcome::Installed(copied) => {
-            if !snapshot.unreadable.is_empty() {
-                // A closed standard error leaves nowhere to print; the log line of the stage still names the entries.
-                let _written = notice.write_all(
-                    unreadable_notice(source_root, snapshot.unreadable.as_slice()).as_bytes(),
-                );
-            }
-            if !snapshot.uncopiable.is_empty() {
-                // The same writer and the same silence: a socket the copy cannot hold is named once, and the rest arrived.
-                let _written = notice.write_all(
-                    uncopiable_notice(source_root, snapshot.uncopiable.as_slice()).as_bytes(),
-                );
-            }
-            if !snapshot.other_file_system.is_empty() {
-                // The same writer and the same silence: a mount point inside the checkout is named once, and nothing of
-                //  the file system behind it was read.
-                let _written = notice.write_all(
-                    another_file_system_notice(source_root, snapshot.other_file_system.as_slice())
-                        .as_bytes(),
-                );
-            }
-            if !snapshot.mount_table_unreadable.is_empty() {
-                // The same writer and the same silence: an entry the walk could not place is named once, and named as one
-                //  the wrapper could not tell about rather than as one it proved foreign.
-                let _written = notice.write_all(
-                    mount_table_unreadable_notice(
-                        source_root,
-                        snapshot.mount_table_unreadable.as_slice(),
-                    )
-                    .as_bytes(),
-                );
-            }
-            if !snapshot.unsettled.is_empty() {
-                // The same writer and the same silence: an entry a build kept writing stays in its source, named.
-                let _written = notice.write_all(
-                    unsettled_notice(source_root, snapshot.unsettled.as_slice()).as_bytes(),
-                );
+            // What: the record an earlier attempt at this same copy left under the claim's own name.
+            // Why: the installation keeps its record under the journal's name and forgets that one when it completes,
+            // so a record a failed attempt wrote under the claim's name would outlive a copy that succeeded and keep
+            // promising files that are there.
+            crate::worktree_copy_unfilled_record::forget_unfilled(claim_name.as_path())?;
+            // What: the lines naming every set of entries this copy left out.
+            // Why: the person learns what the new worktree does not hold and why, and a closed standard error leaves
+            // nowhere to print, while the log line of the stage still names the entries.
+            let left: crate::worktree_copy_stage_left_out::StagedLeftOut = {
+                crate::worktree_copy_stage_left_out::StagedLeftOut {
+                    unreadable: snapshot.unreadable.clone(),
+                    uncopiable: snapshot.uncopiable.clone(),
+                    unsettled: snapshot.unsettled.clone(),
+                    other_file_system: snapshot.other_file_system.clone(),
+                    mount_table_unreadable: snapshot.mount_table_unreadable.clone(),
+                }
+            };
+            for line in left_out_notices(source_root, &left) {
+                // The same writer and the same silence for every set.
+                let _written = notice.write_all(line.as_bytes());
             }
             Ok(copied)
         }
