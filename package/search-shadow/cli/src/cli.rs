@@ -30,8 +30,13 @@ use clap::{
     Command,
 };
 
-/// Imports the process-environment module (to find this executable).
+/// Imports the process-environment module (to find this executable and to read PATH).
 use std::env;
+
+/// Imports the owned operating-system text type,
+/// which holds a value such as PATH whatever bytes it carries
+/// (its borrowed sibling is `OsStr` and its text-only cousin is `String`).
+use std::ffi::OsString;
 
 /// Imports `Path` (a borrowed read-only path) and `PathBuf` (the owned one).
 use std::path::{
@@ -48,6 +53,7 @@ use crate::constants::{
 /// Imports the function that creates the shadow links and the one that answers which path of this program a link
 /// should name.
 use crate::link::{
+    LinkReport,
     link_shadows,
     surviving_target,
 };
@@ -174,71 +180,112 @@ fn link_into(directory: &str) -> i32 {
     // ```
     let target: PathBuf = surviving_target(&executable);
 
-    // What:     `match result { Ok(created) => ..., Err(error) => ... }` picks the branch for the success or the failure
-    // case of a `Result` and names the value inside each. `println!` prints a line to standard output (a
-    // macro, hence `!`).
-    // Why:      Print each created link on success, or explain the failure and stop.
+    // What:     `env::var_os("PATH")` reads PATH as operating-system text and answers `Option`: `Some(value)` when
+    // the variable is there, whatever its bytes, and `None` when it is not there at all.
+    // Why:      `env::var` refuses a value that is not valid UTF-8, and such a value still names the folders holding
+    // the real tools, so `link` read an empty list and linked nothing (issue 6775).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { const created = linkShadows(...); for (const link of created) console.log(...); return 0; }
-    // catch (error) { console.error(...); return 1; }
+    // const pathVariable: Buffer | undefined = process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
     // ```
-    // `env::var("PATH").unwrap_or_default()` reads PATH, or an empty text when it is unset (then nothing is found, so nothing is linked).
-    let path_variable: String = env::var("PATH").unwrap_or_default();
-    match link_shadows(Path::new(directory), &target, &path_variable) {
-        Ok(report) => {
-            for link in &report.linked {
-                println!("linked {} -> {}", link.display(), target.display());
-            }
-            // What:     `for repaired in &report.repaired` walks the links this run found dangling and rewrote; each
-            // record names the link, the path it used to name, and the path it names now.
-            // Why:      A link whose program an upgrade removed ran the next tool on PATH while it dangled, so the run
-            // that mends it has to say so rather than report a link it refreshed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (const repaired of report.repaired) {
-            //   console.log(`repaired ${repaired.path}: the program it named (${repaired.targetItNamed}) is gone, so a search through it ran the next tool on PATH; it now names ${target}`);
-            // }
-            // ```
-            for repaired in &report.repaired {
-                println!(
-                    "repaired {}: the program it named ({}) is gone, so a search through it ran the next tool on PATH; it now names {}",
-                    repaired.path.display(),
-                    repaired.target_it_named.display(),
-                    target.display()
-                );
-            }
-            for link in &report.removed {
-                println!("removed stale {} (its real tool is gone)", link.display());
-            }
-            // What:     `for link in &report.left_alone` walks the entries that stay where they are; `eprintln!`
-            // prints a line to standard error (a macro, hence `!`).
-            // Why:      A name this command cannot take over is the user's own file, directory or link, so it is said
-            // out loud on the error stream and never deleted.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (const left of leftAlone) console.error(`left ${left} alone: not a search-shadow link`);
-            // ```
-            for link in &report.left_alone {
-                eprintln!(
-                    "search-shadow: left {} alone, it is not a search-shadow link",
-                    link.display()
-                );
-            }
-            if !report.skipped.is_empty() {
-                println!(
-                    "skipped, no real tool on PATH: {}",
-                    report.skipped.join(", ")
-                );
-            }
-            return 0;
-        }
+    let path_variable: Option<OsString> = env::var_os("PATH");
+
+    // What:     `let Some(value) = &path_variable else { ... };` names the present case `value` and runs the block
+    // for the absent one, which says what is missing, prints the names it could not look for, and ends the run.
+    // Why:      With no PATH there is no list of folders to look on, and a report that names every shadowed tool as
+    // missing reads as "none of them is installed" unless the line says the list itself is missing (issue 6775).
+    // The shadow keeps no default path of its own: searching one would find tools this run was not asked about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pathVariable === undefined) {
+    //   console.error('PATH is not set, so no link could be looked for ...');
+    //   console.log(`skipped, no real tool looked for: ${SHADOWED_NAMES.join(', ')}`);
+    //   return 0;
+    // }
+    // ```
+    let Some(value) = &path_variable else {
+        eprintln!(
+            "search-shadow: PATH is not set, so no link could be looked for (the shadow links themselves are skipped). The shadow keeps no default path of its own; set PATH and run `search-shadow link {directory}` again."
+        );
+        println!(
+            "skipped, no real tool looked for: {}",
+            SHADOWED_NAMES.join(", ")
+        );
+        return 0;
+    };
+
+    // What:     `match link_shadows(...) { Ok(created) => ..., Err(error) => ... }` picks the branch for the
+    // success or the failure case of a `Result` and names the value inside each; `value.as_os_str()` lends the owned
+    // value in the borrowed form the link work reads.
+    // Why:      Print what the run did on success, or explain the failure and stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let report: LinkReport;
+    // try { report = linkShadows(directory, target, pathVariable); } catch (error) { console.error(...); return 1; }
+    // ```
+    let report: LinkReport = match link_shadows(Path::new(directory), &target, value.as_os_str()) {
+        Ok(created) => created,
         Err(error) => {
             eprintln!("search-shadow: could not link into {directory}: {error}");
             return 1;
         }
+    };
+
+    for link in &report.linked {
+        println!("linked {} -> {}", link.display(), target.display());
     }
+    // What:     `for repaired in &report.repaired` walks the links this run found dangling and rewrote; each
+    // record names the link, the path it used to name, and the path it names now.
+    // Why:      A link whose program an upgrade removed ran the next tool on PATH while it dangled, so the run
+    // that mends it has to say so rather than report a link it refreshed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const repaired of report.repaired) {
+    //   console.log(`repaired ${repaired.path}: the program it named (${repaired.targetItNamed}) is gone, so a search through it ran the next tool on PATH; it now names ${target}`);
+    // }
+    // ```
+    for repaired in &report.repaired {
+        println!(
+            "repaired {}: the program it named ({}) is gone, so a search through it ran the next tool on PATH; it now names {}",
+            repaired.path.display(),
+            repaired.target_it_named.display(),
+            target.display()
+        );
+    }
+    for link in &report.removed {
+        println!("removed stale {} (its real tool is gone)", link.display());
+    }
+    // What:     `for link in &report.left_alone` walks the entries that stay where they are; `eprintln!`
+    // prints a line to standard error (a macro, hence `!`).
+    // Why:      A name this command cannot take over is the user's own file, directory or link, so it is said
+    // out loud on the error stream and never deleted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const left of leftAlone) console.error(`left ${left} alone: not a search-shadow link`);
+    // ```
+    for link in &report.left_alone {
+        eprintln!(
+            "search-shadow: left {} alone, it is not a search-shadow link",
+            link.display()
+        );
+    }
+    // What:     `if !report.skipped.is_empty()` runs only when some shadowed name got no link.
+    // Why:      The list is what a person acts on, so it is printed only when it holds something.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (report.skipped.length > 0) console.log(`skipped, no real tool on PATH: ${report.skipped.join(', ')}`);
+    // ```
+    if !report.skipped.is_empty() {
+        println!(
+            "skipped, no real tool on PATH: {}",
+            report.skipped.join(", ")
+        );
+    }
+    return 0;
 }

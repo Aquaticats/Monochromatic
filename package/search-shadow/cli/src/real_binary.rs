@@ -6,6 +6,9 @@
 //! The search answers the first candidate this user may execute,
 //! which is the candidate a shell and `execvp` would run,
 //! so a file whose execute bits belong to another user never ends a search (issue 6774).
+//! The list itself is read as operating-system text and split at this platform's separator,
+//! so an entry whose bytes are not valid UTF-8 is an entry like any other
+//! and never costs the rest of the list (issue 6775).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,6 +30,36 @@
 /// // No equivalent: Node converts a string to a C buffer inside each call.
 /// ```
 use std::ffi::CString;
+
+/// What:
+/// `use std::ffi::OsStr;` imports the borrowed form of operating-system text:
+/// the read-only view of a value whose bytes need not be valid UTF-8.
+/// Its owned sibling is `OsString`,
+/// and the text type `String` only holds valid UTF-8.
+/// Why:
+/// `PATH` arrives as operating-system text,
+/// so the lookup takes it in that shape and never converts it to `String`:
+/// the conversion is what refused a list holding bytes that are not text (issue 6775).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
+/// ```
+use std::ffi::OsStr;
+
+/// What:
+/// `use std::env;` imports the process-environment module for one function,
+/// `split_paths`,
+/// which splits a path list at this platform's own separator.
+/// Why:
+/// The colon-separated list is the platform's rule rather than ours to re-spell,
+/// and the standard library's splitter reads the value's bytes and answers one entry at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { delimiter } from 'node:path';
+/// ```
+use std::env;
 
 /// What:
 /// `use std::fs;` brings the standard library's file-system module into scope under the name `fs`.
@@ -151,18 +184,26 @@ fn may_the_caller_execute(path: &Path) -> bool {
 
 /// What:
 /// `pub fn find_in_path(...) -> Option<PathBuf>` declares a public function with three borrowed inputs
-/// (`&str` text slices and a `&Path`) that returns an `Option<PathBuf>`:
+/// (`&str` text slices,
+/// the path list and a `&Path`) that returns an `Option<PathBuf>`:
 /// `Some(path)` when found and `None` when not (Rust's replacement for returning `undefined`).
 /// `PathBuf` is the owned path (the sibling `&Path` is the borrowed one).
+/// `impl AsRef<OsStr>` is a trait bound (a promise about the type):
+/// the list may arrive as `&OsStr`, `&OsString`, `&str` or `&String`,
+/// and every one of them can lend itself as operating-system text.
 /// Why:
-/// Called for the real tool and for `ionice`.
+/// The `link` subcommand calls it once per shadowed name,
+/// and the shadow mode calls it for the real tool.
+/// The list is not `&str` because a value the caller's environment holds may carry bytes that are not valid UTF-8,
+/// and `&str` cannot carry them (issue 6775);
+/// a bound and not `&OsStr` alone so a caller holding text (`&str`) or owned bytes (`&OsString`) calls it directly.
 /// `skip` is the shadow executable's own canonical path,
 /// so the loop never returns the shadow.
 /// The result is `PathBuf` and not `&Path` because it outlives the borrowed inputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findInPath(name: string, pathVariable: string, skip: string): string | undefined {
+/// export function findInPath(name: string, pathVariable: Buffer, skip: string): string | undefined {
 ///   for (const directory of pathVariable.split(':')) {
 ///     if (directory === '') continue;
 ///     const candidate = path.join(directory, name);
@@ -177,32 +218,46 @@ fn may_the_caller_execute(path: &Path) -> bool {
 /// ```
 pub fn find_in_path(
     name: &str,
-    path_variable: &str,
+    path_variable: impl AsRef<OsStr>,
     skip: &Path,
 ) -> Option<PathBuf> {
-    // What:     `for directory in path_variable.split(':')` loops over the pieces of the PATH text. `split(':')`
-    // yields each piece lazily; `directory` is a borrowed `&str`.
-    // Why:      PATH is a colon-separated list searched in order.
+    // What:     `path_variable.as_ref()` takes the loan the bound promises and answers it as `&OsStr`;
+    // `env::split_paths(...)` splits that at this platform's own separator (`:` on Linux)
+    // and answers one entry at a time as an owned `PathBuf`, with each entry's bytes handed over untouched,
+    // so a value that is not valid UTF-8 splits into the same entries a shell would read.
+    // Why:      The list's separator is the platform's rule, and its reading is the standard library's rather than a
+    // second rule of ours (issue 6775).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const directory of pathVariable.split(':')) {
+    // for (const directory of pathVariable.split(delimiter)) {
     // ```
-    for directory in path_variable.split(':') {
-        // An empty PATH entry means the current directory in a shell; the shadow ignores it on purpose.
-        if directory.is_empty() {
+    for directory in env::split_paths(path_variable.as_ref()) {
+        // What:     `directory.as_os_str().is_empty()` asks whether this entry holds no bytes at all; `.as_os_str()`
+        // lends the entry in the unowned form, and `.is_empty()` answers the question in one word.
+        // Why:      A shell and `execvp` read an empty entry as the folder the search stands in, and the shadow skips
+        // it on purpose: the folder a search is pointed at would otherwise choose the program that runs the search,
+        // so a plain file named `grep` (`grep needle .` in a downloads folder) would become the tool.
+        // This is a deliberate difference from a shell, and the one case it loses is a tool reachable only through
+        // the empty entry: a search stands in a folder holding the real tool, and that tool is nowhere else on PATH.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (directory.length === 0) continue;
+        // ```
+        if directory.as_os_str().is_empty() {
             continue;
         }
 
-        // What:     `Path::new(directory).join(name)` wraps the text as a path and appends the file name, giving an
-        // owned `PathBuf` (type annotation `: PathBuf` written out so the reader sees it).
+        // What:     `directory.join(name)` appends the file name to the entry, giving an owned `PathBuf` (type
+        // annotation `: PathBuf` written out so the reader sees it).
         // Why:      This is the full path of the candidate tool.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const candidate: string = path.join(directory, name);
         // ```
-        let candidate: PathBuf = Path::new(directory).join(name);
+        let candidate: PathBuf = directory.join(name);
 
         // What:     `candidate.is_file()` asks the file system whether the path names a regular file (following
         // symlinks). Missing paths answer false rather than failing.
