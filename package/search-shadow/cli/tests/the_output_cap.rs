@@ -744,7 +744,9 @@ fn still_running(process_number: i32) -> bool {
 }
 
 /// A signal sent to the search ends the tool with it,
-/// and the run reports the code a shell prints for that signal.
+/// and the run ends the way a direct run ends:
+/// a death by that same signal,
+/// which a shell reads as the code `128 + signal`.
 #[test]
 fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
     use search_shadow::child_exit::shell_exit_code;
@@ -780,11 +782,16 @@ fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
         assert_eq!(
             shell_exit_code(status),
             128 + signal,
-            "the run must report the signal a shell would report, and not the tool's status"
+            "a shell must read the code it prints for that signal"
+        );
+        assert_eq!(
+            status.signal(),
+            Some(signal),
+            "the run must be ended by the caller's signal, so a parent that reads WIFSIGNALED sees what a direct run shows"
         );
         assert!(
-            status.signal().is_none(),
-            "the shadow reports the stop as a code, so the tool's own status can be kept for a signal the tool got"
+            status.code().is_none(),
+            "a run ended by a signal has no exit code, so the tool's own status cannot be kept for a signal the tool got"
         );
         // What:     The check waits up to five seconds for the tool to leave the process table, which it does in
         // milliseconds when the signal was carried; `SIGQUIT` dumps a core through `systemd-coredump`, which is the

@@ -245,6 +245,22 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
             for line in crate::lean_clock::lines() {
                 summary_line(&line);
             }
+            // What: `crate::lean_clock::keeps_everything()` is true when the record of the two clocks is there and could not be read,
+            // and the command then judges no record by age.
+            // Why: this command removes by age on its own, without the run's five mechanisms, so a pass whose clock cannot be told
+            // keeps every record here as it does there, and one line says so where the count would stand.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (keepsEverything()) { summaryLine(`run records: ${keepEverythingNote()}`); return 0; }
+            // ```
+            if crate::lean_clock::keeps_everything() {
+                summary_line(&format!(
+                    "run records: {}",
+                    crate::lean_clock::keep_everything_note()
+                ));
+                return 0;
+            }
             for line in run_records(&given, *dry_run, &deadline, &environment) {
                 summary_line(&line);
             }
