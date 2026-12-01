@@ -133,18 +133,21 @@ fn an_unnamed_socket_row(inode: u64) -> String {
 
 /// What:
 ///  A status file whose account is the one given,
-///  in the kernel's own rows.
+///  in the kernel's own rows,
+///  with three other numbers in the row beside it.
 /// Why:
 ///  The account is the first number of the `Uid:` row and the other three are the effective,
 ///  saved and filesystem users,
-///  so a control that moved the second number would prove nothing about the account read.
+///  which differ from the real one for a program started through a setuid binary
+///  (`sudo` leaves a real user of the caller and an effective user of the first process).
+///  A fixture that wrote the same number four times would pass a reader that took any of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const status = `Name:\tsleep\nUid:\t${account}\t${account}\t${account}\t${account}\n`;
+/// const status = `Name:\tsleep\nUid:\t${account}\t0\t0\t${account}\n`;
 /// ```
 fn a_status_file_written_by(account: u32) -> String {
-    return format!("Name:\tsleep\nUid:\t{account}\t{account}\t{account}\t{account}\n");
+    return format!("Name:\tsleep\nUid:\t{account}\t0\t0\t{account}\n");
 }
 
 /// The table of unix sockets one control wrote stands where the read looks for it.
@@ -177,12 +180,12 @@ fn the_table_of(process: &Path, rows: &[&str]) -> PathBuf {
 fn a_socket_row_is_read_with_its_inode_and_a_socket_with_no_address_is_no_socket() {
     let process: PathBuf = a_process_of_the_control("reads-a-socket-row", "4242", THE_COMMANDS_NAMESPACE);
     let held: PathBuf = PathBuf::from("/srv/slot/held.sock");
-    let abstract: PathBuf = PathBuf::from("@/srv/slot/abstract");
+    let by_an_abstract_name: PathBuf = PathBuf::from("@/srv/slot/abstract");
     let table: PathBuf = the_table_of(
         process.as_path(),
         &[
             a_bound_socket_row(4029193, held.as_path()).as_str(),
-            a_bound_socket_row(4029194, abstract.as_path()).as_str(),
+            a_bound_socket_row(4029194, by_an_abstract_name.as_path()).as_str(),
             an_unnamed_socket_row(4029195).as_str(),
         ],
     );

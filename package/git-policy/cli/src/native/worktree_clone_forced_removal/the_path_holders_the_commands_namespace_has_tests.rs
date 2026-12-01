@@ -65,12 +65,16 @@ fn a_link(target: &Path, at: &Path) {
 fn a_task_of_the_control(name: &str) -> PathBuf {
     let root: PathBuf = a_fixture(name);
     let task: PathBuf = root.join("4242");
+    // What: the folder the kernel keeps the task's threads in, with the one thread every process has.
+    // Why:  the read of a thread's own working directory lists this folder, and a task without it would
+    //       be a blind spot instead of the process this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(`${task}/task/4242`, { recursive: true });
+    // ```
     std::fs::create_dir_all(task.join(THREADS_FOLDER).join("4242").as_path())
         .expect("the task's own thread folder");
-    a_link(
-        Path::new("mnt:[4026532001]"),
-        task.join(THREADS_FOLDER).join("4242").join("cwd").as_path(),
-    );
     std::fs::create_dir_all(task.join("fd").as_path()).expect("the task's descriptors");
     // What: the two links every live process has, which name folders outside the clone.
     // Why:  a shape's control has to leave the other reads answering "not under the clone",

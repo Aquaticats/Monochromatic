@@ -120,10 +120,10 @@ fn a_record_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const status = `Name:\tsleep\nUid:\t${account}\t${account}\t${account}\t${account}\n`;
+/// const status = `Name:\tsleep\nUid:\t${account}\t0\t0\t${account}\n`;
 /// ```
 fn a_status_of(account: u32) -> String {
-    return format!("Name:\tsleep\nUid:\t{account}\t{account}\t{account}\t{account}\n");
+    return format!("Name:\tsleep\nUid:\t{account}\t0\t0\t{account}\n");
 }
 
 /// The bytes of `/proc/net/unix` one control wrote,
