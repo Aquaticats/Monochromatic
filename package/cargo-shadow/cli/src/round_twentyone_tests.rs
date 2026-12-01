@@ -114,7 +114,14 @@ fn the_printed_record_command_writes_valid_json_for_a_path_with_quotes_and_backs
         skipped: vec![launcher.clone()],
     };
 
-    let said: String = arrival_message(&guard, executable, "/usr/bin");
+    // What: `Some(OsStr::new("/usr/bin"))` builds the present case of `Option` around a borrowed operating-system text;
+    // `OsStr::new` wraps a text literal as that text without copying it.
+    // Why: the message takes the list as operating-system text, and this case gives it one folder.
+    let said: String = arrival_message(
+        &guard,
+        executable,
+        Some(std::ffi::OsStr::new("/usr/bin")),
+    );
 
     let line: &str = said
         .lines()
