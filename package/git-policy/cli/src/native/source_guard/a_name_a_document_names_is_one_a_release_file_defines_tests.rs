@@ -157,7 +157,8 @@ const THE_NAMES_NO_RELEASE_FILE_DEFINES: &[ANameNoReleaseFileDefines] = &[
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function aNameAReleaseFileDefines(word: string, definedIn: string): boolean {
-///   return sourceText(definedIn).includes(`fn ${word}(`);
+///   const text = sourceText(definedIn);
+///   return text.includes(`fn ${word}(`) || text.includes(`fn ${word}<`);
 /// }
 /// ```
 fn a_name_a_release_file_defines(
@@ -167,7 +168,13 @@ fn a_name_a_release_file_defines(
     // What: the one file's text, read on its own so this check holds one file at a time.
     // Why:  the tree's 46 MB of sources is never held together (issue 6598).
     let text: String = source_scan_tests::source_text(defined_in);
-    return text.contains(format!("fn {word}(").as_str());
+    // What: the two shapes a definition takes here: the parenthesis straight after the name, or a generic list's
+    //       `<` where the parenthesis would be.
+    // Why:  a definition written `fn the_weighing_the_act_makes<Read>(` is still the definition a reader searches
+    //       for, and a check that demanded `(` passed over two of the three words when this control first ran red on
+    //       the rented machine.
+    return text.contains(format!("fn {word}(").as_str())
+        || text.contains(format!("fn {word}<").as_str());
 }
 
 /// What:
