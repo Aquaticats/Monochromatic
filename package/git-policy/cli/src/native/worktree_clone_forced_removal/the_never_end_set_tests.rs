@@ -550,7 +550,8 @@ fn the_place_this_run_stands_in_as_the_module_reads_it() {
     use crate::test_support::spawn_owned;
     let own: String = std::fs::read_to_string("/proc/self/cgroup").expect("this process's line");
     let printed: Option<String> = the_path_the_line_prints(own.as_str());
-    let unit: Result<TheRequestersUnit, NoUnitNamesThisCommand> = read_the_requesters_unit();
+    let unit: Result<TheRequestersUnit, NoUnitNamesThisCommand> =
+        crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit();
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("20");
     command.stdin(std::process::Stdio::null());
@@ -561,7 +562,7 @@ fn the_place_this_run_stands_in_as_the_module_reads_it() {
         std::fs::read_to_string(format!("/proc/{}/cgroup", child.id())).expect("the child's line");
     let child_printed: Option<String> = the_path_the_line_prints(child_line.as_str());
     let set: TheNeverEndSet = TheNeverEndSet::of(
-        record(1, 1, 1),
+        record(A_CALLER, A_CALLER, 900),
         unit.as_ref().ok().cloned(),
         printed.clone(),
     );
