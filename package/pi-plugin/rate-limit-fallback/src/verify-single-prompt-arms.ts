@@ -101,6 +101,14 @@ const SINGLE_PROMPT_ARMS: readonly SinglePromptArm[] = [
     answersProvider: SECOND_PROVIDER,
   },
   {
+    // The recorded answer of 2026-12-01: a member that says its balance is spent is passed over, and
+    // the turn still ends in an answer from the member after it.
+    name: 'moves on from a member’s spent balance and still answers',
+    behaviour: 'refuse-402',
+    answers: SECOND_MEMBER,
+    answersProvider: SECOND_PROVIDER,
+  },
+  {
     name: 'moves on from a member’s 503 and still answers',
     behaviour: 'refuse-503',
     answers: SECOND_MEMBER,

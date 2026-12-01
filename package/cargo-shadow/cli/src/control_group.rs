@@ -404,10 +404,19 @@ impl ControlGroup {
     /// the deadline the manager itself enforces on the scope (`runtime_max_property`),
     /// because a scope whose last process exits is ended by a notification the manager can lose,
     /// and one whose launcher never became a member is never ended at all.
+    /// What else it carries:
+    /// the marker program,
+    /// when the caller made a channel for the start's mark
+    /// (`crate::scope_start_mark`),
+    /// so the launcher starts the marker first and the marker starts the program:
+    /// the byte that mark is comes before the program's own first instruction,
+    /// and the program never holds the descriptor it is written on.
+    /// The launcher is given the descriptor's number as a character string,
+    /// since that is what a program reads off its command line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// launcher(route: Route, original: Command, cleanEnvironment: boolean, runtimeMaxMs: number): Command
+    /// launcher(route: Route, original: Command, cleanEnvironment: boolean, runtimeMaxMs: number, scopeStartMark?: number): Command
     /// ```
     pub(crate) fn launcher(
         &self,
@@ -415,6 +424,7 @@ impl ControlGroup {
         original: &Command,
         clean_environment: bool,
         runtime_max: std::time::Duration,
+        scope_start_mark: Option<std::os::fd::RawFd>,
     ) -> Command {
         let mut launch: Command = Command::new(&route.systemd_run);
         launch.args([
@@ -453,6 +463,26 @@ impl ControlGroup {
                     None => launch.env_remove(name),
                 };
             }
+        }
+        // What:     `if let Some(descriptor)` puts the marker of the start in front of the program, and the program and its
+        //           arguments follow as the shell's own arguments, so nothing of them is quoted into a script.
+        // Why:      The mark has to be written before the program's first instruction and on a descriptor the program does not
+        //           hold, and only a program in between can do both.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (scopeStartMark !== undefined) launch.args(['/bin/sh', '-c', theMarkerScript(scopeStartMark), 'sh'])
+        // ```
+        if let Some(descriptor) = scope_start_mark {
+            launch.arg(escaped(std::ffi::OsStr::new(
+                crate::scope_start_mark::THE_MARKERS_PROGRAM,
+            )));
+            launch.arg(escaped(std::ffi::OsStr::new("-c")));
+            launch.arg(escaped(std::ffi::OsStr::new(
+                &crate::scope_start_mark::the_marker_script(descriptor),
+            )));
+            // The name the shell gives itself: what `$0` holds and nothing else.
+            launch.arg(escaped(std::ffi::OsStr::new("sh")));
         }
         launch.arg(escaped(original.get_program()));
         for argument in original.get_args() {

@@ -57,6 +57,16 @@ export type MemberCapacity = {
    */
   holdUntil: number;
   /**
+   The member's own answer that its quota or balance is spent, and when it may be asked again.
+
+   Held apart from {@link retryAt} because that field is a provider's statement about its own window,
+   which one request may wait out; this one is a statement about the account, which no request can
+   wait out, and the failure a request raises has to name what the member answered rather than only a
+   time. Replaced whole by a later answer, so the time and the sentence always come from the same
+   answer: a hold carried over from an earlier one would name a sentence that answer did not give.
+   */
+  spentQuota?: SpentQuotaAnswer;
+  /**
    Most recent published limits and subscription facts.
    */
   evidence: QuotaEvidence;
@@ -104,6 +114,20 @@ export function noteSizeRefusal({
     return;
   capacity.size = { refusedAtTokens: requestTokens, };
 }
+
+/**
+ One member's own answer that its quota or balance is spent, and when it may be asked again.
+ */
+export type SpentQuotaAnswer = Readonly<{
+  /**
+   The member's own sentence, as the adapter reported it.
+   */
+  answer: string;
+  /**
+   Time after which the member may be asked again.
+   */
+  until: number;
+}>;
 
 /**
  Get or initialize one member's state.
@@ -649,6 +673,46 @@ function describedConcurrency(value: string,): number {
     );
   }
   return Number.NaN;
+}
+
+/**
+ Record that a member answered that its quota or balance is spent, and hold it from the next requests
+ until the time recorded.
+
+ The time is the one the answer named when it named one, and otherwise the pool's own hold for a
+ failure that named no time ({@link FAILED_REQUEST_HOLD_MS}), which the caller decides. Neither is a
+ demotion: once the time has passed the member is asked again like any other, and nothing widens what
+ is kept.
+
+ A later answer replaces the record rather than lengthening it, because the sentence a failure quotes
+ and the time it names are one statement: an older sentence kept beside a newer hold would report a
+ balance the member may have restored, and a hold carried over from before a shorter one would pass
+ over a member that has just said it may be asked again.
+
+ @param capacity - admitted member's per-session state
+
+ @param answer - the member's own sentence, as the adapter reported it
+
+ @param until - time after which the member may be asked again
+
+ @example
+ ```ts
+ noteSpentQuota({ capacity, answer: '402 "Insufficient quota and token balance"', until: Date.now() + 60_000 });
+ ```
+ */
+export function noteSpentQuota({
+  capacity,
+  answer,
+  until,
+}: {
+  capacity: MemberCapacity;
+  readonly answer: string;
+  readonly until: number;
+},): void {
+  capacity.spentQuota = {
+    answer,
+    until,
+  };
 }
 
 /**

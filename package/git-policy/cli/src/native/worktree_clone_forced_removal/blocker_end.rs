@@ -131,10 +131,10 @@ impl Blocker {
 /// What:
 ///  What became of one blocker.
 /// Why:
-///  "exited after `SIGTERM`" and "was killed" are different lines in the
-///  journal and in the report,
-///  and a blocker that went before the stage touched it costs nothing and is
-///  its own answer.
+///  "exited after `SIGTERM`" and "was killed" are two different words,
+///  in the `blocker-ended` line and in the report,
+///  and a blocker that went before the stage touched it costs nothing,
+///  and is its own answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,9 +161,9 @@ pub enum EndResult {
 
 impl EndResult {
     /// What:
-    ///  The word a journal line carries for what became of one blocker.
+    ///  The word a `blocker-ended` line carries for what became of one blocker.
     /// Why:
-    ///  The record of who a removal ended is the handler's journal alone,
+    ///  The record of who a removal ended is the lines the act's report prints,
     ///  so each answer needs one stable spelling a reader can search for.
     ///
     /// In TS you'd write (pseudocode):
