@@ -96,6 +96,18 @@ pub use self::arrival_marker::{
 };
 /// Re-exports the reader for the identity section.
 pub use self::elf_section::identity_of_open_file;
+/// Re-exports the three text helpers the stop line is built from:
+/// one path as that line spells it,
+/// the programs of a tool's name that a `PATH` text holds,
+/// and the sentence that names them.
+/// Why they leave the crate:
+/// the shared unit tests hold each of them,
+/// and a helper reached only through the line would be held only as far as one run of the line goes.
+pub use self::arrival_marker::{
+    path_text,
+    programs_on_path,
+    programs_text,
+};
 /// Re-exports the identity text's names and what this program says it is.
 pub use self::identity_text::{
     IDENTITY_PREFIX,

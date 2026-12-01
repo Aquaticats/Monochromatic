@@ -143,10 +143,16 @@ fn the_line_names_the_stopped_programs_own_path_when_a_wrapper_narrowed_path_and
         stderr.contains(&own_path),
         "the line does not name the stopped program at {own_path}: {stderr}"
     );
-    // The person still needs the other programs of that name, and the line has to say how to list them.
+    // The person still needs the entries of that name, and the line names the ones the shadow's own PATH held:
+    // the wrapper cut PATH down to the link's folder, so that folder's `pnpm` is the whole list.
     assert!(
-        stderr.contains(&format!("type -a {TOOL}")),
-        "the line does not say how to list every `{TOOL}` on PATH: {stderr}"
+        stderr.contains(&link_folder.join(TOOL).display().to_string()),
+        "the line does not name the `{TOOL}` the PATH it was given holds: {stderr}"
+    );
+    let outer_path_entry: String = wrapper_folder.join(TOOL).display().to_string();
+    assert!(
+        !stderr.contains(&outer_path_entry),
+        "the line names a PATH entry the stopped shadow was never given: {stderr}"
     );
     assert!(output.stdout.is_empty(), "the real tool must not have run");
 }
@@ -190,6 +196,18 @@ fn the_line_names_the_stopped_programs_own_path_when_an_unreadable_copy_came_sec
         !stderr.contains(&other_path),
         "the line names the shadow that started it as the one to act on: {stderr}"
     );
+    // Every entry of that name the PATH the shadow was given holds is named, the two copies included, so the person
+    // can tell the one that stopped from the one that started it and from the real tool behind them.
+    for entry in [
+        first_folder.join(TOOL),
+        second_folder.join(TOOL),
+        real_folder.join(TOOL),
+    ] {
+        assert!(
+            stderr.contains(&entry.display().to_string()),
+            "the line does not name {entry:?}: {stderr}"
+        );
+    }
     assert!(output.stdout.is_empty(), "the real tool must not have run");
 }
 
@@ -232,7 +250,7 @@ fn a_newline_or_a_control_character_in_the_stopped_programs_path_does_not_break_
     let own_path: String = own_path_of_the_copy(&copy);
     let escaped_own_path: String = own_path
         .replace('\\', "\\\\")
-        .replace('`', "\\`")
+        .replace('"', "\\\"")
         .replace('\n', "\\n")
         .replace('\r', "\\r")
         .replace('\u{1b}', "\\u{1b}");
