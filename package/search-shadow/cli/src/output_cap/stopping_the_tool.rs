@@ -130,19 +130,22 @@ const STOP_POLL: Duration = Duration::from_millis(10);
 /// and 300 ms is 454 times the slowest stop of this crate's own tools and 11.5 times that figure.
 /// The margin is for a machine slower than the one these were taken on and for a stop the kernel holds longer than
 /// any measured here,
-/// not for an ordinary stop, which is a fraction of a millisecond.
+/// not for an ordinary stop,
+/// which is a fraction of a millisecond.
 /// What it gives up:
 /// a stop the kernel would have answered after 300 ms is reported as unanswered,
 /// and the line says so in words rather than hiding it.
 /// What no bound can do:
 /// end a tool the kernel is holding inside a call that never returns.
 /// That state was not produced on this machine,
-/// for the reason the sibling crate's record gives: both filesystems this round may write to are ZFS,
+/// for the reason the sibling crate's record gives:
+/// both filesystems this round may write to are ZFS,
 /// the one block-device filesystem is outside these folders,
 /// and the FUSE waits are killable.
 /// The way not taken is the sibling's earlier 100 ms,
 /// which is 151 times the slowest stop of this crate's tools:
-/// the extra 200 ms costs a run nothing when the stop is answered, and it is the margin for the machine.
+/// the extra 200 ms costs a run nothing when the stop is answered,
+/// and it is the margin for the machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,13 +173,21 @@ pub const STOP_KILL_BOUND: Duration = Duration::from_millis(300);
 /// ```
 #[derive(Debug)]
 pub enum HowTheToolEnded {
-    /// The tool ended by itself inside the grace, and this is how.
-    ByItself(ExitStatus),
-    /// The kill ended the tool inside the bound, so it had no status of its own to keep.
+    /// The tool ended by itself inside the grace,
+    /// and this is how.
+    ByItself(
+        /// How it ended,
+        /// which the caller reports as the tool's own status.
+        ExitStatus,
+    ),
+    /// The kill ended the tool inside the bound,
+    /// so it had no status of its own to keep.
     Killed,
-    /// The system did not report the tool gone inside the bound, so it may still be running as this process.
+    /// The system did not report the tool gone inside the bound,
+    /// so it may still be running as this process.
     DidNotGo {
-        /// The process number the signal was sent to, which a person can look up.
+        /// The process number the signal was sent to,
+        /// which a person can look up.
         process: u32,
     },
 }

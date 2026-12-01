@@ -1,6 +1,5 @@
 //! What:
-//! The harness that took the figures beside `STOP_KILL_BOUND` in
-//! `src/output_cap/stopping_the_tool.rs`:
+//! The harness that took the figures beside `STOP_KILL_BOUND` in `src/output_cap/stopping_the_tool.rs` is this file:
 //! how long the real tools this crate shadows (`rg`,
 //! `grep` and `find`) take to be reported ended after the `SIGKILL` the cap sends them,
 //! timed in the two shapes the code has had:
@@ -185,9 +184,11 @@ fn figures() -> Figures {
 /// interface Figures { times: Duration[]; notAStop: number; spentTheBound: number; inAnUninterruptibleWait: number }
 /// ```
 struct Figures {
-    /// Every time this shape took, in the order the rounds ran.
+    /// Every time this shape took,
+    /// in the order the rounds ran.
     times: Vec<Duration>,
-    /// How many rounds found the program already ended, which is not a stop.
+    /// How many rounds found the program already ended,
+    /// which is not a stop.
     not_a_stop: u32,
     /// How many rounds gave up at the bound instead of seeing the program gone.
     spent_the_bound: u32,

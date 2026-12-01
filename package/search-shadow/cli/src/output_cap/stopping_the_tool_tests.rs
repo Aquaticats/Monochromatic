@@ -40,7 +40,8 @@ use std::process::{
 
 /// Imports `Duration`,
 /// a length of time,
-/// for the grace, the pause and the bound.
+/// for the grace,
+/// the pause and the bound.
 use std::time::Duration;
 
 /// What:
