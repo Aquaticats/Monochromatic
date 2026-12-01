@@ -823,6 +823,91 @@ Version histories are cached under `.cache/cargo-shadow/crates-io/` (gitignored)
 the API is called at most once per 1.1 seconds,
 and an HTTP 429 is retried after its `Retry-After`.
 
+### A candidate whose identity cannot be read
+
+The identity check answers with a shadow's identity,
+or with nothing,
+and "nothing" covers two different files:
+one that carries no identity text,
+and one the check could not open.
+The second is no verdict on the file at all (issue 6767).
+`shadow_behind` opens the candidate to read the section that carries the identity
+(`src/shadow_identity/launcher_chain.rs`),
+a file of mode `0100` can be run and cannot be read,
+so that open fails and the check answers what it answers for a real tool.
+Its own TSDoc names that answer "cannot tell",
+and says the arrival marker is the backstop for what this check cannot see.
+
+The lookup skips a candidate only when the check names a shadow,
+so a candidate that came back "cannot tell" is not skipped:
+being the first of that name on `PATH`,
+it is chosen as the real cargo and started
+(`src/real_binary.rs`).
+The start reaches the same answer for the same reason:
+the file is opened `O_PATH`,
+a read of an `O_PATH` descriptor fails,
+and a program that cannot be read is started by the path it was found under
+(`src/shadow_identity/vetted_program.rs`).
+That program is a `cargo` again,
+and it is stopped by whichever of this crate's two messages the start it inherited asks for.
+A start by a `cargo-shadow`'s own lookup carries `CARGO_SHADOW_GUARD`,
+so the copy prints the long message of `src/arrival.rs`,
+whose note beside the file that lookup chose says that `cargo-shadow` chose it,
+could not read it,
+and so could not see that it is a shadow.
+Every other start,
+such as one by another crate's shadow or by a wrapper script that narrows `PATH`,
+carries only the shared marker,
+and the copy prints the one line every shadow of the family prints.
+That line says,
+in a sentence of its own,
+that the program's own file cannot be read by the account that ran it,
+that a search meeting a file it cannot read cannot see what that file is,
+and that this is one way to reach the stop,
+and it never says a search chose the copy,
+because a wrapper script reaches the same stop with no search having chosen anything (issue 6766).
+The stop is the backstop,
+never a verdict the lookup reached.
+
+Measured 2026-12-01T10:34:34-05:00 against the binary built from this branch,
+in a folder of the round's own with a `HOME` and a `PATH` of its own:
+`PATH` = a link named `cargo` to that binary,
+then a copy of it at mode `0100` named `cargo`,
+then a stand-in for the real `cargo`.
+`cargo fmt --check` and `cargo --version` each ended at status `2` with nothing on standard output,
+printed the long message with the note above,
+and the stand-in never ran.
+The same `PATH` with the copy at mode `0755` ran the stand-in and ended `0`.
+The sentence on the shared line is held by `tests/never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs`,
+which runs it on the route a wrapper script reaches,
+with the copy readable and with it unreadable.
+
+A person has four ways out of that stop:
+
+- Remove that program,
+  or the `PATH` entry that holds it,
+  from whatever put it there.
+  Both messages name the file that stopped,
+  and the shared line lists every program called `cargo` on the `PATH` the stopped shadow was given,
+  so the entry to remove is on the line.
+- Make that file readable,
+  with `chmod u+r` and the path the message gives,
+  which makes the lookup see that it is a shadow and skip it.
+- Put the real `cargo` before that entry on `PATH`,
+  which is what both messages say.
+- Write a `.launch` record beside the file,
+  naming the real `cargo`,
+  which is the long message's second fix and makes the lookup follow the record instead of reading the file.
+
+The pick here is the coordinating session's,
+with the owner's veto open:
+the decision record of 2026-12-01 says what a lookup chooses does not change in any of the four shadow tools
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section "A lookup candidate whose identity cannot be read"),
+and the one way the owner may still choose instead,
+passing such a candidate over only when a readable real tool stands later,
+is in `doc/handover/questions-for-the-owner.md`.
+
 ## The list the shadow searches, and the entry that is not text
 
 The shadow reads `PATH` as operating-system text and splits it with the platform's own splitter
