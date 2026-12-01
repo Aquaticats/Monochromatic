@@ -110,9 +110,25 @@ await describe({
           },
         },),
         it({
-          name: 'refuses a step this script does not run',
+          name: 'takes a whole gate when the line names no step, with the flags anywhere',
           fn: async () => {
-            expect(refusalOf({ words: ['prepare', 'xb-r1',], },),).toContain(`'prepare' is no step`,);
+            expect(read({ words: ['--flavor', 'c3-16-flex', 'xb-r1',], },),).toEqual({
+              step: 'gate',
+              name: 'xb-r1',
+              flavor: 'c3-16-flex',
+              checksDeadlineSeconds: DEFAULT_CHECKS_DEADLINE_SECONDS,
+            },);
+            expect(read({ words: ['--backend', 'ovh', 'xb-r1',], },).name,).toBe('xb-r1',);
+          },
+        },),
+        it({
+          name: 'reads a step after a flag as the step it names',
+          fn: async () => {
+            expect(read({ words: ['--backend', 'ovh', 'checks', 'xb-r1',], },),).toEqual({
+              step: 'checks',
+              name: 'xb-r1',
+              checksDeadlineSeconds: DEFAULT_CHECKS_DEADLINE_SECONDS,
+            },);
           },
         },),
         it({

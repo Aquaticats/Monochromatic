@@ -30,6 +30,12 @@ export const RENTED_GATE_STEPS: readonly string[] = [
 ];
 
 /**
+ The step a call takes when it names none, which is the whole gate: `--flavor c3-16-flex xb-r1` is one command for one
+ run, and the two shorter steps are named where a round asks for them.
+ */
+export const DEFAULT_RENTED_GATE_STEP = 'gate';
+
+/**
  The flag that names the backend on this script's own command line, where `mvm` reads it too.
  */
 const BACKEND_WORD = '--backend';
@@ -263,18 +269,10 @@ export function rentedGateOptionsOf({
   readonly prefix?: string;
 },): RentedGateOptions {
   /**
-   The step the line names first, which is no step at all for an empty command line.
+   Every word of the line, from which each flag and its value are taken first: a flag may stand before or after the step,
+   because a person typing one command writes the size where they think of it.
    */
-  const step = argv[0] ?? '';
-  if (!RENTED_GATE_STEPS.includes(step,)) {
-    throw new RentedMachineError(
-      `'${step}' is no step: a rented gate runs ${RENTED_GATE_STEPS.join(', ',)}, and the machine's name follows it`,
-    );
-  }
-  /**
-   Every word after the step, from which each flag and its value are taken.
-   */
-  const words = argv.slice(1,);
+  const words = [...argv,];
   /**
    The size this call names, absent when it names none.
    */
@@ -304,11 +302,23 @@ export function rentedGateOptionsOf({
     );
   }
   /**
-   The machine this call names, which is the first positional left.
+   The first word left, which names a step when it is one and otherwise names the machine of a whole gate.
    */
-  const [name = '', ...rest] = words;
+  const [firstWord = '', ...afterFirst] = words;
+  /**
+   Whether that word names a step rather than a machine.
+   */
+  const namesAStep = RENTED_GATE_STEPS.includes(firstWord,);
+  /**
+   The step this call runs.
+   */
+  const step = namesAStep ? firstWord : DEFAULT_RENTED_GATE_STEP;
+  /**
+   The machine this call names, which is the first word left after the step when the line named one.
+   */
+  const [name = '', ...rest] = namesAStep ? afterFirst : words;
   if (name.length === 0)
-    throw new RentedMachineError(`no machine named: give the machine after the step, as 'native:rented:gate -- ${step} <machine>' does`);
+    throw new RentedMachineError(`no machine named: give the machine after the step, as 'native:rented:gate -- [${RENTED_GATE_STEPS.join('|')}] <machine>' does`);
   if (rest.length > 0)
     throw new RentedMachineError(`${step} takes one machine and no words after it, and this call gave ${rest.map(function quoted(word: string,): string {
       return `'${word}'`;
