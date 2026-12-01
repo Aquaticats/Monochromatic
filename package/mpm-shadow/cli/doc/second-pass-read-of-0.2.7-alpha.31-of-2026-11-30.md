@@ -88,6 +88,82 @@ Mend: route the three sites through `the_command(scope, ...)` (the launcher need
 
 Read, not run.
 
+### What the round of 2026-12-01 did with M-2
+
+Unapproved and non-final;
+the owner declares completion.
+The round is `fix/mpm-shadow-cli-alpha-31-read-every-printed-command-carries-its-runs-scope-held-by-a-list-taken-from-the-source-and-the-readme-says-what-prune-refuses`.
+The finding is confirmed;
+it is also wider by one site:
+`old_copies::precondition_reason` printed an upgrade hint naming this tree's lock
+and `mpm update <tool id>` from `install --global` as well,
+which the scan below found and this round mended.
+All six sentences now take their scope from the run that prints them.
+`the_host_tuple_could_not_be_read_sentence` takes a `ScopeKind`,
+through `the_line_for_a_question_that_could_not_be_read` and `the_notice`.
+`what_a_rustup_components_row_holds` builds the install from `ctx.scope.kind`.
+`launcher_chain::chain_problem` takes the repair sentence its caller builds,
+which `repair_command(record.scope, &record.lock_file)` words for that record's scope,
+so a machine-global launcher names `mpm-shadow install -g`.
+`old_copies::precondition_reason` names the machine's global lock
+and `mpm-shadow update -g` in a machine-wide run.
+`the_command_a_remedy_prints` gained `the_command_in_a_checkout` and `TREE_PROGRAM_NAME`,
+so a checkout's `mpm` and the machine's `mpm-shadow` are spelled in that one file.
+
+The control the mend asked for is `tests/printed_remedy/every_command_the_source_prints_is_a_listed_site.rs`.
+It takes its sites from the source and not from a list somebody made.
+It reads every `.rs` file of `src`,
+joins a string a line continuation splits,
+skips comment lines and the crate's `*_tests.rs` modules,
+and every backticked command it finds must be one of two things:
+one built from the scope of its run,
+or a site that file lists with the reason its own spelling is right
+and with a count of how often the source writes it.
+A sentence added anywhere fails it by file and line;
+an entry left behind fails it too.
+Its own sample shows the reader reporting a new sentence at its line,
+which is what makes the control's silence worth anything.
+It also fails if the walk reads too few files or skips too few test modules.
+
+Red on 2026-12-01,
+kept in that round's `keep/red-M-2-host-tuple.log` and `keep/red-M-2-components.log`.
+With the host-tuple site put back to `mpm-shadow install`,
+`a_run_that_could_not_read_the_host_tuple_prints_a_command_that_runs_where_it_is_pasted` fails,
+naming `the machine-wide sentence names the machine-wide command: mpm-shadow install`.
+With the components site put back,
+`a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_where_it_is_pasted` fails,
+naming `must not be refused for want of a scope: mpm-shadow: no toolchain.plan.jsonc in`,
+and the refusal behind it is the one issue 6402 reported.
+With `chain_problem` put back to printing its own words,
+`the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes` fails on the whole refusal,
+which ends `(running `mpm install` in the tree writes it again)` (`keep/red-M-2-launcher.log`).
+Green after,
+in the three controls of `the_commands_of_a_machine_wide_sentence_run_outside_every_checkout.rs`:
+each sentence's command was pasted in a fresh shell outside every checkout
+over the disposable home of `a_machine_with_both_scopes_installed`.
+The launcher's two arms are held by
+`launcher_chain_tests::the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes`
+and by `a_launchers_repair_names_the_install_of_its_own_scope` in the per-site suite.
+
+The components row's own install step fails on this host,
+so that control holds that the pasted command reaches the machine-wide plan
+and is not refused for want of a scope,
+and not that it exits 0;
+the round's report says so.
+Two listed sites stay as they were,
+each with its reason in the list.
+The `--help` texts in `cli.rs` and `shadow_notice.rs` and `verb_grammar.rs` describe an invocation
+and tell nobody to paste a repair.
+`start_failure/cause_and_remedy.rs`'s `mpm install` is a shadow found where the real `mpm` runs,
+which only a checkout puts there,
+so its words name that tree and its shim has read no scope to name.
+What is not held:
+an entry in the per-site tests of `every_sentence_names_the_scope_of_the_run_that_prints_it.rs`,
+which hold none of these sites,
+because each builder is not public API;
+the end-to-end runs hold them instead.
+The README's passage on the scope word now names this control and the three run-as-printed ones.
+
 ### Low
 
 #### L-1: a second concurrent prune aborts on a directory the first already removed
@@ -153,6 +229,33 @@ Mend: say "the cargo versions and the version directories of the other routes ar
 New: the sentence was rewritten in this release (`ffceeec8a8`).
 Read, not run.
 
+### What the round of 2026-12-01 did with L-4
+
+Unapproved and non-final.
+Confirmed against the source and mended in the README.
+The round is the one named under M-2.
+`the_prune_itself.rs:222` lists the cargo versions
+and `:236` lists every tool directory's versions,
+both before `known_locks` at `:241`.
+`prune_archives` lists the release archives of this repository itself
+through `present_archive_versions` (`the_prune_itself.rs:179`),
+after the locks and after the cargo deletions.
+`prune_hidden_siblings` reads each listed tool directory again for the hidden names an install left,
+through `hidden_siblings` at `the_hidden_installs_it_names.rs:265-266`,
+which is a second read after the locks,
+and it is a read of hidden names and not of version directories:
+this review's second site stands.
+The passage now says the `cargo` versions and every tool directory's versions are listed before the first lock is read,
+which is the whole of what the run judges as a version directory.
+It also says a release archive of this repository is listed inside the pass that judges it,
+after the locks.
+`plan_archive_prune` keeps a version newer than the newest finished one
+and removes one older than that
+(`published_archive/what_a_lock_names.rs:253-281`).
+Not run,
+and the report says so:
+no invocation can observe the order of two listings inside one run,
+so these words rest on the source.
 #### L-5: the hidden-install pass looks a tool up by directory name in a map keyed by tool id
 
 Where:
@@ -256,6 +359,39 @@ Older.
 Mend: point the Cleanup bullet at the wider list.
 Read, not run.
 
+### What the round of 2026-12-01 did with L-12
+
+Unapproved and non-final.
+Confirmed and run;
+the README mends it.
+The round is the one named under M-2.
+A disposable fixture of 2026-12-01 held a Git repository with one worktree per state,
+in that round's `l12-refusals` folder beside `keep/`.
+The branch's built `mpm-shadow` was run as `prune --toolchain --dry-run` from that repository,
+with `HOME` inside the fixture:
+
+- a prunable entry whose directory is gone:
+  the lock's line says the directory is missing with git's own mark,
+  that nothing was deleted,
+  and that the ways out are mounting the disk and running `git worktree prune`.
+- a locked entry whose directory is gone:
+  the line says git lists it,
+  that it is locked,
+  and that its directory is missing.
+- a prunable entry whose directory is still there,
+  its `.git` file removed:
+  the line says git marks the entry prunable while the directory is still there.
+- a listed worktree whose directory is there,
+  unlocked and holding no lock file:
+  exit 0,
+  with `nothing to delete under` and the toolchain root,
+  so that state names nothing and is not one of the refusals.
+
+The three refusals are logged in that round's `keep/l12-refusal-*.log`.
+The bullet now says a worktree whose directory is gone is that state whether git marks the entry prunable or not,
+names the directory-there-and-prunable state,
+and points at "What a manager installed and the lock no longer declares" for the whole list,
+together with the command that ends each state.
 ### Nits (not counted)
 
 - `start_retry.rs`, the comment in `retry_refused_start_with` says one cause's wait never includes the other cause's; `measure_the_waits` measures each from its own first refusal to the answer, so alternating causes put the other's pauses inside it (the printed line stays true: "N ms after the first refusal").

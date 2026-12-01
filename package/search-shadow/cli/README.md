@@ -425,7 +425,10 @@ so the rule has three parts that do not depend on either:
   and it stops when the name it runs as is the name the marker holds:
   looking the real tool up again would reach this very program once more.
   It does nothing,
-  prints one line naming both shadows and the tool,
+  prints one line naming both shadows,
+  the tool,
+  the stopped program by its own path,
+  and every program of that name that the `PATH` it was given holds,
   and exits with status 2.
   A chain that keeps changing names stops the same way once it has made eight shadow starts,
   which is what ends a ring of programs that hand the search to one another with an `exec`.
@@ -451,13 +454,10 @@ so the rule has three parts that do not depend on either:
   "monochromatic-search-shadow 0.2.3-alpha.3:
   stopped at once,
   before doing anything,
-  because a program in between handed it the marker written by monochromatic-search-shadow 0.2.3-alpha.3 (process 2485760) for the real `grep`;
+  because a program in between handed it the marker written by monochromatic-search-shadow 0.2.3-alpha.3 (process 3465470) for the real `grep`;
   a shadow never starts a shadow,
   and this chain of starts has made as many shadow starts as one chain of starts may,
-  and a program between its shadows handed the marker on.
-  Put the real `grep` before the shadows on PATH,
-  or remove the program on PATH that leads back to a shadow.
-  Exit status 2 means this stop."
+  and a program between its shadows handed the marker on."
   The count that reaches it in a marker handed on through a program in between is the fourth reason a start stops,
   `TooManyHopsThroughAnotherProcess`,
   and the first three are the same name,

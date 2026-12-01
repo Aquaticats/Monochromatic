@@ -48,6 +48,12 @@ use super::cargo_installs::CURRENT_LINK_NAME;
 use super::layout::find_bin_under;
 /// Imports `ScopeKind` from `super::scope`.
 use super::scope::ScopeKind;
+/// Imports the two builders of the command a remedy prints,
+/// so each scope's sentence names a command its own shell can run.
+use super::the_command_a_remedy_prints::{
+    the_command,
+    the_command_in_a_checkout,
+};
 /// Imports `file_name_text` from `super::util`.
 use super::util::file_name_text;
 
@@ -230,7 +236,9 @@ pub fn missing_program_advice(facts: MissingProgram<'_>) -> String {
 /// `install` rebuilds the exposure directory and every launcher record from the lock,
 /// so it is the remedy for a missing program and for a program whose interpreter is missing as well;
 /// the machine-global scope has no checkout to run it in and names `mpm-shadow` instead of `mpm`,
-/// because only a worktree's `PATH` makes `mpm` this tool.
+/// because only a worktree's `PATH` makes `mpm` this tool,
+/// and both spellings come from the one builder so neither carries a scope word the other's shell refuses
+/// (M-2 of the second-pass read of `0.2.7-alpha.31`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,12 +255,16 @@ pub fn repair_command(
                 .map(Path::to_path_buf)
                 .unwrap_or_default();
             format!(
-                "run `mpm install` in {} to make this tree's links again",
+                "run `{}` in {} to make this tree's links again",
+                the_command_in_a_checkout("install", ""),
                 tree.display()
             )
         }
         ScopeKind::Global => {
-            "run `mpm-shadow install -g` to make the machine-global links again".to_string()
+            format!(
+                "run `{}` to make the machine-global links again",
+                the_command(ScopeKind::Global, "install", "")
+            )
         }
     };
 }

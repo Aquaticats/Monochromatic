@@ -28,6 +28,9 @@ use super::super::super::context::{
     Context,
     TheRustupHostTuple,
 };
+/// Imports `ScopeKind` from `super::super::super::scope`,
+/// which chooses the scope word the one line about the question prints.
+use super::super::super::scope::ScopeKind;
 /// Imports the question itself,
 /// which the run asks once and remembers.
 use super::super::the_manager_answer::the_host_tuple;
@@ -101,19 +104,25 @@ pub(super) fn the_host_tuple_it_compares_with(
 }
 
 /// What:
-/// The one line a run prints when it needed the host tuple and could not read it.
+/// The one line a run prints when it needed the host tuple and could not read it,
+/// in the scope of the run that prints it.
 /// Why:
 /// The question is asked once per run,
 /// so its line is printed once,
 /// and the plan puts it before any removal line,
-/// because every rustup entry it would have judged stays.
+/// because every rustup entry it would have judged stays;
+/// the scope is the caller's because the command the line names is the repair a person pastes where the sentence was
+/// printed (M-2 of the second-pass read of `0.2.7-alpha.31`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theLineForAQuestionThatCouldNotBeRead = (why: string): string => theHostTupleCouldNotBeReadSentence(why)
+/// const theLineForAQuestionThatCouldNotBeRead = (scope: 'repo' | 'global', why: string): string => theHostTupleCouldNotBeReadSentence(scope, why)
 /// ```
-pub(super) fn the_line_for_a_question_that_could_not_be_read(why: &str) -> String {
-    return the_host_tuple_could_not_be_read_sentence(why);
+pub(super) fn the_line_for_a_question_that_could_not_be_read(
+    scope: ScopeKind,
+    why: &str,
+) -> String {
+    return the_host_tuple_could_not_be_read_sentence(scope, why);
 }
 
 /// What:

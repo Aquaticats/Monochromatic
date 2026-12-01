@@ -989,6 +989,38 @@ Where it does not happen,
 an older shape is a loop under this shadow's name,
 which is the source the line's PATH advice fits.
 
+#### What this round did, in the shared file the read left it to (2026-11-30T21:08:00-05:00)
+
+Landed,
+in the four copies,
+and the line now says the sentence this finding asked for.
+The reason the read gave for leaving it out was the copies:
+the sentence lives in `arrival_line`,
+which is in `src/shadow_identity/arrival_marker.rs`,
+so it moved with the same commit as the two sentences issue 6766 asked for.
+Commit `629b665a30`,
+and the linter's line breaks and one closure in `93e4068f7b`.
+
+The line the built `pnpm-shadow` prints when this crate's own tests hand it a marker of the older shape,
+read from the run rather than written here
+(the same text as `keep/evidence/after-older-marker-pnpm-shadow-stderr.txt` of the round that landed it,
+one line):
+
+```text
+monochromatic-pnpm-shadow 0.1.3-alpha.3: stopped at once, before doing anything, because it was started by monochromatic-pnpm-shadow 0.0.0 (process <number>) as the real `pnpm`; a shadow never starts a shadow, and the shadow that started it is an older release, whose marker does not say which name it looked up. This shadow is the program at `<path>`. The programs called `pnpm` on the PATH it was given are `<path>`, `<path>`, `<path>`, `<path>`. Put the real `pnpm` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. When the shadow that started it is a shadow of another tool, updating that shadow to a release that names the tool it looked up lets this chain run. Exit status 2 means this stop.
+```
+
+The last sentence is this finding's,
+in the shape the read drafted,
+and it is added for the `NoToolName` reason only:
+the same-name stop and the eighth-start stop do not carry it,
+because `PATH` is the whole repair for both.
+The end-to-end test this section's own mending names holds the starter's name,
+`a_marker_from_an_older_release_stops_and_names_the_shadow_a_person_has_to_update`,
+and the shared unit test holds the new sentence,
+`the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is_and_the_others_do_not`,
+with the fact that the other two reasons do not get it.
+
 ## What I found sound, and why
 
 - Parse is total and fail-closed for old and malformed values:
