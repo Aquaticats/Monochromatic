@@ -243,6 +243,47 @@ fn a_marker_from_an_older_release_with_no_tool_name_stops_the_shadow() {
 }
 
 #[test]
+fn a_marker_left_for_another_process_adds_nothing_to_the_count() {
+    let root = scratch();
+    let (first, real) = (root.path().join("first"), root.path().join("real"));
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join("search-shadow"));
+    let link: PathBuf = link_as(&first, "grep");
+    // The stand-in real tool prints the marker it was started with, so the count of this chain is read from the start
+    // itself and not from the code that writes it.
+    crate::through_a_child_process::write_program(
+        real.join("grep").as_path(),
+        b"#!/bin/sh\nprintf 'MARKER %s\\n' \"$MONOCHROMATIC_SHADOW_STARTED_BY\"\n",
+    );
+
+    // A marker for process 1 with birth identity 1 names no process this start can be: process 1 is the init process,
+    // whose birth identity is not 1, and it is neither this process nor its parent. Its count sits one below the limit,
+    // so a start that read it would write the limit and the next shadow would stop.
+    let mut for_someone_else: Command = command_for(&link, &[&first, &real], &["needle", "haystack"]);
+    for_someone_else.env(
+        ARRIVAL_VARIABLE,
+        format!(
+            "spawn 1 1 monochromatic-search-shadow 0.0.0 hop={} tool=egrep",
+            MAX_ARRIVAL_HOPS - 1
+        ),
+    );
+    let passed = finished(run_bounded(for_someone_else));
+    let stderr: String = String::from_utf8_lossy(&passed.stderr).to_string();
+    assert_eq!(passed.status.code(), Some(0), "stderr: {stderr}");
+
+    // The marker that start wrote counts this start as the first of its own chain, exactly as a start with no marker
+    // inherited would.
+    let stdout: String = String::from_utf8_lossy(&passed.stdout).to_string();
+    assert!(
+        stdout.contains("hop=1 tool=grep"),
+        "a marker left for another process reached the count: {stdout}"
+    );
+    assert!(
+        !stdout.contains(&format!("hop={}", MAX_ARRIVAL_HOPS)),
+        "the foreign count was carried: {stdout}"
+    );
+}
+
+#[test]
 fn gnu_egrep_and_fgrep_run_their_search_through_the_shadowed_grep() {
     let root = scratch();
     let (shadow, real) = (root.path().join("shadow"), root.path().join("real"));

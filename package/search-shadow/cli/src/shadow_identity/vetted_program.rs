@@ -19,6 +19,9 @@
 //! ```
 /// Imports the file-system module that opens and reads the chosen program.
 use std::fs;
+/// Imports the owned operating-system text type,
+/// which the path handed to the kernel is built as.
+use std::ffi::OsString;
 /// Imports the error type and its kinds,
 /// which the start's message is chosen by.
 use std::io::{
@@ -228,6 +231,70 @@ pub fn vet(
 
 /// The command that starts the program that was vetted.
 impl Vetted {
+    /// What:
+    /// `pub fn spelled(&self) -> &Path` is the path the program was chosen under,
+    /// which is the name a person typed on PATH.
+    /// Why:
+    /// The line about a start that did not happen has to name the program the lookup chose,
+    /// and this is that name,
+    /// never the descriptor path the kernel was given.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const spelled = (vetted: Vetted): string => vetted.spelled;
+    /// ```
+    pub fn spelled(&self) -> &Path {
+        return &self.spelled;
+    }
+
+    /// What:
+    /// `pub fn exec_target(&self) -> OsString` is the path the kernel is given to start the file that was checked:
+    /// a link whose own name is the tool's name and which points at `/proc/self/fd/<n>` for a compiled program
+    /// (`start_name_directory.rs`;
+    /// `/proc/self/fd/<n>` itself when this machine gave the start no such link),
+    /// and the path the program was found at for everything else.
+    /// Why:
+    /// A caller that starts the program with `execve` needs the same choice this type makes for the child it starts,
+    /// and the choice is written once,
+    /// here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function execTarget(vetted: Vetted): string {
+    ///   return vetted.throughDescriptor ? `/proc/self/fd/${vetted.file.fd}` : vetted.spelled;
+    /// }
+    /// ```
+    pub fn exec_target(&self) -> OsString {
+        /// Imports the trait that gives an open file its descriptor number.
+        use std::os::fd::AsRawFd;
+        if self.through_descriptor {
+            // What: the start's own path when this machine gave one, and the descriptor's path when it did not.
+            let path: PathBuf = match &self.start_name {
+                Some(start) => start.path().to_path_buf(),
+                None => PathBuf::from(format!("/proc/self/fd/{}", self.file.as_raw_fd())),
+            };
+            return path.as_os_str().to_os_string();
+        }
+        return self.spelled.as_os_str().to_os_string();
+    }
+
+    /// What:
+    /// `pub fn named(&self) -> &Path` is the name the tool is started under,
+    /// which is the name the caller used,
+    /// and which is what `argv[0]` carries.
+    /// Why:
+    /// The tool's own messages name the program with it,
+    /// so a person reads `grep:` where they typed `grep` rather than the real tool's path
+    /// (issue 6779),
+    /// and a multi-call program still picks its applet by it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const named = (vetted: Vetted): string => vetted.named;
+    /// ```
+    pub fn named(&self) -> &Path {
+        return &self.named;
+    }
     /// What:
     /// `pub fn command(&self) -> Command` is the command that starts the vetted program.
     /// Why:

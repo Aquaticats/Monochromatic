@@ -449,14 +449,23 @@ fn a_record_of_a_replaced_worktree_does_not_make_the_source_busy() {
 /// and the commands that have the copy made later.
 #[test]
 fn the_notice_names_both_worktrees_and_how_to_copy_later() {
+    // What: the path the notice prints inside the command it names, read through the same quoting that notice uses.
+    // Why:  a path of bare bytes is printed without quotes (`worktree/shell_quote.rs`), so an expectation that spelled
+    //       the path quoted by hand went stale when the notice began quoting the command's path (`0acec2725e`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
+    // ```
+    let quoted_topic: String = crate::shell_quote::shell_quote(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
             Path::new("/repo/source"),
             UnfinishedCopy::Running
         ),
-        String::from(
-            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because \"/repo/source\" is itself being filled by another `git worktree add`, so its ignored files are only partly there. Once that add has finished, `git worktree remove \"/repo/topic\"` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
+        format!(
+            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because \"/repo/source\" is itself being filled by another `git worktree add`, so its ignored files are only partly there. Once that add has finished, `git worktree remove {quoted_topic}` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
         )
     );
 }
@@ -466,14 +475,23 @@ fn the_notice_names_both_worktrees_and_how_to_copy_later() {
 /// so the line names that route and not a command that will never come.
 #[test]
 fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
+    // What: the path this notice prints inside its command, built as that notice builds it.
+    // Why:  the same quoting decides both notices' commands, and a path spelled quoted by hand here went stale with
+    //       them (`0acec2725e`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
+    // ```
+    let quoted_topic: String = crate::shell_quote::shell_quote(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
             Path::new("/repo/source"),
             UnfinishedCopy::LeftUnfilled
         ),
-        String::from(
-            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because the ignored-state copy of \"/repo/source\" ended before it was whole, and \"/repo/source\" holds less than its own source ignores until the record of that copy is settled. Once that worktree is whole, `git worktree remove \"/repo/topic\"` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
+        format!(
+            "monochromatic-git-policy-cli: \"/repo/topic\" was made, but it received no ignored-state copy, because the ignored-state copy of \"/repo/source\" ended before it was whole, and \"/repo/source\" holds less than its own source ignores until the record of that copy is settled. Once that worktree is whole, `git worktree remove {quoted_topic}` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n"
         )
     );
 }

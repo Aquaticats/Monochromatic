@@ -787,6 +787,31 @@ twice the notice's own maximum,
 and failed that way in three threaded `commit::` runs;
 it waits thirty times the notice's own bound now,
 sized from a measured answer of 500.1 to 501.6 ms).
+A control whose window would be over its own wait's work states which ending proves the claim instead,
+and lets the code's own end fall inside that window:
+`support_observation::tests::a_bound_counts_from_the_commands_own_start` gives its command half its bound
+past the moment that bound is spent,
+so a wait that counted its bound from its own call waits for the command and answers that it ended by itself,
+while a wait that counts from the command's own start ends it at the bound.
+The wait's own time is printed for a reader and decides nothing,
+because a clock there measures how fast this host woke the control's thread
+(measured 2026-11-25,
+the same wait at its old bounds:
+0.65 to 2.46 ms quiet,
+and 233 and 238 ms in two of eight runs here,
+which a quarter of a four-second bound did not clear on the gate of 2026-11-25).
+A fixture's read of native Git runs under the bound the wrapped commands run under,
+and the guard behind that bound watches it:
+`NATIVE_GIT_BOUND_SECONDS` is `TIME_BOUND_SECONDS`
+(`binary/binary_support_program_names_and_time_bound.rs`),
+so its line is the shared one (`binary_supervisor.rs`),
+and `native_git_output` waits on the child's own exit and claims the guard's kill
+(`binary/binary_support_native_git_command.rs`).
+Sixty seconds of wall clock stood there until 2026-11-30,
+and the whole gate on `main` at `2005f92347` met it with a fixture's first `git config` write (issue 6479).
+A commit the wrapper lands keeps `COMMIT_BOUND_SECONDS`,
+because its work happens in the commit service outside the command's process tree,
+so tree progress says nothing about it.
 A wait the release code ends on a timer of its own is not the wait a scope's quota stretches:
 the kernel wakes the caller at the deadline,
 and the thread that wakes costs the scope almost no processor time.
@@ -900,6 +925,17 @@ A state a control means to test is reached by the control and not by a sleep:
 that control offers a line into the queue the writer takes its lines from,
 where sleeping three cadences expected a starved notice thread to have offered one
 (a thread with three looks in 400 ms never did).
+A control whose finding is that one piece of work went out beside another still under way
+holds the other work open from the control's own answer and reads the state then,
+never a clock over the work it is measuring:
+`landing/service_work_items_side_by_side_tests.rs`'s
+`a_push_goes_out_while_a_review_and_a_trash_are_held_claimed` holds its slow review and trash on a
+semaphore it releases after the round has answered,
+and asserts how many slow items were still inside their hold at that instant and where the remote stood.
+The only duration there is the backstop that ends a run which never reaches the release,
+sized as the code's own bound on one claim's life (`CLAIM_LEASE`).
+A clock over the push instead measures this host's disk,
+and a ten-second one failed a forty-second push with nothing wrong (issue 6438's entry 4a).
 Code under test bounds its waits too:
 every read of a file a person or another program controls opens it so it cannot
 block (not a named pipe,
@@ -1174,7 +1210,7 @@ names `real_git_within`,
 `output_of_within_bound`,
 `wait_within` and `passed` in its message,
 and fails too on a ledger line whose site is gone,
-and on an entry of `BOUNDED_BY_THE_HARNESS` whose line waits no more.
+and on an entry of `BOUNDED_BY_THE_HARNESS` whose function holds no such wait.
 The sites the tree still holds are one line each in `source_guard/test_waits_not_yet_bounded.txt`,
 and the sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
 `BOUNDED_BY_THE_HARNESS` in that control,
@@ -1287,6 +1323,14 @@ which the guard reports,
 and the entry and the reflow are one commit's work.
 `entries_that_match_nothing` fails an entry no finding took,
 so the list can only shrink.
+
+A guard over test sources excuses a site by what the source keeps when an edit writes lines above it:
+`every_test_wait_is_bounded_tests.rs`'s `Harness { file, item, call, why }` names the function the wait stands in and
+the call it makes,
+never the number of the line it sits on,
+because an entry naming a line is made stale by every edit earlier in the file.
+The scan answers that function (`item_a_line_declares`),
+so a wait that moved into another function is still a finding.
 
 Anchor.
 `anchors_the_scope_no_longer_holds(sources, anchors)` fails when no file of the scope holds a text that proves
