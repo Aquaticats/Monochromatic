@@ -60,6 +60,14 @@ fn what_the_proof_found(
     kind: CleanRefusalKind,
     reason: &str,
 ) -> (String, String) {
+    // What: the slot quoted as a shell reads one word back.
+    // Why:  every sentence below prints it as the value of `git -C`, which reads the next word as its path whatever it
+    //       begins with, so the quoting is the whole of what those commands need.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(slot);
+    // ```
     let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
     return match kind {
         CleanRefusalKind::OperationInProgress("index.lock") => (
@@ -206,6 +214,14 @@ fn the_operation_named(
     name: &str,
     slot: &str,
 ) -> (String, String) {
+    // What: the slot quoted as a shell reads one word back.
+    // Why:  every sentence below prints it as the value of `git -C`, which reads the next word as its path whatever it
+    //       begins with, so the quoting is the whole of what those commands need.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(slot);
+    // ```
     let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
     return match name {
         "MERGE_HEAD" => (
@@ -268,9 +284,10 @@ pub(crate) fn a_worktrees_cleanliness_sentence(
 ) -> String {
     let (found, way): (String, String) =
         what_the_proof_found(slot, refusal.kind, refusal.reason.as_str());
-    let quoted_slot: String = crate::shell_quote::shell_quote(slot.as_bytes());
+    let operand_slot: String =
+        crate::shell_quote::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
-        "`git worktree remove` is refused: {found}, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: {way}, or run `git worktree remove --force {quoted_slot}`, which deletes the worktree with whatever this refusal named: one force passes this refusal."
+        "`git worktree remove` is refused: {found}, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: {way}, or run `git worktree remove --force {operand_slot}`, which deletes the worktree with whatever this refusal named: one force passes this refusal."
     );
 }
 
