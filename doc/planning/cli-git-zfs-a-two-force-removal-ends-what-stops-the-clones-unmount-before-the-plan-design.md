@@ -196,7 +196,7 @@ and this revision corrects it there.
 The cancellation's first act is a `mount` request under a fresh nonce,
 written before anything else,
 "because a standing `unmount` request must not be acted on again"
-[read `src/native/worktree_clone_removal_proof_and_plan/the_self_cancelling_answer.rs:12-18`
+[read `src/native/worktree_clone_removal_cancel/the_self_cancelling_answer.rs:12-18`
 and `src/native/worktree_clone_removal_cancel/the_cancelling_sequence.rs:1-12`].
 It waits for that answer,
 which a clone standing at its slot with its recorded identity answers `done` without a second attach
