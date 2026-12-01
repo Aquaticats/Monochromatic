@@ -53,6 +53,10 @@ use std::os::unix::process::CommandExt;
 /// Imports `Path` (a borrowed read-only file path).
 use std::path::Path;
 
+/// Imports the borrowed operating-system text type,
+/// which carries the tool's name (its sibling `String` only holds valid UTF-8).
+use std::ffi::OsStr;
+
 /// Imports `Command`,
 /// the builder for starting another program.
 use std::process::Command;
@@ -99,15 +103,16 @@ pub fn replace_process(
     arguments: &[OsString],
     tool: &str,
 ) -> io::Error {
-    // What:     `vet(program)` opens the chosen program and refuses it when it is a shadow or leads to one;
-    // `vetted.command()` then builds the command that starts the very file that was checked.
+    // What:     `vet(program, tool)` opens the chosen program and refuses it when it is a shadow or leads to one;
+    // `vetted.command()` then builds the command that starts the very file that was checked,
+    // under the name the caller used.
     // Why:      A path can be made to name a shadow between the lookup and the start (`shadow_identity.rs`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const command = vet(program).command();
+    // const command = vet(program, tool).command();
     // ```
-    let vetted: Vetted = match vet(program) {
+    let vetted: Vetted = match vet(program, OsStr::new(tool)) {
         Ok(checked) => checked,
         // What:     `Err(refusal)` is the start check's refusal, handed on as the error this function returns.
         // Why:      The caller prints one line for both shapes, and a program that is gone keeps the system's `NotFound`.

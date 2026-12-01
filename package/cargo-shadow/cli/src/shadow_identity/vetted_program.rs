@@ -6,6 +6,11 @@
 //! The choice and the start are two steps,
 //! and a path can be made to name a shadow between them;
 //! starting the checked inode closes that window.
+//! The kernel names a process after the last segment of the start's path
+//! (`kbasename(bprm->filename)` in `fs/exec.c`),
+//! so a start through `/proc/self/fd/<n>` would show `<n>` rather than `rg`;
+//! the command here starts through a link whose own name is the tool's name,
+//! which the kernel follows to the same checked file (`start_name_directory.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,6 +25,10 @@ use std::io::{
     Error,
     ErrorKind,
 };
+/// Imports the borrowed operating-system text type,
+/// which carries the name the caller used when that name is not valid UTF-8
+/// (its sibling `String` only holds valid UTF-8).
+use std::ffi::OsStr;
 /// Imports the positioned-read trait for the open file.
 use std::os::unix::fs::FileExt;
 /// Imports the borrowed and owned path types.
@@ -35,6 +44,9 @@ use super::launcher_chain::{
     has_launcher_record,
     identity_of_open_file_unless_launcher,
 };
+/// Imports the path one start is given,
+/// whose last segment is the tool's own name.
+use super::start_name_directory::StartName;
 
 /// The first bytes of an ELF file.
 const ELF_MAGIC: [u8; 4] = *b"\x7fELF";
@@ -57,12 +69,22 @@ pub struct Vetted {
     /// which keeps the checked inode alive until the start.
     file: fs::File,
     /// The path the program was chosen under,
-    /// kept as its own name (`argv[0]`):
-    /// some programs pick what to do by the name they were started under.
+    /// which is the fallback name (`argv[0]`) of a start that cannot be named after the tool.
     spelled: PathBuf,
+    /// The name the tool is started under,
+    /// which is the name the caller used,
+    /// kept as `argv[0]`: some programs pick what to do by the name they were started under,
+    /// and the tool's own messages name the program with it.
+    named: PathBuf,
     /// Whether the file can be started through the open file:
     /// a readable compiled program that no launcher record stands beside.
     through_descriptor: bool,
+    /// The path this start is given,
+    /// whose last segment is the tool's name and which points at the same checked file,
+    /// or none when this machine gave the start no such path.
+    /// It is made once, so every command built from this value starts the same way,
+    /// and it removes itself when the value goes, which a child start returns to.
+    start_name: Option<StartName>,
 }
 
 /// What:
@@ -125,7 +147,9 @@ impl std::fmt::Display for VetRefusal {
 }
 
 /// What:
-/// `pub fn vet(program: &Path) -> Result<Vetted, VetRefusal>` opens the chosen program and refuses it when it leads to a shadow.
+/// `pub fn vet(program: &Path, named: &OsStr) -> Result<Vetted, VetRefusal>` opens the chosen program and refuses it when it leads to a shadow.
+/// `named` is the name the tool is started under,
+/// which is the name the caller used and the last segment of the start's path.
 /// Why:
 /// The lookup skipped every shadow it could see;
 /// this is the check at the moment of the start,
@@ -133,7 +157,10 @@ impl std::fmt::Display for VetRefusal {
 /// A file that cannot be read (execute-only) is opened by `O_PATH` and started by its path.
 /// A file that cannot be opened keeps the system's answer and its kind,
 /// so the message the caller prints is chosen by what happened.
-pub fn vet(program: &Path) -> Result<Vetted, VetRefusal> {
+pub fn vet(
+    program: &Path,
+    named: &OsStr,
+) -> Result<Vetted, VetRefusal> {
     let (file, readable): (fs::File, bool) = match fs::File::open(program) {
         Ok(opened) => (opened, true),
         Err(error) if error.kind() == ErrorKind::PermissionDenied => {
@@ -184,10 +211,18 @@ pub fn vet(program: &Path) -> Result<Vetted, VetRefusal> {
     let has_record: bool = has_launcher_record(program);
     let through_descriptor: bool =
         looks_compiled && !has_record && Path::new("/proc/self/fd").is_dir();
+    // What: the path this start is given is made here, beside the open file it points at, so the two cannot
+    // disagree: `None` means this machine gave the start no path of the tool's name, and it starts the older way.
+    let start_name: Option<StartName> = match through_descriptor {
+        true => StartName::make(named, &file),
+        false => None,
+    };
     return Ok(Vetted {
         file,
         spelled: program.to_path_buf(),
+        named: PathBuf::from(named),
         through_descriptor,
+        start_name,
     });
 }
 
@@ -196,25 +231,36 @@ impl Vetted {
     /// What:
     /// `pub fn command(&self) -> Command` is the command that starts the vetted program.
     /// Why:
-    /// A compiled program is started through the open file (`/proc/self/fd/<n>` names the inode that was checked,
-    /// wherever the path points now),
-    /// with its own name as `argv[0]`.
+    /// A compiled program is started through the path made for this start,
+    /// whose last segment is the tool's name and which points at the open file that was checked
+    /// (`/proc/self/fd/<n>` names the inode that was checked, wherever the path points now).
+    /// A start that has no such path falls back to that `/proc/self/fd/<n>` path itself,
+    /// which is the older behaviour and shows the descriptor's number as the process's name.
     /// A script,
     /// an unreadable program and a launcher keep their path
     /// (an interpreter opens the path after the descriptor is closed,
     /// and a launcher finds its record by its own path);
     /// a swap in the instants before their start ends at the arrival stop of the shadow it reaches.
+    /// Every start is given the tool's own name as `argv[0]`,
+    /// so the tool's own messages name the program the way the caller typed it
+    /// (issue 6779).
     pub fn command(&self) -> Command {
         /// Imports the trait that gives an open file its descriptor number.
         use std::os::fd::AsRawFd;
         /// Imports the trait that adds `arg0` to a command.
         use std::os::unix::process::CommandExt;
         if self.through_descriptor {
-            let mut command: Command =
-                Command::new(format!("/proc/self/fd/{}", self.file.as_raw_fd()));
-            command.arg0(&self.spelled);
+            // What: the start's own path when this machine gave one, and the descriptor's path when it did not.
+            let path: PathBuf = match &self.start_name {
+                Some(start) => start.path().to_path_buf(),
+                None => PathBuf::from(format!("/proc/self/fd/{}", self.file.as_raw_fd())),
+            };
+            let mut command: Command = Command::new(path);
+            command.arg0(&self.named);
             return command;
         }
-        return Command::new(&self.spelled);
+        let mut command: Command = Command::new(&self.spelled);
+        command.arg0(&self.named);
+        return command;
     }
 }

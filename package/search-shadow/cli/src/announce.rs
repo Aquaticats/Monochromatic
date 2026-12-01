@@ -391,9 +391,9 @@ pub fn run_announced(
     // ```ts
     // try { status = spawnSync(real, args, { stdio: 'inherit' }); } catch (error) { console.error(...); return 126; }
     // ```
-    // The program is checked while open and started through that file, and the child carries the arrival marker with
-    // this tool's name (`shadow_identity.rs`).
-    let vetted: Vetted = match vet(real) {
+    // The program is checked while open and started through that file, under the name the caller used,
+    // and the child carries the arrival marker with this tool's name (`shadow_identity.rs`).
+    let vetted: Vetted = match vet(real, std::ffi::OsStr::new(name)) {
         Ok(checked) => checked,
         // What:     `Err(refusal)` is the start check's refusal, printed as the one line this crate prints for it.
         // Why:      The announcement needs a child, so this instance is still here to say what it found.
