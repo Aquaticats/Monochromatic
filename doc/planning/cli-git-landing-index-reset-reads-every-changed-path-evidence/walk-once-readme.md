@@ -68,6 +68,29 @@ The fixture,
 the commits either arm makes and the opt-outs are the page's own,
 taken from `landing-cost-beside-native-git.ts`.
 
+## Two probes on the workstation, and what they did not measure
+
+While the provider was refusing machines,
+this round made two probes here against the installed release `0.6.1-alpha.57`,
+whose `index_reset_tree.rs` is `main`'s:
+
+- one landing of the `-a` shape through `walk-once-measure.py` itself,
+  one pass,
+  no second build,
+  no counters in that build:
+  it answered `index_update_ms=2715`,
+  `lock_hold_ms=2719`,
+  a wrapped command of 3,738.9 ms and native Git's of 383.7 ms.
+  That is the script working end to end and one landing's lock time on this host;
+  it is not a figure of the page,
+  because it is one pass and the build carries no counter.
+- a probe that would have counted the walk's tree reads with `strace` instead of with counters measured nothing:
+  the service it started under `strace` exited 3 before it read an object,
+  the client's landing still happened under another service,
+  and the trace therefore holds no tree read of that landing.
+  It is named here rather than explained away,
+  and no count of this round rests on it.
+
 ## What a reader cannot get from these files
 
 The two walks' own hot-loop attribution:
