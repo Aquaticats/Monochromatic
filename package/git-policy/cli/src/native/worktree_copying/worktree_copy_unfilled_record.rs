@@ -28,6 +28,7 @@ pub(crate) use crate::worktree_copy_unfilled_record_reading::unfilled_file_readi
 pub(crate) use crate::worktree_copy_unfilled_record_reading::unfilled_names;
 pub use crate::worktree_copy_unfilled_record_reading::unfilled_records_exist;
 use crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt;
+use crate::worktree_copy_unfilled_record_second_attempts::answer_and_the_record_a_line_is_made_from;
 pub(crate) use crate::worktree_copy_unfilled_record_second_attempts::ended_copy_of;
 use crate::worktree_copy_unfilled_record_where_it_stands::Standing;
 use crate::worktree_copy_unfilled_record_where_it_stands::standing_at;
@@ -241,13 +242,20 @@ pub(crate) fn remember_a_copy_that_ended(
 
 /// What:
 /// Settle every record whose worktree is gone or replaced,
-/// and name every worktree that still holds less than its source ignores.
+/// and name every worktree that still holds less than its source ignores,
+/// once,
+/// with the words of the record that stands for it.
 /// Why:
 /// A record settles only against a proof about the worktree,
 /// and a worktree that still stands is named again on every command that runs the recovery,
 /// at the path it stands at now.
 /// A record whose owner still runs belongs to a copy in progress,
 /// so it is left without a word.
+/// One copy can leave a record named after its journal and another named after its claim,
+/// and the two can say different things about the same worktree;
+/// the line is made from the record that stands for them,
+/// which `answer_and_the_record_a_line_is_made_from` decides,
+/// so no line promises an attempt no command makes or hides one that comes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -255,11 +263,10 @@ pub(crate) fn remember_a_copy_that_ended(
 /// ```
 pub fn report_unfilled_records(common_dir: &Path) -> Result<Vec<String>, WorktreeCopyError> {
     let root: PathBuf = journal_root(common_dir);
-    let mut notices: Vec<String> = Vec::new();
-    // What: the worktrees this pass has already named.
-    // Why: one copy can leave a record for its journal and another for its claim, and the person owes one line about a
-    // worktree, not one per file that names it.
-    let mut named: Vec<crate::fs_beneath::ObjectId> = Vec::new();
+    // What: every record whose owner is dead, in record-name order, before any of them is settled.
+    // Why: which record stands for one worktree is decided against every record of that worktree, so all of them are
+    // read before the first line is written and before the first record is settled.
+    let mut standing: Vec<(PathBuf, UnfilledCopy)> = Vec::new();
     for name in unfilled_names(root.as_path())? {
         let path: PathBuf = root.join(name.as_str());
         let Some(copy) = read_unfilled(path.as_path())? else {
@@ -269,20 +276,42 @@ pub fn report_unfilled_records(common_dir: &Path) -> Result<Vec<String>, Worktre
         if !token_owner_is_dead(copy.owner.as_deref(), path.as_path())? {
             continue;
         }
-        // The second record of one worktree says the same thing about the same files, so it adds no line.
-        if named.contains(&copy.destination_identity) {
+        standing.push((path, copy));
+    }
+    let mut notices: Vec<String> = Vec::new();
+    // What: the worktrees this pass has already judged.
+    // Why: one copy can leave a record for its journal and another for its claim, and every record of a worktree is
+    // read together before the one line about it is written and before its records are settled.
+    let mut judged: Vec<crate::fs_beneath::ObjectId> = Vec::new();
+    for (_, copy) in &standing {
+        if judged.contains(&copy.destination_identity) {
             continue;
         }
-        // `match` on where the worktree stands: one that is gone or was replaced settles the record, one that still
-        // stands is named where it is now, which a `git worktree move` changed from the path the record wrote, and one
-        // whose registration cannot be read is kept for a later pass rather than settled on a guess.
-        match standing_at(common_dir, &copy) {
+        judged.push(copy.destination_identity);
+        let mut of_the_worktree: Vec<(PathBuf, UnfilledCopy)> = Vec::new();
+        for (other_path, other) in &standing {
+            if other.destination_identity == copy.destination_identity {
+                of_the_worktree.push((other_path.clone(), other.clone()));
+            }
+        }
+        // `match` on where the worktree stands: one that is gone or was replaced settles every one of its records, one
+        // that still stands is named where it is now, which a `git worktree move` changed from the path the records
+        // wrote, and one whose registration cannot be read is kept for a later pass rather than settled on a guess.
+        match standing_at(common_dir, copy) {
             Standing::Nowhere => {
-                remove_file_if_present(path.as_path())?;
+                for (other_path, _) in &of_the_worktree {
+                    remove_file_if_present(other_path.as_path())?;
+                }
             }
             Standing::At(destination) => {
-                named.push(copy.destination_identity);
-                notices.push(unfilled_notice(&copy, destination.as_path()))
+                // What: the record this worktree's one line is made from, out of the records read together.
+                // Why: the record beside it can answer differently, and a line made from that one would promise an
+                // attempt the pass refuses or hide one it makes; the line is made from the one that stands for both.
+                let Some((_, record)) = answer_and_the_record_a_line_is_made_from(&of_the_worktree)
+                else {
+                    continue;
+                };
+                notices.push(unfilled_notice(&record.1, destination.as_path()))
             }
             Standing::Unproven => {}
         }

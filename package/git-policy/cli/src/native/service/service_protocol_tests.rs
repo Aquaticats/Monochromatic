@@ -51,6 +51,7 @@ fn request() -> CommitRequest {
         captured: 7_000_000_000,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 
@@ -65,6 +66,56 @@ fn a_commit_request_round_trips() {
         decode_client(line.as_str()),
         Ok(ClientMessage::Commit(Box::new(sent)))
     );
+}
+
+/// What:
+///  The index a commit was staged through survives the socket,
+///  and a request of an earlier release carries none.
+/// Why:
+///   The landing carries that index's stat data for the paths it can vouch for
+///  (`index_reset_worktree_stat_carried.rs`),
+///  so a request whose field were lost would keep the proof and pay the read it spares;
+///  and an earlier release's request has no such field at all,
+///  which must read as a landing with no staging index rather than as a damaged line.
+#[test]
+fn a_request_carries_the_index_its_commit_was_staged_through_or_none() {
+    let staging: PathBuf = PathBuf::from(
+        "/work/repo/.git/monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-4e5f-0/commit.index",
+    );
+    let carrying: CommitRequest = CommitRequest {
+        staging: Some(staging.clone()),
+        ..request()
+    };
+    let line: String = encode_client(&ClientMessage::Commit(Box::new(carrying.clone())));
+    assert_eq!(
+        decode_client(line.as_str()),
+        Ok(ClientMessage::Commit(Box::new(carrying)))
+    );
+    // A request of an earlier release names no staging index, and every path of it keeps the landing's proof.
+    let plain: String = encode_client(&ClientMessage::Commit(Box::new(request())));
+    assert!(
+        matches!(decode_client(plain.as_str()), Ok(ClientMessage::Commit(sent)) if sent.staging.is_none())
+    );
+    // An index outside the request's own scratch tree is refused, and so is one with another name inside it.
+    let value: serde_json::Value = serde_json::from_str(line.as_str()).expect("a JSON line");
+    for elsewhere in [
+        "/work/repo/.git/index",
+        "/work/repo/.git/monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-4e5f-0/other.index",
+        "/work/repo/.git/monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-4e5f-0/../commit.index",
+    ] {
+        let mut rewritten: serde_json::Value = value.clone();
+        // The reader prefers the field of bytes, so a control of the plain line leaves it out.
+        rewritten
+            .as_object_mut()
+            .expect("an object")
+            .remove("stagingHex");
+        rewritten["staging"] = serde_json::Value::from(elsewhere);
+        assert_eq!(
+            decode_client(rewritten.to_string().as_str()),
+            Err(String::from("request is not acceptable")),
+            "{elsewhere} is not the index this request's own preparation made"
+        );
+    }
 }
 
 /// What:

@@ -158,6 +158,7 @@ pub(super) fn request(
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 
@@ -2864,6 +2865,7 @@ fn request_of_a_name_that_is_not_text(
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
     return (landed, name);
 }
