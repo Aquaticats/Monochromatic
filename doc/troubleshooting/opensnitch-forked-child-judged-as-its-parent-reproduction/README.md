@@ -231,7 +231,7 @@ That is what makes the `execve` wide enough for the daemon to read the old image
 
 Two changes to `ebpf_prog/opensnitch-procs.c`,
 5 hunks in each of the two patches,
-and 19 lines added and 5 removed in each:
+and 20 lines added and 5 removed in each:
 
 - the table becomes `BPF_MAP_TYPE_LRU_HASH`,
   so an insert is never refused,
@@ -392,10 +392,11 @@ and on what:
   The `stock` arm failed on the asserting step and the `patched` arm passed,
   and both arms' whole output is kept with that analysis.
 - the two other lines were run on 2026-12-01,
-  on three rented OVHcloud machines of the size `b3-8-flex`
+  on four rented OVHcloud machines of the size `b3-8-flex`
   (2 virtual CPUs,
   8000 MiB of memory,
   50 GB of disk),
+  one machine for each arm,
   each created fresh from the Ubuntu 26.04 image with the kernel `7.0.0-28-generic`,
   through the same scripts this workflow calls and in the same order:
   the check out,
@@ -434,10 +435,11 @@ and on what:
     and `with the table full, 0 of 10 tries judged the child as something else`;
     the asserting step ended with status 0.
 
-  So on this machine the fault appeared on 20 of the 20 tries the two `stock`
+  So on these machines the fault appeared on 20 of the 20 tries the two `stock`
   arms made and on none of the 20 the two `patched` arms made,
   and each line showed it with its own kernel program and stopped showing it with its own patch.
-  That is one arm per line on one machine each,
+  That is one `stock` arm and one `patched` arm per line,
+  each on a machine of its own,
   and the fault is a race:
   read it as these machines showing the fault on every try they made,
   not as a rate another machine will meet.
@@ -463,7 +465,8 @@ What the machines needed that the workflow does not:
 What was run on GitHub,
 and what was not:
 
-- seventeen runs of this workflow on the `ubuntu-26.04` runner,
+- seventeen runs of this workflow on `v1.8.0`,
+  on the `ubuntu-26.04` runner,
   which has four processors and whose kernel printed `7.0.0-1020-azure`.
   The first three count nothing.
   [The first][run-1] went red in both jobs on the setup step:
@@ -545,11 +548,38 @@ and what was not:
   Fifteen of those 70 tries were made with a place free in the table,
   the twelfth run's ten and five of the thirteenth run's,
   and every one of the 15 misjudged tries was among the 55 made with all 1024 places taken.
-- no run of this workflow on any release other than `v1.8.0`.
-  A person who starts it by hand can now name `v1.7.2` or `master` at `a1353848`,
-  and those two have not been run here yet:
-  the analysis beside this folder holds their runs on rented machines made through this folder's own scripts,
-  and no run of the public workflow on either line exists as of 2026-12-01.
+- five more runs were started by hand on 2026-12-01,
+  after the workflow began to take the line it tests,
+  each with ten tries in every job that reached the asserting step:
+  [the eighteenth][run-18] on `v1.7.2`,
+  [the nineteenth][run-19] on `master` at `a1353848`,
+  and [the twentieth][run-20],
+  [the twenty-first][run-21] and [the twenty-second][run-22] on `v1.8.0`.
+  The eighteenth is a reproduction on `v1.7.2`:
+  its `stock` job judged the child as something else on two of the ten tries,
+  all ten made with 1024 of the 1024 places taken,
+  and failed on the asserting step with status 1;
+  its `patched` job judged the child as itself on all ten.
+  The nineteenth shows nothing either way on `master`:
+  both of its jobs judged the child as itself on all ten tries,
+  and a `stock` job without a misjudged try refutes nothing.
+  The three on `v1.8.0` did not all reach the asserting step.
+  In each of them one job stopped in the setup step with status 2,
+  the `patched` job of the twentieth and the `stock` job of the other two,
+  on the line "the daemon made no firewall rule that queues a connection for a verdict",
+  printed after the daemon had been started a second time.
+  The other job of each run reached the asserting step and judged the child as itself on all ten tries:
+  the `stock` job of the twentieth,
+  and the `patched` job of the twenty-first and of the twenty-second.
+  So three of the six `v1.8.0` jobs run since the setup step began to wait for such a rule stopped there.
+  None of the jobs of the second to the seventeenth run was in that state:
+  every one of them that made a try printed the daemon's own verdict for it.
+  Why the daemon is left without such a rule in those three jobs is not found yet.
+  Until it is,
+  a run of `v1.8.0` can stop in the setup of either job,
+  and such a stop says nothing about the fault.
+  Neither `v1.7.2` nor `master` stopped there,
+  in the one run each has.
 
 The runs of this workflow that reproduce the fault,
 each with the `stock` job failing on the asserting step with status 1 and the `patched` job passing:
@@ -560,7 +590,10 @@ each with the `stock` job failing on the asserting step with status 1 and the `p
 [the fourteenth][run-14],
 [the fifteenth][run-15],
 [the sixteenth][run-16],
-and [the seventeenth][run-17].
+[the seventeenth][run-17],
+and,
+on `v1.7.2`,
+[the eighteenth][run-18].
 [The third][run-3] is red on that step as well and reproduces nothing:
 its step stopped with status 2 before it made a try.
 The seventeenth ran the asserting step as it now stands.
@@ -582,6 +615,11 @@ The seventeenth ran the asserting step as it now stands.
 [run-15]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555493385
 [run-16]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555500640
 [run-17]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46556623316
+[run-18]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46697224773
+[run-19]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46697230101
+[run-20]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46697234886
+[run-21]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698849326
+[run-22]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698855859
 
 ## Disclosure
 
