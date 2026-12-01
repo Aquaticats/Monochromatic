@@ -434,6 +434,27 @@ same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
 
+After the fifth merge, `main`'s own removal of the `blind` field from
+`TheHoldersAForceAsksAbout` (issue 6820's round, `bdd8f498d2`) had left one of
+its own controls passing that field, and `check` stopped on it
+(`keep/rented-final-ww-r6-2026-12-01T1900-FAILED-check.log`, E0560 at
+`removal_command_path_tests.rs:207`);
+that line and the pseudocode comment over it were brought to the struct as
+`main` now has it.
+The machine for that run was `ww-r6`, because the size the decision fixes was
+out of stock in the region a create asks first
+(`mvm: no flavor named "c3-16-flex" is in stock in region DE1`),
+so the calls named the regions that have it
+(`MVM_OVH_REGIONS="EU-SOUTH-MIL,EU-WEST-PAR,GRA11"`),
+which is the way out the round's own rules name ("another region").
+
+Then, on the tree this branch ends on
+(`keep/rented-final-ww-r6-2026-12-01T1920-GREEN-after-the-sixth-round.log`):
+check `Finished` in 1m 16s, clippy in 1m 32s,
+this round's three controls 3 of 3,
+`removal_completion_forced_arm` 20 of 20,
+and `the_refusals_before_the_clone_leaves_its_slot::tests` 2 of 2.
+
 After the fourth merge, which brought issue 6836's round and one more harness
 of the trait this round changes, a `check` failed on that file's new
 implementation (`keep/rented-last-ww-r4-2026-12-01T1720-FAILED-check.log`,
@@ -512,8 +533,10 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1` to `ww-r4`, one at a time,
+- **The machine prefix and size.** `ww-r1` to `ww-r6`, one at a time,
   on `c3-16-flex`, as the brief and the decision name them.
+  Where the create's first region was out of stock, the calls named the three
+  regions that have it, which the rules name as the way out.
 
 ## Step 9: what is not verified, and what is open
 
@@ -562,6 +585,17 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
+- The fifth and last, `b04484280c` (2026-12-01T16:38:59-05:00), met no conflict and
+  brought issue 6820's round, which removed the `blind` field from
+  `TheHoldersAForceAsksAbout` and left one control of its own passing it
+  (step 7), and the descent round's sentence on a group a control-group
+  namespace does not hold.
+  Its README and SPEC edits sit in the passage this round also wrote, and the
+  merge kept both: the refusals `main` removed are gone and this round's
+  paragraph on a task it could not weigh stands
+  (`grep -n "A read of a task's mount-namespace link or of its control-group line" README.md`
+  answers `:2989`, and `grep -n "A task the act could not weigh leaves one line of its own" SPEC.md`
+  answers `:7343`).
 - The fourth, `d4469b090d` (2026-12-01T15:53:21-05:00), met no conflict and
   brought issue 6836's round,
   whose new `AHolderNamespacesTasks` harness in
@@ -584,17 +618,21 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made four machines one at a time, `ww-r1`, `ww-r2`, `ww-r3` and
-`ww-r4`, and destroyed every one of them:
+The round made six machines one at a time, `ww-r1` to `ww-r6`, and destroyed
+every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
 `ww-r2`'s destroy answered the same
-(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`)
-and `ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`),
+(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
+`ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`)
+and `ww-r6`'s (`keep/rented-destroy-ww-r6-2026-12-01T1935.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
 "no VM begins this round's prefix" after each, the last of them kept in
-`keep/the-prefix-listing-2026-12-01T1830.txt`.
+`keep/the-prefix-listing-final-2026-12-01T1940.txt`.
+`ww-r5` was never listed: its create failed and the create step proved no
+machine of that name was left
+(`keep/rented-final-ww-r5-2026-12-01T1845-FAILED-stderr.log`).
 The provider's listing answered 500 three times while `ww-r4` was being made
 (`keep/rented-last-ww-r4-second-2026-12-01T1740-FAILED-stderr.log`,
 `keep/rented-last-ww-r4-third-2026-12-01T1750-FAILED-stderr.log`),
@@ -675,6 +713,27 @@ same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
 
+After the fifth merge, `main`'s own removal of the `blind` field from
+`TheHoldersAForceAsksAbout` (issue 6820's round, `bdd8f498d2`) had left one of
+its own controls passing that field, and `check` stopped on it
+(`keep/rented-final-ww-r6-2026-12-01T1900-FAILED-check.log`, E0560 at
+`removal_command_path_tests.rs:207`);
+that line and the pseudocode comment over it were brought to the struct as
+`main` now has it.
+The machine for that run was `ww-r6`, because the size the decision fixes was
+out of stock in the region a create asks first
+(`mvm: no flavor named "c3-16-flex" is in stock in region DE1`),
+so the calls named the regions that have it
+(`MVM_OVH_REGIONS="EU-SOUTH-MIL,EU-WEST-PAR,GRA11"`),
+which is the way out the round's own rules name ("another region").
+
+Then, on the tree this branch ends on
+(`keep/rented-final-ww-r6-2026-12-01T1920-GREEN-after-the-sixth-round.log`):
+check `Finished` in 1m 16s, clippy in 1m 32s,
+this round's three controls 3 of 3,
+`removal_completion_forced_arm` 20 of 20,
+and `the_refusals_before_the_clone_leaves_its_slot::tests` 2 of 2.
+
 After the fourth merge, which brought issue 6836's round and one more harness
 of the trait this round changes, a `check` failed on that file's new
 implementation (`keep/rented-last-ww-r4-2026-12-01T1720-FAILED-check.log`,
@@ -753,8 +812,10 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1` to `ww-r4`, one at a time,
+- **The machine prefix and size.** `ww-r1` to `ww-r6`, one at a time,
   on `c3-16-flex`, as the brief and the decision name them.
+  Where the create's first region was out of stock, the calls named the three
+  regions that have it, which the rules name as the way out.
 
 ## Step 9: what is not verified, and what is open
 
@@ -803,6 +864,17 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
+- The fifth and last, `b04484280c` (2026-12-01T16:38:59-05:00), met no conflict and
+  brought issue 6820's round, which removed the `blind` field from
+  `TheHoldersAForceAsksAbout` and left one control of its own passing it
+  (step 7), and the descent round's sentence on a group a control-group
+  namespace does not hold.
+  Its README and SPEC edits sit in the passage this round also wrote, and the
+  merge kept both: the refusals `main` removed are gone and this round's
+  paragraph on a task it could not weigh stands
+  (`grep -n "A read of a task's mount-namespace link or of its control-group line" README.md`
+  answers `:2989`, and `grep -n "A task the act could not weigh leaves one line of its own" SPEC.md`
+  answers `:7343`).
 - The fourth, `d4469b090d` (2026-12-01T15:53:21-05:00), met no conflict and
   brought issue 6836's round,
   whose new `AHolderNamespacesTasks` harness in
@@ -825,17 +897,21 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made four machines one at a time, `ww-r1`, `ww-r2`, `ww-r3` and
-`ww-r4`, and destroyed every one of them:
+The round made six machines one at a time, `ww-r1` to `ww-r6`, and destroyed
+every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
 `ww-r2`'s destroy answered the same
-(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`)
-and `ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`),
+(`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
+`ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`)
+and `ww-r6`'s (`keep/rented-destroy-ww-r6-2026-12-01T1935.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
 "no VM begins this round's prefix" after each, the last of them kept in
-`keep/the-prefix-listing-2026-12-01T1830.txt`.
+`keep/the-prefix-listing-final-2026-12-01T1940.txt`.
+`ww-r5` was never listed: its create failed and the create step proved no
+machine of that name was left
+(`keep/rented-final-ww-r5-2026-12-01T1845-FAILED-stderr.log`).
 The provider's listing answered 500 three times while `ww-r4` was being made
 (`keep/rented-last-ww-r4-second-2026-12-01T1740-FAILED-stderr.log`,
 `keep/rented-last-ww-r4-third-2026-12-01T1750-FAILED-stderr.log`),
