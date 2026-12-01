@@ -28,8 +28,10 @@ so it is not the state the owner accepted on 2026-12-01:
 there the answer was `B: keep the rule, accept the limit`
 for a folder that nothing names as a mount point.
 
-The base this round works on is commit `34b8f2cb9f` of `main`
-(`git log --format=%cI -1` names its time in the log of this branch).
+The base this round works on is commit `34b8f2cb9f` of `main`,
+and the branch was merged with `origin/main` twice while it ran,
+the last time at `611b904676`,
+whose checks are the green run below.
 
 This page is the round's report,
 one section per step of the brief.
@@ -541,6 +543,12 @@ a CPU quota,
   (`cargo nextest run --release`):
   **`1392 tests run: 1392 passed, 28 skipped`** in 109.652 s,
   status 0,
+  run once more after the second merge of `origin/main` (commit `611b904676`):
+  check status 0,
+  clippy status 0,
+  `1392 tests run: 1392 passed, 28 skipped` in 108.647 s,
+  status 0,
+  kept as `keep/check-clippy-and-the-whole-suite-after-the-second-merge-2026-12-01T161357.log`,
   and the run's whole output is `keep/check-clippy-and-the-whole-suite-after-the-merge-2026-12-01T155552.log`.
   The names read from that output,
   for the controls this round added:
