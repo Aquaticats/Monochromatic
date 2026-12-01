@@ -1,0 +1,9812 @@
+{
+  "what": "What the real ripgrep walked for every widening flag of its own help, alone and in every ordered pair.",
+  "measuredVersion": "16.0.0",
+  "measuredRevision": null,
+  "measuredVersionLine": "ripgrep 16.0.0",
+  "measuredProgram": "/usr/bin/rg",
+  "measuredAt": "2026-12-01T00:58:08Z",
+  "generator": "package/search-shadow/cli/tests/widening_flag_pairs/measure_the_widening_flag_pairs.ts",
+  "measuredCommand": "node package/search-shadow/cli/tests/widening_flag_pairs/measure_the_widening_flag_pairs.ts <path to the real rg>",
+  "fixture": {
+    "what": "One repository root, its parent folder, and a home directory, each holding one rule file that names one marked file.",
+    "note": "<fixture> stands for the fixture folder the runs used; the walk reader never reads the value of --ignore-file.",
+    "alwaysListedFile": "plain.txt",
+    "listsFiles": "--files",
+    "namesARuleFile": [
+      "--ignore-file",
+      "<fixture>/ignore-rules.txt"
+    ],
+    "filesSourceFlags": [
+      "--no-ignore-files",
+      "--ignore-files"
+    ],
+    "configurationWords": [
+      "--hidden",
+      "--no-ignore-dot",
+      "--no-ignore-vcs"
+    ]
+  },
+  "marks": [
+    {
+      "part": "hidden",
+      "file": ".hidden-marker.txt"
+    },
+    {
+      "part": "dot",
+      "file": "dot-ignored.txt"
+    },
+    {
+      "part": "vcs",
+      "file": "vcs-ignored.txt"
+    },
+    {
+      "part": "exclude",
+      "file": "exclude-ignored.txt"
+    },
+    {
+      "part": "global",
+      "file": "global-ignored.txt"
+    },
+    {
+      "part": "files",
+      "file": "files-ignored.txt"
+    },
+    {
+      "part": "parent",
+      "file": "parent-ignored.txt"
+    }
+  ],
+  "wideningFlags": [
+    "--hidden",
+    "-.",
+    "--no-hidden",
+    "--no-ignore",
+    "--ignore",
+    "--no-ignore-dot",
+    "--ignore-dot",
+    "--no-ignore-exclude",
+    "--ignore-exclude",
+    "--no-ignore-files",
+    "--ignore-files",
+    "--no-ignore-global",
+    "--ignore-global",
+    "--no-ignore-parent",
+    "--ignore-parent",
+    "--no-ignore-vcs",
+    "--ignore-vcs",
+    "-u",
+    "-uu",
+    "-uuu",
+    "--unrestricted",
+    "--no-config"
+  ],
+  "refusedRowCount": 6,
+  "rowCount": 631,
+  "rows": [
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--hidden",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--hidden",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-.",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-.",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-hidden",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-hidden",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "exclude",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-dot",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-dot",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-dot",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-dot",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "exclude",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-exclude",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-exclude",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-exclude",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-exclude",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-files",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-files",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-global",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-global",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-global",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-global",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-parent",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-parent",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-parent",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-parent",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-vcs",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-ignore-vcs",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-vcs",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-vcs",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-u",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-u",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 2,
+      "printedMarks": [],
+      "error": "rg: error parsing flag -u: flag can only be repeated up to 3 times"
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-uu",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-uu",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 2,
+      "printedMarks": [],
+      "error": "rg: error parsing flag -u: flag can only be repeated up to 3 times"
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-uuu",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "-uuu",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 2,
+      "printedMarks": [],
+      "error": "rg: error parsing flag -u: flag can only be repeated up to 3 times"
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 2,
+      "printedMarks": [],
+      "error": "rg: error parsing flag -u: flag can only be repeated up to 3 times"
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 2,
+      "printedMarks": [],
+      "error": "rg: error parsing flag --unrestricted: flag can only be repeated up to 3 times"
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--unrestricted",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--unrestricted",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "files",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 2,
+      "printedMarks": [],
+      "error": "rg: error parsing flag -u: flag can only be repeated up to 3 times"
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-config"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-."
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-hidden"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-dot"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-exclude"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-config",
+        "--no-ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--no-config",
+        "--ignore-files"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-global"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-parent"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-vcs"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-u"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-uu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-uuu"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--unrestricted"
+      ],
+      "configurationWords": null,
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--hidden"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--hidden",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-."
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-.",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-hidden"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-hidden",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-dot"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-dot",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-dot"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-dot",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-exclude"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-exclude",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "exclude"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-exclude"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-exclude",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-files"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-files",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "files"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-files"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-files",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-global"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-global",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-global"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-global",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-parent"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-parent",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-parent"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-parent",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--no-ignore-vcs"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-ignore-vcs",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "vcs",
+        "exclude",
+        "global"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--ignore-vcs"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--ignore-vcs",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": []
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-u"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-u",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-uu"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uu",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "-uuu"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "-uuu",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "hidden",
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--no-config",
+        "--unrestricted"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    },
+    {
+      "arguments": [
+        "--files",
+        "--ignore-file",
+        "<fixture>/ignore-rules.txt",
+        "--unrestricted",
+        "--no-config"
+      ],
+      "configurationWords": [
+        "--hidden",
+        "--no-ignore-dot",
+        "--no-ignore-vcs"
+      ],
+      "exitCode": 0,
+      "printedMarks": [
+        "dot",
+        "vcs",
+        "exclude",
+        "global",
+        "parent"
+      ]
+    }
+  ]
+}

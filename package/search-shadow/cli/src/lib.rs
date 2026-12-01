@@ -154,6 +154,20 @@ mod invoked_name_tests;
 #[cfg(test)]
 mod policy_tests;
 
+/// What:
+/// The test that holds the walk reader against what the real ripgrep walked for every widening flag alone and for
+/// every ordered pair of two of them.
+/// Why:
+/// The table it reads was measured by another program, so the reading is checked against ripgrep rather than
+/// against a second copy of the same understanding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './widening-flag-pair.test.ts';
+/// ```
+#[cfg(test)]
+mod widening_flag_pair_tests;
+
 /// The unit tests of the writer of a path that holds a byte which is not valid text.
 #[cfg(test)]
 mod readable_path_tests;
