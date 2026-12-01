@@ -508,6 +508,8 @@
 //!   maintenance) left for a resident consumer:
 //!   its fields,
 //!   its one JSON line and the reader of that line.
+//! - `work_item_names_a_writer_writes.rs`:
+//!   the names one queued item says its writer writes at the top of a worktree.
 //! - `push_record_waiting_for_its_programs.rs`:
 //!   the field a push record of a moved branch carries while the programs its push must run with are still on their way,
 //!   the rule that keeps a round from claiming such a record before they arrive,
@@ -854,6 +856,10 @@ pub mod work_item_settling;
 /// the steps that take and settle it,
 /// and the files they are declared beside.
 pub mod work_item;
+
+/// What one queued item says its writer writes at the top of a worktree,
+/// which is what a removal holds a folder at a freed name to.
+pub mod work_item_names_a_writer_writes;
 
 /// The digest a push's id carries for its branch,
 /// and what may follow the kind in an id.

@@ -91,6 +91,7 @@ fn write_fake_mpm(
     through_a_child_process::write_program(&directory.join("mpm"), script.as_bytes());
 }
 
+
 /// What:
 /// `fn start_shadow(root: &Path, arguments: &[&str]) -> Output` declares a helper that links the built binary
 ///           as `mpm` and runs it with a PATH holding the link directory then the fake mpm's directory.
@@ -152,7 +153,10 @@ fn link_the_shadow_as_mpm(root: &Path) -> std::path::PathBuf {
 
 /// What:
 /// `fn a_command_for_the_shadow(root: &Path, arguments: &[&str]) -> Command` is the one place every arm builds its
-/// command line: the link, the arguments, and the three directories the shadow reads its records from.
+/// command line:
+/// the link,
+/// the arguments,
+/// and the three directories the shadow reads its records from.
 /// Why:
 /// The arms differ in the `PATH` they give the child alone,
 /// so everything else about the run has to be built the same way.
@@ -181,7 +185,8 @@ fn a_command_for_the_shadow(
 
 /// What:
 /// `fn start_shadow_with_path(root: &Path, arguments: &[&str], path_variable: &OsStr) -> Output` starts the shadow
-/// with the `PATH` a test builds, byte for byte.
+/// with the `PATH` a test builds,
+/// byte for byte.
 /// Why:
 /// A `PATH` whose bytes are not text cannot travel through `&str`,
 /// and the case under test is exactly such a value (issue 6803).
@@ -232,6 +237,55 @@ fn start_shadow_with(
         .env("PATH", text_path(root))
         .envs(extra_env.iter().copied());
     return command.output().expect("run the shadow");
+}
+
+/// What:
+/// `fn start_shadow_with_the_variable_unset(root, arguments, variable, extra_env) -> Output` runs the same shadow
+/// through `env --unset=<variable>`,
+/// with the fixture's `PATH` and its extra variables on the `env` process itself.
+/// Why:
+/// The nesting refusal prints this very command as one of the two ways past its count,
+/// so a control runs the wrapper the line names rather than a stand-in for it,
+/// and the variable is set on the outer process so that only the unset can be what lets the start through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startShadowWithTheVariableUnset(root, args, variable, extraEnv): SpawnSyncReturns {
+///   return spawnSync('/usr/bin/env', [`--unset=${variable}`, linkTheShadowAsMpm(root), ...args], { env: fixtureEnv(root, extraEnv) });
+/// }
+/// ```
+fn start_shadow_with_the_variable_unset(
+    root: &Path,
+    arguments: &[&str],
+    variable: &str,
+    extra_env: &[(&str, &str)],
+) -> Output {
+    let link: std::path::PathBuf = link_the_shadow_as_mpm(root);
+    // What:     The command line every other arm builds, whose `PATH` and variables are copied out below.
+    // Why:      The way-out arm then runs the same command as the arm beside it and differs in the wrapper alone.
+    let command: Command = a_command_for_the_shadow(root, arguments);
+    // What:     `get_envs()` walks each variable the builder set, as a name and possibly a value.
+    // Why:      `envs` takes owned pairs, and a copy is what lets the builder go before the wrapper is built.
+    let mut variables: Vec<(std::ffi::OsString, std::ffi::OsString)> = Vec::new();
+    for (name, value) in command.get_envs() {
+        // What:     A value of `None` is a variable the builder removed, and the wrapper is given none of those.
+        // Why:      The shadow under the wrapper has to meet the environment the arm beside it meets.
+        if let Some(set_value) = value {
+            variables.push((name.to_os_string(), set_value.to_os_string()));
+        }
+    }
+    // What:     `/usr/bin/env` is named by its own path, because the fixture's `PATH` names only its own folders.
+    // Why:      `env` is the wrapper the printed way out names, and this machine answers `/usr/bin/env` for it.
+    // What:     The fixture's own `PATH`, without which the shadow would look the real `mpm` up on the machine's.
+    // Why:      The arm must meet the same `PATH` as the arm beside it, and no run here reaches a real `mpm`.
+    return Command::new("/usr/bin/env")
+        .arg(format!("--unset={variable}"))
+        .arg(link)
+        .env("PATH", text_path(root))
+        .envs(variables)
+        .envs(extra_env.iter().copied())
+        .output()
+        .expect("run the shadow through env");
 }
 
 /// What:

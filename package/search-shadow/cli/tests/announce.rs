@@ -286,7 +286,7 @@ fn rg_help_is_the_real_help_then_the_full_section() {
              - refuses the short flag -r anywhere (in ripgrep it is --replace, not grep's recursive flag)\n\
              - refuses a pipe on standard input beside a named search path (ripgrep reads the path and never the pipe, so the piped lines would be dropped)\n\
              - refuses --hidden, --no-ignore*, -u or -. with no search path and no piped input from a git repository root, unless SEARCH_SHADOW_ALLOW_WIDE=1 is set for one deliberate walk\n\
-             - caps its standard output at {cap} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {capped}\n\
+             - caps its standard output and its standard error at {cap} bytes each when that stream is not a terminal: past the cap the real tool is stopped, one line says which stream passed, and the run ends with status {capped}\n\
              Run `search-shadow --help` for the shadow itself.\n",
             real = real_stdout("rg", &[flag]),
             header = header(root.path(), "rg"),
@@ -322,12 +322,21 @@ fn every_tool_prints_the_real_help_output_then_one_section_naming_the_shadow() {
                 rest.starts_with(&format!("The help above is the real {name}'s own.")),
                 "{name} {flag}: {rest}"
             );
-            // The cap belongs to every shadowed tool, so every section names it with the same figures, and no tool's
-            // section may leave it out.
+            // The cap belongs to every shadowed tool the cap can stop, so every such section names it with the same
+            // figures, and no such section may leave it out. `ncdu` is the one name the cap never stops, so its section
+            // says that instead and must carry no cap line at all.
             let cap_line: String = format!(
-                "- caps its standard output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {CAPPED_EXIT_CODE}\n"
+                "- caps its standard output and its standard error at {MAX_OUTPUT_BYTES} bytes each when that stream is not a terminal: past the cap the real tool is stopped, one line says which stream passed, and the run ends with status {CAPPED_EXIT_CODE}\n"
             );
-            assert!(rest.contains(&cap_line), "{name} {flag}: {rest}");
+            if *name == "ncdu" {
+                assert!(
+                    rest.contains("- is never capped, whatever its standard output is:"),
+                    "{name} {flag}: {rest}"
+                );
+                assert!(!rest.contains(&cap_line), "{name} {flag}: {rest}");
+            } else {
+                assert!(rest.contains(&cap_line), "{name} {flag}: {rest}");
+            }
             assert!(
                 rest.ends_with("Run `search-shadow --help` for the shadow itself.\n"),
                 "{name} {flag}: {rest}"

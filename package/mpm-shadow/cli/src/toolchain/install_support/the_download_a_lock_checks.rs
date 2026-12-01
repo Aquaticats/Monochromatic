@@ -38,6 +38,10 @@ use super::super::http::DEFAULT_MAX_DOWNLOAD_BYTES;
 /// because the temporary name beside the target is built from it.
 use super::super::util::file_name_os;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// Downloads `url` to `target`,
 /// refusing the file unless its SHA-256 equals `sha256` (the value in the lock).
@@ -85,7 +89,7 @@ pub fn download_verified(
         let _ = fs::remove_file(&temporary);
         return Err(ToolchainError::failure(format!(
             "cannot move the verified download to {}: {error}",
-            target.display()
+            shown_in_a_sentence(target)
         )));
     }
     return Ok(target.to_path_buf());

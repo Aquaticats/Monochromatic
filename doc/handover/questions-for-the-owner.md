@@ -18,6 +18,206 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
+
+Your answer gave standard error a bound of its own,
+8 MiB on each stream,
+and the round that built it merged as `ad3b75f85d`.
+One case your answer did not name:
+a command typed at a terminal with one stream redirected,
+for example `rg x 2> messages`.
+Until now a terminal on standard output meant the shadow replaced itself with the real tool and capped nothing.
+Now each stream that is no terminal gets its own pipe and its own cap,
+so in that example the messages are cut at 8,388,608 bytes with the stop line,
+the tool runs as a child of the shadow,
+and what goes to the terminal stays unbounded.
+The session takes it as built,
+because it is your rule read plainly:
+a stream that is not a terminal is capped,
+and one that is a terminal never is.
+What it costs,
+by the round's own words:
+one more process and one pipe copy for a stream nothing watches,
+neither measured.
+The other ways the round did not take:
+pipe both streams whenever either is redirected,
+which would take the terminal from the tool,
+or cap nothing while either stream is a terminal,
+as before.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
+
+`mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
+not the named one alone.
+Issue 6834 asked which is meant.
+Its round searched the records (merge `76208dcbbb`):
+none decides it,
+and no version of the code ever converged the named tool alone.
+The session keeps today's behaviour,
+which is pnpm's shape (`pnpm add <package>` installs the whole lockfile beside the package),
+and the round made the README,
+the help text and the module docs say so:
+"A name never narrows the install:
+every locked tool this host applies to is converged either way,
+and a row that fails and was not named still makes the command exit 1".
+What it costs,
+measured by an earlier round:
+naming the Android tool alone took 71,321 ms and 1,299,641,373 bytes for the whole lock,
+against 45,677 ms for the Android row alone,
+with failures on rows beside it.
+The other way is that `install <tool>` converges only the rows named,
+as `update <tool id>@<version>` does.
+The round's record lays both out under "The choice this leaves to the owner".
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: two open points of the freed-name round stay as merged, and XFS is measured (recorded 2026-12-01T11:50:07-05:00)
+
+Two rounds that merged on 2026-12-01 left points for you in their reports.
+The session searched the decision records for an earlier answer to each,
+with a search that must hit,
+and takes these.
+
+- **A filling's leftovers at the name Git freed** (merge `ac490be730`).
+  When a worktree is removed and a folder still stands at its old path,
+  the wrapper now takes that folder away only when its own record names every file in it.
+  A copy's leftovers are taken that way.
+  A filling's leftovers are not,
+  so that folder is kept and the removal says what it kept.
+  It stays so:
+  taking them needs a change to which part of the code may read a filling's record,
+  and keeping a folder loses nothing.
+- **One status for "kept" and for "the registration could not be removed"**.
+  Both end with status 2,
+  and the printed line tells them apart.
+  It stays so:
+  no record asks for two statuses,
+  and a script that tests for a status other than zero reads both as "look at this".
+- **XFS takes the limits measured on ZFS**.
+  The round asked whether that is meant.
+  It is,
+  by your answer in the decision record on the clone rung
+  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`):
+  "Clone as main does on btrfs;
+  keep the rule on ZFS and on filesystems nobody measured."
+  What was missing is the measurement,
+  so issue 6837 has a round measure the clone against Git's own checkout on XFS,
+  changing no limit.
+
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
+
+A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
+ends or destroys.
+One became the question you answered on 2026-12-01,
+that no unfinished read of the holder scan stops a two-force removal.
+The session takes the other four as follows,
+and a round builds each.
+The reader's whole text is in the package's docs
+(`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`),
+and the takings are in the decision record of 2026-11-29,
+under "Four Low findings of the forced removal".
+
+- **A command that cannot read its own control group** (issue 6816).
+  A two-force removal started outside any service manager,
+  whose own control-group line cannot be read,
+  stops before it ends anything.
+  Without that line it cannot tell which processes sit above it,
+  and the README promises it never ends your account's manager.
+  Today it goes on.
+- **A holder outside a container's control groups** (issue 6825).
+  Run inside a container that shares the host's processes,
+  a two-force removal refuses a holder whose control group lies outside the container,
+  with a sentence,
+  and does not end it.
+  Today it would end such a holder,
+  and by its printed path alone that holder cannot be told from your account's manager.
+- **A hidden process in a copy of the mount namespace** (issue 6824).
+  When a merge removes a landed worktree,
+  a process that hides its working folder and stands in a copy of your mount namespace now keeps the worktree,
+  with the notice the cleanup already prints.
+  Today the worktree is removed under it.
+  Nothing forced is involved.
+- **A process of a holder's namespace that cannot be read** (issue 6821).
+  The reader asked for a question here and recommended stopping the removal.
+  The session took the other way instead,
+  because it changes nothing that is ended or destroyed compared with today and matches your answer of the same day:
+  the removal goes on,
+  that process is left alone,
+  and the report names it with the file the kernel refused.
+  If it was the one keeping the clone,
+  the last destroy fails after the snapshots are gone,
+  as it would today,
+  and now a line says which process to look at.
+  The other way is that the removal stops before it touches anything.
+
+To veto any of the four,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: the writer keeps its members while two of them are held, and ended rounds are started again (recorded 2026-12-01T10:04:54-05:00)
+
+Rounds write through four providers in turn.
+Two of the four are held by the provider's own answer for longer than a round lasts,
+one of them since 2026-11-30,
+so every round shares the other two.
+When both of those are full at the same moment for one request,
+the round ends,
+and the loop starts it again with its conversation kept.
+Measured from 09:50 on 2026-12-01,
+with 43 to 46 rounds running:
+4 rounds ended that way in 15 minutes,
+and the ones started again waited 135 to 291 seconds.
+That is about one part in fifty of the rounds' running time.
+From 09:00 to 09:50,
+with 28 to 34 rounds running,
+none ended that way.
+The session's pick:
+add no provider,
+keep handing rounds out,
+and let the loop start again what ends.
+Standard Neuralwatt stays closed for writers,
+as you asked on 2026-11-11 and again on 2026-11-23.
+What that gives up:
+those minutes,
+and more of them if more rounds run at once.
+To veto,
+write under this heading which provider and model to add and where in the order,
+or say so in the session.
+
+## Veto open: a shadow copy that cannot be read still stops, and now says why (recorded 2026-12-01T09:56:16-05:00)
+
+The four shadow tools look along `PATH` for the real tool.
+A file they cannot open to read gives them nothing to judge by,
+so they start it,
+as a shell would.
+If that file is a copy of a shadow,
+the copy stops with status 2 and one line,
+and the real tool behind it does not run.
+A gate read found that the tools' own READMEs and tests promise exactly this,
+and that you chose the stop for the nearest case on 2026-11-04.
+The session keeps the behaviour and has the stop line say that the file cannot be read and how to mend it.
+The one other way:
+pass such a file over when a readable real tool stands later on `PATH`.
+Example:
+with `/usr/local/bin/cargo` at mode 711 before `~/.cargo/bin/cargo`,
+you type `cargo build`.
+Today the first runs,
+as a shell would run it.
+Under the other way the second runs and no line says so;
+in return,
+an unreadable shadow copy second on `PATH` no longer stops the call.
+To veto,
+write under this heading "pass it over when a readable one stands later",
+or say so in the session.
+
 ## Veto open: `cargo-shadow`'s record of mount points keeps every line again (recorded 2026-12-01T09:50:33-05:00)
 
 A merge of this morning made a cleanup pass forget a mount point,
@@ -48,6 +248,13 @@ The session ran it and filed issue 6833,
 whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
 each measured,
 or that the line says which shells it is for where no one form can carry a word.
+Added at 2026-12-01T11:33:45-05:00:
+a round on `mpm-shadow` found that `dash` does not read the form either (merge `32cd9e2520`),
+so a person whose `/bin/sh` is `dash` reads a literal dollar sign.
+The round on issue 6833 now measures `dash` beside the four shells and builds nothing for it:
+it reports what `dash` reads of today's forms and of the new ones.
+Whether printed commands are also meant for `dash` is not decided,
+and that table is what a question on it would rest on.
 To veto,
 write under this heading what you want,
 or say so in the session.

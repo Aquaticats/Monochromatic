@@ -27,6 +27,13 @@ pub(crate) mod run_progress;
 #[cfg(test)]
 pub(crate) mod test_support;
 
+/// The pending journal a control writes so a folder at a freed name is shown to be a copy's leftovers;
+///  never part of the release executable.
+#[cfg(test)]
+#[cfg(unix)]
+#[path = "a_copy_journal_a_control_writes.rs"]
+pub(crate) mod a_copy_journal_a_control_writes;
+
 /// The arm a control hands a forwarded run or a removal when its subject is not what the arm does:
 /// one that answers every question with no ending;
 ///  never part of the release executable.
