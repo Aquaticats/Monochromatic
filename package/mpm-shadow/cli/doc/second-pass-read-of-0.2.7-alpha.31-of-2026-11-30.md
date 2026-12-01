@@ -388,6 +388,48 @@ Documented, older, and a design choice; recorded as the largest remaining cost o
 Mend: when the root holds a tool directory no known lock names at all, say so in the output (or require `--lock`) before it deletes.
 Read, not run.
 
+##### This round on L-7, 2026-11-30T22:06:32-05:00: confirmed and measured, not decided
+
+Unapproved and non-final; the owner declares completion.
+L-7 is a documented choice and is not this round's to decide, so nothing here changes the behaviour.
+**Measured on a fixture**, with the release binary and a disposable home, in one account-wide toolchain root holding a
+checkout A's finished copies (named by A's lock) and a repository B's (named only by B's lock, which the run never
+reads):
+
+- A's `prune --toolchain` deleted four of B's copies, on four routes: `cargo-binstall` 3,000,072 bytes,
+  `archive` 2,000,082, `cargo-git` 4,000,028 and `go-install` 5,000,000.
+- That is 14,000,182 bytes of a 23,000,265-byte root.
+- The routes alpha.30 added reach 11,000,110 of those bytes in three copies;
+  the `cargo-binstall` copy is the reach the verb had before.
+- A's own copies stayed, and so did B's `android-sdk` copy, which no shape judges.
+- Before the run the dry run prints the same four paths, which is the only warning a person gets.
+
+The whole measurement, with the commands and their output, is kept beside this round's report in its scratch folder
+(`what-a-prune-of-one-repository-removes-from-the-shared-toolchain-root-2026-11-30.txt`), which expires.
+
+**The question it leaves, and what each answer would do** (the owner's, not this round's):
+
+1.  Say it in the output and delete: a run whose toolchain root holds a tool directory no known lock names prints one
+    line before it deletes, naming the directory and the `--lock` flag.
+    A person then sees the state; a scheduled run still deletes B's copies unless B's lock is given.
+    This is the finding's own mend and costs one sentence and one line of output per such directory.
+2.  Refuse the run until `--lock` names something that does: `prune --toolchain` refuses when it would delete a
+    directory no known lock names, and the refusal says which directory and which flag.
+    That closes the wrong answer entirely and makes the verb refuse in the ordinary case of a tool directory whose rows
+    left every lock, which is the cleanup the verb exists for; a person then removes that directory by hand or passes
+    `--lock`.
+3.  Keep the root private to one repository: a root per checkout (or per `MONOCHROMATIC_WORKTREE_ROOT`), so no run can
+    reach another repository's copies.
+    That ends the class of wrong answers, and it changes the layout every installed tool lives at: every tool becomes
+    one copy per checkout, and a machine with several checkouts downloads and builds each tool once per checkout.
+4.  Keep the shared root and a register of every repository's lock: a run reads the locks of the trees this tool has
+    installed into, from a record it writes, and treats each as known.
+    That keeps one copy per account and makes a prune see the other repositories, and it needs a record that can go
+    stale (a tree that was deleted leaves its lock named for ever or not at all), which is the same class of problem as
+    the mount record this tool already admits it cannot close (the section on the open state above).
+
+This round chose none of them and changed nothing for L-7.
+
 #### L-8: the `MAX_ARRIVAL_HOPS` comment states an observation the recorded run did not make
 
 Where:
