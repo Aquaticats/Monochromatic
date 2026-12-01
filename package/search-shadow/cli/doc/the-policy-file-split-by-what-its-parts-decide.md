@@ -203,14 +203,14 @@ with these limits:
 
 - `mise run //package/search-shadow/cli:lint`,
   which is `cargo check`,
-  and printed `Finished dev profile [unoptimized + partial debuginfo] target(s) in 0.22s`,
+  and printed `Finished dev profile [unoptimized + partial debuginfo] target(s) in 0.24s`,
 - `mise run //package/search-shadow/cli:lint:clippy`,
   which is `cargo clippy --release --all-targets -- --deny warnings`.
-  It printed `Finished release profile [optimized] target(s) in 0.91s`,
+  It printed `Finished release profile [optimized] target(s) in 1.13s`,
   with no warning and no error,
 - `mise run //package/search-shadow/cli:test`,
   which is `cargo nextest run --release`,
-  and printed `Summary [   2.444s] 258 tests run: 258 passed, 0 skipped`,
+  and printed `Summary [   2.595s] 258 tests run: 258 passed, 0 skipped`,
   whose last two lines name
   `monochromatic-search-shadow::the_output_cap the_same_signal_to_the_tool_alone_gives_the_same_shell_code`
   and `monochromatic-search-shadow::the_output_cap a_signal_sent_to_the_search_ends_the_tool_with_it`,
@@ -221,7 +221,9 @@ with these limits:
 - `cargo fmt --check` in the package folder,
   which printed 135 diff hunks across the crate,
   none of them in `src/policy.rs`,
-  and the four in the two new files are moved lines whose length the crate's formatting has never taken,
+  and the five in the two new files,
+  three in the walk reader and two in the refusal file,
+  are moved lines whose length the crate's formatting has never taken,
 - `pandoc --from=gfm --to=html5` on this file and on the second-pass read,
   read in the rendered text.
 
