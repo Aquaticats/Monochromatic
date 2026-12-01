@@ -125,11 +125,11 @@ read from the source on `main`:
 
 - the arm without a fault is a bounded wait,
   `wait_up_to(STATE_WAIT, …)` with `STATE_WAIT` of twenty seconds,
-  at `src/quiescence_failure_tests.rs:482-484`,
+  at `src/quiescence_failure_tests.rs:482-485`,
   so a group that empties or is removed within twenty seconds is no failure;
 - the read it waits on,
   `scope_is_absent_or_empty`,
-  at `src/quiescence_failure_tests.rs:198-215`,
+  at `src/quiescence_failure_tests.rs:199-216`,
   answers `ENOENT` and `ENODEV` as a group with no member,
   which is the two answers the removal gives.
 
@@ -163,8 +163,8 @@ An armed switch the run never reaches stays armed for the next run on that threa
 and the loop has no check that nothing was armed before its control run.
 
 The order one iteration asks them,
-at `src/quiescence_failure_tests.rs:446`
-(the loop) and `:505`
+at `src/quiescence_failure_tests.rs:447`
+(the loop) and `:506`
 (where the fault is armed before its run):
 
 1. `Point::ContainmentStopError` at the head of `stop_reading`
@@ -193,7 +193,7 @@ What an iteration leaves armed:
 
 - a spent arm leaves the cell `false`;
 - both fault arms end in a refusal and read their own switch back,
-  at `src/quiescence_failure_tests.rs:511`,
+  at `src/quiescence_failure_tests.rs:514`,
   and `assert!(consumed, …)` is what would name an arm no step reached;
   an arm no step of an iteration reaches was therefore not this loop's,
   and the capture is not that either.
@@ -285,7 +285,7 @@ stop or look.
   (`keep/the-red-run-of-the-arm-name-control-2026-11-30.log`);
 - the words of a failure read the scope the way the shipped listing reads it:
   `the_processes_listed_in_a_scope`,
-  at `src/quiescence_failure_tests.rs:237-286`,
+  at `src/quiescence_failure_tests.rs:238-288`,
   walks the scope's own group and every group below it
   and names each member with the group it stands in,
   because `populated` counts a group below the scope
@@ -392,7 +392,7 @@ not of its own group only.
   the words now name that error,
   and no control reaches it.
 - The `ENODEV` half of `scope_is_absent_or_empty`,
-  at `src/quiescence_failure_tests.rs:205-214`,
+  at `src/quiescence_failure_tests.rs:214-216`,
   is not reached by a control:
   the removal's window cannot be timed from outside,
   and the `ENOENT` half is the half the control reaches,
