@@ -1177,11 +1177,15 @@ so a comparison that ignores them would not be tighter than Git's own.
   **4,096 of 4,096** match,
   none zeroed,
   and the landed index recorded 4,096.
-  The captures show what wrote the record:
-  the copy of the live index,
-  327,808 bytes,
-  is the person's own `git add`'s,
-  and real Git's commit wrote it back at 327,852 bytes with the tree cache.
+  The captures show the file through the commit:
+  the copy of the live index is 327,808 bytes,
+  which is the size of the index the person's own `git add --all` left,
+  and the same file is 327,852 bytes after real Git's commit.
+  That the 44 extra bytes are the tree cache is read from the index format
+  and from what Git writes after a commit (`builtin/commit.c`,
+  `prepare_to_commit`,
+  whose `cache_tree_update` runs before `write_locked_index`);
+  the capture does not decode the extension.
 - **`merge-commit`,
   one wrapped `git commit` that concludes a merge of 4,096 paths**:
   **4,096 of 4,096** match,
