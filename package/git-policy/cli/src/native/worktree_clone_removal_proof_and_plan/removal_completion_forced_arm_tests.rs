@@ -21,7 +21,12 @@
 //! ```
 
 use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::clone_holder_scan::holder_scan::{
+    HolderScan,
+    MAXIMUM_DETAIL_LINES,
+    MAXIMUM_MOUNT_NAMESPACES,
+    MAXIMUM_MOUNTS_PER_NAMESPACE,
+};
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -702,196 +707,211 @@ fn every_kind_of_unfinished_read() -> Vec<IncompleteRead> {
             namespace: String::from("mnt:[4026532004]"),
         },
         IncompleteRead::NamespacesPastTheBound {
-            bound: 1024,
+            bound: MAXIMUM_MOUNT_NAMESPACES,
         },
         IncompleteRead::DetailsPastTheBound {
-            bound: 1024,
+            bound: MAXIMUM_DETAIL_LINES,
         },
         IncompleteRead::MountsPastTheBound {
             namespace: String::from("mnt:[4026532005]"),
-            bound: 8,
+            bound: MAXIMUM_MOUNTS_PER_NAMESPACE,
         },
     ];
 }
 
 /// What:
-///  One scan of the holder that holds the clone,
+///  The namespace a control's scan names when it needs a holder namespace no
+///  task of the machine is in.
+/// Why:
+///  Weighing one holder reads every task of that holder's namespace,
+///  so a control that named this machine's own namespace would read whatever
+///  else happens to run in it and would pass or fail by that;
+///  a namespace no task is in is refused by the read itself,
+///  before any task of this machine is read,
+///  which is deterministic and is the refusal these controls assert.
+///  The number is the one `a_scan_with_a_holder` states,
+///  and a machine that held a namespace of that number would fail the control
+///  at the assertion that names this namespace rather than pass it silently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_NAMESPACE_NO_TASK_IS_IN = 'mnt:[4026532001]';
+/// ```
+const A_NAMESPACE_NO_TASK_IS_IN: &str = "mnt:[4026532001]";
+
+/// What:
+///  One scan that names a holder namespace no task of the machine is in,
 ///  carrying the reads the scan could not finish.
 /// Why:
 ///  The scan is the removal's own reader of holders,
-///  so a control states the holder and the unfinished reads in one value,
-///  which is the value the removal hands the act.
+///  so one value states both facts the removal asks about,
+///  and the weighing of this holder refuses before it reads any task of this
+///  machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const scan = { ...aScanOfTheHolderThatHoldsTheClone(held), incomplete: reads };
+/// const scan = { ...aScanOfAHolderNoTaskIsIn(), incomplete: reads };
 /// ```
-fn a_scan_of_the_holder_with_unfinished_reads(
-    held: &AHolderHoldingTheClone,
-    reads: Vec<IncompleteRead>,
-) -> HolderScan {
-    // What: the scan a control states, which already names the holder and no unfinished read.
-    // Why:  the holder is read from the kernel once, and this adds only the reads the kind is about.
+fn a_scan_of_a_holder_no_task_is_in(reads: Vec<IncompleteRead>) -> HolderScan {
+    // What: the holder namespace and its one stated task, which no process table holds.
+    // Why:  the row's task is the reader the scan keeps as evidence, and here it only has to be a path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const scan = aScanOfTheHolderThatHoldsTheClone(held);
+    // const holder = { namespace: A_NAMESPACE_NO_TASK_IS_IN, task: '/proc/4242', mounts: [{ mountId: 41, mountPoint: '/srv/holder' }] };
     // ```
-    let mut scan: HolderScan = a_scan_of_the_holder_that_holds_the_clone(held);
-    scan.incomplete = reads;
-    return scan;
-}
-
-/// What:
-///  The sentence a removal stopped with when the act went to a child of its own session,
-///  and a panic naming the stop when it stopped at anything else.
-/// Why:
-///  The controls below read that sentence for the child's own number,
-///  so a stop of another kind must fail at the line that names it rather than at a read of digits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const said = stop.kind === 'the-act-went-to-a-child-of-its-own-session' ? stop.said : throw(stop.message());
-/// ```
-fn the_line_the_act_went_to_a_child_with(stop: RemovalStop) -> String {
-    // What: the sentence only that stop carries, and every other stop's message as the panic.
-    // Why:  a blind refusal of the scan's reads used to answer before the act was asked,
-    //  so the panic's own text is what a control on that tree fails with, and it names the reads it refused on.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (stop.kind !== 'the-act-went-to-a-child-of-its-own-session') throw new Error(stop.message());
-    // return stop.said;
-    // ```
-    return match stop {
-        RemovalStop::TheActWentToAChildOfItsOwnSession {
-            said,
-        } => said,
-        other => panic!("the act is asked for these holders, not stopped by {other:?}"),
+    let holder: NamespaceHolder = NamespaceHolder {
+        namespace: String::from(A_NAMESPACE_NO_TASK_IS_IN),
+        task: PathBuf::from("/proc/4242"),
+        mounts: vec![HeldMount {
+            mount_id: 41,
+            root: PathBuf::from("/"),
+            mount_point: PathBuf::from("/srv/holder"),
+        }],
     };
+    return a_scan(vec![holder], reads);
 }
 
 /// What:
 ///  A scan that named a holder and could not finish one read of every kind
-///  does not stop a two-force removal before the unmount,
-///  which asks for the unmount,
-///  writes the plan and asks the act.
+///  does not stop a two-force removal at the read before the unmount.
 /// Why:
-///  That is the owner's answer of 2026-12-01 at the first of the two places it covers:
-///  the read before the unmount no longer refuses on a read of the scan,
-///  so the removal ends the holders it saw and goes on.
-///  The act takes the detach here because the holder is a task of the control's own unit,
-///  which is the only ending a control's own child can reach,
-///  and reaching it is the proof that both reads of the order were passed.
+///  That is the owner's answer of 2026-12-01 at the first of the two places it
+///  covers:
+///  the read before the unmount refuses nothing for a read of the scan,
+///  so the refusal a person reads there is the holder's own.
+///  The holder is one no task of the machine is in,
+///  so the removal's own weighing of it is refused before any task of this
+///  machine is read,
+///  and that refusal is what the removal stops at once the scan's reads stop
+///  stopping it.
 ///  Red before the mend:
-///  the stop was the scan's own refusal, whose sentence names the unfinished read.
+///  the stop was the scan's own refusal, whose sentence names the unfinished
+///  read and says nothing was ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const reads = everyKindOfUnfinishedRead();
-/// const scans = inOrder([withReads(held, reads), withReads(held, reads), clear]);
-/// const stop = over(name, scans).completedWith(two, TheForcedArmThisBuildHas).expectErr();
-/// const said = theLineTheActWentToAChildWith(stop);
-/// expect(said).not.toContain('could not read every namespace it meant to');
-/// expect(waitForTheChildTheLineNames(said)).toBe(0);
+/// const scans = inOrder([aHolderNoTaskIsIn(everyKindOfUnfinishedRead())]);
+/// const stop = over(name, scans).completedWithUnmount(two, TheForcedArmThisBuildHas, unmount).expectErr();
+/// expect(stop.message()).not.toContain('could not read every namespace it meant to');
+/// expect(stop.message()).toContain(A_NAMESPACE_NO_TASK_IS_IN);
+/// expect(unmount.asked.get()).toBe(0);
 /// ```
 #[test]
 fn an_unfinished_read_before_the_unmount_does_not_stop_a_two_force_removal() {
-    let held: AHolderHoldingTheClone =
-        a_holder_holding_the_clone("forced-act-unfinished-read-before-the-unmount");
-    let reads: Vec<IncompleteRead> = every_kind_of_unfinished_read();
-    let before_the_unmount: HolderScan =
-        a_scan_of_the_holder_with_unfinished_reads(&held, reads.clone());
-    let before_the_act: HolderScan = a_scan_of_the_holder_with_unfinished_reads(&held, reads);
-    let mut child: Child = held.child;
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-unfinished-read-before-the-unmount",
-        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+        ScriptedHolders::in_order(vec![a_scan_of_a_holder_no_task_is_in(
+            every_kind_of_unfinished_read(),
+        )]),
     );
+    // What: an unmount the removal counts, which this refusal must never reach.
+    // Why:  the two places the answer covers are told apart by whether the unmount was asked,
+    //  so the count is what says this stop is the first of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unmount = { cloneGuid: whole.fixture.recorded().cloneGuid, asked: new Cell(0) };
+    // ```
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
     let stop: RemovalStop = whole
-        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
-        .expect_err("a holder of the removal's own unit takes the detach");
-    let said: String = the_line_the_act_went_to_a_child_with(stop);
+        .completed_with_unmount(
+            RemovalForce::of_count(2),
+            &TheForcedArmThisBuildHas,
+            &unmount,
+        )
+        .expect_err("the holder's own read refuses the removal");
+    let said: String = stop.message();
     assert!(
         !said.contains("could not read every namespace it meant to"),
         "no read of the scan refuses the removal: {said}"
     );
-    // What: the child this control's own removal forked, waited for by the number its line names.
-    // Why:  the child ends the holder and makes the rest of the removal, so a control that left it running
-    //  would end the test with a process of its own still working.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(waitForOwnChild(theChildTheLineNames(said))).toBe(0);
-    // ```
-    let number: i32 = the_child_the_line_names(said.as_str());
-    assert_eq!(
-        wait_for_own_child(number),
-        0,
-        "the child ended as one that finished"
-    );
     assert!(
-        child.try_wait().expect("the holder answers").is_some(),
-        "the child ended the holder the command's own group spared"
+        said.contains(A_NAMESPACE_NO_TASK_IS_IN),
+        "the refusal is the holder namespace's own: {said}"
+    );
+    assert_eq!(
+        unmount.asked.get(),
+        0,
+        "the removal refused before it asked for the unmount"
     );
 }
 
 /// What:
-///  The same, at the second place the answer covers:
-///  a scan the removal made after the plan that could not finish one read of every kind
-///  does not stop the act.
+///  The same at the second place the answer covers:
+///  a scan the removal made after the plan that could not finish one read of
+///  every kind does not stop the act.
 /// Why:
-///  The first scan of this control finishes every read it meant to make,
-///  so the read before the unmount refuses nothing and the act's own refusal is the one this control is about;
-///  the act is asked again after the plan because a holder can appear in between.
+///  The first scan of this control names no holder,
+///  so the read before the unmount refuses nothing whatever it could not read,
+///  the removal asks for the unmount and writes the plan,
+///  and the act's own read is the one this control is about.
 ///  Red before the mend:
-///  the act refused with its own sentence,
-///  which says the clone has left its slot and that nothing else was changed.
+///  the act refused with its own sentence about the scan's unfinished read,
+///  before the weighing,
+///  and the stop said nothing else was changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const scans = inOrder([cleanOfReads(held), withReads(held, reads), clear]);
-/// const stop = over(name, scans).completedWith(two, TheForcedArmThisBuildHas).expectErr();
-/// const said = theLineTheActWentToAChildWith(stop);
-/// expect(said).not.toContain('could not read every namespace it meant to');
-/// expect(waitForTheChildTheLineNames(said)).toBe(0);
+/// const reads = everyKindOfUnfinishedRead();
+/// const scans = inOrder([aScan([]), aHolderNoTaskIsIn(reads)]);
+/// const stop = over(name, scans).completedWithUnmount(two, TheForcedArmThisBuildHas, unmount).expectErr();
+/// expect(stop.message()).not.toContain('could not read every namespace it meant to');
+/// expect(stop.message()).toContain(A_NAMESPACE_NO_TASK_IS_IN);
+/// expect(unmount.asked.get()).toBe(1);
 /// ```
 #[test]
-fn an_unfinished_read_after_the_plan_does_not_stop_a_two_force_removal() {
-    let held: AHolderHoldingTheClone =
-        a_holder_holding_the_clone("forced-act-unfinished-read-after-the-plan");
+fn an_unfinished_read_after_the_plan_does_not_stop_the_act() {
     let reads: Vec<IncompleteRead> = every_kind_of_unfinished_read();
-    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
-    let before_the_act: HolderScan = a_scan_of_the_holder_with_unfinished_reads(&held, reads);
-    let mut child: Child = held.child;
+    // What: the scan before the unmount, which names no holder and still could not finish every read.
+    // Why:  a scan that named no holder refused nothing on that tree either, so the act's own read is what this
+    //  control isolates, and the same unfinished reads stand in both scans.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beforeTheUnmount = aScan([], reads);
+    // ```
+    let before_the_unmount: HolderScan = a_scan(Vec::new(), reads.clone());
+    let before_the_act: HolderScan = a_scan_of_a_holder_no_task_is_in(reads);
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-unfinished-read-after-the-plan",
-        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act]),
     );
+    // What: an unmount the removal counts, which this refusal comes after.
+    // Why:  the act is asked only once the clone has left its slot and the plan stands, so a count of one says the
+    //  stop is the second place and not the first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unmount = { cloneGuid: whole.fixture.recorded().cloneGuid, asked: new Cell(0) };
+    // ```
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
     let stop: RemovalStop = whole
-        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
-        .expect_err("a holder of the removal's own unit takes the detach");
-    let said: String = the_line_the_act_went_to_a_child_with(stop);
+        .completed_with_unmount(
+            RemovalForce::of_count(2),
+            &TheForcedArmThisBuildHas,
+            &unmount,
+        )
+        .expect_err("the holder's own read refuses the act");
+    let said: String = stop.message();
     assert!(
         !said.contains("could not read every namespace it meant to"),
         "no read of the scan refuses the act: {said}"
     );
-    // What: the child this control's own removal forked, waited for by the number its line names.
-    // Why:  the same child the control above waits for, and the same reason: it must not outlive the test.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(waitForOwnChild(theChildTheLineNames(said))).toBe(0);
-    // ```
-    let number: i32 = the_child_the_line_names(said.as_str());
-    assert_eq!(
-        wait_for_own_child(number),
-        0,
-        "the child ended as one that finished"
-    );
     assert!(
-        child.try_wait().expect("the holder answers").is_some(),
-        "the child ended the holder the command's own group spared"
+        said.contains(A_NAMESPACE_NO_TASK_IS_IN),
+        "the refusal is the holder namespace's own: {said}"
+    );
+    assert_eq!(
+        unmount.asked.get(),
+        1,
+        "the act refused after the entry asked for the unmount"
     );
 }
 
