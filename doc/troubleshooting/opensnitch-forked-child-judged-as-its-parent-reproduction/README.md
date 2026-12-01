@@ -583,8 +583,10 @@ and what was not:
   A start of this line's daemon on a machine that has nothing of it has the rule
   that queues in place within a quarter of a second:
   that was watched on ten starts.
-  Forty starts were made in all,
-  thirty of them before this step was changed and ten after,
+  Forty starts were made in all:
+  twenty of this step's two earlier forms,
+  ten of the daemon started the way this step starts it,
+  and ten of this step as it now stands,
   and none of the forty ended without the rule.
   So on these machines the wait does not miss a start that queues,
   and the state is not one a plain start reaches here.
