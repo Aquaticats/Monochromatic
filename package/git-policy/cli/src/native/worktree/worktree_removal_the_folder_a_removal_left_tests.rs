@@ -196,61 +196,6 @@ fn a_writer_puts_the_folder_back(folder: &Path) {
 }
 
 /// What:
-///  The journal a copy of a worktree's ignored state writes before it touches the destination,
-///  naming the ignored roots it is copying there.
-/// Why:
-///  That journal is the one record of this program that says which names a copy writes at the top of
-///  the worktree,
-///  and a control that needs a folder shown to be a writer's own leftovers stands where the copy
-///  itself stands:
-///  the copy writes its journal before its first entry.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const journal = createJournalFor({ commonDir, destinationRoot, snapshot: { selectedRoots: ['node_modules'], ... }, owner });
-/// ```
-fn a_copy_leaves_its_journal(
-    common_dir: &Path,
-    destination_root: &Path,
-    selected_roots: &[&[u8]],
-) {
-    let container: PathBuf = destination_root
-        .parent()
-        .expect("the freed name stands in a folder")
-        .join(".cli-git-worktree-copy-0000000000a1");
-    let snapshot: crate::worktree_copy_stage_snapshot::StagedSnapshot =
-        crate::worktree_copy_stage_snapshot::StagedSnapshot {
-            entries: Vec::new(),
-            selected_roots: selected_roots
-                .iter()
-                .map(|root: &&[u8]| {
-                    return root.to_vec();
-                })
-                .collect(),
-            source_root: destination_root
-                .parent()
-                .expect("the freed name stands in a folder")
-                .to_path_buf(),
-            stage_container: container.clone(),
-            stage_root: container.join("payload"),
-            unreadable: Vec::new(),
-            uncopiable: Vec::new(),
-            unsettled: Vec::new(),
-            other_file_system: Vec::new(),
-            mount_table_unreadable: Vec::new(),
-        };
-    let owner: crate::worktree_copy_owner::CopyOwner =
-        crate::worktree_copy_owner::current_copy_owner().expect("this process names itself");
-    crate::worktree_copy_journal::create_journal_for(
-        common_dir,
-        destination_root,
-        &snapshot,
-        &owner,
-    )
-    .expect("the journal a running copy writes");
-}
-
-/// What:
 ///  The records of a repository,
 ///  read as the removal reads them.
 /// Why:
@@ -286,7 +231,11 @@ fn a_folder_a_writer_puts_back_after_the_destroy_is_taken_again_and_the_removal_
     // The copy's journal names `node_modules` as a root it copies, which is what shows the folder the
     //  writer puts back to be this program's own leftovers rather than somebody else's.
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    a_copy_leaves_its_journal(common_dir.as_path(), worktree.as_path(), &[b"node_modules"]);
+    crate::testing::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
+        common_dir.as_path(),
+        worktree.as_path(),
+        &[b"node_modules"],
+    );
     let written: PathBuf = worktree.clone();
     let stand: Stand = Stand {
         subvolumes: vec![worktree.clone()],
@@ -677,7 +626,7 @@ fn a_folder_the_record_names_is_taken_and_a_folder_it_does_not_is_kept() {
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    a_copy_leaves_its_journal(
+    crate::testing::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
         common_dir.as_path(),
         worktree.as_path(),
         &[b"node_modules", b"packages/one/dist"],

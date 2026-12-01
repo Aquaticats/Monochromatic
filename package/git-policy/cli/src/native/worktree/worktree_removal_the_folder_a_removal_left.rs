@@ -15,15 +15,15 @@
 //!  what stands there is removed by the same walk the trash uses,
 //!  which refuses a
 //!  volume this program did not make and follows no link,
-//!  so a folder this program's own writer left goes and a folder the removal may not touch is
-//!  named instead,
+//!  so a folder this program's own writer left goes,
+//!  a folder the removal may not touch is named instead,
 //!  and a folder no record of this program shows to be its writer's leftovers is kept.
 //!  The records are read for the words and for the decision:
 //!  the copy of a worktree's ignored state writes a journal under the repository's
 //!  common directory that names the ignored roots it copies,
-//!  the package state a new worktree still has relinked or filled is a work item
-//!  there that names the paths it fills,
-//!  so a folder at the name goes only when every name in it is one of those,
+//!  the package state a new worktree still has relinked or filled is a work item there,
+//!  and only a filling's record names the paths it fills,
+//!  so a folder at the name goes only when every name in it is one a record names,
 //!  and a folder no record accounts for stays and is said to be kept.
 //!  Who owes the look:
 //!  a removal Git performed owes it after the walk ends,

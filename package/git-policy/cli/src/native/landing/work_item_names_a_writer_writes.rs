@@ -89,7 +89,7 @@ use std::path::{
 /// ```ts
 /// function theNamesAWriterWrites(item: WorkItem): string[] | undefined;
 /// ```
-pub fn the_names_a_writer_writes(item: &WorkItem) -> Option<Vec<OsString>> {
+pub(crate) fn the_names_a_writer_writes(item: &WorkItem) -> Option<Vec<OsString>> {
     return match item.kind {
         WorkKind::Prewarm => the_names_a_filling_fills(item),
         _ => None,
