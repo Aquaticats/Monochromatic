@@ -5,8 +5,11 @@
 //!  the requester it records,
 //!  the holders a fresh scan named and which of them the command may not end,
 //!  the request that ends the rest,
-//!  and the child of its own session the command detaches when one holder is its own
-//!  session leader or an ancestor.
+//!  and the child of its own session the command detaches when one holder is one the command
+//!  may not end where it stands:
+//!  its own session leader,
+//!  an ancestor,
+//!  or one the never-end set hands to that child.
 //! Why:
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the read that names the requester,
@@ -21,9 +24,12 @@
 //!  and the act's own re-read of a holder that appeared in between.
 //!  It ends nothing the table does not end,
 //!  it refuses whole rather than ending part of a request,
-//!  and a holder the command's own session or an ancestor names is ended only
-//!  by the detached child,
-//!  because a command cannot end the session it prints into.
+//!  and a holder the command runs beneath or one the never-end set spares as its own unit or group
+//!  is ended only by the detached child,
+//!  because a command cannot end either without ending itself.
+//!  The decision and the reason the line gives are one read
+//!  (`the_reasons_the_weighing_gave`),
+//!  so a line can never name a reason the weighing did not find.
 //!  A requester the kernel no longer answers for ends nothing:
 //!  the request's authority is the requester's own pin.
 //!
@@ -48,10 +54,8 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
 use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
-use crate::worktree_clone_forced_removal::the_never_end_set::{
-    SparedBy,
-    TheNeverEndSet,
-};
+use crate::worktree_clone_forced_removal::the_childs_act::the_reasons_the_weighing_gave;
+use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
@@ -109,6 +113,13 @@ pub(crate) fn make_the_act(
 ///  and the child records itself in its own session,
 ///  so one value is both the reader of the chain and the requester of record,
 ///  and a record that cannot be read stops the act before any signal.
+///  The child is asked for in two states:
+///  a holder the command's own session leader or an ancestor names,
+///  which the command cannot end in place,
+///  and a holder the never-end set spares by its unit or its own control group,
+///  which the child can end where the command cannot.
+///  A holder of the set's other half is refused here and in the child,
+///  because no force count ends it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,14 +230,13 @@ where
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const asked = weighed.some((h) => h.protected || h.spared === 'requester-unit');
-    // if (!request.detached && asked) return detachTheAct(request, weighed, read, chain, requester);
+    // const asked = theReasonsTheWeighingGave(weighed);
+    // if (!request.detached && asked) return detachTheAct(request, weighed, asked, read, chain, requester);
     // ```
-    let asks_the_child: bool = weighed.iter().any(|holder| {
-        return holder.protected || holder.spared == Some(SparedBy::RequesterUnit);
-    });
-    if !request.detached && asks_the_child {
-        return detach_the_act(request, &weighed, &read, &chain, &requester);
+    if !request.detached
+        && let Some(reasons) = the_reasons_the_weighing_gave(&weighed)
+    {
+        return detach_the_act(request, &weighed, &reasons, &read, &chain, &requester);
     }
     return end_here(request, &weighed, &requester, request.detached);
 }

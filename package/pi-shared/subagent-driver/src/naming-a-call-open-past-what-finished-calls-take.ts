@@ -9,8 +9,9 @@
  It writes the same finding the watch prints for an open call, into `overdue-call.txt` in the run folder: a reader of the folder,
  `check-in-on-pi-runs`, and a start of any run meet it without having started a watch. It says the same line, with the run named in
  front of it, on the driver's own standard error, which is the run's unit journal: a session that reads a unit's journal meets a
- stuck run there, and `AGENTS.md` rule `LOG` asks a branch of a watch to leave a trace behind. Nothing here ends, signals or steers
- anything.
+ stuck run there, and `AGENTS.md` rule `LOG` asks a branch of a watch to leave a trace behind. It also starts one desktop
+ notification carrying that line, once for each naming, through the channel its caller hands in: the owner's answer of 2026-12-01
+ asks for it, and the notice reaches someone who is not reading a journal. Nothing here ends, signals, steers or records anything.
 
  The limit is the one the watch computes, read from the finished runs of the runs folder the run folder belongs to: it is never
  written down here, and a runs folder holding no finished call sets none.
@@ -23,8 +24,15 @@ import {
   basename,
   join,
 } from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts/tagged.ts';
 import { driverLogger, } from './the-logger-a-driver-reports-through.ts';
+import {
+  type NotificationFailureReport,
+  type NotifyOfNamedCall,
+  reportNotificationFailureOnStandardError,
+  startNotificationOfNamedCall,
+} from './notification-of-a-named-call.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
   LOOK_INTERVAL_MILLISECONDS,
@@ -147,6 +155,18 @@ export type OverdueCallNamingRequest = {
    where the lines it would write belong to the test's own record rather than to the suite's output.
    */
   readonly sayNamed?: SayNamed;
+
+  /**
+   How the desktop is told about a call this look names, once for that naming: a caller that names none reaches the real desktop,
+   and a test hands one that records, so no test sends a notification.
+   */
+  readonly notifyOfNamedCall?: NotifyOfNamedCall;
+
+  /**
+   Where a line about a notification that did not go out goes, which is this run's own standard error: a test replaces it so the
+   suite's output stays its own.
+   */
+  readonly reportRefusal?: NotificationFailureReport;
 };
 
 /**
@@ -235,6 +255,11 @@ function keyOfCall(openCall: OpenToolCall,): string {
 
  @param sayNamed - where a line saying what was named goes, which is this run's own standard error
 
+ @param notifyOfNamedCall - how the desktop is told about a call this look names, which a test replaces so no test sends one
+
+ @param reportRefusal - where a line about a notification that did not go out goes, which a test replaces so the suite's output
+ stays its own
+
  @returns what to look with on every look of the run's watch
 
  @example
@@ -251,6 +276,8 @@ export function startNamingOverdueCalls({
   noteProblem,
   readEvidence = evidenceFromRunsFolder,
   sayNamed = sayTheCallPastTheLimit,
+  notifyOfNamedCall = startNotificationOfNamedCall,
+  reportRefusal = reportNotificationFailureOnStandardError,
 }: OverdueCallNamingRequest,): OverdueCallNaming {
   /**
    The file the lines go to.
@@ -408,7 +435,8 @@ export function startNamingOverdueCalls({
       }
       /**
        The run's own name, as the runs folder holds the folder these lines went into: the line the journal takes says which run it
-       is about, since a journal is read across runs.
+       is about, since a journal is read across runs, and a desktop showing several runs has nothing else to tell them by either,
+       because the folder's line never names the run.
        */
       const runName = basename(runFolder,);
       // The journal is told after the file holds the line, so a naming the folder could not keep is not one the journal claims, and
@@ -422,6 +450,22 @@ export function startNamingOverdueCalls({
         // A journal that will not take the line is no reason to end a run, which is what a throw here would do: the naming ends,
         // signals and steers nothing. What the folder holds stands, and the run's own record says what the journal did not get.
         noteProblem(`the call past the limit was named in ${file}, but the line about it did not reach this run's own journal: ${String(error,)}`,);
+      }
+      // The desktop is told after the run's own records hold the line, once per call, as the file is written once: a naming the
+      // folder could not keep is not one a notification claims. The channel starts the delivery and returns, so a slow, refusing or
+      // absent desktop cannot hold this look, which is the driver's only handle on the run meanwhile.
+      for (const line of lines) {
+        try {
+          notifyOfNamedCall({
+            runName,
+            line,
+          },);
+        }
+        catch (error) {
+          // A channel that throws is a wiring fault rather than a desktop refusal, and neither may end or hold the run: the line
+          // the folder holds stands, and one line on the run's standard error says what the desktop did not get.
+          reportRefusal(`${runName}: the call named as open too long is in the run's folder, but this look could not hand it to the desktop: ${caughtValueText(error,)}`,);
+        }
       }
     },
   };

@@ -7715,8 +7715,9 @@ and a copy that ended always leaves its record.
   one at a time,
   with a start watched clean between two.
 - **A loop resumes rounds without the session**,
-  as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-11-30`
-  (twelve hours from 19:13:52;
+  as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-12-01`
+  (twelve hours from 2026-12-01T07:28:27-05:00,
+  so until 19:28:27;
   its script and log are scratch,
   `~/temp/agent/briefs-script-of-2026-11-29/resume-rounds-and-name-silent-ones-every-five-minutes.sh.txt`).
   Every five minutes it resumes a round a provider error ended
@@ -7735,6 +7736,13 @@ and a copy that ended always leaves its record.
   Never run one of its two resume scripts by hand while it runs:
   on 2026-11-30 at 19:14 a hand run and the loop each wrote the same three rounds' notes,
   and the loop's copy overwrote a note the session had added to.
+  The unit ends at its bound whether or not rounds are still being handed out:
+  the unit of 2026-11-30 ended at 07:13:52 on 2026-12-01,
+  and no loop ran for 14 minutes,
+  until the session saw it and started this one.
+  A session that still hands rounds out starts the next unit before the bound,
+  under a name that carries that day's date,
+  with the same script and a log of the same name.
   Stop the unit when rounds are no longer being handed out.
 - **Why the loop exists**,
   measured at 19:07:44 after the owner asked whether the work could run more in parallel:
@@ -7819,43 +7827,31 @@ and a copy that ended always leaves its record.
   The copy has a remote,
   so a commit there is a publish:
   a change lands in this repository's folder first,
-  and the whole read,
-  the scans and the tree comparison are made again before the commit there.
-  Ten runs had ended by 20:18:38.
-  The first three count nothing:
-  a setup check that looked for the wrong thing,
-  a table that was not full,
-  and a stop as a failed setup.
-  The other seven ran identical scripts with a full table and one try each:
-  the `stock` job showed the fault in three of them and the `patched` job in none.
-  The fault is a race on that runner,
-  so since the copy's seventh commit,
-  pushed at about 20:22:19,
-  the asserting step makes its full-table try ten times in each job.
-  The run of that commit ended at 20:26:
-  the `stock` job judged the child as something else on three of its ten tries and failed on the asserting step,
-  and the `patched` job judged it as itself on all ten.
-  The next run of ten tries showed no fault in either job,
-  so a green `stock` job is no refutation and the tries of one run are not independent.
-  The copy's ninth commit,
-  pushed at about 20:42:29,
-  made the step wait before the tries.
-  Its four runs misjudged none,
-  six,
-  four and one of ten tries in the `stock` job and none of forty in the `patched` job,
-  which is no clear change,
-  so the tenth commit,
-  pushed at about 20:51:33,
-  takes the wait out again.
-  Counted over the six runs of ten tries,
-  the `stock` job showed the fault in four runs and on 14 of 60 tries,
-  and the `patched` job on none of 60;
+  and three things are made again before the commit there:
+  the whole read of the difference,
+  a scan of every file for an address,
+  a host name,
+  an identifier and a path of this machine,
+  and the comparison of the two trees blob for blob.
+  A push starts a run of the workflow unless the commit's message holds `[skip ci]`,
+  which a commit that changes nothing the workflow runs carries.
+  The eleventh commit,
+  `d1e4ccca62`,
+  was made at 2026-12-01T08:11:23-05:00 with that mark and pushed:
+  the README counts seventeen runs,
+  and a new file keeps the log lines the counts rest on,
+  because the service keeps a run's log for 90 days.
+  Counted over the seven runs of ten tries,
+  the `stock` job showed the fault in five runs and on 15 of 70 tries,
+  and the `patched` job on none of 70;
   the folder's README holds every run with its link.
-  The run the tenth commit's push started is not yet read.
-  Owed:
-  the link and every run into the OpenSnitch record,
-  the staging repository's commit service stopped when nothing is ahead,
-  then the filing decision put to the owner through the question tool.
+  The session's read before that publish found two false sentences in the new file's head,
+  which commit `ba802d72d3` corrected first.
+  Owed before the filing question goes to the owner:
+  the rounds on the draft and the record,
+  two measurements on rented machines,
+  runs of the workflow on two more releases,
+  and a second gate read.
 - **A question dialog holds the whole session**:
   no tool call is made while one is open.
   The first of the night stood from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00.
@@ -7870,12 +7866,15 @@ and a copy that ended always leaves its record.
   at 05:14:58 and 05:45:11,
   and waited until about 06:13 to be started again:
   nothing but the session restarts such a run.
-  So the next dialog is put when the router's mend for that answer is on `main`,
-  which this command shows by printing a line:
-  `git log origin/main --merges --grep=a-member-that-answers-that-its-balance-is-spent --format=%h`.
-  A session that restarts starts that wait again.
-  What waits for that dialog is in `doc/handover/questions-for-the-owner.md`,
-  under its heading on one fake Pi host.
+  So the third dialog waited for the router's mend for that answer,
+  which merged as `245e8d789e` at 07:46:08,
+  and it stood from 07:47:55 to 07:48:33.
+  Before a dialog the session gives the wrapper's merge owner its standing words for the time it is open:
+  a leftover machine is destroyed,
+  the resume loop is started again at its bound,
+  and the install is run after a merge that changes the pnpm lock.
+  Starting a round,
+  resuming one by hand and anything that publishes outside this repository stay the session's.
 - **The owner's answers of 2026-12-01** are in the decision record
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
   under two headings:
@@ -7884,13 +7883,18 @@ and a copy that ended always leaves its record.
   On the unmount,
   the refusals a removal can make from reads now come before it asks for the unmount
   (merge `44ceb5511f`),
-  and a planning round lays the rest of the build out as rounds that share no file,
-  with the points the answer left open written whole as questions
+  and the plan of the rest is on `main`
   (`doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`,
-  which that round writes).
-  When that page is on `main`,
-  its first rounds are briefed from it,
-  and its questions go to a Sonnet gate reader.
+  merge `429878e2bf`):
+  18 rounds in seven waves,
+  each with the files it changes and the files it must not.
+  Its first wave runs since 07:41:31,
+  with the machine prefixes `xq-` to `xv-` and one round that needs none.
+  A later wave's round starts when the merges its section names under "Waits for" are on `main`.
+  The plan writes the four points the answer left open as questions,
+  and a Sonnet reader runs on them since 07:38:55
+  (`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
+  scratch).
   On the four:
   the advisor's criteria are amended
   (merge `98f991ec93`);
@@ -7916,15 +7920,21 @@ and a copy that ended always leaves its record.
   cargo-shadow's read names four High findings,
   each a removal in a fault state,
   so the cleanup timer stays off.
-  search-shadow's names one,
-  a wait with no bound after the cap's kill.
-  Rounds run on the High and Medium findings.
+  Two of those four are mended on `main`
+  (a link below a mount point,
+  merge `0ecb435a34`;
+  the others run).
+  search-shadow's one High finding,
+  a wait with no bound after the cap's kill,
+  is mended
+  (merge `2c7597c0c5`).
+  Rounds run on the findings still open.
   Not started:
   six Medium findings of the wrapper's removal read,
   which the planning round places among the build's rounds;
-  search-shadow's finding on a tool the cap stops while it also acts,
-  and mpm-shadow's on an Android copy with no marker,
-  which go to a gate reader as design choices;
+  what a gate read of 08:03:47 took of the shadow tools' design choices,
+  which the decision record holds under its heading on those choices,
+  and whose rounds are started;
   and the Low findings of all six reads.
   The next alphas follow when those rounds have merged,
   by the scripts under `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/`
@@ -7958,7 +7968,19 @@ and a copy that ended always leaves its record.
   and the rounds with the prefixes `xf-`,
   `xg-`,
   `xj-` and `xk-`.
-  The next free prefix is `xo-`.
+  Started since that count:
+  four rounds on the OpenSnitch draft's corrections
+  (`xo-` and `xp-` among them),
+  one on the record of pnpm's `dedupeDirectDeps`,
+  three on a `PATH` entry that is not UTF-8
+  (issues 6802,
+  6803 and 6751),
+  one on two `cargo-shadow` controls that fail beside another run of the suite
+  (issue 6804),
+  and the unmount build's first wave.
+  At 07:48:45,
+  32 rounds ran.
+  The next free prefix is `xw-`.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
   From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
@@ -7968,9 +7990,9 @@ and a copy that ended always leaves its record.
   (`~/temp/agent/briefs-script-of-2026-11-29/resume-two-rounds-one-ended-on-a-members-402-and-one-never-built-for-the-providers-outage.py`,
   scratch).
   No run ended that way between 06:13 and 07:11.
-  A round makes the router pass such a member over;
-  until it is on `main`,
-  the resume loop does not restart such a run and the session does.
+  Since merge `245e8d789e` the router passes such a member over,
+  reading the answer's status and not its words:
+  a spent balance sent under another status would still end a run.
   The machine provider's interface answered 500 from about 05:02 to 06:07 on the same morning:
   one wrapper round ended idle with nothing built,
   and runs again since 06:15:23.
@@ -7979,10 +8001,11 @@ and a copy that ended always leaves its record.
   and built or running.
   Of what they said to ask,
   the owner has answered four.
-  One more waits in `doc/handover/questions-for-the-owner.md`,
-  under its heading on one fake Pi host for every plugin's verification.
-  One was taken with the owner's veto open,
-  under that file's heading on `prune --toolchain`.
+  The owner answered three more at 07:48:33,
+  which the decision record holds under its heading on three answers of that time:
+  one shared fake Pi host is built,
+  under `package/pi-shared`,
+  and `prune --toolchain` keeps to its line.
   The read of the OpenSnitch filing draft says the draft is not ready to put before the owner,
   and lists what must change in the draft,
   the public repository and the record;
@@ -7998,21 +8021,16 @@ and a copy that ended always leaves its record.
   `cross-spawn` from `7.0.0` up to `7.1.0`,
   a command injection on Windows when a batch file is spawned.
 - **The nightly scratch clean runs**.
-  Its first working run went from 05:24:19 to 05:27:21 on 2026-12-01,
-  and the files under `~/temp` went from 1,742,686 to 214,925.
-  It ended with status 73,
-  because it could not remove a Podman store under one round's scratch folder,
-  nor read-only build output under another's.
+  Its first working run,
+  what it could not remove and what was done about that are in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  under its heading on the first run on the real tree.
   Every script this handover names under `~/temp/agent` now lives a day after its last change,
   the resume loop's and the starter's among them:
   what must last is rewritten into the repository or made again.
   Owed:
-  remove those two leftovers,
-  so that the next run ends with status 0;
-  write the run into `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
-  under its batch of 2026-11-30T20:38:24-05:00;
-  read the time of one `ptrace` denial of the profile `systemd-tmpfiles` against this run,
-  and widen the profile's `local/` file if it is the clean's;
+  read in the journal that the run of 2026-12-02 ends with status 0;
+  read the audit log after the next package transaction,
+  for the proof the same page's batch of 2026-12-01T07:26:21-05:00 lacks;
   and note the rule's current file in the two decision records that quote the old one.
 - **`search-shadow` did not compile on `main` from 20:31:42 to 20:32:50 on 2026-11-30**:
   one merge gave a function of the shared folder a second argument,

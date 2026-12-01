@@ -55,11 +55,13 @@ use super::archive_staging::{
     write_complete_marker,
 };
 /// Imports the reader facts a control forces,
-/// and the question whose answer it checks.
+/// the question whose answer it checks,
+/// and why that answer can be that nothing may be concluded.
 use super::archive_staging::{
     ForcedStart,
     Liveness,
     ReaderView,
+    WhyItCannotBeJudged,
     read_as,
 };
 /// Imports the rig and the writer of an executable stand-in.
@@ -2025,7 +2027,7 @@ fn a_boot_another_namespace_and_an_unreadable_record_are_never_read_as_an_instal
         });
         assert_eq!(
             live.liveness(),
-            Liveness::Unknown,
+            Liveness::Unknown(WhyItCannotBeJudged::TheNameIsOfAnotherProcessNamespace),
             "a name from another namespace is an installer this reader cannot see"
         );
     }
@@ -2037,7 +2039,7 @@ fn a_boot_another_namespace_and_an_unreadable_record_are_never_read_as_an_instal
         });
         assert_eq!(
             live.liveness(),
-            Liveness::Unknown,
+            Liveness::Unknown(WhyItCannotBeJudged::TheRecordCannotBeRead),
             "an unreadable record is not a dead process"
         );
     }
@@ -2079,7 +2081,7 @@ fn a_boot_another_namespace_and_an_unreadable_record_are_never_read_as_an_instal
         });
         assert_eq!(
             no_moment.liveness(),
-            Liveness::Unknown,
+            Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoStartTime),
             "a name with no start time is never judged"
         );
     }
@@ -2114,7 +2116,7 @@ fn names_written_by_earlier_builds_are_read_and_never_judged() {
     assert_eq!(pid_leftover.version, "0.2.1");
     assert_eq!(
         pid_leftover.liveness(),
-        Liveness::Unknown,
+        Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace),
         "a name with no start time cannot be judged"
     );
     let start_leftover = found
@@ -2124,7 +2126,7 @@ fn names_written_by_earlier_builds_are_read_and_never_judged() {
     assert_eq!(start_leftover.version, "0.2.1");
     assert_eq!(
         start_leftover.liveness(),
-        Liveness::Unknown,
+        Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace),
         "a start time without a boot and a namespace cannot be judged either"
     );
     let newest_leftover = found

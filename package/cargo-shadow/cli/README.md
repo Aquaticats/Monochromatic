@@ -2301,17 +2301,47 @@ Six mechanisms
   What an earlier pass left open is answered:
   a path reached through a symbolic link is matched with the record by the folder rather than by the bytes of its spelling,
   so a mount point that holds strays and that the record names keeps the trees whose workspaces lie under a link to it;
+  a link to a folder below the mount point keeps them too,
+  because the folders above the folder a link leads to are asked about as well as the folders the path spells,
+  and a link that stands beside the mount point and points into a stray folder below it is answered by the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`);
   a link that leads nowhere keeps what lies under it and names the link;
   and the one folder a pass asks about on purpose,
   the build base,
   is kept when its own folder is not there at all,
   with one line naming the base.
+  Asking about both spellings costs one resolution of the path and one of the folder that held it,
+  each kept for the rest of the pass,
+  and the folders the two spellings share are asked about once.
   The record closes the first of those on any machine whose passes ran while the file system was mounted,
   which is every pass but the first after an outage here,
   and it does not close it for that first pass:
   a person mounts the file system,
   or removes the strays it wrote,
   before the pass runs.
+  The part of the first of those that the record cannot close is an accepted limit:
+  a folder that holds entries where a file system was mounted once and that no pass of this tool ever saw mounted
+  still reads as a deleted workspace,
+  because no pass holds a line to close it with.
+  The owner kept the rule and accepted that state on 2026-12-01,
+  and nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Four answers of the morning of 2026-12-01",
+  recorded at 2026-12-01T06:15:07-05:00:
+  the question was whether the cleanup may remove a build tree when its workspace looks deleted from a folder
+  that nothing names as a mount point,
+  and the owner chose `B: keep the rule, accept the limit`.
+  What it can cost is a build tree a build makes again.
+  Every other wrong removal still counts against the bar for turning the cleanup service on,
+  and the states the second-pass read of `0.1.5-alpha.29` names still remove,
+  and no decision accepts them:
+  a dated nightly weighed against the raw wall clock (H-1 of that read),
+  a path reached through a link to a folder below a recorded mount point (H-2),
+  a clock put back by less than the step counted (H-3),
+  and a clock record that cannot be read (H-4).
+  A fix round answers each of them,
+  which is what that record's section "The cleanup timer's bar" says of every finding.
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
   because the record drops nothing
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
@@ -2335,6 +2365,9 @@ Six mechanisms
   (Medium 1 of the second-pass read of `0.1.5-alpha.26`,
   where the base's dataset mounted by its own property and no register named it,
   so a guard that asked only the register never fired).
+  It is asked about the folders above the base under both spellings too,
+  so a base a person configured through a link to a folder below a mount point is kept as a base spelled at the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`).
   A base the mount table names is judged as before,
   and so is a base that holds what a build wrote into it while no fact said a file system belongs there.
   A mount point that is not there at all is kept when the record names it,
