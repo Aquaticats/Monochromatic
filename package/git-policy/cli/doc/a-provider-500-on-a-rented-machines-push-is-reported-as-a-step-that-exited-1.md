@@ -32,6 +32,17 @@ mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal se
 `mvm` masks the project identifier in that line.
 The push copied nothing and exited 1.
 
+The same provider answer has a second face.
+A call whose listing read met it tried to make the machine it already had:
+
+```text
+git-policy rented machine: making <the round's machine>
+Error: guest '<the round's machine>' already exists; pass another --name so this run destroys only the guest it creates
+```
+
+and that call ended 1 without running its action,
+naming no provider anywhere in its output.
+
 ## Root cause
 
 `mvm push` resolves the machine before it copies anything.
@@ -66,6 +77,16 @@ so the provider's words are the only thing the push printed,
 and the line `pushed ... in VM ...` never runs
 (`package/mvm/cli/src/cli.ts`,
 the `push` branch).
+
+The second face has the same source.
+`machineIsListed` (`package/git-policy/cli/bin/native-rented-machine.ts:402`)
+answers from the listing's standard output alone,
+through `captureHostCommand` (`package/git-policy/cli/bin/mvm-guest-step-command.ts:601`),
+and an empty listing is read as `not listed here`,
+so a listing that failed sends the call to the recipe's `create`,
+which refuses a name that exists.
+Its own comment says so:
+the listing is "empty when it could not be read at all".
 
 Two things then lose those words:
 
@@ -144,6 +165,9 @@ A minute later the same task ran its action and ended 0.
   so a 500 there says the same thing and no more.
 - Waiting on the machine:
   it answered every read of its own disk and of the listing throughout.
+- Reading the guest recipe's refusal as an answer about the machine:
+  `guest '<name>' already exists` is the `create` step's guard,
+  and the machine it names is the one the call wanted.
 
 ## Upstream filing decision
 
