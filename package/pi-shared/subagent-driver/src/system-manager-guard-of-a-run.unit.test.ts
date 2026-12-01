@@ -32,6 +32,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   type AProgramTheGuardStandsInFor,
+  callAsWritten,
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
   errorCodeOf,
@@ -198,8 +199,8 @@ async function makeTestArms(name: string,): Promise<TestArms> {
     },),
   );
   // One link of each name the arming makes, pointing straight at the entry: no shell stands between a caller and the entry here.
-  await Promise.all(LINK_NAMES_OF_THE_GUARD.map(async function makeOneStraightLink(name,) {
-    await symlink(GUARD_ENTRY, join(linksStraightAtTheEntry, name,),);
+  await Promise.all(LINK_NAMES_OF_THE_GUARD.map(async function makeOneStraightLink(linkName,) {
+    await symlink(GUARD_ENTRY, join(linksStraightAtTheEntry, linkName,),);
   },));
   return {
     links,
@@ -376,6 +377,12 @@ type AWayToTheEntry = {
   readonly id: string;
 
   /**
+   Whether a shell of the guard's stands in front of the entry here, which is what runs a call the guard lets through: a link that
+   points straight at the entry leaves the plan it answers for a caller who would read it as the tool's own output.
+   */
+  readonly runsTheTool: boolean;
+
+  /**
    The folder holding the links a call of this way is made through.
    */
   readonly linksIn: (arms: TestArms,) => string;
@@ -391,6 +398,7 @@ const THE_TWO_WAYS_A_STAND_IN_IS_REACHED: readonly AWayToTheEntry[] = [
   {
     way: 'the link whose shell passes the call on',
     id: 'its-shell',
+    runsTheTool: true,
     linksIn: function theShellsFolder(arms,) {
       return arms.links;
     },
@@ -398,6 +406,7 @@ const THE_TWO_WAYS_A_STAND_IN_IS_REACHED: readonly AWayToTheEntry[] = [
   {
     way: 'a link straight at the entry, with no shell in front of it',
     id: 'straight-at-the-entry',
+    runsTheTool: false,
     linksIn: function theStraightLinksFolder(arms,) {
       return arms.linksStraightAtTheEntry;
     },
@@ -516,9 +525,11 @@ async function theRefusalNoted({ refusalsFile, }: { readonly refusalsFile: strin
      The refusal itself, as the guard wrote it.
      */
     const noted = lines.at(-1);
-    return {
-      noted: (noted === undefined) ? undefined : JSON.parse(noted,) as { readonly program: string; readonly words: readonly string[] },
-    };
+    return (noted === undefined)
+      ? {}
+      : {
+        noted: JSON.parse(noted,) as { readonly program: string; readonly words: readonly string[] },
+      };
   }
   catch (error) {
     // A file that is not there is a call that was let through, which is an answer here; anything else stops the call.
@@ -788,8 +799,16 @@ await describe({
       children: THE_TWO_WAYS_A_STAND_IN_IS_REACHED.flatMap(function bothWays(way,) {
         return LINK_NAMES_OF_THE_GUARD.flatMap(function everyCallOfOneName(name,) {
           return theCallsOf({ name, },).map(function oneCall(call,) {
+            /**
+             What the call came to, in the words a failing test's name reads as its own claim.
+             */
+            const cameTo = call.passes
+              ? ((way.runsTheTool)
+                ? 'reaches the tool with every word it was given'
+                : 'is read whole and answered as one this program cannot run without the shell')
+              : 'is refused with every word it was given named';
             return it({
-              name: `${name} through ${way.way}: ${call.what} ${call.passes ? 'reaches the tool with every word it was given' : 'is refused with every word it was given named'}`,
+              name: `${name} through ${way.way}: ${call.what} ${cameTo}`,
               fn: async () => {
                 await using arms = await makeTestArms(`the-words-of-${name}-through-${way.id}`,);
                 /**
@@ -797,9 +816,21 @@ await describe({
                  */
                 const answer = await theAnswerOfOneCall({ arms, way, name, words: call.words, },);
                 if (call.passes) {
-                  expect(answer.status,).toBe(0,);
-                  // The tool was handed the call's own words, in their order, and nothing was refused.
-                  expect(answer.handedToTheTool,).toBe(`${call.words.join('\n',)}\n`,);
+                  if (way.runsTheTool) {
+                    expect(answer.status,).toBe(0,);
+                    // The tool was handed the call's own words, in their order, and nothing was refused.
+                    expect(answer.handedToTheTool,).toBe(`${call.words.join('\n',)}\n`,);
+                    expect(answer.noted,).toBeUndefined();
+                    return;
+                  }
+                  // No shell stands ready to run this call here, so the entry says it was not run, naming the call it read whole.
+                  expect(answer.status,).not.toBe(0,);
+                  expect(answer.status,).not.toBe(SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,);
+                  expect(answer.printed,).toContain(`\`${callAsWritten({
+                    program: name,
+                    words: call.words,
+                  },)}\` was not run`,);
+                  expect(answer.handedToTheTool,).toBeUndefined();
                   expect(answer.noted,).toBeUndefined();
                   return;
                 }

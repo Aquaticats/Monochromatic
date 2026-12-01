@@ -294,7 +294,7 @@ function namesAnotherManagerClient({ command, }: { readonly command?: string },)
  const written = callAsWritten({ program: 'systemctl', words: ['kill', 'the unit.service'], });
  ```
  */
-function callAsWritten({
+export function callAsWritten({
   program,
   words,
 }: {
