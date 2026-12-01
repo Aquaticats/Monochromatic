@@ -401,12 +401,8 @@ fn a_person_gets_the_pass(
 fn a_merge_that_names_its_repository_by_git_dir_and_work_tree_gets_the_word_pass() {
     let parent: PathBuf = fixture("word-pass-named-by-options");
     let named: Named = named_repository(parent.as_path(), "cfg");
-    let forward: CoordinatedForward = a_forward(
-        MERGE_WORDS,
-        named.options(),
-        Vec::new(),
-        isolated_overlay(),
-    );
+    let forward: CoordinatedForward =
+        a_forward(MERGE_WORDS, named.options(), Vec::new(), isolated_overlay());
     let (_, words): (i32, String) = a_command_then_the_pass(&forward, named.work_tree.as_path());
     a_person_gets_the_pass(
         named.work_tree.as_path(),

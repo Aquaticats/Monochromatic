@@ -450,7 +450,10 @@ fn a_repository_a_pick_of_picked_conflicts_with(root: &Path) -> PathBuf {
     std::fs::write(file.as_path(), b"one\ntwo\nthree\n").expect("the base text");
     git(repo.as_path(), &["add", "--all"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
-    git(repo.as_path(), &["switch", "--quiet", "--create", "squashed"]);
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "squashed"],
+    );
     std::fs::write(file.as_path(), b"one\ntwo\nFOUR\n").expect("the squashed text");
     git(
         repo.as_path(),
@@ -488,10 +491,7 @@ fn a_squash_merge_the_person_unstaged_is_no_merge_waiting_for_a_pick() {
     let repo: PathBuf = a_repository_a_pick_of_picked_conflicts_with(root.as_path());
     let git_dir: PathBuf = repo.join(".git");
     git(repo.as_path(), &["merge", "--squash", "squashed"]);
-    git(
-        repo.as_path(),
-        &["restore", "--staged", "--worktree", "."],
-    );
+    git(repo.as_path(), &["restore", "--staged", "--worktree", "."]);
     assert!(
         git_dir.join("SQUASH_MSG").exists(),
         "the message the squash left stands after the index is put back"
