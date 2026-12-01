@@ -40,9 +40,9 @@ The packages that are here are the ones the crate's build and its controls use: 
  An **OpenSSH** is built into a prefix of its own, `/opt/openssh`, and installed with the release's own `install-nokeys`,
  because Ubuntu 24.04's own `sshd` is 9.6p1 and refuses the `PerSourcePenalties` keyword four terminal controls write.
  The action names that prefix in `CLI_GIT_OPENSSH_DIRECTORY`, so those controls start the built `sshd`. Nothing here
- writes `/usr/sbin/sshd`, `/etc/ssh`, a host key or a unit, because the machine's own `ssh.socket` reads `/usr/sbin/sshd`
- for every connection it hands out: on 2026-11-30 a preparation that linked its build over that path took two machines'
- SSH away
+ writes `/usr/sbin/sshd`, `/etc/ssh`, a host key or a unit, because the machine's own `sshd` re-executes that path for
+ every connection it serves, so a release linked over it is what each connection starts: on 2026-11-30 a preparation
+ that linked its build over it left two machines answering no SSH
  (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
 
  Unapproved and non-final: the owner declares completion.
