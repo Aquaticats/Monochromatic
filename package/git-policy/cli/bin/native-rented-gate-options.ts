@@ -1,11 +1,12 @@
 /**
- What one command line of a rented gate asks for: its step, the machine's name, the machine's size and the checks'
- deadline.
+ What one command line of a rented gate asks for: its step, the machine's name, the round's machine-name prefix, the
+ machine's size and the checks' deadline.
 
- A machine's name begins with the round's own prefix and no round has used it before: a released branch frees its label,
- and a machine of that name would then be adopted by the next round and destroyed with it. So a name outside the prefix is
- refused here, before anything reaches a provider, rather than at a create that would make a machine this round does not
- own.
+ The prefix is a word of the call and no constant of any source file: every round names its own, so no round edits this
+ package to run a gate. A machine's name begins with that prefix and no round has used it before: a released branch frees
+ its label, and a machine of that name would then be adopted by the next round and destroyed with it. So a call that gives
+ no prefix is refused with a sentence saying what to give, and a name outside the prefix it gave is refused, both before
+ anything reaches a provider rather than at a create that would make a machine this round does not own.
 
  The size is a word the provider's catalogue names (`mise exec -- mvm --backend ovh sizes` prints them), and `mvm` reads
  it out of `MVM_OVH_FLAVOR` for the create this call makes. A call that names none takes the provider's own order.
@@ -46,6 +47,14 @@ const BACKEND_WORD = '--backend';
 const FLAVOR_WORD = '--flavor';
 
 /**
+ The flag that names the round's own machine-name prefix, which every gate call gives.
+
+ The word is `mvm`'s own for a listing's prefix (`mise exec -- mvm --backend ovh list --prefix <word>`), so a person reads
+ one word for one thing on both command lines.
+ */
+const PREFIX_WORD = '--prefix';
+
+/**
  The flag that names how long one TypeScript check may run, in seconds.
  */
 const CHECKS_DEADLINE_WORD = '--checks-deadline-seconds';
@@ -55,14 +64,6 @@ const CHECKS_DEADLINE_WORD = '--checks-deadline-seconds';
  (`bin/native-ts-checks.ts`, `defaultCheckDeadlineSeconds`).
  */
 export const DEFAULT_CHECKS_DEADLINE_SECONDS = 900;
-
-/**
- The first word of every machine a round of this work makes, which the brief that starts the round gives.
-
- A standing machine is matched to its round by this word: a name outside it belongs to another round, and a round that
- made one would be billed for a machine it may not destroy.
- */
-export const RENTED_GATE_NAME_PREFIX = 'vh-';
 
 /**
  The character a decimal digit starts at, which is where every number this reader accepts begins its scan.
@@ -245,34 +246,33 @@ function takeFlagValue({
 }
 
 /**
- Read one command line into the step, the machine's name, its size and the checks' deadline.
+ Read one command line into the step, the machine's name, the prefix the call gave, its size and the checks' deadline.
 
  @param argv - the words after the script's path, as `process.argv.slice(2)` gives them
 
- @param prefix - the round's own prefix, which a name outside it refuses
-
  @returns the step, the name, the size and the deadline
 
- @throws RentedMachineError when the step is unknown, a flag has no value, a word follows the machine's name, the name is
-   outside the round's prefix, or the deadline is not a whole number of seconds
+ @throws RentedMachineError when the step is unknown, a flag has no value, no prefix was given, a word follows the
+   machine's name, the name is outside the prefix the call gave, or the deadline is not a whole number of seconds
 
  @example
  ```ts
- rentedGateOptionsOf({ argv: ['gate', '--backend', 'ovh', '--flavor', 'c3-16-flex', 'xb-r1'], prefix: 'xb-' });
+ rentedGateOptionsOf({ argv: ['gate', '--backend', 'ovh', '--prefix', 'xb-', '--flavor', 'c3-16-flex', 'xb-r1'] });
  ```
  */
-export function rentedGateOptionsOf({
-  argv,
-  prefix = RENTED_GATE_NAME_PREFIX,
-}: {
-  readonly argv: readonly string[];
-  readonly prefix?: string;
-},): RentedGateOptions {
+export function rentedGateOptionsOf({ argv }: { readonly argv: readonly string[]; },): RentedGateOptions {
   /**
    Every word of the line, from which each flag and its value are taken first: a flag may stand before or after the step,
    because a person typing one command writes the size where they think of it.
    */
   const words = [...argv,];
+  /**
+   The prefix this call gives, absent when it gives none.
+   */
+  const prefix = takeFlagValue({
+    words,
+    flag: PREFIX_WORD,
+  },);
   /**
    The size this call names, absent when it names none.
    */
@@ -317,8 +317,23 @@ export function rentedGateOptionsOf({
    The machine this call names, which is the first word left after the step when the line named one.
    */
   const [name = '', ...rest] = namesAStep ? afterFirst : words;
+  /**
+   What every refusal of a call that gives no usable prefix says, which is the one word the call owes and what happens
+   without it.
+   */
+  const prefixAdvice = `give the round's own prefix with '${PREFIX_WORD} <the round's prefix>', as 'native:rented:gate -- ${PREFIX_WORD} <the round's prefix> [${RENTED_GATE_STEPS.join('|')}] <machine>' does, because a standing machine is matched to its round by that prefix and a name outside it belongs to another round`;
+  // A call that names no prefix is answered before the machine is read, so no name is judged against a prefix this call
+  // never gave.
+  if (prefix.kind === 'absent')
+    throw new RentedMachineError(`no machine-name prefix given: ${prefixAdvice}`);
+  /**
+   The prefix this call gave, which is empty text when the call wrote `--prefix ''`.
+   */
+  const givenPrefix = prefix.value;
+  if (givenPrefix.length === 0)
+    throw new RentedMachineError(`the machine-name prefix this call gave is empty text: ${prefixAdvice}`);
   if (name.length === 0)
-    throw new RentedMachineError(`no machine named: give the machine after the step, as 'native:rented:gate -- [${RENTED_GATE_STEPS.join('|')}] <machine>' does`);
+    throw new RentedMachineError(`no machine named: give the machine after the step, as 'native:rented:gate -- ${PREFIX_WORD} <the round's prefix> [${RENTED_GATE_STEPS.join('|')}] <machine>' does`);
   if (rest.length > 0)
     throw new RentedMachineError(`${step} takes one machine and no words after it, and this call gave ${rest.map(function quoted(word: string,): string {
       return `'${word}'`;
@@ -329,7 +344,7 @@ export function rentedGateOptionsOf({
    */
   const verdict = gateNameVerdict({
     name,
-    prefix,
+    prefix: givenPrefix,
   },);
   if (verdict.kind === 'refused')
     throw new RentedMachineError(verdict.problem,);

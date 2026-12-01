@@ -22,12 +22,12 @@ import {
 } from './native-rented-gate-options.ts';
 
 /**
- The prefix the round's own machines begin with, which every case here uses.
+ The prefix the round's own machines begin with, which every case here gives as the call's own word.
  */
 const prefix = 'xb-';
 
 /**
- One call's words, read as a run reads them.
+ One call's words, read as a run reads them, with the round's prefix given where a case does not give its own.
 
  @param words - the words after the script's path
 
@@ -39,10 +39,11 @@ const prefix = 'xb-';
  ```
  */
 function read({ words, }: { readonly words: readonly string[]; },): ReturnType<typeof rentedGateOptionsOf> {
-  return rentedGateOptionsOf({
-    argv: words,
+  return rentedGateOptionsOf({ argv: [
+    '--prefix',
     prefix,
-  },);
+    ...words,
+  ], },);
 }
 
 /**

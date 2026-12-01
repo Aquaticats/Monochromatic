@@ -166,6 +166,9 @@ export async function runTheGate({
 /**
  Run only the TypeScript checks in the machine, which is what a round runs while it mends one.
 
+ The script lays the pushed tree down itself, so this is a round's first call on a fresh machine as well as a call on a
+ machine a gate has run on.
+
  @param chosen - the machine the call drives and its host-side log folder
 
  @param checksDeadlineSeconds - the deadline every check is given
@@ -184,9 +187,16 @@ export async function runTheChecks({
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
 },): Promise<number> {
+  /**
+   The backend this call drives, which decides where the pushed archive sits.
+   */
+  const backend = guestBackend();
   return await runInTheMachine({
     chosen,
-    script: checksScriptOf({ checksDeadlineSeconds, },),
+    script: checksScriptOf({
+      archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
+      checksDeadlineSeconds,
+    },),
     log: GATE_STREAM_LOG,
     timeoutMilliseconds: CHECKS_ACTION_TIMEOUT_MS,
   },);
