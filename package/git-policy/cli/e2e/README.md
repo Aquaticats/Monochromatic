@@ -3487,6 +3487,18 @@ with the command's own words after the lines:
 - `7c`,
   a child in a mount namespace of its own,
   whose copy of the slot's mount is the only one left once the removal takes this process's copy out.
+  The record below is the arm's reading at the wrapper of `012c437ae4`,
+  and the assertions that stood beside it,
+  until 2026-12-01T08:49:55-05:00,
+  required the command to exit `0`,
+  the clone gone and the holder ended,
+  which was true of that wrapper and is true of no release since `420f1a8050`.
+  That record is kept as it was read.
+  What the arm asserts now,
+  and the reading this round took,
+  is the section "What the arm asserts now:
+  the weighing refuses a copy no task holds",
+  below.
   The command exited `0`,
   destroyed the clone,
   and printed the act's own sentence naming the namespace and the mount point,
@@ -3511,6 +3523,99 @@ so the unmount refuses and two forces reach nothing,
 which is the read's sixteenth finding shown by a typed command;
 and the namespace shape is a holder the scan can name,
 whose one task the act ends by its number so the destroy finishes.
+The third of those three facts is false of every release since `420f1a8050`,
+as the section below records from a run of this round.
+
+### What the arm asserts now: the weighing refuses a copy no task holds
+
+The third arm was measured again on 2026-12-01,
+in a guest of that round's own,
+with two builds of the same machine.
+The first build is the tree before the arm's change,
+which is this branch's parent;
+the second is the arm's own commit `851ecbe851`.
+Both were run with the same words:
+
+```sh
+# package/git-policy/cli
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- arm --arms 7a,7b,7c --name <guest> --log-dir <dir>
+```
+
+At the tree before the change the arm failed,
+and its own reading is the same line the run then made:
+
+```text
+REMOVAL-FORCE arm=15 holder-shape=own-mount-namespace holder-word=sleep holder-after=alive-when-read bystander-word=sleep bystander-after=alive-when-read exit=1 clone-after=stands mounted-at-the-slot-after=no plan-after=1 act-line=none
+```
+
+The run's own lines about that arm,
+whole:
+
+```text
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm' (147714) panicked at src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs:660:5:
+the act ended the one task of the namespace that held the copy, so the clone's destroy could finish: REMOVAL-FORCE arm=15 ...
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1452 filtered out; finished in 1.79s
+```
+
+At the arm's own commit the same three arms passed,
+and the third printed the same reading:
+
+```text
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1453 filtered out; finished in 1.87s
+        PASS [   1.876s] (1/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm
+```
+
+What the reading says,
+with the command's own words after it:
+
+- the holder was not ended.
+  `holder-after=alive-when-read`,
+  and the run's own bystander stands too:
+  the act ended nothing.
+- the command exited `1`,
+  the status a removal that changed nothing ends in,
+  and its words are the weighing's refusal and not the act's ending sentence or the report:
+  ```text
+  two forces were given, and this removal could not name the processes that hold the clone in mount namespace mnt:[4026532363]: the clone stands at /root/removal-force-arm-15/checkout/.claude/worktrees/fix-flaky-test and no task of that namespace is shown to hold it, so ending nothing is the whole of what this act may do there, and this build has no route that unmounts inside a namespace. Nothing was ended and nothing else was changed
+  ```
+- the clone's dataset stands.
+  `clone-after=stands`.
+- nothing is mounted at the slot.
+  `mounted-at-the-slot-after=no`:
+  this removal unmounted its own copy before it weighed the holders,
+  which is the order the entry runs in.
+- the plan the entry wrote stands.
+  `plan-after=1`.
+- `act-line=none`,
+  because the act ended no process.
+  The arm's search for that line reads the clause the sentence is built with
+  ("so this removal ended process"),
+  where it read a phrasing the sentence has not used since the act's lines were rewritten;
+  a control beside the arms holds the search to that sentence and to a refusal's not being one,
+  because no run of these arms has printed an ending since the sentence changed.
+
+What a person meets at this shape is therefore:
+two forces cannot free a copy that only another mount namespace holds and that no task of it holds through a path,
+and the removal says so and changes nothing.
+The refusal it prints says nothing was changed,
+although this removal unmounted the clone at the slot;
+that sentence is round B4's subject and not this round's.
+
+The steps' own moments,
+each read from the modification time of the log that step wrote
+(`stat --format=%y`):
+
+- `create` wrote its log at 2026-12-01T08:09:38-05:00;
+- `prepare` finished at 08:24:27;
+- the first `build` finished at 08:44:15,
+  which is 15 m 55 s of `cargo build` for the whole crate on that guest;
+- the red `arm` finished at 08:45:44;
+- the second `build` finished at 08:59:34,
+  which is the crate's own test target rebuilt after one changed file;
+- the green `arm` finished at 09:00:58,
+  and its three tests took 1.87 s,
+  2.87 s and 2.95 s of the run itself.
 
 ### What these runs do not show
 
@@ -3522,12 +3627,16 @@ whose one task the act ends by its number so the destroy finishes.
   are the read's findings and not this run's.
 - A detach.
   The holders of these three shapes are none of the command's own session leader or ancestors,
-  so the act ended them in the command's own process and forked nothing.
+  so nothing was handed on to a child of the command's own session,
+  and no run of these arms shows what such a child makes.
 - The read's first two findings.
   Nothing here mends them,
   and the two path shapes are the state which shows the second:
   the act is never reached,
   so no process is chosen at all.
+  The namespace shape is the state which shows what the act does when it is reached and reads no holder:
+  it ends nothing and refuses,
+  so a copy nothing holds through a path cannot be freed by two forces in this release.
 
 ### The commands
 
