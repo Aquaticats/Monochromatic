@@ -279,27 +279,6 @@ fn staged_scene(name: &str) -> (Scene, PathBuf) {
 }
 
 /// What:
-///  A scene and a copy of it,
-///  each with a staging index of the files beneath it,
-///  so a control can land over one state twice.
-/// Why:
-///  A copy of the repository brings its own `.git`,
-///  and the staging index has to be made under the copy's own files:
-///  one copied from the scene would record another directory's inodes and carry nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function stagedCopy(name) { const [s, _] = stagedScene(name); const copy = copyOf(s); stageInto(copy, copyStaging, CHANGED); return [s, copy, copyStaging]; }
-/// ```
-fn staged_copy(name: &str) -> (Scene, PathBuf, PathBuf) {
-    let (built, _staging): (Scene, PathBuf) = staged_scene(name);
-    let copy: PathBuf = copy_of(&built);
-    let staging: PathBuf = staging_index_path(copy.as_path());
-    stage_into(copy.as_path(), staging.as_path(), CHANGED);
-    return (built, copy, staging);
-}
-
-/// What:
 ///  A landing of two paths whose staging index can vouch for both,
 ///  so each entry records that index's stat data and no file is read.
 /// Why:
@@ -345,6 +324,77 @@ fn a_path_the_staging_index_vouches_for_records_its_stat_data_without_a_read() {
     finish(built);
 }
 
+/// How many files a control's many-path scene changes,
+/// which is more than a landing writes before the count matters and small enough to build quickly.
+const MANY: usize = 64;
+
+/// What:
+///  A scene whose second commit changes `MANY` files,
+///  and its staging index of the worktree's own bytes.
+/// Why:
+///  The count of file content a landing reads is only worth reading over a change list long enough
+///  that reading every one of them would show,
+///  so the control says how many paths it landed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function manyScene(name) { const s = scene(name, plan of MANY files); write each; age each; stageInto(...); return [s, staging]; }
+/// ```
+fn many_scene(name: &str) -> (Scene, PathBuf) {
+    let files: Vec<(String, Vec<u8>, bool)> = (0..MANY)
+        .map(|number| {
+            return (
+                format!("many/f{number}.txt"),
+                format!("one {number}\n").into_bytes(),
+                false,
+            );
+        })
+        .collect();
+    let first: Vec<(&str, &[u8], bool)> = files
+        .iter()
+        .map(|(path, content, executable)| {
+            return (path.as_str(), content.as_slice(), *executable);
+        })
+        .collect();
+    let changed: Vec<(String, Vec<u8>)> = (0..MANY)
+        .map(|number| {
+            return (
+                format!("many/f{number}.txt"),
+                format!("two {number}\n").into_bytes(),
+            );
+        })
+        .collect();
+    let edits: Vec<Edit<'_>> = changed
+        .iter()
+        .map(|(path, content)| {
+            return Edit::Put {
+                path: path.as_str(),
+                mode: "100644",
+                content: content.as_slice(),
+            };
+        })
+        .collect();
+    let built: Scene = scene(
+        name,
+        &Plan {
+            files: first.as_slice(),
+            edits: edits.as_slice(),
+            ..Plan::default()
+        },
+    );
+    let mut staged: Vec<String> = Vec::new();
+    for (path, content) in changed.iter() {
+        std::fs::write(built.repo.join(path), content)
+            .expect("the worktree holds the landed bytes");
+        age(built.repo.join(path).as_path());
+        staged.push(path.clone());
+    }
+    let borrowed: Vec<&str> = staged.iter().map(String::as_str).collect();
+    let staging: PathBuf = staging_index_path(built.repo.as_path());
+    stage_into(built.repo.as_path(), staging.as_path(), borrowed.as_slice());
+    return (built, staging);
+}
+
 /// What:
 ///  The count of file content a landing reads inside its index lock:
 ///  one a path when no staging index is named,
@@ -364,9 +414,13 @@ fn a_path_the_staging_index_vouches_for_records_its_stat_data_without_a_read() {
 /// ```
 #[test]
 fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for() {
-    let (built, copy, staging): (Scene, PathBuf, PathBuf) =
-        staged_copy("index-reset-carried-count");
-    let names: Vec<Vec<u8>> = named(CHANGED);
+    let (built, staging): (Scene, PathBuf) = many_scene("index-reset-carried-count");
+    let copy: PathBuf = copy_of(&built);
+    let names: Vec<Vec<u8>> = (0..MANY)
+        .map(|number| {
+            return format!("many/f{number}.txt").into_bytes();
+        })
+        .collect();
     let proved_before: (u64, u64) = content_read();
     assert!(
         landing_reset(
@@ -380,8 +434,8 @@ fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_
     let proved_after: (u64, u64) = content_read();
     assert_eq!(
         proved_after.0 - proved_before.0,
-        2,
-        "the proof reads each of the two paths a landing writes when no staging index is named"
+        MANY as u64,
+        "the proof reads every path a landing writes when no staging index is named"
     );
     assert!(
         proved_after.1 > proved_before.1,
@@ -404,8 +458,8 @@ fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_
         "the same landing over a copy in the same state reads no file and no byte"
     );
     assert_eq!(
-        entry_of(copy.as_path(), "a").stat,
-        stat_of_file(copy.join("a").as_path()),
+        entry_of(copy.as_path(), "many/f0.txt").stat,
+        stat_of_file(copy.join("many/f0.txt").as_path()),
         "and the entry it writes is the record of the file the staging index hashed"
     );
     finish(built);
