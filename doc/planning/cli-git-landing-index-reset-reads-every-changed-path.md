@@ -1840,8 +1840,9 @@ Two reasons sit outside this ranking:
 
 ## The questions only the owner can answer
 
-What this section asks was put to the owner on 2026-11-30 and is not answered yet:
-the record of that day defers it,
+What this section asks is not answered.
+The owner was given the saved question on 2026-11-30 and it was not asked,
+because the record of that day defers it:
 "the recommended option rests on whether the staging index's stat data equals the files',
 which the page calls open and which can be measured;
 the page also contradicts itself on whether real Git's routes carry.
