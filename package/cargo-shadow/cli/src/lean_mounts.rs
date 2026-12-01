@@ -73,7 +73,8 @@ mod declared_and_mounted;
 mod remembered_mount_points;
 /// The question whether a mount point's line and the path a pass asks about name one folder when they are spelled differently.
 /// Why:
-/// A person reaches a mount point through a link, and the table keeps the spelling the kernel gave it,
+/// A person reaches a mount point through a link,
+/// and the table keeps the spelling the kernel gave it,
 /// so the two spellings have to be matched as folders rather than as bytes.
 ///
 /// In TS you'd write (pseudocode):

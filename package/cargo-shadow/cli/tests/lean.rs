@@ -1010,11 +1010,13 @@ fn a_pass_keeps_the_mount_points_it_reads_and_prints_the_note_of_a_record_it_cou
 //region A path under another spelling, and a clock set forward
 
 /// Eight days:
-/// past the seven-day idle bar of a tree, and two days short of the step the clock's own state is built with.
+/// past the seven-day idle bar of a tree,
+/// and two days short of the step the clock's own state is built with.
 const EIGHT_DAYS: u64 = 8 * 86_400;
 
 /// Two days and a minute:
-/// the step the wall clock takes forward in the clock's state, which is longer than the shortest bar of the tool.
+/// the step the wall clock takes forward in the clock's state,
+/// which is longer than the shortest bar of the tool.
 const TWO_DAYS_AND_A_MINUTE: u64 = 2 * 86_400 + 60;
 
 /// The record the last pass leaves about the two clocks it read.
@@ -1181,7 +1183,9 @@ fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
 /// nothing names the base,
 /// its ledgers are out of reach rather than empty,
 /// and the nightly a pin file under it names was retired with no line about the base.
-/// The first arm has the base, its ledger and the pin file, and shows the same fixture keeping the nightly.
+/// The first arm has the base,
+/// its ledger and the pin file,
+/// and shows the same fixture keeping the nightly.
 #[test]
 fn a_build_base_whose_own_folder_is_not_there_retires_no_nightly_and_the_line_names_it() {
     let world: World = make_mount_world();

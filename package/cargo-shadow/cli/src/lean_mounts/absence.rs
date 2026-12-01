@@ -53,8 +53,10 @@ use std::path::{
 use super::declared_and_mounted::DeclaredMounts;
 /// Imports the question whether a folder's line and a path name one folder when they are spelled differently.
 /// Why:
-/// A mount point is written as the kernel writes it, and a person reaches it through a link, so a rule that compared bytes
-/// matched no line and removed what lay under an unmounted file system.
+/// A mount point is written as the kernel writes it,
+/// and a person reaches it through a link,
+/// so a rule that compared bytes matched no line at all,
+/// and removed what lay under an unmounted file system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -566,7 +568,8 @@ pub(super) fn file_system_not_mounted_at(
 
 /// What:
 /// `fn named_point(reading: &DeclaredMounts, folder: &Path) -> Option<PathBuf>` is the line of one reading that names this folder
-/// as a mount point, spelled as that reading spells it.
+/// as a mount point,
+/// spelled as that reading spells it.
 /// Why:
 /// The three readings keep the spelling the kernel or a person gave them,
 /// and a path is asked about under the spelling the pass was handed,
@@ -598,7 +601,8 @@ fn named_point(
 /// whether it is a folder or not.
 /// Why:
 /// `nearest_existing_directory` answers `None` for a path under a link that leads nowhere,
-/// and that answer stood for `Gone` with no reading of the mount table, the register or the record asked at all:
+/// and that answer stood for `Gone` with no reading of the mount table,
+/// the register or the record asked at all:
 /// a mount point whose folder went with its dataset leaves exactly such a link,
 /// so the absence below it is no more the pass's to rest on than one under an empty folder.
 ///

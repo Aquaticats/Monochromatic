@@ -1,7 +1,8 @@
 //! What:
 //! Whether two paths name one folder when one of them is reached through a symbolic link or a bind mount.
 //! Why:
-//! The mount table, the register and this tool's own record keep the spelling the kernel gave them,
+//! The mount table,
+//! the register and this tool's own record keep the spelling the kernel gave them,
 //! and a person reaches the same folder through a link they made,
 //! through a link a checkout left,
 //! or under a bind mount written another way.

@@ -18,7 +18,9 @@
 //! so nothing is removed on an age the step alone created,
 //! and it says in one line what it did.
 //! A pass that finds the wall clock put back forgets the step at once,
-//! and a pass that cannot compare, because the machine has booted since, forgets it too.
+//! and a pass that cannot compare,
+//! because the machine has booted since,
+//! forgets it too.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -127,7 +129,8 @@ pub struct Judgement {
     pub now: i64,
     /// The seconds the wall clock is ahead of that second.
     pub skew: i64,
-    /// What a person is told, and nothing on a pass the two clocks agree about.
+    /// What a person is told,
+    /// and nothing on a pass the two clocks agree about.
     pub lines: Vec<String>,
 }
 
@@ -148,11 +151,13 @@ fn days(seconds: i64) -> String {
 
 /// What:
 /// `pub fn judge(previous: Option<&ClockRecord>, wall_now: i64, uptime_now: Option<i64>) -> Judgement` is the clock this pass
-/// judges ages by, and the line that says so.
+/// judges ages by,
+/// and the line that says so.
 /// Why:
 /// This is the whole rule and it is a pure function of what two passes read,
 /// so a control states the two readings and needs no clock to be stepped:
-/// a test cannot step this machine's clock, and a shipped limit that nobody measured is what this file exists to avoid.
+/// a test cannot step this machine's clock,
+/// and a shipped limit that nobody measured is what this file exists to avoid.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -293,7 +298,8 @@ pub fn judge(
 }
 
 /// What:
-/// `pub fn uptime_seconds() -> Option<i64>` is this machine's own boot clock in whole seconds, or nothing when it cannot be read.
+/// `pub fn uptime_seconds() -> Option<i64>` is this machine's own boot clock in whole seconds,
+/// or nothing when it cannot be read.
 /// Why:
 /// `/proc/uptime` is "the uptime of the system (including time spent in suspend)" (`man 5 proc_uptime`),
 /// which is what the wall clock also measures,
@@ -311,8 +317,8 @@ pub fn uptime_seconds() -> Option<i64> {
 }
 
 /// What:
-/// `pub fn parse_record(text: &str) -> Option<ClockRecord>` is the record a block of lines holds, or nothing when it is not one of
-/// this version's.
+/// `pub fn parse_record(text: &str) -> Option<ClockRecord>` is the record a block of lines holds,
+/// or nothing when the block is not one this version wrote.
 /// Why:
 /// A record that cannot be read is treated as a first pass,
 /// so a file of another kind at the name cannot decide what a removal rests on.
@@ -418,7 +424,9 @@ pub fn save_record(
 static JUDGEMENT: OnceLock<Judgement> = OnceLock::new();
 
 /// What:
-/// `fn judged() -> &'static Judgement` reads the record, judges the two clocks once, and keeps what the pass leaves behind.
+/// `fn judged() -> &'static Judgement` reads the record,
+/// judges the two clocks once,
+/// and keeps what the pass leaves behind.
 /// Why:
 /// The judgement is needed at the first mechanism and the line is printed before it,
 /// so one place makes it and every reader gets the same answer.
@@ -504,7 +512,8 @@ pub fn pass_now() -> i64 {
 }
 
 /// What:
-/// `pub fn lines() -> Vec<String>` is what a person is told about the clock, and nothing on a pass the two clocks agree about.
+/// `pub fn lines() -> Vec<String>` is what a person is told about the clock,
+/// and nothing on a pass the two clocks agree about.
 /// Why:
 /// A pass that keeps what it would otherwise remove has to say which state it is in and what a person does,
 /// and an ordinary pass stays quiet.
@@ -518,7 +527,8 @@ pub fn lines() -> Vec<String> {
 }
 
 /// What:
-/// `pub fn install(answer: Judgement)` makes this process judge ages by `answer`, for a test that cannot step a clock.
+/// `pub fn install(answer: Judgement)` makes this process judge ages by `answer`,
+/// for a test that cannot step a clock.
 /// Why:
 /// The two clocks are read from this machine,
 /// and no test may set them,
