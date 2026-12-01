@@ -27,6 +27,14 @@ and each `PassedOver` (`src/lookup_skip.rs`) is one entry with a `SkipReason`.
 The line itself is built in `src/passed_over_line.rs`,
 so the words are one function a test reads whole.
 
+The two reasons that need more than a look at the file's kind and mode are decided in the lookup itself:
+an entry an earlier start of the chain already picked,
+and a program that is a shadow,
+that leads to one through the record beside a launcher,
+or that is the first of a chain of such records which never reaches a program.
+The last of those three shapes is why the line says **is or leads to** a shadow rather than "is one":
+the file it names is not always the shadow itself.
+
 The reason each entry carries is decided in `judge`:
 one look at the candidate answers a folder,
 a socket,
