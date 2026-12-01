@@ -36,6 +36,9 @@ use super::error::ToolchainError;
 use super::hash::sha256_hex;
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
+/// Imports the record of the machine-wide lock a writing run leaves,
+/// which a checkout's later run reads a lock's absence against.
+use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 /// Imports the shared named helpers.
 use super::util::{
     write_atomically as write_bytes_atomically,
@@ -224,6 +227,13 @@ pub fn write_atomically(
 ///           either moved,
 /// and writes atomically;
 /// nothing else in the crate writes `toolchain.lock.json`.
+/// A machine-wide lock is recorded in the record of the locks this tool has read or written as it is published,
+/// because a checkout reads that lock's absence as "it names nothing" unless the record names a lock there,
+/// and this run is the one that learns where the lock is before its folder can stop being reachable
+/// (the owner's answer of 2026-11-30).
+/// A record that could not be written is a failure of this function and not a notice:
+/// the lock is published and the account is left out of the record's evidence,
+/// so the verb that ran reports a status a script reads as unfinished.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,8 +264,21 @@ pub fn publish_lock(
         )));
     }
     write_atomically(&scope.lock_file, text)?;
+    // What: the record of the machine-wide lock this publish just left, and the failure it would be not to have it.
+    // Why: the lock is published either way, and a run that answered success here would leave a later run in a
+    //  checkout reading that lock's absence as a lock that names nothing and removing what only it asks for.
+    //  The scope lock is still held, so the record and the lock are one step as far as another run of this tool can
+    //  tell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trouble = recordTheMachineWideLockAWritingRunLeft(scope);
+    // drop(guard);
+    // return trouble;
+    // ```
+    let record_trouble: Result<(), ToolchainError> = record_the_machine_wide_lock_a_writing_run_left(scope);
     drop(guard);
-    return Ok(());
+    return record_trouble;
 }
 
 /// What:
