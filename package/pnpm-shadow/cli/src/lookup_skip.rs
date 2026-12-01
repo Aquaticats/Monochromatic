@@ -91,7 +91,8 @@ const EXECUTE_BITS: u32 = 0o111;
 ///   | { kind: 'no-execute-bit' }
 ///   | { kind: 'not-a-regular-file' }
 ///   | { kind: 'undescribed'; errorKind: string; systemText: string }
-///   | { kind: 'leads-back-to-this-shadow' }
+///   | { kind: 'is-this-shadow' }
+///   | { kind: 'passed-over-by-an-earlier-start' }
 ///   | { kind: 'shadow'; identity: string };
 /// ```
 pub enum SkipReason {
@@ -116,6 +117,9 @@ pub enum SkipReason {
         /// The system's own sentence about the failure.
         system_text: String,
     },
+    /// The candidate resolves to this shadow's own program,
+    /// which stands on `PATH` on purpose.
+    IsThisShadow,
     /// An earlier start of this shadow in the same chain already picked this candidate,
     /// and that start came back to the shadow.
     PassedOverByAnEarlierStart,

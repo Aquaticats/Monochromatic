@@ -45,6 +45,12 @@ use pnpm_shadow::constants::NOT_FOUND_EXIT_CODE;
 /// Imports the borrowed and owned path types.
 use std::path::PathBuf;
 
+/// The lines a passed-over block costs around its entries:
+/// the line about nothing being found,
+/// the line with the count,
+/// and the closing line about what the list leaves out.
+const LINES_AROUND_THE_ENTRIES: usize = 3;
+
 /// What:
 /// `fn stderr_of(output: &std::process::Output) -> String` answers the standard error of one run as text.
 /// Why:
@@ -198,7 +204,7 @@ fn a_link_that_leads_back_to_itself_is_named_with_the_systems_own_answer() {
 }
 
 #[test]
-fn a_link_to_this_shadow_is_not_named_because_the_shadow_lives_there() {
+fn a_link_to_this_shadow_is_named_as_the_shadow_and_not_as_a_repair() {
     let world = make_world();
     let other: PathBuf = a_folder_holding("entry-second-link", &world.root);
     let second_link: PathBuf = link_the_shadow(&other);
@@ -209,13 +215,30 @@ fn a_link_to_this_shadow_is_not_named_because_the_shadow_lives_there() {
 
     assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
     assert!(
-        !stderr.contains(&format!("{second_link:?}")),
-        "the line tells the person to remove a link to this shadow: {stderr}"
+        stderr.contains(&format!("{second_link:?}")),
+        "the second link to the shadow is not named: {stderr}"
     );
+    assert!(
+        stderr.contains("is this shadow's own program"),
+        "the line does not say the entry is the shadow itself: {stderr}"
+    );
+    assert!(
+        stderr.contains("keep it"),
+        "the line does not say the entry is one to keep: {stderr}"
+    );
+    // What:     `.lines().count()` counts the lines of the whole answer, and `LINES_AROUND_THE_ENTRIES` is the two
+    // opening lines (nothing found, and the count of entries) plus the closing line.
+    // Why:      Both links are the shadow's own program and nothing else was passed over, so the answer has one line
+    // per entry and those three around them, and a line more would be one the entries did not earn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr.trimEnd().split('\n')).toHaveLength(LINES_AROUND_THE_ENTRIES + 2);
+    // ```
     assert_eq!(
         stderr.trim_end().lines().count(),
-        1,
-        "a search that passed over nothing but this shadow's own links added a line: {stderr:?}"
+        LINES_AROUND_THE_ENTRIES + 2,
+        "the line does not account for both links and nothing else: {stderr:?}"
     );
 }
 
@@ -328,36 +351,52 @@ fn a_working_pnpm_behind_no_passed_over_entry_prints_nothing_at_all() {
 #[test]
 fn an_entry_whose_name_holds_a_newline_is_shown_escaped_on_one_line() {
     let world = make_world();
-    let entry: PathBuf = a_folder_holding("entry-new\nline", &world.root);
-    let plain: PathBuf = a_plain_file(&entry);
-    let mut path: Vec<PathBuf> = the_path_of(&world);
-    path.push(entry);
+    let plain_entry: PathBuf = a_folder_holding("entry-plain", &world.root);
+    let plain: PathBuf = a_plain_file(&plain_entry);
+    let newline_entry: PathBuf = a_folder_holding("entry-new\nline", &world.root);
+    let with_newline: PathBuf = a_plain_file(&newline_entry);
+    let plain_path: Vec<PathBuf> = vec![world.shadow_folder.clone(), plain_entry];
+    let newline_path: Vec<PathBuf> = vec![world.shadow_folder.clone(), newline_entry];
 
-    let output = run(&world, &path);
-    let stderr: String = stderr_of(&output);
+    let plain_output = run(&world, &plain_path);
+    let newline_output = run(&world, &newline_path);
+    let plain_stderr: String = stderr_of(&plain_output);
+    let newline_stderr: String = stderr_of(&newline_output);
 
-    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
-    // What:     `.lines()` cuts the standard error at every newline, so one entry has to cost three lines of the whole
-    // answer (the line about nothing being found, the opening line about what was passed over, and the line about the
-    // entry) and no more.
-    // Why:      A folder name holding a newline would otherwise turn one entry into two lines, the second of which
-    // reads as the shadow's own words.
+    assert_eq!(
+        plain_output.status.code(),
+        Some(NOT_FOUND_EXIT_CODE),
+        "{plain_stderr}"
+    );
+    assert_eq!(
+        newline_output.status.code(),
+        Some(NOT_FOUND_EXIT_CODE),
+        "{newline_stderr}"
+    );
+    assert!(
+        plain_stderr.contains(&format!("{plain:?}")),
+        "the plain entry is not named: {plain_stderr:?}"
+    );
+    assert!(
+        newline_stderr.contains(&format!("{with_newline:?}")),
+        "the entry is not shown escaped the way a path is shown: {newline_stderr:?}"
+    );
+    assert!(
+        newline_stderr.contains("no execute bit"),
+        "the line does not say why the entry was passed over: {newline_stderr}"
+    );
+    // What:     The two answers are the same fixture but for the entry's name, so the number of lines of one is the
+    // number of lines of the other; a name holding a newline that got through unescaped would make this one longer.
+    // Why:      The count is derived from the control run rather than from a number written here, so a change to how
+    // many lines the block costs cannot make this test pass for the wrong reason.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(stderr.trimEnd().split('\n')).toHaveLength(3);
+    // expect(newlineStderr.trimEnd().split('\n')).toHaveLength(plainStderr.trimEnd().split('\n').length);
     // ```
     assert_eq!(
-        stderr.trim_end().lines().count(),
-        3,
-        "the entry's name added a line of its own: {stderr:?}"
-    );
-    assert!(
-        stderr.contains(&format!("{plain:?}")),
-        "the entry is not shown escaped the way a path is shown: {stderr:?}"
-    );
-    assert!(
-        stderr.contains("no execute bit"),
-        "the line does not say why the entry was passed over: {stderr}"
+        newline_stderr.trim_end().lines().count(),
+        plain_stderr.trim_end().lines().count(),
+        "the entry's name added a line of its own: {newline_stderr:?}"
     );
 }

@@ -135,6 +135,7 @@ The same three failures name the wrapper because they are the wrapper's own:
 no real pnpm found,
 `PATH` not set at all,
 and pnpm could not be started.
+The first of the three also names every entry it passed over and why (see "The line when no real pnpm is found").
 There is no switch to turn the warning off:
 the way to silence it is to fix the manifests it names.
 
@@ -203,7 +204,8 @@ because the notice follows pnpm's text.
 - `127`:
   no real `pnpm` found on `PATH`,
   or `PATH` is not set at all;
-  one line on standard error says which of the two it was.
+  one line on standard error says which of the two it was,
+  and a `PATH` that was read is followed by one line per entry the search passed over (see below).
 - `126`:
   the real `pnpm` was found but could not be started
   (or,
@@ -277,6 +279,73 @@ a candidate that resolves to this binary,
 carries the shadow identity,
 or leads to a shadow through a launcher record is passed over without being started
 (see "Never starts a shadow").
+
+## The line when no real pnpm is found
+
+A search that ends without a program prints its line and then names every entry it passed over,
+one line each,
+with the path as this crate shows a path and the reason in plain words a person can act on.
+Measured 2026-12-01T09:19:43-05:00 in a folder of the round's own with a `HOME` and a `PATH` of its own,
+against the release binary built from this branch,
+the dangling link the only candidate behind the shadow's own link:
+
+```text
+$ pnpm run task
+pnpm-shadow: no real pnpm found on PATH
+pnpm-shadow: the search passed over 2 entries on PATH:
+pnpm-shadow: "/…/bin/pnpm" is this shadow's own program, which stands on PATH so that the shadow runs at all, and it is not the real pnpm: keep it, and put the folder that holds the real pnpm on PATH behind it
+pnpm-shadow: "/…/entry/pnpm" is a symbolic link that leads to no file, which an upgrade in progress leaves behind: point it at the real pnpm, or remove it and install pnpm again
+pnpm-shadow: a folder that holds no `pnpm` at all is left out of this list: it holds nothing named `pnpm`
+$ echo $?
+127
+```
+
+The reasons come from `src/lookup_skip.rs` and their words from `src/passed_over_line.rs`:
+
+- a link that resolves to this shadow's own program,
+  which stands on `PATH` so that the shadow runs at all;
+- a symbolic link that leads to no file,
+  which is what an upgrade in progress leaves behind;
+- a folder,
+  or a link that leads to one;
+- a file with no execute bit,
+  with `chmod +x` named as the repair;
+- a socket,
+  a pipe or a device,
+  which no shell can run;
+- a path the system itself will not describe,
+  with the system's own sentence after it:
+  `Too many levels of symbolic links`,
+  `Permission denied`;
+- an entry of `PATH` that is empty,
+  which a shell reads as the folder the command stands in;
+- an entry an earlier start of this shadow already picked and that came back to the shadow;
+- a file that is or leads to a shadow,
+  named with the identity text it carries.
+
+One state stays out of the list on purpose,
+and the closing line says so.
+A `PATH` folder that holds no `pnpm` at all is no entry named after the tool,
+and naming it would fill the line with `No such file or directory` for every ordinary entry,
+which would bury the entries the person has to act on.
+
+A search that finds the real `pnpm` prints nothing of what it walked past:
+these lines appear only when the search ends without a program.
+Measured 2026-12-01T09:19:43-05:00 with the same binary:
+with a stand-in `pnpm` behind a dangling link,
+`pnpm run task` printed the stand-in's own output and its own status,
+and nothing on standard error.
+
+Every path in the block comes through `path_text` (`src/shadow_identity/arrival_stops.rs`),
+the rule this crate shows a path with everywhere it prints one,
+so a folder whose name holds a newline,
+a quote or a control character cannot add a line to what the shadow prints.
+A control over the built binary holds it,
+in `tests/the_line_when_no_real_pnpm_is_found.rs`,
+under the name `an_entry_whose_name_holds_a_newline_is_shown_escaped_on_one_line`:
+a folder named `entry-new`,
+a newline and `line` costs the same one line for its entry as any other name,
+and the newline arrives as `\n` inside the quoted path.
 
 ## Never starts a shadow
 

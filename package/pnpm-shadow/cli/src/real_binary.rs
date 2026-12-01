@@ -132,9 +132,9 @@ pub struct Lookup {
 /// and every one of them can lend itself as operating-system text.
 /// Why:
 /// `own` is the shadow's own resolved executable,
-/// which the loop must never return and must never name either:
-/// it stands on `PATH` by design,
-/// so a line that told the person to remove it would tell them to remove the shadow.
+/// which the loop must never return;
+/// the candidate that resolves to it is named with a reason of its own,
+/// because it stands on `PATH` by design and the line has to say so rather than tell the person to remove it.
 /// `skip` holds the resolved paths an earlier start in the same chain already picked (`guard.rs`),
 /// which the loop must never return and must name,
 /// because a program that leads back to the shadow under another name is an entry the person can remove.
@@ -271,19 +271,15 @@ pub fn find_in_path(
         // In TS you'd write (pseudocode):
         // ```ts
         // const resolved = realpathSync(candidate);
-        // if (resolved === own) continue;
+        // if (resolved === own) { passedOver.push({ path: candidate, reason: { kind: 'is-this-shadow' } }); continue; }
         // ```
         if let Ok(resolved) = fs::canonicalize(&candidate)
             && resolved == own
         {
-            // What:     `continue` leaves this candidate out of the answer entirely: no record, no line.
-            // Why:      This is the shadow's own link on `PATH`, which is how the shadow got here and what the person
-            // must keep, so the line says nothing about it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // continue;
-            // ```
+            passed_over.push(PassedOver {
+                path: candidate,
+                reason: SkipReason::IsThisShadow,
+            });
             continue;
         }
         // What:     `skip.contains(&resolved)` asks whether an earlier start in this chain already picked this very

@@ -156,6 +156,17 @@ fn reason_words(
             "cannot be looked at ({kind:?}: {}): check the rights on the folders that lead to it, and whether it is a link that leads back to itself",
             without_its_quotes(system_text)
         ),
+        // What:     `SkipReason::IsThisShadow` is the case of a path that resolves to this shadow's own program.
+        // Why:      The entry is how the shadow runs at all, so the person has to be told to keep it and where the
+        // real `pnpm` goes instead.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'is-this-shadow': return `is this shadow's own program, which stands on PATH so that the shadow runs at all, and it is not the real ${name}: keep it, and put the folder that holds the real ${name} on PATH behind it`;
+        // ```
+        SkipReason::IsThisShadow => format!(
+            "is this shadow's own program, which stands on PATH so that the shadow runs at all, and it is not the real {name}: keep it, and put the folder that holds the real {name} on PATH behind it"
+        ),
         // What:     `SkipReason::PassedOverByAnEarlierStart` is the case of a path an earlier start of this shadow in
         // the same chain already picked, which came back to the shadow.
         // Why:      The repair is to remove that entry or to put the real `pnpm` before it, because running it leads
@@ -232,9 +243,9 @@ fn without_its_quotes(text: &str) -> String {
 /// `pub fn passed_over_line(entries: &[PassedOver], name: &str) -> String` is the whole block the shadow adds to
 /// "no real pnpm found on PATH":
 /// one opening line with the count,
-/// then one line per entry,
-/// each ending in a newline;
-/// an empty answer when there is nothing to say.
+/// one line per entry,
+/// and one closing line that says which two states the list leaves out;
+/// every line ends in a newline, and the answer is empty when there is nothing to say.
 /// `&[PassedOver]` is a borrowed view of a list of entries (the owned sibling is `Vec<PassedOver>`).
 /// Why:
 /// The lookup answered nothing at all before,
@@ -249,6 +260,7 @@ fn without_its_quotes(text: &str) -> String {
 ///   if (entries.length === 0) return '';
 ///   const lines = [`the search passed over ${entries.length} ${symbol} on PATH:`];
 ///   for (const entry of entries) lines.push(`${pathText(entry.path)} ${reasonWords(entry.reason, name)}`);
+///   lines.push(LEFT_OUT);
 ///   return lines.map((line) => `${PREFIX} ${line}\n`).join('');
 /// }
 /// ```
@@ -295,6 +307,16 @@ pub fn passed_over_line(
             reason_words(&entry.reason, name)
         ));
     }
+    // What:     `block.push_str(&format!("{PREFIX} {LEFT_OUT}\n"))` appends the closing line: the two states this
+    // list never names, so a reader is not left wondering what else the search walked past.
+    // Why:      The list is short on purpose, and a line that says what it leaves out is the difference between a
+    // short list and a list that looks incomplete.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // block += `${PREFIX} ${LEFT_OUT}\n`;
+    // ```
+    block.push_str(&format!("{PREFIX} {LEFT_OUT}\n"));
     // What:     The tail expression hands the whole block back as owned text.
     // Why:      The caller prints it in one write, so the block cannot be interleaved with another writer's lines.
     //
@@ -304,6 +326,19 @@ pub fn passed_over_line(
     // ```
     return block;
 }
+
+/// What:
+/// `const LEFT_OUT: &str = "..."` is the closing line of the block:
+/// the one state a passed-over candidate can be in that the list never names.
+/// Why:
+/// A `PATH` folder with no `pnpm` in it is passed over on every run,
+/// and a person who knows the search walked past it has to be told why it is not on the list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEFT_OUT = 'a folder that holds no `pnpm` at all is left out of this list: it holds nothing named `pnpm`';
+/// ```
+const LEFT_OUT: &str = "a folder that holds no `pnpm` at all is left out of this list: it holds nothing named `pnpm`";
 
 /// What:
 /// `const PREFIX: &str = "pnpm-shadow:";` is the words every line of this crate's own messages starts with.

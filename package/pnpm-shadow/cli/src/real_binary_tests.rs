@@ -143,9 +143,10 @@ fn a_candidate_that_resolves_to_the_shadow_is_skipped_under_any_name() {
     );
 
     assert_eq!(lookup.found, Some(expected));
+    assert_eq!(lookup.passed_over.len(), 1);
     assert!(
-        lookup.passed_over.is_empty(),
-        "the shadow's own link was named as a reason, where the line must stay quiet about it"
+        matches!(lookup.passed_over[0].reason, SkipReason::IsThisShadow),
+        "the shadow's own link was named for another reason"
     );
 }
 
@@ -197,12 +198,16 @@ fn every_resolved_path_in_the_skip_list_is_skipped_not_only_the_first() {
     );
 
     assert_eq!(lookup.found, Some(expected));
-    // The first candidate is the shadow's own program and the second was picked by an earlier start, so one entry is
-    // named and the other stays quiet.
-    assert_eq!(lookup.passed_over.len(), 1);
+    // The first candidate is the shadow's own program and the second was picked by an earlier start, so the two are
+    // named for two different reasons.
+    assert_eq!(lookup.passed_over.len(), 2);
+    assert!(
+        matches!(lookup.passed_over[0].reason, SkipReason::IsThisShadow),
+        "the shadow's own program was named for another reason"
+    );
     assert!(
         matches!(
-            lookup.passed_over[0].reason,
+            lookup.passed_over[1].reason,
             SkipReason::PassedOverByAnEarlierStart
         ),
         "a candidate an earlier start picked was kept for another reason"

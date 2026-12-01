@@ -66,8 +66,8 @@ fn one_entry_opens_with_the_count_in_the_singular_and_names_the_path() {
     );
     assert_eq!(
         block.trim_end().lines().count(),
-        2,
-        "one entry costs more than the opening line and its own: {block}"
+        3,
+        "one entry costs more than the opening line, its own line and the closing one: {block}"
     );
 }
 
@@ -84,8 +84,8 @@ fn two_entries_open_with_the_count_in_the_plural() {
     assert!(block.contains("2 entries on PATH"), "{block}");
     assert_eq!(
         block.trim_end().lines().count(),
-        3,
-        "the opening line and one line per entry are not what the block holds: {block}"
+        4,
+        "the opening line, one line per entry and the closing line are not what the block holds: {block}"
     );
 }
 
@@ -143,6 +143,18 @@ fn a_path_the_system_will_not_describe_carries_the_systems_own_sentence() {
         "{block}"
     );
     assert!(block.contains("PermissionDenied"), "{block}");
+}
+
+#[test]
+fn this_shadows_own_program_says_it_is_the_shadow_and_says_where_the_real_one_goes() {
+    let block: String = passed_over_line(&one(SkipReason::IsThisShadow), NAME);
+
+    assert!(
+        block.contains("is this shadow's own program"),
+        "{block}"
+    );
+    assert!(block.contains("keep it"), "{block}");
+    assert!(block.contains("put the folder that holds the real pnpm"), "{block}");
 }
 
 #[test]
@@ -234,5 +246,19 @@ fn a_system_sentence_holding_a_newline_costs_one_line_like_any_other() {
         with_newline.trim_end().lines().count(),
         plain.trim_end().lines().count(),
         "the system's sentence added a line of its own: {with_newline:?}"
+    );
+}
+
+#[test]
+fn the_closing_line_says_which_state_the_list_leaves_out() {
+    let block: String = passed_over_line(&one(SkipReason::Folder), NAME);
+
+    assert!(
+        block.contains("a folder that holds no `pnpm` at all is left out of this list"),
+        "the list does not say the ordinary empty folder is left out: {block}"
+    );
+    assert!(
+        block.contains("it holds nothing named `pnpm`"),
+        "the list does not say why the ordinary empty folder is left out: {block}"
     );
 }
