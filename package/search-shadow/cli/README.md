@@ -18,9 +18,12 @@ the binary lowers its own disk priority to best-effort level 7
 set directly with the `ioprio_set` system call)
 and replaces itself with the real tool,
 which keeps the priority.
-So it adds no process.
+So it adds no process,
+except while it caps an output:
+for a run whose standard output is not a terminal it stays alive as the real tool's parent,
+copies that output on up to a cap and stops the tool past it (see "The output cap").
 Exit codes,
-signals and terminal behavior are kept.
+terminal behavior and a signal a caller sends to the search are kept.
 Started as `search-shadow`,
 it offers the `link` command and the `--help` and `--version` flags.
 The last two say plainly that it is a shadow and list the tools it shadows.
@@ -108,6 +111,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   The message suggests a narrower directory,
   `rg PATTERN PATH` or `rg --files PATH`,
   and the same `SEARCH_SHADOW_ALLOW_WIDE=1` escape.
+- Caps the real tool's standard output at 8,388,608 bytes (8 MiB)
+  when that output is not a terminal (see "The output cap").
 - Only slows down the other tools
   (`ugrep` / `ug` / `ag` / `ack` / `fd` / `fdfind` / `tree` / `du` / `ncdu` / `tokei` / `cloc`).
   `fd` is never refused.
@@ -278,6 +283,134 @@ A marker that names no tool still stops the shadow,
 because its shape cannot be told apart from a loop.
 An older release writes such a marker.
 
+## The output cap
+
+An output nothing is watching is where a runaway search fills a disk.
+Issue 3474's run printed 13,328,044,032 bytes of `rg` output into a 16 GiB tmpfs and filled it,
+and the owner answered at 2026-11-10T08:23:02-05:00:
+"Cap its output (Recommended)".
+So a run whose standard output is not a terminal passes that output through the shadow:
+
+- The real tool starts as a child with its standard output on a pipe,
+  and the shadow copies the bytes on while the count is under 8,388,608 bytes (8 MiB).
+- Past the cap the shadow closes the pipe,
+  writes one line to standard error,
+  gives the tool five seconds to end and kills it after that.
+  The line names the command,
+  the cap,
+  the status and the real tool's own path,
+  then both ways forward:
+  read less (a narrower path,
+  or the tool's own limit such as `--max-count`,
+  `--files-with-matches` or `-maxdepth`),
+  or read all of it with the real tool itself,
+  whose output may go to a file.
+  The exit code is `124`,
+  `timeout(1)`'s convention for a command it stopped.
+- Standard output keeps exactly the first 8,388,608 bytes the tool printed,
+  byte for byte,
+  so `rg PATTERN PATH > file` leaves a file that is the beginning of the answer and no invented text.
+- A terminal's output is never capped.
+  There the shadow still replaces itself with the real tool,
+  so colors,
+  a pager and a full-screen tool such as `ncdu` behave as they do without the shadow.
+- A signal sent to the search (`SIGINT`,
+  `SIGTERM`,
+  `SIGHUP`,
+  `SIGQUIT`) is carried to the tool,
+  and the run ends with `128 + signal`,
+  which is the code a shell printed for the same stop before the cap.
+  A tool left running with nobody reading its output would keep reading the disk.
+- A reader that stops listening (`rg PATTERN | head`) is not the cap:
+  the shadow stops copying,
+  the tool finds its pipe closed,
+  and the run keeps the tool's own status and adds no line.
+- An output that cannot be written (a full disk) ends with the tool's own failure code,
+  or `1` when the tool reported success,
+  and one line naming what it failed on,
+  because a shortened answer that passes for a complete one is the failure this crate exists to prevent.
+
+The cap runs after the refusal policies,
+so a refused run still prints only its refusal.
+It does not apply to a lone `--version` or `--help`,
+whose output is the tool's own short text.
+It also does not apply to a shadow that a script of the family reached (`egrep` runs this shadow's `grep`):
+the shadow the caller started is the one that caps,
+so one run adds one process.
+
+What the cap is not:
+
+- Not a refusal.
+  The walk runs,
+  its head arrives,
+  and the status says the answer is only its beginning.
+- Not line-aware.
+  It counts bytes,
+  so the cut can fall inside a line and the last line on standard output may be incomplete.
+- Not a bound on standard error.
+  The tool's standard error reaches the caller unchanged,
+  so a tool that floods it is not limited.
+- Not liftable by a variable.
+  Running the real tool by its own path is how to read an output larger than 8 MiB,
+  and the line on standard error names that path.
+
+### What the cap rests on
+
+The size is this round's pick and no record of the project decides it,
+so the owner may veto it.
+It rests on a measurement of this checkout made 2026-11-30T18:56:06-05:00
+(ripgrep 16.0.0,
+`--no-config`,
+bytes of standard output):
+
+- `rg -n 'import ' -g '*.ts' .` prints 5,147,943 bytes in 43,839 lines,
+  the largest ordinary search of the nine measured.
+- `rg --files .` prints 2,628,040 bytes in 32,420 lines.
+- `rg -n 'TODO|FIXME' .` prints 53,269,836 bytes,
+  but in 922 lines:
+  it matches a few enormous generated files,
+  so it is a listing rather than something to read,
+  and the other eight searches,
+  which match ordinary source lines,
+  stay between 49,279 and 5,147,943 bytes.
+
+So a cap below 5.2 MB would cut an honest search,
+and 8 MiB is the next whole power of two above it.
+An answer an agent reads whole is far smaller:
+the harness that shows a command's output stops it at 50 KB or 2,000 lines,
+whichever comes first
+(`@earendil-works/pi-coding-agent`,
+`docs/extensions.md`),
+so the cap is 167 times what one answer holds and 1,589 times below the run that asked for it.
+
+Every other bound here has a measurement beside it:
+a stopped tool gets five seconds,
+which is more than two thousand times the longest of 45 measured closes (2.30 ms,
+2026-11-30T18:57:27-05:00) and the grace this repository's Git wrapper already gives a killed push;
+the stop looks at the tool every ten milliseconds,
+a hundredth of a second;
+and the copy reads 65,536 bytes at once,
+the default size of a Linux pipe buffer.
+
+### What the cap costs
+
+Measured 2026-11-30 with three arms alternating one run at a time
+(`rg -n needle TREE`,
+standard output to `/dev/null`,
+100 runs per arm):
+
+- a search of 200 matching lines (about 9 KB of output) takes a median of 2.49 ms through the shadow built before the
+  cap and 2.69 ms through this one,
+  a ratio of 1.08 with a range of 1.03 to 1.17 across ten-round blocks;
+- a search of 20,000 matching lines in 1,070,600 bytes takes 7.34 ms and 7.33 ms,
+  a ratio of 1.00 with a range of 0.96 to 1.10.
+
+So the cap costs about 0.2 ms on a small output,
+which is the pipe copy,
+and nothing measurable once the search itself takes milliseconds.
+The same search run directly by ripgrep took 1.81 ms and 6.56 ms,
+so the shadow's own start (the PATH lookup and the disk priority) is the larger part of what a search pays here.
+
 ## Version and help
 
 A shadow is invisible by default,
@@ -326,6 +459,11 @@ and what the shadow adds for that tool:
   the `-maxdepth` refusal.
 - Every other tool:
   "never refuses a run".
+
+Every section also names the output cap:
+its 8,388,608 bytes and the status `124` a capped run ends with.
+That line belongs to the shadow rather than to one tool,
+so every section carries it.
 
 Only a lone flag counts.
 `rg --version foo`,
@@ -435,6 +573,13 @@ which holds the locked ripgrep.
   a shadow started this one as the real tool under the same name,
   or a chain of starts changed names as many times as one chain may
   (the arrival stop in "Never starts a shadow").
+- `124`:
+  the cap stopped the real tool after it printed past 8,388,608 bytes.
+- `1`:
+  the real tool's output could not be written (a full disk,
+  an input/output error),
+  and the tool itself reported success.
+  A tool that failed on its own keeps its own code instead.
 - `126`:
   the real tool was found but could not be started
   (or,
@@ -462,8 +607,16 @@ mise run //package/search-shadow/cli:test:container
 ## Owner answers of 2026-11-10
 
 - Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited
-  too, the owner answered at 2026-11-10T08:23:02-05:00: "Cap its output (Recommended)". So the shadow caps
-  its own output, rather than treating known scratch roots as a repository root.
+  too,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Cap its output (Recommended)".
+  So the shadow caps the real tool's own output,
+  rather than treating known scratch roots as a repository root:
+  what it caps,
+  how,
+  what it costs and what it does not do are in "The output cap".
 - Asked whether `SEARCH_SHADOW_ALLOW_WIDE=1` should lift the refusal of `rg` with a piped standard input and
-  a named path, the owner answered at 2026-11-10T08:23:02-05:00: "Keep no override". So the refusal stands
-  whatever that variable says.
+  a named path,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Keep no override".
+  So the refusal stands whatever that variable says.

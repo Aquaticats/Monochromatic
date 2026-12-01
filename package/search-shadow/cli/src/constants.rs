@@ -63,8 +63,7 @@ pub const EXEC_FAILED_EXIT_CODE: i32 = 126;
 /// (run at 2026-11-30T18:56:06-05:00):
 /// the largest honest search of the nine measured prints 5,147,943 bytes
 /// (`rg -n 'import ' -g '*.ts' .`,
-/// 43,839 lines,
-/// `keep/search-sizes/searches-on-the-checkout.txt`),
+/// 43,839 lines),
 /// and the largest listing is 2,628,040 bytes (`rg --files .`,
 /// 32,420 files).
 /// So a cap must be above 5,147,943 bytes or it cuts an honest answer,

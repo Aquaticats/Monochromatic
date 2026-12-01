@@ -11,10 +11,10 @@
 //! crate.
 //! Measured 2026-11-30: `strace` shows the call succeeding in the child and `PR_GET_PDEATHSIG` reads 15 back inside a
 //! program that exec'd after the call,
-//! and in the shapes that matter the tool still ran a second after the shadow was killed
-//! (`keep/pdeathsig-delivery.txt`, `keep/pdeathsig-exec-count.txt`).
-//! A script-shaped tool (`GNU's `egrep` and `fgrep` are scripts) is exactly that shape, so a rule that works for some
-//! tools and not others is not a rule this crate ships.
+//! and in a run of four shapes the tool still ran a second after the shadow was killed in the two whose end is a
+//! script or a second `exec`.
+//! A script-shaped tool (GNU's `egrep` and `fgrep` are scripts) is exactly that shape,
+//! so a rule that holds for some tools and not for others is not one this crate ships.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

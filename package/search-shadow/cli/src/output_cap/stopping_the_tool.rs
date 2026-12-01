@@ -6,9 +6,7 @@
 //! Closing the reading end of the pipe is what ends a tool that is writing (its next write fails),
 //! and a tool that finds its pipe closed ended in under a millisecond in every case measured on this machine
 //! (`keep/pipe-close-latency.txt`:
-//! 45 of 45 runs of `rg`,
-//! `find` and `du` over this checkout,
-//! longest 2.30 ms).
+//! 45 of 45 runs of `rg`, `find` and `du` over this checkout, longest 2.30 ms).
 //! A tool can also be somewhere else entirely (a hung network file system,
 //! a directory the kernel cannot read),
 //! and the shadow must not wait for that forever
@@ -57,10 +55,8 @@ use std::time::{
 /// and the grace is
 /// that promise's bound.
 /// What it rests on:
-/// a measurement of this machine (2026-11-30T18:57:27-05:00) in which 45 of 45 closes
-/// ended their tool in under 2.30 ms,
-/// and the five seconds this repository's Git wrapper already gives a killed
-/// push.
+/// 45 of 45 closes measured on this machine ended their tool in under 2.30 ms (2026-11-30T18:57:27-05:00),
+/// and five seconds is the grace this repository's Git wrapper already gives a killed push.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
