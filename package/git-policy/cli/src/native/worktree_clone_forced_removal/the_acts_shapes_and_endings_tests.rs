@@ -390,8 +390,8 @@ fn a_holder_the_never_end_set_spared_refuses_the_whole_act() {
     let refused: AHolderItCannotEnd = end_here(
         &the_act(common.as_path()),
         &[spared],
-        &a_requester(),
         &[],
+        &a_requester(),
         false,
     )
     .expect_err("a holder the removal never ends refuses the act");

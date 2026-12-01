@@ -220,7 +220,79 @@ None of them changes what the tool refuses, ends, destroys, deletes or sends.
 
 ## Step 4: the mend
 
-(to be written)
+Commit `cef899f746` (`2026-12-01T13:14:34-05:00`, `git log --format=%cI`),
+16 files,
+994 lines added and 80 removed.
+
+What it changes:
+
+- `the_tasks_a_holder_namespace_has.rs`: a new `WhyTheTaskWasNotRead`,
+  whose `TheTaskEnded` is the churn and whose `Refused` carries the file and the
+  answer,
+  and the trait's `the_namespace_of` and `the_control_group_line_of` answer it
+  instead of a bare `String`,
+  with their `# Errors` docs rewritten.
+- `the_live_process_table.rs`: both reads build that answer,
+  through the helper `why_the_task_was_not_read`,
+  which asks the `is_a_task_that_ended` the file already had,
+  so `ENOENT` and `ESRCH` are the churn and every other refusal is the kernel's
+  refusal.
+  A control-group file that printed no unified line is a refusal of the same
+  kind, with the file and that sentence as its answer.
+- `the_tasks_the_act_weighs.rs`: the two `continue`s are now three-armed.
+  An ended task is skipped with no line, exactly as before;
+  a refused read pushes an `ATaskTheActCouldNotWeigh` (the number, the
+  namespace, the file and the answer) and the task is still not weighed;
+  the function answers `TheTasksTheActWeighed`, which holds the tasks the act
+  may end and the tasks it could not weigh.
+  `ATaskTheActCouldNotWeigh::said` builds the line a person reads:
+  "two forces were given, and task 4321 of mount namespace mnt:[...] could not
+  be weighed: `/proc/4321/ns/mnt` answered `Permission denied (os error 13)`, so
+  this removal did not end it, and it may still hold the clone",
+  with the file and the answer escaped through
+  `shown_so_it_cannot_rewrite_the_line` for the backticks (*source*:
+  `the_tasks_the_act_weighs.rs`, `said`).
+- `the_weighing_the_act_makes.rs`: answers `TheWeighingTheActMade`,
+  the weighed tasks with the never-end set's half and the tasks it could not
+  weigh.
+- `the_refusals_before_the_clone_leaves_its_slot.rs`: drops the second list on
+  purpose, in a comment that says why (step 3).
+- `the_acts_shapes_and_endings.rs`: `end_here` takes the list, builds its lines
+  and puts them before the endings' lines, in both the answer where nothing is
+  endable and the answer where holders were ended.
+- `the_childs_act.rs`: `detach_the_act` and `make_the_childs_answer` carry the
+  list into the child, and the child files those lines in the same lines file as
+  its endings, and files them on the refused path too,
+  where a refusal would otherwise drop them.
+
+How the line reaches a person on each path,
+which the gate read did not check (it says so):
+
+- **The act stayed in the command.**
+  `end_here`'s answer is `WhereTheActWasMade::InThisCommand { lines }`,
+  and `the_act_the_removal_asks_for.rs` extends `ForcedActs::lines` with it,
+  which `removal_report.rs:226` prints for a finished removal
+  (`TheRemovalDone::lines`) and `removal_entry_facts.rs:248` carries into the
+  same report.
+- **The act went to a child of its own session.**
+  The child's answer builds its own `lines` from that same `end_here` answer,
+  which the child files in the lines file
+  (`.forced-act-lines`, `forced_act_traces.rs:116-123`),
+  and `the_failed_acts_receipt_sentence.rs` is the sentence a later command
+  prints, which names that file.
+  That path is the one round B5 built (merge `d9655a2d51`),
+  and this round's child control (`the_childs_act_tests.rs`,
+  `the_child_files_the_line_of_a_task_the_act_could_not_weigh`) states it.
+- **A refusal after the weighing.**
+  The report is never printed, so no line of this kind is printed either;
+  the refusal's own words stand unchanged (step 3).
+
+What it does not change, as the record and the gate read require:
+no signal, no unmount, no destroy, no refusal;
+the three existing refusals' words;
+the `Gone` skips;
+the scan's handling of a thread whose namespace link it may not read;
+the split between the read alone and the set's half.
 
 ## Step 5: the control, red before and green after
 
