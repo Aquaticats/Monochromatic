@@ -585,8 +585,8 @@ in the README's own words,
 with nothing in the output to tell the two states apart",
 and that the answer which would close it is a register of mounts,
 with the reason this tool keeps none:
-what it keeps is the record of the locks it has read,
-which names a lock only where a run read one.
+what it keeps is the record of the locks it has read or written,
+which names a lock only where a run recorded one.
 It says the choice is the owner's and that no release keeps such a register,
 so the register stays described and unbuilt here,
 as the brief for this round asked.
@@ -897,7 +897,7 @@ word for word,
 and asserts the words "a measurement on this machine" are gone;
 it was red before the words changed and green after.
 
-#### L-6: a mount that the table names is checked before the record of read locks, so a mounted ancestor can hide a removed folder
+#### L-6: a mount that the table names is checked before the record of locks read or written, so a mounted ancestor can hide a removed folder
 
 Where:
 `worktrees/the_machine_wide_lock_that_is_not_there.rs:324` to `329` returns "names nothing" when the deepest existing folder is a mount point,
@@ -974,7 +974,8 @@ named `red-l6-control-before-the-code-change.log`,
 `green-l6-control-after-the-code-change.log` and `red-l6-guard-taken-out.log`.
 
 The mend:
-the rule asks the record of read locks before the mount table's answer for a folder above the lock's own folder,
+the rule asks the record of locks read or written before the mount table's answer for a folder above the lock's own
+folder,
 and keeps the table's answer standing for the lock's own folder,
 which is what the alpha.29 control pins.
 The line a person reads changes with the state:
@@ -1247,7 +1248,8 @@ The record's own list is at `doc/second-pass-reads-of-the-alpha-releases-what-ea
 - F1 (Medium,
   a lock behind a folder that cannot be reached):
   answered.
-  The new rule (`worktrees/the_machine_wide_lock_that_is_not_there.rs`) and the record of read locks cover a dangling link,
+  The new rule (`worktrees/the_machine_wide_lock_that_is_not_there.rs`) and the record of locks read or written cover a
+  dangling link,
   a folder that cannot be listed,
   a file where a folder belongs,
   a recorded lock,
