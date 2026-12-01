@@ -9,6 +9,13 @@ each on one host under other sessions' work throughout.
 Every absolute path below the home folder is written as `~`,
 so no account name is kept here.
 
+The files whose names begin `measured-2026-12-01-` are the round of 2026-12-01's,
+with `walk-once-measure.py`,
+`run-on-the-rented-machine.sh`,
+`measure-alone-on-the-rented-machine.sh` and the two `counters-*.patch`,
+which `walk-once-readme.md` describes.
+That round mended the walk and measured it beside the walk it mends on a rented machine.
+
 The page is unapproved and not final,
 and so is every file here.
 

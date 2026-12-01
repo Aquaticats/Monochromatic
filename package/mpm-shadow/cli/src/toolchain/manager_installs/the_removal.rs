@@ -29,6 +29,7 @@ use std::path::{
 /// Imports that this run read the machine-wide lock,
 /// which is what a later run's absence is judged against.
 use super::super::worktrees::record_that_this_run_read_the_machine_wide_lock;
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports `RunRequest` from `super::super::runner`.
 use super::super::runner::RunRequest;
 /// Imports `Context` from `super::super::context`.
@@ -246,7 +247,11 @@ pub fn retire_with(
     // const left = recorded ? [recorded, ...plan.left] : plan.left;
     // ```
     let mut left: Vec<String> = Vec::new();
-    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(ctx.scope, !dry_run) {
+    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(
+        ctx.scope,
+        !dry_run,
+        &the_command(ctx.scope.kind, "prune", "--managers"),
+    ) {
         left.push(line);
     }
     left.extend(plan.left);

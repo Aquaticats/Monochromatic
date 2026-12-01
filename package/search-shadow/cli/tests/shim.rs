@@ -85,6 +85,19 @@ use std::path::Path;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 
+/// What:
+/// `use std::os::unix::fs::PermissionsExt;` imports the trait that adds `Permissions::from_mode`,
+/// which builds a file's permission word from its bits.
+/// Why:
+/// One control needs a file this user may not read,
+/// and `0o000` is that mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
+
 /// `PathBuf` is the owned path (`&Path` is the borrowed sibling and `Path` alone the unsized one).
 use std::path::PathBuf;
 
@@ -353,7 +366,7 @@ fn a_path_whose_first_entry_is_not_text(
 
 /// What:
 /// `fn run_rg_with_piped_stdin(...) -> Output` declares a helper that runs the `rg` shadow link with standard input
-/// attached to a pipe.
+/// attached to a pipe and no extra environment.
 /// Why:
 /// The lost-input rule turns on a pipe exactly,
 /// so the end-to-end case needs a real one.
@@ -370,11 +383,43 @@ fn run_rg_with_piped_stdin(
     working_directory: &Path,
     path_variable: &str,
 ) -> Output {
+    return run_rg_with_piped_stdin_and_environment(
+        root,
+        arguments,
+        working_directory,
+        path_variable,
+        &[],
+    );
+}
+
+/// What:
+/// `fn run_rg_with_piped_stdin_and_environment(...) -> Output` is the piped runner above with the extra variables a
+/// case needs,
+/// which is how a test hands the shadow a `RIPGREP_CONFIG_PATH`.
+/// Why:
+/// The refusals whose words come from a configuration file have to be driven through a real pipe,
+/// and only this shape gives the child both that file and a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runRgWithPipedStdinAndEnvironment(root, args, cwd, pathVariable, extraEnv): SpawnSyncReturns<Buffer> { ... }
+/// ```
+fn run_rg_with_piped_stdin_and_environment(
+    root: &Path,
+    arguments: &[OsString],
+    working_directory: &Path,
+    path_variable: &str,
+    extra_env: &[(&str, &str)],
+) -> Output {
     let mut command = Command::new(root.join("shadow").join("rg"));
     command.args(arguments);
     command.current_dir(working_directory);
     command.env_clear();
     command.env("PATH", path_variable);
+    for (key, value) in extra_env {
+        command.env(key, value);
+    }
+    // `Stdio::piped()` gives the child one end of a pipe as standard input; the parent's end closes when it reads.
     command.stdin(Stdio::piped());
     return command.output().expect("run the shadow");
 }
@@ -1382,10 +1427,10 @@ fn refuses_an_unbounded_find_from_a_repository_root_but_runs_a_bounded_one() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function makeOwnHome(root: string): [string, string] {
-///   const home = path.join(root, 'home');
-///   const runtime = path.join(root, 'run');
-///   fs.mkdirSync(home); fs.mkdirSync(runtime, { mode: 0o700 });
-///   return [home, runtime];
+/// const home = path.join(root, 'home');
+/// const runtime = path.join(root, 'run');
+/// fs.mkdirSync(home); fs.mkdirSync(runtime, { mode: 0o700 });
+/// return [home, runtime];
 /// }
 /// ```
 fn make_own_home(root: &Path) -> (PathBuf, PathBuf) {
@@ -2118,8 +2163,10 @@ fn refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point() {
 /// The words a ripgrep configuration file names are read before the command line,
 /// so a widening flag on one of its lines is refused,
 /// `--no-config` and a command line that turns the widening off again still run,
-/// and a file the shadow cannot read makes it decline.
-/// ripgrep 16.0.0 itself reads such a file; the fake real `rg` here stands in for the run that would follow.
+/// and a file that cannot be read adds no word,
+/// so a typed `-r` beside it is still refused.
+/// ripgrep 16.0.0 itself reads such a file and warns about one it cannot;
+/// the fake real `rg` here stands in for the run that would follow.
 #[test]
 fn refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds() {
     let (root, path_variable) = make_world();
@@ -2187,24 +2234,190 @@ fn refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds() {
     );
     assert!(String::from_utf8_lossy(&narrowed.stdout).contains("REAL --no-hidden needle"));
 
-    // A path the shadow cannot read as a regular file is not ground for refusing: ripgrep warns and searches without
-    // it (measured), and the shadow lets ripgrep decide.
+    // A path the shadow cannot read as a regular file adds no word either: ripgrep answers `Is a directory` and
+    // searches with the command line alone, so the refusal a typed `-r` earns still stands.
     let unreadable = root.path().join("config-directory");
     fs::create_dir(&unreadable).expect("make a directory in place of the file");
     let unreadable_text = unreadable.display().to_string();
     let unreadable_env = [("RIPGREP_CONFIG_PATH", unreadable_text.as_str())];
-    let unknown = run_rg(
+    let replaced = run_rg(
         root.path(),
-        &texts(&["needle"]),
+        &texts(&["-rl", "needle"]),
         &repository,
         &path_variable,
         &unreadable_env,
     );
-    assert_eq!(
-        unknown.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(&unknown.stderr)
+    let replaced_text = String::from_utf8_lossy(&replaced.stderr).to_string();
+    assert_eq!(replaced.status.code(), Some(2), "{replaced_text}");
+    assert!(
+        replaced_text.contains("refused `rg -rl needle`"),
+        "a directory in place of the file must not lift the `-r` refusal: {replaced_text}"
     );
-    assert!(String::from_utf8_lossy(&unknown.stdout).contains("REAL needle"));
+    assert!(
+        replaced_text.contains("could not be read"),
+        "the message says what became of the file: {replaced_text}"
+    );
+    assert!(replaced.stdout.is_empty(), "the real tool must not have run");
+}
+
+/// What:
+/// `fn refuses_what_a_person_typed_though_the_configuration_file_fails(root, path_variable, configuration_file)`
+/// runs one fixture repository through the three refusals and one bounded search,
+/// with `RIPGREP_CONFIG_PATH` naming a file that cannot be read.
+/// Why:
+/// Three states of that file each get their own control,
+/// and the four assertions are the same in all three:
+/// a typed `-r` is refused,
+/// a typed wide walk is refused,
+/// a pipe beside a named path is refused,
+/// and a search that names its path still runs,
+/// because a file the shadow cannot read adds no word to the reading ripgrep makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusesWhatAPersonTypedThoughTheConfigurationFileFails(root, pathVariable, configurationFile) { ... }
+/// ```
+fn refuses_what_a_person_typed_though_the_configuration_file_fails(
+    root: &Path,
+    path_variable: &str,
+    configuration_file: &Path,
+) {
+    let repository = root.join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+    let configured: String = configuration_file.display().to_string();
+    let environment: [(&str, &str); 1] = [("RIPGREP_CONFIG_PATH", configured.as_str())];
+
+    // The `-r` refusal stands, and its message says what became of the file.
+    let replaced = run_rg(
+        root,
+        &texts(&["-rl", "needle"]),
+        &repository,
+        path_variable,
+        &environment,
+    );
+    let replaced_text = String::from_utf8_lossy(&replaced.stderr).to_string();
+    assert_eq!(replaced.status.code(), Some(2), "{replaced_text}");
+    assert!(
+        replaced_text.contains("refused `rg -rl needle`"),
+        "the `-r` refusal did not fire: {replaced_text}"
+    );
+    assert!(
+        replaced_text.contains("RIPGREP_CONFIG_PATH"),
+        "the message does not say what became of the file: {replaced_text}"
+    );
+    assert!(replaced.stdout.is_empty(), "the real tool must not have run");
+
+    // The wide-walk refusal stands too.
+    let widened = run_rg(
+        root,
+        &texts(&["--hidden", "needle"]),
+        &repository,
+        path_variable,
+        &environment,
+    );
+    let widened_text = String::from_utf8_lossy(&widened.stderr).to_string();
+    assert_eq!(widened.status.code(), Some(2), "{widened_text}");
+    assert!(
+        widened_text.contains("refused `rg --hidden needle`"),
+        "the wide-walk refusal did not fire: {widened_text}"
+    );
+    assert!(widened.stdout.is_empty(), "the real tool must not have run");
+
+    // The pipe refusal stands: ripgrep reads the named path and never the pipe.
+    let dropped = run_rg_with_piped_stdin_and_environment(
+        root,
+        &texts(&["needle", "visible.txt"]),
+        &repository,
+        path_variable,
+        &environment,
+    );
+    let dropped_text = String::from_utf8_lossy(&dropped.stderr).to_string();
+    assert_eq!(dropped.status.code(), Some(2), "{dropped_text}");
+    assert!(
+        dropped_text.contains("standard input is a pipe"),
+        "the pipe refusal did not fire: {dropped_text}"
+    );
+    assert!(dropped.stdout.is_empty(), "the real tool must not have run");
+
+    // And a search that names its path runs: no refusal is built on a file that adds no word.
+    let bounded = run_rg(
+        root,
+        &texts(&["needle", "."]),
+        &repository,
+        path_variable,
+        &environment,
+    );
+    let bounded_text = String::from_utf8_lossy(&bounded.stderr).to_string();
+    assert_eq!(bounded.status.code(), Some(0), "{bounded_text}");
+    assert!(
+        String::from_utf8_lossy(&bounded.stdout).contains("REAL needle ."),
+        "a bounded search must not be refused: {bounded_text}"
+    );
+}
+
+/// A configuration file that is not there adds no word,
+/// so the three refusals a person's own command line earns all still stand.
+/// Control for finding M1 of `doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md`,
+/// red before the mend that read the file's bytes and judged on the typed words.
+#[test]
+fn the_typed_refusals_stand_when_the_configuration_file_is_missing() {
+    let (root, path_variable) = make_world();
+    let missing = root.path().join("no-such-ripgreprc");
+
+    refuses_what_a_person_typed_though_the_configuration_file_fails(
+        root.path(),
+        &path_variable,
+        &missing,
+    );
+}
+
+/// A configuration file this user may not read adds no word,
+/// so the three refusals a person's own command line earns all still stand.
+#[test]
+fn the_typed_refusals_stand_when_the_configuration_file_may_not_be_read() {
+    let (root, path_variable) = make_world();
+    let unreadable = root.path().join("unreadable-ripgreprc");
+    fs::write(&unreadable, "--hidden\n").expect("write the configuration file");
+    // `PermissionsExt::from_mode(0o000)` builds the mode word `chmod 000` sets, and
+    // `fs::set_permissions` applies it, so the file's bytes are there and cannot be read.
+    let closed: fs::Permissions = fs::Permissions::from_mode(0o000);
+    fs::set_permissions(&unreadable, closed).expect("take the read permission away");
+    // As root the same bytes are readable, and this case would be the readable-file case instead of this one.
+    assert!(
+        fs::read(&unreadable).is_err(),
+        "the fixture is readable (is this run root?), so it would prove another state"
+    );
+
+    refuses_what_a_person_typed_though_the_configuration_file_fails(
+        root.path(),
+        &path_variable,
+        &unreadable,
+    );
+}
+
+/// A configuration file whose bytes are not valid text adds no word of its own,
+/// because ripgrep reads its bytes and skips a line only when that line starts with `#`:
+/// the `--hidden` below the bad byte still applies,
+/// and the three refusals a person's own command line earns still stand.
+#[test]
+fn the_typed_refusals_stand_when_the_configuration_file_is_not_valid_text() {
+    let (root, path_variable) = make_world();
+    let not_text = root.path().join("not-text-ripgreprc");
+    // What:     `b"#\xff\n--hidden\n"` is a byte list: a comment line holding the byte `0xFF`, a newline, then the
+    // word `--hidden` and a newline.
+    // Why:      No text literal can hold `0xFF`, so the file has to be written from its bytes; ripgrep skips the
+    // comment line and applies the word below it (measured with ripgrep 16.0.0).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(notText, Buffer.from([0x23, 0xff, 0x0a, 0x2d, 0x2d, 0x68, 0x69, 0x64, 0x64, 0x65, 0x6e, 0x0a]));
+    // ```
+    let bytes: &[u8] = b"#\xff\n--hidden\n";
+    fs::write(&not_text, bytes).expect("write the configuration file");
+
+    refuses_what_a_person_typed_though_the_configuration_file_fails(
+        root.path(),
+        &path_variable,
+        &not_text,
+    );
 }
