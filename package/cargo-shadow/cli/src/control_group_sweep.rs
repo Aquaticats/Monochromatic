@@ -55,6 +55,17 @@
 //! export function sweepScopes(route: Route): void;  // asks the manager once per process
 //! export function sweep(settings: SweepSettings): SweepReport;
 //! ```
+//!
+//! The clock every age of the sweep is read on is the kernel's `CLOCK_MONOTONIC`,
+//! and its reading is the system call `monotonic_now` makes.
+//! Why that clock and not `/proc/uptime`:
+//! the manager's `ActiveEnterTimestampMonotonic` is `CLOCK_MONOTONIC` in microseconds
+//! (`man 5 org.freedesktop.systemd1`, the paragraph naming the eight `...TimestampMonotonic` properties),
+//! and `man 2 clock_gettime` says that clock "does not count time that the system is suspended",
+//! where `man 5 proc_uptime` says `/proc/uptime`'s first number is "the uptime of the system (including time spent in
+//! suspend)".
+//! A subtraction across the two spends the grace of every active, empty scope after a suspend of D seconds,
+//! because each such unit then reads D seconds older than it is.
 
 /// What:
 /// `use crate::control_group::Route;` imports the way this host can be given a scope:
@@ -235,17 +246,6 @@ pub(crate) const SWEEP_TOTAL_BOUND: Duration = Duration::from_secs(10);
 /// read by the manager itself,
 /// so a unit of another name is never listed to the sweep.
 pub(crate) const SCOPE_GLOB: &str = "cargo-shadow-*.scope";
-
-/// The clock every age of the sweep is read on is the kernel's `CLOCK_MONOTONIC`,
-/// and its reading is the system call `monotonic_now` makes.
-/// Why that clock and not the file beside it:
-/// the manager's `ActiveEnterTimestampMonotonic` is `CLOCK_MONOTONIC` in microseconds
-/// (`man 5 org.freedesktop.systemd1`, the paragraph naming the eight `...TimestampMonotonic` properties),
-/// and `man 2 clock_gettime` says that clock "does not count time that the system is suspended",
-/// where `man 5 proc_uptime` says `/proc/uptime`'s first number is "the uptime of the system (including time spent in
-/// suspend)".
-/// A subtraction across the two spends the grace of every active, empty scope after a suspend of D seconds,
-/// because each such unit then reads D seconds older than it is.
 
 /// Why a sweep judged a scope abandoned when its group once held a process:
 /// the sentence a person reads beside the unit's name.

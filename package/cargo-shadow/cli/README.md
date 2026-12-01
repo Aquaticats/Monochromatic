@@ -1740,32 +1740,46 @@ and an HTTP 429 is retried after its `Retry-After`.
   how many scopes it left unjudged;
   those are cleared by a later run,
   by their own deadline or by a manager reload.
+  A scope whose `pids.peak` cannot be read,
+  which an older kernel or a parent without the pids controller gives,
+  is left without a word:
+  the arm that needs no clock is the only one that file decides,
+  and a group whose past cannot be read is not proved to have run.
   A manager that cannot be reached never stops a run:
   the control group is used where available and its absence may not stop a cargo command.
   What the exception still risks:
   nothing in the kernel says an empty scope is abandoned,
   so a unit that became active and then waited out the grace with nothing in its group is stopped,
-  and the case that makes that reachable is the one the decision named:
-  two shells that start in the same second under load,
-  where the second's sweep meets the first's scope while the manager has not attached its launcher ten seconds
-  after the unit became active,
-  and stopping it fails the first build.
-  The kernel's files cannot narrow that window further;
-  a marker in the unit's name could,
+  and two states reach that:
+  a unit of this name another tool made,
+  which the sweep cannot tell from this package's own and which the name is the only guard against;
+  and a unit a killed launcher left behind after the manager made it active and before the program was ever attached.
+  A healthy start cannot be in the second state:
+  the manager attaches the launcher and only then makes the unit active
+  (`scope_enter_running` at `src/core/scope.c` at v262.2),
+  so a first run filling its own group is never a unit that became active with nothing in it,
+  and the sweep leaves it whatever the clock says.
+  The kernel's files cannot narrow either state further;
+  a marker in the unit's name could tell another tool's unit and a killed launcher's from a live one,
   and nothing in the package writes one today.
   Measured 2026-11-30 against a build of `main` without the sweep,
   the same shadow call making four scoped cargo calls in a fixture,
   twelve passes alternating the two arms:
-  median ratio 1.006 with a range of 0.713 to 1.661,
+  median ratio 1.0045 with a range of 0.713 to 1.661,
   and one question to the manager measures 4.4 ms (shortest) to 18.8 ms (slowest) with a median of 5.8 ms over
   forty calls on the same machine at load average 21 on 6 CPUs.
   The ratio's range is the machine's own spread,
   not a cost that appears in it:
-  a positive control that made the sweep's own question sleep 300 ms moved the median to 1.156 with a range of
+  a positive control that made the sweep's own question sleep 300 ms moved the median to 1.092 with a range of
   0.923 to 1.406,
-  and both the range and the median of the sweep arm sit inside the control's,
-  so this measurement bounds the sweep's cost above at one manager question and its two file reads per scope,
-  and the question is 5.8 ms at the median here.
+  and by range the two arms cannot be told apart,
+  the sweep arm's 0.713 to 1.661 being the wider of the two,
+  so this measurement does not bound the sweep's cost above;
+  what does is the isolated table of one question,
+  4.4 ms to 18.8 ms with a median of 5.8 ms,
+  which is one manager question and its two file reads per scope.
+  Both medians are recomputed from the committed tables by taking the middle value of each arm
+  (twelve passes of the sweep arm and six of the control).
   The tables are `doc/the-cost-of-the-sweep-measured-2026-11-30.tsv`,
   `doc/the-cost-of-one-manager-question-measured-2026-11-30.tsv`,
   `doc/the-positive-control-of-the-cost-measured-2026-11-30.tsv` and the empty-window table above.

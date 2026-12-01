@@ -7,8 +7,13 @@
 //! and the suite runs beside this account's own runs and its own tests,
 //! so a sweep over the real account would stop other runs' scopes and other tests' plants
 //! (the controls of `control_group_retire_tests.rs` plant loaded empty units with the same prefix).
-//! Every name below is a stand-in and no claim about a real manager rests on one;
-//! what a real manager does with the sweep is in `control_group_sweep_real_manager_tests.rs`.
+//! Every name below is a stand-in and no claim about a real manager rests on one.
+//! What a real manager does with the sweep was measured by hand on 2026-11-30
+//! (one empty unit's removal timed at 0.7 ms to 307 ms,
+//! and one re-execution of the manager at 109 ms,
+//! which is the measurement beside `SWEEP_GRACE`),
+//! and no control of this file touches this machine's manager:
+//! a control that did would stop other runs' scopes while the suite runs beside them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
