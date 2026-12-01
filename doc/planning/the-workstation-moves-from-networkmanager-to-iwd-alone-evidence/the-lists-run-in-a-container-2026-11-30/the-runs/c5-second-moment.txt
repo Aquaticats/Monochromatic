@@ -1,0 +1,367 @@
+cell c5-second-moment
+run at 2026-11-30T20:53:13-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the design's files are the ones under the-designs-files/, copied in unchanged; the device and the
+carrier are the fixtures the other cells use, and the stand-in nmcli is the-fixtures/stand-in-nmcli
+
+=== the container's package set-up, which is part of the record of the versions that ran
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
+Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://ca.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.zyner.org/mirror/cachyos/repo/$arch_v4/$repo
+Server = https://at.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.mergedcloud.de/cachyos/repo/$arch_v4/$repo
+Server = https://us-mnz.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.nju.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.ustc.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.allthingslinux.org/cachyos/repo/$arch_v4/$repo
+Server = https://cachyos.next-works.it/repo/$arch_v4/$repo
+Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
+Server = https://mirror.limda.net/cachy/repo/$arch_v4/$repo
+Server = https://cachyos.doridian.net/repo/$arch_v4/$repo
+Server = https://mirror.hb9hil.org/cachyos/repo/$arch_v4/$repo
+Server = https://archlinux.gay/cachy/repo/$arch_v4/$repo
+Server = https://mirror.jura12.ru/repo/$arch_v4/$repo
+Server = https://mirror.cachy-arch.ru/cachyos/repo/$arch_v4/$repo
+Server = https://wan.metrosg.ru/cachyos/repo/$arch_v4/$repo
+iwd 3.12-2.1
+networkmanager 1.58.1-3
+ell 0.83-1.1
+
+=== the packages the list names, installed so that its removals have something to remove
+  plasma-nm 6.8.3-1.1
+  networkmanager-qt 6.32.0-1.1
+  networkmanager-openvpn 1.12.5-2.1
+  networkmanager-vpn-plugin-openvpn 1.12.5-2.1
+  libnma-gtk4 1.10.6-3.1
+  libnma-common 1.10.6-3.1
+  networkmanager 1.58.1-3
+  wpa_supplicant 2:2.12-2.1
+  libnm 1.58.1-3
+  modemmanager 1.24.2-2.1
+lib32-libnm on this machine: error: package 'lib32-libnm' was not found
+steam and proton-cachyos-slr: error: package 'steam' was not found error: package 'proton-cachyos-slr' was not found 
+
+=== the link the copy step needs, up on the fixture device
+1
+
+=== arm a: the second moment, whole, from the state the page names
+Created symlink '/etc/systemd/system/NetworkManager.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-wait-online.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-dispatcher.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/iwd.service' → '/usr/lib/systemd/system/iwd.service'.
+Created symlink '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service' → '/etc/systemd/system/iwd-wait-online.service'.
+Created symlink '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer' → '/etc/systemd/system/iwd-alone-way-back.timer'.
+packages: networkmanager=1.58.1-3 wpa_supplicant=2:2.12-2.1 iwd=3.12-2.1
+NetworkManager.service: masked / active
+NetworkManager-wait-online.service: masked
+NetworkManager-dispatcher.service: masked
+iwd.service: enabled / inactive; enable link present; runtime mask absent
+iwd-wait-online.service: enabled / inactive
+iwd-alone-way-back.timer: enabled / inactive
+guard: boots-judged=absent reverted=absent progress=absent
+link: wlan0 carrier=1 ipv4-default-routes-on-wlan0=1
+files: main.conf=present iwd-network-files=1 resolv.conf-is-link=yes copies=0
+the copies hold, at the versions installed now:
+  gpm
+  libmm-glib
+  libndp
+  libnewt
+  libnm
+  libteam
+  mobile-broadband-provider-info
+  networkmanager
+  pcre
+  pcsclite
+  slang
+  wpa_supplicant
+12M	total
+checking dependencies...
+:: ksystemstats optionally requires networkmanager-qt: network usage monitor
+:: plasma-workspace optionally requires networkmanager-qt: IP based geolocation
+
+Package (6)                        Old Version  Net Change
+
+libnma-common                      1.10.6-3.1    -1.07 MiB
+libnma-gtk4                        1.10.6-3.1    -0.48 MiB
+networkmanager-openvpn             1.12.5-2.1    -1.48 MiB
+networkmanager-qt                  6.32.0-1.1    -1.85 MiB
+networkmanager-vpn-plugin-openvpn  1.12.5-2.1    -0.18 MiB
+plasma-nm                          6.8.3-1.1    -14.43 MiB
+
+Total Removed Size:  19.49 MiB
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing networkmanager-openvpn...
+removing libnma-gtk4...
+removing libnma-common...
+removing networkmanager-vpn-plugin-openvpn...
+removing plasma-nm...
+removing networkmanager-qt...
+:: Running post-transaction hooks...
+(1/4) Arming ConditionNeedsUpdate...
+(2/4) Reloading system bus configuration...
+(3/4) Compiling GSettings XML schema files...
+(4/4) Updating the desktop file MIME type cache...
+checking dependencies...
+
+Package (2)     Old Version  Net Change
+
+networkmanager  1.58.1-3     -18.09 MiB
+wpa_supplicant  2:2.12-2.1   -10.41 MiB
+
+Total Removed Size:  28.51 MiB
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing networkmanager...
+removing wpa_supplicant...
+:: Running post-transaction hooks...
+(1/4) Reloading system manager configuration...
+(2/4) Reloading device manager configuration...
+  Skipped: Device manager is not running.
+(3/4) Arming ConditionNeedsUpdate...
+(4/4) Reloading system bus configuration...
+loading packages...
+resolving dependencies...
+looking for conflicting packages...
+
+Package (1)     New Version  Net Change
+
+libnm-stand-in  1.0-1          0.00 MiB
+
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+installing libnm-stand-in...
+the stand-in is installed; pacman answers these names as provided by
+  libnm  lib32-libnm
+and what each name answers a query with, which is what an update of a package that needs it reads:
+  libnm: libnm 1.58.1-3 
+  lib32-libnm: libnm-stand-in 1.0-1 
+
+Package (1)  Old Version  Net Change
+
+libnm        1.58.1-3      -6.41 MiB
+
+Total Removed Size:  6.41 MiB
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing libnm...
+:: Running post-transaction hooks...
+(1/1) Arming ConditionNeedsUpdate...
+Created symlink '/etc/systemd/system/paths.target.wants/iwd-alone-copies.path' → '/etc/systemd/system/iwd-alone-copies.path'.
+ready 2026-12-01T01:56:51+00:00: the way back's transaction is 12 packages, every one of them a file in /var/cache/iwd-alone-way-back
+NetworkManager's packages are gone and the copies are the whole set a reinstall needs.
+Nothing removes /var/cache/iwd-alone-way-back: it is the way back.
+the second moment answered 0
+
+=== the state it leaves
+packages: networkmanager=absent wpa_supplicant=absent iwd=3.12-2.1
+NetworkManager.service: masked / active
+NetworkManager-wait-online.service: masked
+NetworkManager-dispatcher.service: masked
+iwd.service: enabled / inactive; enable link present; runtime mask absent
+iwd-wait-online.service: enabled / active
+iwd-alone-way-back.timer: enabled / inactive
+guard: boots-judged=absent reverted=absent progress=absent
+link: wlan0 carrier=1 ipv4-default-routes-on-wlan0=1
+files: main.conf=present iwd-network-files=1 resolv.conf-is-link=yes copies=12
+NetworkManager program: none
+the stand-in: libnm-stand-in 1.0-1
+pacman --deptest libnm lib32-libnm answers: []
+the copies: 12 package files
+the five files that keep them fresh:
+  644 /etc/pacman.d/hooks/iwd-alone-copies.hook
+  644 /etc/systemd/system/iwd-alone-copies.path
+  644 /etc/systemd/system/iwd-alone-copies.service
+  755 /usr/local/lib/iwd-alone/mark-copies
+  755 /usr/local/lib/iwd-alone/refresh-copies
+--- and the way back's own transaction, from the copies, over this state:
+way-back: NetworkManager is not installed; installing it and the libraries it needs
+warning: gpm-1.20.7.r38.ge82d1a6-7.1 is up to date -- reinstalling
+warning: libmm-glib-1.24.2-2.1 is up to date -- reinstalling
+warning: libndp-1.9-1.2 is up to date -- reinstalling
+warning: libnewt-0.52.25-2.1 is up to date -- reinstalling
+warning: libteam-1.32-3.1 is up to date -- reinstalling
+warning: mobile-broadband-provider-info-20261111-1 is up to date -- reinstalling
+warning: pcre-8.45-5.1 is up to date -- reinstalling
+warning: pcsclite-2.5.4-1.1 is up to date -- reinstalling
+warning: slang-2.3.3-4.1 is up to date -- reinstalling
+loading packages...
+resolving dependencies...
+looking for conflicting packages...
+
+Package (12)                    Old Version              New Version              Net Change
+
+gpm                             1.20.7.r38.ge82d1a6-7.1  1.20.7.r38.ge82d1a6-7.1    0.00 MiB
+libmm-glib                      1.24.2-2.1               1.24.2-2.1                 0.00 MiB
+libndp                          1.9-1.2                  1.9-1.2                    0.00 MiB
+libnewt                         0.52.25-2.1              0.52.25-2.1                0.00 MiB
+libnm                                                    1.58.1-3                   6.41 MiB
+libteam                         1.32-3.1                 1.32-3.1                   0.00 MiB
+mobile-broadband-provider-info  20261111-1               20261111-1                 0.00 MiB
+networkmanager                                           1.58.1-3                  18.09 MiB
+pcre                            8.45-5.1                 8.45-5.1                   0.00 MiB
+pcsclite                        2.5.4-1.1                2.5.4-1.1                  0.00 MiB
+slang                           2.3.3-4.1                2.3.3-4.1                  0.00 MiB
+wpa_supplicant                                           2:2.12-2.1                10.41 MiB
+
+Total Installed Size:  52.15 MiB
+Net Upgrade Size:      34.91 MiB
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+reinstalling gpm...
+reinstalling libmm-glib...
+reinstalling libndp...
+reinstalling pcre...
+reinstalling slang...
+reinstalling libnewt...
+installing libnm...
+reinstalling libteam...
+reinstalling mobile-broadband-provider-info...
+reinstalling pcsclite...
+installing wpa_supplicant...
+installing networkmanager...
+Optional dependencies for networkmanager
+    bluez: Bluetooth support
+    dhcpcd: alternative DHCP client
+    dnsmasq: connection sharing
+    firewalld: firewall support
+    iptables: connection sharing [installed]
+    iwd: wpa_supplicant alternative [installed]
+    libnvme: NBFT support [installed]
+    modemmanager: cellular network support [installed]
+    nftables: connection sharing [installed]
+    openresolv: alternative resolv.conf manager
+    pacrunner: PAC proxy support
+    polkit: let non-root users control networking [installed]
+    ppp: dialup connection support [installed]
+:: Running post-transaction hooks...
+(1/8) Creating system user accounts...
+Failed to connect to audit log, ignoring: Invalid argument
+(2/8) Reloading system manager configuration...
+(3/8) Enqueuing marked services...
+(4/8) Reloading device manager configuration...
+  Skipped: Device manager is not running.
+(5/8) Arming ConditionNeedsUpdate...
+(6/8) Reloading system bus configuration...
+(7/8) Mark the way back's package copies, so iwd-alone-copies.path refreshes them
+(8/8) Updating the info directory file...
+way-back: removing the stand-in, whose two names the real libraries now satisfy
+checking dependencies...
+
+Package (1)     Old Version  Net Change
+
+libnm-stand-in  1.0-1          0.00 MiB
+
+
+:: Do you want to remove these packages? [Y/n] 
+:: Processing package changes...
+removing libnm-stand-in...
+:: Running post-transaction hooks...
+(1/1) Mark the way back's package copies, so iwd-alone-copies.path refreshes them
+way-back: installed networkmanager 1.58.1-3 wpa_supplicant 2:2.12-2.1 
+way-back --packages-only answered 0
+  networkmanager 1.58.1-3
+  wpa_supplicant 2:2.12-2.1
+  libnm 1.58.1-3
+
+=== arm b: a second run, with the copy step made to refuse
+Created symlink '/etc/systemd/system/NetworkManager.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-wait-online.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/NetworkManager-dispatcher.service' → '/dev/null'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/iwd.service' → '/usr/lib/systemd/system/iwd.service'.
+Created symlink '/etc/systemd/system/network-online.target.wants/iwd-wait-online.service' → '/etc/systemd/system/iwd-wait-online.service'.
+Created symlink '/etc/systemd/system/timers.target.wants/iwd-alone-way-back.timer' → '/etc/systemd/system/iwd-alone-way-back.timer'.
+the copy step's first name is taken out of the package cache, and the link is taken down, so that the
+fetch it would fall back on cannot happen: that is the step made to fail
+the cache holds these libndp files: [libndp-1.9-1.2-x86_64_v4.pkg.tar.zst.sig ]
+the container link: 1 default route(s)
+the cache holds no libndp 1.9-1.2, so it is fetched now, while the link is still up
+resolving dependencies...
+
+Package (1)              Old Version  New Version  Net Change  Download Size
+
+cachyos-extra-v4/libndp  1.9-1.2      1.9-1.2        0.00 MiB       0.02 MiB
+
+Total Download Size:  0.02 MiB
+
+:: Proceed with download? [Y/n] 
+:: Retrieving packages...
+ libndp-1.9-1.2-x86_64_v4 downloading...
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from us.cachyos.org : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from us.cachyos.org : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.lesviallon.fr : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from no.mirror.cx : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from nl.mirror.cx : Resolving timed out after 10000 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from ca.mirror.cx : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.zyner.org : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from at.cachyos.org : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.mergedcloud.de : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from us-mnz.soulharsh007.dev : Resolving timed out after 10000 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirrors.lansing2600.org : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from cdn.lansing2600.org : Resolving timed out after 10000 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.nju.edu.cn : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirrors.ustc.edu.cn : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.allthingslinux.org : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from cachyos.next-works.it : Resolving timed out after 10000 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from cachyos-mirror.m1k.cloud : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.limda.net : Resolving timed out after 10000 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from cachyos.doridian.net : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.hb9hil.org : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from archlinux.gay : Resolving timed out after 10000 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.jura12.ru : Resolving timed out after 10000 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from mirror.cachy-arch.ru : Resolving timed out after 10001 milliseconds
+error: failed retrieving file 'libndp-1.9-1.2-x86_64_v4.pkg.tar.zst' from wan.metrosg.ru : Resolving timed out after 10001 milliseconds
+warning: failed to retrieve some files
+error: failed to commit transaction (download library error)
+Errors occurred, no packages were upgraded.
+the second moment answered 1
+
+=== the state that leaves: nothing removed, because the copy step comes before the first removal
+packages: networkmanager=1.58.1-3 wpa_supplicant=2:2.12-2.1 iwd=3.12-2.1
+NetworkManager.service: masked / active
+NetworkManager-wait-online.service: masked
+NetworkManager-dispatcher.service: masked
+iwd.service: enabled / inactive; enable link present; runtime mask absent
+iwd-wait-online.service: enabled / active
+iwd-alone-way-back.timer: enabled / inactive
+guard: boots-judged=absent reverted=absent progress=absent
+link: wlan0 carrier=1 ipv4-default-routes-on-wlan0=1
+files: main.conf=present iwd-network-files=1 resolv.conf-is-link=yes copies=1
+NetworkManager program: /usr/sbin/NetworkManager
+the copies: 1 package files
+
+the cell ended with status 0
+removal
+packages: networkmanager=1.58.1-3 wpa_supplicant=2:2.12-2.1 iwd=3.12-2.1
+NetworkManager.service: masked / active
+NetworkManager-wait-online.service: masked
+NetworkManager-dispatcher.service: masked
+iwd.service: enabled / inactive; enable link present; runtime mask absent
+iwd-wait-online.service: enabled / active
+iwd-alone-way-back.timer: enabled / inactive
+guard: boots-judged=absent reverted=absent progress=absent
+link: wlan0 carrier=1 ipv4-default-routes-on-wlan0=1
+files: main.conf=present iwd-network-files=1 resolv.conf-is-link=yes copies=1
+NetworkManager program: /usr/sbin/NetworkManager
+the copies: 1 package files
+
+the cell ended with status 0

@@ -1,5 +1,5 @@
 cell c4-way-back-beside-the-stand-in
-run at 2026-11-30T18:35:06-05:00
+run at 2026-11-30T20:16:43-05:00
 container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
 the design's files are the ones under the-designs-files/, copied in unchanged; the control is
 the way-back-before-this-round beside them, which is what the page printed before this round

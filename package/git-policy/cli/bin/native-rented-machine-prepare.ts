@@ -8,26 +8,34 @@
 
  What is **not** here is the ZFS guest recipe's preparation
  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`, `prepare`), and the reason is that this crate's own
- three actions never open `/dev/zfs`: they type-check, lint and run the library's tests, and every control that needs a
- pool acknowledges its absence or fails where the pool is. So the OpenZFS userspace and module build, `pahole` and the
- kernel headers it needs, and the autotools, `libaio`, `libattr`, `libblkid`, `libelf`, `libssl`, `libtirpc`, `libudev`,
- `libzstd`, `uuid` and `zlib` development packages that build OpenZFS are all left out. So are the fixture root and the
- kernel-release assert the recipe makes, because no arm of this crate reads either.
+ four actions never open `/dev/zfs`: they type-check, lint and run the two test targets' controls, and every control
+ that needs a pool acknowledges its absence or fails where the pool is. So the OpenZFS userspace and module build,
+ `pahole` and the kernel headers it needs, and the autotools, `libaio`, `libattr`, `libblkid`, `libelf`, `libssl`,
+ `libtirpc`, `libudev`, `libzstd`, `uuid` and `zlib` development packages that build OpenZFS are all left out. So are
+ the fixture root and the kernel-release assert the recipe makes, because no arm of this crate reads either.
 
- The packages that are here are the ones the crate's build and its controls use: `base-devel`'s equivalent for the C
+The packages that are here are the ones the crate's build and its controls use: `base-devel`'s equivalent for the C
  code `ring` compiles and for the linker, Git and its manual page that the hook-event guard reads
  (`/usr/share/man/man5/githooks.5.gz`, which Ubuntu ships in `git-man` rather than in `git`), Git LFS so the upload
  controls run instead of reporting a build without it, `strace` for the controls that trace a command, `lsof` for the
- control that lists the holders of a file, and `man-db` for the `man --where` the same guard runs. The development
- packages beside them build the Git release below. Node and pnpm, which the container gate's image also carries, are
- left out: no library test of this crate starts either, and the gate's other steps are not run here.
+ control that lists the holders of a file, `man-db` for the `man --where` the same guard runs, and the SSH programs,
+ because four controls ask a real SSH question of a throwaway `sshd`. The development packages beside them build the
+ Git and OpenSSH releases below.
 
- A **current Git** is built from its own release tarball, installed under `/opt/git`, and linked over `/usr/bin/git`,
- because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init --ref-format=reftable`
- arrived in 2.45, and `git add` with `:(attr:...)` pathspec magic later again. The crate's fixtures start that absolute
- path (`src/native/testing/test_support.rs`, `REAL_GIT`), so a search path is not enough; the container gate runs the
- tests against pacman's current Git for the same reason, and a machine that kept the distribution's Git would fail
- controls that have nothing to do with the work a round brought.
+ Three programs and one release do not come from the image's packages, because its own are older than what the
+ controls compare against: a **current Git**, a **current git-lfs**, a **pnpm** the repair control starts, and an
+ **OpenSSH** whose `sshd` reads the keyword the terminal controls write. Each is checked against a digest before it is
+ used, and each is installed only when the machine does not already have it.
+
+ A **current Git** is built from its own release tarball, installed under `/opt/git`, and given to `/usr/bin/git` as
+ one file, because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init
+ --ref-format=reftable` arrived in 2.45, and `git add` with `:(attr:...)` pathspec magic later again. The crate's
+ fixtures start that absolute path (`src/native/testing/test_support.rs`, `REAL_GIT`), so a search path is not enough;
+ the container gate runs the tests against pacman's current Git for the same reason, and a machine that kept the
+ distribution's Git would fail controls that have nothing to do with the work a round brought.
+
+ Node is still left out: pnpm's own release tarball carries the runtime it needs, and no other control of either target
+ starts Node or the package manager's own runner.
 
  Unapproved and non-final: the owner declares completion.
  */
@@ -143,6 +151,41 @@ export const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df81
 export const NEXTEST_DOWNLOAD_URL: string = 'https://get.nexte.st';
 
 /**
+ The `git-lfs` release a rented machine installs, which is the one a control's expected hook bytes come from.
+
+ Ubuntu 24.04 ships 3.4.1, whose `git lfs install` writes the older `echo` hook, and the crate's `lfs_shim_text` holds
+ the text 3.8.0 writes (`lfs/hook.go`, `hookBaseContent`, which `printf`s the same sentence). Three controls compare the
+ real program's bytes or its own refusal text with that, so the machine installs the release they were written against.
+ */
+export const RENTED_GIT_LFS_RELEASE = '3.8.1';
+
+/**
+ Where the `git-lfs` release a rented machine installs is kept, whose path `/usr/bin/git-lfs` answers with.
+ */
+export const RENTED_GIT_LFS_PREFIX = '/opt/git-lfs';
+
+/**
+ The address that release's Linux tarball is downloaded from.
+ */
+export const RENTED_GIT_LFS_TARBALL_URL: string =
+  `https://github.com/git-lfs/git-lfs/releases/download/v${RENTED_GIT_LFS_RELEASE}/git-lfs-linux-amd64-v${RENTED_GIT_LFS_RELEASE}.tar.gz`;
+
+/**
+ sha256 of that tarball, as the release's own `hashes.asc` publishes it.
+
+ Measured here on 2026-11-30: the file that address answered hashed to this digest, and `hashes.asc` is the line the
+ release publishes for it (`SHA256 (git-lfs-linux-amd64-v3.8.1.tar.gz) = ...`).
+ */
+export const RENTED_GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75';
+
+/**
+ Where the `pnpm` release this repository pins is installed, which `/usr/local/bin` links.
+
+ The repair controls search this process's own `PATH` for a real `pnpm` and reject a shadow, so the machine carries the
+ release `toolchain.lock.json` names rather than one a distribution ships.
+ */
+export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
+/**
  The Debian packages this crate's build, its library controls and the Git build below need, in one list.
 
  Each is named in this module's top doc beside what uses it, and `native-rented-machine.unit.test.ts` holds the list a
@@ -159,6 +202,8 @@ export const RENTED_MACHINE_PACKAGES: readonly string[] = [
   'libssl-dev',
   'lsof',
   'man-db',
+  'openssh-client',
+  'openssh-server',
   'strace',
   'xz-utils',
   'zlib1g-dev',
@@ -271,14 +316,56 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `  rm --recursive --force /root/git-${RENTED_GIT_RELEASE}`,
     'fi',
     // The crate's fixtures start `/usr/bin/git` by its absolute path (`src/native/testing/test_support.rs`,
-    // `REAL_GIT`), so the release built above is what that path must answer, and the distribution's own Git is
-    // replaced by a link to it on this throwaway machine.
-    `if test ! -L /usr/bin/git || test "$(readlink /usr/bin/git)" != "${RENTED_GIT_PREFIX}/bin/git"; then`,
-    `  ln --force --symbolic ${RENTED_GIT_PREFIX}/bin/git /usr/bin/git`,
+    // `REAL_GIT`) and compare the executable a process runs with that path, read from `/proc/<pid>/exe`. A symbolic link
+    // leaves that read naming the release under `/opt`, so the path holds the release as one file: a hard link, which
+    // the kernel reports by the name it was started through. A link of either kind satisfies `-ef`, which follows it, so
+    // a link standing at the path is replaced too. Measured on 2026-11-30: with a link, one control answered `process
+    // <n> never became /usr/bin/git`.
+    `if test -L /usr/bin/git || ! test /usr/bin/git -ef ${RENTED_GIT_PREFIX}/bin/git; then`,
+    `  ln --force ${RENTED_GIT_PREFIX}/bin/git /usr/bin/git`,
     'fi',
     `export PATH=${RENTED_GIT_PREFIX}/bin:$PATH`,
     'git --version',
     '/usr/bin/git --version',
+    // The crate's `lfs_shim_text` holds the hook bytes `git-lfs` 3.8 writes, and two upload controls compare a server
+    // error's own words, so the machine carries that release rather than Ubuntu's 3.4.1, which writes the older
+    // `echo` hook and words a 503 differently. Measured on 2026-11-30: three controls failed with the distribution's.
+    `if test ! -x ${RENTED_GIT_LFS_PREFIX}/git-lfs; then`,
+    `  echo "RENTED-MACHINE: installing git-lfs ${RENTED_GIT_LFS_RELEASE}"`,
+    `  mkdir --parents ${RENTED_GIT_LFS_PREFIX}`,
+    `  curl --fail --location --retry 2 --max-time 300 --output /root/git-lfs.tar.gz ${RENTED_GIT_LFS_TARBALL_URL}`,
+    `  printf '%s  %s\\n' ${RENTED_GIT_LFS_TARBALL_SHA256} /root/git-lfs.tar.gz | sha256sum --check --strict -`,
+    '  tar --extract --gzip --file /root/git-lfs.tar.gz --directory /root',
+    `  install --mode=0755 /root/git-lfs-${RENTED_GIT_LFS_RELEASE}/git-lfs ${RENTED_GIT_LFS_PREFIX}/git-lfs`,
+    '  rm --force /root/git-lfs.tar.gz',
+    `  rm --recursive --force /root/git-lfs-${RENTED_GIT_LFS_RELEASE}`,
+    'fi',
+    // The program is found by name, so the path a distribution puts it at answers with the release rather than with its
+    // own package's copy.
+    `if ! test /usr/bin/git-lfs -ef ${RENTED_GIT_LFS_PREFIX}/git-lfs; then`,
+    `  ln --force --symbolic ${RENTED_GIT_LFS_PREFIX}/git-lfs /usr/bin/git-lfs`,
+    'fi',
+    'git-lfs --version',
+    // One repair control starts a real `pnpm` and needs the release this repository pins, and pnpm's own tarball carries
+    // the runtime it needs, so no Node is installed for it. Measured on 2026-11-30: without it, that control failed
+    // naming `CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED`.
+    `if test ! -x ${RENTED_PNPM_PREFIX}/pnpm; then`,
+    `  echo "RENTED-MACHINE: installing pnpm ${pins.pnpm.release}"`,
+    `  mkdir --parents ${RENTED_PNPM_PREFIX}`,
+    `  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz ${pins.pnpm.tarballUrl}`,
+    `  printf '%s  %s\\n' ${pins.pnpm.tarballSha256} /root/pnpm.tar.gz | sha256sum --check --strict -`,
+    `  tar --extract --gzip --file /root/pnpm.tar.gz --directory ${RENTED_PNPM_PREFIX}`,
+    '  rm --force /root/pnpm.tar.gz',
+    'fi',
+    `chmod 0755 ${RENTED_PNPM_PREFIX}/pnpm`,
+    `ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
+    'pnpm --version',
+    // The four terminal controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s
+    // configuration, which this image's own release (9.6p1) refuses as a bad option, so that server never listens here.
+    // Building a newer OpenSSH was tried and withdrawn: on the two machines whose preparation built it, the machine
+    // stopped answering SSH at that step. Those four controls run on the workstation, whose OpenSSH reads the keyword
+    // (`doc/how-to-write-this-packages-code-and-tests.md`, "One round's check, clippy and tests run on a rented machine").
+    '/usr/sbin/sshd -V',
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,
     `  echo "RENTED-MACHINE: installing the rustup install program ${RUSTUP_INIT_RELEASE}"`,
     `  curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init ${RUSTUP_INIT_URL}`,

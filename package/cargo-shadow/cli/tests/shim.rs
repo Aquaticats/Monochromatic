@@ -1086,6 +1086,12 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its
         said.contains("cargo --version") && said.contains("Fix A") && said.contains("Fix B"),
         "{said}"
     );
+    // The message says which way the earlier cargo-shadow started the file it chose, where the shared one line names
+    // only the tool and the process: a command that replaces the shadow with its candidate is the `exec` arm.
+    assert!(
+        said.contains("replaced itself with that file"),
+        "the chain does not say how the file was started: {said}"
+    );
 
     // Fix A, copied as printed: the export line puts the real cargo's folder first, and the command then reaches the real cargo.
     let export: &str = said
@@ -1278,6 +1284,13 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_of_add_with_sta
         String::from_utf8_lossy(&output.stderr)
             .contains("because cargo-shadow was started by cargo-shadow"),
         "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // The message says which way the earlier cargo-shadow started the file it chose: `cargo add` is started as a
+    // child, so this stop is the child arm, and the shared one line has no word for either arm.
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("started that file as a child"),
+        "the chain does not say how the file was started: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(

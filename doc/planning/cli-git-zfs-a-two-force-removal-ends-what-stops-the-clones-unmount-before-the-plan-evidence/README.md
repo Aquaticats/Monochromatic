@@ -27,6 +27,26 @@ and rewrapping it for the repository's linter would alter the document it is evi
 The page answers each of its 28 findings by number under "The gate read's findings,
 each opened at its source".
 
+## `the-second-gate-read-of-2026-11-30-review.txt`
+
+The second gate read,
+of the page's fourth revision and of the question that revision asked,
+a second pass by a reader of the same vendor,
+which its own first line says is not an independent review.
+It was written in a scratch folder that expires a day after its last change,
+so it is copied here whole,
+and it is plain text for the same reason the first one is:
+its writer wrote it outside this repository,
+and rewrapping it would alter the document it is evidence of.
+Its verdict is "ask with these changes":
+three findings that blocked asking,
+twelve to fix before asking,
+and six minor,
+and the page answers each of them by number,
+in the section the page titles "The second gate read's findings".
+The round that copied it here checked every statement of the question it wrote out
+against the sources that draft's `Backing:` lines name.
+
 ## `the-arms-in-the-guest-run-6.txt`
 
 The whole standard output of the probe's last pass,

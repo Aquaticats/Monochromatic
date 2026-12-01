@@ -39,6 +39,49 @@ The cells before them,
 `c1-*` and `c2-*`,
 are unchanged and carry the limits their own headings state.
 
+The sixth draft of the page adds twelve cells,
+and they answer the fifth gate read of 2026-11-30,
+which is now this repository's `../gate-read-of-2026-11-30-a-fifth-read.md`:
+
+- the switch's final text,
+  run from the untouched machine (twice),
+  from it with its passphrase step failing,
+  from a machine iwd carries with its configuration step failing,
+  and twice from the state the guard leaves,
+  once with the fifth draft's own step 10 as the control and once with the corrected one:
+  `c5-switch-untouched`,
+  `c5-switch-a-fails`,
+  `c5-switch-c-fails` and `c5-switch-guard-state`;
+- the second moment's own list,
+  whole,
+  to its read-back,
+  which answers 0 for the first time in a container,
+  and a second run of it with the copy step made to refuse:
+  `c5-second-moment`;
+- the guard judging a boot with no route:
+  `c5-way-back-judge`;
+- the way back's package step over a database lock no process holds,
+  over one a process named `pacman` holds,
+  and with the copies folder missing under the name a killed refresh leaves:
+  `c5-way-back-stale-lock`,
+  `c5-way-back-live-lock` and `c5-way-back-gone-folder`;
+- a refusal that outlives its run and reaches pacman's own output:
+  `c5-refusal-reaches-the-owner`;
+- the hand undo,
+  twice,
+  with a second network's file in iwd's folder:
+  `c5-hand-undo`;
+- the fifth draft's two renames with a kill between them,
+  and the single rename that replaced them:
+  `c5-copies-swap`.
+
+Those are `the-cells/c5-*`,
+their output is `the-runs/c5-*.txt`,
+and `arm-c5.sh` repeats them.
+The three `c4-*` cells were run again with this draft's texts,
+so no kept log is of a draft the page no longer prints;
+their files keep their names.
+
 ## Which files in this folder are which
 
 - `the-designs-files/`:
@@ -84,7 +127,8 @@ are unchanged and carry the limits their own headings state.
   the host-side drivers,
   which is how the cells were run.
   `lib.sh` belongs to the fourth draft's runs and names a scratch folder that has expired;
-  `arm-c3.sh` and `arm-c4.sh` are self-contained and are the two to repeat from.
+  `arm-c3.sh`,
+  `arm-c4.sh` and `arm-c5.sh` are self-contained and are the three to repeat from.
   Each `podman` call went through `systemd-run --user --scope --slice=agent-work.slice` with memory,
   CPU,
   task and I/O limits,
@@ -698,9 +742,34 @@ from the state the switch's own boot leaves:
   In the container iwd cannot run,
   so the gap is not measured.
 - **`pacman` as it runs on this machine.**
-  Same version and same hooks,
-  with `DisableSandboxNetwork` in the container's own `pacman.conf`,
+  Same version,
+  and not the same hooks:
+  this machine has 78 hook files
+  (`ls /usr/share/libalpm/hooks | wc --lines` answers 77 and `ls /etc/pacman.d/hooks | wc --lines` answers 1)
+  and a container of these cells prints seven hook lines.
+  Four of the machine's can fire for this design's transactions and none of these cells shows them:
+  `30-systemd-daemon-reload-system.hook` (`systemctl --system daemon-reload`),
+  `dbus-reload.hook` (`systemctl try-reload-or-restart dbus.service`),
+  `35-systemd-udev-reload.hook` (`udevadm control --reload`,
+  `udevadm trigger -c change`,
+  `udevadm settle`) and `apparmor.hook` (`aa-install --install` on every transaction on every package).
+  What each asks of the system,
+  and what the page says about `aa-install`,
+  is in "What the commands ask of the system's service manager" in the page.
+  `DisableSandboxNetwork` is in the container's own `pacman.conf`,
   because an unprivileged container cannot make the network namespace those hooks ask for.
+- **a desktop notification.**
+  A container of these cells has no logged-in session and no notification service,
+  so the notification half of a refusal is shown by no cell;
+  cell `c5-refusal-reaches-the-owner` shows the other half,
+  in pacman's own output,
+  and the notification is read from the script and from the CachyOS hook it copies.
+- **iwd running.**
+  In every cell that builds state C,
+  `iwd.service` is enabled and inactive,
+  because the container has no radio and the daemon exits,
+  so the switch's step 8 takes its masking branch there and not the branch a machine with a running iwd takes.
+  The page says so where the step is described.
 
 ## How to repeat a cell
 
@@ -719,8 +788,38 @@ from the state the switch's own boot leaves:
    after writing the three fixture files.
 
 The drivers `arm-c1.sh`,
-`arm-c2.sh` and `arm-c3.sh` do all of that through `lib.sh`,
+`arm-c2.sh`,
+`arm-c3.sh`,
+`arm-c4.sh` and `arm-c5.sh` do all of that,
+`arm-c4.sh` and `arm-c5.sh` on their own and the first three through `lib.sh`,
 and their cell order is the order the cells were run in.
+`arm-c5.sh` copies this folder's `the-cells/` as a folder,
+which creates `/root/cells` itself:
+a destination that exists would hold the folder inside it instead of its files.
+
+## How a kept log was made readable
+
+Each kept log is the cell's own standard output and standard error,
+in order,
+with nothing added but the five lines of header `arm-c4.sh` and `arm-c5.sh` write.
+Two of them carried NUL bytes and terminal colour escapes from `pacman`'s output,
+which made a reader's `grep` call them binary,
+and left the escape sequences around every coloured line.
+Those bytes were taken out and nothing else was touched,
+with the script below and with the same three lines over each file:
+
+```python
+# the four .txt files under the-runs/ that held them, each with its own name
+import re
+
+name = "the-runs/c5-second-moment.txt"
+raw = open(name, "rb").read()
+text = raw.replace(b"\x00", b"")
+text = re.sub(rb"\\x1b\\[[0-9;?]*[A-Za-z]", b"", text)
+open(name, "wb").write(text)
+```
+
+All twenty logs are UTF-8 and hold no control byte now.
 
 ## Privacy
 
