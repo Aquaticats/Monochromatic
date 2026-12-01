@@ -58,6 +58,8 @@ use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedProcess;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::WhyTheTaskWasNotRead;
+use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
@@ -156,15 +158,21 @@ impl crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHo
     fn the_namespace_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
-        return Err(String::from("this file's controls never weigh a holder"));
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Err(WhyTheTaskWasNotRead::Refused {
+            at: String::from("/proc/4242/ns/mnt"),
+            answer: String::from("this file's controls never weigh a holder"),
+        });
     }
 
     fn the_control_group_line_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
-        return Err(String::from("this file's controls never weigh a holder"));
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Err(WhyTheTaskWasNotRead::Refused {
+            at: String::from("/proc/4242/cgroup"),
+            answer: String::from("this file's controls never weigh a holder"),
+        });
     }
 
     fn is_locked(
@@ -611,6 +619,10 @@ fn a_dataset() -> DatasetGuid {
     return DatasetGuid::parse("7828944690444299989").expect("a canonical GUID");
 }
 
+/// The process number of the task a control states a refused read for,
+/// which is no process of this machine.
+const A_TASK_NOBODY_WEIGHED: i32 = 4243;
+
 /// The nonce these controls' answers name.
 fn a_nonce() -> RequestNonce {
     return RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a canonical nonce");
@@ -724,7 +736,7 @@ fn the_child_files_the_report_a_finished_rest_left() {
     };
     let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_SAYS_WHAT_IT_DESTROYED);
     let (answer, lines): (TheActsAnswer, Vec<String>) =
-        make_the_childs_answer(&act, a_dataset(), &[], &held);
+        make_the_childs_answer(&act, a_dataset(), &[], &[], &held);
     assert_eq!(
         answer.outcome,
         ReceiptOutcome::Done,
@@ -764,7 +776,7 @@ fn the_child_files_no_report_for_a_rest_that_stopped() {
     };
     let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_STOPPED);
     let (answer, lines): (TheActsAnswer, Vec<String>) =
-        make_the_childs_answer(&act, a_dataset(), &[], &held);
+        make_the_childs_answer(&act, a_dataset(), &[], &[], &held);
     assert_eq!(
         answer.outcome,
         ReceiptOutcome::Failed,
@@ -783,6 +795,63 @@ fn the_child_files_no_report_for_a_rest_that_stopped() {
 }
 
 /// What:
+///  The child files the line of a task the act could not weigh,
+///  beside the report a finished rest left.
+/// Why:
+///  A detached removal ends the terminal a report is printed into,
+///  so the lines file beside the receipt is the only place a person reads that
+///  a task was passed over (issue 6821):
+///  a line that reached only the command's own report would be lost here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [answer, lines] = makeTheChildsAnswer(act, guid, [], [unweighed], held);
+/// expect(lines[0]).toContain('could not be weighed');
+/// ```
+#[test]
+fn the_child_files_the_line_of_a_task_the_act_could_not_weigh() {
+    let request: ARequestAControlBuildsTheChild =
+        ARequestAControlBuildsTheChild::over_the_paths_this_module_states();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let held: TheChildsRequest<'_, ()> = TheChildsRequest {
+        handed: &handed,
+        requester: request.command.clone(),
+        plan: (),
+    };
+    let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_SAYS_WHAT_IT_DESTROYED);
+    let (answer, lines): (TheActsAnswer, Vec<String>) = make_the_childs_answer(
+        &act,
+        a_dataset(),
+        &[],
+        &[ATaskTheActCouldNotWeigh {
+            pid: A_TASK_NOBODY_WEIGHED,
+            namespace: String::from("mnt:[4026532012]"),
+            at: String::from("/proc/4243/ns/mnt"),
+            answer: String::from("Permission denied (os error 13)"),
+        }],
+        &held,
+    );
+    assert_eq!(
+        answer.outcome,
+        ReceiptOutcome::Done,
+        "the task it could not weigh stops nothing, so the rest finished"
+    );
+    assert_eq!(
+        lines.len(),
+        3,
+        "the child files the task's line and then the report: {lines:?}"
+    );
+    assert!(
+        lines[0].contains("could not be weighed") && lines[0].contains("Permission denied"),
+        "the first line the child files is the task's: {}",
+        lines[0]
+    );
+    assert_eq!(
+        lines[1], A_DESTROYED_LINE,
+        "the report the rest left follows the task's line"
+    );
+}
+
 ///  The one command the line prints names the slot as exactly one shell word,
 ///  with the two words that end `git worktree remove`'s options before it,
 ///  for every awkward value a slot may hold.

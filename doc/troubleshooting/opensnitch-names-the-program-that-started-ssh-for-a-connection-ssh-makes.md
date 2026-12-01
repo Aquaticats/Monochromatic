@@ -57,6 +57,18 @@ its links,
 its steps and its claims to what those show.
 What that round did not settle is named in the section of this record on what stands
 for the draft.
+A fifth Pi round brought it up to the thirteen runs of 2026-12-01,
+the eighteenth to the thirtieth,
+on 2026-12-01T17:19:53-05:00 (the clock's).
+It changed the places that spoke of the lines the fault was shown on,
+of the public repository,
+and of a start of the daemon that was read as making no rule that queues:
+the fault is now shown on `v1.7.2` and on `master` at `a1353848` and not on `v1.8.0` alone,
+and the jobs that stopped in the workflow's setup step are shown
+to have stopped on the setup's own check misreading rules that were there.
+That round filed nothing,
+touched the public repository nowhere,
+and changed no file of the folder that is the reproduction.
 
 The first session measured the prompts,
 traced which process connects,
@@ -763,13 +775,22 @@ for a same-machine pair:
 the commit `a1353848`'s stock object `650be167115139dca3707fe0cd2d128e818711b1ed455d9bf08cf0b74a41279b` and the
 patch's object `0f7d7c4a4f905b18ab86d8334712477a51b2a04c271e101ce79e5c79ff278ab1`.
 
-Not built:
+Built since,
+on 2026-12-01:
 `v1.7.2`,
+built on four rented machines of its own and in three runs of the public workflow,
+and it shows the fault with the kernel program it ships and not with the patch.
+The four machines are those of the section "The two other lines,
+`v1.7.2` and `master` at `a1353848`,
+run on 2026-12-01".
+Not built:
 `v1.7.1` and the `1.6.0` line,
 whose newest tag is `v1.6.8`.
-Nothing in the finding is architecture-specific and those lines carry the same table and the same key,
-but no arm was run on any of them,
-so this record claims the fault on `v1.8.0` and on `a1353848` only.
+Nothing in the finding is architecture-specific and those two lines carry the same table and the same key,
+but no arm was run on either of them,
+so this record claims the fault on `v1.7.2`,
+on `v1.8.0` and on `a1353848`,
+and on no other line.
 
 `ebpf_prog/opensnitch-procs.c` at `v1.8.0` against `a1353848` is 23 changed lines,
 15 added and 8 removed.
@@ -924,7 +945,8 @@ what the public repository holds:
 is the workflow at `.github/workflows/reproduce-the-fault.yml`,
 the scripts a run needs,
 the two probe programs it compiles,
-the patch for the release `v1.8.0`,
+the two patches,
+one for the two release tags and one for `master`,
 a `README.md` written for a reader who has not seen this repository,
 and its licence texts.
 The repository has been public since 2026-11-30T19:43:36-05:00
@@ -932,11 +954,15 @@ and is no fork of anything;
 every change to it was made in that folder first and then copied there,
 and the runs of its workflow are counted in "Readiness check",
 item 7.
-One file in it names a path of this repository:
-its `README.md` links this repository's record,
+One file in it named a path of this repository:
+its `README.md` linked this repository's record,
 under an account name that is not the poster's,
 as the gate read of 2026-12-01 found.
-No other file refers to another file of it by a path that leaves the folder.
+That link was taken out of the folder at 2026-12-01T07:55:46-05:00 (the commit's own time),
+as the same read asked,
+and the README now says the analysis is kept elsewhere.
+So no file in it names a path of this repository,
+and none refers to another file of it by a path that leaves the folder.
 
 The two folders hold one copy of each file both need.
 `parent.c`,
@@ -1172,8 +1198,12 @@ with a daemon holding each object:
 ### The two other lines, `v1.7.2` and `master` at `a1353848`, run on 2026-12-01
 
 Unapproved and non-final.
-No run of the public workflow exists on either line as of 2026-12-01;
-these are three rented machines and this round's own scripts.
+The counts below are four rented machines and this round's own scripts.
+Runs of the public workflow on both lines were made later on 2026-12-01,
+runs 18 to 30,
+and they are counted in "Readiness check",
+item 1,
+and in item 7 among the runs of all three lines.
 This section closes what the gate read of 2026-12-01 asks under "What must change",
 item 17,
 and the counts here are the ones that read asks for.
@@ -1278,21 +1308,42 @@ Two things the rented machines needed that are not the lines':
   No hosted runner was measured for this.
 - a second start of the daemon of `master`,
   which is `opensnitchd -version` 1.9.0.
-  One start put its table in place and no rule that queues a connection for a verdict,
-  and stayed that way for five minutes,
+  A start of an arm was read as putting its table in place and no rule that queues a connection for a verdict,
+  and the arm's bounded wait found none,
   while a start made right after it put both in place within a second.
   `scripts/build.sh` now waits 15 s for such a rule and starts the daemon once more when there is none,
   which is a setup repair and not something an arm measures.
-  It was seen twice on this line on one machine and never on `v1.7.2` or `v1.8.0`.
-  The cause was not read out of the daemon's source:
-  two call sites reach `firewall.Reload` at startup,
-  and nothing read here says which ran.
+  It was seen on this line twice on one machine and never on `v1.7.2` or `v1.8.0`.
+  That reading was taken with the piped form of the question,
+  which the reproduction's README shows to misread a rule that is there:
+  a table's listing piped into a search that stops at its first match,
+  in a script that runs under `pipefail`,
+  where a lister ended by a broken pipe answers for the pipeline.
+  So it does not show that the daemon of `master` made no such rule,
+  and what it shows is that the piped form said so twice on this line.
+  The second start stays,
+  and it now waits for the daemon it stopped to end,
+  because a daemon keeps its queue for up to five seconds after it has been asked to stop.
+  The workflow's setup step asked the same question on 2026-12-01,
+  and four of its jobs stopped there:
+  the twentieth's `patched` job,
+  the twenty-first's and the twenty-second's `stock` jobs,
+  and the twenty-third's `stock` job.
+  The twenty-third's step printed the ruleset 16 ms and 12 ms after saying that no rule queued,
+  and that ruleset held the table `inet opensnitch` with all three of its queue rules,
+  so its stop was a misread.
+  For the three jobs of the twentieth to the twenty-second run it is the reading that fits,
+  because their step printed no ruleset.
+  A stop of that kind says nothing about the daemon or about the fault,
+  and why the forty starts on rented machines never met the misread is not measured.
 
 What this does not show:
 
-- any arm on a hosted runner.
-  The public workflow now takes a line name,
-  and the `v1.7.2` and `master` runs are the session's to make;
+- any arm of these four on a hosted runner:
+  the counts above are four rented machines.
+  The public workflow takes a line name and ran both lines on 2026-12-01,
+  and those runs are counted in "Readiness check",
+  item 1;
 - any arm on another architecture.
   Every count above is x86_64,
   and since `41525b83` `master` sends the exec event and skips the insert on arm,
@@ -2401,22 +2452,80 @@ and what was observed;
 an item that did not run says so.
 
 1.  Reproduction on the latest release and on every other maintained line.
-    Run on 2026-11-30.
+    Run on 2026-11-30 on `v1.8.0`,
+    and run again on 2026-12-01 on `v1.7.2` and on `master` at `a1353848`,
+    on rented machines and in runs of the public workflow.
     The release list was read,
     not recalled (`gh release list --repo evilsocket/opensnitch --limit 40` at 15:37:37 -05:00):
     `v1.8.0` is `Latest`.
-    `v1.8.0` was built and the four arms were run on it,
+    No 1.7 or 1.8 maintenance branch exists on the remote,
+    so a release line here is a tag.
+    `v1.8.0` was built and its four arms were run on it,
     stock and patched,
     and it shows the fault with its own kernel program and none with the patch ("The release's arms,
     and the commit's arms again").
-    No 1.7 or 1.8 maintenance branch exists on the remote,
-    and the older lines were not built.
-    Not run:
-    `v1.7.2`,
-    `v1.7.1` and the `1.6.0` line.
-    Why:
-    no arm was run on those lines,
-    so the record claims nothing about them.
+    The four rented machines of "The two other lines,
+    `v1.7.2` and `master` at `a1353848`,
+    run on 2026-12-01" showed it on all 20 tries of their two `stock` arms
+    and on none of the 20 of their two `patched` arms.
+
+    The thirteen runs of the public workflow on 2026-12-01 are its runs on all three lines,
+    each with ten tries in every job that reached the asserting step:
+
+    - `v1.7.2`,
+      runs 18,
+      24 and 30:
+      the `stock` job judged the child as something else on 2 of 10,
+      3 of 10 and 0 of 10 tries,
+      and the `patched` job on none of 30;
+    - `master` at `a1353848`,
+      runs 19,
+      25 and 29:
+      0 of 10,
+      4 of 10 and 2 of 10 on the `stock` side,
+      and none of 30 on the `patched` side;
+      the twenty-fifth and the twenty-ninth are the first runs that reproduce the fault on `master`;
+    - `v1.8.0`,
+      runs 20 to 23 and 26 to 28:
+      the `stock` job showed the fault on 5 of 10 tries in the twenty-sixth,
+      4 in the twenty-eighth,
+      and none in the twentieth and the twenty-seventh,
+      and made no try in the twenty-first,
+      the twenty-second and the twenty-third,
+      whose `stock` jobs stopped in the setup step;
+      the `patched` job made ten tries in six of those seven runs and none in the twentieth's,
+      and judged the child as itself on every one of the 60.
+
+    Counted over those thirteen runs,
+    the `stock` job reached the asserting step in ten runs and showed the fault in six of them,
+    on 20 of 100 tries:
+    on `v1.7.2` in two of three runs and on 5 of 30 tries,
+    on `master` in two of three and on 6 of 30,
+    and on `v1.8.0` in two of four and on 9 of 40.
+    The `patched` job reached that step in twelve runs and showed the fault on none of 120 tries.
+    What each run showed,
+    run by run,
+    is in item 7.
+
+    So the fault is shown on `v1.7.2`,
+    on `v1.8.0` and on `master` at `a1353848`,
+    each with the kernel program it ships,
+    and no `patched` job of this workflow has shown it on any try.
+    Not shown,
+    and so not claimed:
+
+    - `v1.7.1`,
+      which was not built;
+    - the `1.6.0` line,
+      whose newest tag is `v1.6.8` and whose copy of the file differs,
+      which was neither built nor run;
+    - a rate another machine will meet:
+      one `stock` arm per line on a rented machine showed the fault on every try it made,
+      and a hosted `stock` job with ten tries showed the fault in six of ten runs,
+      each of which reached the asserting step,
+      which is a race and not a rate;
+    - why the piped form of the setup step's question never misread on the forty starts of rented machines,
+      which is not measured (item 7).
 2.  Prior art read in the code the bug touches.
     Run on 2026-11-30.
     The searches were taken again at 15:39 -05:00 (`gh search issues` and `gh search prs`,
@@ -2510,7 +2619,8 @@ an item that did not run says so.
     stock and patched:
     the stock kernel program reproduces the fault and the patched one does not.
 7.  A reproduction repository with a CI workflow.
-    Run on 2026-11-30.
+    Run on 2026-11-30,
+    and its runs counted again on 2026-12-01.
     The repository is [Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction][repo-public],
     public since 2026-11-30T19:43:36-05:00
     (the repository's own `createdAt` is 2026-12-01T00:43:37Z),
@@ -2529,14 +2639,19 @@ an item that did not run says so.
     the workflow at `.github/workflows/reproduce-the-fault.yml`,
     the scripts a run needs,
     the two probe programs,
-    the patch for `v1.8.0`,
+    the two patches,
+    one for the two release tags and one for `master`,
     a `README.md` for a reader who has not seen this repository,
     and its licence texts.
     It holds nothing else,
     no file in it names a path of this repository,
     and every change was made in that folder first and then copied there.
 
-    The workflow pins the release `v1.8.0`,
+    A push runs the release `v1.8.0`;
+    the other two lines are run by starting the workflow by hand and naming the line in its `line` box,
+    `v1.7.2` or `master-a1353848`,
+    and a name that is none of the three ends the run before either arm checks anything out.
+    The workflow pins the line it was given,
     checks the SHA-256 of `ebpf_prog/opensnitch-procs.c`,
     and runs two jobs on the runner of the label `ubuntu-26.04`,
     which each run's setup log names as `Image: ubuntu-26.04`,
@@ -2546,10 +2661,10 @@ an item that did not run says so.
     which run 3's own output records as `processors online: 4`,
     and the kernel `7.0.0-1020-azure`:
     `stock`,
-    the kernel program the release ships,
+    the kernel program the line ships,
     which is meant to fail,
     and `patched`,
-    the same source with the patch this record keeps,
+    the same source with that line's patch,
     which is meant to pass.
     Every step before the asserting one is the setup,
     and each must pass in both jobs:
@@ -2725,6 +2840,82 @@ an item that did not run says so.
     so the insert is not refused and the event leaves when the `execve` ends,
     which is the shape in which the arms on rented machines saw nothing wrong.
 
+    Thirteen more runs were made on 2026-12-01,
+    the eighteenth to the thirtieth,
+    after the workflow began to take the line it tests,
+    each with ten tries in every job that reached the asserting step,
+    and each tested the line named beside its run in the folder's kept log lines.
+
+    - Runs 18 to 22 were started by hand:
+      run 18 (`46697224773`) on `v1.7.2`,
+      run 19 (`46697230101`) on `master` at `a1353848`,
+      and runs 20 (`46697234886`),
+      21 (`46698849326`) and 22 (`46698855859`) on `v1.8.0`.
+      Run 18's `stock` job judged the child as something else on 2 of the ten tries,
+      all ten made with 1024 of the 1024 places taken,
+      and failed on the asserting step with status 1,
+      while its `patched` job judged the child as itself on all ten.
+      Both of run 19's jobs judged the child as itself on all ten,
+      and a `stock` job without a misjudged try refutes nothing.
+      In runs 20,
+      21 and 22 one job stopped in the setup step with status 2,
+      the `patched` job of 20 and the `stock` job of 21 and of 22,
+      on the line `the daemon made no firewall rule that queues a connection for a verdict;`,
+      printed after the daemon had been started a second time;
+      the other job of each reached the asserting step and judged the child as itself on all ten.
+    - Runs 23 to 25 ran a setup step that prints the whole ruleset when it finds no rule that queues,
+      and runs 26 to 30 the step that takes a table's listing whole,
+      asking the piped form twenty times beside it.
+      Run 23 (`46747373015`) tested `v1.8.0`,
+      run 24 (`46747451058`) `v1.7.2`,
+      and run 25 (`46747476993`) `master`.
+      Run 23's `stock` job stopped in the setup step with status 2,
+      after that step had printed the ruleset 16 ms and 12 ms after saying that no rule queued,
+      and that ruleset held the table `inet opensnitch` with all three of its queue rules;
+      its `patched` job judged the child as itself on all ten.
+      Run 24's `stock` job judged the child as something else on 3 of ten and failed with status 1,
+      and run 25's on 4 of ten and failed with status 1,
+      which is the first run that reproduces the fault on `master`;
+      both `patched` jobs judged the child as itself on all ten,
+      and run 25's printed its ruleset 17 ms after its first start and went on after its second.
+      Runs 26 to 30 all saw a rule that queues at their step's second try,
+      between 0.28 s and 0.47 s after the daemon was started,
+      and no job of them stopped in the setup.
+      Run 26 on `v1.8.0` (`46750842731`) judged the child as something else on 5 of ten tries,
+      run 27 on `v1.8.0` (`46750920738`) on none,
+      run 28 on `v1.8.0` (`46750942200`) on 4,
+      run 29 on `master` (`46750976419`) on 2,
+      which is the second run that reproduces it on `master`,
+      and run 30 on `v1.7.2` (`46751011080`) on none;
+      the `patched` job of all five judged the child as itself on all ten.
+    - The piped form of the question was asked twenty times in each job of runs 26 to 30.
+      In the eight jobs on `v1.8.0` and `master` it said that no rule queued on 88 of the 160 askings,
+      between 5 and 20 of the 20 in a job,
+      and every one of the 88 came with the lister ended by the signal (status 141)
+      and the search having found the rule (status 0).
+      In the two jobs on `v1.7.2` it was asked of that line's tables `inet filter` and `inet mangle`,
+      and said that a rule queued on all 80 askings.
+      So the four jobs that stopped in the setup step on this question stopped on a misread:
+      the twentieth's `patched` job,
+      the twenty-first's and the twenty-second's `stock` jobs,
+      and the twenty-third's `stock` job.
+      The twenty-third run's own printed ruleset shows the rules were there,
+      and for the three jobs of runs 20 to 22 it is the reading that fits and not one their logs show,
+      because their step printed no ruleset.
+      A stop in the setup step said nothing about the daemon or about the fault,
+      and why the forty starts on rented machines never met the misread is not measured:
+      how often the piped form loses depends on when the search ends against the lister's writes,
+      and that was timed on neither kind of machine.
+    - Counted over the thirteen runs from the eighteenth to the thirtieth,
+      the `stock` job reached the asserting step in ten runs and showed the fault in six of them,
+      on 20 of 100 tries:
+      on `v1.7.2` in two of three runs and on 5 of 30 tries,
+      on `master` in two of three and on 6 of 30,
+      and on `v1.8.0` in two of four and on 9 of 40.
+      The `patched` job reached that step in twelve runs and showed the fault on none of 120 tries.
+      The twenty-fifth and the twenty-ninth are the runs that made `master` a line the fault is shown on,
+      where the nineteenth judged the child as itself on all ten of its tries.
+
     Run on 2026-11-30 on two machines before any GitHub run,
     each created fresh from the OVHcloud image `Ubuntu 26.04`,
     kernel `7.0.0-28-generic`,
@@ -2760,21 +2951,30 @@ an item that did not run says so.
 
     What the public repository still does not show:
 
-    - no run on any release other than `v1.8.0`,
-      so its runs say nothing about `v1.7.2`,
-      `v1.7.1` or the `1.6.0` line,
+    - no run on `v1.7.1` or on the `1.6.0` line,
+      whose newest tag is `v1.6.8`,
+      so its runs say nothing about either,
       and item 1's gap is the same one;
     - why some tries miss.
       The race is measured and its condition is understood,
       but which try it falls on is not predicted,
       so a run of ten can be green on that runner,
       as run 12's `stock` job and run 13's were,
+      and as the `stock` jobs of runs 19,
+      27 and 30 were,
       and a green run is not evidence against the fault;
     - whether a step that really waits for a quiet daemon changes how often the fault shows.
       In all eight jobs of runs 13 to 16 the wait hit its two-minute bound with the log at 0 quiet seconds,
       so those four runs measure a delay and not a quiet daemon,
       and the wait was taken out again in the tenth commit.
       What a wait that does get a quiet log shows is not measured here.
+    - why the setup step's piped question never misread on the forty starts of rented machines.
+      How often it loses depends on when the search ends against the lister's writes,
+      and that was timed on neither kind of machine;
+    - for the three jobs of the twentieth to the twenty-second run that stopped in the setup step,
+      anything beyond the reading that fits:
+      their step printed no ruleset,
+      so their own logs cannot show the rules were there.
 8.  Verdict.
     No recommendation to file.
     Filing is the owner's decision,
@@ -2807,7 +3007,9 @@ after reading "Readiness check" item 7 and the risk above.
 ### Draft issue: do not file as-is
 
 The form's own fields are answered in the draft from the runs and the machines that made them:
-OpenSnitch `v1.8.0` on the hosted runner and `a1353848` on the rented machine,
+OpenSnitch `v1.8.0`,
+`v1.7.2` and `master` at `a1353848` on the hosted runner,
+and `a1353848` on the rented machine,
 Ubuntu 26.04,
 no window manager,
 because there is no graphical session,
@@ -2826,23 +3028,44 @@ What the public runs remove:
   which was that the reproduction was a folder in this repository
   and no run of it had been made on a runner anyone else can reach.
   The repository is public since 2026-11-30T19:43:36-05:00,
-  and nine of its runs are red on the stock job's asserting step:
-  eight with every step before them green (runs 5,
+  and fourteen of its thirty runs are red on the `stock` job's asserting step with the fault,
+  each with every step before it green and its `patched` job passing
+  (runs 5,
   6,
   7,
   11,
   14,
   15,
-  16 and 17),
-  and run 3,
-  which failed there with exit code 2 and counts nothing,
-  the `patched` job of every one of them passing,
-  so a maintainer can see the fault and the mend without building anything
+  16,
+  17,
+  18,
+  24,
+  25,
+  26,
+  28 and 29);
+  run 3 is red on that step as well and counts nothing,
+  its step stopping with exit code 2.
+  So a maintainer can see the fault and the mend without building anything
   ("Readiness check",
   item 7).
 - The same gap in the draft's own "To Reproduce":
   the draft now names a workflow whose two jobs a maintainer can run,
   and not only a script in a folder outside the report's reach.
+- The gap that every run of it was on one line:
+  runs 18,
+  24 and 30 are on `v1.7.2`,
+  and runs 19,
+  25 and 29 on `master` at `a1353848`,
+  and the fault is shown on both,
+  on 5 of 30 tries on `v1.7.2` and on 6 of 30 on `master`,
+  so the draft names three lines and no longer says the workflow builds one.
+- The reading that a start of the daemon was seen to make no rule that queues.
+  The question it was asked with is the one the reproduction's README shows to misread,
+  and the four hosted jobs that stopped on it stopped on a misread of rules that were there,
+  of which the twenty-third run's printed ruleset is the proof and the three others are the reading that fits.
+  So no such stop is evidence about the daemon,
+  and the draft's own rule that a red `stock` job is the fault only with every step before it green
+  is what a reader is given.
 
 What stands:
 
@@ -2857,13 +3080,16 @@ What stands:
   and a green run of the reproduction is a miss:
   the hosted runner's `stock` job showed it on three of seven single tries,
   and then on 15 of the 70 tries of seven runs of ten,
-  while run 12's ten tries and run 13's ten showed none.
+  and then on 20 of the 100 tries of the ten runs of 2026-12-01 that reached the asserting step,
+  while run 12's ten tries and run 13's ten showed none,
+  and neither did those of runs 19,
+  27 and 30.
   That is why "To Reproduce" now states the counts per run,
   and a maintainer who reads only a green run has read a miss.
-- Every run of it is on `v1.8.0`,
+- Runs of it cover `v1.8.0`,
+  `v1.7.2` and `master` at `a1353848`,
   while the background counts in this draft were taken on `a1353848` built by hand,
-  and no run covers `v1.7.2`,
-  `v1.7.1` or the `1.6.0` line.
+  and no run covers `v1.7.1` or the `1.6.0` line.
 - Run 12 made its ten tries with 1022 or 1023 of the table's 1024 places taken,
   which is not a full table,
   so its green `stock` job can be read as a table that never refused an insert
@@ -2929,7 +3155,7 @@ No recommendation to file is made.
 ### Describe the bug:
 
 Include the following information:
-- OpenSnitch version: `v1.8.0` on the hosted runner, `a1353848` on the rented machine, where `opensnitchd -version` prints `1.9.0`
+- OpenSnitch version: `v1.8.0`, `v1.7.2` and `master` at `a1353848`, whose daemon prints `1.9.0` at `a1353848`; the fault is shown on all three lines, on 5 of 30 tries on `v1.7.2`, 9 of 40 on `v1.8.0` and 6 of 30 on `master`, and no `patched` job has shown it on any try
 - OS: Ubuntu
 - OS version: 26.04, hosted runner image `ubuntu-26.04` version 20261122.9.1
 - Window Manager: none (no graphical session)
@@ -3012,15 +3238,19 @@ The shortest route is the public repository `Aquaticat/opensnitch-forked-child-j
 Its workflow, `.github/workflows/reproduce-the-fault.yml`,
 starts two jobs, `stock` and `patched`, on a hosted `ubuntu-26.04` runner,
 and the two run the same steps and differ in one argument:
-`stock` builds `ebpf_prog/opensnitch-procs.c` as `v1.8.0` ships it,
-and `patched` builds that file with the patch under `patches/on-v1.8.0.patch`.
-Both check out the tag, check the file's SHA-256, install the tools,
+`stock` builds `ebpf_prog/opensnitch-procs.c` as the line under test ships it,
+and `patched` builds that file with the patch that applies to that line.
+A push runs `v1.8.0`;
+`v1.7.2` and `master-a1353848` are run by starting the workflow by hand
+and naming the line in its `line` box, which offers those three names and nothing else.
+Both jobs check out the line, check the file's SHA-256, install the tools,
 build the daemon and the kernel programs, write the two rules,
 and start one listener and one daemon;
 the step after those is the assertion,
 so a red `stock` job with every step before it green is the fault,
 and the `patched` job is the same run with the fix.
-So the workflow builds `v1.8.0`,
+A job that stops in the setup step counts nothing and is not part of the fault.
+The workflow's runs on all three lines are counted below,
 and the hand steps below build `a1353848`,
 the commit the installed daemon that showed this was built from.
 
@@ -3037,12 +3267,28 @@ The 15 tries that showed the fault were all made at 1024 of 1024,
 55 such tries in runs 11, 13, 14, 15, 16 and 17.
 A green `stock` job is therefore not a refutation;
 read its ten tries and the table count each one prints.
-Seventeen runs have been made:
-runs 5, 6, 7, 11, 14, 15, 16 and 17 failed on the asserting step,
-runs 4, 8, 9, 10, 12 and 13 passed it,
+Thirty runs have been made, on all three lines.
+Runs 5, 6, 7, 11, 14, 15, 16 and 17 failed on the asserting step on `v1.8.0`,
+runs 4, 8, 9, 10, 12 and 13 passed it on `v1.8.0`,
 run 3 failed there with exit code 2,
 its table having held 235 of its 1024 places, and it counts nothing,
 and runs 1 and 2 counted no try.
+The thirteen runs of 2026-12-01 tested all three lines:
+runs 18, 24 and 30 `v1.7.2`,
+runs 19, 25 and 29 `master` at `a1353848`,
+and runs 20 to 23 and 26 to 28 `v1.8.0`.
+On `v1.7.2` their `stock` jobs judged the child as something else on 2 of ten tries in run 18,
+on 3 in run 24 and on none in run 30;
+on `master` on 4 in run 25 and on 2 in run 29 and on none in run 19;
+and on `v1.8.0` on 5 in run 26, on 4 in run 28 and on none in runs 20 and 27,
+which is 5 of 30 tries on `v1.7.2`, 6 of 30 on `master` and 9 of 40 on `v1.8.0`,
+20 of the 100 tries of the ten runs of those thirteen that reached the asserting step.
+In the twentieth run's `patched` job and in the `stock` jobs of runs 21, 22 and 23,
+one job stopped in the setup step with exit code 2,
+on the step's own check for a rule that queues, which read rules that were there as absent;
+a stop there counts nothing and is not part of the fault.
+No `patched` job has ever judged the child as something else:
+the twelve that reached the asserting step on 2026-12-01 made 120 tries and misjudged none.
 These counts were read from the runs on 2026-12-01.
 
 The whole of this reproduction, sources included, is one script:
@@ -3121,7 +3367,8 @@ It is run as root on a machine that nothing else of the probe has touched.
 4. With the widened `execve`,
    on rented 2-processor machines every unpatched full-table arm reset the child's connection
    on 19 or 20 of 20 tries;
-   on the hosted runner on 15 of 70 tries over seven runs of ten.
+   on the hosted runner on 15 of 70 tries over seven runs of ten,
+   and then on 20 of the 100 tries of the ten runs of 2026-12-01 that reached the asserting step.
    The child's own line reads `connect failed: errno 103 (Software caused connection abort)`,
    and the daemon's log holds
    `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child <port>]` for the child's pid,
@@ -3167,7 +3414,8 @@ None: the fault is read from the daemon's own log lines above.
 The reproduction is [Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction),
 and the patch the `patched` job applies to the release's file is
 [patches/on-v1.8.0.patch](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/blob/cc8ee49a23141920c8354df6bd202a582df4023f/patches/on-v1.8.0.patch).
-Seventeen runs of its workflow have been made,
+Thirty runs of its workflow have been made,
+on `v1.7.2`, `v1.8.0` and `master` at `a1353848`,
 and what each of them shows is under "To Reproduce".
 
 Fork is not intercepted, so a child before its `exec` is read from `/proc`
