@@ -397,6 +397,9 @@
 //!   read as the entry every merge comes through and the rounds it makes again when the branch moved.
 //! - `merge_second_pass_worktree_words.rs`:
 //!   the sentences the word-level second pass ends a stopped operation with.
+//! - `merge_second_pass_worktree_watch_index.rs`:
+//!   the index `GIT_INDEX_FILE` names,
+//!   read through a window to answer whether any entry carries a conflict stage.
 //! - `merge_second_pass_worktree_watch.rs`:
 //!   the paths a stopped operation had already left unmerged before it ran,
 //!   and the conflicts the index holds for the paths it created.
@@ -497,8 +500,20 @@ pub mod merge_second_pass_worktree_resolution;
 /// cherry-pick or revert that Git stopped with a conflict.
 pub mod merge_second_pass_worktree;
 
-/// The paths a stopped operation had already left unmerged before it ran,
-/// and the conflicts the index holds for the paths it created.
+/// What:
+///  The paths a stopped operation had already left unmerged before it ran,
+///  the conflicts the index holds for the paths it created,
+///  and the windowed read of the index `GIT_INDEX_FILE` names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // merge_second_pass_worktree_watch_index.ts: indexHoldsConflictStages(path, format, limit)
+/// ```
+pub mod merge_second_pass_worktree_watch_index;
+
+/// What:
+///  The paths a stopped operation had already left unmerged before it ran,
+///  and the conflicts the index holds for the paths it created.
 pub mod merge_second_pass_worktree_watch;
 
 /// The awaited re-merge of the conflicts a stopped operation created,

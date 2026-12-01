@@ -370,6 +370,22 @@ the journaled intent holds
 only the paths (so a restarted service finishes the same update),
 and zero stat data is what the old command wrote and what
 makes Git compare the file's bytes.
+
+What holds now,
+since `b46d9e2e5f` (2026-12-01T09:19:29-05:00),
+the first feature commit of the round of branch
+`feat/git-policy-cli-a-landing-carries-the-staging-indexs-stat-data-for-a-path-it-can-vouch-for-in-place-of-the-read-inside-the-index-lock`:
+the entries still come from the commit's tree,
+and a path whose entry the index the commit was staged through can vouch for records that index's stat data,
+reached with one `lstat` and no read of the file inside the landing's index lock.
+The request names that index in a `staging` field and the intent records the same path,
+so a restarted service finishes the same update from it,
+and a restarted service whose index is gone,
+a request of a release before that field,
+and a replay whose landed object differs from the staged one all keep the zero value or the proof as they did.
+The conditions and the fallbacks are `package/git-policy/cli/SPEC.md`'s,
+in the passage on what the update records,
+and the measurement is `doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`'s.
 The paths of other sessions' commits need no update here:
 each landing updates its own,
 and

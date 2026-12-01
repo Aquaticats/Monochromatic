@@ -1,0 +1,13 @@
+Ubuntu clang version 21.1.8 (6ubuntu1)
+Ubuntu LLVM version 21.1.8
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+GNU Make 4.4.1
+go version go1.26.8 linux/amd64
+bpftool v7.7.0
+Python 3.14.4
+i686-linux-gnu i686-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+aarch64-linux-gnu aarch64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+arm-linux-gnueabihf arm-linux-gnueabihf-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+riscv64-linux-gnu riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+s390x-linux-gnu s390x-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+loongarch64-linux-gnu loongarch64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
