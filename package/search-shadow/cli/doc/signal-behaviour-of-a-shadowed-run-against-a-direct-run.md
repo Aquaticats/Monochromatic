@@ -182,9 +182,9 @@ The line between `signal(..., SIG_DFL)` and the raise clears that one signal fro
 The caller that makes this reachable blocks `SIGINT` before the search starts
 (`sigprocmask` in a launcher),
 and the tool unblocks it and then dies of the signal.
-Measured with such a tool behind such a caller:
-one `SIGINT` to the tool's own number,
-and three runs of this branch's build.
+Measured with such a tool behind such a caller,
+one round of each arm per build,
+one `SIGINT` to the tool's own number.
 
 - with the unmask in place:
   the direct arm `killed by signal 2`,
