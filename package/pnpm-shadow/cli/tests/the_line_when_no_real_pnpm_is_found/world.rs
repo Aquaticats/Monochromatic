@@ -30,6 +30,14 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Imports the loop guard the shadow reads,
+/// so a control can leave the value an earlier start leaves.
+use pnpm_shadow::guard::{
+    GUARD_VARIABLE,
+    Guard,
+    GuardKind,
+    format_guard,
+};
 /// Imports the child-process builder,
 /// which starts the shadow and makes the pipe one test needs,
 /// and the output it captures.
@@ -335,6 +343,45 @@ pub(crate) fn a_stand_in_for_the_real_tool(folder: &Path) -> PathBuf {
 }
 
 /// What:
+/// `fn run_after_an_earlier_start(world: &World, entries: &[PathBuf], already_tried: &Path) -> Output` starts the
+/// shadow as the direct child of this test process with the loop guard of an earlier start that had already picked
+/// `already_tried`.
+/// Why:
+/// The guard is what makes an entry the search must pass over and name,
+/// and only the direct child of the process that wrote it honours it,
+/// so the test has to write it for itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runAfterAnEarlierStart = (world: World, entries: string[], alreadyTried: string): Output =>
+///   spawnSync(world.link, PASS_THROUGH_ARGUMENTS, { env: { ...envOf(entries), PNPM_SHADOW_GUARD: formatGuard({ kind: 's', pid: process.pid, hops: 1, skipped: [alreadyTried] }) } });
+/// ```
+pub(crate) fn run_after_an_earlier_start(
+    world: &World,
+    entries: &[PathBuf],
+    already_tried: &Path,
+) -> Output {
+    // What:     `format_guard(&Guard { ... })` writes the value an earlier instance leaves for the child its candidate
+    // starts: `s` for a spawn, the writing process's id, the hop count, then one resolved path per line.
+    // Why:      The value is the crate's own, so the test cannot write a shape the shadow would refuse.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const guard: string = formatGuard({ kind: 's', pid: process.pid, hops: 1, skipped: [alreadyTried] });
+    // ```
+    let guard: String = format_guard(&Guard {
+        kind: GuardKind::Spawn,
+        pid: std::process::id(),
+        hops: 1,
+        skipped: vec![already_tried.to_path_buf()],
+    });
+    return start(&world.link, entries, &world.home, &world.work)
+        .env(GUARD_VARIABLE, guard)
+        .output()
+        .expect("start the shadow");
+}
+
+/// What:
 /// `fn run(world: &World, entries: &[PathBuf]) -> Output` starts the shadow through the world's link with a
 /// `PATH` of `entries` and nothing else but the world's `HOME`,
 /// and captures the three answers.
@@ -351,17 +398,39 @@ pub(crate) fn run(
     world: &World,
     entries: &[PathBuf],
 ) -> Output {
+    return start(&world.link, entries, &world.home, &world.work)
+        .output()
+        .expect("start the shadow");
+}
+
+/// What:
+/// `fn start(link: &Path, entries: &[PathBuf], home: &Path, work: &Path) -> Command` is the command that starts the
+/// shadow through `link` in an emptied environment holding a `PATH` of `entries` and the given `HOME`,
+/// standing in `work`.
+/// Why:
+/// Every control starts the same way but for what it adds to that environment,
+/// so the environment is built once and a control that needs one more variable adds it to what this answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const start = (link: string, entries: string[], home: string, work: string): SpawnSyncOptions => ({ cwd: work, env: { PATH: entries.join(':'), HOME: home } });
+/// ```
+fn start(
+    link: &Path,
+    entries: &[PathBuf],
+    home: &Path,
+    work: &Path,
+) -> Command {
     let mut texts: Vec<String> = Vec::new();
     for entry in entries {
         texts.push(entry.display().to_string());
     }
     let path_variable: String = texts.join(":");
-    return Command::new(&world.link)
-        .args(PASS_THROUGH_ARGUMENTS)
-        .current_dir(&world.work)
-        .env_clear()
-        .env("PATH", path_variable)
-        .env("HOME", &world.home)
-        .output()
-        .expect("start the shadow");
+    let mut command: Command = Command::new(link);
+    command.args(PASS_THROUGH_ARGUMENTS);
+    command.current_dir(work);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", home);
+    return command;
 }

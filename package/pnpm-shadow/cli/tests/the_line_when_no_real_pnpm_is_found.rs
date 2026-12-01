@@ -38,6 +38,7 @@ use crate::world::{
     link_the_shadow,
     make_world,
     run,
+    run_after_an_earlier_start,
 };
 /// Imports the exit code the shadow answers when the search found no real pnpm,
 /// so the expectation and the code cannot disagree.
@@ -265,6 +266,41 @@ fn a_copy_of_a_shadow_is_named_as_a_shadow_of_pnpm() {
     assert!(
         stderr.contains(env!("CARGO_PKG_VERSION")),
         "the line does not say which shadow stands there: {stderr}"
+    );
+}
+
+#[test]
+fn an_entry_an_earlier_start_already_picked_is_named_as_one_it_tried() {
+    let world = make_world();
+    let entry: PathBuf = a_folder_holding("entry-tried", &world.root);
+    let tried: PathBuf = a_stand_in_for_the_real_tool(&entry);
+    // What:     `std::fs::canonicalize(&tried)` resolves the stand-in's path the way an earlier start records it,
+    // and `expect` fails the test when the system cannot resolve it.
+    // Why:      The guard holds resolved paths, so a record built from the path as written would name no candidate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolved: string = realpathSync(tried);
+    // ```
+    let resolved: PathBuf = std::fs::canonicalize(&tried).expect("resolve the stand-in");
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run_after_an_earlier_start(&world, &path, &resolved);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains(&format!("{tried:?}")),
+        "the entry an earlier start picked is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("was already tried by an earlier start of this shadow"),
+        "the line does not say an earlier start picked it: {stderr}"
+    );
+    assert!(
+        stderr.contains("which came back to this one"),
+        "the line does not say why that matters: {stderr}"
     );
 }
 
