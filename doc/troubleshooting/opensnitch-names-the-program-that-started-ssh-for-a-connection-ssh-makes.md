@@ -42,6 +42,21 @@ That round filed nothing,
 touched the public repository nowhere,
 and left filing where the record puts it,
 with the poster.
+Its draft and this record were then put through a gate read by a reader of the coordinating session's own vendor,
+which is a second pass and not an independent review,
+on 2026-12-01,
+and this record's draft and the passages that read's list names were corrected
+by a fourth Pi round on 2026-12-01T07:29:29-05:00 (the clock's),
+which adds no measurement of the fault:
+it redid the counts of the public runs,
+read the issue form,
+the two threads that read found,
+and the line ranges of every source link,
+and changed the draft's sections,
+its links,
+its steps and its claims to what those show.
+What that round did not settle is named in the section of this record on what stands
+for the draft.
 
 The first session measured the prompts,
 traced which process connects,
@@ -244,7 +259,7 @@ and the entry is deleted only at the process's end
 ```
 
 ```c
-// ebpf_prog/opensnitch-procs.c, lines 78 to 85
+// ebpf_prog/opensnitch-procs.c, lines 66 to 87
     u64 pid_tgid = bpf_get_current_pid_tgid();
     struct data_t *proc = (struct data_t *)bpf_map_lookup_elem(&execMap, &pid_tgid);
     ...
@@ -761,8 +776,12 @@ so this record claims the fault on `v1.8.0` and on `a1353848` only.
 Every changed line sits in one of the three blocks that decide how the table is written,
 and each names `__arm__`,
 `__i386__` or `__aarch64__`:
-the release sent an exec event to userspace and returned before the table insert on all three architectures,
-and the commit keeps the insert on `x86_64` and `i386` and sends the event only on `aarch64`.
+at `a1353848` the kernel program sends an exec event to userspace and returns before the table insert
+on all three of arm,
+i386 and aarch64,
+and at `v1.8.0` only aarch64 does,
+while `x86_64`,
+arm and i386 insert.
 The four decisive lines are the same in both versions,
 and so is the table:
 
@@ -913,8 +932,11 @@ and is no fork of anything;
 every change to it was made in that folder first and then copied there,
 and the runs of its workflow are counted in "Readiness check",
 item 7.
-No file in it names a path of this repository,
-and no file in it refers to another file of it by a path that leaves the folder.
+One file in it names a path of this repository:
+its `README.md` links this repository's record,
+under an account name that is not the poster's,
+as the gate read of 2026-12-01 found.
+No other file refers to another file of it by a path that leaves the folder.
 
 The two folders hold one copy of each file both need.
 `parent.c`,
@@ -1734,7 +1756,9 @@ Read in full:
   A commenter's debug log shows one event per `PATH` directory tried;
   the maintainer answered that those are expected and explained why they are wanted
   (quoted in "A second path to the same wrong answer").
-  Nobody in the thread reports a full table,
+  Nobody in the thread reports a table that was read as full;
+  one commenter suspected a full map and saw maps close to it,
+  which map is not stated,
   and nobody names the table's key.
 - [opensnitch#1369](https://github.com/evilsocket/opensnitch/issues/1369)
   (closed 2025-06-13) is about `/bin/xbrlapi` versus `/usr/bin/xbrlapi`,
@@ -1743,6 +1767,27 @@ Read in full:
 - [opensnitch#1481](https://github.com/evilsocket/opensnitch/issues/1481) is the
   kernel program failing to load on Debian trixie,
   and names `execMap` only in a log line.
+
+The thread that would decide the shape of any report:
+[opensnitch#1526][issue-1526],
+`[Bug Report] Incorrect process detected`,
+open,
+opened 2026-02-08,
+labelled `bug`,
+no assignee,
+12 comments,
+the last on 2026-10-31 and the newest maintainer comment on 2026-03-02.
+A second pass of 2026-12-01 turned it up with a query the earlier searches did not use,
+and what it holds,
+and why it is a near match whose direction is not shown,
+is under "The threads a second pass found,
+and this round read".
+Which way a report on it goes is not decided:
+whether anything about this fault is posted as a comment on #1526,
+or as a new issue of its own,
+is the owner's choice,
+no recommendation either way is made,
+and no comment draft is written out for the same reason.
 
 What no thread holds:
 the table's key being the thread group's id and the thread's id together,
@@ -1899,6 +1944,100 @@ still:
 the table's key being the thread group's id and the thread's id together,
 the exit tracepoint looking up a key that was never stored,
 and a program's entry outliving it.
+
+#### The threads a second pass found, and this round read
+
+Read on 2026-12-01 by this round from the tracker itself,
+after a second pass of the same day named them:
+
+- [opensnitch#1526][issue-1526],
+  `[Bug Report] Incorrect process detected`,
+  opened 2026-02-08,
+  open,
+  labelled `bug`,
+  no assignee,
+  12 comments,
+  the last on 2026-10-31.
+  It holds reports of several different mismatches.
+  The maintainer's three comments ask for a debug log at `LogLevel` -1,
+  on 2026-02-08,
+  2026-02-10 and 2026-03-02,
+  and one commenter (2026-08-04) gives a different cause on `v1.8.0`:
+  a process left out of its own tree,
+  with a fix on `master` in `42600fc163`.
+  Another (2026-10-31) reports a connection shown as `/snap/snapd/28254/usr/lib/snapd/snapd`
+  whose command line is `systemd-executor --deserialize ...`,
+  for Thunderbird's mail fetch,
+  intermittent:
+  a path and a command line that are not the same program,
+  which is the shape this record's fault produces,
+  and its direction is not shown there,
+  because the program that connected is neither the path's nor the command line's.
+  So #1526 is a near match that the duplicate rule cannot decide from what is written in it,
+  and the choice between a comment there and a new issue of its own is not made by this record.
+- [opensnitch#736][issue-736],
+  closed 2022-12-19,
+  read here for the maintainer's stated reason,
+  in comment 1241210645:
+  fork is not intercepted,
+  so a child whose exec event was not received is read from `/proc/<pid>` at its connection.
+  That is a different mechanism from this record's,
+  where the exec event is received and then stored under the parent's image,
+  and the draft cites the comment and says so in one sentence.
+- The comment 2825052460 on [opensnitch#1315][issue-1315]
+  says the commenter did not observe a full map by hand and saw some close to it,
+  which map is not stated,
+  so no sentence here may say that nobody reported a table near full.
+
+The queries a second pass of 2026-12-01 ran over this tracker,
+and this round ran again from 2026-12-01T07:42:06-05:00,
+with `gh search issues --repo evilsocket/opensnitch --limit 100`,
+one query at a time in each state:
+
+- `QueueEventsSize`:
+  open 2 (#1526 and #1453) and closed 2 (#1529 and #1462).
+- `incorrect process`:
+  open 1 (#1526) and closed 0.
+- `child process`:
+  open 1 (#406) and closed 5 (#434,
+  #1066,
+  #1315,
+  #323 and #343).
+- `forked child`:
+  open 0 and closed 0.
+- `thread`:
+  open 9 (#1717,
+  #1676,
+  #1654,
+  #1568,
+  #1706,
+  #485,
+  #66,
+  #1142 and #774) and closed 41,
+  the limit reached on the closed side.
+
+The first of them is how #1526 turned up;
+none of them names the table's key or its exit tracepoint,
+and the threads they return that were read are the ones above.
+What the earlier searches of 2026-11-30 left out is the whole of these five strings.
+
+The work-in-progress check of 2026-12-01 was run again here.
+Forty-six open pull requests stood at 2026-12-01T07:58:35-05:00,
+and the files of every one of them were read
+(`gh api repos/evilsocket/opensnitch/pulls/<n>/files`):
+none touches `ebpf_prog/opensnitch-procs.c`,
+`ebpf_prog/common.h`,
+`daemon/procmon/ebpf/events.go`,
+`daemon/procmon/ebpf/find.go`
+or `daemon/procmon/cache_events.go`.
+No assignee is set on #1526,
+#406,
+#1643,
+#1706 or #1722,
+so no thread read claims the work either.
+
+[issue-1526]: https://github.com/evilsocket/opensnitch/issues/1526
+[issue-736]: https://github.com/evilsocket/opensnitch/issues/736
 
 [pr-1422]: https://github.com/evilsocket/opensnitch/pull/1422
 [pr-1396]: https://github.com/evilsocket/opensnitch/pull/1396
@@ -2152,20 +2291,50 @@ an item that did not run says so.
     plus #1422,
     #1396 and #1498 by name ("Prior art read in full,
     on the day").
-    The maintainer's stated reason on #1422 is quoted there,
-    and the draft now argues for narrowing a behaviour rather than for an oversight.
+    The maintainer's stated reason on #1422 is quoted there.
+    Read again on 2026-12-01,
+    and found incomplete:
+    #1526 and #736 were never read whole here,
+    and #736's maintainer reason is not in the draft.
+    Both were read whole on 2026-12-01 ("The threads a second pass found,
+    and this round read"):
+    #1526 is a near match whose direction is not shown,
+    and #736's reason is that fork is not intercepted,
+    which is a different mechanism from this record's.
+    One sentence of the section named above was too strong and is corrected there:
+    a commenter on #1315 did suspect a full map.
+    So the draft now cites #1315,
+    #736 and #1526 with permalinks,
+    and argues for narrowing a behaviour rather than for an oversight.
 3.  Fit the target's intake.
     Run on 2026-11-30.
     `bug_report.md`,
     `feature-request.md` and `config.yml` were read whole.
-    The form requires the version,
+    Wrong in two places,
+    corrected on 2026-12-01:
+    the draft's sections did not follow the form's own order and level,
+    and the fields it called answerable only by the poster are answerable from the runs.
+    The form is `bug_report.md`,
+    its title is `[Bug Report] <title>`,
+    and its sections in order are `### Describe the bug:` with the five-line information list,
+    `### To Reproduce:`,
+    `### Post error logs:`,
+    `### Expected behavior (optional):`,
+    `### Screenshots:`,
+    and `### Additional context:`.
+    The draft now carries them in that order and at that level,
+    with the version,
     the distribution,
-    the window manager and `uname -a`,
-    and those are the fields only the poster can answer;
-    they sit outside the fenced draft for that reason.
-    The draft's body follows the form's own sections in order.
-    The "I am working on a fix" box does not exist in this form,
-    so the prototyped patch is offered in the answer rather than in a checkbox.
+    the window manager and the kernel line filled from the runs,
+    and its `Labels: bug` line is gone because the form's own front matter applies the label.
+    The form's own first instruction,
+    to read the FAQ and the two known-problems pages and to run `opensnitchd -check-requirements`,
+    is not recorded as done:
+    the three wiki pages were searched for the symptom's words and return nothing about it,
+    and `opensnitchd -check-requirements` was not run,
+    because it needs the built daemon on a clean machine,
+    which is owed to a measuring round.
+    The "I am working on a fix" box does not exist in this form.
 4.  What automation does to a new filing.
     Run on 2026-11-30.
     The three workflow files were read whole ("What automation does to a new issue,
@@ -2177,14 +2346,19 @@ an item that did not run says so.
 5.  The duplicate search,
     the work-in-progress check and the trust search,
     again on the day.
-    Run on 2026-11-30.
+    Run on 2026-11-30,
+    and run again on 2026-12-01.
     Every query and what it returned is in this round's logs,
     `keep/search-prior-art-2026-11-30/`,
     with the counts in "`.out-of-scope/` and the duplicate search" and "Work in progress,
     on the day".
+    The 2026-12-01 run's queries and their counts are in "The threads a second pass found,
+    and this round read",
+    with the ones that turned up #1526 among them,
+    and its pull request check read the files of all forty-six open pull requests.
     The cited code was confirmed to still exist on the default branch:
     `master`'s head is `a1353848` and the four decisive lines are where the record says they are.
-    This is the day's re-check and not a posting day's;
+    This is not a posting day's re-check;
     a poster checks again on the day they post.
 6.  The draft's reproduction run exactly as written.
     Run on 2026-11-30,
@@ -2262,8 +2436,12 @@ an item that did not run says so.
     runs 12 to 17,
     ended between 2026-11-30T20:32:26-05:00 and 2026-11-30T20:56:07-05:00,
     and are counted here as they stand.
-    The logs of runs 1 to 11 are kept with their job listings in the coordinating session's own folder,
+    The logs of runs 1 to 11 were read by the third round from a copy the coordinating session had saved,
+    which is kept in no record here,
     and runs 12 to 17 were read from GitHub itself with `gh run view --log`.
+    GitHub deletes a run's log after the ninety days its retention setting names,
+    so every run link loses its log about 2027-03-01,
+    and the lines the counts rest on belong in the public repository's own files before then.
     Each line quoted here carries no address.
 
     - Run 1 (`46547603013`) is red in both jobs on the setup step,
@@ -2492,13 +2670,19 @@ after reading "Readiness check" item 7 and the risk above.
 
 ### Draft issue: do not file as-is
 
-Field values only the poster can answer:
-the distribution and kernel they observed it on,
-if they want to report their own incident rather than the source-level finding.
+The form's own fields are answered in the draft from the runs and the machines that made them:
+OpenSnitch `v1.8.0` on the hosted runner and `a1353848` on the rented machine,
+Ubuntu 26.04,
+no window manager,
+because there is no graphical session,
+and each machine's own kernel line,
+with the hosted runner's host name left out.
+So no field of the finding is left for the poster to answer;
+what is theirs is the day's re-check of the tracker and the choice to post.
 This draft reports the finding,
-which the poster can state without them.
+which a poster can state without an incident of their own.
 It is marked do not file as-is,
-and the public repository's runs change which reasons for that mark stand.
+and the public repository's runs and this round change which reasons for that mark stand.
 
 What the public runs remove:
 
@@ -2506,14 +2690,16 @@ What the public runs remove:
   which was that the reproduction was a folder in this repository
   and no run of it had been made on a runner anyone else can reach.
   The repository is public since 2026-11-30T19:43:36-05:00,
-  and eight of its runs failed on the stock job's asserting step,
-  with every step before them green (runs 5,
+  and nine of its runs are red on the stock job's asserting step:
+  eight with every step before them green (runs 5,
   6,
   7,
   11,
   14,
   15,
   16 and 17),
+  and run 3,
+  which failed there with exit code 2 and counts nothing,
   the `patched` job of every one of them passing,
   so a maintainer can see the fault and the mend without building anything
   ("Readiness check",
@@ -2524,8 +2710,12 @@ What the public runs remove:
 
 What stands:
 
-- No reviewer outside this round has read the draft.
-  The public runs are a reproduction and not a reader:
+- One reader outside this round has read the draft:
+  the gate read of 2026-12-01,
+  a second pass by a reader of the coordinating session's own vendor,
+  which says of itself that it is not an independent review.
+  So no independent review exists,
+  and the public runs are a reproduction and not a reader:
   they show the fault and say nothing about the draft's own text.
 - The fault is a race,
   and a green run of the reproduction is a miss:
@@ -2541,97 +2731,183 @@ What stands:
 - Run 12 made its ten tries with 1022 or 1023 of the table's 1024 places taken,
   which is not a full table,
   so its green `stock` job can be read as a table that never refused an insert
-  and not as the race falling one way.
+  and not as the race falling one way;
+  run 13 made five of its ten tries below 1024 as well,
+  at 1023,
+  and showed none of them.
 - The repository went public before any run of it had reproduced the fault,
   at the owner's choice,
   where the readiness list makes a reproduction public once two runs have failed on the asserting step.
   Whether every file it published had been read before that switch is not recorded here.
+- The output of `opensnitchd -check-requirements` is not in the draft.
+  The form asks for it in its log section,
+  the command needs a built daemon on a clean machine,
+  and no round has run it there;
+  it is owed to a measuring round and the draft's log section carries the daemon's two lines only.
+- Whether the posted text says that an AI agent wrote it and ran the measurements is not decided.
+  No file of OpenSnitch's asks for such a line either way,
+  the public repository's README already says it,
+  and the choice is the owner's.
+- Whether a report goes to the open thread #1526 or stands alone as a new issue is not decided.
+  The duplicate search is written in "Upstream filing decision",
+  the thread is named there and in the draft as related,
+  and no recommendation either way is made.
+- The draft carries no sentence about a pull request.
+  The offer the earlier text ended with is deleted,
+  and whether an issue goes up with a pull request beside it is the owner's choice,
+  so the draft states neither.
 - Filing is the owner's decision,
   and any post carries a person's name to strangers,
   with the risk set out in "Risk to the poster".
 
-What is missing,
-and is not this record's to supply:
-the form's own fields,
-which only the poster can answer,
-the day's re-check of the tracker against the day of posting,
+#### The text as it would be posted
+
+The fenced text below is kept as it would be posted,
+and its first line is the issue's title,
+which is a field of its own and not part of the body.
+Its semantic line breaks are the record's:
+one clause to a line,
+so that a reader of this file can see where each sentence begins.
+The text as posted has one paragraph on a line and one list item on a line,
+because GitHub turns each newline into a line break:
+the blank lines between paragraphs stay,
+every newline inside a paragraph or a list item is removed,
+and every fenced block is left as it is.
+The two headings the form itself writes keep their colons,
+`### Describe the bug:` and `### To Reproduce:`,
+because they are the form's own words.
+Nothing else in the fence is left as a placeholder for another round:
+what the draft does not yet carry is named in "What stands" above.
+
+#### The draft of the new issue
+
+The draft follows the form's sections and its level,
+and each of the form's fields is answered from the runs above.
+What is not this record's to supply is the day's re-check of the tracker against the day of posting,
 and the choice to post.
 No recommendation to file is made.
 
 ~~~md
-# The eBPF exec table keeps an entry for a program that exec'd from a thread, until it fills and execs are judged as the forking program
+# [Bug Report] eBPF exec table full: the daemon names a forked child as the program that forked it
 
-Labels: bug
+### Describe the bug:
 
-## Describe the bug:
+Include the following information:
+- OpenSnitch version: `v1.8.0` on the hosted runner, `a1353848` on the rented machine, where `opensnitchd -version` prints `1.9.0`
+- OS: Ubuntu
+- OS version: 26.04, hosted runner image `ubuntu-26.04` version 20261122.9.1
+- Window Manager: none (no graphical session)
+- Kernel version: `Linux <host name> 7.0.0-1020-azure #21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026 x86_64 GNU/Linux` on the hosted runner,
+  and `7.0.0-28-generic #28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64` on the rented machine
 
-`ebpf_prog/opensnitch-procs.c` keys its table of running programs (`execMap`) with
-`bpf_get_current_pid_tgid()`, which is the thread group's id in the high half and
-the running thread's id in the low half, and deletes the entry in
-`tracepoint__sched_sched_process_exit` with the same call.
-When a program calls `execve` from a thread that is not its leader, that thread
-becomes the leader with the group's id, so the entry was stored under
-`(group, old thread id)` and the exit tracepoint looks for `(group, group)` and
-finds nothing.
-Nothing else ever deletes the key, so every such program leaves one entry in the
-table for the rest of the daemon's life.
+`ebpf_prog/opensnitch-procs.c` keys its table of running programs (`execMap`)
+with `bpf_get_current_pid_tgid()`
+([the table, lines 16 to 21](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L16-L21)),
+which is the thread group's id in the high half and the running thread's id in the low half,
+and deletes the entry in `tracepoint__sched_sched_process_exit` with the same call
+([the exit tracepoint and its only delete, lines 66 to 87](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L66-L87)).
+When a program calls `execve` from a thread that is not its leader,
+that thread becomes the leader with the group's id,
+so the entry was stored under `(group, old thread id)`,
+and the exit tracepoint looks for `(group, group)` and finds nothing.
+Nothing else ever deletes the key,
+so every such program leaves one entry in the table for the rest of the daemon's life.
 
-With 1024 places and a value of 9264 bytes each (`struct data_t` holds a 4096-byte
-path and twenty 256-byte arguments), the table fills.
-A full table makes `bpf_map_update_elem` fail at `sys_enter_execve`, and the
-program then sends the event at once, before `exec_mmap` has replaced the calling
-task's image. `daemon/procmon/ebpf/events.go` turns the event into a process by
-reading `/proc/<pid>/exe` first, which at that moment is still the image of the
-program that forked the child, so the child is stored under its parent's path and
-the rules are asked about the parent.
+With 1024 places and a value of 9264 bytes each
+(`struct data_t` holds a 4096-byte path and twenty 256-byte arguments,
+[lines 70 to 83](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/common.h#L70-L83)),
+the table fills.
+A full table makes `bpf_map_update_elem` fail at `sys_enter_execve`,
+and the program then sends the event at once,
+before `exec_mmap` has replaced the calling task's image
+([the insert and the refused-insert send, lines 136 to 160](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L136-L160),
+and the same in `execveat`,
+[lines 200 to 204](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L200-L204)).
+`daemon/procmon/ebpf/events.go` turns the event into a process by reading `/proc/<pid>/exe` first
+([lines 299 to 308](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L299-L308)),
+which at that moment is still the image of the program that forked the child,
+so the child is stored under its parent's path and the rules are asked about the parent.
 
-Measured on a machine of my own, OpenSnitch at `a1353848`, kernel programs built
-from the same commit:
+The test widens the child's `execve` on purpose:
+the parent gives the child a 5.8 MB environment,
+and drops the child's file from the page cache first,
+so that the daemon can read `/proc/<pid>/exe` before the `execve` ends.
+With an ordinary `execve` and the table full,
+0 of 21 tries showed the fault on a rented 2-processor machine,
+with and without four spinning programs;
+with a 2 MB environment 12 and 9 of 21 did.
 
-- 100 programs that call `execve` from a `pthread`, each waited for, left 100
-  entries in a table that held 3 before them; the entries' keys are
-  `(tgid, tid)` with the two differing by one, and every process is gone.
-- 100 plain `fork`+`exec`+`exit` runs, 100 `posix_spawn` runs, 20
-  `python3 subprocess` runs and 100 shell runs whose `execve` fails twice first
+Measured on a rented 2-processor Ubuntu 26.04 machine (kernel `7.0.0-28-generic`),
+OpenSnitch at `a1353848`, kernel programs built from the same commit:
+
+- 100 programs that call `execve` from a `pthread`, each waited for,
+  left 100 entries in a table that held 3 before them;
+  the entries' keys are `(tgid, tid)` with the two differing by one, and every process is gone.
+- 100 plain `fork`+`exec`+`exit` runs, 100 `posix_spawn` runs,
+  20 `python3 subprocess` runs and 100 shell runs whose `execve` fails twice first
   left no entry each.
 
-With the table full, a program that forks a child which execs a program with an
-allow rule and connects was judged as the forking program in 20 of 20 tries, and
-the reject rule on the forking program ended the connection with
-`ECONNABORTED`. With the same table empty the same pair was judged rightly in 20
-of 20.
+With the table full,
+a program that forks a child which execs a program with an allow rule and connects
+was judged as the forking program in 20 of 20 tries,
+and the reject rule on the forking program ended the connection with `ECONNABORTED`.
+With the table holding only the run's own entries, 2 of its 1024 places,
+the same pair was judged rightly in 20 of 20.
 
-A second, smaller path to the same wrong answer exists without a full table: an
-`execve` that fails still sends its event (`//return;` in `__handle_exit_execve`
-line 52), the event carries the old image, and the daemon does not look at
-`ret_code`. With workers reading through a `QueueEventsSize` of 0, an event is
-dropped when no worker is waiting and two events of one process are not handled in
-order, so a failing `execve`'s event can be stored after the successful one. A
-child that tried 200 missing paths before the real one was judged as its parent in
-1 of 21 tries with the table empty.
+Separately, and not part of the reproduction:
+a child that made 200 failing `execve` calls before the real one
+was judged as its parent on 1 try of 21,
+with the table not full,
+on one machine.
+I mention it only because it ends the same way;
+failed events are intended
+([opensnitch#1315, comment 2828723890](https://github.com/evilsocket/opensnitch/issues/1315#issuecomment-2828723890)),
+and the event of a failing call is sent
+([`__handle_exit_execve`, lines 44 to 60](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L44-L60)).
 
-## To Reproduce:
+x86_64 only.
+Since commit `41525b83` (2026-02-17) `master` sends the exec event and skips the insert on arm, i386 and aarch64;
+`v1.8.0` inserts on x86_64, arm and i386.
+Every count here is x86_64.
 
-The shortest route is the public repository
-`Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction`.
-Its workflow, `.github/workflows/reproduce-the-fault.yml`, starts two jobs,
-`stock` and `patched`, on a hosted `ubuntu-26.04` runner, and the two run the
-same steps and differ in one argument: `stock` builds
-`ebpf_prog/opensnitch-procs.c` as `v1.8.0` ships it, and `patched` builds that
-file with the patch under `patches/on-v1.8.0.patch`.
-Both check out the tag, check the file's SHA-256, install the tools, build the
-daemon and the kernel programs, write the two rules, and start one listener and
-one daemon; the step after those is the assertion, so a red `stock` job with
-every step before it green is the fault, and the `patched` job is the same run
-with the fix.
+### To Reproduce:
 
-The assertion makes one try with the table empty, ten with the table full, and
-one after the sleeping programs have ended, because the fault is a race: on that
-runner the `stock` job showed it on three of seven single tries, and then on 15 of
-the 70 tries of seven runs of ten, while two of those seven runs showed none. A
-green `stock` job is therefore not a refutation; read its ten tries and the table
-count each one prints. Every run's link and what its log shows are listed in that
-repository's `README.md`.
+The shortest route is the public repository `Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction`.
+Its workflow, `.github/workflows/reproduce-the-fault.yml`,
+starts two jobs, `stock` and `patched`, on a hosted `ubuntu-26.04` runner,
+and the two run the same steps and differ in one argument:
+`stock` builds `ebpf_prog/opensnitch-procs.c` as `v1.8.0` ships it,
+and `patched` builds that file with the patch under `patches/on-v1.8.0.patch`.
+Both check out the tag, check the file's SHA-256, install the tools,
+build the daemon and the kernel programs, write the two rules,
+and start one listener and one daemon;
+the step after those is the assertion,
+so a red `stock` job with every step before it green is the fault,
+and the `patched` job is the same run with the fix.
+So the workflow builds `v1.8.0`,
+and the hand steps below build `a1353848`,
+the commit the installed daemon that showed this was built from.
+
+The assertion makes one try with the table empty,
+ten with the table full,
+and one after the sleeping programs have ended,
+because the fault is a race:
+on that runner the `stock` job showed it on three of seven single tries,
+and then on 15 of the 70 tries of seven runs of ten,
+while two of those seven runs showed none.
+Runs 12 and 13 showed none;
+15 of their 20 tries were made with 1022 or 1023 of the 1024 places taken.
+The 15 tries that showed the fault were all made at 1024 of 1024,
+55 such tries in runs 11, 13, 14, 15, 16 and 17.
+A green `stock` job is therefore not a refutation;
+read its ten tries and the table count each one prints.
+Seventeen runs have been made:
+runs 5, 6, 7, 11, 14, 15, 16 and 17 failed on the asserting step,
+runs 4, 8, 9, 10, 12 and 13 passed it,
+run 3 failed there with exit code 2,
+its table having held 235 of its 1024 places, and it counts nothing,
+and runs 1 and 2 counted no try.
+These counts were read from the runs on 2026-12-01.
 
 The whole of this reproduction, sources included, is one script:
 `reproduce-on-a-clean-machine.sh` in the public repository's `scripts/` folder.
@@ -2661,30 +2937,42 @@ It is run as root on a machine that nothing else of the probe has touched.
    opensnitchd -debug -config-file /tmp/probe/config.json -rules-path /tmp/probe/rules
    ```
 
-   Build the two probe programs, whose source is beside this draft, at the
-   paths the rules name:
+   Build the two probe programs, whose sources are
+   [parent.c](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/blob/cc8ee49a23141920c8354df6bd202a582df4023f/sources/parent.c)
+   and
+   [child.c](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/blob/cc8ee49a23141920c8354df6bd202a582df4023f/sources/child.c)
+   in the public repository,
+   at the paths the rules name:
 
    ```sh
    gcc -O1 -o /tmp/probe/parent parent.c
    gcc -O1 -o /tmp/probe/child child.c
    ```
 
-   and start the listener the child connects to:
+   and start the listener the child connects to,
+   [listener.py](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/blob/cc8ee49a23141920c8354df6bd202a582df4023f/scripts/listener.py)
+   in the public repository:
 
    ```sh
    python3 listener.py 18080
    ```
 
-2. Fill the table: start 1100 `/usr/bin/sleep 3600` processes, wait for them,
-   then count:
+2. Fill the table, in `bash`: start `/usr/bin/sleep 3600` in batches of 25 until
+   `bpftool --json map dump name execMap | jq length` reads 1024,
+   asking after every batch:
 
    ```sh
-   for _ in $(seq 1 1100); do /usr/bin/sleep 3600 & done
-   sleep 8
-   bpftool map dump name execMap | jq length
+   while [ "$(bpftool --json map dump name execMap | jq length)" -lt 1024 ] && [ "$SECONDS" -lt 240 ]; do
+       for _ in $(seq 1 25); do /usr/bin/sleep 3600 & done
+       sleep 0.25
+   done
+   bpftool --json map dump name execMap | jq length
    ```
 
    which reads 1024.
+   On a 4-processor hosted runner, 1100 started at once left 235 of 1024: run 3.
+   If four minutes end before the table is full, the machine cannot show the fault,
+   and the tries count nothing.
 3. Run the program that forks, whose child execs `/tmp/probe/child` with a
    5.8 MB environment,
    and which drops the child's file from the page cache before the fork:
@@ -2694,9 +2982,14 @@ It is run as root on a machine that nothing else of the probe has touched.
    ```
 
    The child connects to the loopback listener.
-4. The child's connection is reset with `ECONNABORTED`, and the daemon's log holds
-   `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child <port>]` for the
-   child's pid, followed by a verdict naming the reject rule.
+4. With the widened `execve`,
+   on rented 2-processor machines every unpatched full-table arm reset the child's connection
+   on 19 or 20 of 20 tries;
+   on the hosted runner on 15 of 70 tries over seven runs of ten.
+   The child's own line reads `connect failed: errno 103 (Software caused connection abort)`,
+   and the daemon's log holds
+   `[eBPF exec event] ... /tmp/probe/parent -> [/tmp/probe/child <port>]` for the child's pid,
+   followed by a verdict naming the reject rule.
 5. End the 1100 programs, which is what empties the table, and run the same
    program again:
 
@@ -2709,16 +3002,49 @@ It is run as root on a machine that nothing else of the probe has touched.
    The log holds the child's path and the allow rule's verdict, and the
    connection is made.
 
-## Expected behavior
+### Post error logs:
 
-A program's entry should be removed when the program ends, whatever thread called
-`execve`, so the table holds running programs and refuses an insert only when 1024
-programs really are running.
+The daemon's own two lines for one failing try, from run 17 of the workflow:
 
-## Suggested fix
+```text
+[eBPF exec event] type: 1, ppid: <pid>, pid: <pid>, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+✘ /tmp/probe/parent -> <port>:<address> => <address>:18080, mark: 0 (10-reject-parent)
+```
 
-Key the table with the process id alone, so the insert and the exit tracepoint
-agree, and let the table evict rather than refuse a new program:
+The verdict for the try after the sleeping programs had ended names the child and the allow rule:
+`✔ /tmp/probe/child -> <port>:<address> => <address>:18080, mark: 0 (20-allow-child)`.
+
+### Expected behavior (optional):
+
+When the table cannot take an entry,
+the exec event should still name the program the child becomes,
+not the program that forked it;
+and an entry should be removed when its program ends,
+whatever thread called `execve`.
+
+### Screenshots:
+
+None: the fault is read from the daemon's own log lines above.
+
+### Additional context:
+
+The reproduction is [Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction),
+and the patch the `patched` job applies to the release's file is
+[patches/on-v1.8.0.patch](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/blob/cc8ee49a23141920c8354df6bd202a582df4023f/patches/on-v1.8.0.patch).
+Seventeen runs of its workflow have been made,
+and what each of them shows is under "To Reproduce".
+
+Fork is not intercepted, so a child before its `exec` is read from `/proc`
+([opensnitch#736, comment 1241210645](https://github.com/evilsocket/opensnitch/issues/736#issuecomment-1241210645));
+this report is about the exec event being received and then stored under the parent's image.
+A related thread is open:
+[opensnitch#1526, Incorrect process detected](https://github.com/evilsocket/opensnitch/issues/1526),
+which holds reports of several different mismatches between a path and a command line,
+and whether it is this fault is not shown there.
+
+The change I tested keys the table with the process id alone,
+so that the insert and the exit tracepoint agree,
+and lets the table evict rather than refuse a new program:
 
 ```c
 struct {
@@ -2732,11 +3058,19 @@ static __always_inline u64 exec_key(void)
 }
 ```
 
-with `exec_key()` used in `__handle_exit_execve`, in
-`tracepoint__sched_sched_process_exit`, in `tracepoint__syscalls_sys_enter_execve`
+with `exec_key()` used in `__handle_exit_execve`,
+in `tracepoint__sched_sched_process_exit`,
+in `tracepoint__syscalls_sys_enter_execve`
 and in `tracepoint__syscalls_sys_enter_execveat`.
 
-A prototype is ready, and I can open a pull request with it.
+One consequence of that key is not yet measured:
+whether `sched_process_exit` fires for every exiting task,
+in which case the exit of one thread that is not the leader would find the process's entry
+and delete it while the program lives.
+The daemon keeps a live process after an exit event
+([daemon/procmon/cache_events.go, lines 269 to 275](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/cache_events.go#L269-L275)),
+and how a connection from such a program is judged is not yet measured either.
+The change is built and measured on x86_64 only.
 ~~~
 
 ## References
@@ -2750,10 +3084,35 @@ and the text this record quotes from each was found in the rendered page.
 The four line ranges on the two files are pinned to the lines read in the clone
 and were not each opened on its own.
 
+Every line range this record and its draft use was then opened again on 2026-12-01,
+one link at a time in `agent-browser`,
+and each landed on the lines its fragment names:
+the page marked exactly that range,
+and the text it printed for those lines is the file's own text,
+line for line,
+checked against the file fetched at the commit.
+The ranges are these:
+`L16-L21`,
+`L44-L60`,
+`L66-L87`,
+`L136-L160`,
+`L200-L204` of `ebpf_prog/opensnitch-procs.c`;
+`L70-L83` of `ebpf_prog/common.h`;
+`L157`,
+`L194-L199`,
+`L299-L308` of `daemon/procmon/ebpf/events.go`;
+`L35-L38` of `daemon/data/default-config.json`;
+and `L269-L275` of `daemon/procmon/cache_events.go`.
+The public repository's own links were opened the same day,
+at its commit `cc8ee49a23141920c8354df6bd202a582df4023f`,
+which is the head of its `main` as this record was last changed;
+the three files its draft links are pinned to that commit,
+and a later change of the repository leaves those links on the commit they name.
+
 [src-table]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L16-L21
 [src-insert]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L136-L160
 [src-exit]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L44-L60
-[src-delete]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L78-L85
+[src-delete]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/ebpf_prog/opensnitch-procs.c#L66-L87
 [src-path]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L299-L314
 [src-queue]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L157-L199
 [src-default-config]: https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/data/default-config.json#L35-L38

@@ -174,12 +174,12 @@ fi
 
 # What: the try with the table full, made several times over the same full table.
 # Why: the fault is a race between the kernel program's early exec event and the
-# kernel putting the child's new image in place, so one try can miss it.  On a
-# hosted runner with four processors three of seven single tries showed it, and
-# of six runs of ten tries four showed it, on 14 of 60 tries; the patched kernel
-# program showed it on none of 60.  The tries of one run are not independent, so
-# a run without a misjudged try refutes nothing.  Both kernel programs get the
-# same tries, and the count is printed for each.
+# kernel putting the child's new image in place, so one try can miss it.  README.md
+# counts, run by run, how often it showed on the hosted runner and how often it did
+# not, and that count is the one to read: this comment carries none of its numbers,
+# because a number here goes stale as soon as another run is made.  The tries of one
+# run are not independent, so a run without a misjudged try refutes nothing.  Both
+# kernel programs get the same tries, and the count is printed for each.
 full_tries=${FULL_TABLE_TRIES:-10}
 full_misjudged=0
 for full_try in $(seq 1 "$full_tries"); do

@@ -18,6 +18,18 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: the other takings of the gate read of the shadow tools' design choices (recorded 2026-12-01T08:06:11-05:00)
+
+The decision record lists them under its heading on the shadow tools' design choices of 2026-12-01:
+the cut stays at exact bytes;
+an Android copy with no completion marker stays kept and `prune` says so;
+the line for a tool that did not go stays on two more paths;
+the status stays 124;
+the process group is not signalled.
+To veto any of them,
+write under this heading which one and what you want,
+or say so in the session.
+
 ## Veto open: hand-built templates stay in mvm's data folder (recorded 2026-11-29T21:17:21-05:00)
 
 The owner chose the cache folder for mvm's images on a question that called every file there one that can be fetched again.

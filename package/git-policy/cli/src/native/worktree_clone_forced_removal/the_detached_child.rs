@@ -19,9 +19,10 @@
 //!  the parent exits"
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "The removal detaches itself before it ends its own session").
-//!  The two things the act ends may be the session it was started from and the processes
-//!  above it,
-//!  so the process that ends them must be in neither:
+//!  What the act ends may be a process of the session it was started from,
+//!  one of its ancestors,
+//!  or a task of the unit that asked,
+//!  so the process that ends them must sit in none of them:
 //!  `setsid(2)` makes the caller the leader of a new session and of a new process group,
 //!  its session and group numbers both its own process number,
 //!  and "The calling process will be the only process in the new process group and in the new
