@@ -55,6 +55,10 @@ use super::{
     render_record,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// Whether both paths name the same file (the same device and inode),
 /// which a rename between two links of one file would silently leave as two names.
 #[cfg(unix)]
@@ -113,14 +117,14 @@ fn place_binary(
     {
         return Err(ToolchainError::failure(format!(
             "cannot copy {} to {}: {error}",
-            source.display(),
-            temporary.display()
+            shown_in_a_sentence(source),
+            shown_in_a_sentence(&temporary)
         )));
     }
     if let Err(error) = fs::rename(&temporary, target) {
         return Err(ToolchainError::failure(format!(
             "cannot place {}: {error}",
-            target.display()
+            shown_in_a_sentence(target)
         )));
     }
     return Ok(());
@@ -157,7 +161,7 @@ pub fn ensure_launcher(
     if let Err(error) = fs::create_dir_all(&scope.launcher_dir) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            scope.launcher_dir.display()
+            shown_in_a_sentence(&scope.launcher_dir)
         )));
     }
     let launcher: PathBuf = scope.launcher_dir.join(name);

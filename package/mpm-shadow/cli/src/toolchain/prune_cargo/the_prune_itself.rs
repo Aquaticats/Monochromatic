@@ -62,6 +62,9 @@ use super::super::scope::Scope;
 use super::super::segment::RESERVED_TOOL_DIRECTORIES;
 /// Imports the locks the cleanup judges what it deletes by.
 use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the locks this cleanup judges what it deletes by,
+/// the reader of them,
+/// and the record a run writes for a later run.
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
@@ -119,6 +122,10 @@ use super::the_tool_folders_no_known_lock_names::{
     the_line,
     the_tool_folders_no_known_lock_names,
 };
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// Every tool directory under the toolchain root,
 /// with the tool id its name is,
@@ -147,7 +154,7 @@ pub(super) fn tool_directories(
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot list {} for {for_what}: {error}",
-                root.display()
+                shown_in_a_sentence(root)
             )));
         }
     };
@@ -524,7 +531,7 @@ fn remove_current_link(
         }
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
         Err(error) => Err(after_removing(
-            ToolchainError::failure(format!("cannot remove {}: {error}", link.display())),
+            ToolchainError::failure(format!("cannot remove {}: {error}", shown_in_a_sentence(&link))),
             unlinked,
         )),
     };
@@ -547,7 +554,7 @@ fn remove_crate_directory(crate_dir: &Path) -> Result<(), ToolchainError> {
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
         Err(error) => Err(ToolchainError::failure(format!(
             "cannot remove {}: {error}",
-            crate_dir.display()
+            shown_in_a_sentence(crate_dir)
         ))),
     };
 }
