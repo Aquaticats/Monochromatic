@@ -22,6 +22,16 @@
 //! The commands come from the printed text and not from this file;
 //! the edit of the plan is the one the sentence names,
 //! made here from the fixture's own paths.
+//! One of those commands carries no scope word,
+//! because no machine-wide command removes an old copy:
+//! a checkout's install does,
+//! which is the exception the README's "The scope word of a printed command" gives.
+//! This test decides where a command runs by the scope word it carries and by nothing else about the sentence,
+//! and it also holds that the words beside that command say the same thing,
+//! "inside a checkout",
+//! because those words are what the exception rests on.
+//! The check is written against those words and not against the sentence's other words,
+//! so a round that rewrites the sentence to name commands only keeps it true.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,7 +45,9 @@
 //! expect(sentence).toContain(fixture.machinePlanFile());
 //! fixture.writeTheMachinesPlanAskingFor(NEWER);
 //! for (const command of commandsPrintedIn(sentence)) {
-//!   const where = command.includes('-g') ? fixture.elsewhere() : fixture.work();
+//!   const machineWide = command.includes('-g') || command.includes('--global');
+//!   const where = machineWide ? fixture.elsewhere() : fixture.work();
+//!   if (!machineWide) expect(sentence).toContain(`\`${command}\` inside a checkout`);
 //!   expect(fixture.shellIn(where, command).status).toBe(0);
 //! }
 //! expect(existsSync(fixture.oldCopy())).toBe(false);
@@ -121,15 +133,40 @@ fn the_machine_wide_sentence_steps_remove_the_old_copy() {
         "the sentence names the commands a person runs: {sentence}"
     );
     for command in &commands {
+        // What: whether this command is a machine-wide one, which is whether it carries the scope word.
+        // Why: the scope word is what a machine-wide command is, and the one command here without it is a
+        //  checkout's, so this decides both where the command runs and which words the sentence owes it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const machineWide = command.includes('-g') || command.includes('--global');
+        // ```
+        let machine_wide: bool = command.contains("-g") || command.contains("--global");
+        if !machine_wide {
+            // What: the words beside the command, which are the sentence's own answer to where it belongs.
+            // Why: the command's flag is a fact about the command and not about the sentence,
+            //  and a person reads the sentence: a machine-wide sentence may name a checkout's command only when it
+            //  says "inside a checkout" beside it, and those words are what lets the copy go.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // expect(sentence).toContain(`\`${command}\` inside a checkout`);
+            // ```
+            let place_the_sentence_gives: String = format!("`{command}` inside a checkout");
+            assert!(
+                sentence.contains(&place_the_sentence_gives),
+                "the sentence says where `{command}` belongs, in the words beside the command: {sentence}"
+            );
+        }
         // What: where this command belongs: the machine-wide ones outside every checkout, and the one
-        //  without the scope word inside a checkout, which is what that one is for.
+        //  without the scope word inside a checkout, which is what those words say it is for.
         // Why: a machine-wide run searches no checkout, so the copy is removed by a checkout's own install.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const where = command.includes('-g') ? fixture.elsewhere() : fixture.work();
+        // const where = machineWide ? fixture.elsewhere() : fixture.work();
         // ```
-        let directory: std::path::PathBuf = if command.contains("-g") || command.contains("--global") {
+        let directory: std::path::PathBuf = if machine_wide {
             fixture.elsewhere()
         } else {
             fixture.work()

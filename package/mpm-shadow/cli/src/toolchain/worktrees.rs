@@ -65,6 +65,9 @@ pub use self::the_records_a_machine_wide_run_leaves::{
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
+/// Imports the rule a path inside a printed command obeys,
+/// which keeps a worktree's folder one word a shell reads back.
+use crate::a_path_in_a_printed_line::quoted_for_a_shell;
 /// Imports what this module uses from `super::runner`.
 use super::runner::{
     RunOutcome,
@@ -311,14 +314,21 @@ pub fn worktree_lock_files(
             //   ? `mount that disk if the worktree is on one, or run \`git worktree prune\` if it is gone`
             //   : `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\` and then \`git worktree remove ${dir}\` if it is gone`;
             // ```
+            // What: the worktree's folder as one word a shell reads back, used by both commands of the remedy.
+            // Why: a folder named with a space made `git worktree unlock <the path>` five words, so the pasted command
+            //  named files that are not there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const dir = quotedForAShell(worktree.directory);
+            // ```
+            let dir: String = quoted_for_a_shell(&worktree.directory);
             let remedy: String = if worktree.prunable {
                 "mount that disk if the worktree is on one, or run `git worktree prune` if it is gone".to_string()
             } else {
                 format!(
-                    "mount that disk if the worktree is on one, or run `git worktree unlock {}` and then \
-                     `git worktree remove {}` if it is gone",
-                    worktree.directory.display(),
-                    worktree.directory.display()
+                    "mount that disk if the worktree is on one, or run `git worktree unlock {dir}` and then \
+                     `git worktree remove {dir}` if it is gone"
                 )
             };
             unreadable.push(UnreadableLock {
@@ -380,6 +390,14 @@ pub fn worktree_lock_files(
             //     : [`its files are there and its commit holds no \`toolchain.lock.json\`, which is what a worktree a person locked on an older commit looks like`,
             //        `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\`, which ends this keep: a checkout with no lock file names nothing, and that worktree's next install puts back what it wants`];
             // ```
+            // What: the slot's folder as one word a shell reads back, which every command of these remedies names.
+            // Why: the same reason as the remedy above: a folder's name may hold a space, a quote or a line break.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const dir = quotedForAShell(worktree.directory);
+            // ```
+            let dir: String = quoted_for_a_shell(&worktree.directory);
             let (what_the_slot_shows, remedy): (String, String) = if let Err(why) = &held {
                 (
                     format!(
@@ -397,10 +415,8 @@ pub fn worktree_lock_files(
                      mounted keeps"
                         .to_string(),
                     format!(
-                        "mount that disk if the worktree is on one, or run `git worktree unlock {}` and then \
-                         `git worktree remove --force {}` if the clone is not coming back",
-                        worktree.directory.display(),
-                        worktree.directory.display()
+                        "mount that disk if the worktree is on one, or run `git worktree unlock {dir}` and then \
+                         `git worktree remove --force {dir}` if the clone is not coming back"
                     ),
                 )
             } else if empty {
@@ -409,9 +425,8 @@ pub fn worktree_lock_files(
                      person emptied both leave"
                         .to_string(),
                     format!(
-                        "mount that disk if the worktree is on one, or run `git worktree unlock {}` and then \
-                         `git worktree prune` if it is gone (prune drops the registration and leaves the directory)",
-                        worktree.directory.display()
+                        "mount that disk if the worktree is on one, or run `git worktree unlock {dir}` and then \
+                         `git worktree prune` if it is gone (prune drops the registration and leaves the directory)"
                     ),
                 )
             } else {
@@ -420,10 +435,9 @@ pub fn worktree_lock_files(
                      person locked on an older commit looks like"
                         .to_string(),
                     format!(
-                        "mount that disk if the worktree is on one, or run `git worktree unlock {}`, which ends this \
+                        "mount that disk if the worktree is on one, or run `git worktree unlock {dir}`, which ends this \
                          keep: a checkout with no lock file names nothing, and that worktree's next install puts \
-                         back what it wants",
-                        worktree.directory.display()
+                         back what it wants"
                     ),
                 )
             };
