@@ -301,6 +301,9 @@ export function gateScriptOf({
     // soft limit is below what such a chain takes; the machine's own hard limit is what this asks for.
     'ulimit -n "$(ulimit -Hn)"',
     `: > ${RENTED_GATE_TIMELINE}`,
+    // Every file this run's report is read from is truncated first, so a machine a call before this one left standing
+    // reports this run and never the last one's tail.
+    `: > ${RENTED_GATE_LOG}`,
     markLineOf({ mark: 'unpack-start', },),
     // The tree is replaced whole, so a file the round deleted is gone from the machine too, and the path is written out
     // rather than held in a variable, as the rule for a deletion asks.
