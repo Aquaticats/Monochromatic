@@ -7768,17 +7768,19 @@ and a copy that ended always leaves its record.
   1 is the session's own deletion of a branch,
   and 1 asks for a decision) on the reading that an issue with no `blockedBy` label is not held;
   the owner has not confirmed that reading.
-- **Batches that wait on a merge**,
-  each a file under `~/temp/agent/pi-runs/` (scratch):
-  `batch-of-2026-11-29-waits-for-the-binary-target-round-the-gate-on-a-rented-machine.json`
-  (the whole gate with one command on a rented machine,
-  measured on three sizes;
-  it widens the program the binary-target round is changing)
-  and `batch-of-2026-11-29-waits-for-issue-408-two-advisor-plugin-rounds.json`
-  (issues 411 and 412 read the ledger issue 408 builds).
-  The session's bounded wait
-  (`~/temp/agent/wait-for-the-evening-rounds-of-2026-11-30/wait-4.sh`)
-  ends on each of those merges and names the batch to start.
+- **Rounds that wait on a merge are started by a unit**,
+  never by the session's memory.
+  The user unit `start-two-search-shadow-rounds-once-the-stop-line-words-round-has-merged-2026-12-01`
+  (started 2026-12-01T08:41:03-05:00,
+  twelve-hour bound,
+  log under `~/temp/agent/` by the same name)
+  fetches every two minutes until `origin/main` holds the merge of the round on `search-shadow`'s stop-line words,
+  then starts two batches:
+  the round that leaves `ncdu` uncapped,
+  and the round that gives standard error a pipe and a bound of its own.
+  All three change the same stop line and the same sentences.
+  If the unit reaches its bound first,
+  start it again with the script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`.
 - **The plugin rebuild units are installed** since 19:22:52,
   with `--repository=<the main checkout>` named,
   because the task's default takes the package folder and the wrapper refuses its Git question there
@@ -7991,6 +7993,16 @@ and a copy that ended always leaves its record.
   (`xx-`),
   which waited for issue 6744's merge.
   At 08:20:55 the starter counted 35 rounds running.
+  Started at about 08:44:
+  two rounds on `pnpm-shadow` issues 6754 and 6767,
+  which waited for issue 6751's merge
+  (`e52e4c67c6`).
+  A Sonnet gate reader has been out since about 08:39 on four items of the shadow merge owner's digest
+  (a missing verb and a machine-wide sentence of `mpm-shadow`,
+  two choices of `cargo-shadow`'s lean pass,
+  and `mpm-shadow`'s own nesting count);
+  its review is scratch
+  (`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`).
   The next free prefix is `xy-`.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
@@ -8071,6 +8083,17 @@ and a copy that ended always leaves its record.
   The correcting round places both as rounds.
   Issue 6744's round merged as `d9d3599ea8`,
   and `cargo fmt --check` on `main` after it exited 0.
+- **A failure nobody can show is not filed.**
+  A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01
+  (`the_replacing_start_names_the_process_after_the_tool`)
+  and cited a log that a later run had written over:
+  the log reads `282 passed`,
+  and the run's feed holds no failing line.
+  No issue was filed.
+  Since `6c7c99ef78` the page of rules every Pi brief carries says what would have kept it:
+  a failed run keeps its output under a name of its own.
+  If that test fails again with a kept log,
+  it is an issue and a round.
 - **The daily update of 2026-12-01** landed the pnpm lock and not Cargo's:
   its commit `d5b529111a` quotes cargo refusing `sha2`,
   whose `0.11.2` is yanked and whose `0.11.3` it calls unavailable.
