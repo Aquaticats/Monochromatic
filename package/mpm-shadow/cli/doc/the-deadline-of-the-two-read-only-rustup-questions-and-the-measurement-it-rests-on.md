@@ -39,7 +39,7 @@ That 45.61 ms holds:
 it is a real `rustup`'s slowest read-only answer in that round,
 and the figure is recorded beside the arm it came from.
 
-What does not hold is the sentence both the record and `src/toolchain/runner.rs` drew from it:
+What does not hold is the sentence both the record and `src/toolchain/runner/the_bounds_on_a_wait.rs` drew from it:
 "2 s is 75 times the slowest ordinary question and 157 times the median of the two questions".
 Those two factors are 2000 ms over the stand-in's slowest 26.58 ms and over the mean of the stand-in's two medians,
 12.74 ms.
@@ -153,7 +153,7 @@ which is why every figure above is stated as a pair of runs.
 ## The bound, and how far it lies from that answer
 
 `THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS` is 500 ms,
-in `src/toolchain/runner.rs`,
+in `src/toolchain/runner/the_bounds_on_a_wait.rs`,
 beside `THE_SLOWEST_HONEST_ANSWER_MEASURED`,
 which is the 34.559 ms above.
 
@@ -285,7 +285,13 @@ run,
 and taken out again.
 
 The seam,
-in `src/toolchain/runner_tests.rs`:
+in `src/toolchain/runner/the_runner_that_starts_a_real_program_tests.rs` and
+`src/toolchain/runner/waiting_for_a_program_tests.rs`
+(after 2026-11-30 the file these stood in,
+`src/toolchain/runner_tests.rs`,
+is gone,
+and each control sits beside the part it holds,
+commit `48aa903362`):
 
 - `an_answer_just_inside_the_deadline_is_read_as_the_answer`;
 - `an_answer_just_outside_the_deadline_is_ended_and_carries_no_stream`;

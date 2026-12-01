@@ -1,0 +1,216 @@
+//! What:
+//! The figures a wait for a program keeps:
+//! how long a program may run before one line on standard error names it
+//! (`A_WAIT_LONGER_THAN_ORDINARY`),
+//! the deadline each read-only `rustup` question is given
+//! (`THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS`),
+//! the slowest honest answer that deadline is stated against
+//! (`THE_SLOWEST_HONEST_ANSWER_MEASURED`),
+//! the bound on waiting for a program this command stopped
+//! (`THE_BOUND_ON_ENDING_A_PROGRAM`),
+//! and the pause between the asks about a program that closed its pipes
+//! (`THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES`).
+//! Why:
+//! Every figure here is a multiple of a measured one,
+//! and each doc block names the measurement and its record,
+//! so a bound and the sentence that explains it cannot move apart without a control failing.
+//! A reader who asks "why 2 s" or "why 100 ms" finds the measurement beside the value rather than in a report.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the-bounds-on-a-wait.ts
+//! export const A_WAIT_LONGER_THAN_ORDINARY_MS = 2000;
+//! export const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS_MS = 500;
+//! export const THE_SLOWEST_HONEST_ANSWER_MEASURED_MS = 34.559;
+//! export const THE_BOUND_ON_ENDING_A_PROGRAM_MS = 100;
+//! export const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES_MS = 1;
+//! ```
+
+/// Imports `Duration` from `std::time`,
+/// the length of a wait,
+/// which is the type of every figure here.
+use std::time::Duration;
+
+/// What:
+/// How long a program this command starts,
+/// and keeps no deadline for,
+/// may run before one line on standard error names it and the wait.
+/// Why:
+/// A wait for a program whose answer this command cannot read as "could not be read" has no end of its own:
+/// a cut-off there would tell a person a toolchain's parts could not be read when `rustup` was merely slow.
+/// What is missing instead is any word while it waits,
+/// so a run that is stuck and a run that is working look alike.
+/// The bound is where that word becomes useful,
+/// and it is not a decision about the wait's end.
+/// What the bound rests on,
+/// and what it does not:
+/// the round that shipped the line measured three arms interleaved in each of 40 rounds on 2026-11-28 (`da10506b07`,
+/// `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`).
+/// Its control,
+/// this machine's `rustup 1.29.3` answering `--version`,
+/// took 4.39 ms at the median and 45.61 ms at its slowest,
+/// and that 45.61 ms is the slowest answer any of the three arms gave.
+/// The two questions were timed there against a stand-in,
+/// whose `which` took 12.85 ms at the median and 26.58 ms at its slowest and whose `component list --installed` took 12.63 ms and 26.28 ms.
+/// So a real `rustup` was never timed at either question that round,
+/// and the 75 times and 157 times that round wrote here were the stand-in's figures:
+/// 2 s over the stand-in's slowest 26.58 ms and over its two medians' mean 12.74 ms.
+/// Against the one real question figure there was,
+/// 2 s is 44 times the slowest answer.
+/// This round timed the real questions,
+/// 600 answers of each in two runs of 300 rounds,
+/// each round holding the control,
+/// `which`,
+/// `component list --installed` and a spawn floor in a rotating order,
+/// with 20 ms between calls and no load added to the machine:
+/// the control took 12.928 ms and 12.572 ms at its medians in the two runs,
+/// `which` 5.427 ms and 5.530 ms,
+/// and `component list --installed` 21.073 ms and 21.081 ms;
+/// the slowest answer of either question was 34.559 ms,
+/// and the slower question's median 21.081 ms.
+/// The figures are this machine's on 2026-11-30,
+/// in the package's record `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
+/// So 2 s is 58 times the slowest answer of either question and 95 times the slower question's median.
+/// It is above the whole `list` command the README's own measurement took (20 to 116 ms) and above the spread both rounds showed (a slowest sample 1.45 to 3.26 times its median).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_WAIT_LONGER_THAN_ORDINARY = 2000;
+/// ```
+pub const A_WAIT_LONGER_THAN_ORDINARY: Duration = Duration::from_secs(2);
+
+/// What:
+/// The longest either read-only `rustup` question may take before this command ends it:
+/// `rustup which --toolchain <channel> rustc`,
+/// which says which installed toolchain a channel is,
+/// and `rustup component list --installed --toolchain <channel>`,
+/// which says which parts that toolchain holds.
+/// Why:
+/// The owner's answer of 2026-11-30 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "Which of `mpm-shadow`'s waits get a deadline") chose that these two end at a deadline with a failure saying the toolchain's parts could not be read,
+/// and that the bound comes from a measurement of the slowest honest answer,
+/// made first.
+/// Every other program this command starts keeps no deadline,
+/// so a download,
+/// a compile or an installer is still waited for as long as it needs.
+/// The measurement,
+/// and how far the bound lies from it:
+/// this round took 600 answers of each question in two runs of 300 rounds on 2026-11-30,
+/// interleaved with the control `rustup --version` in the same rounds (the record is `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`).
+/// The slowest of the 1,200 answers was 34.559 ms,
+/// and the control took 12.928 ms and 12.572 ms at its medians,
+/// so each question's median was 0.42 and 1.65 times the control's in the same round.
+/// 500 ms is 14 times that slowest answer,
+/// which is the margin an ordinary answer keeps against the machine being slower than it was;
+/// the same rounds showed a slowest sample up to 3.26 times its own median,
+/// so a host three times slower again than its worst sample still answers inside the bound.
+/// It is also below `A_WAIT_LONGER_THAN_ORDINARY`,
+/// so neither question ever reaches the line that says no deadline ends a wait:
+/// the deadline comes first and ends it.
+/// What it gives up,
+/// which the owner's answer names:
+/// an honest answer slower than 500 ms is reported as unreadable.
+/// A toolchain folder on a network file system,
+/// the first question after a boot,
+/// or a host loaded far past what these rounds saw can take longer than that,
+/// and the command then says it could not read the toolchain's parts instead of waiting.
+/// The way not taken is the 2 s the wait line already uses:
+/// it would tolerate a host 58 times slower than the slowest answer measured,
+/// at the cost of an unattended run hanging four times as long and of a wait line whose sentence ("no deadline ends that wait") would be false at the same instant as the deadline.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS = 500;
+/// ```
+pub const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS: Duration = Duration::from_millis(500);
+
+/// What:
+/// The slowest of the 1,200 ordinary answers the measurement behind the deadline took:
+/// 600 answers of `rustup which --toolchain <channel> rustc` and 600 of `rustup component list --installed --toolchain <channel>`,
+/// interleaved with the control in each of 600 rounds on 2026-11-30.
+/// Why:
+/// The deadline is stated as a multiple of this figure,
+/// so the sentence a person reads and the constant they can read from source hold one derivation,
+/// and a change to either of them without the other fails a control.
+/// Its own record is `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SLOWEST_HONEST_ANSWER_MEASURED = 34.559;
+/// ```
+pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(34_559);
+
+/// What:
+/// How long this command keeps asking the system whether a program it stopped has ended,
+/// before it stops asking and says that the program may still be running.
+/// Why:
+/// A stop is a request and not a fact.
+/// The kernel acts on a pending signal when a process returns from kernel mode to user mode
+/// (`signal(7)`,
+/// section "Execution of signal handlers"),
+/// so a program inside an uninterruptible wait the kernel put it in
+/// (`D` in `/proc/<pid>/stat`,
+/// `proc_pid_stat(5)` field 3,
+/// "Waiting in uninterruptible disk sleep")
+/// acts on `SIGKILL` only when that call returns,
+/// and the wait for its status has no bound of its own (`wait(2)` takes no timeout).
+/// Without this bound the deadline would end the program and then wait for it for ever,
+/// printing nothing,
+/// which is the silence the deadline exists to end.
+/// Where the figure comes from,
+/// measured on this machine on 2026-11-30:
+/// the wait `kill()` followed by `wait()` for an ordinary program took 0.1830 ms at the median and 4.5965 ms at the slowest over 600 rounds for a program that had closed both pipes,
+/// and 0.1903 ms and 5.8619 ms over 600 rounds for one that had not
+/// which is 1,200 waits in all,
+/// and both figures are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// 100 ms is 17 times the slowest of those 1,200 waits,
+/// which is the room an ordinary stop keeps against a machine slower than the one measured,
+/// and it is below the 500 ms a question waits before it is stopped at all,
+/// so a whole ended question still costs under 0.6 s.
+/// What it does not cover,
+/// and cannot:
+/// a program the kernel is holding does not end in any bound.
+/// No control on this machine produced that state:
+/// it needs a stalled disk or a file system whose server has stopped,
+/// and the synthetic load that would stall one is banned.
+/// So this is not a bound on the kernel,
+/// it is the point at which this command stops asking and says the program may still be running.
+/// What it gives up:
+/// a stop that would have been answered after 200 ms is reported as unanswered,
+/// which the failure sentence says in words rather than hiding.
+/// Its own record is `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_BOUND_ON_ENDING_A_PROGRAM = 100;
+/// ```
+pub const THE_BOUND_ON_ENDING_A_PROGRAM: Duration = Duration::from_millis(100);
+
+/// What:
+/// How long the wait pauses between asks whether a program that closed its pipes has exited,
+/// while a request with a deadline is checking that deadline.
+/// Why:
+/// A program that closed both streams before it exits is asked about here,
+/// and only a request with a deadline reaches this loop at all
+/// (`wait_with_both_readers`:
+/// a request with no deadline blocks in `wait` instead),
+/// so the whole of what this figure costs is spent inside one deadline.
+/// It is a trade between two figures,
+/// and both are measured.
+/// What it costs:
+/// one ask is a `waitpid` with `WNOHANG`,
+/// measured at 0.4045 microseconds over 2,000 asks against a program that was still running
+/// measured over 2,000 asks against a program that was still running (its record is the same document).
+/// A millisecond between asks is about 915 asks a second while such a program runs,
+/// which is 0.37 milliseconds of this process's own CPU per second,
+/// and the whole 0.5 s a `rustup` question may spend here is 458 asks and 0.19 milliseconds.
+/// A tenfold longer pause would save the difference,
+/// 0.33 milliseconds of CPU per second of waiting.
+/// What it gives up:
+/// a program that ends just after an ask is reported up to one millisecond later,
+/// so this is the lag a longer grain would grow and a shorter one would shrink.
+/// The way not taken is the ten milliseconds above:
+/// it delays that report ten times as far to save a third of a millisecond of CPU per second.
+/// Its own record is `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES = 1;
+/// ```
+pub(in crate::toolchain) const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES: Duration = Duration::from_millis(1);
