@@ -145,48 +145,85 @@ with the spread of each arm over its own runs.
 
 ### A pass of 4,000 questions, this branch against alpha.28
 
-Record of 40 mount points (this account's own):
+Measured twice:
+once with this round's change alone,
+and once again after the merge with `origin/main` at `402c10f8d2`,
+which brought another round's change into the same walk,
+where every folder is asked about under the spelling the path was given and under the spelling its links lead to
+(H-2 of the same read).
+The second is the branch's own number,
+and the first shows what the other round's change costs.
+
+Record of 40 mount points (this account's own),
+after the merge:
 
 - alpha.28:
-  41.8,
-  43.3,
-  42.5,
-  52.0,
-  43.9 µs (spread 1.24)
+  49.1,
+  49.7,
+  50.4,
+  52.3,
+  478.7 µs (spread 9.74,
+  see the note below)
 - this branch:
-  34.1,
-  34.5,
-  37.3,
-  35.3,
-  35.5 µs (spread 1.09)
+  41.3,
+  43.8,
+  45.7,
+  46.2,
+  47.4 µs (spread 1.15)
 - a pass:
-  alpha.28 167 to 208 ms,
-  this branch 136 to 149 ms;
+  alpha.28 197 to 209 ms,
+  this branch 165 to 190 ms;
 - ratio of a pass,
-  0.72 to 0.84 round by round,
-  0.80 as the median.
-  alpha.28's own spread over the same runs is 1.24.
+  0.086 to 0.954 round by round,
+  0.892 as the median.
 
-Record of 4,000 mount points:
+Record of 4,000 mount points,
+after the merge:
 
 - alpha.28:
-  1,443.0,
-  1,466.9,
-  1,454.8,
-  1,479.4,
-  1,484.1 µs (spread 1.03)
+  1,419.5,
+  1,423.1,
+  1,450.5,
+  1,451.0,
+  1,544.5 µs (spread 1.09)
 - this branch:
-  36.8,
-  37.8,
-  37.4,
-  37.5,
-  42.0 µs (spread 1.14)
+  40.6,
+  41.4,
+  44.1,
+  44.3,
+  50.1 µs (spread 1.23)
 - a pass:
-  alpha.28 5.77 to 5.94 s,
-  this branch 147 to 168 ms;
+  alpha.28 5.68 to 6.18 s,
+  this branch 162 to 200 ms;
 - ratio of a pass,
-  0.025 to 0.029 round by round,
+  0.029 to 0.035 round by round,
+  0.029 as the median.
+
+Before the merge,
+with this round's change alone:
+
+- record of 40:
+  alpha.28 41.8 to 52.0 µs against this branch 34.1 to 37.3 µs,
+  a pass of 0.72 to 0.84,
+  0.80 as the median;
+- record of 4,000:
+  alpha.28 1,443.0 to 1,484.1 µs against this branch 36.8 to 42.0 µs,
+  a pass of 0.025 to 0.029,
   0.026 as the median.
+
+So the other round's change costs this walk about a tenth of a question at the account's record
+and about an eighth at the record of 4,000,
+which is what asking a second chain of folders costs,
+and the branch is still faster than the release before the spelling match at both sizes.
+
+Note on the outlier:
+the first alpha.28 run of the after-the-merge round is 478.7 µs a question,
+which is 9.7 times the next value of the same arm.
+It is the first run of that round,
+and it reads a fixture of 4,000 trees whose folders the page cache had not seen yet;
+every later run of both arms is within 1.23 of its own median.
+It is reported rather than dropped,
+and it is why that round's ratio spread runs down to 0.086.
 
 ### The release as it stands, alpha.29 against alpha.28
 

@@ -48,7 +48,8 @@ use std::path::{
 };
 /// Imports what one file said,
 /// which no answer of the rule needs now:
-/// the readings the rule asks are prepared, and this name is only what the arms below match on.
+/// the readings the rule asks are prepared,
+/// and this name is only what the arms below match on.
 use super::declared_and_mounted::DeclaredMounts;
 /// Imports one reading of mount points,
 /// with the lookups its lines answer built once.

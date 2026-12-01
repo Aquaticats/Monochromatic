@@ -118,7 +118,8 @@ const HEADER: &str = "# the mount points a pass of cargo-shadow has seen a file 
 /// ```
 #[derive(Debug)]
 pub(super) struct Record {
-    /// Every mount point the record names, and the second a pass last saw a file system mounted there.
+    /// Every mount point the record names,
+    /// and the second a pass last saw a file system mounted there.
     pub(super) points: BTreeMap<PathBuf, i64>,
     /// Whether a line of the older shape,
     /// a mount point with no second,
@@ -203,7 +204,8 @@ pub(super) fn mount_points_seen(
 /// A line this release writes opens with ten digits and one space,
 /// a line an earlier release wrote opens with the folder itself,
 /// and the two are told apart without a second field or an escape:
-/// an absolute path begins with `/`, so it can never open with ten digits and a space.
+/// an absolute path begins with `/`,
+/// so it can never open with ten digits and a space.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
