@@ -3894,3 +3894,120 @@ Nothing here is installed,
 no dry run was made,
 and no read of the whole lean pass has been made at the result.
 The owner declares completion.
+
+## The alpha.29 read's H-2: a link to a folder below a recorded mount point
+
+The read is the second-pass read of `0.1.5-alpha.29` of 2026-12-01,
+a same-vendor second pass and not an independent review,
+which ran nothing and said so where it reasoned.
+Its H-2 named the shape the link state of that release left open:
+a path was matched with the record by the folder a link leads to,
+and the walk upward took the ancestors of the path as it is spelled,
+never the ancestors of the folder it resolves to.
+So a link that stands beside a mount point and points into a stray folder below it was answered `Gone`,
+and the tree whose ledger named its workspace through that link went at the seven-day bar.
+This section is written by the round that answered it,
+so it says what the read named,
+what the round mended,
+and what the round did not run.
+
+The round's branch is
+`fix/cargo-shadow-cli-a-workspace-reached-through-a-link-below-a-recorded-mount-point-is-not-read-as-gone-when-the-file-system-is-away`;
+its report was in its scratch folder's `keep/`,
+which expires a day after its last change,
+and what must outlast it is in this section,
+in `README.md`,
+in `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`,
+and in the controls it added.
+
+### The state, reproduced before anything changed
+
+A unit control built it with `install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])))`:
+a mount point in the record,
+a folder that holds an entry below it,
+a link beside the mount point that leads to that folder,
+and the file system away.
+`absence_of(link.join("ws"))` answered `Gone`;
+the read's own shape expected `MaybeNotMounted { folder: mount_point, why: APassSawItMounted }`.
+The same state end to end,
+with the record naming the mount point and a tree whose ledger names `link/ws`,
+had the real pass remove the tree,
+and its own line said the workspace under the link is gone
+and had been idle for 864000 s,
+longer than the 604800 s bar.
+
+### The mend
+
+`src/lean_mounts/one_folder_in_two_spellings.rs` answers a third question,
+`ancestors_under_every_spelling`:
+every folder at or above a path,
+deepest first,
+once as the path spells it and once as the links along it resolve,
+each at most once.
+The three walks of the rule read that list:
+the walk about a path whose entry is there,
+the walk above the folder that held a missing path,
+and the question about a folder that is there,
+which is the build base.
+The folder the mount table names is still passed over,
+so a path under a mounted file system reached through such a link is still `Gone`.
+
+Two things the mend does not do:
+it does not resolve the folders above the resolved spelling again,
+because a spelling that resolves ends at the folders the kernel writes into the mount table;
+and it does not walk the record once per ancestor,
+because the record is scanned by the same per-ancestor question as before and the spellings are deduplicated first.
+
+### What the resolution costs for one path
+
+One `realpath` of the path and one of the folder that held it,
+each kept for the rest of the process by the cache the module already had,
+and then one scan of each reading for every folder of both spellings.
+Measured on this machine with `strace --count` over two controls of the rule,
+each run before the mend and after it from the same build folder:
+- the control whose record line spells the folder another way made 128 file system calls either way
+  (61 `readlink`,
+  29 `statx`,
+  25 `openat`,
+  3 `newfstatat`),
+  because comparing the two spellings had already resolved the folder and the cache answers the new question;
+- the control that asks about one path twice made 69 calls before the mend and 97 after it,
+  and the whole difference is `readlink`:
+  1 call before,
+  29 after,
+  which is the one resolution of the path and one of the folder that held it.
+
+### The controls
+
+- `a_mount_point_a_pass_saw_mounted_keeps_a_workspace_reached_through_a_link_to_a_folder_below_it`
+- `a_mount_point_a_pass_saw_mounted_keeps_a_workspace_reached_through_a_chain_of_two_links`
+- `a_build_base_a_pass_saw_mounted_is_kept_when_a_link_to_a_folder_below_the_mount_point_names_it`
+- `a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_link_below_it`,
+  the same state through the built binary,
+  with an arm that has no record and removes the tree.
+
+All four were red before the mend.
+The first run of the three new unit controls beside the two guards that must not move:
+5 tests run,
+2 passed,
+3 failed,
+each failure `left: Gone` against `MaybeNotMounted { ... why: APassSawItMounted }`.
+The same three beside the tree control and the two guards,
+run with the release's own sources restored into this worktree:
+6 tests run,
+2 passed,
+4 failed,
+and the pass's own line said it removed the tree whose workspace `.../link/ws` is gone.
+Two controls hold what the mend must not change,
+and both were green before it and after it:
+`a_folder_below_a_mounted_mount_point_is_gone_however_the_path_reaches_it`,
+which is the same fixture with the file system mounted,
+and `a_chain_of_two_links_that_leads_nowhere_keeps_the_absence_under_it`.
+
+### What this round did not run
+
+The release itself,
+a dry run on a real build folder,
+and a read of the whole lean pass at the result.
+Nothing here is installed.
+The owner declares completion.

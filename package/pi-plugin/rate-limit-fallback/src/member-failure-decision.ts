@@ -18,16 +18,19 @@ import {
   noteFailedRequest,
   noteRateLimit,
   noteSizeRefusal,
+  noteSpentQuota,
   readAtRefusal,
   type MemberCapacity,
 } from './member-capacity.ts';
-import type {
-  PoolObservations,
-  TerminalError,
+import {
+  noteSpentQuotaAnswer,
+  type PoolObservations,
+  type TerminalError,
 } from './pool-observations.ts';
 import { policyStopMessage, } from './policy-stop-message.ts';
 import {
   NO_SERVER_ERROR_STATUS,
+  NO_SPENT_QUOTA_STATUS,
   NO_TRANSPORT_CODE,
 } from './provider-wire-text.ts';
 import {
@@ -306,6 +309,52 @@ export async function failureDecision({
     },);
     rl.debug(`${poolId}: ${label} returned HTTP 429 before output`,);
     observations.lastRefusal = event;
+    return MOVES_ON;
+  }
+  /**
+   A member's answer that its account cannot pay for the request, which names no time to come back and
+   is no failure of this request: the request goes on to a member that can still serve it, and the
+   member is not asked again until the time recorded.
+   */
+  if ((refusal.spentQuota !== NO_SPENT_QUOTA_STATUS) && (!afterOutput)) {
+    signal?.throwIfAborted();
+    /**
+     Observation time used to decide the hold.
+     */
+    const spentAt = Date.now();
+    // A balance is an account's state, not a window of this request's, so the request does not wait
+    // for it and no quota endpoint is read: what a member that cannot pay says about its plan is not
+    // a limit the next request could use. The answer names no time of its own, so the pool holds the
+    // member with the hold it sets for a failure that named none, and a time the answer does name is
+    // taken instead, as a 429's own timing is.
+    /**
+     The member's own sentence, as the adapter reported it, which the record and the failure both keep.
+     */
+    const answer = event.error
+      .errorMessage
+      ?? '';
+    /**
+     Time after which this member may be asked again.
+     */
+    const until = evidence.resetAt > spentAt
+      ? evidence.resetAt
+      : spentAt + FAILED_REQUEST_HOLD_MS;
+    // The member's own state for the next requests of this session, and what this request has heard,
+    // so a request no member answered names each member and the answer it gave.
+    noteSpentQuota({
+      capacity,
+      answer,
+      until,
+    },);
+    noteSpentQuotaAnswer({
+      observations,
+      label,
+      spent: {
+        answer,
+        until,
+      },
+    },);
+    rl.warn(`${poolId}: ${label} answered HTTP ${String(refusal.spentQuota,)} before any output, that its quota or balance is spent; holding it ${String(until - spentAt,)} ms and trying the next member`,);
     return MOVES_ON;
   }
   /**
