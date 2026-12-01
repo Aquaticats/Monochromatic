@@ -7,8 +7,15 @@ written by the round on branch
 The owner declares completion.
 The worktree was made from `main` at `4ecdb362c1`,
 the round merged `origin/main` at `483083e2d6` before it started,
-and it merged `origin/main` again at `7052521042` before it ended,
-in merge commits `cf991352a6` and `e8b35a5183`.
+and it merged `origin/main` again at `7052521042`,
+and once more at `ec8ee8b054`,
+before it ended,
+in merge commits `cf991352a6`,
+`e8b35a5183`
+and `60daf0d576`.
+The package's own test task ran on the last of those,
+and it reported
+`1365 tests run: 1365 passed, 28 skipped`.
 
 ## The state this page is about
 
@@ -251,8 +258,10 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   this page and the two timing tables.
 - `4d6d3b41fb`:
   the README's clause about the synced write stands as its own sentence.
-- `cf991352a6` and `e8b35a5183`:
-  the two merges of `origin/main`.
+- `cf991352a6`,
+  `e8b35a5183`
+  and `60daf0d576`:
+  the three merges of `origin/main`.
 
 The round's own report,
 with its logs,
