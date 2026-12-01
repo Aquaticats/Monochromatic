@@ -273,10 +273,12 @@ so the readings do not all land at one phase of the 5 ms poll the control makes.
 ### Catalogs
 
 The window exists,
-in every attempt of the first arm and in almost all of the others:
+in almost every attempt of every arm:
 `nne` (new executable,
 new name,
-empty command line) was seen in 198 of 200 replacements.
+empty command line) was seen in 194 of 200 replacements of a copy of `/usr/bin/sleep`,
+in 199 of 200 of a copy of `/usr/bin/grep`,
+and in 50 of 50 of a copy of `/usr/bin/node`.
 
 The full summaries,
 one line per arm,
@@ -285,26 +287,51 @@ as the harness printed them
 `CPUQuota=100%`):
 
 ```text
-target sleep, 200 attempts, both processors      seen-exe-new-with-empty-cmdline=198  window-micros=19..519
-target sleep, 200 attempts, one pinned processor seen-exe-new-with-empty-cmdline=3    window-micros=1183..2122
-target grep,  200 attempts, both processors      seen-exe-new-with-empty-cmdline=192  window-micros=67..1315
-target node,   50 attempts, both processors      seen-exe-new-with-empty-cmdline=48   window-micros=43..933
+target sleep, 200 attempts, both processors      seen-exe-new-with-empty-cmdline=194  window-micros=41..1242
+target sleep, 200 attempts, one pinned processor seen-exe-new-with-empty-cmdline=3    window-micros=655..1649
+target grep,  200 attempts, both processors      seen-exe-new-with-empty-cmdline=199  window-micros=37..1294
+target node,   50 attempts, both processors      seen-exe-new-with-empty-cmdline=50   window-micros=40..688
 ```
 
 The window's order,
 from the state words of the first arm's 200 attempts:
 
 ```text
-ooe  249 times   own executable, own name, empty command line   (the child's own replacement into the probe)
-one   27 times   new executable, own name, empty command line   (executable before name: step 2 before step 3)
-nne  198 times   new executable, new name, empty command line   (name before the argument area: step 3 before step 5)
-nnn  200 times   new executable, new name, new command line     (settled)
+ooo  200 times   own executable, own name, own command line      (before the replacement)
+ooe  223 times   own executable, own name, empty command line    (the child's own replacement into the probe)
+one   26 times   new executable, own name, empty command line    (executable before name)
+oon    1 time    own executable, own name, new command line      (to this reader, the argument area first)
+onn    1 time    own executable, new name, new command line      (to this reader, both later entries first)
+nne  194 times   new executable, new name, empty command line    (name before the argument area)
+nnn  200 times   new executable, new name, new command line      (settled)
 ```
 
-Run as written, with its own output line per change of state, that harness showed the empty command line
-in 20 of 20 replacements on this machine (`rg --count-matches 'state=nne'` on its output answers 20 lines).
+Taken as the first reading in which each entry showed the target,
+the arm's 200 replacements order themselves:
 
-`oox` appeared 41 times and is not a window:
+```text
+exe<comm<cmdline  172   the order the kernel gives, as a reader sees it
+comm<exe<cmdline   26   the name arrives first, because `/proc/<pid>/comm` takes no lock
+comm<cmdline<exe    1   the executable answer lagged the other two in this reader's own readings
+cmdline<exe<comm    1   the same, with the command line ahead of the name
+```
+
+The last two are the reader's sequencing rather than the kernel's:
+a reading that fails or is delayed makes the executable link look later than it was.
+No replacement showed the executable link new beside the old name in any arm
+(`seen-exe-new-with-old-comm=0`).
+
+Run as written,
+with its own output line per change of state,
+that harness showed the empty command line
+in 19 of 20 replacements on this machine (`rg --count-matches 'state=nne'` on its output answers 19 lines).
+
+The arms above were run twice in the round,
+and the two runs agree within the same ranges;
+the numbers written here are the second run's,
+whose logs the round kept.
+
+`oox` appeared 37 times and is not a window:
 the first field read as a prefix of the probe's own path
 (`…/proc-exec-window-probe/probe` cut short),
 which is what a field still being assembled looks like.
@@ -317,25 +344,25 @@ and the way it does after it,
 with the replacement's start shifted in 2 ms steps so the phase is not one fixed value:
 
 ```text
-arm old, 2000 attempts: met-the-window(cmdline-empty)=64  named-the-word=1936  another-word=0
-arm new, 2000 attempts: met-the-window=0  named-the-word=2000  empties-waited-past=66  empties-in-one-attempt-most=1
+arm old, 2000 attempts: met-the-window(cmdline-empty)=55  named-the-word=1945  another-word=0
+arm new, 2000 attempts: met-the-window=0  named-the-word=2000  empties-waited-past=51  empties-in-one-attempt-most=1
 ```
 
-The mended reading met the empty command line 66 times and waited past every one of them,
+The mended reading met the empty command line 51 times and waited past every one of them,
 and answered the caller's word in all 2000 attempts.
-The control's own reading met it in 64 of 2000 attempts,
+The control's own reading met it in 55 of 2000 attempts,
 which is the rate at which the test failed.
 
 A third arm shows the same window through the standard library's own start:
 
 ```text
 probe spawn-read /usr/bin/sleep sleep 300
-  cmdline-already-the-program=58  cmdline-empty=241  cmdline-another-word=1  exe-already-the-program=299
+  cmdline-already-the-program=2  cmdline-empty=298  cmdline-another-word=0  exe-already-the-program=300
 ```
 
 `Command::spawn` answers inside the window:
-the child's executable link is already the new program in 299 of 300,
-and its command line is still empty in 241 of 300.
+the child's executable link is already the new program in 300 of 300,
+and its command line is still empty in 298 of 300.
 So a test that reads `/proc` of a child it has just started is inside the window too.
 The two crate tests that do so (`src/shadow_identity_tests.rs`) wait on the command line itself before they read
 the name,
