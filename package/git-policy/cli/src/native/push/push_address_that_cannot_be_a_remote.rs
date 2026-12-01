@@ -59,10 +59,24 @@ use crate::bounded_query::QueryOutput;
 /// The first of Git's own lines that gives a reason for a failure,
 /// which a journal line names.
 use crate::push_retry_cause_line::cause_or_silence;
+/// What the filesystem proved about a Git directory that cannot be resolved,
+/// and the two functions that ask it.
+/// Why:
+///   The same question is what a name below the worktree is asked here:
+/// may something still put a repository there, and the answer that ends a plan is `Gone`.
+use crate::unreachable_git_dir_proven_gone::{
+    Proof,
+    prove,
+    the_mounts,
+};
 /// Owned OS text the query's words are made of.
 use std::ffi::OsString;
+/// One part of a name, told apart from the parts that leave the directory the push runs in.
+use std::path::Component;
 /// The borrowed path type a repository is named with in a journal line.
 use std::path::Path;
+/// The path a name below the worktree is built into, one part at a time.
+use std::path::PathBuf;
 
 /// What:
 ///  Git's own words for an address it could not read a repository at,
@@ -403,14 +417,13 @@ async fn push_url_awaiting(
 ///   This is the question the retry asks before it plans another try and the question that ends a plan it already
 /// holds:
 /// the address must be a name below the worktree,
-/// and the push must have been refused because nothing was at it,
-/// and this reading then treats the address as one no later try is aimed at.
-///  That is what the shape of the text says, and not a proof about the entry at that name:
-/// a link whose target is not there reads exactly as a word that names nothing,
-/// although a repository at what the link points at takes the push.
-///  Both facts are asked every time and neither is remembered:
+/// the push must have been refused because nothing was at it,
+/// and the filesystem must prove that no drive coming back puts a repository there.
+///  Each of the three is asked every time and none is remembered:
 /// a person may set a push address that answers,
-/// and a push after that finds it.
+/// and a push after that finds it;
+/// a drive may be mounted while the service runs,
+/// and a plan ended for a name below it is a retry no mount brings back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -435,7 +448,19 @@ pub(crate) async fn proved_awaiting(
     if !names_no_repository(said, address.as_str()) {
         return None;
     }
-    // What:     The address, with the two facts that prove no try reaches it.
+    // What:     The filesystem's own answer about the place this name below the worktree names.
+    // Why:      The shape is the text's; a link among the name's parts points at a place this filesystem does not
+    //           hold, and a mount point is an empty directory while its drive is away, so a repository can still appear
+    //           there and the owner's decision of 2026-11-13 keeps that retry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!theFilesystemProvesNoTryCanReachIt(git.cwd, address)) return undefined;
+    // ```
+    if !the_filesystem_proves_no_try_can_reach_it(git.cwd.as_path(), address.as_str()) {
+        return None;
+    }
+    // What:     The address, with the three facts that end this plan.
     // Why:      Nothing else is known that could change the answer, and every try asks for the same name.
     //
     // In TS you'd write (pseudocode):
@@ -445,6 +470,100 @@ pub(crate) async fn proved_awaiting(
     return Some(CannotBeARemote {
         address,
     });
+}
+
+/// What:
+///  Whether the filesystem proves that nothing but a person writing a repository can put one at a name below the worktree.
+/// Why:
+///   The shape of an address is the text's and says nothing about the entry at that name:
+/// a symbolic link among its parts points at a place this filesystem does not hold,
+/// so a drive not mounted when the push failed can be mounted where it points,
+///  and a mount point below the worktree is an empty directory while its drive is away,
+/// which is what a directory waiting for its drive looks like.
+/// So every part of the name is read below the worktree without following a link,
+/// and then the place the name reaches is judged by the proof a Git directory that cannot be resolved is judged by
+/// (`unreachable_git_dir_proven_gone.rs`):
+/// the nearest directory above it that exists,
+///  which proves the name gone when that directory is the root of a mounted filesystem,
+///  or is an ordinary directory holding other entries,
+/// and proves nothing when it is empty.
+///  A part this process may not look at,
+/// and a part of a form the shape reading refuses before this question is asked,
+/// prove nothing either,
+/// so all of them keep the retry they have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theFilesystemProvesNoTryCanReachIt('/home/x/clone', 'sub/dir/backup.git') // false: a drive may be mounted at `sub`
+/// ```
+fn the_filesystem_proves_no_try_can_reach_it(
+    worktree: &Path,
+    address: &str,
+) -> bool {
+    let relative: &Path = Path::new(address);
+    let mut place: PathBuf = worktree.to_path_buf();
+    for component in relative.components() {
+        match component {
+            // What:     One part of the name, added to the directory the push ran in.
+            // Why:      Each part is looked at on its own, because a link anywhere on the way is a place this
+            //           filesystem does not hold.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // place = join(place, name);
+            // ```
+            Component::Normal(name) => {
+                place.push(name);
+                match std::fs::symlink_metadata(place.as_path()) {
+                    // What:     The entry the filesystem itself holds under that part, which is a link when it is one.
+                    // Why:      A link's target may be a directory on a drive that is not mounted, so a repository can
+                    //           appear there without this worktree changing at all.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const found = lstatSync(place); if (found.isSymbolicLink()) return false;
+                    // ```
+                    Ok(found) if found.is_symlink() => return false,
+                    // What:     An entry that is not a link.
+                    // Why:      The name reached this far on the filesystem the worktree is on, so the walk goes on with
+                    //           the parts that follow.
+                    Ok(_entry) => {}
+                    // What:     Nothing under that part.
+                    // Why:      Nothing below it can be there either, and the place the walk reached is what the proof
+                    //           is asked about.
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => break,
+                    // What:     A question the filesystem did not answer.
+                    // Why:      Whether a link is there was not seen, so nothing about the place is proven and the plan
+                    //           keeps its retry.
+                    Err(_unanswered) => return false,
+                }
+            }
+            // What:     The name's own `.` part, which names the directory it appears in.
+            // Why:      It adds no place to read, so the walk goes on with the parts that follow.
+            Component::CurDir => {}
+            // What:     A part that is not a plain name: `..`, a path from the root, or a prefix.
+            // Why:      The shape reading refuses such an address before this question is asked, and answering "proved"
+            //           here would end a plan for a name this walk does not hold, so it is read as unproved.
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return false,
+        }
+    }
+    // What:     The proof the place the walk reached is judged by: the nearest directory above it that exists, and
+    //           what that directory is.
+    // Why:      Only a directory that is the root of a mounted filesystem, or holds other entries, says a repository
+    //           that is not there was deleted rather than never brought; an empty one may be waiting for a drive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return prove(place, undefined, theMounts()) === 'gone';
+    // ```
+    return match prove(place.as_path(), None, &the_mounts()) {
+        // What:     The reading that says nothing is missing but the repository itself.
+        // Why:      This is the one answer that ends the plan: no drive coming back and no host puts a repository there.
+        Proof::Gone(_gone) => true,
+        // What:     The reading that says something may still put a repository there.
+        // Why:      The owner's decision of 2026-11-13 keeps that retry, so the address is not one this plan ends for.
+        Proof::MayReturn(_may_return) => false,
+    };
 }
 
 /// The reading is controlled beside it.
