@@ -143,8 +143,8 @@ await describe({
         /**
          A worktree and a log that hold each form the manager would otherwise read.
          */
-        const worktree = '/w/${NAME}/$NAME/$$';
-        const log = '/l/${NAME}/$NAME/$$.log';
+        const worktree = `/w/\${NAME}/$NAME/$$`;
+        const log = `/l/\${NAME}/$NAME/$$.log`;
         /**
          The arguments of one gate over them.
          */

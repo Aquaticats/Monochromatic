@@ -43,11 +43,13 @@ use super::model::{
 };
 /// Imports what this module uses from `super::runner`,
 /// including the slowest honest answer the deadline rests on,
-/// which the sentence quotes as a ratio.
+/// which the sentence quotes as a ratio,
+/// and the three ways a program this command started can end.
 use super::runner::{
     RunOutcome,
     RunRequest,
     THE_SLOWEST_HONEST_ANSWER_MEASURED,
+    TheEndOfAProgram,
 };
 /// Imports the shared named helpers.
 use super::util::{
@@ -101,6 +103,7 @@ pub const ARCHIVE_SUFFIXES: [&str; 6] = [".tar.gz", ".tgz", ".tar.xz", ".tar.bz2
 /// export function artifactForHost(tool: LockedTool, platform: string): Artifact  // throws
 /// ```
 pub fn artifact_for_host<'a>(
+    scope: super::scope::ScopeKind,
     tool: &'a LockedTool,
     platform: &str,
 ) -> Result<&'a Artifact, ToolchainError> {
@@ -110,9 +113,10 @@ pub fn artifact_for_host<'a>(
         }
     }
     return Err(ToolchainError::failure(format!(
-        "the toolchain lock has no artifact for {} on {platform}; run `mpm-shadow update` on a machine that resolves it, \
+        "the toolchain lock has no artifact for {} on {platform}; run `{}` on a machine that resolves it, \
          or add the platform to the plan",
-        tool.declaration.id
+        tool.declaration.id,
+        super::the_command_a_remedy_prints::the_command(scope, "update", "")
     )));
 }
 
@@ -161,10 +165,10 @@ pub fn run_checked(
     // so it has to be reported as the deadline's own failure rather than as what the program said.
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (outcome.endedAtTheDeadlineAfter !== undefined) throw theDeadlineFailure(request, outcome.endedAtTheDeadlineAfter); if (!outcome.succeeded()) throw failedStep(what, toolId, outcome);
+    // if (outcome.end.theDeadlineEndedIt()) throw theDeadlineFailure(request, outcome.end); if (!outcome.succeeded()) throw failedStep(what, toolId, outcome);
     // ```
-    if let Some(waited) = outcome.ended_at_the_deadline_after {
-        return Err(the_deadline_failure(request, waited));
+    if outcome.end.the_deadline_ended_it() {
+        return Err(the_deadline_failure(request, &outcome.end));
     }
     if !outcome.succeeded() {
         return Err(failed_step(what, tool_id, &outcome));
@@ -177,28 +181,67 @@ pub fn run_checked(
 /// which question it was,
 /// how long it waited,
 /// that the toolchain's parts could not be read,
+/// whether the stop itself was answered,
+/// where the bound comes from,
 /// and what a person can do next.
 /// Why:
 /// The two read-only `rustup` questions end at a deadline,
 /// and the sentence has to keep their ending apart from an answer:
 /// a reader who took it for "the toolchain holds nothing" would believe a state nobody observed,
 /// and a reader who did not know the bound came from ordinary answers would take a slow machine for a missing toolchain.
+/// A stop the kernel did not act on is a third state again,
+/// and a sentence that promised the program ended would be false exactly when a person most needs to know why nothing came back.
+/// The measurement is named as one taken for this release,
+/// on one machine and on a date,
+/// because a sentence that said "on this machine" claimed the figures described the reader's own.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theDeadlineFailure(request: RunRequest, waited: Duration): ToolchainError { return failure(`\`${request.line()}\` was still running ${seconds(waited)} s after this command started it,
+/// function theDeadlineFailure(request: RunRequest, end: TheEndOfAProgram): ToolchainError { return failure(`\`${request.line()}\` was still running ${seconds(end.waited())} s after this command started it,
 /// ...`); }
 /// ```
 pub fn the_deadline_failure(
     request: &RunRequest,
-    waited: Duration,
+    end: &TheEndOfAProgram,
 ) -> ToolchainError {
+    // What:
+    // how long this command waited before its deadline ended the wait,
+    // which the sentence gives to a person.
+    // Why:
+    // The figure is a fact of the run and not of the request,
+    // so it comes from the end and not from the bound.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = end.waited() ?? 0;
+    // ```
+    let waited: Duration = end.waited().unwrap_or(Duration::ZERO);
+    // What:
+    // the sentence about the stop itself,
+    // which is one of two:
+    // the program ended when this command asked,
+    // or it was still there when this command stopped asking.
+    // Why:
+    // The second is the state a bound cannot remove and words can still describe honestly,
+    // so the sentence names what the kernel is holding and what ends it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopped = end.stillRunningAfterTheStop() ? ' The program was still there ' + seconds(end.stoppedFor()) + ' s after that stop, so this command stopped waiting for the program itself as well: a program the kernel is holding inside a call acts on no signal until that call returns, so it may still be in the process table and ends when that call does.' : '';
+    // ```
+    let stopped: String = match end {
+        TheEndOfAProgram::StillRunningAfterTheStop { stopped_for, .. } => format!(
+            " The program was still there {:.1} s after this command asked it to end, so this command stopped \
+             waiting for the program itself as well: a program the kernel is holding inside a call acts on no \
+             signal until that call returns, so it may still be in the process table and ends when that call does.",
+            stopped_for.as_secs_f64()
+        ),
+        TheEndOfAProgram::EndedOnItsOwn | TheEndOfAProgram::StoppedAtTheDeadline(_) => String::new(),
+    };
     // What:
     // the bound this command gave the question,
     // which is the length of the wait a person has to compare their machine against.
     // Why:
     // The command waits exactly the bound and then stops,
-    // so the bound is the wait,
-    // and a second figure would only say how long ending the program took.
+    // so the bound is what a person compares their machine against,
+    // and the wait this command really made is a separate figure the sentence's first number gives.
     // In TS you'd write (pseudocode):
     // ```ts
     // const bound = request.deadline ?? waited;
@@ -217,15 +260,17 @@ pub fn the_deadline_failure(
     let times: u128 = bound.as_micros() / THE_SLOWEST_HONEST_ANSWER_MEASURED.as_micros().max(1);
     return ToolchainError::failure(format!(
         "`{}` gave no answer within {:.1} s of this command starting it, so this command stopped waiting for it, \
-         ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that \
-         the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is \
-         installed, removed or written down on the strength of it. The bound is {:.1} s because that is about {times} \
-         times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine, and a \
-         busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower \
-         than that. Run the command again when the machine is quieter, and if the same question still does not answer, \
-         run `{}` yourself: what that prints, or the toolchain folders it reads, is then what to look at",
+         ending it if it was still running, and the toolchain's parts could not be read.{stopped} That is not an answer \
+         that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing \
+         is installed, removed or written down on the strength of it. The bound is {:.1} s because that is about \
+         {times} times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this \
+         release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets \
+         less room than {times} times. A busy machine, the first question after a boot, or a toolchain folder on a \
+         network file system can be slower than the measurement was. Run the command again when the machine is \
+         quieter, and if the same question still does not answer, run `{}` yourself: what that prints, or the \
+         toolchain folders it reads, is then what to look at",
         request.line(),
-        bound.as_secs_f64(),
+        waited.as_secs_f64(),
         bound.as_secs_f64(),
         request.line()
     ));

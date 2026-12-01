@@ -148,7 +148,7 @@ pub fn being_written_cause_and_remedy(
 /// ```ts
 /// function triedAgainNote(tally: RetryTally): string {
 ///   if (tally.refusals === 0) return '';
-///   return `. The start was refused ${tally.refusals} times over ${tally.paused} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.`;
+///   return `. The start was refused ${tally.refusals} times over ${tally.waited} ms after the first refusal, of which ${tally.paused} ms were the pauses it asked for (pauses that grow), and the file was still open for writing when that ran out.`;
 /// }
 /// ```
 fn tried_again_note(tally: &RetryTally) -> String {
@@ -156,8 +156,9 @@ fn tried_again_note(tally: &RetryTally) -> String {
         return String::new();
     }
     return format!(
-        ". The start was refused {} times over {} ms of waiting (pauses that grow), and the file was still open for writing when that ran out.",
+        ". The start was refused {} times over {} ms after the first refusal, of which {} ms were the pauses it asked for (pauses that grow), and the file was still open for writing when that ran out.",
         tally.refusals,
+        tally.waited.as_millis(),
         tally.paused.as_millis()
     );
 }
@@ -311,8 +312,9 @@ fn system_cause_and_remedy(
         ErrorKind::WouldBlock => {
             let waited: String = if failure.retry.process_limit.refusals > 0 {
                 format!(
-                    " The start was refused {} times over {} ms of waiting (pauses that grow), then given up.",
+                    " The start was refused {} times over {} ms after the first refusal, of which {} ms were the pauses it asked for (pauses that grow), then given up.",
                     failure.retry.process_limit.refusals,
+                    failure.retry.process_limit.waited.as_millis(),
                     failure.retry.process_limit.paused.as_millis()
                 )
             } else {

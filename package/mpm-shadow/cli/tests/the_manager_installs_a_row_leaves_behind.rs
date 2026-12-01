@@ -31,6 +31,7 @@ use std::fs;
 
 use serde_json::Value;
 
+use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -471,7 +472,7 @@ fn plan_and_lock(
     );
     unsigned.insert("tools".to_string(), Value::Object(lock_tools));
     let unsigned_text: String = format!("{}\n", Value::Object(unsigned));
-    let parsed = parse_lock(&unsigned_text, "the fixture's lock").expect("the fixture's lock parses");
+    let parsed = parse_lock(ScopeKind::Repo, &unsigned_text, "the fixture's lock").expect("the fixture's lock parses");
     return (
         format!("{}\n", Value::Object(plan)),
         render_lock(&parsed.lock),

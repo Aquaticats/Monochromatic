@@ -51,6 +51,9 @@ use super::model::{
     Declaration,
     decode_plan_entry,
 };
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope whose plan a refused name names the repair for.
+use super::scope::ScopeKind;
 
 /// The deepest nesting accepted in a plan or lock value;
 /// a real file nests four levels,
@@ -189,9 +192,10 @@ pub fn jsonc_to_value(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function parsePlan(source: string, label: string): Plan
+/// export function parsePlan(scope: 'repo' | 'global', source: string, label: string): Plan
 /// ```
 pub fn parse_plan(
+    scope: ScopeKind,
     source: &str,
     label: &str,
 ) -> Result<Plan, ToolchainError> {
@@ -220,7 +224,7 @@ pub fn parse_plan(
     };
     let mut tools: Vec<Declaration> = Vec::new();
     for (id, entry) in tools_value {
-        match decode_plan_entry(id, entry, &format!("tools.{id}")) {
+        match decode_plan_entry(scope, id, entry, &format!("tools.{id}")) {
             Ok(declaration) => tools.push(declaration),
             Err(message) => return Err(ToolchainError::config(format!("{label}: {message}"))),
         }
@@ -252,9 +256,12 @@ pub fn parse_plan(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function readPlan(path: string): Plan
+/// export function readPlan(scope: 'repo' | 'global', path: string): Plan
 /// ```
-pub fn read_plan(path: &Path) -> Result<Plan, ToolchainError> {
+pub fn read_plan(
+    scope: ScopeKind,
+    path: &Path,
+) -> Result<Plan, ToolchainError> {
     let source: String = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) => {
@@ -264,5 +271,5 @@ pub fn read_plan(path: &Path) -> Result<Plan, ToolchainError> {
             )));
         }
     };
-    return parse_plan(&source, &path.display().to_string());
+    return parse_plan(scope, &source, &path.display().to_string());
 }

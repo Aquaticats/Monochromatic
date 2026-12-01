@@ -31,6 +31,7 @@ use crate::shadow_identity::{
     MAX_ARRIVAL_HOPS,
     MAX_LAUNCHER_HOPS,
     StartMode,
+    THE_LONGEST_HONEST_CHAIN_MEASURED,
     VetRefusal,
     arrival_line,
     arrival_stop,
@@ -555,6 +556,75 @@ fn an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_
     assert_eq!(
         arrival_stop(&arrival("grep", MAX_ARRIVAL_HOPS), "grep"),
         Some(ArrivalStop::SameTool)
+    );
+}
+
+/// What:
+/// The check that the shipped limit on a chain of starts stays far above the longest honest chain measured,
+/// made while this file is compiled so a bound that shrank toward a chain that really happens does not build.
+/// Why:
+/// L-8 of the second pass: eight had a reason for being a count and no figure for being eight.
+/// The measurement is two starts, from the run recorded in
+/// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// and the room past it is what the figure was chosen for.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a check no test can skip: the relation is between two constants of the shipped code
+/// if (!(MAX_ARRIVAL_HOPS >= THE_LONGEST_HONEST_CHAIN_MEASURED * 4)) throw new Error('a bound that shrank toward a real chain');
+/// ```
+const _: () = assert!(
+    MAX_ARRIVAL_HOPS >= THE_LONGEST_HONEST_CHAIN_MEASURED * 4,
+    "the limit on a chain of starts must stay at least four times the longest honest chain measured"
+);
+
+/// What:
+/// The two starts the honest chain measurement saw are the two facts the rule reads,
+/// and the control states both of them.
+/// Why:
+/// The measurement is a run and not only a number:
+/// the first start arrived under a name other than the one it was looked up as and had to run,
+/// and the chain ended on the same name rather than on the count.
+#[test]
+fn the_measured_chain_is_one_that_runs_and_stops_on_its_own_name() {
+    // What:
+    // the two starts the measurement saw,
+    // as markers the rule reads: the first arrived under a name other than the one it was looked up as and had to run,
+    // and the second was stopped by the same-name rule and not by this count.
+    // Why:
+    // The measurement is a run and not only a number, and these are the two facts it showed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(arrivalStop({ tool: 'egrep', hops: 1 }, 'grep')).toBeUndefined();
+    // expect(arrivalStop({ tool: 'grep', hops: THE_LONGEST_HONEST_CHAIN_MEASURED }, 'grep')).toBe(SameTool);
+    // ```
+    let the_measured_chain: [Arrival; 2] = [
+        Arrival {
+            mode: StartMode::Exec,
+            pid: 10,
+            birth: "500".to_string(),
+            starter: "s".to_string(),
+            tool: Some("egrep".to_string()),
+            hops: Some(1),
+        },
+        Arrival {
+            mode: StartMode::Exec,
+            pid: 11,
+            birth: "600".to_string(),
+            starter: "s".to_string(),
+            tool: Some("grep".to_string()),
+            hops: Some(THE_LONGEST_HONEST_CHAIN_MEASURED),
+        },
+    ];
+    assert_eq!(
+        arrival_stop(&the_measured_chain[0], "grep"),
+        None,
+        "the first start of the measured chain arrived under another name and had to run"
+    );
+    assert_eq!(
+        arrival_stop(&the_measured_chain[1], "grep"),
+        Some(ArrivalStop::SameTool),
+        "the measured chain ended on the same name, which is the rule that stops every honest chain of this family"
     );
 }
 

@@ -5,12 +5,13 @@
 # usage: assert.sh
 #
 # It runs after build.sh, on the listener and the daemon build.sh started, and
-# after the control try build.sh made.  It makes two tries and prints, for each
-# one, the table's count and type, the child's own line, and the daemon's own
-# lines for that try:
+# after the control try build.sh made.  It makes the try with a full table
+# several times and one try after it, and prints, for each one, the table's
+# count and type, the child's own line, and the daemon's own lines for that try:
 #
-#   full-table     the table filled by 1100 sleeping programs
-#   empty-table    the same program again after those 1100 have ended
+#   full-table-N       the table filled by sleeping programs, started in
+#                      batches until the table is full; N counts the tries
+#   empty-table-again  the same program again after those programs have ended
 #
 # Exits 0 when the child was judged as itself on every try, which is the
 # expected behaviour.  Exits 1 when a try's connection was ended by the reject
@@ -104,38 +105,66 @@ if ! kill -0 "$(cat "$dir/daemon.pid")" 2> /dev/null; then
     exit 2
 fi
 
-# What: the table filled, which is the reproduction's second step.
+# What: the table filled, which is the reproduction's second step: sleeping
+# programs are started in small batches until the table is full.
 # Why: a full table is what makes the kernel program send an exec event before
-# the child's new image is in place.
+# the child's new image is in place.  How many programs that takes is asked of
+# the machine and not assumed: on a hosted runner with four processors the
+# kernel program recorded 207 of 1100 programs that were started at once, and
+# the table held 235 of its 1024 entries.  So the step looks after every batch,
+# and stops at a bound when the table will not fill.
+room=$(table_room)
+kind=$(table_kind)
 fill_from=$(wc --lines < "$log")
 fill_pids=()
-for _ in $(seq 1 1100); do
-    /usr/bin/sleep 3600 &
-    fill_pids+=("$!")
-done
-sleep 8
+# What: the most filling programs one run starts, and the longest it keeps trying.
+# Why: at the share of programs that runner recorded, about a fifth, a table with
+# room for 1024 needs about five times as many programs; six times the room
+# leaves a margin, and each sleeping program costs the machine memory until the
+# try is over.  The time bound is for a machine that starts them slowly.
+fill_most=$((room * 6))
+fill_until=$(( $(date +%s) + 240 ))
+fill_seen='eBPF exec event.*/sleep -> \[/usr/bin/sleep 3600\]'
 
-# What: whether the table is full, checked before the try that needs it full.
-# Why: the fault needs a full table.  A try made with room left in the table
-# shows nothing either way, so a run that could not fill it stops here with the
-# status of a failed setup, and never reaches the sentence about a full table.
-# The patched program's table is a least-recently-used one, which evicts instead
-# of refusing and may hold fewer entries than its room, so for it the question is
-# only whether the same number of programs is running.
+# What: whether the table is full.
+# Why: the release's table refuses an insert when it holds as many entries as it
+# has room for, so for it full is that count.  The patched table is a
+# least-recently-used one, which evicts instead of refusing and may hold fewer
+# entries than its room; for it, full is the kernel program having sent the
+# daemon as many of the filling programs as the table has room for.
+table_is_full() {
+    local now
+    if [ "$kind" = hash ]; then
+        now=$(table_entries)
+    else
+        now=$(daemon_count_since "$fill_from" "$fill_seen")
+    fi
+    [ "${now:-0}" -ge "$room" ]
+}
+
+full=no
+while [ "${#fill_pids[@]}" -lt "$fill_most" ] && [ "$(date +%s)" -lt "$fill_until" ]; do
+    for _ in $(seq 1 25); do
+        /usr/bin/sleep 3600 &
+        fill_pids+=("$!")
+    done
+    sleep 0.25
+    if table_is_full; then
+        full=yes
+        break
+    fi
+done
+
 running=0
 for fill_pid in "${fill_pids[@]}"; do
     if kill -0 "$fill_pid" 2> /dev/null; then running=$((running + 1)); fi
 done
 entries=$(table_entries)
-entries=${entries:-0}
-room=$(table_room)
-kind=$(table_kind)
-printf '\n=== the table after 1100 programs were started: %s entries (%s); %s of the 1100 programs are running\n' \
-  "$entries" "$(table_shape)" "$running"
-if [ "$running" -lt "$room" ] || { [ "$kind" = hash ] && [ "$entries" -lt "$room" ]; }; then
+printf '\n=== the table after %s sleeping programs were started: %s entries (%s); %s of them are running; the daemon logged an exec event for %s\n' \
+  "${#fill_pids[@]}" "${entries:-0}" "$(table_shape)" "$running" "$(daemon_count_since "$fill_from" "$fill_seen")"
+if [ "$full" != yes ] || [ "$running" -lt "$room" ]; then
     echo "the table is not full, so this run cannot show the fault either way, and counts nothing."
-    echo "what this machine did with the 1100 programs:"
-    printf '  exec events the daemon logged for them: %s\n' "$(daemon_count_since "$fill_from" 'eBPF exec event.*/sleep -> \[/usr/bin/sleep 3600\]')"
+    echo "what this machine did with the sleeping programs:"
     printf '  exit events the daemon logged since they were started: %s\n' "$(daemon_count_since "$fill_from" 'eBPF exit event')"
     printf '  processors online: %s; processors possible: %s\n' "$(nproc)" "$(cat /sys/devices/system/cpu/possible 2> /dev/null)"
     printf '  the most processes this account may run: %s\n' "$(ulimit -u)"
@@ -143,7 +172,20 @@ if [ "$running" -lt "$room" ] || { [ "$kind" = hash ] && [ "$entries" -lt "$room
     exit 2
 fi
 
-try full-table
+# What: the try with the table full, made several times over the same full table.
+# Why: the fault is a race between the kernel program's early exec event and the
+# kernel putting the child's new image in place, so one try can miss it.  On a
+# hosted runner with four processors three of seven single tries showed it; at
+# that share ten tries all miss about once in 270 runs.  Both kernel programs
+# get the same tries, and the count is printed for each.
+full_tries=${FULL_TABLE_TRIES:-10}
+full_misjudged=0
+for full_try in $(seq 1 "$full_tries"); do
+    if ! try "full-table-$full_try"; then
+        full_misjudged=$((full_misjudged + 1))
+    fi
+done
+printf '\n=== with the table full, %s of %s tries judged the child as something else\n' "$full_misjudged" "$full_tries"
 kill "${fill_pids[@]}" 2> /dev/null || true
 sleep 4
 printf '\n=== the table after those programs ended: %s entries (%s)\n' "$(table_entries)" "$(table_shape)"
@@ -151,10 +193,15 @@ printf '\n=== the table after those programs ended: %s entries (%s)\n' "$(table_
 try empty-table-again
 
 printf '\n=== result\n'
-if [ "$failed" -ne 0 ]; then
+if [ "$full_misjudged" -gt 0 ]; then
     echo "the fault is here: with the table full, the daemon judged the child as the"
-    echo "program that forked it and the reject rule on that program ended the connection"
+    echo "program that forked it on $full_misjudged of $full_tries tries, and the reject rule on that program ended those connections"
     exit 1
 fi
-echo "no fault: the child was judged as itself with the table full and with it empty"
+if [ "$failed" -ne 0 ]; then
+    echo "the child was judged as something else with the table empty and never with it full:"
+    echo "that is not the fault this reproduction shows; read that try's own lines"
+    exit 1
+fi
+echo "no fault: the child was judged as itself on all $full_tries tries with the table full, and with it empty"
 exit 0

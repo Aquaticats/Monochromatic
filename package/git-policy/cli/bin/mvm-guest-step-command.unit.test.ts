@@ -24,6 +24,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { stopProcessGroup, } from './process-group-stop.ts';
+import { aWaitACaseStopsWaitingFor, } from './a-wait-a-case-stops-waiting-for.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 
 /**
@@ -424,13 +425,13 @@ async function endedWithin({
   readonly boundMilliseconds: number;
 },): Promise<{ readonly code: number; readonly signal: string }> {
   /**
-   The signal that ends this case's wait at its bound, which is cleared whichever way the wait ended.
+   The wait this case stops waiting for at its bound, whose timer goes when the case's own scope ends.
 
    The bound is this case's own patience, and a finished case leaves no timer of it behind: a timer that outlived its
    case held this file's own process open after its suites had passed, which spends a worker's place in the package's
    suite for a wait that already answered.
    */
-  const gaveUp = new AbortController();
+  using theWait = aWaitACaseStopsWaitingFor();
   return await Promise.race([
     new Promise<{ readonly code: number; readonly signal: string }>(function waitForTheEnd(resolve) {
       child.once(
@@ -446,15 +447,12 @@ async function endedWithin({
     sleep(
       boundMilliseconds,
       undefined,
-      { signal: gaveUp.signal, },
+      { signal: theWait.signal, },
     )
       .then(function gaveUpAtTheBound(): never {
         throw new Error(`this case waited ${String(boundMilliseconds,)} ms for the driver program to end`,);
       },),
-  ],)
-    .finally(function theBoundIsDone() {
-      gaveUp.abort();
-    },);
+  ],);
 }
 
 /**

@@ -60,6 +60,50 @@ pub(crate) fn start_directory(global_prefix: &[OsString]) -> Option<PathBuf> {
     return std::fs::canonicalize(directory).ok();
 }
 
+/// What:
+///  The directory a command starts in when its global options may name the repository too:
+/// the process directory moved by every leading `-C`,
+/// with every other option and the value it takes stepped over.
+/// Why:
+///   A caller that already holds the directory names Git answered (`layout_from_identity`) needs only the
+///  start directory below the worktree top,
+/// and a command line that names its repository with `--git-dir`,
+/// `--work-tree` or `-c` is one `start_directory` declines.
+///  Only `-C` moves the directory (`git.c`,
+///  `handle_options`);
+/// every other option either takes no value or takes one this reading steps over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startDirectoryAfterEveryOption(globalPrefix: string[]): string | undefined;
+/// ```
+pub(crate) fn start_directory_after_every_option(global_prefix: &[OsString]) -> Option<PathBuf> {
+    let mut directory: PathBuf = std::env::current_dir().ok()?;
+    let mut index: usize = 0;
+    while index < global_prefix.len() {
+        let option: &OsString = &global_prefix[index];
+        if option == "-C" {
+            let path: &OsString = global_prefix.get(index + 1)?;
+            if !path.is_empty() {
+                directory = directory.join(path);
+            }
+            // Git changes directory at each `-C` in turn and fails at the first one that is not a directory.
+            if !directory.is_dir() {
+                return None;
+            }
+            index += 2;
+            continue;
+        }
+        // An option with a value in the next token keeps that token from being read as an option.
+        index += if crate::global_arguments::takes_value(option.as_encoded_bytes()) {
+            2
+        } else {
+            1
+        };
+    }
+    return std::fs::canonicalize(directory).ok();
+}
+
 /// A small regular file's text,
 /// refusing links.
 /// Why:

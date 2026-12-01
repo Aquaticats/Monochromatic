@@ -121,7 +121,7 @@ before the asserting step.
 ## The tries the asserting step makes
 
 The setup step makes one try,
-and the asserting step makes two:
+and the asserting step makes the try with a full table ten times and one try after it:
 
 - `control-with-an-empty-table`,
   in the setup step,
@@ -129,15 +129,24 @@ and the asserting step makes two:
   This one says the machine can show an allowed connection at all.
   A run whose control was refused stops with status 2 and counts nothing,
   because a setup that cannot let a connection through cannot show a fault.
-- `full-table`,
-  after 1100 `/usr/bin/sleep 3600` programs were started,
-  and once the table has filled.
-  Before this try the step counts how many of the 1100 are running and how many entries the table holds.
-  A run in which fewer programs are running than the table has room for,
-  or in which the release's own table holds fewer entries than its room,
-  stops with status 2 and counts nothing:
+- `full-table-1` to `full-table-10`,
+  after `/usr/bin/sleep 3600` programs were started in batches of 25 until the table was full.
+  The try is made ten times over the same full table because the fault is a race:
+  on the hosted runner three of seven single tries showed it.
+  Both jobs make the same ten tries,
+  and the step prints how many of them were judged as something else.
+  How many that takes is asked of the machine after every batch:
+  a rented machine filled the table with 1100 started at once,
+  and a hosted runner with four processors recorded 207 of 1100.
+  For the release's own table,
+  full is as many entries as it has room for.
+  The patched table evicts instead of refusing,
+  so for it full is the daemon having logged an exec event for as many of the sleeping programs as the table has room for.
+  A run that reaches six times the table's room in programs,
+  or four minutes,
+  without a full table stops with status 2 and counts nothing:
   a try made with room left in the table shows nothing either way.
-  It then prints what the machine did with the 1100 programs.
+  It then prints what the machine did with the programs.
 - `empty-table-again`,
   the same try after those programs have ended.
 
@@ -191,8 +200,8 @@ sudo bash scripts/reproduce-on-a-clean-machine.sh /path/to/opensnitch-v1.8.0 \
   patched "$PWD/patches/on-v1.8.0.patch"
 ```
 
-It exits 0 when the child was judged as itself,
-1 when the fault appeared,
+It exits 0 when the child was judged as itself on every try,
+1 when the fault appeared on any try,
 and 2 when the arm could not be built or started.
 It needs a shallow clone of OpenSnitch at `v1.8.0` in place of `/path/to/opensnitch-v1.8.0`:
 
@@ -221,7 +230,9 @@ so the daemon's own `DefaultAction` of `allow` decides whatever the two rules do
 It starts one Python listener on `127.0.0.1:18080`.
 The daemon loads kernel programs and writes a firewall table of its own,
 named `opensnitch` (`nft list table inet opensnitch`).
-The 1100 filling programs run for the length of one try.
+The sleeping programs that fill the table,
+up to six times its room,
+run for the length of one try.
 Run it on a machine of its own,
 never on one whose firewall you rely on.
 
@@ -275,9 +286,9 @@ and on what:
 What was run on GitHub,
 and what was not:
 
-- two runs of this workflow on the `ubuntu-26.04` runner,
-  whose kernel printed `7.0.0-1020-azure`,
-  and neither is a reproduction.
+- ten runs of this workflow on the `ubuntu-26.04` runner,
+  which has four processors and whose kernel printed `7.0.0-1020-azure`.
+  The first three count nothing.
   [The first][run-1] went red in both jobs on the setup step:
   its check looked for a line of the daemon's log and did not find it,
   and that check has since been replaced by a question to the kernel.
@@ -286,15 +297,51 @@ and what was not:
   when its `stock` job made the try that needs a full table,
   the table held 275 of its 1024 entries,
   and the asserting step of that commit did not check for that.
-  It does now.
+  [The third][run-3] checked,
+  and its `stock` job stopped as a failed setup:
+  all 1100 sleeping programs were running,
+  the table held 235 entries,
+  and the daemon had logged an exec event for 207 of them.
+  The step has since started the programs in batches until the table is full.
+- the other seven of those ten ran the same scripts,
+  with a full table and one try each,
+  and three of the seven are reproductions:
+  [the fifth][run-5],
+  [the sixth][run-6],
+  and [the seventh][run-7].
+  In each of the three the `stock` job failed first on the asserting step,
+  with every step before it green.
+  On the try with the table full the daemon logged an exec event that names the parent's image with the child's arguments,
+  judged the connection as the parent's,
+  and the reject rule ended it;
+  the same try after the sleeping programs had ended was judged as the child's.
+  The `patched` job of every one of the seven passed both tries.
+  In the other four,
+  [the fourth][run-4],
+  [the eighth][run-8],
+  [the ninth][run-9],
+  and [the tenth][run-10],
+  the `stock` job judged the child as itself with the table full,
+  and the asserting step printed no exec event of the daemon's with the parent's image and the child's arguments.
+  So on that runner the fault shows on some tries and not on others,
+  which is what a race does,
+  and the asserting step now makes the try with a full table ten times in each job.
 - no run on any release other than `v1.8.0`.
 
-This sentence stands where two runs of this workflow that reproduce the fault will be linked:
-one of the `stock` job failing on the asserting step,
-and one of the `patched` job passing.
+Two runs of this workflow that reproduce the fault,
+each with the `stock` job failing on the asserting step and the `patched` job passing:
+[the fifth][run-5] and [the sixth][run-6].
 
 [run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
 [run-2]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548278051
+[run-3]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548969395
+[run-4]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46549537232
+[run-5]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46550331418
+[run-6]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551447089
+[run-7]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551647335
+[run-8]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551655403
+[run-9]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551662808
+[run-10]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551671025
 [record]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
 
 ## Disclosure

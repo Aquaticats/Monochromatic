@@ -2,6 +2,7 @@
 //! one repository that tags the releases of several programs,
 //! of which a request names one by the start of its tag.
 
+use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fakes::Rig;
 use super::hash::sha256_hex;
@@ -235,11 +236,11 @@ fn a_pinned_range_with_a_prefix_asks_for_the_prefixed_tag_as_written_then_with_a
 #[test]
 fn the_plan_accepts_a_tag_prefix_and_refuses_one_that_is_not_the_start_of_a_tag() {
     let accepted = r#"{"schemaVersion": 1, "tools": {"mpm-shadow": {"request": "github:o/r@latest", "route": "archive", "bins": ["x"], "options": {"tagPrefix": "tool-v"}}}}"#;
-    let plan = parse_plan(accepted, "toolchain.plan.jsonc").expect("parses");
+    let plan = parse_plan(ScopeKind::Repo, accepted, "toolchain.plan.jsonc").expect("parses");
     assert_eq!(plan.tools[0].options.tag_prefix.as_deref(), Some("tool-v"));
     for bad in ["", "a b", "a/b", "tool-v*", "tool\\nv"] {
         let source = accepted.replace("tool-v", bad);
-        let error = parse_plan(&source, "toolchain.plan.jsonc").expect_err(bad);
+        let error = parse_plan(ScopeKind::Repo, &source, "toolchain.plan.jsonc").expect_err(bad);
         assert_eq!(error.kind, ErrorKind::Config, "{bad:?}");
         assert!(error.message.contains("tagPrefix"), "{error}");
     }

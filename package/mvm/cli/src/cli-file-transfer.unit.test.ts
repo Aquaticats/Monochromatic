@@ -214,6 +214,21 @@ async function prepareCreate(sandbox: Sandbox,): Promise<void> {
 const AGENT_ROUTE = { fileTransfer: 'guest-agent', };
 
 /**
+ The machine libvirt holds, for a case whose file command goes unanswered.
+
+ A file command that gets no answer asks `virsh domstate` about the machine, and the
+ stand-in answers that question only for a domain its scenario declares, as libvirt
+ answers only a definition it holds. `mvm` names a machine's domain `mvm-` and its
+ name, so the scenario's own list is the declaration the source reads.
+ */
+const A_DOMAIN_LIBVIRT_HOLDS = [{ name: 'mvm-dev', state: 'running', },];
+
+/**
+ The same machine, in the state libvirt reports for a domain that was stopped.
+ */
+const A_STOPPED_DOMAIN_LIBVIRT_HOLDS = [{ name: 'mvm-dev', state: 'shut off', },];
+
+/**
  Sets environment variables of this process for the scope, restoring the prior values on disposal.
  */
 function withProcessEnv(variables: Readonly<Record<string, string>>,): Disposable {
@@ -732,7 +747,10 @@ await describe({
         it({
           name: 'push repeats a write that got no answer although the guest applied it, without shifting the data',
           fn: async () => {
-            await using sandbox = await createSandbox({ writeUnansweredAtOffset: WRITE_CHUNK, },);
+            await using sandbox = await createSandbox({
+              domains: A_DOMAIN_LIBVIRT_HOLDS,
+              writeUnansweredAtOffset: WRITE_CHUNK,
+            },);
             await writeMeta({
               meta: AGENT_ROUTE,
               name: 'dev',
@@ -771,7 +789,10 @@ await describe({
         it({
           name: 'pull repeats a read that got no answer although the guest advanced, without skipping data',
           fn: async () => {
-            await using sandbox = await createSandbox({ readUnansweredAtOffset: 0, },);
+            await using sandbox = await createSandbox({
+              domains: A_DOMAIN_LIBVIRT_HOLDS,
+              readUnansweredAtOffset: 0,
+            },);
             await writeMeta({
               meta: AGENT_ROUTE,
               name: 'dev',
@@ -815,6 +836,7 @@ await describe({
           name: 'push keeps asking while the guest agent stays silent for several commands, then finishes without shifting the data',
           fn: async () => {
             await using sandbox = await createSandbox({
+              domains: A_DOMAIN_LIBVIRT_HOLDS,
               silentCommandsAfterUnanswered: 4,
               writeUnansweredAtOffset: WRITE_CHUNK,
             },);
@@ -866,7 +888,7 @@ await describe({
           name: 'push stops at once when the domain shut off while the guest agent was silent',
           fn: async () => {
             await using sandbox = await createSandbox({
-              domstate: 'shut off',
+              domains: A_STOPPED_DOMAIN_LIBVIRT_HOLDS,
               silentCommandsAfterUnanswered: 50,
               writeUnansweredAtOffset: WRITE_CHUNK,
             },);
@@ -910,6 +932,7 @@ await describe({
           name: 'push gives up when the guest agent stays silent for the limit, and says for how long',
           fn: async () => {
             await using sandbox = await createSandbox({
+              domains: A_DOMAIN_LIBVIRT_HOLDS,
               silentCommandsAfterUnanswered: 50,
               writeUnansweredAtOffset: 0,
             },);
