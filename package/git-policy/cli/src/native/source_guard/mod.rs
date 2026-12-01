@@ -271,6 +271,15 @@ mod every_sentence_that_names_a_process_shows_it_tests;
 #[path = "records_read_without_blocking_tests.rs"]
 mod records_read_without_blocking_tests;
 
+/// The ban on a printed command that names an operand with no end-of-options mark:
+/// every such command builds its operand part through the crate's two builders,
+/// holds a `--` word before the value,
+/// or is on a list that only shrinks,
+/// each entry naming the class whose reason keeps it (issue 6832).
+#[cfg(test)]
+#[path = "every_printed_command_ends_its_options_first_tests.rs"]
+mod every_printed_command_ends_its_options_first_tests;
+
 /// No release file outside the plain-file reader reads a file with a call that can wait,
 /// and the sites that stay are on a list that only shrinks,
 /// each entry naming the class whose reason keeps it.

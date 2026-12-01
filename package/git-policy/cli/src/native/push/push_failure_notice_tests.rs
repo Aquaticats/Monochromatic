@@ -115,7 +115,7 @@ fn a_skipped_push_is_worded_as_not_made_and_cleared_by_a_later_push() {
         reason,
         "was not made",
         "saved in this repository",
-        "`git push <remote> other`",
+        "`git push <remote> -- other`",
         "push.default",
     ] {
         assert!(text.contains(expected), "missing {expected:?} in: {text}");
@@ -1535,7 +1535,7 @@ fn a_record_of_an_address_that_holds_no_repository_names_it_and_promises_no_retr
         "auto-push is off for this clone",
         "will not try it again by itself",
         "`git remote set-url --push <remote> <address>`",
-        "`git push <remote> main`",
+        "`git push <remote> -- main`",
         "does not appear to be a git repository",
     ] {
         assert!(notice.contains(said), "{said} in {notice}");

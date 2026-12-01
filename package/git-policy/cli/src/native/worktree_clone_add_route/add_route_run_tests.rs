@@ -312,7 +312,7 @@ fn a_record_written_for_another_request_names_the_file_git_leaves_behind() {
     let message: &str = refusal.message.as_str();
     let record_path: PathBuf = binding_path(route.common_dir.as_path(), route.slot.as_str());
     assert!(
-        message.contains("git worktree remove topic"),
+        message.contains("git worktree remove -- topic"),
         "the worktree's removal is named: {message}"
     );
     assert!(
