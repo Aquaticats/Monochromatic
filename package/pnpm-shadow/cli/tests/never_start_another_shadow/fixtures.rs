@@ -37,7 +37,7 @@ pub(crate) const TOOL: &str = "pnpm";
 
 /// The arguments of a run that the shadow passes straight to the real tool:
 /// a command word that makes no manifest warning and names no version or help word,
-/// so the shadow replaces itself with the real tool (`src/verb.rs`, `src/shim.rs`).
+/// so the shadow replaces itself with the real tool.
 pub(crate) const PASS_THROUGH_ARGUMENTS: &[&str] = &["run", "task"];
 
 /// The name of the environment variable the arrival marker travels in (`src/shadow_identity.rs`).
@@ -126,8 +126,10 @@ pub(crate) fn command_for(
 /// is the command that starts a shadow link under the given arguments,
 /// with an environment that holds nothing but the given `PATH`.
 /// Why:
-/// The route a shadow takes depends on its arguments (`--version` waits for pnpm, every other command line replaces
-/// itself), so a test of both routes needs the arguments as a parameter;
+/// The route a shadow takes depends on its arguments:
+/// a lone `--version` waits for pnpm,
+/// and every other command line replaces the shadow in place;
+/// so a test of both routes needs the arguments as a parameter;
 /// the environment is cleared because a variable the test process inherited could steer the shadow.
 pub(crate) fn command_with_arguments(
     link: &Path,
