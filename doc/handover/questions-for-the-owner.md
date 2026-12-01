@@ -86,7 +86,8 @@ The choice:
 leave the filings as they are,
 or remove a clone's two files when its record is settled,
 or list them in `doctor`.
-Today nothing removes them and nothing prints them.
+Today nothing removes them,
+and `doctor` does not report them.
 
 What each way costs,
 as the round states it:
@@ -102,7 +103,8 @@ Its answer and its lines stay in the record home,
 and a `doctor` run says nothing about them.
 Under the second way the two files go when the clone's record is settled,
 so the names of the three processes it ended are gone with them.
-Under the third way `doctor` prints the answer beside the slot it belongs to.
+Under the third way `doctor` would report the answer,
+which it does not today.
 
 The round gave no ranking of the three ways.
 
@@ -317,18 +319,20 @@ or leave it in name order.
 The round states no cost for either way and ranks neither.
 
 One example.
-A worktree holds two records whose owners are both alive,
-one written at 10:00 whose owner token names a process that has ended,
-one written at 10:05 whose owner token names a process that still runs.
-Today the answer comes from whichever record's random name sorts first.
+A worktree holds two standing records,
+one written at 10:00 and one written at 10:05,
+and the two name different owners.
+Today the answer comes from whichever record's random name sorts first,
+so it may be the 10:05 record's owner.
 Read by the record's own moment,
-the answer would come from the 10:05 record's owner.
+as the line now is,
+the answer would come from the 10:00 record's owner.
 
 To answer,
 write under this heading what you want,
 or say so in the session.
 
-## Open: whether the moment a record was written becomes a sixth field of the record (recorded 2026-12-01T16:56:12-05:00)
+## Open: whether the moment a record was written becomes a field of the record (recorded 2026-12-01T16:56:12-05:00)
 
 The record of an unfilled worktree holds `destination`,
 `destinationIdentity`,
@@ -346,7 +350,8 @@ The round merged as `9e0dee2c61`.
 
 The choice:
 keep the moment read from the file's own time,
-or add a sixth field to the record holding it.
+or add a field to the record holding it,
+which the round calls a sixth field though its list of the record's fields names six.
 The issue's own "What done would look like" asks for a line whose record is the one
 "written first by something the record itself states",
 and the round read that statement from the record's file rather than from its fields.
@@ -356,14 +361,14 @@ as the round states it:
 the file's own time costs one `stat` per record of one worktree per command
 and depends on a file system clock,
 whose coarse stamps and stepped clocks the round names;
-a sixth field changes the record's shape for every release that reads it,
+a field added to the record changes the record's shape for every release that reads it,
 and it is the owner's to want.
 The round ranks neither way.
 
 One example.
 A record file is written at 10:00 and renamed into place at 10:00.
 Today the line that shows it is chosen by that file's own time.
-With a sixth field the record states 10:00 itself,
+With such a field the record states 10:00 itself,
 and every release that reads the record learns one more field.
 
 To answer,
@@ -377,7 +382,7 @@ or a mount point whose drive is away,
 now keeps its retries.
 A name the filesystem proves nothing can reach still ends the plan:
 the word `DISABLED` that rule `APQ` plants still ends the plan.
-The mend and the sentences it corrected merged as `76c021bb21`,
+The round on issue 6806 merged the mend and the sentences it corrected as `76c021bb21`,
 built on the owner's decision in
 `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md:45-53`,
 which says "an address that might come back (an unmounted drive,
@@ -800,7 +805,7 @@ The order changed and nothing else did:
 the refusal,
 its exit status and its failure code are unchanged,
 and every command and sentence it gave a person is still there.
-The round merged as `34b8f2cb9f`.
+The round on issue 6815 merged as `34b8f2cb9f`.
 The order of the clauses is fixed nowhere:
 the record that settles what a manager is asked for fixes no order of them,
 and the specification names the limit with the command that reads each of the two numbers,
@@ -863,7 +868,7 @@ and that the same command can be run again.
 Every request that creates,
 deletes,
 snapshots or copies anything stays outside that loop.
-The round merged as `796182a308`.
+The round on issue 6830 merged as `796182a308`.
 
 The choice,
 and what the round left to you:
@@ -900,13 +905,14 @@ and the destroy's fifteen minutes,
 which is a measurement of how long a delete takes and says nothing about a listing.
 
 One example.
-The listing answers 500 to every read.
+The listing answers 500 to all three reads.
 Today the command sends three reads,
 three seconds apart,
 then ends with the provider's line,
 "3 reads",
-and the sentence that no machine was touched,
-and the same command a minute later works.
+and the sentence that no machine was touched;
+the record's own failures were answered a minute later,
+and one outage lasted an hour and a half.
 Under a count read from the provider's own source,
 the same three reads would come from that source instead of from a constant.
 
@@ -987,7 +993,7 @@ and each look is one `statx` and,
 only when a record of this program names the folder's writer,
 one walk of the folder;
 a folder no record names ends the looks at once.
-The round merged as `9215c94276` and changed no value;
+The round on issue 6808 merged as `9215c94276` and changed no value;
 it measured what a look costs,
 and nothing measured sets the count.
 It also says the frequency the count covers has no recorded measurement,
