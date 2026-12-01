@@ -286,7 +286,7 @@ and on what:
 What was run on GitHub,
 and what was not:
 
-- ten runs of this workflow on the `ubuntu-26.04` runner,
+- eleven runs of this workflow on the `ubuntu-26.04` runner,
   which has four processors and whose kernel printed `7.0.0-1020-azure`.
   The first three count nothing.
   [The first][run-1] went red in both jobs on the setup step:
@@ -303,7 +303,7 @@ and what was not:
   the table held 235 entries,
   and the daemon had logged an exec event for 207 of them.
   The step has since started the programs in batches until the table is full.
-- the other seven of those ten ran the same scripts,
+- the next seven ran the same scripts,
   with a full table and one try each,
   and three of the seven are reproductions:
   [the fifth][run-5],
@@ -326,11 +326,20 @@ and what was not:
   So on that runner the fault shows on some tries and not on others,
   which is what a race does,
   and the asserting step now makes the try with a full table ten times in each job.
+- [the eleventh][run-11] is the first with those ten tries.
+  Its `stock` job judged the child as something else on three of the ten,
+  each with an exec event that names the parent's image with the child's arguments,
+  and failed on the asserting step with every step before it green.
+  Its `patched` job judged the child as itself on all ten.
 - no run on any release other than `v1.8.0`.
 
-Two runs of this workflow that reproduce the fault,
+The runs of this workflow that reproduce the fault,
 each with the `stock` job failing on the asserting step and the `patched` job passing:
-[the fifth][run-5] and [the sixth][run-6].
+[the fifth][run-5],
+[the sixth][run-6],
+[the seventh][run-7],
+and [the eleventh][run-11],
+which is the one made with the scripts as they now stand.
 
 [run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
 [run-2]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548278051
@@ -342,6 +351,7 @@ each with the `stock` job failing on the asserting step and the `patched` job pa
 [run-8]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551655403
 [run-9]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551662808
 [run-10]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551671025
+[run-11]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46552786754
 [record]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
 
 ## Disclosure
