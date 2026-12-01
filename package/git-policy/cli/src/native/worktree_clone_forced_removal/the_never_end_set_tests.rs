@@ -597,16 +597,15 @@ fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
 /// const theRootOfAHierarchy = (): string => thePathTheLinePrints(THE_CONTAINERS_OWN_LINE)!;
 /// ```
 fn the_root_of_a_hierarchy() -> String {
-    // What: the path the container's own line printed, which is `/`.
-    // Why:  one read of the measurement, so every assertion below stands on the same text.
+    // What: the path the container's own line printed, which is `/`, as one read the controls below share.
+    // Why:  a tail expression here keeps the function one read and one answer, and `expect` says what a line
+    //  without a path would be.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const root = thePathTheLinePrints(THE_CONTAINERS_OWN_LINE)!;
     // ```
-    let root: String = the_path_the_line_prints(THE_CONTAINERS_OWN_LINE)
-        .expect("the container's line prints a path");
-    return root;
+    the_path_the_line_prints(THE_CONTAINERS_OWN_LINE).expect("the container's line prints a path")
 }
 
 /// What:
@@ -626,16 +625,15 @@ fn the_root_of_a_hierarchy() -> String {
 /// const theEmptyPath = (): string => thePathTheLinePrints(A_LINE_WITH_NO_PATH_AT_ALL)!;
 /// ```
 fn the_empty_path() -> String {
-    // What: what the reader answers for a line whose path is empty text.
-    // Why:  the text comes from the reader, so the control holds only while the reader still answers it.
+    // What: what the reader answers for a line whose path is empty text, as one read the controls below share.
+    // Why:  a tail expression here keeps the function one read and one answer, so the text is not spelled twice.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const path = thePathTheLinePrints(A_LINE_WITH_NO_PATH_AT_ALL)!; // ''
     // ```
-    let path: String = the_path_the_line_prints(A_LINE_WITH_NO_PATH_AT_ALL)
-        .expect("the unified line still holds a path, empty as it is");
-    return path;
+    the_path_the_line_prints(A_LINE_WITH_NO_PATH_AT_ALL)
+        .expect("the unified line still holds a path, empty as it is")
 }
 
 /// What:
