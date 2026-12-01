@@ -220,3 +220,18 @@ pub fn watch_before(forward: &CoordinatedForward) -> Option<Watch> {
         unmerged_before: conflicted_paths(entries.as_slice()),
     });
 }
+
+/// What:
+///  The controls of the read this file makes of the index `GIT_INDEX_FILE` names:
+///  the answer it gives and the peak it holds to give it.
+/// Why:
+///  The read is one of the two the pass takes of an index,
+///  and it is the one a person's own environment decides the file of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // merge/merge_second_pass_worktree_watch_tests.ts
+/// ```
+#[cfg(test)]
+#[path = "merge_second_pass_worktree_watch_tests.rs"]
+mod tests;
