@@ -231,9 +231,11 @@ each naming what the caller got wrong:
 404,
 409 and 460.
 
-This record was last written on 2026-11-29T17:55:54-05:00.
+This record was last written on 2026-12-01T15:10-05:00.
 On 2026-11-29 the two other waits of this backend were given the reading the destroy's wait already had,
 and the sections "What the waits over one machine and one image do now" and "What does not work" record what they do now.
+On 2026-12-01 the section "The single read a command resolves its machine by repeats too, three reads at most" was added,
+and the final note says what the round that added it ran.
 
 Each wait's controls answer the same stand-in,
 `package/mvm/cli/src/backend/ovh/fixture.ovh-api-stand-in.ts`.
