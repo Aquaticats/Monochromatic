@@ -8,6 +8,16 @@
  machine is held to what the gate's own record says it needs: four CPUs, 8 GiB for the build, 4 GiB for the suite and
  8 GiB for Clippy, and 256 processes per test thread.
 
+ One option is this module's own rather than the gate's measured bounds: the containers run with AppArmor off
+ (`--security-opt apparmor=unconfined`). The engine installs its default container profile into the kernel whenever it
+ runs as root (`go.podman.io/common/pkg/apparmor`, `InstallDefault`), and that profile carries `deny mount,`
+ (`apparmor_linux_template.go`, the line inside `defaultProfileTemplate`), which refuses every mount a control makes in
+ a namespace of its own with `EACCES`: the crate's `MountTmpfs` skip prints `errno: 13` and the executable's own
+ controls print `unshare: cannot change root filesystem propagation: Permission denied`. A rootless engine cannot load
+ that profile at all (`InstallDefault` answers `ErrApparmorRootless`), which is why the same container on this
+ workstation is `unconfined` and every one of those controls passes there: turning the profile off is what makes a
+ rented gate's container the container the gate already is at home, and it takes away nothing the gate had.
+
  Unapproved and non-final: the owner declares completion.
 
  @module
@@ -286,8 +296,15 @@ export async function buildTheTestImage({
 }
 
 /**
- The bounds both gate containers share: removed on exit, no network, and the statement that they allow the two
- mount-number calls the crate's sweep needs.
+ The bounds both gate containers share: removed on exit, no network, no AppArmor confinement, and the statement that
+ they allow the two mount-number calls the crate's sweep needs.
+
+ `--security-opt apparmor=unconfined` is here because the engine confines a container with the profile it installs when
+ it runs as root, and that profile refuses every `mount` with `EACCES`; the controls of this crate make mounts inside
+ user and mount namespaces of their own, so every one of them would be refused. Measured on a rented machine on
+ 2026-12-01: the same container answers `apparmor=containers-default-0.70.0 (enforce)` and refuses, then answers
+ `apparmor=unconfined` and mounts, with `memory.max`, `cpu.max` and `pids.max` read back unchanged from inside it. A
+ rootless engine installs no profile at all, so this is the state the gate's container has on this workstation.
 
  @param syscallProfile - the profile this run's containers carry, as the gate's own module derived it
 
@@ -311,6 +328,11 @@ export function containerBoundsOf({ syscallProfile, }: { readonly syscallProfile
       '--rm',
       '--init',
       '--network=none',
+      // The engine's own container profile refuses every mount with `EACCES` when the engine is rootful, and every one
+      // of the crate's namespace controls mounts something; a rootless engine loads no profile, so this states the
+      // confinement the gate's container already has on this workstation. See this module's doc for what was measured.
+      '--security-opt',
+      'apparmor=unconfined',
       ...syscallProfile.arguments,
     ],
     limits: bounds.limits,

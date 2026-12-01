@@ -2427,6 +2427,21 @@ and a name outside it is refused before anything reaches a provider.
 The size is a word the provider's catalogue names:
 `mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
 
+The gate's two containers are started by `bin/native-rented-gate-program.ts`.
+Their bounds are the gate's own measured ones
+plus one option the machine's engine needs:
+`--security-opt apparmor=unconfined`.
+A rented machine runs the engine as root,
+and a rootful engine installs its default container profile into the kernel,
+whose `deny mount,` answers `EACCES` to every mount a control makes in a namespace of its own.
+Sixty-eight of the crate's controls read that as `errno: 13` from `MountTmpfs`,
+and the executable's own read it as the sentence `unshare` prints,
+`unshare: cannot change root filesystem propagation: Permission denied`.
+A rootless engine cannot load that profile at all,
+so this is the confinement the gate's containers already have on this workstation.
+`doc/troubleshooting/podman-apparmor-profile-refuses-a-mount-in-the-container.md`
+holds the source lines and the four arrangements measured on a rented machine.
+
 ### What a gate's machine is prepared with
 
 A gate's steps are the gate's own modules,
@@ -2455,6 +2470,28 @@ and each needs a program the four everyday actions never start:
 Each piece asks whether it is already there,
 so a second call costs a few answers.
 
+Nothing is prepared for the confinement of the gate's containers:
+the engine's container profile is turned off at the container's own start
+(`--security-opt apparmor=unconfined`,
+`bin/native-rented-gate-images.ts`),
+so one line of a start decides it and a machine needs nothing re-prepared to change its mind.
+The three ways round the profile were measured on a rented machine on 2026-12-01,
+and each costs more than the start line:
+keep the profile and lose the controls (what the gate on `main` did,
+70 refusals);
+load a profile of the project's own without `deny mount,`
+(a file to keep level with the engine's template,
+which moves with the engine's release);
+or run the engine rootless,
+which on that machine needs `uidmap` for `newuidmap`,
+which the image ships none of,
+though `/etc/subuid` and `/etc/subgid` already hold `ubuntu:100000:65536`;
+a `Delegate=` drop-in adding the `io` controller,
+which the image's `user@.service` does not delegate;
+and a login session of the account's own,
+because without the `io` controller the engine refuses the gate's own `--blkio-weight=10`
+with `crun: open io.weight for writing: No such file or directory`.
+
 ### What a rented gate does not carry
 
 - The workstation's `systemd` unit caps.
@@ -2475,3 +2512,35 @@ so a second call costs a few answers.
   (`bin/native-test-containerfile.ts`),
   so the controls that need one print a line naming themselves and pass,
   on a rented machine exactly as here.
+- AppArmor confinement of the gate's own containers.
+  The engines confine a container only when they run as root,
+  and this workstation's engine runs as the account,
+  so the gate's containers are unconfined on both machines:
+  the rented gate asks for it with `--security-opt apparmor=unconfined`,
+  and a workstation gate has it because a rootless engine refuses to load the profile.
+  What the gate keeps is its own seccomp profile,
+  the capabilities the engine drops,
+  `--network=none`,
+  and its four bounds,
+  each read back from inside a running container
+  (`bin/native-rented-gate-images.ts`).
+- A procfs of a control's own,
+  on a machine whose kernel predates the exemption `subset=pid` has.
+  Four controls mount a restricted procfs in a PID namespace of their own,
+  and this machine's Ubuntu 24.04 kernel answers
+  `a procfs of this PID namespace is mounted at /proc: Operation not permitted`,
+  which is the kernel's "mount too revealing" rule over the paths the engine masks
+  (`doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`).
+  Measured on 2026-12-01 in the gate's own image and bounds:
+  with the confinement on,
+  the pin control of `worktree_clone_forced_removal::blocker_end` is refused by AppArmor;
+  with it off,
+  that kernel rule refuses it;
+  and with `--security-opt unmask=ALL` added,
+  it passes.
+  That option is not taken here:
+  it hands a gate container's root the host's own `/proc/sys`,
+  `/proc/kcore` and `/proc/keys`,
+  and the branch for this issue keeps the engine rootful,
+  so the change belongs to a round that decides the container's mode and its record,
+  not to this one.
