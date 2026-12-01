@@ -153,6 +153,12 @@ pub(super) fn carried_stat(asked: &Carried<'_>) -> Option<StatData> {
     if asked.stamp.is_racy(&asked.staged) {
         return None;
     }
+    if !stamp_proves_one_version((
+        i64::from(asked.staged.ctime_sec),
+        i64::from(asked.staged.ctime_nsec),
+    )) {
+        return None;
+    }
     // What: the staged stat data, handed back as the entry's own.
     // Why: it is the record the staging index took from the file, and the conditions above proved it still describes it.
     //
