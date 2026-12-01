@@ -14,7 +14,7 @@
 //! by a program this tool puts between the launcher and the command.
 //! Where the byte comes from:
 //! `systemd-run --scope` moves its own process into the scope and then becomes the program (`execvpe`,
-//! line 2731 of
+//! line 2727 of
 //! `src/run/run.c` at v262),
 //! so the program it was given runs as the scope's first process.
 //! That program is now `/bin/sh` with one line:

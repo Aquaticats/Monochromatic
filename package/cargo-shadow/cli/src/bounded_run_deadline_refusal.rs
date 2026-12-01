@@ -136,7 +136,7 @@ pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment(the_property_the_
 /// and both refusals come before the child that would run it (`src/run/run.c` at v243,
 /// lines 1392 and 1407 to 1409;
 /// at v262 the same place is line 2590,
-/// where the call's failure returns before the `execvpe` at line 2731),
+/// where the call's failure returns before the `execvpe` at line 2727),
 /// but the text is a statement about the launcher's output and not about the process:
 /// a program of the run's own that printed exactly these words as its whole standard error and exited non-zero is read
 /// the same way.
