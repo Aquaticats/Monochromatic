@@ -2,7 +2,8 @@
  Unit tests for the libvirt domain definition `mvm` writes: every guest family
  gets one virtio memory balloon that reports the pages the guest frees to the
  host, inside the domain's device list, and a guest gets a network device only
- when the create asks for one.
+ when the create asks for one, the user-mode device being what a create that
+ asks for nothing gets.
  No virtual machine is started.
  
  @module
@@ -254,6 +255,33 @@ await describe({
 
               expect(countOf(devices, USER_MODE_INTERFACE,),).toBe(1,);
               expect(countOf(devices, INTERFACE_ELEMENT,),).toBe(1,);
+            },
+          },);
+        },),
+        ...GUEST_FAMILIES.map(function mapFamily(family,) {
+          return it({
+            name: `builds a ${family.osFamily} guest the same definition when the create names the user mode as when it names nothing`,
+            fn: async () => {
+              /**
+               The definition a create that names nothing builds.
+               */
+              const nothing = domainXml({
+                diskPath: '/vms/dev/disk.qcow2',
+                name: 'dev',
+                ...family,
+              },);
+              /**
+               The definition a create that writes the default's own word builds.
+               */
+              const namedUser = domainXml({
+                diskPath: '/vms/dev/disk.qcow2',
+                name: 'dev',
+                network: 'user',
+                ...family,
+              },);
+
+              expect(nothing,).toBe(namedUser,);
+              expect(countOf(devicesOf(nothing,), USER_MODE_INTERFACE,),).toBe(1,);
             },
           },);
         },),

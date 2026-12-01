@@ -9,7 +9,7 @@
  */
 
 import { VIRTIO_VERIFY_AGENT_TIMEOUT_MS, } from './config.ts';
-import { domainXml, } from './domain-xml.ts';
+import { windowsVirtioVerifyTemplateDefinition, } from './template-definition.ts';
 import { TEMPLATE_VM_NAME, } from './template-shared.ts';
 import {
   shutdownVm,
@@ -54,11 +54,7 @@ export async function verifyVirtioBoot({
   /**
    Domain XML rebuilt with VirtIO disk for the post-install verify pass.
    */
-  const virtioXml = domainXml({
-    diskPath,
-    name: TEMPLATE_VM_NAME,
-    osFamily: 'windows',
-  },);
+  const virtioXml = windowsVirtioVerifyTemplateDefinition({ diskPath, },);
   await defineVm({
     vmDir,
     xml: virtioXml,
