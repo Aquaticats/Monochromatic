@@ -161,17 +161,17 @@ fn the_worktree_after_the_kill(
 }
 
 /// The words a command uses to name a worktree as one whose ignored state is missing,
-/// copied from the sentence the release writes for it
-/// (`worktree_copy_unfilled_record_notices.rs`, `unfilled_notice`:
-/// `monochromatic-git-policy-cli: <worktree> holds less than <source> ignores`).
+/// copied from the sentence the release writes for it,
+/// `monochromatic-git-policy-cli: <worktree> holds less than <source> ignores`
+/// in `unfilled_notice` (`worktree_copy_unfilled_record_notices.rs`).
 /// Why:
 /// A control that read the whole sentence could not tell which of its two forms it met,
 /// and this fragment is the one every form of that line holds whatever ended the copy.
 const NAMES_THE_WORKTREE_UNFILLED: &str = "holds less than";
 
 /// The words the recovery's own summary uses,
-/// copied from the line it prints (`worktree_copy_recovery.rs`, `report_recovered`:
-/// `monochromatic-git-policy-cli: recovered ignored-state copies for <count> worktree <noun>.`).
+/// copied from the line `report_recovered` prints (`worktree_copy_recovery.rs`),
+/// `monochromatic-git-policy-cli: recovered ignored-state copies for <count> worktree <noun>.`
 /// Why:
 /// A command that says it recovered a copy into a worktree which holds none of its ignored state
 /// tells the person the opposite of what stands on disk.
