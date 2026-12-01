@@ -499,8 +499,8 @@ and the render was read.
 
 ## No process, unit, container or guest of this round is left
 
-The one machine this round made, `wd-r1`, was destroyed by its own destroy task, which answered
-`git-policy rented machine: 'wd-r1' is destroyed and nothing of it is left` in 41 s.
+The one machine this round made, `wd-r1`, was destroyed by its own destroy task,
+which answered `git-policy rented machine: 'wd-r1' is destroyed and nothing of it is left` in 41 s.
 The listing run afterwards answered `no VM begins this round's prefix`
 (`mise exec -- mvm --backend ovh list --prefix wd-`, its output in the run's
 `keep/machine-listing-at-the-end.txt`).
