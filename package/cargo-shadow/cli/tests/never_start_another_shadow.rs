@@ -20,6 +20,8 @@
 
 #[path = "never_start_another_shadow/shadow_path_fixtures.rs"]
 mod shadow_path_fixtures;
+#[path = "never_start_another_shadow/the_arrival_marker.rs"]
+mod the_arrival_marker;
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
