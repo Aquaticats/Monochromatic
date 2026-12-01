@@ -7,6 +7,7 @@ use super::*;
 use crate::json_record::quote;
 use crate::private_storage::take_file_syncs;
 use crate::test_support::{
+    age,
     dead_copy_owner,
     fixture,
     git,
@@ -657,17 +658,22 @@ fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
         Some(SecondAttempt::Never),
         "a record that says nothing tries the copy again is what holds a staging back"
     );
-    // A record this release wrote for a cause that may have gone says the opposite, and its line names no removal.
-    remember_unfilled_with_answer(
-        claim_named.as_path(),
-        destination.as_path(),
-        identity,
-        Path::new("/source/tree"),
-        None,
-        "the ignored-state copy could not read one entry",
-        AnotherAttempt::ByTheNextCommand,
-    )
-    .expect("remembered");
+    // What: both records, rewritten with the answer a cause that may have gone gives.
+    // Why: a record that answered differently would decide the line by its own answer, which is the control of
+    // `the_line_says_whether_a_second_attempt_comes_whatever_order_the_record_names_sort_in`; this control is about one
+    // line for one worktree and the sentence a copy the next command tries again writes.
+    for journal in [claim_named.as_path(), journal_named.as_path()] {
+        remember_unfilled_with_answer(
+            journal,
+            destination.as_path(),
+            identity,
+            Path::new("/source/tree"),
+            None,
+            "the ignored-state copy could not read one entry",
+            AnotherAttempt::ByTheNextCommand,
+        )
+        .expect("remembered");
+    }
     let line: String = report_unfilled_records(common.as_path())
         .expect("reported")
         .into_iter()
@@ -876,7 +882,7 @@ fn the_line_says_whether_a_second_attempt_comes_whatever_order_the_record_names_
     assert_eq!(naming.len(), 1, "one line names the worktree: {notices:?}");
     let line: &String = naming[0];
     assert!(
-        !line.contains("tries that copy again"),
+        !line.contains("The next command run in"),
         "the line promises no attempt the pass refuses: {line}"
     );
     assert!(
@@ -967,6 +973,81 @@ fn an_earlier_releases_record_does_not_hide_the_attempt_this_release_makes() {
     assert!(
         !line.contains("git worktree remove --force"),
         "and it names no removal where a copy is staged again: {line}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+/// The reason a line shows is the reason of the record that was written first,
+/// whose name sorts after the record written later.
+/// Why:
+/// A record's name begins with a random identifier,
+/// so record-name order says nothing about which record a command wrote first;
+/// the record's own file states when it was written,
+/// and the line about the worktree must show the reason of the record a command saw first,
+/// which is what the doc of `second_attempt_of` has always said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await rememberUnfilledWith({ journal: '9999.json', reason: first }); await rememberUnfilledWith({ journal: '1111.json', reason: later });
+/// expect(line).toContain(first); expect(secondAttemptOf(common, destination)[1].reason).toBe(first);
+/// ```
+#[test]
+fn the_reason_a_line_shows_is_the_one_the_record_written_first_holds() {
+    let root: PathBuf = fixture("unfilled-record-first-written");
+    let common: PathBuf = root.join("common");
+    let (destination, identity) = worktree(root.as_path());
+    let records: PathBuf = record_root(common.as_path());
+    // What: the two records, the earlier one named so that record-name order lists it last.
+    // Why: a name beginning with a random identifier is what the defect turned on, so the fixture builds the order that
+    // shows it.
+    let first: PathBuf = records.join("9999999999999999.json");
+    let later: PathBuf = records.join("1111111111111111.json");
+    remember_unfilled_with_answer(
+        first.as_path(),
+        destination.as_path(),
+        identity,
+        Path::new("/source/tree"),
+        None,
+        "the ignored-state copy could not read one entry",
+        AnotherAttempt::ByTheNextCommand,
+    )
+    .expect("remembered");
+    // What: the first record's own file stated two minutes before the second record's write.
+    // Why: this host's filesystems record file times in steps of one millisecond (`worktree_copy_compare_tests.rs`),
+    // so the order the two records were written in is stated rather than waited for.
+    age(unfilled_path_of(first.as_path()).as_path());
+    remember_unfilled_with_answer(
+        later.as_path(),
+        destination.as_path(),
+        identity,
+        Path::new("/source/tree"),
+        None,
+        "an entry the worktree holds differs from the copy",
+        AnotherAttempt::ByTheNextCommand,
+    )
+    .expect("remembered");
+    let (_, record) = second_attempt_of(common.as_path(), destination.as_path())
+        .expect("answer")
+        .expect("two records name the worktree");
+    assert_eq!(
+        record.reason, "the ignored-state copy could not read one entry",
+        "the record written first is the one a line is made from"
+    );
+    let line: String = report_unfilled_records(common.as_path())
+        .expect("reported")
+        .into_iter()
+        .find(|notice| {
+            return notice.contains("holds less than");
+        })
+        .expect("a line");
+    assert!(
+        line.contains("could not read one entry"),
+        "the line shows the reason of the record written first: {line}"
+    );
+    assert!(
+        !line.contains("differs from the copy"),
+        "and not the reason of the record written later: {line}"
     );
     remove(root.as_path());
 }

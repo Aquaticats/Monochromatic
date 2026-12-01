@@ -8036,6 +8036,15 @@ with what ended it in that record,
 so the later lines say which entry differs,
 not only that files are missing,
 and no later command stages the source again for it.
+One worktree can hold two records,
+one named after the journal of its copy and one after the claim an add wrote,
+and one line names it however many records do:
+the line carries the words of the earliest written of the records that give the answer every record of that worktree
+gives,
+by the moment each record's own file holds,
+because a record's name begins with a random identifier and says nothing about which record a command wrote first.
+So a line says a second attempt comes only when one does,
+and names the removal that is the way left only when nothing tries that copy again.
 The record is named after the journal of the copy it describes,
 so the command that finishes that journal takes the record with it:
 a copy the ceiling stopped writes its record before it removes its journal and its stage,

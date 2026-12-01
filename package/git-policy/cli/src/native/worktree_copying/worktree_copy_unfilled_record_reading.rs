@@ -78,6 +78,24 @@ fn by_record_name<Name: AsRef<str>>(
 }
 
 /// What:
+/// The moment the record at this path was written,
+/// when the filesystem reports one.
+/// Why:
+/// One worktree's copy can leave more than one record,
+/// and which of them a line about the worktree is made from must be a fact of that copy's own history:
+/// a record's name begins with a random identifier,
+/// so the moment its file holds is the one the reader has for telling an earlier record from a later one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writtenAt = (path) => statSync(path, { throwIfNoEntry: false })?.mtime;
+/// ```
+pub(crate) fn written_at(path: &Path) -> Option<std::time::SystemTime> {
+    // A record removed by another command while this one reads is one nobody can place in time.
+    return std::fs::metadata(path).ok()?.modified().ok();
+}
+
+/// What:
 /// Whether any worktree is named as one a copy gave up on.
 /// Why:
 /// The pending check runs before every forwarded command and must not skip the line that names such a worktree.

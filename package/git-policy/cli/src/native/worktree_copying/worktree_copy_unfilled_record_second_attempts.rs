@@ -8,7 +8,9 @@
 //! so the record says which one it was and no command guesses.
 //! One worktree can hold a record named after its journal and another named after its claim,
 //! and both must be read together,
-//! or a record that leaves a second attempt open hides behind one that refuses it.
+//! or a record that leaves a second attempt open hides behind one that refuses it;
+//! the record a line about the worktree is made from is one whose own answer is the answer the two give together,
+//! because a name beginning with a random identifier says nothing about which record was written first.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -107,8 +109,9 @@ pub(crate) fn another_attempt_of(
 /// a second named after its claim;
 /// both name the worktree,
 /// so a caller must read them together rather than take the first the directory lists.
-/// The record a line is made from is the earliest,
-/// because that is the one the command that first saw the end wrote.
+/// The record a line is made from is the earliest of the records that give the answer the records give together,
+/// by the moment each record's own file holds,
+/// because a record's name begins with a random identifier and says nothing about which was written first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,22 +122,108 @@ pub(crate) fn second_attempt_of(
     destination: &Path,
 ) -> Result<Option<(SecondAttempt, UnfilledCopy)>, WorktreeCopyError> {
     let records: Vec<(PathBuf, UnfilledCopy)> = records_of(common_dir, destination)?;
-    let Some((_, first)) = records.first() else {
+    let Some((answer, chosen)) = answer_and_the_record_a_line_is_made_from(&records) else {
         return Ok(None);
     };
-    // What: the answer the records give together.
-    // Why: any record that says nothing tries it again is enough, and a record an earlier release wrote is the weakest
-    // answer, which gives way to either of this release's own.
+    return Ok(Some((answer, chosen.1.clone())));
+}
+
+/// What:
+/// What the records of one worktree say together about a second attempt at its copy,
+/// and the record a line about it is made from.
+/// Why:
+/// One copy leaves a record named after its journal and,
+/// when the pass that ends a copy another command left settles it,
+/// one named after its claim,
+/// and the two can answer differently:
+/// a staging failure the next command may try again can stand beside a record nothing tries again.
+/// The answer is what every later command does,
+/// so the record a line is made from must be one whose own answer is that answer,
+/// or the line would promise an attempt no command makes or deny one that comes;
+/// of the records that give it,
+/// the line is made from the earliest written,
+/// which is the one the command that first saw that end wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = answerAndTheRecordALineIsMadeFrom(records); // undefined when no record names the worktree
+/// ```
+pub(crate) fn answer_and_the_record_a_line_is_made_from(
+    records: &[(PathBuf, UnfilledCopy)]
+) -> Option<(SecondAttempt, &(PathBuf, UnfilledCopy))> {
+    let answer: SecondAttempt = the_answer_the_records_give_together(records);
+    // What: the earliest record whose own answer is that answer, by the moment its file holds.
+    // Why: two records that answer alike still give two reasons, and the name of a record is a random identifier: the
+    // moment it was written is the one thing on disk that says which of them a command saw first.
+    let chosen: &(PathBuf, UnfilledCopy) = records
+        .iter()
+        .filter(|candidate| return answer_of_one_record(&candidate.1) == answer)
+        .min_by_key(|candidate| {
+            return moment_last_when_unknown(
+                crate::worktree_copy_unfilled_record_reading::written_at(candidate.0.as_path()),
+            );
+        })?;
+    return Some((answer, chosen));
+}
+
+/// What:
+/// What the records of one worktree say together about a second attempt,
+/// whichever of them a line is made from.
+/// Why:
+/// A record that says nothing tries the copy again outranks one only the next command tries,
+/// which outranks a record an earlier release wrote,
+/// and no command may stage a source under a record that says nothing finishes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = records.some((record) => record.ended === 'nothing-tries-it-again') ? 'never' : records.some((record) => record.ended === 'the-next-command-tries-it') ? 'stage-it' : 'only-an-earlier-release';
+/// ```
+fn the_answer_the_records_give_together(records: &[(PathBuf, UnfilledCopy)]) -> SecondAttempt {
     let mut answer: SecondAttempt = SecondAttempt::NothingOfThisReleaseFinishesIt;
-    for (_, record) in &records {
-        // `match` on each record: this release's own answers decide, and the earliest of them wins over an older one.
+    for (_, record) in records {
+        // `match` on each record: this release's own answers decide, and a refusal of every attempt is the strongest.
         match record.ended {
-            Ended::NothingTriesItAgain => return Ok(Some((SecondAttempt::Never, first.clone()))),
+            Ended::NothingTriesItAgain => return SecondAttempt::Never,
             Ended::TheNextCommandTriesIt => answer = SecondAttempt::StageIt,
             Ended::AnEarlierReleaseWroteIt => {}
         }
     }
-    return Ok(Some((answer, first.clone())));
+    return answer;
+}
+
+/// What:
+/// What one record says about a second attempt,
+/// on its own.
+/// Why:
+/// The three answers a record can hold are the three answers a caller acts on,
+/// so the choice among records compares them rather than their names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = ended === 'nothing-tries-it-again' ? 'never' : ended === 'the-next-command-tries-it' ? 'stage-it' : 'only-an-earlier-release';
+/// ```
+fn answer_of_one_record(record: &UnfilledCopy) -> SecondAttempt {
+    return match record.ended {
+        Ended::NothingTriesItAgain => SecondAttempt::Never,
+        Ended::TheNextCommandTriesIt => SecondAttempt::StageIt,
+        Ended::AnEarlierReleaseWroteIt => SecondAttempt::NothingOfThisReleaseFinishesIt,
+    };
+}
+
+/// What:
+/// A write moment as a key that sorts a moment nobody could read after every moment that was read.
+/// Why:
+/// A record whose file reports no moment is no proof of being written first,
+/// so it stands behind the records whose moment is on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const momentLastWhenUnknown = (moment) => [moment === undefined, moment];
+/// ```
+fn moment_last_when_unknown(
+    moment: Option<std::time::SystemTime>
+) -> (bool, Option<std::time::SystemTime>) {
+    return (moment.is_none(), moment);
 }
 
 /// What:

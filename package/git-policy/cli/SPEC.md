@@ -4856,7 +4856,13 @@ because a second attempt would pay for that whole stage again and stop at the sa
 A copy whose staging failed is tried again by the next command run in its worktree,
 which is what every release before 0.6.1-alpha.58 did for every failure.
 One line names one worktree,
-however many records one copy left for it.
+however many records one copy left for it,
+and its words are the ones of the record the records together name:
+the earliest written of the records that give the answer every record of that worktree gives,
+by the moment each record's own file holds,
+because a record's name begins with a random identifier and so says nothing about which record a command wrote first.
+Those words are what a line says about a second attempt,
+so a line never promises an attempt no command makes and never hides one that comes.
 Every command that runs the recovery names a worktree whose record's owner is dead and whose destination is still that
 object,
 with the way that loses nothing,
