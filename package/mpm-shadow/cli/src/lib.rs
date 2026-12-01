@@ -169,3 +169,8 @@ mod test_scratch;
 /// built by the unit tests that need one with a linker of its own.
 #[cfg(test)]
 mod program_bytes;
+
+/// The control that every limit this crate ships states a measurement, an owner
+/// decision or that it has neither, beside its value.
+#[cfg(test)]
+mod the_limits_this_crate_ships_tests;

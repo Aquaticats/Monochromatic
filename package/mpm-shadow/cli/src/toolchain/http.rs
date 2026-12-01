@@ -65,23 +65,109 @@ pub use self::one_request_and_its_redirects::resolve_location;
 /// which every command that needs the network builds.
 pub use self::the_real_client_over_hyper::HyperClient;
 
+/// What:
 /// The most redirects one request follows.
+/// Why:
+/// Neither a measurement nor an owner decision stands beside this figure:
+/// no run here counted the redirects a registry or a release download goes through,
+/// and no owner answer names five.
+/// It is the figure the network seam was written with,
+/// and what stands beside it is what it prevents:
+/// a redirect that leads to another redirect with nothing counted is a wait that never ends,
+/// so a sixth hop fails the request and names the URL and the count.
+/// What it gives up:
+/// a chain of six honest redirects fails where a person's browser follows it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_REDIRECTS = 5;
+/// ```
 pub const MAX_REDIRECTS: usize = 5;
 
+/// What:
 /// How long connecting and receiving the response headers may take,
 /// in seconds.
+/// Why:
+/// Neither a measurement nor an owner decision stands beside this figure:
+/// no run here timed a connect to a registry from a slow link,
+/// and no owner answer names thirty seconds.
+/// It is the figure the seam shipped with,
+/// and what stands beside it is the relation to the two below:
+/// this one bounds the moment before a body can arrive,
+/// the whole GET's bound is four times it,
+/// and a download's idle bound is twice it,
+/// so a connection that is merely slow is not mistaken for one that is dead.
+/// What it gives up:
+/// a registry on a link whose handshake takes longer than thirty seconds fails,
+/// and the failure names the URL.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONNECT_AND_HEADERS_TIMEOUT_SECONDS = 30;
+/// ```
 pub const CONNECT_AND_HEADERS_TIMEOUT_SECONDS: u64 = 30;
 
+/// What:
 /// How long a bounded GET may take in all,
 /// in seconds.
+/// Why:
+/// Neither a measurement nor an owner decision stands beside this figure:
+/// no run here timed a registry GET on a slow link,
+/// and no owner answer names two minutes.
+/// It is the figure the seam shipped with,
+/// and what stands beside it is the size the body is already held to (`DEFAULT_MAX_GET_BYTES`)
+/// and the relation to the connect's own bound, four times this one.
+/// What it gives up:
+/// a manifest that needs longer than two minutes fails,
+/// and the failure names the URL.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GET_TIMEOUT_SECONDS = 120;
+/// ```
 pub const GET_TIMEOUT_SECONDS: u64 = 120;
 
+/// What:
 /// How long a download may wait for its next chunk,
 /// in seconds.
+/// Why:
+/// Neither a measurement nor an owner decision stands beside this figure:
+/// no run here timed a stall on a slow link,
+/// and no owner answer names a minute.
+/// It is the figure the seam shipped with,
+/// and what stands beside it is the one thing a stalled download and a slow one differ in:
+/// a chunk that has not come in a minute is a connection that may be gone,
+/// while a download that keeps delivering chunks is never cut by this bound.
+/// What it gives up:
+/// a link that goes quiet for more than a minute fails the download,
+/// and the failure names the URL.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DOWNLOAD_IDLE_TIMEOUT_SECONDS = 60;
+/// ```
 pub const DOWNLOAD_IDLE_TIMEOUT_SECONDS: u64 = 60;
 
+/// What:
 /// How long a whole download may take,
-/// in seconds (an archive of a few hundred megabytes on a slow link).
+/// in seconds.
+/// Why:
+/// Neither a measurement nor an owner decision stands beside this figure:
+/// no run here timed a whole archive over a slow link,
+/// and no owner answer names half an hour.
+/// It is the figure the seam shipped with,
+/// and what stands beside it is the size the file is already held to (`DEFAULT_MAX_DOWNLOAD_BYTES`)
+/// and the idle bound above:
+/// half an hour is thirty times the idle bound,
+/// so a download that keeps delivering chunks may take half an hour and a stalled one fails a minute in.
+/// What it gives up:
+/// an archive that would arrive after thirty minutes fails,
+/// and the failure names the URL.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DOWNLOAD_TOTAL_TIMEOUT_SECONDS = 1800;
+/// ```
 pub const DOWNLOAD_TOTAL_TIMEOUT_SECONDS: u64 = 1800;
 
 /// The largest response a registry or manifest GET accepts,

@@ -47,7 +47,12 @@ pub const CHECK_RELATIVE_PATH: &str =
 /// The check waits five seconds for the drive itself (`package/repository-link/check/src/constants.ts`,
 /// `DEFAULT_DEADLINE_SECONDS`),
 /// and the owner's rule is "nothing should ever wait forever or indefinitely";
-/// this bound is that wait plus the time to start Node.
+/// this bound is that wait plus the time to start Node,
+/// and the second half is measured:
+/// `node --eval ''` took 16.907 ms at the median and 24.528 ms at the slowest of 40 starts
+/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "The figures a later round took for the limits L-9 named"),
+/// so ten seconds is twice the check's own five and about six hundred times a Node start.
 pub const CHECK_DEADLINE: Duration = Duration::from_secs(10);
 
 /// The homes whose repository the check already said is usable in this process:
@@ -59,19 +64,18 @@ static KNOWN_READY: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::
 /// What:
 /// How often the wait for the check program looks at it before its deadline.
 /// Why:
-/// The loop it belongs to asks the system whether the program has ended,
-/// which is one `waitpid` with `WNOHANG`,
-/// measured at 0.4045 microseconds an ask
+/// Neither a measurement nor an owner decision names the ten milliseconds themselves:
+/// the grain is what the check's wait was written with,
+/// and what stands beside it is what the grain costs and what it costs a person,
+/// both measured on 2026-11-30
 /// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// section "What one ask costs, 2,000 asks"),
-/// so ten milliseconds is about a hundred asks a second and 0.04 ms of this process's own CPU per second of waiting.
-/// A pause of that length really takes a little longer than it asks for
-/// (`std::thread::sleep` promises at least the time it is given,
-/// and that record's section "How far a pause overshoots, 800 pauses" measured pauses of 1,
-/// 2,
-/// 4 and 8 ms at 5.6 to 9 percent over what they asked),
-/// so the check's 10 s deadline is acted on at most about a hundredth of a second after it passes,
-/// a thousandth of the deadline itself and a tenth of the bound the stopped program is then given.
+/// section "The figures a later round took for the limits L-9 named"):
+/// one ask is a `waitpid` with `WNOHANG`,
+/// measured at 0.45 to 0.56 microseconds an ask over three samples of 2,000 asks,
+/// so ten milliseconds is about a hundred asks a second and 0.05 ms of this process's own CPU per second of waiting;
+/// and a pause of ten milliseconds really took 10.055 ms at the median and 10.064 ms at the slowest of 100,
+/// so the check's 10 s deadline is acted on within a thousandth of itself,
+/// a hundredth of a second.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,7 +103,8 @@ const CHECK_POLL: Duration = Duration::from_millis(10);
 /// the runner's bound on the same wait after the same kind of stop,
 /// which rests on 1,200 stops of ordinary programs measured on this machine on 2026-11-30
 /// (0.1830 ms and 0.1903 ms at the medians and 4.5965 ms and 5.8619 ms at the slowest,
-/// the same record's section "The wait after a stop, 1,200 waits"),
+/// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "The wait after a stop, 1,200 waits"),
 /// and 100 ms is 17 times the slowest of them.
 /// What it gives up, and what no bound can do:
 /// a stop the kernel answers after 200 ms is reported as unanswered,

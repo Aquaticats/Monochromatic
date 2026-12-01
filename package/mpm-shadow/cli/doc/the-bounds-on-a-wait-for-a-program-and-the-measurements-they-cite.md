@@ -331,6 +331,100 @@ and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
 written
 there as a delegated pick under the owner's rule that nothing waits without end.
 
+### The figures a later round took for the limits L-9 named
+
+Recorded by the round of 2026-11-30 that mended L-9 of the second pass of
+`0.2.7-alpha.31`,
+with its own harness,
+`doc/the-measurement-harness-of-the-limits-the-second-pass-named.rs`,
+run in a scope of its own on this machine on 2026-11-30
+(the shape is the one under "Taking the figures again"):
+
+```sh
+./the_limits pause-overshoot 100
+./the_limits cost-of-an-ask 2000
+./the_limits program-start 40
+```
+
+How far a pause overshoots,
+including the two sizes outside the busy file's series,
+100 samples each:
+
+- 1 ms asked:
+1.053 ms at the median,
+1.012 ms at the smallest and 1.350 ms at the largest.
+- 2 ms asked:
+2.053 ms,
+2.026 ms and 2.057 ms.
+- 10 ms asked,
+the grain the check that asks about the repository link polls at:
+10.055 ms,
+10.018 ms and 10.064 ms.
+- 500 ms asked,
+the longest pause of the process-limited start:
+500.061 ms,
+500.026 ms and 500.074 ms.
+
+What one ask costs,
+three samples of 2,000 asks each:
+0.901 ms,
+1.125 ms and 0.942 ms,
+which is 0.450,
+0.562 and 0.471 microseconds an ask,
+against the 0.4045 microseconds the section above took.
+The spread is the machine's,
+not a change in the code,
+and every sample is of the same call.
+
+What a program this crate starts takes to answer at all,
+40 starts each:
+
+- `sh -c 'exec true'`:
+2.321 ms at the median,
+1.528 ms at the smallest and 3.719 ms at the largest.
+- `node --eval ''`:
+16.907 ms at the median,
+14.026 ms at the smallest and 24.528 ms at the largest.
+
+What each of those figures now stands beside:
+
+- `CHECK_POLL` (10 ms):
+a pause of that size really took 10.055 ms at the median and 10.064 ms at the
+slowest of 100,
+so the check's 10 s deadline is acted on within a thousandth of itself,
+and a hundredth of a second of its own;
+one ask costs 0.45 to 0.56 microseconds,
+so about 0.05 ms of this process's own CPU per second of waiting.
+- `CHECK_DEADLINE` (10 s):
+the check's own five seconds for the drive
+(`package/repository-link/check/src/constants.ts`,
+`DEFAULT_DEADLINE_SECONDS`)
+and the time to start Node,
+which this round measured at 16.907 ms at the median and 24.528 ms at the slowest
+of 40 starts;
+10 s is twice the check's own wait,
+and the Node start is about a six-hundredth of the bound.
+- `LONGEST_PAUSE` (500 ms):
+a pause of that size took 500.061 ms at the median of 100,
+and the budget it sits in is five seconds, ten of these pauses.
+- `FIRST_PAUSE` (10 ms):
+a pause of that size took 10.018 ms at the smallest of 100,
+which is where a pause may not end sooner than it asked.
+
+What no measurement here stands beside,
+and the code now says so where the figure is:
+`START_RETRY_BUDGET` (5 s),
+the budget for a start refused for lack of processes,
+because measuring it means putting this host at its process or task limit and a
+run may not add that load;
+`MAX_NESTING` (4),
+which is reasoning about which programs start which;
+the four HTTP timeouts and the redirect count,
+because a program built in a worktree on this machine is refused every connection
+to an outside host and the client's own controls answer from a local fake;
+and the two figures the launcher chains stop at,
+which the code already labelled a delegated pick under the owner's rule.
+
 ### The two bounds this round moved nothing of
 
 The 0.5 s deadline of the two read-only `rustup` questions and the 2 s after which a
