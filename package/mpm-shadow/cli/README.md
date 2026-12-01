@@ -1099,7 +1099,9 @@ and why:
   its row is judged by `rustup`'s account of the components and targets it holds,
   and the programs it declares are those components' own binaries.
 - `go-install` and `android-sdk` already ask every declared program,
-  so a lost one already reads drift and the install that follows puts it back.
+  so a lost one already reads drift and the install that follows puts it back,
+  and an Android copy is also asked for the SDK's record of every package the plan names,
+  which a package step that did not finish leaves no trace of.
 
 ### Tool environment
 
@@ -1525,23 +1527,42 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   the packages are fetched after the archive was verified,
   so the archive's SHA-256 would not describe what the directory holds,
   and nothing publishes an Android copy the way the `archive` route publishes a marked one.
-  `list` reads the tool as installed when the `cmdline-tools` directory is there and every program the plan declares is
-  found,
+  `list` reads the tool as installed when the `cmdline-tools` directory is there,
+  every program the plan declares is found,
+  and every package the plan names carries the SDK's own record of it,
   because the unpacking finishes before the package step runs,
   so neither the directory nor the marker says anything about the packages.
-  What it reads is the programs and not the packages:
+  What it reads is the programs and the SDK's records,
+  and not the marker:
+  the marker stays `prune --toolchain`'s to read,
+  as the owner's answer of 2026-11-30 keeps it.
+  The programs alone are not enough.
   The shipped plan declares seventeen programs,
-  and every one of them exists in an SDK whose package step finished.
-  A package step that failed after `platform-tools` landed,
-  such as `platforms/android-*` or the NDK,
-  is one no declared program names,
-  so `list` keeps reading `ok`.
+  every one of them exists in an SDK whose package step finished,
+  and `platform-tools` is the last package the plan names while `adb` is one of the declared programs,
+  so a package step that failed after `platform-tools` landed leaves a copy every declared program is in.
+  The SDK writes one
+  `package.xml`
+  into a package's own directory once it has installed that package,
+  beside the files it placed,
+  so a package the step did not finish has its directory and no record of itself,
+  and `list` reads such a copy as drift rather than `ok`.
+  The next `install` then runs the package step again over the copy that is there.
+  This is the SDK's record and not this tool's own:
+  an Android copy an install of this tool finished carries both,
+  and one whose packages the SDK's own programs fetched into it carries only the packages' records.
+  Two limits stay open.
+  A copy whose packages are all recorded but whose install was killed between the last package and this tool's
+  marker still reads as installed here,
+  while `prune --toolchain` keeps it for want of the marker;
+  a package whose own installation `sdkmanager` records before its files are all in place would read as finished too,
+  and nothing on a machine of this project can show that order without downloading a package.
   A re-run does `remove_dir_all` of `<install dir>/cmdline-tools/<version>` and then renames the fresh one in,
   so for that window the command-line tools a person uses are gone;
   no exchange covers that step.
   The packages the earlier run fetched are not removed by it.
-  Both limits are open,
-  and closing the first needs a record of the packages an install placed.
+  Both of those limits are open too,
+  and closing the first needs an exchange of the tools' directory rather than a removal and a rename.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
   so each must be one plain directory name:
