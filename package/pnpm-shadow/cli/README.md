@@ -522,7 +522,14 @@ The numbers and their spread are in `doc/handover/catalog-specifier-policy.md`.
 ## Checks
 
 ```bash
+mise run //package/pnpm-shadow/cli:format:rust
 mise run //package/pnpm-shadow/cli:lint
 mise run //package/pnpm-shadow/cli:lint:clippy
 mise run //package/pnpm-shadow/cli:test
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/pnpm-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
