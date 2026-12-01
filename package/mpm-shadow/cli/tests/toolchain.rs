@@ -698,17 +698,22 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
     assert!(!stdout.contains("no unnamed cargo version"), "{stdout}");
 }
 
-/// The version directories the `archive`,
-/// `go-install` and `android-sdk` routes install into are named one per line by a dry run,
+/// The version directories the `archive` and `go-install` routes install into are named one per line by a dry run,
 /// and taken by a real run,
-/// once no known lock names them;
-/// that is the whole of issue 6695 at the boundary a person meets it,
-/// where before it a dry run in this state printed that it had nothing to delete.
+/// once no known lock names them,
+/// and an `android-sdk` copy of the same state is named by neither and stays,
+/// because that route writes nothing after the package step it runs last.
 #[test]
-fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_routes() {
+fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_routes() {
     let fixture = Fixture::new();
     fs::create_dir_all(global_config(&fixture)).expect("make the machine-global config");
-    // The machine-global lock names no row, so nothing below is named by a known lock.
+    // What: a machine-global lock naming no row.
+    // Why: the state each copy below is judged in is one no known lock names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), JSON.stringify({ tools: {} }));
+    // ```
     fs::write(global_config(&fixture).join(LOCK_FILE_NAME), "{\"tools\":{}}")
         .expect("write the machine-global lock");
     let root = global_toolchain_root(&fixture);
@@ -754,9 +759,8 @@ fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_ro
     write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
     write_program(&android.join("platform-tools").join("adb"));
 
-    // The tool directories are listed in name order, and each version the same way, so the three lines have one order.
+    // The tool directories are listed in name order, and each version the same way, so the two lines have one order.
     let expected: Vec<String> = vec![
-        format!("deleted {}", android.display()),
         format!("deleted {}", go.display()),
         format!("deleted {}", archive.display()),
     ];
@@ -773,7 +777,7 @@ fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_ro
     );
     assert!(archive.is_dir(), "a dry run deletes nothing");
     assert!(go.is_dir(), "a dry run deletes nothing");
-    assert!(android.is_dir(), "a dry run deletes nothing");
+    assert!(android.is_dir(), "a dry run deletes nothing, and no shape judges an Android copy");
 
     let real = fixture.run(&["prune", "--toolchain", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
@@ -784,11 +788,83 @@ fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_ro
     );
     assert!(!archive.exists(), "the archive copy no lock names went");
     assert!(!go.exists(), "the Go copy no lock names went");
-    assert!(!android.exists(), "the Android copy no lock names went");
+    assert!(
+        android.is_dir(),
+        "the Android copy stays, because nothing shows that its package step ended"
+    );
     assert!(
         root.join("uv").is_dir() && root.join("goserve").is_dir() && root.join("android-sdk").is_dir(),
         "each tool's own directory stays, for the hidden names an install may have left in it"
     );
+}
+
+/// An empty result says what it is:
+/// the run deleted nothing and may have left copies it cannot judge,
+/// and it does not claim that every version there is named by a known lock.
+/// A directory two tool ids share and a copy whose finish does not show both stand here,
+/// so the second claim would be false.
+#[test]
+fn an_empty_prune_result_names_the_copies_it_may_not_judge() {
+    let fixture = Fixture::new();
+    fs::create_dir_all(global_config(&fixture)).expect("make the machine-global config");
+    // What: the machine-global lock, naming one row whose id becomes the directory the copy stands in,
+    //  at a version that is not installed.
+    // Why: one lock row per directory is a directory this run judges, and this one is judged and kept because the
+    //  version it names is the only version there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), JSON.stringify({ tools: { 'conda:bubblewrap': { request: 'conda:bubblewrap@latest', route: 'archive', version: '0.12.0', bins: ['bwrap'] } } }));
+    // ```
+    fs::write(
+        global_config(&fixture).join(LOCK_FILE_NAME),
+        "{\"tools\":{\"conda:bubblewrap\":{\"request\":\"conda:bubblewrap@latest\",\"route\":\"archive\",\"version\":\"0.12.0\",\"bins\":[\"bwrap\"]}}}",
+    )
+    .expect("write the machine-global lock");
+    let root = global_toolchain_root(&fixture);
+    // What: the copy the lock names, which this run keeps.
+    // Why: a run with nothing to delete is the state the empty line is printed in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = join(root, 'conda-bubblewrap', '0.12.0');
+    // writeProgram(join(named, 'bin', 'bwrap'));
+    // writeFileSync(join(named, COMPLETE_MARKER), 'conda:bubblewrap 0.12.0 sha256:' + '0'.repeat(64) + '\n');
+    // ```
+    let named: PathBuf = root.join("conda-bubblewrap").join("0.12.0");
+    write_program(&named.join("bin").join("bwrap"));
+    fs::write(
+        named.join(COMPLETE_MARKER),
+        "conda:bubblewrap 0.12.0 sha256:0000000000000000000000000000000000000000000000000000000000000000\n",
+    )
+    .expect("write the named copy's completion marker");
+    // What: a copy no lock names, of a route whose finish no lock can show.
+    // Why: the run keeps it, so the empty line must not claim that every version there is named by a lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const android = join(root, 'android-sdk', '23.0');
+    // writeProgram(join(android, 'cmdline-tools', '23.0', 'bin', 'android'));
+    // writeProgram(join(android, 'platform-tools', 'adb'));
+    // ```
+    let android: PathBuf = root.join("android-sdk").join("23.0");
+    write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
+    write_program(&android.join("platform-tools").join("adb"));
+
+    let empty = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(empty.status.code(), Some(0), "{}", text(&empty.stderr));
+    let stdout = text(&empty.stdout);
+    assert!(stdout.starts_with("nothing to delete under "), "{stdout}");
+    assert!(
+        !stdout.contains("every tool version there is named by a known lock"),
+        "the line no longer claims that every version is named by a lock: {stdout}"
+    );
+    assert!(
+        stdout.contains("a copy whose finish does not show") && stdout.contains("a directory this run does not judge"),
+        "the line names the copies the run may not judge: {stdout}"
+    );
+    assert!(named.is_dir(), "a dry run deletes nothing");
+    assert!(android.is_dir(), "a dry run deletes nothing");
 }
 
 /// The machine-global plan and lock under a fixture's disposable home.
