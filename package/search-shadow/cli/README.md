@@ -44,9 +44,11 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Under kyber it is accepted and ignored.
   If the kernel refuses the call,
   the tool runs at normal priority.
-  This is one of the crate's two `unsafe` calls;
-  the other asks the system whether this user may execute a candidate program,
-  in `src/real_binary.rs`.
+  This is one of the crate's three `unsafe` calls;
+  the others ask the system whether this user may execute a candidate program,
+  in `src/real_binary.rs`,
+  and replace this process with the program,
+  in `src/exec_directly.rs`.
 - Runs the first program on `PATH` that this user may execute,
   as a shell's own search does,
   so a file whose execute bits belong to another user is passed over (see "Which program runs").
@@ -241,6 +243,8 @@ so the rule has three parts that do not depend on either:
   so a path made to name a shadow after the check cannot reach the start.
   A script,
   an unreadable program or a launcher is started by its path.
+  The start is `execve` itself and never `execvp`,
+  so no shell stands between the file and the kernel (see "When a start fails").
 - Arrival.
   Every start of the real tool that the shim makes sets `MONOCHROMATIC_SHADOW_STARTED_BY` to the starter's mode (`exec` or `spawn`),
   process number,
@@ -309,6 +313,66 @@ not the `grep` the script reaches.
 A marker that names no tool still stops the shadow,
 because its shape cannot be told apart from a loop.
 An older release writes such a marker.
+
+## When a start fails
+
+The real tool is started with `execve` itself,
+never through `execvp`.
+`execvp` answers a file the kernel refuses (`ENOEXEC`) by running `/bin/sh` on it,
+and a compiled program is started through a descriptor that is closed on exec,
+so that shell found `/proc/self/fd/3` closed and printed
+`/bin/sh: /proc/self/fd/3: No such file or directory` with status 127:
+a message naming no tool,
+in place of this crate's line.
+`execve` makes no such retry,
+so the kernel's own answer reaches the line below
+(issue 6773).
+
+Every start this crate cannot make ends with one line on standard error and status 126:
+
+```text
+search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <what to check>
+```
+
+The first name is the tool the person typed,
+which is the name the shadow was started under.
+The path is the program the PATH lookup chose,
+never the descriptor path the kernel is given.
+One sentence follows the system's own words,
+chosen by a cause this crate can tell apart:
+
+- The program is gone.
+  The `stat` of its path at that moment answers that no file exists there,
+  so something moved it between the lookup and the start,
+  and the line says so and asks for the command again.
+- The program is there and its interpreter or loader is missing.
+  The line names that file:
+  the program after `#!` on a script's first line,
+  or the dynamic linker a compiled program's own file points at.
+  A program the shadow may not read is the one case its bytes cannot name (issue 6781).
+- The caller may not execute the program.
+  The lookup passes such a candidate over and runs the tool behind it (see "Which program runs"),
+  so this line comes from a file whose rights changed between that answer and the start.
+  It names the execute bit to add,
+  the folders on the way to search,
+  and a `noexec` mount,
+  which refuses every program on it.
+- The kernel refuses the file.
+  The line says which shape its first bytes show:
+  the ELF magic (cut short,
+  damaged,
+  or built for another processor),
+  a `#!` line the kernel will not take,
+  or neither.
+- The chosen file turned out to be a shadow.
+  The line names the shadow and says to put the real tool first on PATH.
+
+A fault no sentence knows keeps the system's own words and claims no cause.
+A start that reaches a program the shell then refuses is not a refused start:
+a script whose mode has no read bit for you is started by the kernel through its own interpreter,
+that interpreter cannot read the file either,
+and its message stands,
+because this crate may not read the file to see that it is a script.
 
 ## Version and help
 
@@ -508,9 +572,13 @@ mise run //package/search-shadow/cli:test:container
 
 ## Owner answers of 2026-11-10
 
-- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited
-  too, the owner answered at 2026-11-10T08:23:02-05:00: "Cap its output (Recommended)". So the shadow caps
-  its own output, rather than treating known scratch roots as a repository root.
+- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited too,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Cap its output (Recommended)".
+  So the shadow caps its own output,
+  rather than treating known scratch roots as a repository root.
 - Asked whether `SEARCH_SHADOW_ALLOW_WIDE=1` should lift the refusal of `rg` with a piped standard input and
-  a named path, the owner answered at 2026-11-10T08:23:02-05:00: "Keep no override". So the refusal stands
-  whatever that variable says.
+  a named path,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Keep no override".
+  So the refusal stands whatever that variable says.

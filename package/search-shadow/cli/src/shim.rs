@@ -93,8 +93,9 @@ use crate::shadow_identity::{
 /// Imports the function that lowers the disk priority.
 use crate::priority::lower_disk_priority;
 
-/// Imports the line a refused start prints.
-use crate::refused_start::describe_refused_start;
+/// Imports the line a refused start prints,
+/// and the reason it describes.
+use crate::refused_start::RefusedStart;
 
 /// Imports the PATH lookup that finds the real tool.
 use crate::real_binary::find_in_path;
@@ -321,7 +322,15 @@ pub fn run_shim(
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the
     // path and the argument list without giving them away, and `name` is the tool the arrival marker of that start
     // names.
-    let error = replace_process(&real, &arguments, name);
-    eprintln!("{}", describe_refused_start(&real, &error.to_string()));
+    let fault = replace_process(&real, &arguments, name);
+    // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the reason
+    // together, and `.line()` is the one text this crate prints for a start that did not happen.
+    // Why:      The exec path and the spawn path must read the same for the same fault.
+    let refused: RefusedStart = RefusedStart {
+        tool: name.to_string(),
+        program: real,
+        fault,
+    };
+    eprintln!("{}", refused.line());
     return EXEC_FAILED_EXIT_CODE;
 }
