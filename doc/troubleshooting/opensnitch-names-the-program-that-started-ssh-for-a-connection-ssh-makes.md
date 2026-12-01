@@ -3280,7 +3280,7 @@ and runs 20 to 23 and 26 to 28 `v1.8.0`.
 On `v1.7.2` their `stock` jobs judged the child as something else on 2 of ten tries in run 18,
 on 3 in run 24 and on none in run 30;
 on `master` on 4 in run 25 and on 2 in run 29 and on none in run 19;
-and on `v1.8.0` on 5 in run 26, on 4 in run 28 and on none in runs 20 and 27.
+and on `v1.8.0` on 5 in run 26, on 4 in run 28 and on none in runs 20 and 27,
 which is 5 of 30 tries on `v1.7.2`, 6 of 30 on `master` and 9 of 40 on `v1.8.0`,
 20 of the 100 tries of the ten runs of those thirteen that reached the asserting step.
 In the twentieth run's `patched` job and in the `stock` jobs of runs 21, 22 and 23,
