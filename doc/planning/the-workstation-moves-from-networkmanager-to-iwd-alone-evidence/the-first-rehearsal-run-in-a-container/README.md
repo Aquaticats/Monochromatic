@@ -1,9 +1,68 @@
-# The first rehearsal, as one command: what it runs, what it checks, and that it has never been run
+# The first rehearsal: not runnable as it stands, and what stands in the way
 
 Status:
 agent-written,
 unapproved and non-final;
 the owner declares completion.
+
+**Do not run this.**
+The fourth gate read of 2026-11-30 went through the second script line by line and found nine defects that
+stop it before its first check,
+and one of those is the topology and not a line:
+a frame is delivered only between radios of the same network namespace's group
+(`mac80211_hwsim_main.c`,
+`mac80211_hwsim_tx_frame_no_nl`:
+`if (data->netgroup != data2->netgroup) continue;`),
+and a radio takes the group of the namespace that asked for it,
+so the access point's radio and the station's radio,
+each made in its own namespace,
+never hear each other.
+The design page says the same in "First rehearsal",
+and neither script is corrected:
+this round may not load a kernel module on this machine,
+so a corrected script could not be shown running either,
+and a correction nobody could run is not what a reader needs.
+
+## What stands in the way, in one line each
+
+1. `iwd --version` names a program the package does not ship:
+   `pacman --query --list iwd` lists `/usr/bin/iwctl`,
+   `/usr/bin/iwmon`,
+   `/usr/bin/hwsim` and `/usr/lib/iwd/iwd`,
+   and no `/usr/bin/iwd`,
+   so `set -eu` ends the script there.
+2. `--nointeractive` is not one of iwd's options,
+   and its parser returns failure for anything that is not one.
+3. The script never writes `/etc/iwd/main.conf`,
+   so `EnableNetworkConfiguration` stays off and the DHCP client,
+   the router solicitation and the resolver handoff,
+   which are the rehearsal's whole subject,
+   never happen.
+4. The access point is never started:
+   an `.ap` file is read only by `net.connman.iwd.AccessPoint.StartProfile`,
+   which the script never calls,
+   and the device is never put in `ap` mode.
+5. Two `iwd` cannot hold one bus name,
+   and the script gives both namespaces one bus.
+6. The two radios are made one per namespace,
+   which is the netgroup defect above;
+   the fix is to make both in one namespace and move one into each side with
+   `iw phy <name> set netns name <namespace>`,
+   which is what iwd's own runner does.
+7. The four `/proc/sys/net/ipv6/conf/` reads and `resolvectl status` run in the container's own namespace and
+   not in the station's,
+   and the resolver is outside the namespace whose link it would describe.
+8. `iw` is not in the container's package list,
+   and the move of a radio between namespaces needs it.
+9. The package versions are the mirror's and not this machine's,
+   while the script's own comment says they are this machine's.
+
+The driver has three defects of its own,
+which the same read listed:
+its `rmmod` reminder is printed on the last path only and it traps no signal,
+it writes `the-run.txt` into the tracked folder,
+and the container it starts is a scope of its own that outlives a killed driver.
+None of them is corrected here either.
 
 This folder holds the first rehearsal of `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`
 as the one command the owner's answer of 2026-11-30 makes it:
@@ -111,9 +170,9 @@ because iwd's access point is WPA-PSK only.
   which was measured for an earlier draft,
   so the audit lines a run here would write are about the container's own accesses and not about this machine's boot.
 
-## It has never been run
+## It has never been run, and it is not runnable
 
-The round that wrote this folder may not load a kernel module on this machine,
+No round may load a kernel module on this machine,
 so neither script has run,
 and no sentence in the design page rests on its output.
 What is known from elsewhere:
@@ -122,5 +181,13 @@ What is known from elsewhere:
 `mac80211_hwsim_new_radio`:
 `if (info) net = genl_info_net(info); else net = &init_net;`,
 `HWSIM_CMD_NEW_RADIO` with `GENL_UNS_ADMIN_PERM` and the family's `.netnsok = true`),
-which is what the first step of the rehearsal was designed around and what this folder's first run would
-confirm or refuse.
+which is still what makes the radio appear where it is asked for.
+What that does **not** give is a layer-2 path between two namespaces:
+the frames are matched by group,
+and each namespace has its own,
+so the move above is what the topology needs and what the script lacks.
+
+Running it today gets as far as its fourth step and no result,
+and it costs the module load and its window for nothing.
+What the design page says about it is in "First rehearsal",
+which opens by saying the same.
