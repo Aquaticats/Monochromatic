@@ -222,7 +222,85 @@ Pending.
 
 ## The control that lists every fixed-scope call
 
-Pending.
+The scan that lists every place a source prints a command
+(`tests/printed_remedy/every_command_the_source_prints_is_a_listed_site.rs`) now carries a second list,
+`CALLS`,
+of every call of the two builders whose scope is written as a fixed value.
+The list holds seven entries,
+which is what the four searches in the first section find:
+
+- `the_command_in_a_checkout("update", &word)` and `the_command_in_a_checkout("install", "")`
+  in the checkout arm of the old-copy sentence,
+  whose scope is that arm's own;
+- `the_command(ScopeKind::Global, "update", &word)` and `the_command(ScopeKind::Global, "install", "")`
+  in the machine-wide arm of the same sentence,
+  whose scope is that arm's own;
+- `the_command(ScopeKind::Repo, "install", "")` in that same machine-wide arm,
+  which is the one call whose scope is not its arm's and which the words "inside a checkout" beside it say;
+- `the_command_in_a_checkout("install", "")` in `repair_command`'s repository arm,
+  whose scope is that arm's own;
+- `the_command(ScopeKind::Global, "install", "")` in `repair_command`'s machine arm,
+  whose scope is that arm's own.
+
+A call that writes the run's own scope needs no entry,
+and the control counts those calls as well,
+so a rule that simply listed every call cannot pass:
+the scan found 42 calls,
+of which 35 write `scope`,
+`scope.kind` or `ctx.scope.kind` and are exempt by construction.
+
+### What the control reads, and what it cannot
+
+It reads the whole of `src` as text,
+skips the crate's 90 `*_tests.rs` modules by the same walk the command scan uses,
+and finds each call by the builder's name followed by a parenthesis.
+It takes the call from that name to its matching closing parenthesis,
+so a call written over several lines is one call,
+and it keys a listed entry on the file and the whole call with every run of whitespace read as one space.
+It skips a call standing on a comment line,
+and the builders' own declarations.
+
+What it cannot see is written in the file's header beside the list:
+it reads calls by the builders' names,
+so a helper that builds a command's text out of its own `match` on a scope,
+which is `older_lock_message_for` in `src/toolchain/cargo_installs/the_older_lock_sentence.rs`,
+is the command scan's business and not this list's;
+and a `)` written inside a string argument would end a call early.
+
+### The control is shown red first
+
+The plant was one unlisted fixed-scope call in the machine-wide arm of the old-copy sentence,
+`let planted: String = the_command(ScopeKind::Global, "list", "");`,
+which compiles and prints nothing.
+`cargo nextest run --release --test printed_remedy -E "test(every_call_that_spells_a_fixed_scope_is_a_listed_call)"`
+failed with status 100 and named the place:
+
+`toolchain/old_copies/why_the_copy_stays.rs:129: the_command(ScopeKind::Global, "list", "") writes a scope of its own and is in no list of calls`
+
+The whole output is kept as `the-listing-control-red-with-one-planted-unlisted-fixed-scope-call.log`.
+The plant was then removed,
+and `git status --short package/mpm-shadow/cli/src/` shows no change under `src`,
+so the arm is the file's own text again.
+The same control then passed,
+with three others of its file,
+in the run the section "The tasks this round ran" names.
+
+### What was chosen, and what it costs
+
+The entry is keyed on the whole call and not on the scope argument alone.
+Keying on `ScopeKind::Global` would let a second Global call in the same file hide behind the first,
+which is the defect the list exists for;
+the cost of the whole call is that a reformat of a call makes its entry stale,
+and the control then fails and asks for the entry to be written again.
+That failure is loud and named by file and line,
+which is the trade this control wants.
+
+Calls of `the_command_in_a_checkout` are listed even though that builder takes no scope,
+because its scope is fixed by construction:
+the command it prints is a checkout's,
+under the name only a checkout's install links,
+so a call of it inside a machine-wide arm is the same defect a fixed `ScopeKind::` value would be,
+and this list is the only place that can see it.
 
 ## The assertion beside the command without `-g`
 
