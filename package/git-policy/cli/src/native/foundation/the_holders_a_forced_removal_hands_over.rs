@@ -200,7 +200,7 @@ pub trait TheHoldersAForceEnds {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders });   // throws AHolderItCannotEnd
+    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders, blind });   // throws AHolderItCannotEnd
     /// ```
     fn before_the_clone_leaves_its_slot(
         &self,
