@@ -18,8 +18,10 @@
 # The logs were fetched into a scratch folder of the reading round's own, which was
 # deleted when the round ended.  From each run's log, the lines kept are these five
 # families and nothing else, because each is a line a count in the README is taken from:
-#   1. === the table after N sleeping programs were started: N entries (TYPE max_entries=1024) ...
-#      how many of the places the table has were taken when the tries began;
+#   1. === the table after N programs were started: N entries (TYPE max_entries=1024) ...
+#      how many of the places the table has were taken when the tries began (the step's
+#      script has since been reworded to print "N sleeping programs"; every run kept here
+#      printed the words above);
 #   2. the table holds N entries (TYPE max_entries=1024)
 #      the same count for one try of a full table, printed once per try;
 #   3. === with the table full, N of M tries judged the child as something else

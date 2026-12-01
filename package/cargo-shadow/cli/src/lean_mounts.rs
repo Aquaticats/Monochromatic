@@ -433,27 +433,21 @@ fn read_declared() -> DeclaredMounts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readRemembered = (): DeclaredMounts => { const record = readApart(stateDirectory(), passNow()); return record.unread === undefined ? { kind: 'names', names: [...record.points.keys()] } : { kind: 'not-read', why: record.unread }; };
+/// const readRemembered = (): DeclaredMounts => { const record = readApart(stateDirectory()); return record.unread === undefined ? { kind: 'names', names: [...record.points] } : { kind: 'not-read', why: record.unread }; };
 /// ```
 fn read_remembered() -> DeclaredMounts {
-    // What: `record` is every mount point the record names, with the second a pass last saw a file system mounted there.
-    // Why: the rule asks only whether a folder is named, and the seconds are what a later pass writes down.
-    // The second is the pass's own clock and not the wall clock as the machine reports it,
-    // because a line of the older shape is stamped with it and `remember` then weighs that stamp
-    // against the same clock; a pass that stamped with the raw clock and weighed with the corrected one
-    // would keep a line alive for as long as the machine's clock stands ahead.
+    // What: `record` is every mount point the record names.
+    // Why: the rule asks only whether a folder is named, and nothing here weighs a time.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const record = readApart(stateDirectory(), passNow())
+    // const record = readApart(stateDirectory())
     // ```
-    let record: remembered_mount_points::Record = remembered_mount_points::read_apart(
-        crate::lean_progress::state_directory().as_deref(),
-        crate::lean_clock::pass_now(),
-    );
+    let record: remembered_mount_points::Record =
+        remembered_mount_points::read_apart(crate::lean_progress::state_directory().as_deref());
     return match record.unread {
         Some(why) => DeclaredMounts::NotRead(why),
-        None => DeclaredMounts::Names(record.points.into_keys().collect()),
+        None => DeclaredMounts::Names(record.points.into_iter().collect()),
     };
 }
 
@@ -578,22 +572,15 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
     };
     let mounted: DeclaredMounts = read_mounted();
     return match &mounted {
-        // What: the record is kept with the second this pass is at, so a later pass can tell a mount point it still sees mounted
-        // from one that went.
-        // Why: a line whose folder is gone and that no pass has seen for the stale period is dropped, and the record is read by
-        // every pass.
+        // What: the record is kept with the mount points this pass read, and nothing of it is dropped.
+        // Why: a line is the one fact that keeps a path below an unmounted file system from reading as gone, and a
+        // person removes a line when nothing will be mounted there again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // DeclaredMounts::Names(points, _) => remember(directory, points, passNow()),
+        // DeclaredMounts::Names(points) => remember(directory, points),
         // ```
-        DeclaredMounts::Names(points) => {
-            remembered_mount_points::remember(
-                Some(directory),
-                points,
-                crate::lean_clock::pass_now(),
-            )
-        }
+        DeclaredMounts::Names(points) => remembered_mount_points::remember(Some(directory), points),
         DeclaredMounts::NotRead(why) => vec![format!(
             "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
         )],

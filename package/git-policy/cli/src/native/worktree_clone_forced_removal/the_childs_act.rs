@@ -528,22 +528,36 @@ fn make_the_childs_answer(
     let rest: TheRestOfTheAct = request.rest.make_the_rest();
     return match rest {
         // What: an act and a rest that finished, which the receipt files as `done`.
-        // Why:  a done answer is no news for the next command, and the lines say what it ended.
+        // Why:  a done answer is no news for the next command, and the lines say what it ended and destroyed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [{ outcome: 'done' }, lines];
+        // lines.push(...rest.report); return [{ outcome: 'done' }, lines];
         // ```
-        TheRestOfTheAct::Done => (
-            TheActsAnswer {
-                dataset,
-                nonce: requester.nonce.clone(),
-                outcome: ReceiptOutcome::Done,
-                failed_step: None,
-                errno: None,
-            },
-            lines,
-        ),
+        TheRestOfTheAct::Done => {
+            // What: the report the finished rest left, in the lines a removal prints for what it destroyed.
+            // Why:  the command's terminal is gone once the act went to a child,
+            //  and the report is the only trace of a destruction that outlives the removal beyond its
+            //  records, so the child files it beside the lines of its own endings
+            //  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // lines.push(...request.rest.theReportOfTheRest());
+            // ```
+            let report: Vec<String> = request.rest.the_report_of_the_rest();
+            lines.extend(report);
+            (
+                TheActsAnswer {
+                    dataset,
+                    nonce: requester.nonce.clone(),
+                    outcome: ReceiptOutcome::Done,
+                    failed_step: None,
+                    errno: None,
+                },
+                lines,
+            )
+        }
         // What: a step of the rest that refused files a failed answer under the word the design gives
         //       an ending this build did not make, and its own sentence goes among the lines.
         // Why:  the receipt's grammar refuses a failed answer that names no step,

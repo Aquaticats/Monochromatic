@@ -37,6 +37,10 @@ use std::io::Read;
 /// Imports `Path` from `std::path`.
 use std::path::Path;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The size of the buffer a file is hashed through,
 /// in bytes.
 const READ_CHUNK_BYTES: usize = 64 * 1024;
@@ -83,7 +87,7 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
         Err(error) => {
             return Err(format!(
                 "cannot open {} to hash it: {error}",
-                path.display()
+                shown_in_a_sentence(path)
             ));
         }
     };
@@ -95,7 +99,7 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
             Err(error) => {
                 return Err(format!(
                     "cannot read {} to hash it: {error}",
-                    path.display()
+                    shown_in_a_sentence(path)
                 ));
             }
         };

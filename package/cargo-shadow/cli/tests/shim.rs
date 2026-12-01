@@ -2,6 +2,18 @@
 //! the built binary started as `cargo` and as `cargo-shadow`,
 //! against a fake cargo on PATH.
 
+/// What:
+/// `use std::os::unix::ffi::OsStringExt;` imports the trait that adds `OsString::from_vec`,
+/// which builds an operating-system string from raw bytes.
+/// Why:
+/// The control of issue 6802 spells a `PATH` entry whose last byte is `0xFF`,
+/// which no text type can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const entry: Buffer = Buffer.from([0x23, 0xff]);
+/// ```
+use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
@@ -379,6 +391,133 @@ fn a_missing_real_cargo_is_reported_with_the_not_found_code() {
         .expect("start the shadow");
 
     assert_eq!(output.status.code(), Some(127));
+}
+
+/// The pound sign byte followed by one that begins no text.
+/// This is the first entry of the list in the control below,
+/// and no text type can hold it.
+/// It is a boundary input of the test rather than a copy of any program's output.
+const NOT_TEXT: [u8; 2] = [b'#', 0xff];
+
+#[test]
+fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text() {
+    // What: The list's first entry holds the byte `0xFF`, which no text type can hold,
+    // and the stand-in real cargo sits in the
+    // entry behind it.
+    // Why: The shadow used to read the whole value as text, fail on it,
+    // and answer that no real cargo was on the list (issue
+    // 6802). The entry names no folder that exists, which is the shape a shell also passes over,
+    // so nothing on this machine has
+    // to hold a name that is not text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const list = Buffer.concat([Buffer.from([0x23, 0xff]), Buffer.from(':'), Buffer.from(world.fake_directory)]);
+    // ```
+    let world = make_world();
+    write_lock(&world, STALE);
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(&NOT_TEXT);
+    bytes.push(b':');
+    bytes.extend_from_slice(world.fake_directory.as_os_str().as_encoded_bytes());
+    let path_variable: std::ffi::OsString = std::ffi::OsString::from_vec(bytes);
+
+    let output = shadow_command(&world)
+        .args(["fmt", "--check"])
+        .current_dir(world.repository.join(CRATE_DIR))
+        .env("PATH", &path_variable)
+        .env("CI", "")
+        .env("FAKE_CARGO_LOG", &world.log)
+        .env("FAKE_CARGO_EXIT", DISTINCT_EXIT_CODE.to_string())
+        .output()
+        .expect("start the shadow");
+
+    // What: `String::from_utf8_lossy(&output.stdout)` reads the stand-in's standard output; the stand-in prints text,
+    // so the lossy
+    // read loses nothing here.
+    // Why: The answer must be the stand-in's own output, not a line of the shadow's.
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim_end(),
+        format!("{FAKE_MARKER} fmt --check"),
+        "the shadow did not run the stand-in behind the entry that is not text: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(DISTINCT_EXIT_CODE),
+        "the shadow did not pass the stand-in's own status through"
+    );
+    assert_eq!(log_lines(&world), vec!["fmt --check".to_string()]);
+}
+
+#[test]
+fn an_unset_path_says_that_the_variable_is_missing() {
+    // What: The variable is removed from the shadow's environment, and the shadow is asked for its version.
+    // Why: The sentence about a list with no real cargo is false when there is no list at all,
+    // and a reader sent to fix a
+    // `PATH` that is not there is sent to nothing (issue 6802).
+    let world = make_world();
+
+    let output = shadow_command(&world)
+        .args(["--version"])
+        .current_dir(world.repository.join(CRATE_DIR))
+        .env_remove("PATH")
+        .output()
+        .expect("start the shadow");
+
+    let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(127),
+        "the shadow did not end with the status a missing program is given: {said}"
+    );
+    assert!(
+        said.contains("PATH is not set"),
+        "the shadow does not say the variable is missing: {said}"
+    );
+    assert!(
+        said.contains("no default path"),
+        "the shadow does not say it keeps no default path of its own: {said}"
+    );
+    assert!(
+        !said.contains("no real cargo found on PATH"),
+        "the shadow asked its reader to fix a list that is not there: {said}"
+    );
+}
+
+#[test]
+fn an_empty_path_entry_is_skipped_on_purpose() {
+    // What: The list is one empty entry followed by the stand-in's folder,
+    // and the crate root holds an executable file named
+    // `cargo` that a shell would run, because a shell reads the empty entry as the folder the command stands in.
+    // Why: The shadow skips that entry on purpose,
+    // so the folder a cargo command was pointed at cannot choose the program that
+    // runs it; the one case this loses is a real cargo reachable only through the empty entry (issue 6802).
+    let world = make_world();
+    write_lock(&world, STALE);
+    let in_the_folder: PathBuf = world.repository.join(CRATE_DIR).join("cargo");
+    std::fs::write(&in_the_folder, "#!/bin/sh\nexit 42\n").expect("write the file in the folder");
+    std::fs::set_permissions(&in_the_folder, std::fs::Permissions::from_mode(0o755))
+        .expect("make it executable");
+    let path_variable: String = format!(":{}", world.fake_directory.display());
+
+    let output = shadow_command(&world)
+        .args(["fmt", "--check"])
+        .current_dir(world.repository.join(CRATE_DIR))
+        .env("PATH", path_variable)
+        .env("CI", "")
+        .env("FAKE_CARGO_LOG", &world.log)
+        .env("FAKE_CARGO_EXIT", DISTINCT_EXIT_CODE.to_string())
+        .output()
+        .expect("start the shadow");
+
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim_end(),
+        format!("{FAKE_MARKER} fmt --check"),
+        "the empty entry chose the file in the folder the command stood in: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(DISTINCT_EXIT_CODE));
 }
 
 #[test]
