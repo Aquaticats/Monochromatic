@@ -2250,42 +2250,41 @@ fn probe_the_count_of_two_rounds() {
 
 /// Probe (temporary):
 /// every entry below `directory`,
-/// to two levels,
+/// one level deep,
 /// with its size.
 fn probe_listing(directory: &Path) -> String {
     let mut text: String = String::new();
-    let Ok(names) = std::fs::read_dir(directory) else {
-        return String::from("<no directory>\n");
-    };
-    let mut sorted: Vec<PathBuf> = names
-        .flatten()
-        .map(|entry| return entry.path())
-        .collect();
-    sorted.sort();
-    for path in sorted {
+    for path in probe_names_of(directory) {
         let held = std::fs::symlink_metadata(path.as_path());
-        let size: u64 = held.as_ref().map(std::fs::Metadata::len).unwrap_or(0);
+        let bytes: u64 = held.as_ref().map(std::fs::Metadata::len).unwrap_or(0);
         let kind: &str = match held.as_ref().map(std::fs::Metadata::file_type) {
             Ok(found) if found.is_symlink() => "link",
             Ok(found) if found.is_dir() => "dir",
             Ok(_) => "file",
             Err(_) => "gone",
         };
-        text.push_str(&format!("{} {kind} {size}\n", path.display()));
-        let Ok(below) = std::fs::read_dir(path.as_path()) else {
-            continue;
-        };
-        let mut inner: Vec<PathBuf> = below
-            .flatten()
-            .map(|entry| return entry.path())
-            .collect();
-        inner.sort();
-        for deeper in inner {
-            let size: u64 = std::fs::symlink_metadata(deeper.as_path())
-                .map(|held| held.len())
+        text.push_str(&format!("{} {kind} {bytes}\n", path.display()));
+        for deeper in probe_names_of(path.as_path()) {
+            let below: u64 = std::fs::symlink_metadata(deeper.as_path())
+                .map(|found| return found.len())
                 .unwrap_or(0);
-            text.push_str(&format!("  {} {size}\n", deeper.display()));
+            text.push_str(&format!("  {} {below}\n", deeper.display()));
         }
     }
     return text;
+}
+
+/// Probe (temporary):
+/// the paths one directory holds,
+/// in name order.
+fn probe_names_of(directory: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| return entry.path())
+        .collect();
+    paths.sort();
+    return paths;
 }
