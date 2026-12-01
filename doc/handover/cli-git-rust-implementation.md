@@ -7932,15 +7932,21 @@ and a copy that ended always leaves its record.
   cargo-shadow's read names four High findings,
   each a removal in a fault state,
   so the cleanup timer stays off.
-  search-shadow's names one,
-  a wait with no bound after the cap's kill.
-  Rounds run on the High and Medium findings.
+  Two of those four are mended on `main`
+  (a link below a mount point,
+  merge `0ecb435a34`;
+  the others run).
+  search-shadow's one High finding,
+  a wait with no bound after the cap's kill,
+  is mended
+  (merge `2c7597c0c5`).
+  Rounds run on the findings still open.
   Not started:
   six Medium findings of the wrapper's removal read,
   which the planning round places among the build's rounds;
-  search-shadow's finding on a tool the cap stops while it also acts,
-  and mpm-shadow's on an Android copy with no marker,
-  which go to a gate reader as design choices;
+  what a gate read of 08:03:47 took of the shadow tools' design choices,
+  which the decision record holds under its heading on those choices,
+  and whose rounds are started;
   and the Low findings of all six reads.
   The next alphas follow when those rounds have merged,
   by the scripts under `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/`
