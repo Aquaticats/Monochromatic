@@ -31,7 +31,12 @@
 /// The stopped line is the only place a reader learns the answer was cut,
 /// so it must say what the tool that ran can do,
 /// and a table keeps the seventeen answers in one place instead of a branch in the line builder.
-/// Each row's comment names the help text the row was copied from.
+/// Each row's comment names the help text the row was copied from,
+/// and no row ends in a period,
+/// because the line writes the one that closes the sentence it puts the row in.
+/// A row that carried its own would print two,
+/// which is what the first built line did
+/// (`... prints one path per matching file.. To read all of it ...`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,14 +50,14 @@ pub const WAYS_TO_READ_LESS: &[(&str, &str)] = &[
     (
         "rg",
         "`-g/--glob GLOB` searches fewer files, `-m/--max-count NUM` limits the matching lines per file searched, \
-`-M/--max-columns NUM` shortens long lines, and `-l/--files-with-matches` prints one path per matching file.",
+`-M/--max-columns NUM` shortens long lines, and `-l/--files-with-matches` prints one path per matching file",
     ),
     // `/usr/bin/grep --help`, "search only files that match GLOB", "stop after NUM selected lines" and "print only
     // names of FILEs with selected lines".
     (
         "grep",
         "`--include=GLOB` searches fewer files, `-m/--max-count=NUM` stops after NUM selected lines in each file, and \
-`-l/--files-with-matches` prints one path per matching file.",
+`-l/--files-with-matches` prints one path per matching file",
     ),
     // `egrep` and `fgrep` on this machine are the script `/usr/bin/egrep`, which runs `grep -E` (and `-F`), and their
     // own `--help` is that same text:
@@ -60,95 +65,95 @@ pub const WAYS_TO_READ_LESS: &[(&str, &str)] = &[
     (
         "egrep",
         "as `grep`, which `egrep` runs with `-E`: `--include=GLOB` searches fewer files, `-m/--max-count=NUM` stops \
-after NUM selected lines in each file, and `-l/--files-with-matches` prints one path per matching file.",
+after NUM selected lines in each file, and `-l/--files-with-matches` prints one path per matching file",
     ),
     (
         "fgrep",
         "as `grep`, which `fgrep` runs with `-F`: `--include=GLOB` searches fewer files, `-m/--max-count=NUM` stops \
-after NUM selected lines in each file, and `-l/--files-with-matches` prints one path per matching file.",
+after NUM selected lines in each file, and `-l/--files-with-matches` prints one path per matching file",
     ),
     // `ugrep --help` in `localhost/monochromatic/search-shadow-test:latest`, "stop reading input upon MAX matches" and
     // "Restrict the number of files matched to NUM".
     (
         "ugrep",
         "`-m1` stops reading the input at the first match, `--max-files=NUM` limits the files searched, and \
-`-l/--files-with-matches` prints one path per matching file.",
+`-l/--files-with-matches` prints one path per matching file",
     ),
     // `ug --help` in that image is the same text as `ugrep --help`, byte for byte.
     (
         "ug",
         "`-m1` stops reading the input at the first match, `--max-files=NUM` limits the files searched, and \
-`-l/--files-with-matches` prints one path per matching file.",
+`-l/--files-with-matches` prints one path per matching file",
     ),
     // `ag --help` in that image, "Skip the rest of a file after NUM matches" and "Only print filenames that contain
     // matches".
     (
         "ag",
-        "`-m1` skips the rest of each file after one match, and `-l` prints one path per matching file.",
+        "`-m1` skips the rest of each file after one match, and `-l` prints one path per matching file",
     ),
     // `ack --help` in that image, "Stop searching in each file after NUM matches", "Stop searching after one match of
     // any kind" and "Print filenames with at least one match".
     (
         "ack",
         "`-m1` stops searching each file after one match, `-1` stops after one match of any kind, and `-l` prints one \
-path per matching file.",
+path per matching file",
     ),
     // `/usr/bin/find --help` lists `-maxdepth LEVELS`, `-name PATTERN` and `-quit` among its options, tests and actions.
     (
         "find",
         "`-maxdepth LEVELS` descends fewer levels, `-name PATTERN` selects fewer files, and `-quit` ends the search at \
-the first match.",
+the first match",
     ),
     // `/usr/bin/fd --help`, "Limit the directory traversal to a given depth" and "Limit the number of search results to
     // 'count' and quit immediately".
     (
         "fd",
-        "`-d/--max-depth DEPTH` descends fewer levels, and `--max-results COUNT` stops the search at COUNT paths.",
+        "`-d/--max-depth DEPTH` descends fewer levels, and `--max-results COUNT` stops the search at COUNT paths",
     ),
     // `fdfind` is the Debian name of the same program, so its help is `fd`'s (the `Containerfile` says fdfind is
     // "expected to stay unlinked", and no host here has it).
     (
         "fdfind",
-        "`-d/--max-depth DEPTH` descends fewer levels, and `--max-results COUNT` stops the search at COUNT paths.",
+        "`-d/--max-depth DEPTH` descends fewer levels, and `--max-results COUNT` stops the search at COUNT paths",
     ),
     // `bfs --help` in that image, "Ignore files deeper/shallower than N" and "Quit after this action is evaluated N
     // times".
     (
         "bfs",
-        "`-maxdepth N` ignores files deeper than N, and `-limit N` quits after N paths are printed.",
+        "`-maxdepth N` ignores files deeper than N, and `-limit N` quits after N paths are printed",
     ),
     // `tree --help` in that image, "Descend only level directories deep" and "Do not descend dirs with more than #
     // files in them".
     (
         "tree",
-        "`-L LEVEL` descends fewer levels, and `--filelimit N` does not descend folders holding more than N files.",
+        "`-L LEVEL` descends fewer levels, and `--filelimit N` does not descend folders holding more than N files",
     ),
     // `/usr/bin/du --help`, "print the total for a directory (or file, with --all) only if it is N or fewer levels
     // below the command line argument" and "display only a total for each argument".
     (
         "du",
-        "`-d/--max-depth=N` prints fewer totals, and `-s/--summarize` prints one total per argument.",
+        "`-d/--max-depth=N` prints fewer totals, and `-s/--summarize` prints one total per argument",
     ),
     // `ncdu --help` in that image offers `-x`, `--exclude` and `-o FILE`, and nothing that limits what it prints:
     // it is a full-screen browser, so the scan it was pointed at is the only thing that can be narrowed.
     (
         "ncdu",
         "nothing, because `ncdu` is a full-screen browser, so only a narrower folder or `--exclude PATTERN` shows \
-less.",
+less",
     ),
     // `tokei --help` in that image, "Ignore all files & directories matching the pattern", "Filters output by language
     // type" and "Do not print statistics about embedded languages".
     (
         "tokei",
         "`-e/--exclude PATTERN` counts fewer files, `-t/--types LANG` counts fewer languages, and `-C/--compact` \
-prints one line per language.",
+prints one line per language",
     ),
     // `cloc --help` in that image, "Exclude the given comma separated directories", "Do not count files having the
     // given file name extensions" and "Suppress all information messages, including errors, except for the final
     // report".
     (
         "cloc",
-        "`--exclude-dir=D1,D2` and `--exclude-ext=EXT` count fewer files, and `--quiet` drops the progress lines.",
+        "`--exclude-dir=D1,D2` and `--exclude-ext=EXT` count fewer files, and `--quiet` drops the progress lines",
     ),
 ];
 

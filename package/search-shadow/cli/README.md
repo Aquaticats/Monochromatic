@@ -512,6 +512,17 @@ So a run whose standard output is not a terminal passes that output through the 
   which names the options that tool's own `--help` gives and says what each one limits),
   or read all of it with the real tool itself,
   counting the whole answer first (`| wc --bytes`) and writing it to a file only when there is room for that many bytes.
+  A stopped `rg` run prints the line below.
+  It was measured 2026-11-30T21:32:15-05:00 over a 7,000,000-byte file of matching lines,
+  and the same search counted first is 8,638,895 bytes:
+
+  ```text
+  search-shadow: stopped `rg -n needle world/big.txt` after 8388608 bytes of output (the shadow's output cap, named `limit=output-cap`, exit status 124). Everything the real tool printed past that cap was dropped, so the output above is only its beginning, and its last line may be cut. To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: `-g/--glob GLOB` searches fewer files, `-m/--max-count NUM` limits the matching lines per file searched, `-M/--max-columns NUM` shortens long lines, and `-l/--files-with-matches` prints one path per matching file. To read all of it, run the real tool itself, whose path is /usr/bin/rg; count the whole answer first, as `/usr/bin/rg ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.
+  ```
+
+  The same run of `grep` names `grep`'s own options (measured the same minute),
+  and each of the seventeen shadowed names has a sentence of its own,
+  whose backing is the help text quoted in `doc/what-each-shadowed-tools-own-help-offers-to-print-less.md`.
   Reading less never means a file:
   a file is the shape of the incident the cap answers,
   whose search wrote 13,328,044,032 bytes into a 16 GiB tmpfs.

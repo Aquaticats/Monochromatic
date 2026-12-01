@@ -85,6 +85,27 @@ fn no_sentence_offers_a_file_as_the_way_to_read_less() {
     }
 }
 
+/// A sentence the line puts in the middle of its own ends in no period,
+/// so the line writes one and not two.
+#[test]
+fn no_sentence_ends_in_a_period_of_its_own() {
+    // What:     `for (name, ways) in WAYS_TO_READ_LESS` walks each row, and `ways.ends_with('.')` asks whether the
+    // sentence carries the period the line adds.
+    // Why:      The first built line printed `... one path per matching file.. To read all of it ...`, which is a
+    // defect of a sentence composed into another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [name, ways] of WAYS_TO_READ_LESS) expect(ways.endsWith('.')).toBe(false);
+    // ```
+    for (name, ways) in WAYS_TO_READ_LESS {
+        assert!(
+            !ways.ends_with('.'),
+            "the sentence for {name} ends in the period the line adds: {ways}"
+        );
+    }
+}
+
 /// Every shadowed name has exactly one row,
 /// so no tool's sentence shadows another's.
 #[test]
