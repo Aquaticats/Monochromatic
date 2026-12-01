@@ -7071,7 +7071,8 @@ and ends nothing.
 Those are the reads `the_tasks_the_act_weighs`
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`)
 makes,
-with no never-end set, requester or plan,
+with no never-end set,
+requester or plan,
 which is what lets them run before the unmount as well as after the plan.
 A two-force removal therefore reads the holders twice,
 and a sentence a read prints before the unmount says the worktree stands mounted

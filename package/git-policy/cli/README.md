@@ -2934,7 +2934,8 @@ with no plan written and no process ended
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
 and those are the reads `the_tasks_the_act_weighs` makes
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
-no never-end set, no requester and no plan,
+no never-end set,
+no requester and no plan,
 so the removal reads the holders twice for two forces,
 once before the unmount and once after the plan.
 A sentence a read prints before the unmount says the worktree stands mounted at
