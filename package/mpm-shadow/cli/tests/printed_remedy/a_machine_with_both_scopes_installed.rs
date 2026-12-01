@@ -152,6 +152,27 @@ impl Machine {
         return self.global_config().join(LOCK_FILE_NAME);
     }
 
+    /// The machine-global plan a run of that scope reads.
+    pub(super) fn global_plan_file(&self) -> PathBuf {
+        return self.global_config().join(PLAN_FILE_NAME);
+    }
+
+    /// What:
+    /// The record of the locks this tool has read or written,
+    /// which lives under the data home and belongs to the account rather than to a scope.
+    /// Why:
+    /// A record this account cannot read or write is the state a machine-wide run stops in before it installs
+    /// anything, and only the real binary's own file is that state.
+    pub(super) fn record_file(&self) -> PathBuf {
+        return self
+            .home()
+            .join(".local")
+            .join("share")
+            .join("monochromatic-dev")
+            .join("mpm-shadow")
+            .join("read-locks");
+    }
+
     /// `<data home>/monochromatic-dev/toolchain-global`,
     /// which both scopes' tools share.
     fn global_root(&self) -> PathBuf {
