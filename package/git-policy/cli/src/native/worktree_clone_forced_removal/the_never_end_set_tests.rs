@@ -420,22 +420,6 @@ fn a_line_that_names_no_unit_leaves_no_set_to_spare_from() {
 const THE_CONTAINERS_OWN_LINE: &str = "0::/";
 
 /// What:
-///  A unified control-group line with the path taken off:
-///  the text a file another program wrote into `/proc/<pid>/cgroup` answers with.
-/// Why:
-///  The kernel writes `0::$PATH` with a path that is absolute,
-///  so this text is one the kernel does not print;
-///  it is made up here to stand for the shape a person had to write,
-///  and no claim about real behaviour rests on it.
-///  A person meets it by writing `0::` and nothing after it into the file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const A_LINE_WITH_NO_PATH_AT_ALL = '0::';
-/// ```
-const A_LINE_WITH_NO_PATH_AT_ALL: &str = "0::";
-
-/// What:
 ///  A control-group path that is the root of its hierarchy,
 ///  and the same root written with two slashes beside each other.
 /// Why:
@@ -622,18 +606,28 @@ fn the_root_of_a_hierarchy() -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theEmptyPath = (): string => thePathTheLinePrints(A_LINE_WITH_NO_PATH_AT_ALL)!;
+/// const theEmptyPath = (): string => thePathTheLinePrints(THE_CONTAINERS_OWN_LINE.slice(0, -1))!;
 /// ```
 fn the_empty_path() -> String {
+    // What: the container's own unified line with the root taken off it, which leaves the prefix and no path after it.
+    // Why:  the line a person would have to write to meet this case is that measurement minus its path, so the
+    //  fixture is derived from the measurement rather than spelled a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = THE_CONTAINERS_OWN_LINE.slice(0, -THE_ROOT_OF_A_HIERARCHY.length);
+    // ```
+    let line: &str = THE_CONTAINERS_OWN_LINE
+        .strip_suffix(THE_ROOT_OF_A_HIERARCHY)
+        .expect("the container's own line ends at the root it printed");
     // What: what the reader answers for a line whose path is empty text, as one read the controls below share.
     // Why:  a tail expression here keeps the function one read and one answer, so the text is not spelled twice.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const path = thePathTheLinePrints(A_LINE_WITH_NO_PATH_AT_ALL)!; // ''
+    // return thePathTheLinePrints(line)!; // ''
     // ```
-    the_path_the_line_prints(A_LINE_WITH_NO_PATH_AT_ALL)
-        .expect("the unified line still holds a path, empty as it is")
+    the_path_the_line_prints(line).expect("the unified line still holds a path, empty as it is")
 }
 
 /// What:
