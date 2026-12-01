@@ -72,7 +72,8 @@ use std::path::Path;
 ///  it makes the refusals a read can make before the unmount,
 ///  and it asks the act's own caller once per removal at two forces.
 /// Why:
-///  The first call decides whether the removal can finish at all, while nothing outside this process
+///  The first call decides whether the removal can finish at all,
+///  while nothing outside this process
 ///  has changed yet;
 ///  the second weighs every holder a fresh scan named after the plan,
 ///  ends the ones the table ends by ending their blockers through their own pins,

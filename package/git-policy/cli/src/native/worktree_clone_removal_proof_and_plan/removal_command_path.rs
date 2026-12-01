@@ -28,14 +28,18 @@
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 //!  The fork a two-force removal makes is the forced arm's own,
 //!  made where the arm's act weighs a holder the command may not end
-//!  (`worktree_clone_forced_removal::the_childs_act`, over `the_detached_child`),
+//!  (`worktree_clone_forced_removal::the_childs_act`,
+//!  over `the_detached_child`),
 //!  and the plan that child rereads is the one the order's entry wrote
 //!  (`removal_entry.rs`,
 //!  `enter_the_removal_with_force`).
-//!  The arm is asked by the order itself, twice,
+//!  The arm is asked by the order itself,
+//!  twice,
 //!  and both calls are in `removal_completion.rs`:
-//!  before the entry asks the handler for the unmount, which is where the refusals a read can make
-//!  are made, and again after the plan and before the first destroy.
+//!  before the entry asks the handler for the unmount,
+//!  which is where the refusals a read can make
+//!  are made,
+//!  and again after the plan and before the first destroy.
 //!  This file may not name the forced folder either:
 //!  that folder already uses this one for its plan's shapes,
 //!  and the crate's folder-uses rule holds the two in one loop it tolerates,
@@ -236,9 +240,11 @@ pub fn complete_the_bound_clones_removal(
 ///  and one stop is not the ordinary refusal:
 ///  a forced act that went on in a child of the command's own session left the removal unfinished,
 ///  so its status is the one every unfinished removal answers with and not
-///  `REMOVED_EXIT_CODE`, which says the worktree is gone
+///  `REMOVED_EXIT_CODE`,
+///  which says the worktree is gone
 ///  (the alpha.58 read's finding 5).
-///  The mapping lives here rather than inline, so a control reads the status without a pool.
+///  The mapping lives here rather than inline,
+///  so a control reads the status without a pool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

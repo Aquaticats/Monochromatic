@@ -5323,7 +5323,8 @@ before that Git can take a lock.
 A lock whose PID file carries the lock's own stamp and which no record explains is kept,
 which is every lock a program other than this wrapper left.
 The two facts this leaves unproven are stated in `SPEC.md`,
-"What cannot be proven, and is therefore kept":
+"What cannot be proven,
+and is therefore kept":
 a PID file an earlier holder left that carries a later lock's own stamp,
 which no removal and no second take can produce inside one birth tick of a local file system,
 and a file system whose tick is coarse enough to span them.
@@ -8118,16 +8119,30 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
-- The four `native:rented:*` tasks run the crate's check, clippy and tests on a machine rented on OVHcloud instead
-  of on the workstation, because one build of this crate holds 2.6 to 4.8 GiB and the rounds share one machine
+- The four `native:rented:*` tasks run the crate's check,
+  clippy and tests on a machine rented on OVHcloud instead
+  of on the workstation,
+  because one build of this crate holds 2.6 to 4.8 GiB and the rounds share one machine
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "Demanding work goes to rented machines, the firewall is opened beforehand, and paused rounds resume by search").
-  Each takes the machine's name after the action, and the backend is named the way every guest task of this package
-  names it (`--backend <kind>` after the action, or `MVM_BACKEND`), so no task here names a backend itself.
-  A call makes the machine when none of that name is listed, prepares it once, pushes this worktree's snapshot, runs
-  the action's own cargo line and ends with its exit status; the machine keeps its build folder, so a second call
-  compiles only what changed, and `native:rented:destroy` takes the machine away.
-  `doc/how-to-write-this-packages-code-and-tests.md`, "One round's check, clippy and tests run on a rented machine",
+  "Demanding work goes to rented machines,
+  the firewall is opened beforehand,
+  and paused rounds resume by search").
+  Each takes the machine's name after the action,
+  and the backend is named the way every guest task of this package
+  names it (`--backend <kind>` after the action,
+  or `MVM_BACKEND`),
+  so no task here names a backend itself.
+  A call makes the machine when none of that name is listed,
+  prepares it once,
+  pushes this worktree's snapshot,
+  runs the action's own cargo line and ends with its exit status;
+  the machine keeps its build folder,
+  so a second call
+  compiles only what changed,
+  and `native:rented:destroy` takes the machine away.
+  `doc/how-to-write-this-packages-code-and-tests.md`,
+  "One round's check,
+  clippy and tests run on a rented machine",
   is the order a round types them in and what cannot run there.
 - A development or test build writes incremental data for this crate's own units and for no other crate's,
   which is what makes the rebuild after an edit cheap:

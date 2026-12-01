@@ -49,7 +49,8 @@ pub(crate) struct TheScanAsTheArmAsksFor {
 ///  every holder namespace it named,
 ///  and the reads it could not make that leave a namespace's mounts unknown.
 /// Why:
-///  The order asks the arm both before the unmount, where a refusal leaves the
+///  The order asks the arm both before the unmount,
+///  where a refusal leaves the
 ///  clone at its slot,
 ///  and after the plan,
 ///  and the arm's question is the same one,

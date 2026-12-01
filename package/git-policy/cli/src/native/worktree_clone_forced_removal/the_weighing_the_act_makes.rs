@@ -129,7 +129,8 @@ pub(crate) struct TheActTheArmMakes<'a> {
     pub(crate) holders: &'a [AHolderTheScanNamed],
     /// The removal's own reader of the plan the child rereads.
     pub(crate) reread: &'a dyn Fn(&ThePlanToReread<'_>) -> Result<(), String>,
-    /// The rest of this removal, which the detached child makes.
+    /// The rest of this removal,
+    /// which the detached child makes.
     pub(crate) rest: &'a dyn TheRestOfTheRemoval,
     /// The tree the kernel's process records are read under.
     pub(crate) records_root: &'a Path,

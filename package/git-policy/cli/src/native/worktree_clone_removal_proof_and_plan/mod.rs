@@ -62,6 +62,9 @@
 //!   and the lines a person reads about them.
 //! - `a_stops_first_act.rs`:
 //!   the words for what force did before a stop happened.
+//! - `removal_stop_sentences_for_the_holders.rs`:
+//!   the two sentences a removal prints when a fresh scan still finds the clone
+//!   held.
 //! - `removal_stop_sentences.rs`:
 //!   the sentence each way of stopping prints.
 //! - `the_lock_a_removal_refuses.rs`:
@@ -197,9 +200,6 @@
 //!   and the two answers it can end in.
 //! - `removal_forced_start.rs`:
 //!   where a forced removal starts past a plan it may not read.
-//! - `removal_stop_sentences_for_the_holders.rs`:
-//!   the two sentences a removal prints when a fresh scan still finds the clone
-//!   held.
 //! - `removal_resume_live_intent.rs`:
 //!   whether a standing plan's clone still has the intent a removal may go on
 //!   from.
@@ -294,8 +294,9 @@ pub mod removal_snapshot_settlement;
 pub mod removal_staging_folder;
 pub mod removal_start_inputs;
 pub mod removal_stop;
-pub mod removal_stop_sentences;
 pub mod removal_stop_sentences_for_the_holders;
+pub mod removal_stop_sentences;
+
 pub mod started_moment;
 pub mod the_clones_own_objects;
 pub mod the_failed_acts_receipt_line;

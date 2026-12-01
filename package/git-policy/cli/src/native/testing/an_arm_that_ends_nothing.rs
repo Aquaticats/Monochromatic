@@ -44,7 +44,8 @@ pub struct TheArmThatEndsNothing;
 
 impl TheHoldersAForceEnds for TheArmThatEndsNothing {
     /// What:
-    ///  No refusal at all, because the kinds this arm simulates are the ones a read never refuses.
+    ///  No refusal at all,
+    ///  because the kinds this arm simulates are the ones a read never refuses.
     /// Why:
     ///  A control of another subject must not be stopped before the unmount by an arm it is not about,
     ///  and the release's own refusals are the arm its own controls state.

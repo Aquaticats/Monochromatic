@@ -32,11 +32,14 @@
 //!  The refusals a read can make come last of the steps that change nothing,
 //!  and before the unmount:
 //!  a two-force removal weighs the holders its own scan names and refuses one it cannot finish with
-//!  while the worktree still stands at its slot, with no plan written
-//!  (`the_holder_refusals_before_the_unmount.rs`, and the project's answer of 2026-11-30 in
+//!  while the worktree still stands at its slot,
+//!  with no plan written
+//!  (`the_holder_refusals_before_the_unmount.rs`,
+//!  and the project's answer of 2026-11-30 in
 //!  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "The order of a two-force removal (issue 6793)").
-//!  The endings stay after the plan, in the act's own caller.
+//!  The endings stay after the plan,
+//!  in the act's own caller.
 //!  A lock on the registration whose words are not this add's refuses here too,
 //!  before the unmount and the plan this entry writes:
 //!  the Git settle reads `locked` after the unmount,

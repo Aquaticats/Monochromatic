@@ -14,7 +14,9 @@
 //!  The endings stay after the plan,
 //!  in the act's own caller (`the_act_the_removal_asks_for.rs`),
 //!  which reads the holders again because a holder can appear between this read and that act.
-//!  Nothing here signals, ends, unmounts or writes:
+//!  Nothing here signals,
+//!  ends,
+//!  unmounts or writes:
 //!  the unit read takes a name and a list of process numbers,
 //!  and the weighing takes each holder's own record.
 //!  The refusals are asked here and only here for a scan that saw no holder:

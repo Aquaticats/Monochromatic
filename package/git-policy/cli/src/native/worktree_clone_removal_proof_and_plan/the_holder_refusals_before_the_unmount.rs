@@ -13,12 +13,14 @@
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "The order of a two-force removal (issue 6793)").
 //!  So a stop here leaves the clone mounted at its slot,
-//!  the snapshots, bookmarks and registration as they were,
+//!  the snapshots,
+//!  bookmarks and registration as they were,
 //!  and no destruction plan on disk.
 //!  The endings stay where the fifth answer of 2026-11-28 put them,
 //!  after the plan and in the child,
 //!  and the act asks every read here again for a holder that appeared in between.
-//!  Only two forces ask the arm, as they do after the plan:
+//!  Only two forces ask the arm,
+//!  as they do after the plan:
 //!  one force and none refuse at the holder scan after the plan,
 //!  with the sentence that says the clone stays unmounted,
 //!  and a scan that saw no holder asks nothing and the removal goes on.
@@ -84,7 +86,8 @@ pub(crate) struct TheHoldersABriefReadSees<'a> {
 ///  before the clone leaves its slot.
 /// Why:
 ///  A refusal here is the state a person can walk away from:
-///  the worktree stands mounted at its slot, no plan is written and nothing was ended.
+///  the worktree stands mounted at its slot,
+///  no plan is written and nothing was ended.
 ///  The refusals are the arm's own words,
 ///  because the arm is the folder that keeps the table of endings and the sentence each refusal prints.
 ///  A scan that could not read every namespace it meant to refuses here too,

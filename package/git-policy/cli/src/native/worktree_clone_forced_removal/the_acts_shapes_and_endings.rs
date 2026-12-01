@@ -6,7 +6,8 @@
 //!  The act and the child that takes the protected set out of the command's session
 //!  both weigh holders and both end them,
 //!  and two files that used each other would be a loop the folder's file-order rule refuses.
-//!  So the shared shapes and the endings live here, before both,
+//!  So the shared shapes and the endings live here,
+//!  before both,
 //!  and the child is the only one of the three that rereads the plan.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,10 +65,13 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
 ///  the child sits in neither the recorded session nor the recorded ancestry,
 ///  so it may end the task the command could not.
 ///  Each ending leaves two lines:
-///  the sentence a person reads, which names the process by its number and its
-///  command word, the namespace it stood in and the read that showed it held
+///  the sentence a person reads,
+///  which names the process by its number and its
+///  command word,
+///  the namespace it stood in and the read that showed it held
 ///  the clone,
-///  and the journal's own `blocker-ended` line, which the design makes the
+///  and the journal's own `blocker-ended` line,
+///  which the design makes the
 ///  record of who a forced removal ended.
 ///
 /// In TS you'd write (pseudocode):

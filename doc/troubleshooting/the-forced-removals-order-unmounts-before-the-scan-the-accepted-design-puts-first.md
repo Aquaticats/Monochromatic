@@ -321,7 +321,8 @@ Paths are relative to `package/git-policy/cli`.
    without the never-end set or the requester
    (`worktree_clone_forced_removal/the_refusals_before_the_clone_leaves_its_slot.rs`,
    `worktree_clone_forced_removal/the_weighing_the_act_makes.rs`).
-   It ends nothing: the set and the endings are the act's,
+   It ends nothing:
+   the set and the endings are the act's,
    after the plan.
 3. `removal_resume.rs`'s `adopt_the_removal` makes the same call before its own unmount request,
    so a resumed plan meets the same refusals first.

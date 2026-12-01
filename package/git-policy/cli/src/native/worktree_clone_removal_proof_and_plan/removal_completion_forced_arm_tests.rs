@@ -862,7 +862,8 @@ fn the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder() {
 /// Why:
 ///  The order is what these controls are about:
 ///  a refusal the account's own reads make must come before the request that takes the clone
-///  out of its slot, and the count is the whole evidence for that.
+///  out of its slot,
+///  and the count is the whole evidence for that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1079,7 +1080,8 @@ fn a_command_whose_line_names_no_unit_refuses_before_the_unmount() {
 ///  The sentence is the read's own,
 ///  built from a planted blind record because no process of this account gives
 ///  the kernel cause to refuse one:
-///  the stand-in is the reader, and its answer is the shape
+///  the stand-in is the reader,
+///  and its answer is the shape
 ///  `read_process_record` builds for `EACCES`.
 ///  The namespace is stated rather than read,
 ///  because this control is about one task of one namespace and no mount of a
@@ -1148,7 +1150,8 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
 ///  and both of those the table ends by ending their blockers.
 ///  So no read this build makes reaches this refusal today,
 ///  and this control stands in for an arm whose build refuses one:
-///  what it proves is the order, and the sentence it hands over is the stage's,
+///  what it proves is the order,
+///  and the sentence it hands over is the stage's,
 ///  which the state clause reaches only where the act appends it.
 ///
 /// In TS you'd write (pseudocode):
@@ -1206,7 +1209,8 @@ fn a_holder_of_a_kind_this_build_cannot_end_refuses_before_the_unmount() {
 ///  stated by a control rather than read from `/proc`.
 /// Why:
 ///  The read this control plants refuses the task's own record,
-///  so the task's namespace, holdings and control group are never asked,
+///  so the task's namespace,
+///  holdings and control group are never asked,
 ///  and a value that answers them would describe a worktree this control does not make.
 ///
 /// In TS you'd write (pseudocode):
@@ -1259,13 +1263,16 @@ impl AHolderNamespacesTasks for AStatedHolderNamespace {
 }
 
 /// What:
-///  Wait for one child of this process to end, by its number, bounded by the
+///  Wait for one child of this process to end,
+///  by its number,
+///  bounded by the
 ///  control's own deadline,
 ///  and answer the status it exited with.
 /// Why:
 ///  A control asserts on what its own child did before it ends it,
 ///  so the wait comes first,
-///  and nothing else may be signalled: the number is this process's own fork.
+///  and nothing else may be signalled:
+///  the number is this process's own fork.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

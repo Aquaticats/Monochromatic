@@ -97,7 +97,8 @@ pub(crate) fn the_manager_started_this_command(
 ///  so the parent's line is the one fact that tells that shape from a harness's:
 ///  this machine's own Bash tool's group is `.../app.slice/claude-code-bash`,
 ///  which names no unit and must not be read as one.
-///  A read that fails answers false, which leaves the guard where it was.
+///  A read that fails answers false,
+///  which leaves the guard where it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,8 +142,10 @@ fn the_parent_sits_in_a_unit_s_own_group(
 ///  because a container's own `0::/` line names no unit and yet is a command
 ///  the manager did not start.
 ///  A read that fails for another reason is the same state:
-///  the set cannot be named, and the manager's own child is refused by the sentence
-///  round 3 wrote, which names what the read found and the command that gives a
+///  the set cannot be named,
+///  and the manager's own child is refused by the sentence
+///  round 3 wrote,
+///  which names what the read found and the command that gives a
 ///  removal a unit of its own.
 ///  The sentence says what the removal had changed when it refused,
 ///  which its caller states:

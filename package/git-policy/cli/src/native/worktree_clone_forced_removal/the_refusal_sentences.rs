@@ -304,11 +304,13 @@ pub fn a_locked_holder(
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WhatTheRemovalHasChanged {
-    /// Nothing was unmounted, no plan was written and no process was ended:
+    /// Nothing was unmounted,
+    /// no plan was written and no process was ended:
     /// the worktree stands mounted at its slot.
     NothingYet,
     /// The entry unmounted the clone from its slot and published its destruction plan,
-    /// which stands, and nothing was destroyed.
+    /// which stands,
+    /// and nothing was destroyed.
     TheCloneLeftItsSlotAndAPlanStands,
 }
 

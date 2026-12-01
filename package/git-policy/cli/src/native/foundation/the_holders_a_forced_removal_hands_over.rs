@@ -194,9 +194,12 @@ pub trait TheHoldersAForceEnds {
     ///  Make the refusals the account's own reads can make before the clone leaves its slot.
     /// Why:
     ///  A removal that reads a holder it can prove it cannot finish with refuses while the worktree
-    ///  still stands mounted at its slot, with no destruction plan written and no process ended,
-    ///  and the endings stay after the plan, where the project's answer puts them.
-    ///  The act is asked again after the plan, so a holder that appears in between is still met.
+    ///  still stands mounted at its slot,
+    ///  with no destruction plan written and no process ended,
+    ///  and the endings stay after the plan,
+    ///  where the project's answer puts them.
+    ///  The act is asked again after the plan,
+    ///  so a holder that appears in between is still met.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -402,7 +405,8 @@ pub enum TheRestOfTheAct {
 ///  The act runs in the command itself when no holder is one the command may not end,
 ///  and in a child of its own session when one is;
 ///  a refusal is the arm's own sentence and stops the removal with the clone's own unmount made
-///  and its destruction plan standing, because the act is asked after both.
+///  and its destruction plan standing,
+///  because the act is asked after both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

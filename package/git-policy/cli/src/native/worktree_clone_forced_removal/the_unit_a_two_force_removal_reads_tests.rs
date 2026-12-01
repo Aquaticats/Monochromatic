@@ -169,7 +169,8 @@ fn the_same_refusal_after_the_plan_says_the_clone_left_its_slot() {
 }
 
 /// A process table a control writes:
-/// the process, its parent and the parent's control-group line.
+/// the process,
+/// its parent and the parent's control-group line.
 fn a_table(
     name: &str,
     parents_command: &str,

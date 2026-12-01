@@ -151,9 +151,11 @@ pub(crate) struct AHolderTheTaskWeighed {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AnEmptyNamespace {
-    /// The clone stands at its slot, so the read refuses nothing for it.
+    /// The clone stands at its slot,
+    /// so the read refuses nothing for it.
     IsNoRefusalYet,
-    /// The clone has left its slot, so a namespace whose copy nothing holds refuses the removal.
+    /// The clone has left its slot,
+    /// so a namespace whose copy nothing holds refuses the removal.
     RefusesTheRemoval,
 }
 
@@ -163,7 +165,8 @@ pub(crate) enum AnEmptyNamespace {
 /// Why:
 ///  These are the facts a two-force removal can settle before it asks for the
 ///  unmount,
-///  because none of them needs the plan, the request's nonce or the command's own
+///  because none of them needs the plan,
+///  the request's nonce or the command's own
 ///  record:
 ///  the namespace's tasks,
 ///  each task's record and namespace,
@@ -193,10 +196,13 @@ pub(crate) struct TheHoldersAReadWeighs<'a> {
 ///  and a kind the table does not end by ending its blockers each refuse
 ///  whole before any signal,
 ///  because the removal ends a process only where a read shows it holds the clone.
-///  Nothing here reads the command's own unit, its caller or the never-end set,
+///  Nothing here reads the command's own unit,
+///  its caller or the never-end set,
 ///  so the same read runs twice:
-///  before the unmount, where a refusal leaves the clone at its slot,
-///  and after the plan, where the act's answer may end what it proved.
+///  before the unmount,
+///  where a refusal leaves the clone at its slot,
+///  and after the plan,
+///  where the act's answer may end what it proved.
 ///
 /// # Errors
 /// A holder namespace whose tasks could not be listed,

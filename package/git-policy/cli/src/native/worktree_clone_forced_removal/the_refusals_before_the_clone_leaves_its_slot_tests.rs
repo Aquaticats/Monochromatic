@@ -74,7 +74,8 @@ fn a_holder_whose_task_is(task: PathBuf) -> Vec<AHolderTheScanNamed> {
 /// class AStatedHolderNamespace { constructor(readonly tasks: string[]) {} theProcessesOf() { return this.tasks; } }
 /// ```
 struct AStatedHolderNamespace {
-    /// The tasks of the namespace, as `/proc` keeps them.
+    /// The tasks of the namespace,
+    /// as `/proc` keeps them.
     tasks: Vec<PathBuf>,
 }
 
@@ -171,7 +172,8 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
 ///  and nothing is signalled to it.
 /// Why:
 ///  The read before the unmount decides only whether the removal can finish,
-///  and the endings are the act's, after the plan:
+///  and the endings are the act's,
+///  after the plan:
 ///  a read that ended a holder would be doing the act's work before the plan exists.
 #[test]
 fn a_holder_this_account_can_read_is_no_refusal_and_is_not_ended() {

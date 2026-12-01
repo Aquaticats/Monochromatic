@@ -26,7 +26,8 @@
 //!  The refusals a read can make come first,
 //!  through the same arm's `before_the_clone_leaves_its_slot`:
 //!  a holder a read proves the removal cannot finish with refuses it while the worktree
-//!  still stands mounted at its slot, with no plan written and no process ended
+//!  still stands mounted at its slot,
+//!  with no plan written and no process ended
 //!  (`the_refusals_before_the_clone_leaves_its_slot.rs`).
 //!  A person's command reaches that caller,
 //!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
@@ -214,7 +215,8 @@
 //! - `the_tasks_the_act_weighs.rs`:
 //!   every refusal a read of the holders can prove,
 //!   and every task it proves the act may end,
-//!   with no never-end set, requester or plan,
+//!   with no never-end set,
+//!   requester or plan,
 //!   which is what lets the removal ask it before it unmounts anything.
 //! - `the_weighing_the_act_makes.rs`:
 //!   the half that needs the plan:

@@ -7081,7 +7081,8 @@ proves the registration again
 and publishes the plan last,
 so a holder that refuses that unmount stops the removal before the plan is written,
 and every holder the act meets is a holder that did not refuse the unmount.
-The act weighs the holders again, because one can appear between the read and the act,
+The act weighs the holders again,
+because one can appear between the read and the act,
 and a refusal it makes says the clone has already left its slot and that a plan stands.
 The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 
@@ -7169,7 +7170,8 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   which the owner's answer names.
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,
   with its own sentence,
-  because the act that ends is asked once, after the plan,
+  because the act that ends is asked once,
+  after the plan,
   and a holder that takes the clone afterwards is nobody's ending in this build.
 
 The receipt's seven refusal words name what stopped the act.
@@ -16323,14 +16325,17 @@ A lock is abandoned when all of these hold (`src/native/lock/abandoned_lock_prov
   and it is the state a kill leaves (measured 2026-11-30 on this host's `zfs` home:
   eight files made one after another carry one birth stamp,
   and two files made back to back share it in sixteen of twenty pairs,
-  while two files one millisecond apart never did, in twenty);
+  while two files one millisecond apart never did,
+  in twenty);
   the two times alone prove nothing there,
   because a live Git's editor-phase lock and a killed Git's leftover are the same state,
   and the review of `d189162e3e` found that lock removed when the removal read the equal stamp
   as an order.
-  The record settles it, and it is the same record the third fact reads:
+  The record settles it,
+  and it is the same record the third fact reads:
   a command of this repository writes down every Git it starts,
-  with the birth identity it started, before that Git can take a lock,
+  with the birth identity it started,
+  before that Git can take a lock,
   and its own line names the process that replaced it when it handed itself to real Git
   (`lock_holder_records.rs`).
   So an equal stamp decides only under a record naming that number,
@@ -16464,12 +16469,14 @@ and what each does:
   measured on this host (2026-11-30),
   two files one millisecond apart never shared a stamp in twenty pairs and two fifty milliseconds apart
   never did,
-  and a holder's death, the removal of its lock and a later take of the same path cannot happen inside
+  and a holder's death,
+  the removal of its lock and a later take of the same path cannot happen inside
   a tick that short.
   A file system that records births in whole seconds widens that window,
   and a lock there whose PID file an earlier holder left is kept only when the two stamps differ.
   The design that removes this reliance is a record of the very file the take made,
-  pinned by a hard link the removal checks against the inode standing at the lock's path: a lock made
+  pinned by a hard link the removal checks against the inode standing at the lock's path:
+  a lock made
   again is a different file and no record describes it.
   It watches the lock folders before every Git start and writes one record per take
   (`f6dce5b9f7`,
@@ -16580,8 +16587,10 @@ The record folder is read **once for the whole pass**
 and every lock and every standing line of that pass is judged against that one reading,
 so a Git start whose cost grows with the number of lock files a repository holds is not what this
 pass does.
-Reading it per lock was the cost a round of 2026-11-18 measured on its own branch: 100 locks took
-350.88 ms from a Git's death to the wrapper's exit against 1.06 ms here, and 200 locks 545.76 ms
+Reading it per lock was the cost a round of 2026-11-18 measured on its own branch:
+100 locks took
+350.88 ms from a Git's death to the wrapper's exit against 1.06 ms here,
+and 200 locks 545.76 ms
 against 1.45 ms (issue 6414,
 the comment of 2026-11-23).
 Measured on this page's rule (2026-11-30,
