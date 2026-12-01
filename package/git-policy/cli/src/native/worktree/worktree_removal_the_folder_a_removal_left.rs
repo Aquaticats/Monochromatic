@@ -409,7 +409,9 @@ fn the_first_names_of<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<OsStr
         // const first = Buffer.from(path).subarray(0, end);
         // ```
         let first: OsString = OsStr::from_bytes(&path[..end]).to_os_string();
-        if !names.iter().any(|known: &OsString| known == &first) {
+        if !names.iter().any(|known: &OsString| {
+            return known == &first;
+        }) {
             names.push(first);
         }
     }
@@ -462,10 +464,9 @@ fn a_record_shows_our_writer_left_this(
     let mut standing: usize = 0;
     for entry in listing.flatten() {
         standing = standing.saturating_add(1);
-        if !writes
-            .iter()
-            .any(|known: &OsString| known == &entry.file_name())
-        {
+        if !writes.iter().any(|known: &OsString| {
+            return known == &entry.file_name();
+        }) {
             return false;
         }
     }
@@ -513,6 +514,18 @@ pub(crate) fn the_folder_a_look_finds(
     // let stayed: WhyItStayed = { kind: 'not-shown-to-be-ours' };
     // ```
     let mut stayed: WhyItStayed = WhyItStayed::NotShownToBeOurs;
+    // What:     the writer this program's records name for the worktree, read once and once only.
+    // Why:      the words and the decision have to rest on the same reading, and a record that ends
+    //           between them would otherwise leave a line saying no record names what this command
+    //           kept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let writer: AWriterOfOurs | undefined;
+    // let read = false;
+    // ```
+    let mut writer: Option<AWriterOfOurs> = None;
+    let mut read: bool = false;
     for _look in 0..LOOKS {
         // The name is asked through the held parent: a `NotFound` here is the promise kept.
         match identity_at(parent, name) {
@@ -526,18 +539,27 @@ pub(crate) fn the_folder_a_look_finds(
             }
             Ok(_identity) => {}
         }
-        // What:     whether this program's own record shows the folder to be what its writer left there.
+        // What:     the record of this program's own writer there, read the first time a look finds
+        //           something standing.
+        // Why:      a removal that ends with the name free pays for no record read at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!read) { writer = records.writerFor(folder); read = true; }
+        // ```
+        if !read {
+            writer = records.writer_for(folder.as_path());
+            read = true;
+        }
+        // What:     whether that record shows the folder to be what its writer left there.
         // Why:      a folder no record accounts for belongs to somebody else, and the look takes only what
         //           this program can show that it wrote.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const shown = aRecordShowsOurWriterLeftThis(folder, records.writerFor(folder));
+        // const shown = aRecordShowsOurWriterLeftThis(folder, writer);
         // ```
-        let shown: bool = a_record_shows_our_writer_left_this(
-            folder.as_path(),
-            records.writer_for(folder.as_path()).as_ref(),
-        );
+        let shown: bool = a_record_shows_our_writer_left_this(folder.as_path(), writer.as_ref());
         if !shown {
             stayed = WhyItStayed::NotShownToBeOurs;
             break;
@@ -567,7 +589,7 @@ pub(crate) fn the_folder_a_look_finds(
         folder.as_path(),
         names.as_slice(),
         more,
-        records.writer_for(folder.as_path()),
+        writer,
         &stayed,
     ));
 }

@@ -520,7 +520,8 @@ fn a_command_carrying_an_option_git_refuses_counts_no_force() {
 ///  even though the person typed a name that resolves to it.
 /// Why:
 ///  Under `core.ignorecase` Git's suffix match picks a registered worktree whose path differs from
-///  the typed name only by case (`fspathcmp` in Git's `dir.c`), while the wrapper compares the bytes
+///  the typed name only by case (`fspathcmp` in Git's `dir.c`),
+///  while the wrapper compares the bytes
 ///  (Git `v2.56.1`'s `find_worktree_by_suffix` in `worktree.c`).
 ///  A plan for the folder of the typed spelling would make the look after Git's removal act on a
 ///  directory Git never removed,

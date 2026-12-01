@@ -23,17 +23,18 @@ use crate::fs_btrfs_ioctl::subvolume_create_at;
 // import { btrfsFixture } from '../fs_btrfs_test_support';
 // ```
 use crate::fs_btrfs_test_support::btrfs_fixture;
-// What:     `use crate::test_support::{REAL_GIT, git, isolated_overlay, remove, repository};`
+// What:     `use crate::test_support::{REAL_GIT, fixture, git, isolated_overlay, remove, repository};`
 //           imports the fixture maker and the helpers that start real Git hermetically.
 // Why:      The route is served through real Git, so the control makes the repository,
 //           its worktree and its endings the way every other control of this folder does.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { REAL_GIT, git, isolatedOverlay, remove, repository } from '../test_support';
+// import { REAL_GIT, fixture, git, isolatedOverlay, remove, repository } from '../test_support';
 // ```
 use crate::test_support::{
     REAL_GIT,
+    fixture,
     git,
     isolated_overlay,
     remove,
@@ -208,12 +209,14 @@ fn a_removal_around_a_volume_that_stands_answers_success_and_is_not_read_as_a_wr
 /// Why:
 ///  This is the second case of the second-pass read's M1:
 ///  under `core.ignorecase` Git's suffix match picks a registered worktree whose path differs from
-///  the typed name only by case (`find_worktree_by_suffix` compares with `fspathcmp`, which folds
-///  ASCII case when `core.ignorecase` is set, Git `v2.56.1`'s `worktree.c`),
+///  the typed name only by case (`find_worktree_by_suffix` compares with `fspathcmp`,
+///  which folds ASCII case when `core.ignorecase` is set,
+///  Git `v2.56.1`'s `worktree.c`),
 ///  while the wrapper compares the bytes.
 ///  The wrapper therefore serves nothing for the typed name,
 ///  and a folder of the operand's own spelling that happens to stand there is another person's:
-///  before this control's round the plan fell back to that folder, so the look after Git's removal
+///  before this control's round the plan fell back to that folder,
+///  so the look after Git's removal
 ///  deleted it.
 #[test]
 fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {

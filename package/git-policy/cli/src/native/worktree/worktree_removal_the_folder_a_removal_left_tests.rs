@@ -202,7 +202,8 @@ fn a_writer_puts_the_folder_back(folder: &Path) {
 ///  That journal is the one record of this program that says which names a copy writes at the top of
 ///  the worktree,
 ///  and a control that needs a folder shown to be a writer's own leftovers stands where the copy
-///  itself stands: the copy writes its journal before its first entry.
+///  itself stands:
+///  the copy writes its journal before its first entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,7 +254,8 @@ fn a_copy_leaves_its_journal(
 ///  The records of a repository,
 ///  read as the removal reads them.
 /// Why:
-///  A control asks the same seam the removal asks, so what it proves is what a removal meets.
+///  A control asks the same seam the removal asks,
+///  so what it proves is what a removal meets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -542,7 +544,8 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
 ///  was deleted without a word.
 ///  A command whose whole reason to exist is that it never discards a person's data
 ///  may take only what its own records show that one of its own writers left.
-///  Nothing here is a writer of this program: the file's bytes are the person's,
+///  Nothing here is a writer of this program:
+///  the file's bytes are the person's,
 ///  and no journal and no queue item names them.
 #[test]
 fn a_file_no_record_of_this_program_names_is_kept_and_the_line_says_so() {
@@ -659,13 +662,15 @@ fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
 }
 
 /// What:
-///  A folder whose every name a writer's record names is taken again,
-///  and the folder a filling's record names is taken as well.
+///  A folder whose every name the copy's journal names is taken again,
+///  and a folder that holds one name the journal does not name is kept whole.
 /// Why:
-///  What the record shows goes, as it did before this change, and the two writers whose records
-///  name paths are the copy and the filling;
-///  a folder that held one name the record does not name is kept,
-///  which is what keeps a person's file beside a writer's own.
+///  What a record shows goes,
+///  as it did before this change,
+///  and the copy's journal is the record that names the most;
+///  the kept folder is what stops a command from emptying a person's file out of a writer's own
+///  folder,
+///  which deleting only the recorded names would do.
 #[test]
 fn a_folder_the_record_names_is_taken_and_a_folder_it_does_not_is_kept() {
     let root: PathBuf = fixture("folder-left-recorded-names");

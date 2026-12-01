@@ -166,7 +166,9 @@ fn the_names_a_filling_fills(item: &WorkItem) -> Option<Vec<OsString>> {
             let Some(Component::Normal(first)) = relative.components().next() else {
                 continue;
             };
-            if !names.iter().any(|known: &OsString| known == first) {
+            if !names.iter().any(|known: &OsString| {
+                return known == first;
+            }) {
                 names.push(first.to_os_string());
             }
         }
