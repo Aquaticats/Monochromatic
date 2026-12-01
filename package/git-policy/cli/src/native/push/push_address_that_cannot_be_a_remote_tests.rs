@@ -1,7 +1,9 @@
-//! Controls for the reading that tells an address no try can reach from one that may come back:
+//! Controls for the reading that ends a plan for an address this release asks no later try of:
 //! the shape of each address Git can be given,
 //! the refusal Git's own words are read from,
-//! and the line the journal keeps when a plan ends for one.
+//! the line the journal keeps when a plan ends for one,
+//! and the link below the worktree whose target is absent,
+//! which the shape alone reads as a place on this filesystem.
 //! Why:
 //!   The reading is what ends a retry plan and what keeps one,
 //! so each arm of it is asserted here beside the words it reads,
@@ -275,10 +277,7 @@ fn a_clone_whose_push_address_is_the_link(root: &Path) -> (PathBuf, PathBuf) {
             A_LINK_BELOW_THE_WORKTREE,
         ],
     );
-    crate::test_support::git(
-        repo.as_path(),
-        &["config", "branch.main.remote", "origin"],
-    );
+    crate::test_support::git(repo.as_path(), &["config", "branch.main.remote", "origin"]);
     crate::test_support::git(
         repo.as_path(),
         &["config", "branch.main.merge", "refs/heads/main"],
@@ -336,34 +335,40 @@ fn the_notice_a_plan_that_ends_leaves(
         A_LINK_BELOW_THE_WORKTREE,
         said,
     )
-    .expect("the record of a push that ended");    return crate::test_support::shown_notices(crate::push_failure_notice::push_failures(git_dir))
+    .expect("the record of a push that ended");
+    return crate::test_support::shown_notices(crate::push_failure_notice::push_failures(git_dir))
         .join("\n");
 }
 
 /// What:
 ///  A push address that is a link below the worktree,
 ///  whose target is not there,
-///  ends its plan;
+///  keeps the retries a later mount of that drive would serve;
 ///  and the same address takes the next push once a repository stands where the link points.
 /// Why:
-///   This is the state the finding names,
-/// and it is read from a real Git pushing to a real link rather than from the shape alone:
+///   This is the state the finding names.
 /// Git words that refusal exactly as it words one for a word that is not an address,
-/// so only the shape separates them.
-///  The second half is what the reading cannot prove:
+/// so only the address's own place tells them apart,
+/// and nothing there is read:
+/// the link's own entry is a symbolic link,
+/// which may point at a drive that is not mounted.
+///  The second half is the measurement the first half rests on:
 /// nothing about the address changed between the two pushes,
 /// and a repository at what the link points at was enough for the same address to deliver,
-/// so no try reaching that address is not a fact the shape alone establishes.
+/// so the retry a later mount would serve is a retry this reading has to keep.
+///  The owner's decision of 2026-11-13 keeps the retries of an address that might come back and names an unmounted
+/// drive,
+/// and this is what an unmounted drive behind a name below the worktree looks like (issue 6806).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const said = refusedPushWords(repo);
-/// const proof = await provedAwaiting(git, 'refs/heads/main', said); // the plan ends
+/// const proof = await provedAwaiting(git, 'refs/heads/main', said); // undefined: the plan keeps its retry
 /// git(root, ['init', '--bare', target]);
 /// git(repo, ['push', 'origin', 'main']); // the same address delivers
 /// ```
 #[test]
-fn a_link_below_the_worktree_whose_target_is_absent_ends_the_plan_and_takes_a_push_once_it_is_there() {
+fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mount_would_serve() {
     let root: PathBuf = crate::test_support::fixture("push-address-that-is-a-link");
     let (repo, target): (PathBuf, PathBuf) = a_clone_whose_push_address_is_the_link(root.as_path());
     assert_eq!(
@@ -377,11 +382,12 @@ fn a_link_below_the_worktree_whose_target_is_absent_ends_the_plan_and_takes_a_pu
         .enable_all()
         .build()
         .expect("a runtime of this thread");
-    let proof: CannotBeARemote =
-        runtime
-            .block_on(proved_awaiting(&git, "refs/heads/main", said.as_str()))
-            .expect("a link below the worktree whose target is absent ends the plan");
-    assert_eq!(proof.address(), A_LINK_BELOW_THE_WORKTREE);
+    let proof: Option<CannotBeARemote> =
+        runtime.block_on(proved_awaiting(&git, "refs/heads/main", said.as_str()));
+    assert_eq!(
+        proof, None,
+        "a link below the worktree may point at a drive that is not mounted, so the plan keeps its retry"
+    );
     crate::test_support::git(
         root.as_path(),
         &[
@@ -402,7 +408,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_ends_the_plan_and_takes_a_pu
     assert_eq!(
         delivered,
         crate::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"]),
-        "the address that ended its plan delivered once a repository stood where the link points"
+        "the address that kept its retry delivered once a repository stood where the link points"
     );
     crate::test_support::remove(root.as_path());
 }
@@ -434,10 +440,8 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
     );
     let root: PathBuf = crate::test_support::fixture("push-address-words-of-an-end");
     let git_dir: PathBuf = crate::test_support::repository(root.as_path(), "repo").join(".git");
-    let notice: String = the_notice_a_plan_that_ends_leaves(
-        git_dir.as_path(),
-        A_NAME_THAT_HOLDS_NO_REPOSITORY,
-    );
+    let notice: String =
+        the_notice_a_plan_that_ends_leaves(git_dir.as_path(), A_NAME_THAT_HOLDS_NO_REPOSITORY);
     for words in [PROOF_WORDS, journal.as_str(), notice.as_str()] {
         for claim in CLAIMS_A_WAIT_COULD_BEAT {
             assert!(
@@ -446,10 +450,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
             );
         }
     }
-    for said in [
-        "name below",
-        "does not appear to be a git repository",
-    ] {
+    for said in ["name below", "does not appear to be a git repository"] {
         assert!(journal.contains(said), "{said} in {journal}");
         assert!(notice.contains(said), "{said} in {notice}");
     }
