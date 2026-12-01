@@ -90,13 +90,24 @@ cp --force "$here/../sources/parent.c" "$here/../sources/child.c" "$dir/"
 gcc -O1 -o "$dir/parent" "$dir/parent.c"
 gcc -O1 -o "$dir/child" "$dir/child.c"
 
+# What: where this line keeps the daemon's own configuration files.
+# Why: v1.8.0 and master keep them under daemon/data/, and v1.7.2 keeps them
+# directly under daemon/.  A run is told the line it builds by its checkout
+# alone, so the place is found by looking in the tree, in that order, and a
+# line that has them in neither place stops the arm below instead of being
+# measured with an empty configuration.
+data=$tree/daemon/data
+if [ ! -r "$data/default-config.json" ]; then
+    data=$tree/daemon
+fi
+
 # What: the daemon's own configuration, where an install would put it.
 # Why: the daemon ships this file, and the arm's own copy is made from it, so a
 # machine that has never had the daemon installed still has the file the next
 # step reads.  A missing file stops the arm here, rather than leaving an empty
 # configuration to be measured.
-install -D -m644 "$tree/daemon/data/default-config.json" /etc/opensnitchd/default-config.json
-install -D -m644 "$tree/daemon/data/network_aliases.json" /etc/opensnitchd/network_aliases.json
+install -D -m644 "$data/default-config.json" /etc/opensnitchd/default-config.json
+install -D -m644 "$data/network_aliases.json" /etc/opensnitchd/network_aliases.json
 
 # What: the daemon's configuration for this arm: its own file with one setting
 # changed.
@@ -109,7 +120,7 @@ jq '.Internal.FlushConnsOnStart = false' /etc/opensnitchd/default-config.json > 
 # Why: the table the reproduction fills is the kernel program's table.
 if ! bash "$here/kernel-program.sh" "$tree" "$kind" "$patch" > "$dir/build.log" 2>&1; then
     echo "the kernel programs did not build; the last lines of $dir/build.log:"
-    tail -20 "$dir/build.log"
+    tail --lines=20 "$dir/build.log"
     exit 2
 fi
 
@@ -144,22 +155,42 @@ nohup /usr/local/bin/opensnitchd -debug -config-file "$dir/config.json" \
   -log-file "$log" -rules-path "$dir/rules" > "$dir/daemon.out" 2>&1 < /dev/null &
 echo "$!" > "$dir/daemon.pid"
 
-# What: the daemon's own firewall table, which it makes at its start.
-# Why: a connect judged before that table exists is not queued for a verdict, so
-# the arm waits for the table and then checks the daemon is still there.
+# What: whether the daemon has made the rules that queue a connection for a
+# verdict.
+# Why: a connect judged before those rules exist is not queued at all, so the arm
+# waits for them and then checks the daemon is still there.  The tables they go
+# in are the line's own: `v1.8.0` and `master` queue in a table whose name the
+# daemon's own system firewall configuration gives, and `v1.7.2` queues in the
+# `mangle` and `filter` tables that configuration names, adding its rules to
+# tables the machine already has.  So the tables are read from the configuration
+# in the tree under test, and the arm waits for one of them to hold a rule that
+# queues.
+fw_tables=$(jq --raw-output '[.. | objects | .Table? // empty] | unique | .[]' \
+  "$data/system-fw.json")
+queued() {
+    local table
+    for table in $fw_tables; do
+        if nft list table inet "$table" 2> /dev/null | grep --quiet 'queue'; then
+            return 0
+        fi
+    done
+    return 1
+}
 for _ in $(seq 1 60); do
-    if nft list table inet opensnitch > /dev/null 2>&1; then break; fi
+    if queued; then break; fi
     sleep 0.25
 done
 sleep 1
-if ! nft list table inet opensnitch > /dev/null 2>&1; then
-    echo "the daemon made no firewall table; see $dir/daemon.out and $log"
-    tail -20 "$dir/daemon.out" "$log"
+if ! queued; then
+    echo "the daemon made no firewall rule that queues a connection for a verdict;"
+    echo "the tables its own configuration names are: $fw_tables"
+    echo "see $dir/daemon.out and $log"
+    tail --lines=20 "$dir/daemon.out" "$log"
     exit 2
 fi
 if ! kill -0 "$(cat "$dir/daemon.pid")" 2>/dev/null; then
     echo "the daemon died before the first try; see $dir/daemon.out and $log"
-    tail -20 "$dir/daemon.out" "$log"
+    tail --lines=20 "$dir/daemon.out" "$log"
     exit 2
 fi
 
@@ -183,7 +214,7 @@ if ! table_held; then
     echo "programs, and every warning and error, from $log and $dir/daemon.out:"
     sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" "$dir/daemon.out" \
       | grep --text --extended-regexp 'module|trying to load|eBPF events|ERR|WAR|IMP|rror' \
-      | head -60 \
+      | head --lines=60 \
       || echo "(neither file holds such a line)"
     exit 2
 fi
