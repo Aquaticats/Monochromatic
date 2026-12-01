@@ -131,8 +131,9 @@ and after `pnpm --help`,
 `pnpm -h` or `pnpm help` (a blank line and a short section with the same line).
 Both appear only when the command line is exactly that one word and pnpm succeeded,
 so `pnpm install --help` prints exactly what pnpm printed.
-The same two failures name the wrapper because they are the wrapper's own:
+The same three failures name the wrapper because they are the wrapper's own:
 no real pnpm found,
+`PATH` not set at all,
 and pnpm could not be started.
 There is no switch to turn the warning off:
 the way to silence it is to fix the manifests it names.
@@ -200,7 +201,9 @@ because the notice follows pnpm's text.
   the caller sees pnpm's death itself);
   in the waiting case `128` plus the signal number.
 - `127`:
-  no real `pnpm` found on `PATH`.
+  no real `pnpm` found on `PATH`,
+  or `PATH` is not set at all;
+  one line on standard error says which of the two it was.
 - `126`:
   the real `pnpm` was found but could not be started
   (or,
@@ -215,6 +218,65 @@ because the notice follows pnpm's text.
 
 The real pnpm is the first executable named `pnpm` on `PATH` that does not resolve to this binary
 and that no earlier shadow instance in the same chain already picked (see "Launchers and the loop guard").
+
+## The list of folders the search reads
+
+`PATH` is read as operating-system text,
+never as text:
+the value's bytes reach the search as they are,
+and the list is cut into entries by the standard library's own reading of this platform's separator
+(`std::env::split_paths`).
+Three shapes of that value are each a state of their own.
+
+An entry whose bytes are not valid UTF-8 is an entry like any other.
+It is looked up,
+it is passed over when no folder of that name exists,
+and the rest of the list is still searched.
+Measured on 2026-12-01 in a folder of the round's own with a `HOME` and a `PATH` of its own,
+against the release binary built from this branch:
+with `PATH` = an entry ending in the bytes `0xFF 0xFE`,
+then the shadow's link,
+then a stand-in real pnpm,
+the stand-in ran with its own output and status `0`,
+where the binary built before the change printed `pnpm-shadow: no real pnpm found on PATH` and ended `127`.
+This workstation's file system refuses a folder name holding those bytes,
+so that entry names no folder that exists here;
+the variable's bytes are the case.
+
+`PATH` not set at all is the state a person is told about:
+the shadow prints one line saying the variable is not set and ends `127`,
+and it keeps no default path of its own.
+A search of folders the person did not name would find a `pnpm` they did not choose.
+Measured the same minute:
+with the variable taken out of the environment,
+the shadow printed
+
+```text
+pnpm-shadow: PATH is not set, so there is no list of folders to look for the real `pnpm` on. The shadow keeps no default path of its own; set PATH and run the command again.
+```
+
+and ended `127`,
+where the binary built before the change printed the line for a missing tool,
+which sent the reader to fix a variable that was not there.
+A shell does not behave that way:
+`env --unset=PATH /bin/sh -c 'command -v ls'` answers `/usr/bin/ls`,
+so a shell falls back to a default list of its own.
+
+An empty entry is skipped on purpose,
+which is a deliberate difference from a shell.
+A shell and `execvp` read an empty entry as the folder they stand in,
+so a plain file named `pnpm` there would become the program that runs;
+the shadow's rule would then be chosen by the folder a command was pointed at.
+The one case this loses is a pnpm reachable only through the empty entry.
+Measured the same minute:
+with `PATH=:<stand-in folder>` and a script named `pnpm` in the folder the command stood in,
+`/bin/sh -c 'pnpm list'` ran that script and the shadow ran the stand-in behind the entry.
+
+The identity and loop rules still win over every entry:
+a candidate that resolves to this binary,
+carries the shadow identity,
+or leads to a shadow through a launcher record is passed over without being started
+(see "Never starts a shadow").
 
 ## Never starts a shadow
 
