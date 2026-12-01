@@ -4266,6 +4266,12 @@ A round corrects the page so that it ends in the one question still owed.
   Its reader found that the records already decide it:
   an incomplete scan is reported and does not refuse a two-force removal,
   which is what the release does.
+  Note of 2026-12-01:
+  a refusal for four kinds of unfinished read reached `main` later that day (`ea0a741cd1`),
+  so this was not what the code did;
+  the owner's answer of 2026-12-01 on unfinished reads of the holder scan,
+  under its own heading in this record,
+  decides it now.
   The page's premise that two decisions collide is not shown,
   and its question states four things the source contradicts.
   A round corrects the page.
@@ -5538,3 +5544,174 @@ What the session takes:
 
 The one way the owner may still choose instead is in `doc/handover/questions-for-the-owner.md`,
 under its heading on a shadow copy that cannot be read.
+
+### One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal
+
+Unapproved and non-final.
+Written at 2026-12-01T11:26:21-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T10:24:21-05:00,
+and its answer reached the session before 2026-12-01T11:24:52-05:00;
+the transcript carries no time for the answer itself.
+The question came from a Claude Sonnet reader's gate read of five Low findings of the wrapper's release reads,
+issue 6820 among them,
+and the session shortened the reader's wording for the dialog.
+
+The question,
+as the owner saw it:
+
+A worktree on its own ZFS clone can be held by a program that keeps a private copy of the clone in a view of the mounts only it can see (a container,
+a service with private mounts).
+Before it destroys anything,
+the wrapper looks through every process it may read to find such holders:
+the scan.
+Sometimes the scan cannot finish.
+With two `--force` flags the wrapper ends the holders it found,
+destroys the clone's snapshots one by one,
+then the clone;
+if a holder the scan never saw still keeps a copy,
+the last destroy fails busy,
+and where the cancellation is wired (the command path always wires it) the clone is put back at its slot and the snapshots already destroyed cannot be restored.
+Today a two-force removal that has found a holder stops,
+before touching anything,
+when the scan also failed in one of four ways:
+the `/proc` listing failed,
+a namespace's mount table could not be opened,
+a namespace had no live task left to read through,
+or the limit on namespaces was reached.
+It does not stop for three others:
+a namespace whose processes disagree about their root,
+the limit on findings,
+and the limit on mounts listed for one namespace.
+The package's SPEC says it stops for every unfinished read except two ordinary ones (a thread whose namespace link this account may not read,
+and a task that ended during the scan).
+When the scan finds no holder at all,
+the removal goes on today whatever it could not read,
+and no option here changes that.
+Your earlier words point different ways:
+"Destroy anyway" (2026-11-19) says "the scan that refuses the holders it sees stays,
+then the clone's snapshots and the head are destroyed";
+"Keep all three" (2026-11-28) says of states the act cannot read or cannot finish that they "stay refusals because force has nothing to pass there",
+and that question's text was not kept,
+so which unfinished reads it meant is not shown.
+Example for every option:
+you type `git worktree remove --force --force fix-flaky-test`;
+a service holds a copy of the clone and the scan names it;
+a second namespace has processes that disagree about their root,
+so the scan cannot trust any table of it.
+Which unfinished reads stop a two-force removal that has found a holder to end?
+Ranking:
+stop for every unfinished read > keep what stops today > none stops it.
+Every over today's:
+what happens then depends on whether the scan finished and not on which limit it hit,
+and no snapshot history is destroyed behind a scan the wrapper itself reports as unfinished;
+today's code stops at one limit and passes another for no reason any record gives.
+Today's over none:
+it still stops,
+with nothing ended and nothing changed,
+where a table is unknown or a namespace was not reached;
+none ends processes and destroys history with no check at all that the scan finished.
+
+The options were "Every unfinished read (Recommended)",
+"Keep what stops today" and "No unfinished read stops it".
+The owner chose:
+
+> No unfinished read stops it
+
+whose text read:
+
+How it works:
+the four kinds that stop today stop no longer;
+the removal ends the holders it saw,
+goes on,
+and the report prints how many reads were unfinished.
+This is the destroy-anyway answer applied unchanged to two forces.
+Stores or changes for good:
+it ends processes and destroys the clone's snapshot history while the wrapper itself says the scan did not finish.
+Gives up:
+every check of whether the scan finished,
+so a holder behind a limit or in an unread namespace is met only at the last destroy,
+after the history is gone.
+Example:
+the same command ends the service's holder and destroys;
+the report says one namespace read could not be completed and that the destroy-anyway decision accepts that;
+if the unread namespace held a copy,
+you also read the busy stop of the option before this one.
+Ranks third:
+two forces go furthest,
+and it is the only option that can destroy history with no check that the scan finished.
+
+The session had recommended the first option,
+whose text read:
+
+How it works:
+the check gains the three missing kinds,
+so the removal stops for everything the scan could not finish except a refused thread link and a task that ended;
+it is made before the unmount,
+where nothing has changed,
+and again after the plan.
+The SPEC's sentence becomes true as written.
+Stores or changes for good:
+nothing;
+when it stops,
+no process is ended and nothing is unmounted or destroyed.
+Gives up:
+a removal that would have worked stops on a machine where the scan reaches one of its limits (an account can make more namespaces than the limit at will),
+or where one namespace holds more mounts of the clone than the report lists,
+which is the one kind where no namespace went unread;
+you then clear the unread namespace or run the removal again from a state the scan can finish.
+Example:
+the command prints that two forces were given,
+that the scan could not read every namespace it meant to (no-task-at-the-namespace-root),
+that nothing was ended,
+and that the worktree stands mounted at 'fix-flaky-test' with no destruction plan written.
+Ranks first:
+one rule a person can predict,
+and nothing is lost when it stops.
+
+The option between them read:
+
+How it works:
+the code stays;
+the SPEC's sentence is rewritten to name the four kinds that stop the removal and to say the other three are accepted.
+Stores or changes for good:
+nothing in the code;
+when the removal goes on past an unread read it ends the holder's processes and destroys snapshots.
+Gives up:
+stops that mean the same thing to a person (the scan did not reach everything) behave differently:
+the namespace limit stops the removal and the findings limit does not,
+and a namespace the scan could not place is passed.
+Example:
+the command ends the service's holder with SIGTERM,
+waits and goes on;
+if the unread namespace held a copy,
+the last destroy fails busy and you read that the removal cancelled itself,
+that snapshots were destroyed and cannot be restored,
+and that the clone is mounted at its slot.
+Ranks second:
+it still stops where a table is unknown,
+but for no stated reason passes three kinds.
+
+What the answer covers:
+an unfinished read of the holder scan,
+of any kind,
+in a two-force removal whose scan named a holder.
+The four kinds that stopped such a removal stop it no longer,
+the removal ends the holders it saw and goes on,
+and the report prints how many reads were unfinished.
+What it does not cover:
+the other states the answer "Keep all three" of 2026-11-28 left as refusals,
+the holders no arm ever ends,
+a removal with fewer than two forces,
+and a scan that found no holder,
+which went on before this answer and goes on after it.
+
+The pick is against the session's recommendation.
+The session does not hold it to be a bad one and asked no reason for it:
+it is what the owner's words of 2026-11-28 say,
+"--force overrides anything and delete and destroy no matter what."
+and "Two force does everything.",
+and the option's text named its cost.
+
+This answer replaces what this record says under "Two questions that are not asked":
+that bullet called it decided that an incomplete scan is reported and does not refuse a two-force removal,
+and a refusal for four kinds of unfinished read reached `main` an hour after it was written (`ea0a741cd1`).
