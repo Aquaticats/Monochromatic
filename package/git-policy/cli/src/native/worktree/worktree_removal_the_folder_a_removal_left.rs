@@ -148,9 +148,12 @@ use std::path::{
 ///  on one `c3-16-flex` machine on 2026-12-01,
 ///  by `measure_what_a_look_costs_where_nothing_stands_and_where_a_folder_no_record_names_does`
 ///  over its `LOOK_COST_SAMPLES` samples:
-///  a look at a name nothing holds took MEASURED_EMPTY,
-///  and a look that finds a folder no record of this program names took MEASURED_STANDING,
-///  so three looks cost under a millisecond at the median in either of those states.
+///  a look at a name nothing holds took 1.843 us at the median and 125.053 us at the slowest,
+///  and a look that finds a folder no record of this program names took 43.996 us at the median
+///  and 469.063 us at the slowest,
+///  so three looks cost under a millisecond at the median in either of those states,
+///  and the slowest of those four hundred looks was 469.063 us,
+///  which is under half a millisecond.
 ///  The third state, a folder a record of this program names,
 ///  pays the walk of that folder and is not timed by those samples.
 ///  The count itself is a choice and not a measurement,
