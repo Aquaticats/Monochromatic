@@ -5135,3 +5135,138 @@ One refusal of a two-force removal has two of its sentence's parts in each other
 (`package/git-policy/cli/src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`),
 and a resumed removal can say that no destruction plan was written while one stands.
 Each goes to the round of the plan that already changes those lines.
+
+### Three answers of 2026-12-01T08:32:17-05:00: `ncdu` and the output cap, an acting `find` at the cap, and a handed-on removal that finished
+
+Unapproved and non-final.
+Written at 2026-12-01T08:33:31-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T08:29:54-05:00 and answered at 08:32:17.
+Before it the session read that no run had ended in a way only the session restarts,
+and that each of the twelve rented machines had its round running.
+
+Whether `ncdu` is exempt from `search-shadow`'s output cap.
+The owner had chosen that cap with no override,
+and an `ncdu` export past 8 MiB is cut and no longer valid.
+The options were "Do not cap ncdu (Recommended)",
+"Exempt only export flags" and "Keep the cap".
+The owner chose:
+
+> Do not cap ncdu (Recommended)
+
+whose text read:
+"How it works:
+when the name is `ncdu`,
+the shadow takes the start it already takes for a terminal.
+Stores or changes for good:
+nothing;
+one more exception beside `--version` and `--help`.
+Gives up:
+the byte bound on an export
+(the number of entries bounds it instead),
+and the cap's one rule for every output that is no terminal.
+Example:
+`ncdu -o - /usr/share | gzip > share.json.gz` delivers the whole export,
+where today the file holds the compressed first 8 MiB of a document that no longer parses.
+Ranks first:
+the export works and nothing has to read arguments."
+
+What it covers:
+every `ncdu` run,
+whatever its arguments and wherever its output goes.
+What it does not cover:
+any other shadowed tool,
+and the refusals `search-shadow` makes before a tool starts.
+
+Whether a `find` that prints and also acts is still ended at the cap.
+The session had taken the cap's answer by its letter,
+and nobody had weighed an acting run when that answer was given.
+The options were "Keep:
+end it,
+say partial (Recommended)",
+"Drain output,
+let it finish",
+"Acting forms uncapped" and "Refuse acting forms".
+The owner chose:
+
+> Keep:
+> end it,
+> say partial (Recommended)
+
+whose text read:
+"How it works:
+as your answer says,
+the tool is killed at the cap with status 124;
+the stop line gains the one sentence that the work is partial and that running it again repeats it from its start.
+Stores or changes for good:
+nothing beyond that sentence.
+Gives up:
+an acting run whose output passes 8 MiB leaves its work undone,
+visibly;
+it deletes nothing extra and loses no data.
+Ranks first:
+it is the answer you gave,
+and the loss is told."
+
+So the taking this record holds under its heading on the shadow tools' design choices stands as an answer,
+and its veto is spent for this point.
+
+Whether a later command says that a removal handed on to a new program finished.
+The question put two earlier answers beside it:
+the option chosen on 2026-11-28,
+"the shell dies,
+the clone is gone,
+and the removal's own lines are in its receipt and plan,
+not on the dead terminal",
+and the answer of 2026-11-22 that the trace of a destruction is the printed report only,
+with a notice on later commands not chosen
+(`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`).
+For a handed-on removal no report is ever printed.
+The options were "Only when work is left (Recommended)",
+"Say nothing later",
+"Line for every finish" and "Every command until read".
+The owner chose:
+
+> Only when work is left (Recommended)
+
+whose text read:
+"How it works:
+when the command hands the removal on it writes a small record keyed by the slot's name;
+when the new program finishes it adds whether its report names something a person has to act on.
+`git worktree add <slot>`,
+`cancel-worktree-removal <slot>` and the settling word print one line naming the report's file when the record says so,
+and the add goes on.
+Stores for good:
+one small file per handed-on removal until that slot is added again.
+Gives up:
+a person who never returns to that slot is never told,
+and a clean finish stays silent.
+Ranks first:
+it speaks only when something is left for you to do."
+
+The example shown with it,
+a proposal that no code prints yet:
+after `git worktree add .claude/worktrees/one` the next day,
+"the removal of the slot `.claude/worktrees/one`,
+which went on in a new program,
+finished,
+and its report names something still to do:
+read <record home>/forced-acts/<clone GUID>.forced-act-lines.
+Nothing was written,
+moved or rewritten to say this line."
+
+What it covers:
+the record keyed by the slot's name,
+the judgement of whether a report names something to act on,
+the one line at the three commands that name a slot,
+and the record's end when that slot is added again.
+What it does not cover:
+the line's words,
+which the building round proposes;
+which of a report's lines count as something to act on,
+which that round reads from the report's own fields and lists in its record;
+and the journal entry of who a forced removal ended,
+decided on 2026-11-22 and placed as a round of its own.
+The ranking shown put "Say nothing later" above "Line for every finish",
+where the gate reader had them the other way;
+the session changed it after it put the answer of 2026-11-22 beside the question,
+and said so in the question.

@@ -1281,6 +1281,252 @@ fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
     assert!(stepped_tree.exists(), "the tree is still there after the real pass");
 }
 
+/// High 1 of the second-pass read of `0.1.5-alpha.29`:
+/// the retirement of a dated nightly weighed its seven-day grace against the raw wall clock
+/// while every other age of the pass was weighed against the clock its files were written on.
+/// The state is a nightly nothing pins,
+/// changed two days before the step on the clock its files were written on,
+/// and a wall clock set eight days forward since the pass before:
+/// the nightly is ten days old by the clock the machine now reports and two by the one it was written on.
+/// The first arm is the ordinary pass and shows the same fixture retiring the nightly.
+#[test]
+fn a_wall_clock_set_forward_keeps_a_nightly_only_the_step_pushed_out_of_its_grace() {
+    // What: a world with no build base named in its Cargo configuration, so no pin file or ledger of a base is read.
+    // Why: a base folder that is not there freezes every retirement, and this control is about the clock alone.
+    let world: World = make_world();
+    let nightly: PathBuf = add_installed_nightly(&world);
+    // What: the nightly changed ten days before this moment, which is two days before the step the record below counts.
+    // Why: a grace of seven days keeps it on the clock its files were written on, and the step alone puts it outside it.
+    age_everything(&nightly, TEN_DAYS);
+    // What: no clock record and no pin file: the pass compares nothing, trusts the wall clock, and retires what is ten days old.
+    // Why: this arm is the control of the other, and it is the account the state never happens on.
+    let ordinary: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let retiring: String = everything(&ordinary);
+    assert_eq!(ordinary.status.code(), Some(0), "{retiring}");
+    assert!(
+        retiring.contains("would retire 1"),
+        "a nightly ten days old goes while the two clocks agree: {retiring}"
+    );
+    // What: the wall clock moved eight days forward while the boot clock moved the minute, so the pass weighs the nightly against
+    // the clock it was written on and reads two days.
+    // Why: this is the state, and a nightly retired on the step alone costs one toolchain download and every rebuild of its trees.
+    record_the_clock(&world, EIGHT_DAYS, 60);
+    let stepped: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let keeping: String = everything(&stepped);
+    assert_eq!(stepped.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("would retire 0"),
+        "a nightly only the step pushed out of its grace is kept: {keeping}"
+    );
+    assert!(
+        keeping.contains("within the grace period"),
+        "the line says the nightly is kept by its grace: {keeping}"
+    );
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "no uninstall was started: {}",
+        started(&world)
+    );
+    assert!(nightly.is_dir(), "the nightly is still installed");
+}
+
+/// High 4 of the second-pass read of `0.1.5-alpha.29`:
+/// a clock record that could not be read was taken for a first pass,
+/// which dropped the step it counted and removed on the wall clock.
+/// The mount record's rule is the other one:
+/// a record that cannot be read keeps every absence open.
+/// The first arm has no record at all, which is the ordinary first pass, and shows the same fixture removing.
+#[test]
+fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    pin_the_nightly(&world.repository);
+    let workspace: PathBuf = world.root().join("datasets").join("a-run").join("crate");
+    let tree: PathBuf = add_keyed_tree(&world, &workspace);
+    age_everything(&tree, EIGHT_DAYS);
+    // What: no record at the clock's name, which is a pass that has never read the two clocks.
+    // Why: a first pass has nothing to compare and trusts the wall clock, so a tree eight days idle goes, and this arm shows that
+    // the fixture still removes.
+    let first: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let removed: String = everything(&first);
+    assert_eq!(first.status.code(), Some(0), "{removed}");
+    assert!(
+        removed.contains("removed 1 ("),
+        "with no record at all a tree eight days idle goes: {removed}"
+    );
+    assert!(!tree.exists(), "the tree is gone after the real pass");
+    // What: a folder where the pass keeps its clock record, so the name is there and cannot be read.
+    // Why: this is the state: the record holds a step a pass counted and cannot be read now, and a pass that reads its own silence
+    // as a first pass removes what the step made look old.
+    let kept_tree: PathBuf = add_keyed_tree(&world, &workspace);
+    age_everything(&kept_tree, EIGHT_DAYS);
+    let clock_record: PathBuf = world.state_directory().join("lean-clock");
+    std::fs::remove_file(&clock_record).expect("the record the first pass wrote");
+    std::fs::create_dir_all(&clock_record).expect("a folder at the record's name");
+    let unreadable: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let keeping: String = everything(&unreadable);
+    assert_eq!(unreadable.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("idle trees: nothing is judged and nothing is removed"),
+        "the trees pass says it judged nothing rather than that it found nothing to remove: {keeping}"
+    );
+    assert!(
+        !keeping.contains("removed 1 (") && !keeping.contains("would remove 1"),
+        "nothing is removed by an age the pass cannot weigh: {keeping}"
+    );
+    assert!(
+        keeping.contains("could not be read") && keeping.contains("lean-clock"),
+        "one line names the record the pass could not read: {keeping}"
+    );
+    assert!(
+        kept_tree.exists(),
+        "the tree is still there after a pass that could not tell the clock"
+    );
+    // What: a file at the record's name that is not this record: cut short by a power loss, or written by another version.
+    // Why: a record the pass cannot parse is the same state as one it cannot open, and the direction of a guess is removal.
+    std::fs::remove_dir(&clock_record).expect("the folder goes");
+    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
+    let cut: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--only", "trees"],
+    );
+    let half: String = everything(&cut);
+    assert_eq!(cut.status.code(), Some(0), "{half}");
+    assert!(
+        half.contains("idle trees: nothing is judged and nothing is removed"),
+        "nothing is removed on a record that could not be parsed: {half}"
+    );
+    assert!(
+        !half.contains("removed 1 (") && !half.contains("would remove 1"),
+        "nothing is removed on a record that could not be parsed: {half}"
+    );
+    assert!(
+        half.contains("could not be read") && half.contains("lean-clock"),
+        "one line names the record that could not be read: {half}"
+    );
+    assert!(
+        half.contains("trees") || half.contains("idle trees"),
+        "the summary still says what the trees pass did: {half}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&clock_record).expect("the record"),
+        "cargo-shadow lean clock 1\nwall 1\n",
+        "the record the pass could not read is left as it was, so a step it may hold is not overwritten with none"
+    );
+    assert!(kept_tree.exists(), "the tree is still there");
+    // What: a whole run, which takes all five mechanisms, with the same record at the name it cannot be read at.
+    // Why: every mechanism weighs an age, so every one of their lines has to say it judged nothing; a mechanism that printed its own
+    // counts here would read as one that looked and found nothing to remove.
+    let whole: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run"],
+    );
+    let silence: String = everything(&whole);
+    assert_eq!(whole.status.code(), Some(0), "{silence}");
+    for mechanism in ["run records", "toolchains", "podman", "idle trees", "units"] {
+        assert!(
+            silence.contains(&format!(
+                "{mechanism}: nothing is judged and nothing is removed"
+            )),
+            "the {mechanism} mechanism says it judged nothing, and the line is there to read: {silence}"
+        );
+    }
+    assert!(
+        silence.contains("could not be read") && silence.contains("lean-clock"),
+        "one line names the record the whole run could not read: {silence}"
+    );
+    assert!(
+        !silence.contains("would remove 1") && !silence.contains("would retire 1"),
+        "no mechanism would remove or retire anything on an age it cannot weigh: {silence}"
+    );
+    assert!(kept_tree.exists(), "the tree is still there after the whole run");
+}
+
+
+/// The records command of High 4's state:
+/// `lean records` sweeps a directory by age on its own,
+/// without the run's five mechanisms,
+/// so a clock record that cannot be read has to keep its records there too.
+/// The first arm shows the same directory swept while the record is one a pass wrote.
+#[test]
+fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sweep() {
+    let world: World = make_world();
+    // What: a record of a minute of ordinary time, which is what the pass before any ordinary pass leaves.
+    // Why: a record of made-up seconds reads as a step of the wall clock, and this arm needs the two clocks to agree.
+    record_the_clock(&world, 60, 60);
+    let verification: PathBuf = world.root().join("verification");
+    // What: one record of a producer, thirty days idle, which is past the fourteen-day retention.
+    // Why: this is the arm that shows the command sweeping at all.
+    let record: PathBuf = add_run_record(&verification, "clippy-37qD2W", THIRTY_DAYS);
+    let swept: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let removed: String = everything(&swept);
+    assert_eq!(swept.status.code(), Some(0), "{removed}");
+    assert!(
+        removed.contains("run records:") && removed.contains("removed 1"),
+        "the command sweeps a record past the retention while the clock record is readable: {removed}"
+    );
+    assert!(!record.exists(), "the record is gone after the sweep");
+    // What: the same record again, and a folder at the clock record's name, so the pass cannot read the record of the two clocks.
+    // Why: a step that record holds cannot be told from ordinary time, so the age of every record here is unknown and the command
+    // keeps them all.
+    let kept: PathBuf = add_run_record(&verification, "clippy-8ZmQ1p", THIRTY_DAYS);
+    let clock_record: PathBuf = world.state_directory().join("lean-clock");
+    std::fs::remove_file(&clock_record).expect("the record goes");
+    std::fs::create_dir_all(&clock_record).expect("a folder at the record's name");
+    let withheld: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let keeping: String = everything(&withheld);
+    assert_eq!(withheld.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("could not be read") && keeping.contains("lean-clock"),
+        "one line names the record the command could not read: {keeping}"
+    );
+    assert!(
+        keeping.contains("run records: nothing is judged and nothing is removed"),
+        "the command says it judged nothing rather than that it found nothing to remove: {keeping}"
+    );
+    assert!(kept.exists(), "the record is still there after a pass that could not tell the clock");
+}
+
+/// A run record of a producing task:
+/// a directory of its own with one log file,
+/// dated `age_seconds` back.
+fn add_run_record(
+    directory: &Path,
+    name: &str,
+    age_seconds: u64,
+) -> PathBuf {
+    let path: PathBuf = directory.join(name);
+    std::fs::create_dir_all(&path).expect("the record's own folder");
+    std::fs::write(path.join("log"), b"5").expect("the record's log");
+    age_everything(&path, age_seconds);
+    return path;
+}
 
 //region A build base whose own folder went with its dataset
 
