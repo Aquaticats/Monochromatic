@@ -257,16 +257,21 @@ fn files_below(folder: &Path) -> Vec<PathBuf> {
     // What:     `while let Some(current) = pending.pop()` takes the last folder off the stack and runs the body while one is there.
     // Why:      A folder read from a stack is read once, and no call of this function waits for another one to return.
     while let Some(current) = pending.pop() {
+        // What:     `entries` is the folder's own list, read one entry at a time as the loop asks for the next.
+        // Why:      A loop over it reads each entry once even when the folder is long.
         let entries: std::fs::ReadDir =
             std::fs::read_dir(current.as_path()).expect("a folder this crate ships");
         for entry in entries {
-            let entry: std::fs::DirEntry = entry.expect("an entry of a folder this crate ships");
+            // What:     `expect` takes the `DirEntry` out of the `Result` a failed read answers,
+            //           and fails this control with the words it is given when the read failed.
+            // Why:      An entry that cannot be read leaves this control's reading incomplete, which is a failure and not a skip.
+            let read: std::fs::DirEntry = entry.expect("an entry of a folder this crate ships");
             // What:     `file_type()` asks the entry itself what it is, without following a link.
             // Why:      A link that names a folder above this one would otherwise be entered again, once per link.
-            let kind: std::fs::FileType = entry
+            let kind: std::fs::FileType = read
                 .file_type()
                 .expect("the type of an entry this crate ships");
-            let path: PathBuf = entry.path();
+            let path: PathBuf = read.path();
             if kind.is_dir() {
                 pending.push(path);
                 continue;
