@@ -38,6 +38,10 @@ use std::path::{
 /// Imports `ToolchainError` from the toolchain error module.
 use super::super::error::ToolchainError;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The file whose presence shows an install finished;
 /// it is the last file written before the version directory takes its name.
 pub const COMPLETE_MARKER: &str = ".mpm-shadow-installed";
@@ -146,7 +150,7 @@ pub fn write_complete_marker(
     ) {
         return Err(ToolchainError::failure(format!(
             "cannot write {}: {error}",
-            marker.display()
+            shown_in_a_sentence(&marker)
         )));
     }
     return Ok(());
@@ -177,7 +181,7 @@ pub fn write_completion_marker_without_a_digest(
     if let Err(error) = fs::write(&marker, format!("{tool_id} {version}\n")) {
         return Err(ToolchainError::failure(format!(
             "cannot write {}: {error}",
-            marker.display()
+            shown_in_a_sentence(&marker)
         )));
     }
     return Ok(());

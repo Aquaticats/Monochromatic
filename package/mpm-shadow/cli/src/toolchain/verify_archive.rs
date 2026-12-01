@@ -39,6 +39,10 @@ use super::model::{
 /// Imports what this module uses from `super::scope`.
 use super::scope::Scope;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// Checks `file` against the lock's artifact row of `tool_id` for `platform`.
 /// Why:
@@ -61,8 +65,8 @@ pub fn run_verify_archive(
     let Some(parsed) = &loaded.lock else {
         return Err(ToolchainError::drift(format!(
             "{} does not exist, so there is no recorded SHA-256 to check {} against",
-            scope.lock_file.display(),
-            file.display()
+            shown_in_a_sentence(&scope.lock_file),
+            shown_in_a_sentence(file)
         )));
     };
     let verdict = compare(&loaded.plan, parsed);
@@ -102,14 +106,14 @@ pub fn run_verify_archive(
     if observed != artifact.sha256 {
         return Err(ToolchainError::failure(format!(
             "SHA-256 mismatch for {}: the lock expects {} for {tool_id} on {platform} ({}), the file is {observed}; do not run it",
-            file.display(),
+            shown_in_a_sentence(file),
             artifact.sha256,
             artifact.url
         )));
     }
     return Ok(format!(
         "verified {}: SHA-256 {observed} matches the lock for {tool_id} {} on {platform}",
-        file.display(),
+        shown_in_a_sentence(file),
         tool.version
     ));
 }

@@ -298,6 +298,8 @@ pub(crate) fn namespace_id() -> io::Result<u64> {
 /// Why:
 /// A missing `systemd-run` is a missing capability to name,
 /// found without starting anything.
+/// The list is read as operating-system text and split at this platform's separator,
+/// so an entry whose bytes are not valid text is looked up like any other and never costs the rest of the list (issue 6802).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,9 +309,26 @@ pub(crate) fn on_path(program: &str) -> bool {
     if program.contains('/') {
         return is_executable_file(Path::new(program));
     }
-    let search: String = std::env::var("PATH").unwrap_or_default();
-    for directory in search.split(':') {
-        if !directory.is_empty() && is_executable_file(&Path::new(directory).join(program)) {
+    // What: `std::env::var_os(PATH_VARIABLE)` reads the list as operating-system text and answers `Option`:
+    // `Some(value)` when the variable is set, whatever its bytes, and `None` when it is not set at all.
+    // Why: `std::env::var` refuses a value that is not valid text and answers the same error an absent variable gives,
+    // so a list
+    // holding one entry that is not text would read as no list and this question would answer `false` about a program that is
+    // there (issue 6802).
+    let search: Option<std::ffi::OsString> = std::env::var_os(crate::constants::PATH_VARIABLE);
+    // What:
+    // `search.as_deref().unwrap_or_default()` lends the list as `&OsStr` and substitutes an empty list in the absent case,
+    // so the loop below runs over no entry at all when the variable is not set.
+    // Why: With no list there is no folder to look in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of (search ?? '').split(delimiter)) {
+    // ```
+    for directory in std::env::split_paths(search.as_deref().unwrap_or_default()) {
+        if !directory.as_os_str().is_empty()
+            && is_executable_file(&directory.join(program))
+        {
             return true;
         }
     }
