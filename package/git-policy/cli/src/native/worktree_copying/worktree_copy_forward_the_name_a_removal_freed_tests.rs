@@ -216,8 +216,7 @@ fn a_removal_around_a_volume_that_stands_answers_success_and_is_not_read_as_a_wr
 ///  The wrapper therefore serves nothing for the typed name,
 ///  and a folder of the operand's own spelling that happens to stand there is another person's:
 ///  before this control's round the plan fell back to that folder,
-///  so the look after Git's removal
-///  deleted it.
+///  so the look after Git's removal deleted it.
 #[test]
 fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
     let root: PathBuf = fixture("forward-removal-case-folding");

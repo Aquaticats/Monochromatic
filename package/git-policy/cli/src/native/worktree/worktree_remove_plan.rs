@@ -20,8 +20,8 @@
 //! then as a path,
 //! and a path is only the worktree's when the repository registers that directory:
 //!  a folder of another spelling that merely stands at the name the person typed is not a worktree,
-//!  so this route serves nothing for it and
-//!  the look at a freed name never acts on it
+//!  so this route serves nothing for it,
+//!  and the look at a freed name never acts on it
 //!  (`worktree_removal_the_folder_a_removal_left.rs`).
 //! The force is part of the plan because it decides whether the removal runs Git's
 //!  cleanliness proof at all (`remove_worktree` in Git's `builtin/worktree.c` calls

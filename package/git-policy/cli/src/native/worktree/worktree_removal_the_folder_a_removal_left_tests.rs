@@ -221,8 +221,7 @@ fn the_records(common_dir: &Path) -> TheRecordsPresent<'_> {
 ///  a removal that reports success reports a folder that is gone.
 ///  The writer stands where the real one lands,
 ///  after the destroy,
-///  so the folder comes back at every
-///  run of this control instead of twice in eight.
+///  so the folder comes back at every run of this control instead of twice in eight.
 #[test]
 fn a_folder_a_writer_puts_back_after_the_destroy_is_taken_again_and_the_removal_finishes() {
     let root: PathBuf = fixture("folder-left-writer");
@@ -436,8 +435,7 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
 ///  and a write whose own directories are made again leaves
 ///  `node_modules/.pnpm-store/v11` behind.
 ///  The words are only worth reading if they name that record,
-///  so the reader is proved against a
-///  real queue.
+///  so the reader is proved against a real queue.
 #[test]
 fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
     let root: PathBuf = fixture("folder-left-queue");
@@ -548,10 +546,9 @@ fn a_file_no_record_of_this_program_names_is_kept_and_the_line_says_so() {
 ///  A folder whose names a queued record does not name is kept,
 ///  even though that record names a writer of this program for the worktree.
 /// Why:
-///  A record that names a program and not the names it writes says nothing about what stands
-///  at the freed name,
-///  and a command that deleted the folder on the record alone would still discard a person's file
-///  that happened to lie beside a writer's own.
+///  A record that names a program and not the names it writes says nothing about the freed name,
+///  so a command that deleted the folder on the record alone would still discard a person's file,
+///  one that happened to lie beside a writer's own.
 #[test]
 fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
     let root: PathBuf = fixture("folder-left-a-record-naming-no-name");
