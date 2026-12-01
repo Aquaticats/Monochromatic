@@ -20,7 +20,10 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
 use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{
@@ -36,7 +39,9 @@ use crate::bounded_run::{
     output_within,
 };
 use crate::cgroup_test_support::{
+    STATE_WAIT,
     assert_ran_in_recorded_scope,
+    wait_up_to,
     assert_scope_record,
     group_of,
     scope_directory_of,
@@ -124,6 +129,139 @@ fn clean_up(scope: &Path) {
     });
 }
 
+/// What:
+/// `fn the_runs_own_answer(run: &Result<Output, RunError>) -> String` is the answer the run under test gave:
+/// the status of its output,
+/// or the refusal the run returned,
+/// in the run's own words.
+/// Why:
+/// A read of a scope's group says what the kernel held at that instant,
+/// and the run's own answer says what the run claimed about it;
+/// a red run needs both,
+/// because a refusal that names an injection is not a refusal the iteration armed
+/// (issue 6804,
+/// a capture of 2026-12-01 whose stop line named `ContainmentStopError` while the iteration had armed
+/// `ContainmentInspection`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRunsOwnAnswer(run: { ok: boolean; value?: { status: number }; error?: Error }): string {
+///   return run.ok ? `a status of ${run.value.status}` : `${run.error}`
+/// }
+/// ```
+fn the_runs_own_answer(run: &Result<Output, RunError>) -> String {
+    return match run {
+        // What:     `Ok(output)` is a run that completed, and `output.status` is how the program it ran ended.
+        // Why:      A completed run is the one whose stop proved the scope empty, and the status separates it from a run whose
+        //           program failed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `a status of ${run.value.status}`
+        // ```
+        Ok(output) => format!("a status of {}", output.status),
+        // What:     `Err(refusal)` is the run's own refusal, whose words name the step that could not show something.
+        // Why:      Those words are what tells an injected failure of this iteration from one of another.
+        Err(refusal) => refusal.to_string(),
+    };
+}
+
+/// What:
+/// `fn scope_is_absent_or_empty(scope: &Path) -> bool` says whether a scope's control group has no member left:
+/// its directory is gone,
+/// or the kernel lists no process in it.
+/// Why:
+/// A run's own stop proves the group unpopulated,
+/// and the manager removes a group whose last member left within a few milliseconds of that member's exit
+/// (measured on this host on 2026-12-01:
+/// 1 of 20 groups had gone 4 ms after a program's exit,
+/// 6 of 20 at 8 ms and 19 of 20 at 10 ms),
+/// so the two states are one answer and a control must not judge which of them it met.
+/// Both errors a removed group answers are read as the group being gone,
+/// exactly as the shipped `members` read reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scopeIsAbsentOrEmpty(scope: string): boolean {
+///   try { return readFileSync(join(scope, 'cgroup.procs'), 'utf8').trim() === '' } catch { return true }
+/// }
+/// ```
+fn scope_is_absent_or_empty(scope: &Path) -> bool {
+    return match fs::read_to_string(scope.join("cgroup.procs")) {
+        // What:     `Ok(text)` is the kernel's own listing of the processes in the group, and `text.trim().is_empty()` says it
+        //           lists none.
+        // Why:      This is the proof the run's own stop earns, so the control reads the same file the same way.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return readFileSync(join(scope, 'cgroup.procs'), 'utf8').trim() === ''
+        // ```
+        Ok(text) => text.trim().is_empty(),
+        // What:     `Err(error)` is a read that answered nothing, and a group that is gone (`ENOENT`) or one the kernel is
+        //           removing (`ENODEV`) are the two errors that say the group holds no member.
+        // Why:      The manager removes the group of a scope whose last member left, so a read that meets the removal is the
+        //           answer the control waits for and not a failure of the run.
+        Err(error) => {
+            return error.kind() == std::io::ErrorKind::NotFound
+                || error.raw_os_error() == Some(rustix::io::Errno::NODEV.raw_os_error());
+        }
+    };
+}
+
+/// What:
+/// `fn what_was_read(scope: &Path, groups: &str) -> String` is a sentence naming the scope's recorded path
+/// and what the reads of its control group answered:
+/// the processes the kernel listed,
+/// or the kernel's own words for why it listed none.
+/// Why:
+/// A failing run of these controls has to be diagnosable from its output alone (issue 6804):
+/// the two states the end of a run can meet
+/// (a group still there and a group the manager has already removed) print the same assertion message otherwise,
+/// and which one it was is the first question a reader has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatWasRead(scope: string, groups: string): string {
+///   const text = readFileSync(groups, 'utf8')
+///   try { return `the record ${groups} names ${scope}, whose cgroup.procs listed ${readFileSync(join(scope, 'cgroup.procs'), 'utf8').trim() || 'no process'}` }
+///   catch (error) { return `the record ${groups} names ${scope}, whose cgroup.procs answered ${error}` }
+/// }
+/// ```
+fn what_was_read(
+    scope: &Path,
+    groups: &str,
+) -> String {
+    // What:     `let events: String` is the kernel's `populated` line for the group as it reads now, or the error that read
+    //           answered.
+    // Why:      The kernel's own count is the other half of the same moment: a `populated 1` beside a `cgroup.procs` that lists
+    //           nothing means the task stands in a group below the scope, which is a reason of its own a reader must not have to
+    //           measure again (`doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const events = (() => { try { return readFileSync(join(scope, 'cgroup.events'), 'utf8').trim() } catch (error) { return `${error}` } })()
+    // ```
+    let events: String = match fs::read_to_string(scope.join("cgroup.events")) {
+        Ok(text) => text.trim().replace('\n', "; "),
+        Err(error) => format!("the read answered {error}"),
+    };
+    return match fs::read_to_string(scope.join("cgroup.procs")) {
+        Ok(text) => format!(
+            "the record {groups} names {}, whose cgroup.procs listed {} and whose cgroup.events read {events}",
+            scope.display(),
+            if text.trim().is_empty() {
+                "no process".to_string()
+            } else {
+                text.split_whitespace().collect::<Vec<&str>>().join(" ")
+            }
+        ),
+        Err(error) => format!(
+            "the record {groups} names {}, whose cgroup.procs answered {error} and whose cgroup.events read {events}",
+            scope.display()
+        ),
+    };
+}
+
 /// Acceptance row "A2,
 /// R4 (7a F3)" (certification group 2):
 /// the program and a writer started,
@@ -162,14 +300,30 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
             control.is_ok(),
             "{fault:?}: the control without the fault was refused, so the refusal below has another cause: {control:?}"
         );
-        // The control's writer is gone when the run returned: its scope is absent or empty.
+        // What:     `let control_scope: PathBuf = scope_directory_of(&control_root_groups(...))` is the directory of the scope
+        //           the control run's own journal recorded, and the write below is the run's proof that nothing it started can
+        //           write any more.
+        // Why:      The assertion is a bounded wait and not one read: the run returned its proof, and the group's directory is
+        //           the manager's to remove after that, so a single read taken at that instant is a reading of the manager's
+        //           bookkeeping and not of the stop (issue 6804).
+        // Gotcha:   The fault arm of this same control waits through `clean_up` before it asserts anything for this reason, and a
+        //           control stricter than the arm it exists for fails on a state the code does not promise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const controlScope = scopeDirectoryOf(controlRootGroups(controlRoot.path()))
+        // const empty = waitUpTo(EMPTY_BOUND, () => !controlScope.exists() || readProcs(controlScope).trim() === '')
+        // assert(empty, `${fault}: the control's writer was still listed in ${controlScope} after the run returned: ${whatWasRead(controlScope)}`)
+        // ```
         let control_scope: PathBuf = scope_directory_of(&control_root_groups(control_root.path()));
+        let control_empty: bool = wait_up_to(STATE_WAIT, &|| {
+            return scope_is_absent_or_empty(&control_scope);
+        });
         assert!(
-            !control_scope.exists()
-                || fs::read_to_string(control_scope.join("cgroup.procs")).is_ok_and(|text| {
-                    return text.trim().is_empty();
-                }),
-            "{fault:?}: the control's writer still runs after the run returned"
+            control_empty,
+            "{fault:?}: the control's writer was still listed in the scope the run returned from, {control_scope:?}, after the run returned: {}; the run itself answered {}",
+            what_was_read(&control_scope, &control_root_groups(control_root.path())),
+            the_runs_own_answer(&control)
         );
         assert!(
             control_ready.exists() && !control_transaction.writers_may_remain(),
@@ -196,6 +350,15 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         let groups: String = journal.join("groups").display().to_string();
         assert_scope_record(&groups);
         let scope: PathBuf = scope_directory_of(&groups);
+        // What:     `let writer_alive: bool` is whether the kernel still lists a process in the scope the run was refused from.
+        // Why:      The refusal says a writer may remain, and this is the read of the kernel's own `cgroup.procs` that shows it;
+        //           the failure below names every file that was read, so a red run is diagnosable from its output alone (issue
+        //           6804).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const writerAlive = readProcs(scope).trim() !== ''
+        // ```
         let writer_alive: bool = fs::read_to_string(scope.join("cgroup.procs")).is_ok_and(|text| {
             return !text.trim().is_empty();
         });
@@ -227,7 +390,10 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         if !matches!(fault, Point::ContainmentInspection) {
             assert!(
                 writer_alive,
-                "{fault:?}: the writer was not left in the scope, so the test shows nothing"
+                "{fault:?}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
+                scope.display(),
+                what_was_read(&scope, &groups),
+                the_runs_own_answer(&result)
             );
         }
         assert!(
@@ -313,7 +479,10 @@ fn a_failed_startup_completion_with_a_writer_running_is_not_quiescent_when_the_s
             );
             assert!(
                 writer_alive,
-                "the writer was not left in the scope, so the test shows nothing"
+                "stuck={stuck}: the writer was not left in the scope {} the refusal names, so the test shows nothing: {}; the run itself answered {}",
+                scope.display(),
+                what_was_read(&scope, &groups),
+                the_runs_own_answer(&result)
             );
             assert!(
                 transaction.writers_may_remain(),

@@ -92,9 +92,19 @@ pub(crate) const ABANDONED_SCOPE_STOP_BOUND: Duration = Duration::from_secs(5);
 /// and the measurement beside the per-scope bound is a 3.8 ms median for one stop on this host on 2026-11-27,
 /// so ten seconds is 2,600 times a stop and a step that meets an unanswered one twice ends rather than waits again.
 /// What it gives up:
-/// a recovery still meeting unanswered stops when the ten seconds are gone stops asking,
-/// leaves the journal open and says how many scopes it did not ask about,
-/// and the next run in the workspace asks about them again.
+/// a recovery still meeting unanswered stops when the ten seconds are gone stops asking
+/// and says how many scopes it did not ask about.
+/// It goes on with that journal as it does with any other one it cleared,
+/// settling it,
+/// making it durable and removing it,
+/// so an ordinary journal leaves no record of those units for a later run to read,
+/// and what ends them is the sweep,
+/// the unit's own deadline or a manager reload.
+/// A journal the recovery cannot settle stays open,
+/// with a line saying what failed,
+/// and the next recovery reads its records and asks about those units again;
+/// a journal it settled and could not remove carries the completion marker,
+/// so a later run only finishes and removes that one.
 pub(crate) const ABANDONED_SCOPE_TOTAL_BOUND: Duration = Duration::from_secs(10);
 
 /// The program that asks this account's manager to stop a unit.
@@ -412,7 +422,8 @@ fn unit_name(directory: &Path) -> Option<String> {
 /// or does not answer inside the bound is one warning and no second request.
 /// The deadline is the caller's,
 /// so every journal of one recovery spends one budget rather than one each,
-/// and a step that is out when the next scope comes says how many it left and leaves the journal open.
+/// and a step that is out when the next scope comes says how many it left
+/// while the caller settles the journal as it settles any other one it cleared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -452,7 +463,7 @@ pub(crate) fn stop_abandoned_scopes(
         let left: Duration = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             messages.push(format!(
-                "the scope stop of this recovery spent its {} s budget, so {} of {} scope unit(s) of earlier runs were not asked about and the journals holding them are left open for a later run",
+                "the scope stop of this recovery spent its {} s budget, so {} of {} scope unit(s) of earlier runs were not asked about; what ends a unit it did not ask about is the sweep of a later run's scope, the unit's own deadline or a manager reload, and only a journal this recovery cannot settle stays open for a later recovery to ask about them again",
                 ABANDONED_SCOPE_TOTAL_BOUND.as_secs(),
                 abandoned.len() - asked,
                 abandoned.len()
