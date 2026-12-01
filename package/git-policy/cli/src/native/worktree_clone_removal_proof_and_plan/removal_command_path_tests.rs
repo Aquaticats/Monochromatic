@@ -35,12 +35,14 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     TheActToMake,
     TheBoundsOnTheDestroysReAsk,
-    TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
     WhereTheActWasMade,
 };
 use crate::subvolume_command::REFUSED_EXIT_CODE;
+/// The arm this crate states for a question that is not a control's subject,
+/// which answers the trait's required methods and takes every default.
+use crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_publication::CleanupFolder;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::an_existing_cleanup_record;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
@@ -166,73 +168,13 @@ impl TheHoldersAForceEnds for APlacementAControlStates {
         // return { kind: 'in-this-command', lines: [] };
         // ```
         return WhereTheActWasMade::InThisCommand {
-            lines: TheEndingsItMade::default().lines,
+            lines: Vec::<String>::new(),
         };
     }
 
     fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
         // What: one whole second of re-asking, a pause of one millisecond, and no refusal.
         // Why:  a control's arm leaves no bound unset, and neither number reaches a removal that runs this arm.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { wait: 1000, pause: 1 };
-        // ```
-        return Ok(TheBoundsOnTheDestroysReAsk {
-            wait: std::time::Duration::from_secs(1),
-            pause: std::time::Duration::from_millis(1),
-        });
-    }
-}
-
-/// What:
-///  An arm that answers the two questions this trait always required and nothing else,
-///  which is every arm of this build and every stand-in another round's control states.
-/// Why:
-///  The placement of the act is a question with a default,
-///  and a default that stopped the build for the arms that never answer it
-///  would have made this round's seam every other round's edit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class AnArmThatAnswersNothingAboutThePlacement implements TheHoldersAForceEnds { /* the two required answers only */ }
-/// ```
-struct AnArmThatAnswersNothingAboutThePlacement;
-
-impl TheHoldersAForceEnds for AnArmThatAnswersNothingAboutThePlacement {
-    fn before_the_clone_leaves_its_slot(
-        &self,
-        _over: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<(), AHolderItCannotEnd> {
-        // What: no refusal, because this arm answers only about the placement.
-        // Why:  a refusal here would be read as this control's subject and is not.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return Ok(());
-    }
-
-    fn before_the_removal_acts(
-        &self,
-        _over: &TheActToMake<'_>,
-    ) -> WhereTheActWasMade {
-        // What: an act made in this command that ended nothing.
-        // Why:  this arm is never asked past the placement, so its answer names no ending.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: 'in-this-command', lines: [] };
-        // ```
-        return WhereTheActWasMade::InThisCommand {
-            lines: Vec::<String>::new(),
-        };
-    }
-
-    fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
-        // What: the same two whole numbers the control's other arm gives, and no refusal.
-        // Why:  an arm that leaves a bound unset refuses, and this control refuses nothing.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -281,7 +223,14 @@ fn the_question() -> TheHoldersAForceAsksAbout<'static> {
 #[test]
 fn the_arm_answers_where_the_act_goes_before_the_plan_and_the_person_reads_its_own_line() {
     let question: TheHoldersAForceAsksAbout<'static> = the_question();
-    let quiet: AnArmThatAnswersNothingAboutThePlacement = AnArmThatAnswersNothingAboutThePlacement;
+    // What: the arm this crate already states for "this question is not my subject", asked the new question.
+    // Why:  it answers only the two methods the trait always required, so its answer here is the default's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quiet = new TheArmThatEndsNothing();
+    // ```
+    let quiet: TheArmThatEndsNothing = TheArmThatEndsNothing;
     assert_eq!(
         quiet.the_place_of_the_act_before_the_plan(&question),
         None,
