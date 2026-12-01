@@ -260,12 +260,41 @@ pub(super) fn prune_hidden_siblings(
     // for (const tool of listed) { const id = tool.name; const directory = tool.directory; ... }
     // ```
     for tool in listed {
+        // What: the directory's own name, which is the key the pass over hidden names looks a lock up by.
+        // Why: a lock spells a rewritten id with characters a directory name cannot hold,
+        //  so the directory name and the lock's spelling differ and only this name stands at the path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const id = tool.name;
+        // ```
         let id: &str = &tool.name;
         let directory: &Path = &tool.directory;
         let siblings =
             hidden_siblings(directory).map_err(|error| return after_removing(error, removed))?;
         for sibling in siblings {
+            // What: what the known locks say about this directory, which is keyed by the directory's own name.
+            // Why: a lookup keyed by the lock's spelling missed every id `install_dir_name` rewrites,
+            //  so a finished copy of a version a lock names was removed (L-5 of the second-pass read of
+            //  `0.2.7-alpha.31`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const archive = every.get(id);
+            // ```
             let archive: Option<&NamedArchive> = every.get(id);
+            // What: the tool id a line about this directory prints.
+            // Why: the directory name is no id, and a line that named it as one would send a person looking for
+            //  a plan row that cannot exist; a directory no known lock names prints its own name instead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const namedId = archive?.ids.values().next().value ?? id;
+            // ```
+            let named_id: &str = match archive.and_then(|named| return named.ids.iter().next()) {
+                Some(spelled) => spelled.as_str(),
+                None => id,
+            };
             let named_version: bool = archive.is_some_and(|named| {
                 return named.versions.contains(&sibling.version);
             });
@@ -296,7 +325,7 @@ pub(super) fn prune_hidden_siblings(
                     crate::notices::say(&format!(
                         "mpm-shadow: {}",
                         the_line_for_a_name_it_cannot_judge(
-                            id,
+                            named_id,
                             &sibling.version,
                             &sibling.path,
                             read

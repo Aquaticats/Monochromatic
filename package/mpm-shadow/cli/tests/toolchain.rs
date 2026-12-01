@@ -1100,6 +1100,64 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
 }
 
 #[test]
+fn the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name() {
+    let fixture = Fixture::new();
+    // What: a lock row whose id holds a colon, which the directory name cannot, and a tool directory spelled the way
+    //  the install spells it.
+    // Why: a line that printed the directory name as the tool id sends a person looking for a plan row that no plan
+    //  can hold; this repository's own lock spells eight `archive` ids that way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = join(fixture.directory.path(), 'cargo-lint.lock.json');
+    // writeFileSync(lock, JSON.stringify({ tools: { 'cargo:monochromatic-lint': { request: 'github:Aquaticats/Monochromatic@latest', version: '0.5.2-alpha.31', route: 'archive', bins: ['monochromatic-lint'], options: { tagPrefix: 'monochromatic-lint-v' } } } }));
+    // ```
+    let lock: PathBuf = fixture.directory.path().join("cargo-lint.lock.json");
+    fs::write(
+        &lock,
+        r#"{"schemaVersion":1,"tools":{"cargo:monochromatic-lint":{"request":"github:Aquaticats/Monochromatic@latest","version":"0.5.2-alpha.31","route":"archive","bins":["monochromatic-lint"],"env":{},"options":{"tagPrefix":"monochromatic-lint-v"},"artifacts":{}}}}"#,
+    )
+    .expect("write the lock that names the tool");
+    let tool_directory = global_toolchain_root(&fixture).join("cargo-monochromatic-lint");
+    // What: a name an earlier release wrote, which carries no boot and no namespace, under a version the lock names.
+    // Why: such a name is never judged, so this run prints what it read there and leaves the directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hidden = toolDirectory.join('.0.5.2-alpha.31.staging.42.100');
+    // writeProgram(join(hidden, 'bin', 'monochromatic-lint'));
+    // writeFileSync(join(hidden, COMPLETE_MARKER), 'cargo:monochromatic-lint 0.5.2-alpha.31 sha256:' + '0'.repeat(64) + '\n');
+    // ```
+    let hidden: PathBuf = tool_directory.join(".0.5.2-alpha.31.staging.42.100");
+    write_program(&hidden.join("bin").join("monochromatic-lint"));
+    fs::write(
+        hidden.join(COMPLETE_MARKER),
+        "cargo:monochromatic-lint 0.5.2-alpha.31 sha256:0000000000000000000000000000000000000000000000000000000000000000\n",
+    )
+    .expect("write the hidden copy's completion marker");
+    a_global_lock_naming_nothing(&fixture);
+    let output = fixture.run(&[
+        "prune",
+        "--toolchain",
+        "--global",
+        "--dry-run",
+        "--lock",
+        lock.to_str().expect("utf-8"),
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains("of cargo:monochromatic-lint 0.5.2-alpha.31"),
+        "the line names the tool id a lock spells, not the directory's own name: {stderr}"
+    );
+    assert!(
+        !stderr.contains("of cargo-monochromatic-lint 0.5.2-alpha.31"),
+        "the directory's own name is no tool id: {stderr}"
+    );
+    assert!(hidden.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
+#[test]
 fn the_prune_says_a_name_it_cannot_judge_that_holds_no_finished_copy_loses_nothing() {
     let fixture = Fixture::new();
     let lock = a_lock_that_names_fixtool(&fixture);

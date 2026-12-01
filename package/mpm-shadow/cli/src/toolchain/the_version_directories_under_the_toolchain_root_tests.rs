@@ -691,6 +691,101 @@ fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     assert!(!superseded.exists(), "the version no lock names went");
 }
 
+/// What:
+/// The boot identifier a hidden name carries when the fixture's installer ended in another boot.
+/// Why:
+/// A name of another boot is an installer that certainly ended,
+/// so the pass over hidden names acts on it,
+/// and a made-up identifier keeps the control off this machine's own boot id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_BOOT: string = '00000000-0000-4000-8000-000000000000';
+/// ```
+const ANOTHER_BOOT: &str = "00000000-0000-4000-8000-000000000000";
+
+/// What:
+/// The hidden name an ended install of `tool_directory`'s `version` left:
+/// `.<version>.staging.<process id>.<start>.<namespace>.<boot>`.
+/// Why:
+/// The name is the whole record of who made the copy,
+/// so a control that wants the pass over hidden names to judge the copy has to write one in that shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aNameAnEndedInstallLeft(toolDirectory: string, version: string, boot: string): string {
+///   return toolDirectory + '/' + `.${version}.staging.42.100.7.${boot}`;
+/// }
+/// ```
+fn a_name_an_ended_install_left(
+    tool_directory: &Path,
+    version: &str,
+    boot: &str,
+) -> PathBuf {
+    return tool_directory.join(format!(".{version}.staging.42.100.7.{boot}"));
+}
+
+/// What:
+/// The copy a finished install of `id` `version` left under the hidden name `hidden`:
+/// the program the lock declares and the completion marker that records the archive's digest.
+/// Why:
+/// A hidden copy is kept only when it is finished and vouched for,
+/// so a control that plants a name without those two files poses a state no install leaves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAFinishedCopyUnderTheHiddenName(hidden: string, id: string, version: string, bin: string): void {
+///   writeExecutable(join(hidden, 'bin', bin));
+///   writeCompleteMarker(hidden, id, version, SAMPLE_SHA256);
+/// }
+/// ```
+fn write_a_finished_copy_under_the_hidden_name(
+    hidden: &Path,
+    id: &str,
+    version: &str,
+    bin: &str,
+) {
+    write_executable(&hidden.join("bin").join(bin));
+    write_complete_marker(hidden, id, version, SAMPLE_SHA256).expect("mark the hidden copy");
+}
+
+/// A hidden, finished, vouched copy of a version a known lock names is kept,
+/// and the lock spells that tool's id with a colon while the directory on disk spells it with a hyphen:
+/// the pass over hidden names looks the tool up by its directory name,
+/// so a lookup keyed by the id the lock writes finds no row and removes a copy the lock names.
+/// This repository's own lock holds eight such rows on the `archive` route today
+/// (`cargo:monochromatic-lint` becomes `cargo-monochromatic-lint`, and seven more).
+#[test]
+fn a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: the id the lock writes, and the directory name the install makes of it.
+    // Why: the two differ by exactly the characters `install_dir_name` rewrites, which is the whole subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const id = 'cargo:monochromatic-lint';
+    // const directory = 'cargo-monochromatic-lint';
+    // ```
+    let id: &str = "cargo:monochromatic-lint";
+    let directory: PathBuf = root.join("cargo-monochromatic-lint");
+    fs::create_dir_all(&directory).expect("make the tool's directory");
+    let hidden: PathBuf = a_name_an_ended_install_left(&directory, "0.5.2-alpha.31", ANOTHER_BOOT);
+    write_a_finished_copy_under_the_hidden_name(&hidden, id, "0.5.2-alpha.31", "monochromatic-lint");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[(id, "archive", "0.5.2-alpha.31", &["monochromatic-lint"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "a dry run removes nothing: {planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "a version a known lock names is not this run's to delete: {removed:?}");
+    assert!(
+        hidden.is_dir(),
+        "the copy of a version a known lock names stays, and the lock spells the id with a colon"
+    );
+}
+
 /// A lock row whose route this build does not know names a copy this build cannot place,
 /// and a newer release may add a route that installs one per version at the same place,
 /// so the directory it names is kept rather than judged.

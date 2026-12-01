@@ -169,6 +169,46 @@ New or older: older (the pass was written against `tool_directories`, whose doc 
 Mend: key the lookup by `install_dir_name(id)` or carry the id in the listing.
 Read, not run.
 
+##### This round on L-5, 2026-11-30T21:10:26-05:00: confirmed, mended, with two controls
+
+Unapproved and non-final; the owner declares completion.
+**Confirmed by a control that fails on the code this round started from**:
+`a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently`
+(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) plants a hidden, finished, vouched copy of
+`0.5.2-alpha.31` in `<toolchain root>/cargo-monochromatic-lint` for a lock row whose id is `cargo:monochromatic-lint`,
+under a name whose installer ended (a made-up boot id, so the pass acts on it), and asks the prune for nothing.
+Before the change its dry run listed that copy for deletion:
+
+```
+a dry run removes nothing: ["/home/user/.cargo/build/…/test-scratch/.tmpnDe4Ov/home/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-lint/.0.5.2-alpha.31.staging.42.100.7.00000000-0000-4000-8000-000000000000"]
+```
+
+The log of that run is `red-L-5-hidden-copy-of-a-named-version.log` in this round's scratch folder, which expires.
+After the change the same control passes, beside the eighteen controls of that file
+(`green-L-5-walk-and-hidden-tests.log`, same folder: 19 tests run, 19 passed).
+
+The count the finding rests on is re-measured here and is right:
+of the eighteen `archive` rows of this repository's own lock (`toolchain.lock.json` at `de75b5b53c`),
+eight carry an id that `install_dir_name` rewrites
+(`cargo:monochromatic-lint`, `cargo:monochromatic-git-policy-cli`, `cargo:monochromatic-cargo-shadow`,
+`cargo:monochromatic-pnpm-shadow`, `cargo:monochromatic-search-shadow`, `cargo:monochromatic-file-enforcer-cli`,
+`cargo:monochromatic-nested-wayland-session`, and `conda:bubblewrap`).
+The command was a `node --input-type=module` one-liner that read the lock and applied the same rewrite
+(`:`, `/`, `@` and every other non-name character to one `-`) to each id:
+it printed `rows 67`, `archive: 18` and `rewritten ids 35`, and each `archive` row with its directory name.
+
+The mend is the finding's first form: `NamedByTheLocks.every_archive` is now keyed by the directory name
+(`named_by_all` re-keys each row with `install_dir_name`), because that is the name the pass over hidden names stands
+at. `NamedArchive` gained `ids`, the spellings a known lock writes for the copies under one directory name,
+so a line about a directory prints the tool id a person can look up in a plan and not the directory's own name
+(the second half of the finding).
+A control for that line is in `tests/toolchain.rs`:
+`the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name`.
+
+The guard for this mend is the control itself: put `every_archive.entry(id)` back and it fails as above.
+Not verified: no real toolchain root was read or changed, so what a person's `cargo-monochromatic-lint` directory holds
+is not measured; the fixture builds the state the install leaves.
+
 #### L-6: a lock row whose `route` is present and not text is read as naming nothing
 
 Where:

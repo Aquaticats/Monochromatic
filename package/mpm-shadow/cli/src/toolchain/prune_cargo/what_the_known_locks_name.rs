@@ -180,7 +180,14 @@ pub(crate) struct NamedByTheLocks {
     /// The release archives of this repository some known lock names.
     pub(crate) repository_archives: BTreeMap<String, NamedArchive>,
     /// Every archive-route tool some known lock names,
-    /// whichever repository publishes it.
+    /// whichever repository publishes it,
+    /// by the directory name the tool id becomes under the toolchain root.
+    /// Why:
+    /// The pass over hidden names stands at a directory of that name and asks which rows name the tool there,
+    /// and a lock spells a rewritten id with characters a directory name cannot hold
+    ///         (`cargo:monochromatic-lint` becomes `cargo-monochromatic-lint`),
+    /// so a map keyed by the lock's spelling answers nothing for eight of the eighteen `archive` rows of this
+    /// repository's own lock.
     pub(crate) every_archive: BTreeMap<String, NamedArchive>,
     /// The copies some known lock names,
     /// by the directory name the tool id becomes under the toolchain root.
@@ -459,9 +466,26 @@ pub(crate) fn named_by_all(
             slot.first_bin = archive.first_bin;
         }
         for (id, archive) in every_archive_named(&text) {
-            let slot: &mut NamedArchive = every_archive.entry(id).or_default();
+            // What: the slot of the directory the id becomes, which is the name the pass over hidden names looks up.
+            // Why: that pass stands at `<toolchain root>/<install dir name>` and asks this map about that name,
+            //  so a slot keyed by the lock's spelling answers nothing for every id `install_dir_name` rewrites
+            //  (L-5 of the second-pass read of `0.2.7-alpha.31`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const slot = everyArchive.get(installDirName(id)) ?? new NamedArchive();
+            // ```
+            let slot: &mut NamedArchive = every_archive.entry(install_dir_name(&id)).or_default();
             slot.versions.extend(archive.versions);
             slot.first_bin = archive.first_bin;
+            // What: the spelling this lock writes, carried beside the directory name the slot is keyed by.
+            // Why: a line about that directory prints an id a person can look up in a plan.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // slot.ids = new Set([...slot.ids, ...archive.ids]);
+            // ```
+            slot.ids.extend(archive.ids);
         }
         // What: the copies this lock's text names, and the directory names its rows of a route this build does not
         //  know name.
