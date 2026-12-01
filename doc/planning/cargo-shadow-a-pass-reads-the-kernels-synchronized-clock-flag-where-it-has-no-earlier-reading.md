@@ -2453,11 +2453,13 @@ H) and why:
   G delivers B's protection on this machine and D delivers nothing B does not,
   which the gate read weighed the other way round.
 - F sixth there and fifth here:
-  the gate read ranked F on the threshold it cannot ship,
-  and this page ranks it on the threshold it can ship,
-  which is the ceiling and so the bit again,
-  so it does prevent removals,
-  where the ways above it in that order and below it here do not.
+  the gate read ranked F on a threshold it cannot ship,
+  and this page ranks it on the one that ships,
+  which is the ceiling and therefore the bit again;
+  so F does prevent removals,
+  which the ways the gate read put below it,
+  A and H,
+  do not.
 - E fourth there and seventh here:
   the gate read's E rested on the 461.8 s figure that its own C2 removed,
   so what E delivers is a span the owner invents,
