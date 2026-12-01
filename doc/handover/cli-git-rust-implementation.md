@@ -8337,6 +8337,116 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **What was done from 11:25 to 11:50 on 2026-12-01 with what that hour left**.
+  Round C3 of the unmount build was started (every round of its batch running at 11:30:01),
+  with a note that README and SPEC are round D2's.
+  The gate reader weighed its four other verdicts again after the owner's answer:
+  three stand,
+  and for issue 6821 it asked for a question,
+  recommending a stop.
+  The session took the question's other way,
+  going on and naming the process in the report,
+  with the veto open
+  (decision record,
+  the heading on four Low findings of the forced removal;
+  the reader's whole text is now a page of the package's docs,
+  commits `98f7d5e890` and `8dfd4134b0`).
+  Rounds on issues 6820,
+  6824 and 6825 were started (11:49:41).
+  Three units wait on merges:
+  one starts round B4 when round B2 and the round on issue 6820 have merged;
+  one starts the round on issue 6821 when round B2 has merged;
+  one starts the round on issue 6816 when the round on issue 6820 and round B4 have merged.
+  Their scripts are in `~/temp/agent/briefs-script-of-2026-11-29/` under names that begin `start-round-b4-`,
+  `start-the-round-on-issue-6821-` and `start-the-round-on-issue-6816-`,
+  and each unit ends twelve hours after its start.
+  The two controls that failed in round B6's whole-folder run have issues 6835 and 6836 with a round each,
+  and the XFS point has issue 6837 with a measuring round (all three running at 11:44:06).
+  `cargo-shadow` `0.1.5-alpha.30` was dispatched after a green dry run and is published
+  (release wait ended 11:41:58;
+  logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.30-2026-12-01/keep/`),
+  and a Claude Sonnet reader is on its second-pass read
+  (`~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.30-2026-12-01/keep/review.md` when it ends).
+  Still owed for that release:
+  the nightly update installs it,
+  then the dry run of `lean run` on the real build folder in a unit of its own,
+  then the read's findings go to rounds.
+  The brief of the round on issue 6833 gained `dash` as a shell it measures and builds nothing for.
+  The clock page's two stale wordings are mended (`98aa49c07a`);
+  three line-break findings stand on that page from before.
+  Not started:
+  the round merged as `12fa8ff5ba` made the public OpenSnitch reproduction runnable on two more upstream lines,
+  and publishing that folder and starting its two workflow runs is the session's,
+  by the rules recorded for that repository;
+  the three end-to-end guest drivers that ask the machine listing another way;
+  the layout of the four shadow crates.
+  The writer was held often in this stretch:
+  runs cut by it in a fifteen-minute window were counted at five,
+  twice,
+  with about thirty rounds running,
+  and one run ended on the flex pool's own limit of requests at once.
+- **What the hour from 10:20 to 11:25 on 2026-12-01 left to do**,
+  while a dialog with the owner stood and both merge owners went on merging.
+  The owner answered at the end of it:
+  no unfinished read of the holder scan stops a two-force removal
+  (decision record,
+  its heading on one answer of 2026-12-01 about the holder scan;
+  commit `abf616483e`).
+  A round on issue 6820 builds that:
+  the check `the_scan_fell_short` no longer stops the act at either placement,
+  the report keeps its count of unfinished reads,
+  and SPEC and README say so.
+  Round B4 of the unmount build changes the sentence that refusal printed,
+  so B4's brief carries the answer and issue 6820's round follows B4.
+  The same gate read gave four more verdicts with no question
+  (`~/temp/agent/gate-read-of-five-removal-low-findings-that-would-change-what-the-removal-refuses-2026-12-01/keep/review.md`,
+  scratch;
+  the session has read its head,
+  its verdicts,
+  its section on 6820 and its order of rounds,
+  and has still to read its sections on the other four before briefing them):
+  6816 and 6825 are defects with one mend each,
+  6821 and 6824 are decided by records.
+  Their order:
+  6816 after B4 and before C4,
+  6825 before C4,
+  6821 after B2 and before C2 and E1,
+  6824 whenever.
+  Merged in that hour for the unmount build:
+  B3 (`5d21619171`),
+  B5 (`d9655a2d51`) and B6 (`d74f1af149`).
+  So C3 waits for nothing and its brief is the next to write,
+  B4 waits for B2,
+  and B2 and C1 still run.
+  Merged for the wrapper beside it:
+  the five controls of the executables' target (`023d805db5`),
+  the freed-name round (`ac490be730`,
+  which stopped a removal from silently deleting a person's file standing at the name Git freed),
+  and issue 6829 (`c70b7b4b59`).
+  Four questions for the owner came with them and are saved whole,
+  three from the freed-name round and one on XFS,
+  in `~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/` (scratch):
+  search the decisions for each and send them to a Sonnet reader.
+  B6's round saw a control fail in a whole-folder run and pass alone,
+  `two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child`;
+  its failing output is kept under the same `stretch-ten` folder in `evidence/`,
+  and it wants an issue and a round.
+  Merged for the shadow tools:
+  `cargo-shadow`'s mount record keeps every line again (`d6fa4a3339`),
+  so its next alpha and that alpha's Sonnet read are due;
+  the unreadable clock record (`adb1ed3b7f`),
+  whose new page has a heading written before the owner's answer and a time broken over four lines;
+  the format task in four crates (`d103c8217f`),
+  whose check counts 297 files to lay out;
+  issues 6802,
+  6804 and 6826 closed by their merges;
+  `ncdu` uncapped (`135fe9db3d`);
+  `mpm-shadow`'s quoting of printed paths (`32cd9e2520`),
+  which found that `dash` does not read the form issue 6833 is about either,
+  so that issue's brief gains `dash` before its unit starts it;
+  and the two `mpm-shadow` rounds of the 09:05 batch (`cc19601bc4`,
+  `25e04c1ab0`),
+  the first of which lets the unit start the round on `update <tool id>@<version>`.
 - **Every member of the writer was held at once twice so far today**.
   Two rounds ended at 09:55 and 09:56 with "There is no eligible writer-pool member",
   and the resume loop started both again.

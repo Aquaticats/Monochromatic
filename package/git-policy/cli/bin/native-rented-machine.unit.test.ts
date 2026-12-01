@@ -291,6 +291,11 @@ const FIXTURE_PINS = {
       'https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-linux-x64.tar.gz',
     tarballSha256: 'b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac',
   },
+  node: {
+    release: '26.13.1',
+    tarballUrl: 'https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.gz',
+    tarballSha256: '518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778',
+  },
 } as const;
 
 await describe({
