@@ -27,7 +27,6 @@
 //! for (const line of landedSweepLines(sweep)) process.stderr.write(line + '\n');
 //! ```
 
-use crate::shell_quote::shell_quote;
 use crate::worktree_landed_removal::{
     HandedOverWorktree,
     LandedSweep,
@@ -38,9 +37,21 @@ use std::path::Path;
 const PREFIX: &str = "monochromatic-git-policy-cli: ";
 
 /// The command that removes a worktree a person read and decided to remove.
+///  The path reaches Git as the operand part the crate's quoter builds:
+///  the word that ends Git's options,
+///  and then the path as a shell reads one word back.
 fn removal_command(worktree: &Path) -> String {
-    let quoted: String = shell_quote(worktree.as_os_str().as_encoded_bytes().as_ref());
-    return format!("git worktree remove {quoted}");
+    // What: the operand part of a `git worktree remove`: the end-of-options mark and the quoted path.
+    // Why:  a worktree folder may begin with a dash, and Git reads such a word as an option without the mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const operand = operandAfterTheEndOfOptions(worktree);
+    // ```
+    let operand: String = crate::shell_quote::operand_after_the_end_of_options(
+        worktree.as_os_str().as_encoded_bytes(),
+    );
+    return format!("git worktree remove {operand}");
 }
 
 /// What:

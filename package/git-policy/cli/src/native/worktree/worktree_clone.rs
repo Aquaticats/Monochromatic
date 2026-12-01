@@ -222,7 +222,7 @@ pub fn leftover_report(
         "{} entries the clones created stay in {}{example}; the checkout that completes the worktree overwrites the tracked ones, and `git -C {} status` lists any other as untracked",
         created.len(),
         destination.display(),
-        crate::shell_quote::shell_quote(destination.as_os_str().as_encoded_bytes())
+        crate::shell_quote::operand_under_a_dot_slash(destination.as_os_str().as_encoded_bytes())
     );
 }
 

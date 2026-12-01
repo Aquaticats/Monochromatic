@@ -47,7 +47,6 @@ use crate::push_failure_notice_claimed_by_one_command::{
     take_over,
 };
 use crate::push_failure_notice_shown_then_removed::Notice;
-use crate::shell_quote::shell_quote;
 use std::path::{
     Path,
     PathBuf,
@@ -127,9 +126,11 @@ fn words_of(
     branch: &str,
     why: &str,
 ) -> String {
-    let quoted: String = shell_quote(worktree.as_os_str().as_encoded_bytes());
+    let operand: String = crate::shell_quote::operand_after_the_end_of_options(
+        worktree.as_os_str().as_encoded_bytes(),
+    );
     return format!(
-        "{PREFIX}the commit service left the worktree {} of branch {} in place though its branch landed: {}. Remove it with `git worktree remove {quoted}` when nothing there is yours.",
+        "{PREFIX}the commit service left the worktree {} of branch {} in place though its branch landed: {}. Remove it with `git worktree remove {operand}` when nothing there is yours.",
         worktree.display(),
         branch,
         trim_reason(why)

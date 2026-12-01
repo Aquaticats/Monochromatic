@@ -91,7 +91,9 @@
 #   run 22 46698855859  76a7acf160  failure 2026-12-01T17:04:41Z  workflow_dispatch  v1.8.0
 #
 # A third reading.  Runs 23 to 30 were made on 2026-12-01 after the setup step was changed twice, and
-# were read on 2026-12-01 from 16:46:40 -05:00 (the clock's) with the same three commands.  Runs 23 to 25
+# were fetched with the same three commands as each ended, between 16:23:58 and 16:44:14 -05:00 on 2026-12-01
+# (the clock's, as the units that followed the runs wrote it); the lines were picked out of the fetched logs
+# at 16:46:40 -05:00.  Runs 23 to 25
 # ran the step that prints the ruleset when it finds no rule that queues; runs 26 to 30 ran the step
 # that takes a table's listing whole and asks the earlier, piped form of the question beside it.
 # The lines kept from them are the six families above and three more:

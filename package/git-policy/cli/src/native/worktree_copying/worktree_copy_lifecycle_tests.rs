@@ -2331,15 +2331,17 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
             "monochromatic-git-policy-cli: {} was made, but it received no ignored-state copy, because {} is itself being filled by another `git worktree add`, so its ignored files are only partly there. Once that add has finished, `git worktree remove {}` and run this `git worktree add` line again to have the ignored state copied; `git worktree remove` leaves a worktree that holds changes alone, so save them first.\n",
             quote(topic.to_string_lossy().as_ref()),
             quote(older_canonical.to_string_lossy().as_ref()),
-            // What: the destination inside the command the line prints, read through the quoting that line uses.
-            // Why:  a path of bare bytes is printed without quotes, and an expectation that spelled it quoted by hand
-            //       went stale when the line began quoting its command's path (`0acec2725e`).
+            // What: the operand part inside the command the line prints, built the way that line builds it.
+            // Why:  the path is quoted for a shell and stands after the word that ends Git's options, so an
+            //       expectation that spelled either half by hand went stale (`0acec2725e`, and this round's mark).
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // shellQuote(topic)
+            // operandAfterTheEndOfOptions(topic)
             // ```
-            crate::shell_quote::shell_quote(topic.as_os_str().as_encoded_bytes())
+            crate::shell_quote::operand_after_the_end_of_options(
+                topic.as_os_str().as_encoded_bytes()
+            )
         )
     );
     assert!(live.path.exists(), "the running copy's journal is whole");

@@ -141,7 +141,7 @@ fn the_refusal_beside_a_volume_names_both_ways_on() {
         "and the reason Git refuses: {report}"
     );
     assert!(
-        report.contains("git worktree remove --force ../wt"),
+        report.contains("git worktree remove --force -- ../wt"),
         "and the forced command as the person typed the worktree: {report}"
     );
     assert!(
@@ -198,7 +198,7 @@ fn a_refusal_beside_a_volume_over_missing_entries_names_force_and_no_move() {
         "and that nothing proves the deletions are this program's: {report}"
     );
     assert!(
-        report.contains("git worktree remove --force wt"),
+        report.contains("git worktree remove --force -- wt"),
         "and the one command that finishes it: {report}"
     );
     assert!(
@@ -246,7 +246,7 @@ fn a_refusal_beside_a_volume_with_a_record_names_the_record() {
         "and what stands there now: {report}"
     );
     assert!(
-        report.contains("git worktree remove --force wt"),
+        report.contains("git worktree remove --force -- wt"),
         "and what finishes it: {report}"
     );
     remove(root.as_path());
@@ -300,19 +300,22 @@ fn every_way_on_a_refusal_offers_keeps_the_operand_as_one_word() {
                 },
             );
             let command: String = command_of(report.as_str(), "git worktree remove --force");
-            // What: the words the command has to read as: the program, its two words and its option, then the operand.
+            // What: the words the command has to read as: the program, its two words and its option, the mark that ends
+            //       its options, then the operand.
             // Why:  one assertion says the operand reached the end of the command as exactly one word of exactly the
-            //       bytes the person typed, including a path that is no text at all.
+            //       bytes the person typed, including a path that is no text at all, and that Git reads it as an operand
+            //       rather than as an option.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const expected = ['git', 'worktree', 'remove', '--force'].map((w) => Buffer.from(w)).concat([value]);
+            // const expected = ['git', 'worktree', 'remove', '--force', '--'].map((w) => Buffer.from(w)).concat([value]);
             // ```
             let mut expected: Vec<Vec<u8>> = vec![
                 b"git".to_vec(),
                 b"worktree".to_vec(),
                 b"remove".to_vec(),
                 b"--force".to_vec(),
+                b"--".to_vec(),
             ];
             expected.push(value.clone());
             expect_words(command.as_str(), expected.as_slice()).unwrap_or_else(|error| {
@@ -639,7 +642,7 @@ fn a_refusal_beside_a_volume_over_an_unchanged_tree_names_the_proof_and_no_missi
         "and never that entries are missing: {report}"
     );
     assert!(
-        report.contains("git worktree remove --force wt"),
+        report.contains("git worktree remove --force -- wt"),
         "and what goes around the volume now: {report}"
     );
     assert!(

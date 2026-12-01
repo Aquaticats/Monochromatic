@@ -410,10 +410,18 @@ if ! table_held; then
     echo "the kernel holds no table named execMap, so the daemon did not load the"
     echo "kernel program that holds it; what the daemon wrote about its kernel"
     echo "programs, and every warning and error, from both of its logs:"
-    both_logs \
+    # What: the matching lines are taken whole, and then cut to their first sixty.
+    # Why: under `pipefail` a cut that ends before the search has written its last
+    # line ends the search on a broken pipe, and the words for "no such line" were
+    # then printed under sixty lines that were there.
+    matching=$(both_logs \
       | grep --text --extended-regexp 'module|trying to load|eBPF events|ERR|WAR|IMP|rror' \
-      | head --lines=60 \
-      || echo "(neither log holds such a line)"
+      || true)
+    if [ -n "$matching" ]; then
+        head --lines=60 <<< "$matching"
+    else
+        echo "(neither log holds such a line)"
+    fi
     exit 2
 fi
 printf 'the kernel holds the table: %s\n' "$(bpftool --json map list 2> /dev/null \
