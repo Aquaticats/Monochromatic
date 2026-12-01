@@ -405,3 +405,117 @@ fn the_journal_line_names_the_record_and_the_next_look() {
         "and how many it left: {said}"
     );
 }
+/// What:
+///  A command's reading of a push record answers only what a command can prove,
+///  beside the service's own look at the same record, which claims it because the values are in the memory that look reads.
+/// Why:
+///   The values a push runs with are the memory of the service process that will run it,
+///  and the list a command reads is that of whatever process calls it, which holds nothing for its whole life
+///  (`service_push_programs_held_in_memory`).
+///  So the service's claim below is this control's positive arm:
+///  it proves the values were in the memory a look reads,
+///  and the command's reading of the same record still waits,
+///  because a command that answered otherwise would be answering a question it cannot ask (issue 6805).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// remember(gitDir, id, programs); expect(waitingRecords(work).map(r => r.item.id())).toEqual([id]); expect(claimAllOf(work, ['push']).claimed[0].id).toBe(id);
+/// ```
+#[test]
+fn a_command_reads_a_record_as_the_command_that_owes_it_and_never_as_the_services_memory() {
+    let (root, git_dir) = git_directory("push-record-a-command-cannot-see-the-values");
+    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let item: WorkItem = item(
+        git_dir.as_path(),
+        "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+    );
+    let id: String = item.id();
+    assert_eq!(
+        enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
+        Ok(crate::work_item::Enqueued::Added)
+    );
+    // This process stands in for the service: the values are in the memory a service's look reads.
+    remember(
+        git_dir.as_path(),
+        id.as_str(),
+        PushPrograms {
+            variables: vec![(String::from("PATH"), String::from("/usr/bin"))],
+            not_text: Vec::new(),
+            transport: true,
+        },
+    );
+    // What a command reads: the record waits, because no command can see that memory.
+    let by_a_command: Vec<String> = waiting_records(work.as_path())
+        .iter()
+        .map(|reading| {
+            return reading.item.id();
+        })
+        .collect();
+    assert_eq!(
+        by_a_command,
+        vec![id.clone()],
+        "a command reads the record as waiting while the command that owes it the programs lives"
+    );
+    // What the service reads of the same memory: the record is claimed like any other.
+    let by_the_service: ClaimsOfALook =
+        claim_all_of(work.as_path(), &[WorkKind::Push]).expect("the look lists the queue");
+    assert_eq!(
+        by_the_service.claimed.first().map(|one| {
+            return one.id.clone();
+        }),
+        Some(id.clone()),
+        "the service holds the values, so this look claims the record, and the command's answer above never moved"
+    );
+    forget(git_dir.as_path(), id.as_str());
+    remove(root.as_path());
+}
+
+/// What:
+///  The line a command prints says when the push runs, and never that the commit service has not been handed the programs.
+/// Why:
+///   A person reads this line while the service may already hold those values and be one look away from running the push,
+///  and a command cannot see them,
+///  so a sentence saying they had not been handed over would be false in exactly that state;
+///  what holds in every state is that the push runs once the values arrive or once the command that owes them ends (issue 6805).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = waitingLines(waitingRecords(work))[0]; expect(said).not.toContain('has not handed them over yet'); expect(said).toContain('once that command ends');
+/// ```
+#[test]
+fn the_line_a_command_says_claims_nothing_about_what_the_service_holds() {
+    let (root, git_dir) = git_directory("push-record-line-claims-nothing");
+    let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
+    let item: WorkItem = item(
+        git_dir.as_path(),
+        "6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a",
+    );
+    assert_eq!(
+        enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
+        Ok(crate::work_item::Enqueued::Added)
+    );
+    // The values are in the memory this process stands in for the service with, which no line of a command may speak about.
+    remember(
+        git_dir.as_path(),
+        item.id().as_str(),
+        PushPrograms {
+            variables: vec![(String::from("PATH"), String::from("/usr/bin"))],
+            not_text: Vec::new(),
+            transport: true,
+        },
+    );
+    let said: Vec<String> = waiting_lines(waiting_records(work.as_path()).as_slice());
+    assert_eq!(said.len(), 1, "the record is named once: {said:?}");
+    assert!(
+        !said[0].contains("has not handed them over yet"),
+        "a command never says what the service's memory holds, because it cannot read it: {}",
+        said[0]
+    );
+    assert!(
+        said[0].contains("runs once those programs have been handed over or once that command ends"),
+        "it says when the push runs, which is the rule in every state: {}",
+        said[0]
+    );
+    forget(git_dir.as_path(), item.id().as_str());
+    remove(root.as_path());
+}
