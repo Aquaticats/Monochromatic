@@ -130,6 +130,7 @@ fn a_request_for(repo: &Path) -> CommitRequest {
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

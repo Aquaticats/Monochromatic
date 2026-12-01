@@ -1,225 +1,188 @@
 //! What:
-//! Which plan tools a named `update` resolves:
-//! the patterns typed after `update`,
-//! the tools they select,
-//! and the tools the
-//!           lock cannot hold that the names left out.
+//! What one `update` or `outdated` argument names:
+//! a tool id,
+//! a pattern,
+//! or a tool id with the version the command sets its request to (`cargo:fastmod@2.0.0`),
+//! and the plan tools those arguments select.
 //! Why:
-//! `pnpm update <pkg>...` moves only the named dependencies and keeps every other lockfile entry,
-//! and `update <tool>...` mirrors it;
-//! the same selection backs `outdated <tool>...`.
-//! An unknown name is refused (pnpm 12.16.1 silently reports "Already up to date" for it,
-//! which hides a typo) with the valid ids listed.
+//! `pnpm update <pkg>@<version>` writes a version back to the place the dependency is declared,
+//! and `update <tool id>@<version>` mirrors it:
+//! the version names the request's new range, so the argument has to be read apart before anything is looked up.
+//! pnpm refuses a package that is not a direct dependency with `ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP`
+//! (measured 2026-12-01,
+//! pnpm 12.23.0,
+//! case `case2-not-declared`),
+//! because "there is nowhere to record the version";
+//! a tool the plan does not hold is refused here for the same reason,
+//! with the exit code this tool already answers an unknown name with.
+//! A caller imports from `update` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // update-select.ts
-//! export function selectTools(plan: Plan, patterns: string[]): Set<string>  // throws on an unknown pattern
+//! // update_select.ts
+//! export function readNames(arguments: string[]): { name: string; range?: string }[]  // throws
+//! export function selectToolsWithVersions(plan: Plan, names: { name: string; range?: string }[]): { ids: Set<string>; versions: [string, string][] }  // throws
+//! export function matchesPattern(pattern: string, text: string): boolean
+//! export function selectTools(plan: Plan, patterns: string[]): Set<string>  // throws
 //! export function unnamedNeedingResolution(plan: Plan, lock: Lock | undefined, selected: Set<string>): string[]
+//! export function leftOutRefusal(scope: 'repo' | 'global', ids: string[]): Error
 //! ```
 
 /// Imports `BTreeSet`,
 /// a sorted set.
 use std::collections::BTreeSet;
 
-/// Imports what this module uses from `super::agree`.
-use super::agree::Disagreement;
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports `Plan` from `super::plan`.
 use super::plan::Plan;
-/// Imports `ScopeKind` from `super::scope`,
-/// the scope whose plan the named `update` was run for.
-use super::scope::ScopeKind;
-/// Imports the builder of the command a remedy prints.
-use super::the_command_a_remedy_prints::the_command;
+/// Imports `separator_index` from `super::request`,
+/// which is the one owner of where a request's range begins.
+use super::request::separator_index;
 
 /// What:
-/// Whether `text` matches `pattern`,
-/// where `*` stands for any run of characters (including none) and every other character stands for itself.
+/// One argument of `update` or `outdated`:
+/// the tool it names,
+/// and the version it sets that tool's request to,
+/// or `None` for an argument that sets no version.
 /// Why:
-/// pnpm selects packages with patterns such as `@babel/*`;
-/// tool ids contain `:` and `/`,
-/// which `*` crosses.
-/// One pass over each text with a single remembered `*` position,
-/// so the work is bounded by the lengths of both.
+/// A pattern and an id are read the same way until the range is split off,
+/// and a version is part of what the command writes into the plan rather than something it looks up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function matchesPattern(pattern: string, text: string): boolean
+/// type UpdateName = { name: string; range?: string };
 /// ```
-pub fn matches_pattern(
-    pattern: &str,
-    text: &str,
-) -> bool {
-    let pattern_chars: Vec<char> = pattern.chars().collect();
-    let text_chars: Vec<char> = text.chars().collect();
-    let mut pattern_index: usize = 0;
-    let mut text_index: usize = 0;
-    let mut star_pattern_index: Option<usize> = None;
-    let mut star_text_index: usize = 0;
-    while text_index < text_chars.len() {
-        if pattern_index < pattern_chars.len() && pattern_chars[pattern_index] == '*' {
-            star_pattern_index = Some(pattern_index);
-            star_text_index = text_index;
-            pattern_index += 1;
-        } else if pattern_index < pattern_chars.len()
-            && pattern_chars[pattern_index] == text_chars[text_index]
-        {
-            pattern_index += 1;
-            text_index += 1;
-        } else if let Some(star) = star_pattern_index {
-            // The last `*` absorbs one more character and the match resumes after it.
-            pattern_index = star + 1;
-            star_text_index += 1;
-            text_index = star_text_index;
-        } else {
-            return false;
-        }
-    }
-    while pattern_index < pattern_chars.len() && pattern_chars[pattern_index] == '*' {
-        pattern_index += 1;
-    }
-    return pattern_index == pattern_chars.len();
-}
-
-/// The ids of the plan's tools that match one pattern,
-/// in plan order.
-fn ids_matching(
-    plan: &Plan,
-    pattern: &str,
-) -> Vec<String> {
-    let mut matched: Vec<String> = Vec::new();
-    for declaration in &plan.tools {
-        if matches_pattern(pattern, &declaration.id) {
-            matched.push(declaration.id.clone());
-        }
-    }
-    return matched;
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UpdateName {
+    /// The tool id or pattern, as the plan spells it.
+    pub name: String,
+    /// The version the argument sets the tool's request to,
+    /// or `None` when it names no version.
+    pub range: Option<String>,
 }
 
 /// What:
-/// The plan tools the `update` arguments select.
-/// A pattern selects the tools whose id it matches;
-/// a pattern with a leading `!` removes the tools it matches from the selection
-/// (only exclusions select everything else);
-/// no pattern at all selects every tool.
+/// The arguments of `update` or `outdated`, read apart into the tool each names and the version it sets.
 /// Why:
-/// This is pnpm's `pnpm update "@babel/*" "!@babel/core"`.
-/// A pattern that matches no plan tool is refused before any lookup,
-/// naming it and listing every valid id,
-/// because a misspelled name would otherwise update nothing and look like success.
+/// A version is written into the plan, so an argument that cannot be read as one has to be refused before any lookup
+/// and before any file is touched:
+/// a range that is empty or holds a space is a mistake in the command line,
+/// not a plan this tool can write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function selectTools(plan: Plan, patterns: string[]): Set<string>
+/// export function readNames(arguments: string[]): UpdateName[]
 /// ```
-pub fn select_tools(
-    plan: &Plan,
-    patterns: &[String],
-) -> Result<BTreeSet<String>, ToolchainError> {
-    let mut included: BTreeSet<String> = BTreeSet::new();
-    let mut excluded: BTreeSet<String> = BTreeSet::new();
-    let mut has_inclusion: bool = false;
-    let mut unmatched: Vec<String> = Vec::new();
-    for pattern in patterns {
-        let (negated, body): (bool, &str) = match pattern.strip_prefix('!') {
-            Some(rest) => (true, rest),
-            None => (false, pattern.as_str()),
+pub fn read_names(arguments: &[String]) -> Result<Vec<UpdateName>, ToolchainError> {
+    let mut read: Vec<UpdateName> = Vec::new();
+    for argument in arguments {
+        let Some(at) = separator_index(argument) else {
+            read.push(UpdateName {
+                name: argument.clone(),
+                range: None,
+            });
+            continue;
         };
-        let matched: Vec<String> = ids_matching(plan, body);
-        if matched.is_empty() {
-            unmatched.push(pattern.clone());
+        let range: &str = &argument[at + 1..];
+        if range.is_empty() {
+            return Err(ToolchainError::config(format!(
+                "update: {argument:?} names no version after `@`; write `<tool id>@<version>`, or drop the `@` to set no version"
+            )));
+        }
+        // What: a range holding a space, a tab or a newline, which no request may hold.
+        // Why: the plan's own reader refuses such a request, and the refusal is about the argument a person typed
+        //  rather than about the file the command would have written.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (/\\s/.test(range)) throw new ConfigError(`update: ${JSON.stringify(argument)} holds a space, which no version can`);
+        // ```
+        if range.contains(char::is_whitespace) {
+            return Err(ToolchainError::config(format!(
+                "update: {argument:?} holds a space in its version, and no request may hold one"
+            )));
+        }
+        read.push(UpdateName {
+            name: argument[..at].to_string(),
+            range: Some(range.to_string()),
+        });
+    }
+    return Ok(read);
+}
+
+/// What:
+/// The plan tools the arguments select,
+/// with the version each argument sets,
+/// and the refusal of a version whose tool the plan does not hold.
+/// Why:
+/// A version is recorded in one entry,
+/// so naming one has to name a tool the plan holds;
+/// the refusal lists every valid id, as the refusal of an unknown pattern already does,
+/// because the person's next try is to pick one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function selectToolsWithVersions(plan: Plan, names: UpdateName[]): { ids: Set<string>; versions: [string, string][] }
+/// ```
+pub fn select_with_versions(
+    plan: &Plan,
+    names: &[UpdateName],
+) -> Result<(BTreeSet<String>, Vec<(String, String)>), ToolchainError> {
+    let mut patterns: Vec<String> = Vec::new();
+    let mut versions: Vec<(String, String)> = Vec::new();
+    for name in names {
+        match &name.range {
+            Some(range) => versions.push((name.name.clone(), range.clone())),
+            None => patterns.push(name.name.clone()),
+        }
+    }
+    // What: the ids the arguments select: those a pattern matches, plus each tool an argument names a version for.
+    // Why: a bare name selects the way it always did, and a versioned id selects exactly the one row it names,
+    //  even when no pattern was given at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ids = patterns.length === 0 ? new Set<string>() : selectTools(plan, patterns);
+    // ```
+    let mut ids: BTreeSet<String> = if patterns.is_empty() {
+        BTreeSet::new()
+    } else {
+        select_tools(plan, &patterns)?
+    };
+    let mut unmatched: Vec<String> = Vec::new();
+    for (id, _) in &versions {
+        if !plan.tools.iter().any(|tool| return tool.id == *id) {
+            unmatched.push(id.clone());
             continue;
         }
-        if negated {
-            excluded.extend(matched);
-        } else {
-            has_inclusion = true;
-            included.extend(matched);
-        }
+        ids.insert(id.clone());
     }
     if !unmatched.is_empty() {
-        let mut valid: Vec<String> = Vec::new();
-        for declaration in &plan.tools {
-            valid.push(declaration.id.clone());
-        }
-        return Err(ToolchainError::config(format!(
-            "update names no tool of the plan: {}; the plan's tool ids are: {}",
-            unmatched.join(", "),
-            valid.join(", ")
-        )));
+        return Err(unnamed_refusal(&unmatched, plan));
     }
-    if !has_inclusion {
-        for declaration in &plan.tools {
-            included.insert(declaration.id.clone());
-        }
-    }
-    for id in &excluded {
-        included.remove(id);
-    }
-    return Ok(included);
+    return Ok((ids, versions));
 }
 
-/// What:
-/// The plan tools `update <tool>...` did not select that the lock cannot hold as they are:
-/// no lock row (the tool is new,
-/// or there is no lock file),
-/// or a resolution-affecting edit in the plan.
-/// Why:
-/// Keeping their rows would write a lock that fails `install --lockfile-only --frozen-lockfile`,
-/// and resolving them unasked would move what the caller did not name,
-/// so the command refuses and names them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function unnamedNeedingResolution(plan: Plan, disagreement: Disagreement | undefined, selected: Set<string>): string[]
-/// ```
-pub fn unnamed_needing_resolution(
-    plan: &Plan,
-    disagreement: Option<&Disagreement>,
-    selected: &BTreeSet<String>,
-) -> Vec<String> {
-    let mut ids: Vec<String> = Vec::new();
-    for declaration in &plan.tools {
-        if selected.contains(&declaration.id) {
-            continue;
-        }
-        let needs: bool = match disagreement {
-            None => true,
-            Some(found) => found.ids_needing_update().contains(&declaration.id),
-        };
-        if needs {
-            ids.push(declaration.id.clone());
-        }
-    }
-    return ids;
-}
+/// The patterns that select plan tools,
+/// and the wildcard one pattern is read with.
+mod the_patterns_that_select_tools;
 
-/// What:
-/// The refusal for a named `update` that left out tools the lock cannot hold,
-/// in the scope of the run that refused.
-/// Why:
-/// It tells the caller both ways forward:
-/// name those tools too,
-/// or update everything,
-/// and both commands are verbs of this tool run where the plan is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function leftOutRefusal(scope: 'repo' | 'global', ids: string[]): ToolchainError
-/// ```
-pub fn left_out_refusal(
-    scope: ScopeKind,
-    ids: &[String],
-) -> ToolchainError {
-    return ToolchainError::drift(format!(
-        "update was given tool names but the plan also has entries the lock cannot hold as they are (new, or edited in a way \
-         that moves their version or artifacts): {}; add them to the names (`{} ... {}`) or run `{}` \
-         with no names",
-        ids.join(", "),
-        the_command(scope, "update", ""),
-        ids.join(" "),
-        the_command(scope, "update", "")
-    ));
-}
+/// The rows a named update left out that the lock cannot hold.
+mod the_rows_a_named_update_left_out;
+
+/// Imports the refusal of a name that selects no tool,
+/// which a version whose tool the plan does not hold answers with too.
+use self::the_patterns_that_select_tools::unnamed_refusal;
+/// Re-exports the pattern matcher and the selection,
+/// which the tests and `update` read.
+pub use self::the_patterns_that_select_tools::{
+    matches_pattern,
+    select_tools,
+};
+/// Re-exports the rows a named update left out,
+/// and the refusal that names them.
+pub use self::the_rows_a_named_update_left_out::{
+    left_out_refusal,
+    unnamed_needing_resolution,
+};

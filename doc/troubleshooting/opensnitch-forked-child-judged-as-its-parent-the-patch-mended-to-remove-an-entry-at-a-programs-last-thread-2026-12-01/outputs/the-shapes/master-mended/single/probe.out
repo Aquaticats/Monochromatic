@@ -1,0 +1,4 @@
+probe pid 73634 mode single
+connect-1 failed: errno 103 (Software caused connection abort)
+second-thread none
+connect-2 failed: errno 103 (Software caused connection abort)

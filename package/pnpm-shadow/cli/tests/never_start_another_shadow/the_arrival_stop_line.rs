@@ -76,11 +76,50 @@ use std::path::{
 use std::process::Command;
 /// Imports the captured output of a run.
 use std::process::Output;
+/// Imports the rule this crate's stop line shows a path with,
+/// so the arm that reads the repair command expects the path exactly as the line writes it.
+use pnpm_shadow::shadow_identity::path_text;
 
 /// The mode of a program that can be run and not read:
 /// no read bit for anyone,
 /// and the execute bits a file must keep to be started.
 const EXECUTE_ONLY: u32 = 0o111;
+
+/// The mode the round on issue 6767's fixture uses for the copy whose identity cannot be read:
+/// the owner may start it and nobody may read it,
+/// so the lookup's open fails for the very account that runs the shadow.
+const OWNER_EXECUTE_ONLY: u32 = 0o100;
+
+/// What:
+///     `const FILE_CANNOT_BE_READ: &str = "cannot be read by the account that ran it";` is the middle of the one
+///     sentence a copy whose own file the account cannot read adds to the stop line.
+/// Why:
+///     Several arms below differ only in whether that sentence is on the line,
+///     and a fragment written once cannot drift from arm to arm.
+///     The whole sentence is built by `unreadable_file_sentence` in `src/shadow_identity/arrival_stops.rs`,
+///     and the unit test `an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chose_it` holds
+///     its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FILE_CANNOT_BE_READ = 'cannot be read by the account that ran it';
+/// ```
+const FILE_CANNOT_BE_READ: &str = "cannot be read by the account that ran it";
+
+/// What:
+///     `const ONE_WAY_TO_THE_STOP: &str = "which is one way to reach this stop";` is the part of that sentence that
+///     says a search meeting such a file is one way the stop is reached, never that a search chose the copy.
+/// Why:
+///     A wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search having
+///     chosen anything (issue 6766),
+///     so the sentence has to hedge,
+///     and the wrapper arms below hold it to that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ONE_WAY_TO_THE_STOP = 'which is one way to reach this stop';
+/// ```
+const ONE_WAY_TO_THE_STOP: &str = "which is one way to reach this stop";
 
 /// What:
 ///     `fn standard_error_of(output: &Output) -> String` is a finished run's standard error as text.
@@ -408,3 +447,278 @@ fn a_newline_or_a_control_character_in_the_stopped_programs_path_does_not_break_
         "an escape character of the path reached the terminal: {stderr:?}"
     );
 }
+
+//region The sentence a copy adds when the account that ran it cannot read its own file
+
+/// What:
+///     The copy of this crate that stops because a search met it and could not read it.
+///     A link to a readable copy comes first on `PATH`,
+///     a copy whose own file this account cannot read comes second under the tool's name,
+///     and a stand-in for the real tool comes third.
+/// Why:
+///     This is the state issue 6767 measured for `pnpm-shadow`:
+///     the lookup asks whether a candidate leads to a shadow by opening it,
+///     an execute-only copy cannot be opened,
+///     that is no verdict,
+///     so the copy is chosen and stops at the arrival stop,
+///     and the real tool behind it never runs.
+///     Both routes are here because a stop that answered on one of them would leave the other silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root = scratch();
+/// copyProgram(SHADOW_EXECUTABLE, join(root, 'first', SHADOW_FILE));
+/// const link = linkAsTool(join(root, 'first'));
+/// copyProgram(SHADOW_EXECUTABLE, join(root, 'copy', SHADOW_FILE));
+/// chmod(join(root, 'copy', SHADOW_FILE), 0o100);
+/// linkAsTool(join(root, 'copy'));
+/// writeRealScript(join(root, 'real'));
+/// ```
+#[test]
+fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so_on_both_routes() {
+    let root = scratch();
+    let (first_folder, copy_folder, real_folder) = (
+        root.path().join("first"),
+        root.path().join("copy"),
+        root.path().join("real"),
+    );
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&first_folder);
+    // The candidate whose identity cannot be read is a copy the owner may start and nobody may read.
+    let copy: PathBuf = copy_folder.join(SHADOW_FILE);
+    copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
+    fs::set_permissions(&copy, fs::Permissions::from_mode(OWNER_EXECUTE_ONLY))
+        .expect("make the second copy unreadable to its owner");
+    link_as_tool(&copy_folder);
+    write_real_script(&real_folder);
+
+    let path_folders: [&Path; 3] = [&first_folder, &copy_folder, &real_folder];
+    let copy_path: String = own_path_of_the_copy(&copy);
+
+    // The route that replaces the shadow with pnpm.
+    let replaced: Output = finished(run_bounded(command_for(&link, &path_folders)));
+    // The route that waits for pnpm, reached by a lone version word.
+    let waited: Output = finished(run_bounded(command_with_arguments(
+        &link,
+        &path_folders,
+        &["--version"],
+    )));
+
+    for (route, output) in [("replacing", &replaced), ("waiting", &waited)] {
+        let stderr: String = standard_error_of(output);
+        assert_eq!(output.status.code(), Some(2), "{route}: stderr: {stderr}");
+        assert_eq!(
+            stderr.lines().count(),
+            1,
+            "{route}: the stop is one line: {stderr}"
+        );
+        // The copy is the program a person has to act on, and its own path is how they find it.
+        assert!(
+            stderr.contains(&copy_path),
+            "{route}: the line does not name the copy at {copy_path}: {stderr}"
+        );
+        // The sentence, which did not exist before this round, so this arm was red at the base.
+        assert!(
+            stderr.contains(FILE_CANNOT_BE_READ),
+            "{route}: the line does not say the copy cannot read its own file: {stderr}"
+        );
+        assert!(
+            stderr.contains(ONE_WAY_TO_THE_STOP),
+            "{route}: the line does not say that a search meeting such a file is one way to the stop: {stderr}"
+        );
+        // The repairs, including the one that is on the file itself.
+        assert!(
+            stderr.contains(&format!("`chmod u+r {}`", path_text(Path::new(&copy_path)))),
+            "{route}: the line does not give the repair on the file: {stderr}"
+        );
+        // What the copy does not know: that a search chose it.
+        assert!(
+            !stderr.contains("chose"),
+            "{route}: the line says a search chose the copy: {stderr}"
+        );
+        assert!(
+            output.stdout.is_empty(),
+            "{route}: the real tool must not have run: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
+}
+
+/// What:
+///     The twin of the arm above, and the control that says the stop is caused by the copy being unreadable rather
+///     than by the fixture: the same `PATH`, with the same copy at mode 0755.
+/// Why:
+///     A run that stopped for any other reason would satisfy the arm above;
+///     with the copy readable the lookup sees what the file is,
+///     skips it,
+///     and the stand-in for the real tool runs and ends with its own status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmod(join(root, 'copy', SHADOW_FILE), 0o755);
+/// const ran = run(commandFor(link, [first, copy, real]));
+/// assert(ran.status === 0 && ran.stdout.startsWith('REAL pnpm'));
+/// ```
+#[test]
+fn the_same_path_with_the_copy_readable_runs_the_stand_in_instead() {
+    let root = scratch();
+    let (first_folder, copy_folder, real_folder) = (
+        root.path().join("first"),
+        root.path().join("copy"),
+        root.path().join("real"),
+    );
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&first_folder);
+    let copy: PathBuf = copy_folder.join(SHADOW_FILE);
+    copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
+    // The one difference from the arm above: this copy can be read, so the lookup sees that it is a shadow.
+    fs::set_permissions(&copy, fs::Permissions::from_mode(0o755))
+        .expect("make the second copy readable");
+    link_as_tool(&copy_folder);
+    write_real_script(&real_folder);
+
+    let ran: Output = finished(run_bounded(command_for(
+        &link,
+        &[&first_folder, &copy_folder, &real_folder],
+    )));
+
+    let stdout: String = String::from_utf8_lossy(&ran.stdout).to_string();
+    let stderr: String = standard_error_of(&ran);
+    assert!(ran.status.success(), "stderr: {stderr}");
+    assert_eq!(
+        stdout.lines().next(),
+        Some(expected_first_line().as_str()),
+        "the stand-in did not run: {stdout}"
+    );
+    assert!(
+        !stderr.contains(FILE_CANNOT_BE_READ),
+        "a run that reached the real tool printed the stop's sentence: {stderr}"
+    );
+}
+
+/// What:
+///     `fn wrapper_route_output(copy_mode: u32) -> (Output, String)` builds the wrapper state of issue 6766 and runs
+///     it once:
+///     a link to a readable copy first on `PATH`,
+///     a script named after the tool that narrows `PATH` to a folder holding the copy and execs the tool by name,
+///     and a stand-in for the real tool behind them.
+/// Why:
+///     The two arms below differ only in the mode of the copy the wrapper reaches,
+///     so the fixture is written once,
+///     and the sentence can be held to what the copy knows in both states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wrapperRouteOutput(copyMode: number): [Output, string] { /* build, chmod, run, return */ }
+/// ```
+fn wrapper_route_output(copy_mode: u32) -> (Output, String) {
+    let root = scratch();
+    let (first_folder, copy_folder, wrapper_folder, real_folder) = (
+        root.path().join("first"),
+        root.path().join("copy"),
+        root.path().join("wrapper"),
+        root.path().join("real"),
+    );
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&first_folder);
+    let copy: PathBuf = copy_folder.join(SHADOW_FILE);
+    copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
+    fs::set_permissions(&copy, fs::Permissions::from_mode(copy_mode))
+        .expect("set the copy's mode");
+    link_as_tool(&copy_folder);
+    // The wrapper is what a person's own `pnpm` may be: it narrows `PATH` and execs `pnpm` by name,
+    // so the copy is started by a name and no lookup of this shadow's chose it.
+    fs::create_dir_all(&wrapper_folder).expect("make the wrapper's folder");
+    fs::write(
+        wrapper_folder.join(TOOL),
+        format!("#!/bin/sh\nPATH={} exec {TOOL} \"$@\"\n", copy_folder.display()),
+    )
+    .expect("write the wrapper");
+    fs::set_permissions(wrapper_folder.join(TOOL), fs::Permissions::from_mode(0o755))
+        .expect("make the wrapper executable");
+    write_real_script(&real_folder);
+
+    let output: Output = finished(run_bounded(command_for(
+        &link,
+        &[&first_folder, &wrapper_folder, &real_folder],
+    )));
+    let copy_path: String = own_path_of_the_copy(&copy);
+    return (output, copy_path);
+}
+
+/// What:
+///     A copy this account can read, reached through the wrapper, stops with the line and without the sentence.
+/// Why:
+///     This is the arm that catches a sentence claiming too much:
+///     the wrapper state reaches the stop with no search having chosen anything,
+///     so a copy that can read itself must print exactly the line it printed before this round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [output, copyPath] = wrapperRouteOutput(0o755);
+/// assert(output.status === 2 && !output.stderr.includes(FILE_CANNOT_BE_READ));
+/// ```
+#[test]
+fn a_readable_copy_reached_through_a_wrapper_stops_without_the_sentence() {
+    let (output, copy_path): (Output, String) = wrapper_route_output(0o755);
+
+    let stderr: String = standard_error_of(&output);
+    assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 1, "the stop is one line: {stderr}");
+    assert!(
+        stderr.contains(&copy_path),
+        "the line does not name the stopped program at {copy_path}: {stderr}"
+    );
+    assert!(
+        !stderr.contains(FILE_CANNOT_BE_READ),
+        "a copy whose file can be read gained the sentence: {stderr}"
+    );
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
+}
+
+/// What:
+///     A copy this account cannot read, reached through the same wrapper, stops with the line and with the sentence,
+///     and the line still does not say that a search chose the copy.
+/// Why:
+///     The wrapper state has no lookup between the person and the copy,
+///     so the sentence is the one thing that can be wrong here:
+///     it may say that the file cannot be read,
+///     and it may not say that a search chose it,
+///     which this arm holds by the absence of every such word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [output, copyPath] = wrapperRouteOutput(0o100);
+/// assert(output.status === 2 && output.stderr.includes(FILE_CANNOT_BE_READ));
+/// assert(!output.stderr.includes('chose'));
+/// ```
+#[test]
+fn an_unreadable_copy_reached_through_a_wrapper_stops_with_the_sentence_and_no_search_claimed() {
+    let (output, copy_path): (Output, String) = wrapper_route_output(OWNER_EXECUTE_ONLY);
+
+    let stderr: String = standard_error_of(&output);
+    assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 1, "the stop is one line: {stderr}");
+    assert!(
+        stderr.contains(&copy_path),
+        "the line does not name the stopped program at {copy_path}: {stderr}"
+    );
+    assert!(
+        stderr.contains(FILE_CANNOT_BE_READ),
+        "the line does not say the copy cannot read its own file: {stderr}"
+    );
+    assert!(
+        stderr.contains(ONE_WAY_TO_THE_STOP),
+        "the line does not hedge how the stop was reached: {stderr}"
+    );
+    // No search stood between the wrapper and this copy, so no word on the line may say one chose it.
+    for claim in ["chose", "chosen", "picked", "took it for"] {
+        assert!(
+            !stderr.contains(claim),
+            "the line says a search chose the copy: {stderr}"
+        );
+    }
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
+}
+
+//endregion

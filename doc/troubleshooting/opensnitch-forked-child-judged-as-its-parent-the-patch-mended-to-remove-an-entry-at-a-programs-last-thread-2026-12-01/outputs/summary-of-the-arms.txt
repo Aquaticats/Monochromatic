@@ -1,0 +1,25 @@
+arm	shape	table	key before	key after the shape's exit	key after the process ended	judged as	exit events for the process	at or before the verdict
+master-stock	thread	hash	entries=3 key=(group 73257, thread 73257)	entries=3 key=(group 73257, thread 73257)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+master-stock	leader	hash	entries=3 key=(group 73335, thread 73335)	entries=2	entries=2	/root/threadtable/probe/bin/leader-exits	1	1
+master-stock	single	hash	entries=3 key=(group 73297, thread 73297)	entries=3 key=(group 73297, thread 73297)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+master-stock	exec-thread	hash	entries=3 key=(group 73379, thread 73379)	entries=3 key=(group 73379, thread 73380)	entries=3 key=(group 73379, thread 73380)	/root/threadtable/probe/bin/execs-from-a-thread	1	1
+master-old-patch	thread	lru_hash	entries=3 key=(group 0, thread 73427)	entries=2	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	1
+master-old-patch	leader	lru_hash	entries=3 key=(group 0, thread 73503)	entries=2	entries=2	/root/threadtable/probe/bin/leader-exits	1	1
+master-old-patch	single	lru_hash	entries=3 key=(group 0, thread 73465)	entries=3 key=(group 0, thread 73465)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+master-old-patch	exec-thread	lru_hash	entries=3 key=(group 0, thread 73547)	entries=2	entries=2	/root/threadtable/probe/bin/execs-from-a-thread	1	1
+master-mended	thread	lru_hash	entries=3 key=(group 0, thread 73594)	entries=3 key=(group 0, thread 73594)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+master-mended	leader	lru_hash	entries=3 key=(group 0, thread 73674)	entries=3 key=(group 0, thread 73674)	entries=2	/root/threadtable/probe/bin/leader-exits	1	0
+master-mended	single	lru_hash	entries=3 key=(group 0, thread 73634)	entries=3 key=(group 0, thread 73634)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+master-mended	exec-thread	lru_hash	entries=3 key=(group 0, thread 73718)	entries=3 key=(group 0, thread 73718)	entries=2	/root/threadtable/probe/bin/connects-once	1	0
+v1.8.0-stock	thread	hash	entries=3 key=(group 73764, thread 73764)	entries=3 key=(group 73764, thread 73764)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+v1.8.0-stock	leader	hash	entries=3 key=(group 73840, thread 73840)	entries=2	entries=2	/root/threadtable/probe/bin/leader-exits	1	1
+v1.8.0-stock	single	hash	entries=3 key=(group 73803, thread 73803)	entries=3 key=(group 73803, thread 73803)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+v1.8.0-stock	exec-thread	hash	entries=3 key=(group 73883, thread 73883)	entries=3 key=(group 73883, thread 73884)	entries=3 key=(group 73883, thread 73884)	/root/threadtable/probe/bin/execs-from-a-thread	1	1
+v1.8.0-old-patch	thread	lru_hash	entries=3 key=(group 0, thread 73929)	entries=2	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	1
+v1.8.0-old-patch	leader	lru_hash	entries=3 key=(group 0, thread 74009)	entries=2	entries=2	/root/threadtable/probe/bin/leader-exits	1	1
+v1.8.0-old-patch	single	lru_hash	entries=3 key=(group 0, thread 73969)	entries=3 key=(group 0, thread 73969)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+v1.8.0-old-patch	exec-thread	lru_hash	entries=3 key=(group 0, thread 74050)	entries=2	entries=2	/root/threadtable/probe/bin/execs-from-a-thread	1	1
+v1.8.0-mended	thread	lru_hash	entries=3 key=(group 0, thread 74097)	entries=3 key=(group 0, thread 74097)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+v1.8.0-mended	leader	lru_hash	entries=3 key=(group 0, thread 74173)	entries=3 key=(group 0, thread 74173)	entries=2	/root/threadtable/probe/bin/leader-exits	1	0
+v1.8.0-mended	single	lru_hash	entries=3 key=(group 0, thread 74136)	entries=3 key=(group 0, thread 74136)	entries=2	/root/threadtable/probe/bin/a-thread-exits	1	0
+v1.8.0-mended	exec-thread	lru_hash	entries=3 key=(group 0, thread 74218)	entries=3 key=(group 0, thread 74218)	entries=2	/root/threadtable/probe/bin/connects-once	1	0

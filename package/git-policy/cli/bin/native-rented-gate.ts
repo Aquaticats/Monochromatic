@@ -1,0 +1,280 @@
+/**
+ One whole gate of the wrapper on a rented machine, from one command.
+
+ This is `native:rented:gate`, and it is the shared rented-machine route made wider (`bin/native-rented-machine.ts`): a
+ machine is made when none of its name is listed, prepared, given this worktree, and the gate is run on it as the
+ workstation runs it, with the package's three TypeScript checks beside it. The call streams the machine's own output and
+ ends with the gate's status.
+
+ ```sh
+ # package/git-policy/cli: the size the question is measured at, and the round's own machine name
+ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --flavor c3-16-flex xb-r1
+ # package/git-policy/cli: the same machine, checks only, while a check is mended
+ mise run //package/git-policy/cli:native:rented:gate -- checks xb-r1
+ # package/git-policy/cli: and this takes the machine away
+ mise run //package/git-policy/cli:native:rented:gate -- destroy xb-r1
+ ```
+
+ A call that is interrupted says which machine stands and prints the line that deletes it, and so does every call that
+ ends: a machine bills by the second until it is destroyed.
+
+ Unapproved and non-final: the owner declares completion.
+ */
+import {
+  caughtValueStack,
+} from '@monochromatic-dev/caught-value-core/ts';
+import {
+  mkdir,
+} from 'node:fs/promises';
+import {
+  resolve,
+} from 'node:path';
+
+import {
+  FOLDER_MODE,
+} from './mvm-guest-bounds.ts';
+import {
+  guestBackend,
+  guestBackendWordOf,
+  resolveGuestBackend,
+} from './mvm-guest-backend.ts';
+import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
+import {
+  deleteRequestOf,
+  announceTheMachineOnInterrupt,
+} from './native-rented-machine-interrupt-notice.ts';
+import {
+  rentedGateOptionsOf,
+} from './native-rented-gate-options.ts';
+import {
+  prepareTheGate,
+  readMachineFile,
+  runDestroy,
+  runTheChecks,
+  runTheGate,
+} from './native-rented-gate-run.ts';
+import {
+  RENTED_GATE_CHECKS_LOG,
+  RENTED_GATE_LOG,
+  RENTED_GATE_SAMPLES_FILE,
+  RENTED_GATE_TIMELINE,
+} from './native-rented-gate-script.ts';
+import {
+  pushTheGateSnapshot,
+} from './native-rented-gate-snapshot.ts';
+import {
+  DEFAULT_LOG_DIR,
+  makeTheMachineWhenNoneIsListed,
+  prepareTheMachine,
+} from './native-rented-machine.ts';
+import {
+  checkLinesOf,
+  gateTailOf,
+  stageLinesOf,
+} from './native-rented-gate-summary.ts';
+
+/**
+ The variable `mvm` reads a machine's size from, which this call sets for its own create and for nothing else.
+ */
+const FLAVOR_VARIABLE = 'MVM_OVH_FLAVOR';
+
+/**
+ How many of a failed gate's own last lines a call prints.
+ */
+const FAILED_GATE_TAIL_LINES = 40;
+
+/**
+ The worktree this script runs in, found from its own folder so a call never depends on the directory it was started in.
+ */
+const WORKTREE_ROOT: string = resolve(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ Run one call of a rented gate and answer the status it ends with.
+
+ @param argv - the words after the script's path
+
+ @returns the gate's own exit status, and zero for a `destroy`
+
+ @throws RentedMachineError when the call cannot go on, which names the machine and what a person does next
+
+ @example
+ ```ts
+ const status = await main({ argv: ['gate', 'xb-r1'] });
+ ```
+ */
+export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {
+  /**
+   What this call was asked for.
+   */
+  const options = rentedGateOptionsOf({ argv, },);
+  /**
+   The words after the step, which is where a flag stands on every guest driver's own line.
+   */
+  const afterStep = argv[0] === options.step ? argv.slice(1,) : argv;
+  /**
+   The backend this call drives, read before anything reaches a provider.
+
+   The word is read from a line that begins with the step, because that is the shape every guest driver's own flag reader
+   takes: a call that wrote `--backend ovh destroy <machine>` is read here as the same call, and the size beside it is this
+   script's own flag, which its own reader takes wherever it stands.
+   */
+  const backend = resolveGuestBackend({
+    raw: guestBackendWordOf({ argv: [
+      options.step,
+      ...afterStep,
+    ], },),
+    env: process.env,
+  },);
+  /**
+   The size this call's create takes, which `mvm` reads out of its own environment and this call sets for itself alone:
+   a call that named no size leaves the variable as it found it.
+   */
+  if (options.flavor !== undefined)
+    process.env[FLAVOR_VARIABLE] = options.flavor;
+  /**
+   The machine this call names and the folder its logs go in.
+   */
+  const chosen: GuestFacts = {
+    name: options.name,
+    logDir: DEFAULT_LOG_DIR,
+  };
+  await mkdir(
+    chosen.logDir,
+    {
+      recursive: true,
+      mode: FOLDER_MODE,
+    },
+  );
+  if (options.step === 'destroy') {
+    await runDestroy({ chosen, },);
+    console.error(`git-policy rented gate: '${chosen.name}' is destroyed and nothing of it is left`,);
+    return 0;
+  }
+  /**
+   The watch every interrupt of this call is answered by, taken away as this call ends.
+   */
+  using _watch = announceTheMachineOnInterrupt({
+    name: chosen.name,
+    removeWords: backend.mvmArgumentWords,
+  },);
+  /**
+   Whether this call made the machine, which the first line a person reads says.
+   */
+  const madeNow = await makeTheMachineWhenNoneIsListed({ chosen, },);
+  if (madeNow)
+    console.error(`git-policy rented gate: '${chosen.name}' is made${options.flavor === undefined ? '' : ` at ${options.flavor}`}`,);
+  // The shared preparation comes first, because the gate's own pieces stand on it: the same account, the same Git, the
+  // same Rust toolchain, and the fixture filesystem the crate's controls ask for.
+  await prepareTheMachine({ chosen, },);
+  await prepareTheGate({ chosen, },);
+  await pushTheGateSnapshot({
+    chosen,
+    root: WORKTREE_ROOT,
+  },);
+  /**
+   The status the gate's own program exited with.
+   */
+  const status = options.step === 'checks'
+    ? await runTheChecks({
+      chosen,
+      checksDeadlineSeconds: options.checksDeadlineSeconds,
+    },)
+    : await runTheGate({
+      chosen,
+      checksDeadlineSeconds: options.checksDeadlineSeconds,
+    },);
+  for (const line of await evidenceLinesOf({ chosen, },))
+    console.error(line,);
+  /**
+   The gate's own log, as the machine wrote it, which the report and a failed run's own tail are both read from.
+   */
+  const gateText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_LOG,
+  },);
+  /**
+   The machine's samples, whose memory readings and container names the report needs.
+   */
+  const samplesText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_SAMPLES_FILE,
+  },);
+  /**
+   The checks' own log, which holds each check's answer.
+   */
+  const checksText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_CHECKS_LOG,
+  },);
+  for (const line of stageLinesOf({
+    gateText,
+    samplesText,
+  },))
+    console.log(line,);
+  for (const line of checkLinesOf({ checksText, },))
+    console.log(line,);
+  // A run that ended before its first stage is read from its own last lines: the machine may be one a reader no longer
+  // has by the time they read the call's output.
+  if (status !== 0)
+    for (const line of gateTailOf({
+      gateText,
+      lines: FAILED_GATE_TAIL_LINES,
+    },))
+      console.error(`gate log: ${line}`,);
+  console.error(`git-policy rented gate: '${chosen.name}' stands with its images and its build folder, so the next call compiles only what changed; delete it with: ${deleteRequestOf({
+    name: chosen.name,
+    removeWords: backend.mvmArgumentWords,
+  },)}`,);
+  return status;
+}
+
+/**
+ The sizes of the four files one gate leaves on the machine, which is what a reader checks a report against.
+
+ @param chosen - the machine the call drives
+
+ @returns one line per file, naming it and its own length in bytes
+
+ @example
+ ```ts
+ const lines = await evidenceLinesOf({ chosen });
+ ```
+ */
+async function evidenceLinesOf({ chosen, }: { readonly chosen: GuestFacts; },): Promise<readonly string[]> {
+  /**
+   Each file of the run's evidence, in the order the reader names them.
+   */
+  const files = [
+    RENTED_GATE_LOG,
+    RENTED_GATE_CHECKS_LOG,
+    RENTED_GATE_SAMPLES_FILE,
+    RENTED_GATE_TIMELINE,
+  ];
+  return await Promise.all(files.map(async function size(path: string,): Promise<string> {
+    return `${path}=${String((await readMachineFile({
+      chosen,
+      path,
+    },)).length,)} bytes`;
+  },),);
+}
+
+if (import.meta.main) {
+  try {
+    /**
+     The words the command line gave this script.
+     */
+    const argv = process.argv
+      .slice(2,);
+    process.exitCode = await main({ argv, },);
+  }
+  catch (error) {
+    console.error(caughtValueStack(error,),);
+    process.exitCode = 1;
+  }
+}

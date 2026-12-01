@@ -470,8 +470,14 @@ fn a_record_that_says_the_old_copy_is_newer_than_the_managed_one_keeps_it() {
     let newer = plan_old_copies(&scene.context(), &[]);
     let reason = newer.plans[0].kept.clone().unwrap_or_default();
     assert!(
-        reason.contains("0.4.6") && reason.contains(&format!("`mpm update {GIT_TOOL}`")),
-        "{reason}"
+        reason.contains("0.4.6")
+            && reason.contains(&format!("`mpm update {GIT_TOOL}@0.4.6`"))
+            && reason.contains("`mpm install`"),
+        "the sentence names the commands that raise the request and remove the copy: {reason}"
+    );
+    assert!(
+        !reason.contains("set the request"),
+        "the sentence names commands only, never an edit a person makes by hand: {reason}"
     );
     for version in ["0.4.5", "0.4.4", "0.2.13"] {
         scene.write_record(version);
