@@ -1708,9 +1708,10 @@ mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/backend/ovh/instance
 mise run //package/mvm/cli:lint
 ```
 
-## A fixture that looks for a line starting `unit ` while the runner glues the helper's output onto its own status line
+## A fixture that looked for a line starting `unit ` while the runner glues the helper's output onto its own status line
 
-Recorded `2026-11-30T20:53:34-05:00`.
+Recorded `2026-11-30T20:53:34-05:00`,
+mended `2026-11-30T21:23:06-05:00` in `46c0157bcf`.
 This covers one red test of `package/cargo-shadow/cli` on `main`,
 found while a round read the crate's own suite:
 
@@ -1744,29 +1745,106 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1219 filtered out; f
 
 The `unit <name>` text the test wanted is in that output.
 `retire_warning_fixture` (`src/bounded_run_retire_tests.rs`) starts an inner `cargo nextest run`
-of one test of the same binary and reads the unit's name with `line.strip_prefix("unit ")`,
-which finds nothing here because the runner writes its own status words on the same line
+of one test of the same binary,
+and read the unit's name with `line.strip_prefix("unit ")`,
+which found nothing here because the runner writes its own status words on the same line
 (`test <name> ... ` before the test's output and `ok` after it),
-so the helper's line does not begin with `unit `.
-The fixture passed when the runner wrote its status differently,
-and the reading is what broke,
-not the crate.
+so the helper's line did not begin with `unit `.
+
+### What the runner does, measured
+
+The runner is libtest,
+and it decides where a test's name goes by one number:
+`let is_multithreaded = opts.test_threads.unwrap_or_else(get_concurrency) > 1;`
+(`library/test/src/console.rs:290`),
+where `get_concurrency` answers `RUST_TEST_THREADS` or `thread::available_parallelism()`
+(`library/test/src/helpers/concurrency.rs:7` to `17`).
+With two or more,
+the name is written together with the result
+(`write_result`,
+`library/test/src/formatters/pretty.rs:239`);
+with one,
+it is written before the test runs
+(`write_test_start`,
+`library/test/src/formatters/pretty.rs:224`),
+so the test's own output continues that line.
+Those line numbers are the `rust-src` copy of `nightly-2026-11-16`,
+the only installed toolchain that carries one;
+the measurement below was taken with the active `nightly-2026-11-29`.
+
+`available_parallelism()` follows the cgroup CPU quota,
+and a probe of this round printed it under four scopes of its own
+(`systemd-run --user --scope --slice=agent-work.slice`,
+one process each):
+
+```text
+## CPUQuota=100%
+cpu.max=100000 100000 available_parallelism=1
+## CPUQuota=150%
+cpu.max=150000 100000 available_parallelism=1
+## CPUQuota=200%
+cpu.max=200000 100000 available_parallelism=2
+## CPUQuota=400%
+cpu.max=400000 100000 available_parallelism=4
+```
+
+So the same binary,
+and this control,
+are red inside a scope of one CPU and green inside a scope of two:
+
+```sh
+# from the worktree root, the red arm (kept in the round's log)
+systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=100% \
+  --property=Delegate=yes -- bash -c 'cd package/cargo-shadow/cli && \
+  cargo nextest run --release -E "test(=bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"'
+```
+
+The failing arm printed the same glued line the earlier round read,
+with the helper's own `unit ` text inside the runner's status line.
+Which of the two arms the round that first recorded this ran in is not in its log:
+that log names the unit of its scope (`run-p982372-i26098551.scope`) and no property of it.
+
+### The mend
+
+The defect was the fixture's reading and not the crate's wording:
+a line the runner also writes is not a line the fixture may match at its start.
+The helper now prints `WARNING_UNIT_MARKER`,
+a constant defined once in `src/bounded_run_retire_tests.rs`,
+and the control looks for that marker anywhere in a line and takes the token after it,
+so the two cannot drift apart and no other writer of that stream can be taken for it.
+
+The words the control judges come from the code that prints them,
+in the same commit:
+`WARNING_LEAD` in `src/bounded_run_end.rs` is what `retire_and_warn` writes in front of a warning;
+`warning_about_the_unit` in `src/control_group_retire.rs` is the beginning all four of the step's answers share;
+and the three answers and two tails are constants beside `retire`.
+The control builds the head of the line it looks for from the unit it read,
+so it cannot match another warning the same run prints,
+such as the sweep's of an earlier run's scopes,
+which carries the same lead.
 
 ### What is left open
 
-Nothing here mends it:
-the test names a shape of the runner's output rather than of the crate,
-and the repair is the fixture's own (read the line that holds `unit ` wherever it sits,
-or have the helper print a line of its own).
-The crate's suite is red until that is done,
-so every round of the crate reads one failure it did not cause.
-The round that wrote this record left the file and its fixture untouched.
+Nothing here needs another round:
+the control is green in both arms,
+and the crate's own suite is green.
+The lesson worth keeping is the general one:
+a fixture that reads its child's output through the child's own test runner has to look for a marker of its own,
+and never for the shape of a line the runner writes.
+The crate's other warnings still type `cargo-shadow: warning: ` where they print it;
+`WARNING_LEAD` is the one the retirement's warning reads,
+and a later change could give the rest that source.
 
 ### Verification
 
 ```sh
 # from the worktree root
 mise run //package/cargo-shadow/cli:test
-# from `package/cargo-shadow/cli`, for the one test
-cargo nextest run --release -E "test(a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"
+# the one test, in both arms
+systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=100% --property=Delegate=yes \
+  -- bash -c 'cd package/cargo-shadow/cli && \
+  cargo nextest run --release -E "test(=bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"'
+systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=200% --property=Delegate=yes \
+  -- bash -c 'cd package/cargo-shadow/cli && \
+  cargo nextest run --release -E "test(=bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"'
 ```
