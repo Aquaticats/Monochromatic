@@ -1006,8 +1006,11 @@ and the answered 2026-11-28 text limits the handler to other accounts' tasks and
 Held,
 and the answer this page gave it in the fourth revision was wrong:
 that answer said the image line was quoted in the evidence README,
-and no kept file holds it.
-The create line stood in that round's scratch output,
+and the README holds no image line.
+`rg 'Ubuntu'` over that folder prints one line,
+which is the earlier gate read's own quotation of this page,
+and no kept file holds the create's own output.
+That output stood in the fourth revision's scratch folder,
 which expires,
 so this revision claims no image and no machine type.
 What run 6 does hold is the guest's kernel and its pool's versions,
