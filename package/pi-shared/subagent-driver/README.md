@@ -4024,8 +4024,8 @@ The feed is not written to either,
 so a run waiting in one call keeps the quiet a reader sees in it.
 The driver's own standard error is where each line also goes,
 so the run's unit journal holds it,
-and a session or a person reading a journal meets a stuck run without
-having opened a run folder or started a watch.
+and a session that reads a journal meets a stuck run there,
+without opening a folder or starting a watch.
 The finished runs are read when the first call opens and then only when an open call passes the limit already held,
 which costs this machine's runs folder 2,882 ms a reading
 (3,128 finished runs and 191,119 finished calls, read with `evidenceFromRunsFolder` on 2026-11-30),
@@ -4059,17 +4059,18 @@ $ journalctl --user -u pi-copy-route.service
 ```
 
 The level,
-the time and the tag are the logger's
-(`@monochromatic-dev/logger-core`, over the console sink alone,
-so no log file joins the run folder);
-the rest is the line the file holds,
+the time and the tag are the logger's:
+`@monochromatic-dev/logger-core`,
+over the console sink alone,
+so no log file joins the run folder.
+The rest is the line the file holds,
 with the run's own folder name in front of it,
 so the same finding reads the same in both places.
-Above is the file's own example reading of 2026-11-30
+Above is the file's own example reading of 2026-11-30,
 with the prefix the logger writes,
 its time an illustration.
-A run's unit is the one its launcher started
-(`unitNameOfGiven` in `src/running-pi-units.ts`),
+A run's unit is the one its launcher started,
+from `unitNameOfGiven` in `src/running-pi-units.ts`,
 which names the run where the folder names the attempt,
 so `copy-route-4` is written to the journal of `pi-copy-route.service`.
 
