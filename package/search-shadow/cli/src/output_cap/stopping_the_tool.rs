@@ -115,8 +115,9 @@ const STOP_POLL: Duration = Duration::from_millis(10);
 /// The first is of this crate's three real tools,
 /// taken on 2026-12-01:
 /// `rg`,
-/// `grep` and `find` were each killed 150 times as the crate kills them,
-/// and the slowest of the 1,200 stops was 0.6602 ms (`find`),
+/// `grep` and `find` were each killed 150 times in each of two shapes as the crate kills them,
+/// so 900 stops of the three were measured,
+/// and the slowest of them was 0.6602 ms (`find`),
 /// with `rg` at 0.4228 ms and `grep` at 0.6445 ms,
 /// and the control beside them,
 /// `sleep 30`,

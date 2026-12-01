@@ -798,7 +798,7 @@ which is more than two thousand times the longest of 45 measured closes (2.30 ms
 the stop looks at the tool every ten milliseconds,
 a hundredth of a second;
 the wait after the kill gives up after 300 ms,
-which is 454 times the slowest of 1,200 stops of `rg`,
+which is 454 times the slowest of 900 stops of `rg`,
 `grep` and `find` measured as this crate kills them (`doc/the-bounds-on-the-stop-of-a-tool-the-cap-caught.md`);
 and the copy reads 65,536 bytes at once,
 the default size of a Linux pipe buffer.
