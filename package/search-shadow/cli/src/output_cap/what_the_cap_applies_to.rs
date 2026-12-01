@@ -73,7 +73,9 @@ pub struct CappedStreams {
 impl CappedStreams {
     /// What:
     /// `pub fn of_streams(standard_output_is_terminal, standard_error_is_terminal, tool_name) -> CappedStreams` answers
-    /// which streams a run of that tool, with those two descriptors, caps.
+    /// which streams a run of that tool,
+    /// with those two descriptors,
+    /// caps.
     /// Why:
     /// A unit test can pin all four combinations of terminal and file without a terminal,
     /// and the run's own answer is computed from the same function.
@@ -105,8 +107,10 @@ impl CappedStreams {
     /// What:
     /// `pub fn any(self) -> bool` answers whether this run caps at least one stream.
     /// Why:
-    /// A run with a terminal on each stream, and every run of the one exempted name, is a run the shadow still replaces
-    /// itself in, so the shim asks this before it starts a child.
+    /// A run with a terminal on each stream,
+    /// and every run of the one exempted name,
+    /// is a run the shadow is replaced in rather than a child of,
+    /// so the shim asks this before it starts a child.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -102,7 +102,8 @@ fn ncdu_is_the_one_shadowed_name_the_cap_never_stops() {
     );
 }
 
-/// Each stream's own destination decides its cap, and neither decides the other's.
+/// Each stream's own destination decides its cap,
+/// and neither decides the other's.
 #[test]
 fn each_stream_decides_its_own_cap() {
     // What:     The four combinations of the two answers, in the order the pair `(standard output, standard error)` is
@@ -151,7 +152,8 @@ fn each_stream_decides_its_own_cap() {
     );
 }
 
-/// A run of the exempted name caps neither stream, whatever its two descriptors are.
+/// A run of the exempted name caps neither stream,
+/// whatever its two descriptors are.
 #[test]
 fn a_run_of_the_exempted_name_caps_neither_stream() {
     // What:     `CappedStreams::of_streams(false, false, "ncdu")` is the run whose two streams are files, which is the
