@@ -266,10 +266,13 @@ report_no_queue_rule() {
 # and a deletion the old daemon makes after the new one added its rules strips
 # them; the step that left both was measured the same day, so the start that
 # follows waits for the old daemon to end.  A table that outlives its daemon is
-# this arm's own, made by the daemon this script started, and is deleted so that a
-# rule left in it cannot be read as the new daemon's.
+# deleted only when it is the one this step knows the daemon made for itself,
+# `inet opensnitch`: the tables of the older line are `mangle`, `filter` and
+# `nat`, names another nftables setup may own, and that line's rules go into the
+# tables the machine already has by design, so a table left behind is not a
+# hazard for it as it is for the newer ones.
 stop_daemon() {
-    local pid
+    local pid table held
     pid=$(cat "$dir/daemon.pid" 2> /dev/null || true)
     [ -n "$pid" ] || return 0
     kill "$pid" 2> /dev/null || true
@@ -283,11 +286,17 @@ stop_daemon() {
         sleep 1
     fi
     for _ in $(seq 1 80); do
-        if ! nft list table inet opensnitch > /dev/null 2>&1; then return 0; fi
+        held=no
+        for table in $fw_tables; do
+            if nft list table inet "$table" > /dev/null 2>&1; then held=yes; fi
+        done
+        if [ "$held" = no ]; then return 0; fi
         sleep 0.25
     done
-    echo "the table inet opensnitch outlived the daemon that made it; deleting it"
-    nft delete table inet opensnitch 2> /dev/null || true
+    if nft list table inet opensnitch > /dev/null 2>&1; then
+        echo "the table inet opensnitch outlived the daemon that made it; deleting it"
+        nft delete table inet opensnitch 2> /dev/null || true
+    fi
 }
 
 # What: the start of the daemon tried once more when the first one put no queue
