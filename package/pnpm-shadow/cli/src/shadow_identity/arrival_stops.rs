@@ -69,6 +69,7 @@ use std::path::{
 /// and the question of who a marker was written for.
 use super::arrival_marker::{
     ARRIVAL_EXIT_CODE,
+    ARRIVAL_VARIABLE,
     Arrival,
     MAX_ARRIVAL_HOPS,
     StartMode,
@@ -308,13 +309,17 @@ pub fn arrival_handed_on_at_its_cap() -> Option<Arrival> {
 /// shadow was started by a shadow.
 /// Why:
 /// It names the stopped shadow,
-/// the program file that shadow is (by its own path),
+/// the program file that shadow is (by its own path) and the name it runs as,
 /// the shadow that started it,
-/// the tool,
-/// the programs of that name the `PATH` it was given holds,
-/// the reason this arrival is a loop
+/// the tool the marker was written for,
+/// the programs of that name and of this shadow's own name the `PATH` it was given holds,
+/// the reason this arrival is a loop,
 /// and what to do,
 /// so a reader who knows nothing about shadows can act.
+/// A stop at the cap says as well that a count of starts reached the cap,
+/// which variable carries the count,
+/// and what a chain a person meant to run does about it (findings M2 and M3 of
+/// `package/pnpm-shadow/cli/doc/second-pass-read-of-0.1.3-alpha.4-of-2026-12-01.md`).
 pub fn arrival_line(
     tool: &str,
     arrival: &Arrival,
@@ -329,6 +334,20 @@ pub fn arrival_line(
     // Why:      The marker is written by whatever started this shadow, and a program that is no shadow can write one, so
     // this text is not the crate-and-version text of a shadow this program already trusts.
     let starter_shown: String = escape_for_the_line(&arrival.starter);
+    // What:     `arrival.tool.as_deref()` lends the tool name the marker holds, and `.unwrap_or(tool)` puts this shadow's
+    // own name in its place for a marker that names none.
+    // Why:      The marker names the tool the start before this one looked up, which is not always the name this shadow
+    // runs as: a chain that changes names reaches its last start under the name of the start before it, and a line that
+    // put this shadow's own name there named the wrong end of the chain (finding M3).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lookedUp = arrival.tool ?? tool;
+    // ```
+    let looked_up: &str = arrival.tool.as_deref().unwrap_or(tool);
+    // What:     `name_text(looked_up)` is that name shown by the same escaping as the own name beside it.
+    // Why:      Both names are file names on `PATH`, and the line shows them the one way.
+    let looked_up_shown: String = name_text(looked_up);
     // What:     `match stop { ... }` picks the opening for what happened; each arm is a `String`, text built at run time
     // from the marker's own fields (the borrowed sibling is `&str`).
     // Why:      A marker written for this process started this very process, while one handed on through a program in
@@ -337,21 +356,21 @@ pub fn arrival_line(
     // In TS you'd write (pseudocode):
     // ```ts
     // const opening = stop === 'too-many-hops-through-another-process'
-    //   ? `because a program in between handed it the marker written by ${starter} (process ${pid}) for the real \`${tool}\``
-    //   : `because it was started by ${starter} (process ${pid}) as the real \`${tool}\``;
+    //   ? `because a program in between handed it the marker written by ${starter} (process ${pid}) for the real \`${lookedUp}\``
+    //   : `because it was started by ${starter} (process ${pid}) as the real \`${lookedUp}\``;
     // ```
     let opening: String = match stop {
         ArrivalStop::TooManyHopsThroughAnotherProcess => format!(
             "because a program in between handed it the marker written by {starter} (process {pid}) for the real `{tool}`",
             starter = starter_shown,
             pid = arrival.pid,
-            tool = tool_shown,
+            tool = looked_up_shown,
         ),
         _ => format!(
             "because it was started by {starter} (process {pid}) as the real `{tool}`",
             starter = starter_shown,
             pid = arrival.pid,
-            tool = tool_shown,
+            tool = looked_up_shown,
         ),
     };
     // What:     `match stop { ... }` picks the sentence for the reason; each arm is a `&'static str`, text baked into
@@ -367,7 +386,7 @@ pub fn arrival_line(
             "the program on PATH that runs it leads back to this shadow under the same name"
         }
         ArrivalStop::TooManyHops => {
-            "this chain of starts has changed names as many times as one chain of starts may"
+            "this chain of starts has made as many shadow starts as one chain of starts may"
         }
         ArrivalStop::TooManyHopsThroughAnotherProcess => {
             "this chain of starts has made as many shadow starts as one chain of starts may, and a program between its shadows handed the marker on"
@@ -393,12 +412,54 @@ pub fn arrival_line(
         | ArrivalStop::TooManyHops
         | ArrivalStop::TooManyHopsThroughAnotherProcess => String::new(),
     };
+    // What:     `match stop { ... }` picks the sentences a stop at the cap adds: the count this chain has made, the cap
+    // itself, the variable the count rides in, and the two ways past it; every other reason adds no text.
+    // Why:      The count is what stopped a deep honest chain, and neither the figure, the variable that carries it nor a
+    // way past it was on the line (finding M2).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cap = stop === 'too-many-hops' || stop === 'too-many-hops-through-another-process'
+    //   ? ` This chain has already made ${arrival.hops ?? 0} shadow starts, and one chain of starts may make ${MAX_ARRIVAL_HOPS}: ...`
+    //   : '';
+    // ```
+    let cap: String = match stop {
+        ArrivalStop::TooManyHops | ArrivalStop::TooManyHopsThroughAnotherProcess => format!(
+            " This chain has already made {count} shadow starts, and one chain of starts may make {cap}: the count rides in the environment variable `{variable}`, which every shadow of this family writes into the environment of the program it starts. When the chain is one you meant to run, start the inner command with that variable unset, as `env --unset={variable} <the command>`, or run the real `{tool}` by its own path, where no shadow stands in front of it.",
+            count = arrival.hops.unwrap_or(0),
+            cap = MAX_ARRIVAL_HOPS,
+            variable = ARRIVAL_VARIABLE,
+            tool = tool_shown,
+        ),
+        ArrivalStop::SameTool | ArrivalStop::NoToolName => String::new(),
+    };
     // What:     `std::env::var_os("PATH")` answers the `PATH` as operating-system text, and `.unwrap_or_default()`
     // puts the empty text in its place when this program was started with none.
     // Why:      The list of programs has to be read from the `PATH` this shadow was given, which is not the same one the
     // person's shell holds when a wrapper narrowed it.
     let path_variable: OsString = std::env::var_os("PATH").unwrap_or_default();
-    let programs: Vec<PathBuf> = programs_on_path(&path_variable, tool);
+    let programs: Vec<PathBuf> = programs_on_path(&path_variable, looked_up);
+    // What:     `own_programs` is the list of this shadow's own name when the marker names another tool, and the empty
+    // list when the two names are the same.
+    // Why:      The entry a person has to act on is one of this shadow's own name, and the marker's list alone would
+    // name the other end of the chain only (finding M3).
+    let own_programs: Vec<PathBuf> = if looked_up == tool {
+        Vec::new()
+    } else {
+        programs_on_path(&path_variable, tool)
+    };
+    // What:     `programs_sentence` is one sentence of the marker's name, or two when this shadow runs as another.
+    // Why:      Both ends of the chain are named, and the list of the marker's name comes first because that is the
+    // start the opening describes.
+    let programs_sentence: String = if own_programs.is_empty() {
+        programs_text(looked_up, &programs)
+    } else {
+        format!(
+            "{} {}",
+            programs_text(looked_up, &programs),
+            programs_text(tool, &own_programs)
+        )
+    };
     // What:     `std::env::current_exe().ok()` asks the system for this program's own path and turns the answer into
     // `Some(path)` or, when the system refused, into `None`; `.as_deref()` lends that path as the borrowed `&Path` the
     // helper takes.
@@ -406,10 +467,10 @@ pub fn arrival_line(
     // it typed.
     let own: Option<PathBuf> = std::env::current_exe().ok();
     return format!(
-        "{own}: stopped at once, before doing anything, {opening}; a shadow never starts a shadow, and {reason}. {own_program} {programs} Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow.{older} Exit status {ARRIVAL_EXIT_CODE} means this stop.",
+        "{own}: stopped at once, before doing anything, {opening}; a shadow never starts a shadow, and {reason}. {own_program} {programs} Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow.{cap}{older} Exit status {ARRIVAL_EXIT_CODE} means this stop.",
         own = own_identity(),
-        own_program = own_program_text(own.as_deref()),
-        programs = programs_text(tool, &programs),
+        own_program = own_program_text(own.as_deref(), tool),
+        programs = programs_sentence,
         tool = tool_shown,
     );
 }
@@ -568,23 +629,37 @@ pub fn programs_on_path(
 }
 
 /// What:
-/// `fn own_program_text(own: Option<&Path>) -> String` is the sentence that names the program this line is about by its
-/// own path,
+/// `fn own_program_text(own: Option<&Path>, tool: &str) -> String` is the sentence that names the program this line is
+/// about by its own path and the name it runs as,
 /// or says that this system would not name it.
 /// Why:
 /// The two identities on the line can be the same crate and the same version on both sides,
 /// which is what a wrapper script that execs the tool by name produces (issue 6766);
 /// the stopped program's own path is then the one thing that says which file a person is dealing with.
+/// The name it runs as says which end of a chain that changed names this shadow is,
+/// because the marker names the tool of the start before it.
 /// `None` is this system refusing to name its own running program,
 /// which no repair of `PATH` answers,
 /// so the sentence says that instead of naming a path that would be wrong.
-fn own_program_text(own: Option<&Path>) -> String {
+fn own_program_text(
+    own: Option<&Path>,
+    tool: &str,
+) -> String {
+    // What:     `name_text(tool)` is the name this shadow runs as, shown by the rule every name on the line is shown by.
+    // Why:      The sentence and the name are both read by a person, and a character that reorders or hides text would
+    // make the name read as another one.
+    let tool_shown: String = name_text(tool);
     // What:     `match own { Some(path) => ..., None => ... }` picks the arm for the case at hand and binds the path
     // in the first one; the two arms are the same `String` type, so both give the sentence.
     // Why:      A path that was not read has nothing to print.
     return match own {
-        Some(path) => format!("This shadow is the program at {}.", path_text(path)),
-        None => "This shadow is the program at a path this system would not name.".to_string(),
+        Some(path) => format!(
+            "This shadow is the program at {} and runs as `{tool_shown}`.",
+            path_text(path)
+        ),
+        None => format!(
+            "This shadow is the program at a path this system would not name, and it runs as `{tool_shown}`."
+        ),
     };
 }
 

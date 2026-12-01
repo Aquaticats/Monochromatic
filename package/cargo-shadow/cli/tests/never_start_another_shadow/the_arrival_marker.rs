@@ -257,7 +257,11 @@ fn a_marker_naming_the_tool_this_shadow_runs_as_stops_with_the_same_name_line() 
     // not the count and not an older release.
     assert_eq!(stderr.lines().count(), 1, "stderr: {stderr}");
     assert!(stderr.contains("under the same name"), "stderr: {stderr}");
-    assert!(!stderr.contains("changed names"), "stderr: {stderr}");
+    assert!(
+        !stderr.contains("has made as many shadow starts"),
+        "stderr: {stderr}"
+    );
+    assert!(!stderr.contains(ARRIVAL_VARIABLE), "stderr: {stderr}");
     assert!(!stderr.contains("older release"), "stderr: {stderr}");
     assert!(output.stdout.is_empty(), "the real cargo must not have run");
 }
@@ -364,7 +368,7 @@ fn a_chain_one_start_below_the_limit_runs_and_writes_the_last_count() {
 }
 
 #[test]
-fn a_chain_that_keeps_changing_names_stops_at_the_limit_with_the_changed_names_line() {
+fn a_chain_that_keeps_changing_names_stops_at_the_limit_with_the_cap_line() {
     let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, MAX_ARRIVAL_HOPS, "mpm");
 
     let output: Output = run_in_its_own_folder(&marker, PASS_THROUGH_ARGUMENTS);
@@ -376,7 +380,29 @@ fn a_chain_that_keeps_changing_names_stops_at_the_limit_with_the_changed_names_l
     // the count,
     // not the name.
     assert_eq!(stderr.lines().count(), 1, "stderr: {stderr}");
-    assert!(stderr.contains("changed names"), "stderr: {stderr}");
+    assert!(
+        stderr.contains("has made as many shadow starts as one chain of starts may"),
+        "stderr: {stderr}"
+    );
+    // The start the marker describes looked `mpm` up, not this shadow's own name,
+    // and the line says which one it was (finding M3 of the second pass read of the four releases of 2026-12-01).
+    assert!(
+        stderr.contains("the real `mpm`"),
+        "the tool the marker was written for is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("called `mpm`"),
+        "the programs of the marker's tool are not listed: {stderr}"
+    );
+    // A chain a person meant to run is told the cap, the variable the count rides in, and the way past it (finding M2).
+    assert!(
+        stderr.contains(&format!("may make {MAX_ARRIVAL_HOPS}")),
+        "the cap is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("env --unset={ARRIVAL_VARIABLE}")),
+        "the way past the cap is not named: {stderr}"
+    );
     assert!(!stderr.contains("under the same name"), "stderr: {stderr}");
     assert!(output.stdout.is_empty(), "the real cargo must not have run");
 }
