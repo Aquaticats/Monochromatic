@@ -38,11 +38,12 @@
 //! and must not change the meaning of a field already written,
 //! because a release that predates the change will still read it by that name.
 /// Imports the borrowed and owned operating-system text types,
-/// which hold text that need not be valid UTF-8:
-/// its siblings are `String` and `&str`, which are always valid UTF-8 and so cannot hold a
-/// path the kernel allows.
+/// `OsStr` and `OsString`:
+/// their siblings are `String` and `&str`,
+/// which are always valid UTF-8 and so cannot hold a path the kernel allows.
 /// Why:
-/// A `PATH` entry and a path the kernel hands out are bytes, not characters.
+/// A `PATH` entry and a path the kernel hands out are bytes,
+/// not characters.
 use std::ffi::{
     OsStr,
     OsString,
@@ -53,16 +54,19 @@ use std::fs;
 /// and the way back from those bytes to the text:
 /// `as_bytes` and `from_bytes` are the two methods it adds.
 /// Why:
-/// A `PATH` is split at the colon byte, and one entry the person wrote may be no text at all.
+/// A `PATH` is split at the colon byte,
+/// and one entry the person wrote may be no text at all.
 use std::os::unix::ffi::OsStrExt;
 /// Imports the trait that gives a file's permissions their Unix mode number.
 /// Why:
 /// Whether a file can be started is a question about that number's execute bits.
 use std::os::unix::fs::PermissionsExt;
 /// Imports the borrowed and owned path types:
-/// `Path` is a borrowed view of the bytes of a path, and `PathBuf` an owned one.
+/// `Path` is a borrowed view of the bytes of a path,
+/// and `PathBuf` an owned one.
 /// Why:
-/// The programs the stop line names are collected as owned paths, and the helpers here take them borrowed.
+/// The programs the stop line names are collected as owned paths,
+/// and the helpers here take them borrowed.
 use std::path::{
     Path,
     PathBuf,
@@ -621,13 +625,17 @@ pub fn arrival_at_this_process() -> Option<Arrival> {
 }
 
 /// What:
-/// `const EXECUTE_BITS: u32 = 0o111;` is the three execute bits of a Unix mode number,
-/// the owner's, the group's and everyone's,
+/// `const EXECUTE_BITS: u32 = 0o111;` is the three execute bits of a Unix mode number:
+/// the owner's,
+/// the group's and everyone's,
 /// written in base eight so that each digit is one of the three.
 /// Why:
 /// A file can be started when at least one of them is set,
-/// and a mode is read as a `u32` (the sibling widths are `u16`, which a mode is never too wide for, and `u64`, which
-/// would need a conversion at the comparison below for no gain).
+/// and a mode is read as a `u32`
+/// (the siblings are `u16`,
+/// which a mode is never too wide for,
+/// and `u64`,
+/// which would need a conversion at the comparison below for no gain).
 const EXECUTE_BITS: u32 = 0o111;
 
 /// What:
@@ -635,17 +643,22 @@ const EXECUTE_BITS: u32 = 0o111;
 /// quoted,
 /// with every character of it that could end the line or change how the rest of it reads escaped.
 /// Why:
-/// A path is text the kernel lets hold a newline, a quote and any control character,
+/// A path is text the kernel lets hold a newline,
+/// a quote and any control character,
 /// and the line goes to a terminal that acts on all three;
 /// a folder named with a newline would otherwise turn one message into two,
 /// the second of which reads as the shadow's own words.
 /// The escaping is the one `{:?}` gives the standard library's path:
 /// `"` and `\\` escaped,
-/// a newline, a carriage return and a tab named,
+/// a newline,
+/// a carriage return and a tab named,
 /// every other control character as `\u{..}`,
 /// and a byte that is no text as `\xNN`.
-/// That rule is taken from one run of `format!("{:?}", Path)` on 2026-11-30 rather than written here,
-/// and the run printed `"/tmp/one\\ntwo"`, `"/tmp/pn\\\"q"`, `"/tmp/esc\\u{1b}[31m"` and `"/tmp/bad\\xFFbyte"`.
+/// That rule was measured rather than assumed:
+/// one run of `format!("{:?}", Path)` on 2026-11-30 printed `"/tmp/one\\ntwo"` for a path with a newline,
+/// `"/tmp/pn\\\"q"` for one with a quote,
+/// `"/tmp/esc\\u{1b}[31m"` for one with an escape character,
+/// and `"/tmp/bad\\xFFbyte"` for one whose byte is no text.
 pub fn path_text(path: &Path) -> String {
     return format!("{path:?}");
 }
@@ -693,11 +706,14 @@ pub fn programs_on_path(
     // What:     `Vec::new()` is an empty growable list of owned paths; its borrowed sibling is `&[PathBuf]`.
     // Why:      The candidates are found one at a time and the line names all of them.
     let mut found: Vec<PathBuf> = Vec::new();
-    // What:     `.as_bytes()` lends the `PATH` as the bytes it is made of, and `split(|byte| *byte == b':')` walks
-    // those bytes in the pieces between colons, each piece borrowed and none of them copied.
+    // What:     `.as_bytes()` lends the `PATH` as the bytes it is made of, and
+    // `split(|byte| return *byte == b':')` walks those bytes in the pieces between colons,
+    // each piece borrowed and none of them copied;
+    // the `return` is this repository's `clippy::implicit-return` rule, which wants a closure's value handed back by a
+    // statement.
     // Why:      A `PATH` entry need not be text, and a walk over characters would have to put something in place of a
     // byte that is none first.
-    for directory in path_variable.as_bytes().split(|byte| *byte == b':') {
+    for directory in path_variable.as_bytes().split(|byte| return *byte == b':') {
         // What:     `directory.is_empty()` asks whether this piece holds no byte at all.
         // Why:      An empty entry means the current directory to a shell, and a directory that changes with where the
         // program is started is not one the line can tell a person to act on.
