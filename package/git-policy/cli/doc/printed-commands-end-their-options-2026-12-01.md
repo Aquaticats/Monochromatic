@@ -496,3 +496,15 @@ which is where the 99 changed lines of the guard's own file came from.
 
 `pandoc --from=gfm --to=html5` rendered this record once,
 and the render was read.
+
+## No process, unit, container or guest of this round is left
+
+The one machine this round made, `wd-r1`, was destroyed by its own destroy task, which answered
+`git-policy rented machine: 'wd-r1' is destroyed and nothing of it is left` in 41 s.
+The listing run afterwards answered `no VM begins this round's prefix`
+(`mise exec -- mvm --backend ovh list --prefix wd-`, its output in the run's
+`keep/machine-listing-at-the-end.txt`).
+`ps` over this account's processes finds no `native-rented-machine`, `mvm`, `podman` or `systemd-run` of this round, and
+`systemctl --user list-units` holds no scope of this round: every scope it started ended with its own call, and the
+process tool reported each one's exit.
+This round started no container and no guest other than `wd-r1`.
