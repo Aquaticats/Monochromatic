@@ -13,10 +13,9 @@ in two kinds:
   the lines of the tool's own `--help` the sentence was read from,
   quoted as printed,
   beside the version that printed them;
-- for the whole-tree readers,
+- for the four whole-tree readers,
   `du`,
   `tree`,
-  `ncdu`,
   `tokei` and `cloc`,
   what a run of the real tool under the shadow's cap printed,
   and what each option the row names took off that answer.
