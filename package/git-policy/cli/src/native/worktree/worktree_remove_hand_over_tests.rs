@@ -1043,7 +1043,11 @@ fn the_warning_of_a_removal_the_service_was_not_told_names_both_commands_and_its
     );
     assert!(
         line.contains(
-            format!("`git worktree remove {}` removes it now", target.display()).as_str()
+            format!(
+                "`git worktree remove -- {}` removes it now",
+                crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes())
+            )
+            .as_str()
         ),
         "the line names the worktree the record names, so the command runs over that directory and no other: {line}"
     );

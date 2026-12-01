@@ -23,6 +23,7 @@ use super::{
     MOUNT_NAMESPACE_LINK,
     NAMESPACES_FOLDER,
     TaskHolds,
+    WhyTheTaskWasNotRead,
     is_under,
     the_number_of_a_process_folder,
 };
@@ -388,6 +389,88 @@ fn a_tasks_control_group_line_is_read_whole() {
 }
 
 /// What:
+///  The live read of a task's mount-namespace link tells a task that ended from
+///  a read the kernel refused, and names the file and the answer for the
+///  second.
+/// Why:
+///  A link that has gone is the churn the weighing skips without a word,
+///  and a link that is there and cannot be read as a link is a task the removal
+///  did not weigh, whose line the report carries (issue 6821).
+///  A folder where the link belongs is the one refusal this control can make
+///  without a privilege it has not got:
+///  `readlink(2)` answers `EINVAL` for a name that is not a link.
+#[test]
+fn the_live_read_of_a_namespace_link_tells_churn_from_a_refusal() {
+    let (task, _mount) = a_task_of_the_control("a-tasks-namespace-link-refused");
+    std::fs::create_dir_all(task.join(NAMESPACES_FOLDER).as_path())
+        .expect("the task's namespace folder");
+    let table = TheLiveProcessTable {
+        records_root: Path::new("/proc"),
+    };
+    assert_eq!(
+        table.the_namespace_of(task.as_path()),
+        Err(WhyTheTaskWasNotRead::TheTaskEnded),
+        "a link that has gone is a task that ended"
+    );
+    std::fs::create_dir_all(
+        task.join(NAMESPACES_FOLDER)
+            .join(MOUNT_NAMESPACE_LINK)
+            .as_path(),
+    )
+    .expect("a folder where the link belongs");
+    let refused: WhyTheTaskWasNotRead = table
+        .the_namespace_of(task.as_path())
+        .expect_err("a name that is not a link cannot be read as one");
+    let WhyTheTaskWasNotRead::Refused {
+        at,
+        answer,
+    } = refused
+    else {
+        panic!("a name that is not a link is a refusal, not churn: {refused:?}");
+    };
+    assert!(
+        at.ends_with("ns/mnt"),
+        "the answer names the file the read was made of: {at}"
+    );
+    assert!(
+        answer.contains("Invalid argument"),
+        "the answer is the kernel's own: {answer}"
+    );
+}
+
+/// What:
+///  The live read of a task's control-group file tells churn from a refusal, and
+///  a file of no unified hierarchy is the refusal that names what the file
+///  answered.
+/// Why:
+///  The control-group read is the second of the two reads that place a task,
+///  and its refusal is what the report's line names (issue 6821).
+#[test]
+fn the_live_read_of_a_control_group_line_tells_churn_from_a_refusal() {
+    let (task, _mount) = a_task_of_the_control("a-tasks-control-group-line-refused");
+    let table = TheLiveProcessTable {
+        records_root: Path::new("/proc"),
+    };
+    assert_eq!(
+        table.the_control_group_line_of(task.as_path()),
+        Err(WhyTheTaskWasNotRead::TheTaskEnded),
+        "a file that has gone is a task that ended"
+    );
+    std::fs::write(task.join("cgroup").as_path(), "1:name=systemd:/a\n")
+        .expect("a line of another hierarchy");
+    let refused: WhyTheTaskWasNotRead = table
+        .the_control_group_line_of(task.as_path())
+        .expect_err("a file with no unified line names no group");
+    assert_eq!(
+        refused,
+        WhyTheTaskWasNotRead::Refused {
+            at: task.join("cgroup").display().to_string(),
+            answer: String::from("it printed no unified control-group line"),
+        },
+        "the answer names the file and says what it printed"
+    );
+}
+
 ///  A mappings table past `MAPPINGS_LIMIT` is a read the act could not make,
 ///  and its reason names the bound,
 ///  says what cannot be told,
