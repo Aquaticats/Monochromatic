@@ -15,6 +15,7 @@ use super::{
     judge_this_pass,
     parse_record,
     read_record,
+    record_text,
     save_record,
     uptime_seconds,
 };
@@ -488,6 +489,42 @@ fn a_wall_clock_put_back_past_the_whole_step_forgets_it() {
     );
     assert_eq!(answer.skew, 0, "no step is left to count");
     assert_eq!(answer.now, WALL - 60, "every age is weighed against the clock the machine reports");
+}
+
+#[test]
+fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
+    // What: the record's own text, cut after the first digit of the step it ends on.
+    // Why: the last line this writer writes is the step a pass added to the wall clock, and `259200` cut after its `2`
+    // reads as a two-second step, which is a shape no reader can tell from a step a pass wrote on purpose: a power loss
+    // during a write that a release before this one made leaves exactly this file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whole = recordText({ wall: WALL, uptime: 1000, skew: 259200 }); const cut = whole.replace(/59200\n$/, ''); assert(parseRecord(whole) !== undefined); assert(parseRecord(cut) === undefined);
+    // ```
+    let whole: String = record_text(&ClockRecord {
+        wall: WALL,
+        uptime: 1_000,
+        skew: 259_200,
+    });
+    // What: `cut` is that text without the last five digits of its step and without the line feed after them.
+    // Why: a write that stopped after the first digit of the number leaves the digits it had written and no feed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = whole.slice(0, -('59200\n'.length))
+    // ```
+    let cut: &str = whole
+        .strip_suffix("59200\n")
+        .expect("the step this control writes ends on those digits");
+    assert!(
+        parse_record(&whole).is_some(),
+        "the writer's own text is a record, so the fixture is one: {whole}"
+    );
+    assert!(
+        parse_record(cut).is_none(),
+        "a record cut short inside its last line is not one this tool reads as whole, because the step it names is not the step a pass wrote: {cut}"
+    );
 }
 
 #[test]

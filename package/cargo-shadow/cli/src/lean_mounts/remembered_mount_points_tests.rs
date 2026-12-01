@@ -601,3 +601,84 @@ fn the_parser_of_the_last_published_alpha_reads_every_folder_this_writer_wrote()
         "the reader of 0.1.5-alpha.29 names every folder this writer wrote, from this text: {text}"
     );
 }
+
+#[test]
+fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
+    // What: a record whose last line stops partway through the folder it names,
+    // which is what a write that a power loss stopped leaves.
+    // Why: the folder that line names is the characters it holds,
+    // so a reader that took the lines it found would read a folder no pass ever saw a file system mounted at,
+    // and the absence of the folder the writer did name would be read as one no pass has a word about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(theRecord(root), `${header}\nmount /data/w\nmount /srv/long-na`); const record = readApart(root); assert(record.points.size === 0); assert(record.unread !== undefined);
+    // ```
+    let root = scratch();
+    let cut: String = format!(
+        "{}\nmount /data/w\nmount /srv/long-na",
+        the_header()
+    );
+    fs::write(the_record(root.path()), &cut).expect("a record a stopped write left");
+    let record: Record = read_apart(Some(root.path()));
+    assert!(
+        record.points.is_empty(),
+        "no line of a record cut short is read as a folder a pass saw a file system mounted at: {:?}",
+        record.points
+    );
+    assert!(
+        record.unread.is_some(),
+        "the answer says the record is not one this tool reads as whole, so the rule rests on nothing it holds"
+    );
+    // What: `notes` is what a pass that saw no file system mounted says about the record it could not read.
+    // Why: a record read as nothing is a silence, and a silence reads as though the pass had looked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notes = remember(root, []); assert(notes.length === 1 && notes[0].includes('mount record'));
+    // ```
+    let notes: Vec<String> = remember(Some(root.path()), &[]);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].contains("mount record")
+            && notes[0].contains("nothing is removed or retired on an absence this pass could not qualify"),
+        "the line names the record and what the pass does without it: {notes:?}"
+    );
+    assert_eq!(
+        fs::read_to_string(the_record(root.path())).expect("the record"),
+        cut,
+        "a record the pass could not read is left exactly as it was, because it is the only witness of where a file system was mounted"
+    );
+}
+
+#[test]
+fn a_record_that_ends_between_its_lines_and_carries_no_mark_is_not_read_as_a_whole_record() {
+    // What: a record whose write stopped exactly where a line ended,
+    // so it ends with a line feed and names one folder fewer than the pass that wrote it saw.
+    // Why: this file is the shape a record an older release wrote has, and no reading of its lines can tell the two
+    // apart, so the one place they differ is the mark a whole record ends with:
+    // a file without it is not read as whole, and a folder whose line it lost is not read as gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(theRecord(root), `${header}\nmount /data/w\n`); const record = readApart(root); assert(record.points.size === 0); assert(record.unread !== undefined);
+    // ```
+    let root = scratch();
+    let stopped: String = format!("{}\nmount /data/w\n", the_header());
+    fs::write(the_record(root.path()), &stopped).expect("a record a write stopped between two lines of");
+    let record: Record = read_apart(Some(root.path()));
+    assert!(
+        record.points.is_empty(),
+        "a record that carries no mark of being whole is not read as a record of the folders it names: {:?}",
+        record.points
+    );
+    assert!(
+        record.unread.is_some(),
+        "the answer says which file it could not call whole, so a person can look at it"
+    );
+    assert_eq!(
+        fs::read_to_string(the_record(root.path())).expect("the record"),
+        stopped,
+        "the pass writes nothing over a record it could not call whole"
+    );
+}

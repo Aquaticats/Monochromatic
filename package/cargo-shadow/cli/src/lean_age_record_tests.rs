@@ -18,6 +18,7 @@ use crate::lean_age_record::{
     next_record,
     parse_record,
     mount_recording,
+    record_text,
     save_record,
     read_record,
 };
@@ -38,6 +39,41 @@ const MOUNTS: &str = "\
 44 2 0:44 / /home/user/.cargo/build rw,relatime shared:2 - zfs zpcachyos/nosnap/cargo-build rw,xattr
 55 3 0:55 / /home/user/.cargo/build/silent rw,noatime shared:3 - zfs zpcachyos/nosnap/silent rw,xattr
 ";
+
+#[test]
+fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
+    // What: the record's own text, cut partway through the second its last line carries.
+    // Why: the last line this writer writes is the moment the wait counts from, and `1796000000` cut to `17` reads as
+    // a wait that started in the first seconds of the epoch, which is a shape no reader can tell from a second a pass
+    // wrote on purpose: a power loss during a write that a release before this one made leaves exactly this file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whole = recordText({ mount: '/home/user/.cargo/build', since: 1_796_000_000 }); const cut = whole.replace(/96000000\n$/, ''); assert(parseRecord(whole) !== undefined); assert(parseRecord(cut) === undefined);
+    // ```
+    let whole: String = record_text(&AccessRecord {
+        mount: PathBuf::from("/home/user/.cargo/build"),
+        since: Some(1_796_000_000),
+    });
+    // What: `cut` is that text without the last eight digits of its second and without the line feed after them.
+    // Why: a write that stopped partway through the number leaves the digits it had written and no feed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = whole.slice(0, -('96000000\n'.length))
+    // ```
+    let cut: &str = whole
+        .strip_suffix("96000000\n")
+        .expect("the second this control writes ends on those digits");
+    assert!(
+        parse_record(&whole).is_some(),
+        "the writer's own text is a record, so the fixture is one: {whole}"
+    );
+    assert!(
+        parse_record(cut).is_none(),
+        "a record cut short inside its last line is not one this tool reads as whole, because the moment it names is not the moment a pass wrote: {cut}"
+    );
+}
 
 #[test]
 fn the_longest_mount_point_that_holds_the_path_decides_whether_a_read_is_recorded() {
