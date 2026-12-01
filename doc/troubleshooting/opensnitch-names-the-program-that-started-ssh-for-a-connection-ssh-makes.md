@@ -1169,6 +1169,142 @@ with a daemon holding each object:
   `memlock 152980576B`,
   which is 146 MiB.
 
+### The two other lines, `v1.7.2` and `master` at `a1353848`, run on 2026-12-01
+
+Unapproved and non-final.
+No run of the public workflow exists on either line as of 2026-12-01;
+these are three rented machines and this round's own scripts.
+This section closes what the gate read of 2026-12-01 asks under "What must change",
+item 17,
+and the counts here are the ones that read asks for.
+
+The lines,
+their copies of the file,
+and the patch that applies to each:
+
+- `v1.7.2` is tagged at commit `8c3fa40cf476d1a68df04d49bb98509437a47b4f`,
+  and `v1.8.0` at `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`.
+  The two tags carry `ebpf_prog/opensnitch-procs.c` byte for byte,
+  and both copies' SHA-256 is `566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7`.
+  `patches/on-v1.8.0.patch` applies to either
+  (`git apply --check`,
+  status 0 on the machine and in a copy read here).
+- `master` is at `a1353848ba1b660320e90cefea782c3fba272c00`,
+  whose copy of the file has the SHA-256 `cf21d9e68df84dbbcf7058e5ce863c8ea98f4d81e1f763ec91a9455c7613916f`.
+  The release's patch no longer applies there:
+  `git apply --check` stops with `error: patch failed: ebpf_prog/opensnitch-procs.c:136`,
+  because two of its five hunks sit on lines `master` has moved.
+  The patch that applies is the one kept beside this record,
+  copied into the reproduction as `patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch`,
+  and it too passes `git apply --check` there.
+
+The machines:
+
+- one OVHcloud machine per arm,
+  of the size `b3-8-flex`:
+  2 virtual CPUs,
+  8000 MiB of memory,
+  50 GB of disk,
+- each created fresh from the Ubuntu 26.04 image and destroyed by the round,
+- the kernel `7.0.0-28-generic`
+  (`#28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64`),
+  the same image and kernel the arms of 2026-11-30 ran on,
+- the tools the public workflow installs,
+  then `scripts/build.sh` and `scripts/assert.sh` from the reproduction,
+  in the workflow's order.
+
+The arms and their counts,
+each read from the step's own line `with the table full, N of 10 tries judged the child as something else`:
+
+- `v1.7.2`,
+  stock:
+  the control try was allowed,
+  the table read `1024 entries (hash max_entries=1024)`,
+  and 10 of 10 tries were judged as something else.
+  Each of the ten printed the daemon's exec event
+  `/tmp/probe/parent -> [/tmp/probe/child 18080]` and the verdict `(10-reject-parent)`,
+  and the child's own line `connect failed: errno 103 (Software caused connection abort)`.
+  The try made after the filling programs ended was judged as the child.
+  The asserting step ended with status 1.
+- `v1.7.2`,
+  patched with `patches/on-v1.8.0.patch`:
+  the table read `lru_hash max_entries=1024`,
+  0 of 10 tries were judged as something else,
+  and the asserting step ended with status 0.
+- `master` at `a1353848`,
+  stock:
+  `1024 entries (hash max_entries=1024)`,
+  10 of 10 misjudged tries,
+  and status 1.
+- `master` at `a1353848`,
+  patched with the record's own patch:
+  `lru_hash max_entries=1024`,
+  0 of 10 misjudged tries,
+  and status 0.
+
+So each line shows the fault with the kernel program it ships and stops showing it with the patch that applies to it,
+on every try these arms made:
+20 of 20 tries on the two `stock` arms and 0 of 20 on the two `patched` arms.
+That is one arm per line on one machine,
+and the fault is a race,
+so read it as these machines showing it on every try they made,
+not as a rate another machine will meet.
+
+Two things the machines needed that the workflow's own steps do not,
+and both are in the reproduction's `scripts/build.sh` or its README:
+
+- the daemon of `v1.7.2` keeps its own configuration files under `daemon/`,
+  where `v1.8.0` and `master` keep them under `daemon/data/`,
+  so `scripts/build.sh` finds `default-config.json` in the first of those places
+  that holds it and stops when neither does.
+  Without that,
+  the `v1.7.2` arms stopped with `install: No such file or directory`.
+- the daemon of `v1.7.2` queues its rules in the `mangle` and `filter` tables its
+  own system firewall configuration names,
+  where `v1.8.0` and `master` make a table of their own named `opensnitch`,
+  so `scripts/build.sh` waits for a rule that queues in a table the line's own configuration names,
+  rather than for a table called `opensnitch`.
+  Without that,
+  the `v1.7.2` arms stopped with `the daemon made no firewall table`.
+
+Two things the rented machines needed that are not the lines':
+
+- apt over the version-4 route.
+  `sudo apt-get update`,
+  the workflow's own command,
+  ran six minutes on the first machine with no byte in `/var/lib/apt/lists/partial`,
+  and `ss --tcp --processes` showed both of apt's `http` children connected over the version-6 route;
+  the same command with `-o Acquire::ForceIPv4=true` finished in seconds.
+  No hosted runner was measured for this.
+- a second start of the daemon of `master`,
+  which is `opensnitchd -version` 1.9.0.
+  One start put its table in place and no rule that queues a connection for a verdict,
+  and stayed that way for five minutes,
+  while a start made right after it put both in place within a second.
+  `scripts/build.sh` now waits 15 s for such a rule and starts the daemon once more when there is none,
+  which is a setup repair and not something an arm measures.
+  It was seen twice on this line on one machine and never on `v1.7.2` or `v1.8.0`.
+  The cause was not read out of the daemon's source:
+  two call sites reach `firewall.Reload` at startup,
+  and nothing read here says which ran.
+
+What this does not show:
+
+- any arm on a hosted runner.
+  The public workflow now takes a line name,
+  and the `v1.7.2` and `master` runs are the session's to make;
+- any arm on another architecture.
+  Every count above is x86_64,
+  and since `41525b83` `master` sends the exec event and skips the insert on arm,
+  i386 and aarch64,
+  so the full-table path this record reproduces is `master`'s x86_64 one;
+- the `1.6.0` line,
+  whose newest tag is `v1.6.8`,
+  whose copy of the file differs
+  (`6b6982e81322e621...`,
+  read by the gate read of 2026-12-01),
+  and which was neither run nor built.
+
 ## Verified workarounds
 
 Three ways to keep this machine's rounds working were chosen or measured by the session before this round.

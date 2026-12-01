@@ -4,7 +4,7 @@
 # from declares completion.
 #
 # What this is.  The lines of a GitHub Actions job log that every count this folder's
-# README states about the 17 runs of .github/workflows/reproduce-the-fault.yml rests on,
+# README states about the 22 runs of .github/workflows/reproduce-the-fault.yml rests on,
 # and no other line of any log.  The runs are those of the public repository
 # Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction.  GitHub keeps a
 # run's log for 90 days, so the logs behind these runs are deleted from about
@@ -18,8 +18,10 @@
 # The logs were fetched into a scratch folder of the reading round's own, which was
 # deleted when the round ended.  From each run's log, the lines kept are these five
 # families and nothing else, because each is a line a count in the README is taken from:
-#   1. === the table after N sleeping programs were started: N entries (TYPE max_entries=1024) ...
-#      how many of the places the table has were taken when the tries began;
+#   1. === the table after N programs were started: N entries (TYPE max_entries=1024) ...
+#      how many of the places the table has were taken when the tries began (the step's
+#      script has since been reworded to print "N sleeping programs"; every run kept here
+#      printed the words above);
 #   2. the table holds N entries (TYPE max_entries=1024)
 #      the same count for one try of a full table, printed once per try;
 #   3. === with the table full, N of M tries judged the child as something else
@@ -67,6 +69,26 @@
 #   run 15 46555493385  45ecaa9e87  failure 2026-12-01T01:42:39Z  workflow_dispatch
 #   run 16 46555500640  45ecaa9e87  failure 2026-12-01T01:42:42Z  workflow_dispatch
 #   run 17 46556623316  cc8ee49a23  failure 2026-12-01T01:51:28Z  push
+#
+# A second reading.  Runs 18 to 22 were started by hand on 2026-12-01, after the workflow began to
+# take the upstream line it tests, and were read on 2026-12-01 from 12:11:07 -05:00 (the clock's) with the
+# same three commands.  Each row ends with the line its run tested.  The lines kept from them are
+# the five families above and a sixth, which the setup step prints since that change:
+#   6. the daemon put no rule that queues in place; starting it once more
+#      and
+#      the daemon made no firewall rule that queues a connection for a verdict;
+#      why a job of runs 20, 21 and 22 stopped in its setup step and made no try.
+# Of the second family, a job's lines are kept up to its count of the tries made with a full table;
+# the one such line of the try made after the sleeping programs ended is not kept.
+# In these runs the two jobs are named after the line: "stock, <line>" and "patched, <line>".
+# The program that picked these lines out of the logs stops at a kept line that holds a dotted
+# address or a dotted host name, and it did not stop: no kept line of runs 18 to 22 holds one.
+#
+#   run 18 46697224773  76a7acf160  failure 2026-12-01T16:56:27Z  workflow_dispatch  v1.7.2
+#   run 19 46697230101  76a7acf160  success 2026-12-01T16:56:29Z  workflow_dispatch  master-a1353848
+#   run 20 46697234886  76a7acf160  failure 2026-12-01T16:56:30Z  workflow_dispatch  v1.8.0
+#   run 21 46698849326  76a7acf160  failure 2026-12-01T17:04:39Z  workflow_dispatch  v1.8.0
+#   run 22 46698855859  76a7acf160  failure 2026-12-01T17:04:41Z  workflow_dispatch  v1.8.0
 #
 # A run has two jobs.  The first, stock, is the release's own kernel program and is meant
 # to fail.  The second, patched, is the same source with patches/on-v1.8.0.patch and is
@@ -359,3 +381,124 @@ run 17   46556623316   failure   2026-12-01T01:51:28Z   push
         run 17 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
         run 17 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
         run 17 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 18   46697224773   failure   2026-12-01T16:56:27Z   workflow_dispatch   v1.7.2
+    job stock: stock, v1.7.2
+        run 18 stock   Assert that the child is judged as itself   === the table after 4200 sleeping programs were started: 1024 entries (hash max_entries=1024); 4200 of them are running; the daemon logged an exec event for 1025
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 18 stock   Assert that the child is judged as itself   === with the table full, 2 of 10 tries judged the child as something else
+        run 18 stock   Assert that the child is judged as itself   the fault is here: with the table full, the daemon judged the child as the
+        run 18 stock   Assert that the child is judged as itself   ##[error]Process completed with exit code 1.
+    job patched: patched, v1.7.2
+        run 18 patched   Assert that the child is judged as itself   === the table after 4000 sleeping programs were started: 900 entries (lru_hash max_entries=1024); 4000 of them are running; the daemon logged an exec event for 1026
+        run 18 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 899 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 18 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 18 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 19   46697230101   success   2026-12-01T16:56:29Z   workflow_dispatch   master-a1353848
+    job stock: stock, master-a1353848
+        run 19 stock   Assert that the child is judged as itself   === the table after 4300 sleeping programs were started: 1024 entries (hash max_entries=1024); 4300 of them are running; the daemon logged an exec event for 1027
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 19 stock   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 19 stock   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+    job patched: patched, master-a1353848
+        run 19 patched   Assert that the child is judged as itself   === the table after 4175 sleeping programs were started: 897 entries (lru_hash max_entries=1024); 4175 of them are running; the daemon logged an exec event for 1024
+        run 19 patched   Assert that the child is judged as itself   the table holds 896 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 896 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 896 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 896 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 19 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 19 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 20   46697234886   failure   2026-12-01T16:56:30Z   workflow_dispatch   v1.8.0
+    job stock: stock, v1.8.0
+        run 20 stock   Assert that the child is judged as itself   === the table after 4100 sleeping programs were started: 1024 entries (hash max_entries=1024); 4100 of them are running; the daemon logged an exec event for 1022
+        run 20 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1024 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   the table holds 1023 entries (hash max_entries=1024)
+        run 20 stock   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 20 stock   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+    job patched: patched, v1.8.0
+        run 20 patched   Build the daemon and the kernel programs, and start one of each   the daemon put no rule that queues in place; starting it once more
+        run 20 patched   Build the daemon and the kernel programs, and start one of each   the daemon made no firewall rule that queues a connection for a verdict;
+        run 20 patched   Build the daemon and the kernel programs, and start one of each   ##[error]Process completed with exit code 2.
+
+run 21   46698849326   failure   2026-12-01T17:04:39Z   workflow_dispatch   v1.8.0
+    job stock: stock, v1.8.0
+        run 21 stock   Build the daemon and the kernel programs, and start one of each   the daemon put no rule that queues in place; starting it once more
+        run 21 stock   Build the daemon and the kernel programs, and start one of each   the daemon made no firewall rule that queues a connection for a verdict;
+        run 21 stock   Build the daemon and the kernel programs, and start one of each   ##[error]Process completed with exit code 2.
+    job patched: patched, v1.8.0
+        run 21 patched   Assert that the child is judged as itself   === the table after 4175 sleeping programs were started: 901 entries (lru_hash max_entries=1024); 4175 of them are running; the daemon logged an exec event for 1026
+        run 21 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 901 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   the table holds 900 entries (lru_hash max_entries=1024)
+        run 21 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 21 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+
+run 22   46698855859   failure   2026-12-01T17:04:41Z   workflow_dispatch   v1.8.0
+    job stock: stock, v1.8.0
+        run 22 stock   Build the daemon and the kernel programs, and start one of each   the daemon put no rule that queues in place; starting it once more
+        run 22 stock   Build the daemon and the kernel programs, and start one of each   the daemon made no firewall rule that queues a connection for a verdict;
+        run 22 stock   Build the daemon and the kernel programs, and start one of each   ##[error]Process completed with exit code 2.
+    job patched: patched, v1.8.0
+        run 22 patched   Assert that the child is judged as itself   === the table after 3975 sleeping programs were started: 897 entries (lru_hash max_entries=1024); 3975 of them are running; the daemon logged an exec event for 1024
+        run 22 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 897 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   the table holds 898 entries (lru_hash max_entries=1024)
+        run 22 patched   Assert that the child is judged as itself   === with the table full, 0 of 10 tries judged the child as something else
+        run 22 patched   Assert that the child is judged as itself   no fault: the child was judged as itself on all 10 tries with the table full, and with it empty

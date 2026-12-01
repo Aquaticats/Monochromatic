@@ -7,10 +7,12 @@
 //! A shortened answer that does not say so is the failure this crate exists to prevent
 //! (issue 3474's run printed 13,328,044,032 bytes and said nothing),
 //! so the first line names the command,
-//! the cap,
+//! which of the tool's two streams passed its cap,
+//! how much of that stream was kept,
 //! what was dropped,
 //! and every way to read the rest,
-//! and says that a tool which also changes what it walks was ended partway;
+//! and says that a tool which also changes what it walks was ended partway,
+//! which is true whichever stream passed;
 //! the second says that the tool the shadow killed is still there,
 //! with its process number,
 //! because a tool left behind keeps reading the disk with nobody watching its output;
@@ -19,7 +21,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // what-a-stopped-or-failed-run-prints.ts
-//! export function stoppedLine(name: string, args: string[], real: string): string { ... }
+//! export function stoppedLine(name: string, args: string[], real: string, stream: Stream): string { ... }
 //! export function didNotGoLine(name: string, real: string, process: number): string { ... }
 //! export function couldNotPassOn(real: string, cause: string): string { ... }
 //! ```
@@ -44,6 +46,10 @@ use crate::constants::{
 /// because each shadowed tool offers a different way to print less.
 use super::ways_to_read_less::ways_to_read_less;
 
+/// Imports the name of the stream that passed its cap,
+/// because the line has to say which side of the run was cut.
+use super::the_two_streams_of_a_tool::Stream;
+
 /// Imports the bound on waiting for a tool the cap killed,
 /// so the line a person reads cannot drift from the figure the code waits,
 /// which is the repository's rule that a shipped limit cites its measurement beside the value.
@@ -56,7 +62,7 @@ use super::stopping_the_tool::STOP_KILL_BOUND;
 /// The line is the only place a person learns that the tool was ended partway,
 /// and a `find -delete` or a `find -exec` that stopped at the cap has left its work half done:
 /// running the same words again starts that work over from its first path.
-/// The four are the finders of the crate's seventeen shadowed names,
+/// The four are the finders of the crate's shadowed names,
 /// and each row of theirs in `ways_to_read_less.rs` is the finder's own.
 /// What the sentence leaves to the reader is whether the command that ran used such a form:
 /// `find -print` and `find -delete -print` reach the shadow as the same kind of argument list,
@@ -73,12 +79,14 @@ pub const NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK: &[&str] = &["find", "bfs", 
 /// `const PARTIAL_WORK_SENTENCE: &str` is the one sentence the line adds for a tool in
 /// `NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK`.
 /// Why:
-/// A `find -delete`, `find -exec`, `fd -x` or `bfs -exec` that stopped at the cap has left its work half done,
+/// A `find -delete`,
+/// `find -exec`,
+/// `fd -x` or `bfs -exec` that stopped at the cap has left its work half done,
 /// and running the same words again starts that work over from its first path.
 /// The sentence begins with the space that separates it from the sentence before it,
 /// so a line for a tool that only reads keeps exactly the words it had.
-/// The period is the sentence's own, because it is a whole sentence and not a row of the table the line folds into
-/// another.
+/// The period is the sentence's own,
+/// because it is a whole sentence and not a row of the table the line folds into another.
 /// Measured 2026-12-01T08:20:26-05:00 with GNU find 4.11.0 over `/usr/share`:
 /// `-fprintf FILE '%p\n' -print` made 237,584 actions run directly and 141,246 through the shadow,
 /// which ended 124 with 8,388,608 bytes of output and said nothing about the work it had left partway.
@@ -129,19 +137,25 @@ fn partial_work_sentence(name: &str) -> &'static str {
 }
 
 /// What:
-/// `pub fn stopped_line(name: &str, arguments: &[OsString], real: &Path) -> String` builds the line a run the cap
-/// stopped writes to standard error.
+/// `pub fn stopped_line(name, arguments, real, stream) -> String` builds the line a run the cap stopped writes to
+/// standard error,
+/// naming the stream that passed its cap.
 /// Why:
 /// It is the whole of what a person learns about the cut,
 /// so it says what ran,
-/// how much was kept,
-/// that the rest was dropped,
+/// which stream was cut,
+/// how much of that stream was kept,
+/// that the rest of it was dropped,
 /// and each way to read all of it or less of it,
-/// and, for a finder that can also change what it walks, that its work was left partway.
+/// and,
+/// for a finder that can also change what it walks,
+/// that its work was left partway.
+/// The two streams need two remedies and two accounts of what was kept,
+/// so the line has one branch and not one wording stretched over both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function stoppedLine(name: string, args: string[], real: string): string {
+/// export function stoppedLine(name: string, args: string[], real: string, stream: Stream): string {
 ///   return `search-shadow: stopped \`${name} ${args.join(' ')}\` ...`;
 /// }
 /// ```
@@ -149,6 +163,7 @@ pub fn stopped_line(
     name: &str,
     arguments: &[OsString],
     real: &Path,
+    stream: Stream,
 ) -> String {
     // What:     `String::from(name)` makes an owned copy of the shadowed name to build the command text in; `name` is
     // borrowed and the line outlives the call.
@@ -172,56 +187,49 @@ pub fn stopped_line(
         // ```
         command.push_str(argument.to_string_lossy().as_ref());
     }
-    // What:     This tail is the line: `format!` fills the placeholders in the order given, `command` quotes what ran,
-    // `MAX_OUTPUT_BYTES` and `CAPPED_EXIT_CODE` are the shipped figures, `real.display()` is the real tool's own path,
-    // `ways_to_read_less(name)` is the sentence of the tool that ran, and `token` names the cap's own name.
-    // Why:      Each remedy is a thing a reader can act on, and the order is the order of cost: reading less prints
-    // less and cannot fill anything, while the real tool's whole answer may be larger than the disk;
-    // the count tells a reader the size before they choose a file,
-    // and the last sentence says why a terminal never sees this line.
+    // What:     `ways` is the sentence of the tool that ran about printing less, and `partial_work` is the sentence
+    // about work the command had already begun, or the empty text for a tool that only reads.
+    // Why:      Both sentences are the same for the two streams: a tool that reads less of a tree writes fewer answers
+    // and fewer messages, and a tool that was changing what it walks was ended where it stood whichever stream passed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const token = 'limit=output-cap';
-    // return `search-shadow: stopped \`${command}\` after ${MAX_OUTPUT_BYTES} bytes of output (named \`${token}\`, exit status ${CAPPED_EXIT_CODE}). ... To read less, narrow the request: a narrower path, or ${waysToReadLess(name)} ...`;
-    // ```
-    //
-    // What:     `format!` fills the placeholders in the order given; `token` is the cap's own name, built as a
-    // borrowed `&str` (a read-only piece of text, where `String` is the owned kind) because it is a fixed word.
-    // Why:      The line printed `limit=output-cap` with no word saying what it names, which is a term a reader cannot
-    // act on.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const token = 'limit=output-cap';
-    // ```
-    let token: &str = "limit=output-cap";
-    // What:     `format!` builds the owned `String` this function answers: `{command}` is what the caller typed,
-    // `{ways}` is the tool's own sentence, and the rest is the line's fixed words.
-    // Why:      Nothing in the sentence says how much a tool's own limit limits, which is why the first remedy names
-    // the narrower request and the tool's options rather than promising a bound on the output.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `...`;
+    // const ways = waysToReadLess(name); const partialWork = partialWorkSentence(name);
     // ```
     let ways: &str = ways_to_read_less(name);
-    // What:     `partial_work_sentence(name)` is the sentence about work the command had already begun, or the empty
-    // text for a tool that only reads.
-    // Why:      The rest of the line speaks only of output, and a reader of a capped `find -delete -print` must learn
-    // that the deletions stopped where the output did; a tool that only reads has no work to leave partway, and its line
-    // must keep exactly the words it had.
+    let partial_work: &str = partial_work_sentence(name);
+    // What:     `token` is the cap's own name for the stream that passed, built from `Stream::as_a_token_names_it`, so
+    // the line and a caller's search of its log read the shipped token.
+    // Why:      Two streams have two caps, and a reader has to be able to tell which of them fired.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const partialWork = partialWorkSentence(name);
+    // const token = `limit=${stream === 'standard-output' ? 'output-cap' : 'standard-error-cap'}`;
     // ```
-    let partial_work: &str = partial_work_sentence(name);
-    return format!(
-        "search-shadow: stopped `{command}` after {MAX_OUTPUT_BYTES} bytes of output (the shadow's output cap, named `{token}`, exit status {CAPPED_EXIT_CODE}). Everything the real tool printed past that cap was dropped, so the output above is only its beginning, and its last line may be cut.{partial_work} To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: {ways}. To read all of it, run the real tool itself, whose path is {}; count the whole answer first, as `{} ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.",
-        real.display(),
-        real.display(),
-    );
+    let token: String = format!("limit={}", stream.as_a_token_names_it());
+    // What:     `match stream` builds the line for the stream that passed:
+    // the answer stream's line keeps the words a release before this one printed for it,
+    // and the messages' line says the answer was cut where the run stopped,
+    // because both pipes close when either stream passes its cap.
+    // Why:      A reader of a cut on standard error would otherwise be told that everything printed past the cap was
+    // dropped, which is true of neither stream past that point: the other stream's bytes were dropped as well.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return stream === 'standard-output' ? outputLine() : errorLine();
+    // ```
+    return match stream {
+        Stream::StandardOutput => format!(
+            "search-shadow: stopped `{command}` after {MAX_OUTPUT_BYTES} bytes of standard output (the shadow's output cap, named `{token}`, exit status {CAPPED_EXIT_CODE}). Everything the real tool printed past that cap was dropped, so the standard output above is only its beginning, and its last line may be cut.{partial_work} To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: {ways}. To read all of it, run the real tool itself, whose path is {}; count the whole answer first, as `{} ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.",
+            real.display(),
+            real.display(),
+        ),
+        Stream::StandardError => format!(
+            "search-shadow: stopped `{command}` after {MAX_OUTPUT_BYTES} bytes of standard error (the shadow's cap on standard error, named `{token}`, exit status {CAPPED_EXIT_CODE}). Everything the real tool wrote to standard error past that cap was dropped, so the standard error above is only its beginning, and its last line may be cut, and standard output was cut where the run stopped, so that is not the tool's whole answer either.{partial_work} To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: {ways}. To read all of it, run the real tool itself, whose path is {}; count its messages first, as `{} ... 2>&1 >/dev/null | wc --bytes`, and send them to a file of their own only if there is room for that many bytes, because a file that fills is what this cap is for. A standard error a terminal shows is never capped.",
+            real.display(),
+            real.display(),
+        ),
+    };
 }
 
 /// What:

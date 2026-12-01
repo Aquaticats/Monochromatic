@@ -46,9 +46,10 @@ pub const NOT_FOUND_EXIT_CODE: i32 = 127;
 pub const EXEC_FAILED_EXIT_CODE: i32 = 126;
 
 /// What:
-/// `pub const MAX_OUTPUT_BYTES: u64 = 8 * 1024 * 1024;` is the most of the real tool's standard output the shadow passes
-/// on in one run,
-/// 8,388,608 bytes.
+/// `pub const MAX_OUTPUT_BYTES: u64 = 8 * 1024 * 1024;` is the most of the real tool's bytes the shadow passes on for
+/// one stream in one run,
+/// 8,388,608 bytes of standard output and 8,388,608 bytes of standard error,
+/// counted apart.
 /// The siblings a reader might expect are `u32` (too narrow:
 /// a byte count of a run that printed 4 GiB does not fit) and `usize` (a size of memory,
 /// where this is a count of bytes on a pipe);
@@ -58,6 +59,9 @@ pub const EXEC_FAILED_EXIT_CODE: i32 = 126;
 /// An `rg` over a tree that is not a repository printed 13,328,044,032 bytes into a 16 GiB tmpfs and filled it
 /// (issue 3474),
 /// and the owner answered its closing question "Cap its output" on 2026-11-10.
+/// The same figure bounds standard error,
+/// which the owner's answer of 2026-12-01 gave a pipe and a bound of its own,
+/// so a file that receives both streams on one descriptor can still reach 16,777,216 bytes.
 /// What the size rests on,
 /// measured on this checkout at commit `92a989421f`
 /// (run at 2026-11-30T18:56:06-05:00):

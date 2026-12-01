@@ -49,6 +49,10 @@ use super::old_copy_remove::{
     remove_version,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What the cleanup did:
 /// the action lines,
 /// the old copies it kept (loud warnings),
@@ -74,14 +78,14 @@ fn kept_warning(
 ) -> String {
     return format!(
         "old copy {} of {} is kept (it is not the one `install` put there): {reason}",
-        plan.path.display(),
+        shown_in_a_sentence(&plan.path),
         plan.tool_id
     );
 }
 
 /// The label of a failure about one old copy.
 fn failure_label(plan: &OldCopyPlan) -> String {
-    return format!("old copy {}", plan.path.display());
+    return format!("old copy {}", shown_in_a_sentence(&plan.path));
 }
 
 /// Re-points one link,
@@ -96,12 +100,12 @@ fn repoint(
     match atomic_symlink(&link.link, &link.target) {
         Ok(()) => outcome.lines.push(format!(
             "re-pointed {} -> {}",
-            link.link.display(),
-            link.target.display()
+            shown_in_a_sentence(&link.link),
+            shown_in_a_sentence(&link.target)
         )),
         Err(error) => outcome.failed.push((
             label.to_string(),
-            format!("cannot re-point {}: {error}", link.link.display()),
+            format!("cannot re-point {}: {error}", shown_in_a_sentence(&link.link)),
         )),
     }
 }
@@ -143,7 +147,7 @@ fn apply_plan(
             plan,
             &format!(
                 "the managed copy {} is no longer executable",
-                managed.display()
+                shown_in_a_sentence(managed)
             ),
         ));
         return;
@@ -159,9 +163,9 @@ fn apply_plan(
     match remove_copy(ctx, plan) {
         Ok(record_note) => outcome.lines.push(format!(
             "removed {} (old copy of {}; the managed copy is {}; {record_note})",
-            plan.path.display(),
+            shown_in_a_sentence(&plan.path),
             plan.tool_id,
-            managed.display()
+            shown_in_a_sentence(managed)
         )),
         Err(message) => outcome.failed.push((failure_label(plan), message)),
     }
@@ -172,7 +176,7 @@ fn loser_label(plan: &LoserPlan) -> String {
     return format!(
         "older managed copy of {} in {}",
         plan.tool_id,
-        plan.root.display()
+        shown_in_a_sentence(&plan.root)
     );
 }
 
@@ -184,9 +188,9 @@ fn loser_kept_warning(
     return format!(
         "older managed copy of {} in {} is kept ({} in {} runs): {reason}",
         plan.tool_id,
-        plan.root.display(),
+        shown_in_a_sentence(&plan.root),
         plan.winner_version,
-        plan.winner_root.display()
+        shown_in_a_sentence(&plan.winner_root)
     );
 }
 
@@ -233,12 +237,12 @@ fn apply_loser(
         match atomic_symlink(link, target) {
             Ok(()) => outcome.lines.push(format!(
                 "{} now forwards to {}",
-                link.display(),
-                target.display()
+                shown_in_a_sentence(link),
+                shown_in_a_sentence(target)
             )),
             Err(error) => outcome.failed.push((
                 loser_label(plan),
-                format!("cannot forward {}: {error}", link.display()),
+                format!("cannot forward {}: {error}", shown_in_a_sentence(link)),
             )),
         }
     }
@@ -246,10 +250,10 @@ fn apply_loser(
         match remove_version(plan, &copy.directory, &copy.version) {
             Ok(()) => outcome.lines.push(format!(
                 "removed {} (older managed copy of {}; {} in {} runs)",
-                copy.directory.display(),
+                shown_in_a_sentence(&copy.directory),
                 plan.tool_id,
                 plan.winner_version,
-                plan.winner_root.display()
+                shown_in_a_sentence(&plan.winner_root)
             )),
             Err(message) => outcome.failed.push((loser_label(plan), message)),
         }
@@ -323,12 +327,12 @@ pub fn preview_lines(plans: &OldCopyPlans) -> Vec<String> {
         match &plan.kept {
             Some(reason) => lines.push(format!(
                 "old copy {} of {} stays: {reason}; `install` would {moves}",
-                plan.path.display(),
+                shown_in_a_sentence(&plan.path),
                 plan.tool_id
             )),
             None => lines.push(format!(
                 "old copy {} of {} would be removed by `install` after it did: {moves}",
-                plan.path.display(),
+                shown_in_a_sentence(&plan.path),
                 plan.tool_id
             )),
         }
@@ -343,16 +347,16 @@ pub fn preview_lines(plans: &OldCopyPlans) -> Vec<String> {
             Some(reason) => lines.push(format!(
                 "older managed copy of {} in {} ({}) stays: {reason}; `install` would {moves}",
                 plan.tool_id,
-                plan.root.display(),
+                shown_in_a_sentence(&plan.root),
                 versions.join(", ")
             )),
             None => lines.push(format!(
                 "older managed copy of {} in {} ({}) would be removed by `install` after it did: {moves}; {} in {} runs",
                 plan.tool_id,
-                plan.root.display(),
+                shown_in_a_sentence(&plan.root),
                 versions.join(", "),
                 plan.winner_version,
-                plan.winner_root.display()
+                shown_in_a_sentence(&plan.winner_root)
             )),
         }
     }

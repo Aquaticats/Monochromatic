@@ -471,6 +471,25 @@ and the real `pnpm` behind it never runs.
 The stop is the backstop,
 never a verdict the lookup reached.
 
+The line the copy prints now names the cause.
+Since the round of 2026-12-01 the stopped copy asks whether the account that ran it can open its own file,
+with the very call the lookup makes on a candidate,
+and when it cannot the line gains one sentence
+(`unreadable_file_sentence` in `src/shadow_identity/arrival_stops.rs`):
+the program's own file cannot be read by the account that ran it,
+a search meeting a file it cannot read cannot see what that file is,
+and that is one way to reach this stop,
+with the three ways out below in it.
+The sentence never says that a search chose this copy,
+because a wrapper script that narrows `PATH` and starts `pnpm` by name reaches the same stop with no search having
+chosen anything (issue 6766),
+and a copy whose file can be read prints exactly the line it printed before.
+The decision behind it is the coordinating session's,
+with the owner's veto open
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section "A lookup candidate whose identity cannot be read"),
+and the one way the owner may still choose instead is in `doc/handover/questions-for-the-owner.md`.
+
 Measured 2026-12-01T08:49:32-05:00 against the binary built from this branch,
 in a folder of the round's own with a `HOME` and a `PATH` of its own:
 `PATH` = a link named `pnpm` to that binary,
@@ -591,7 +610,14 @@ The numbers and their spread are in `doc/handover/catalog-specifier-policy.md`.
 ## Checks
 
 ```bash
+mise run //package/pnpm-shadow/cli:format:rust
 mise run //package/pnpm-shadow/cli:lint
 mise run //package/pnpm-shadow/cli:lint:clippy
 mise run //package/pnpm-shadow/cli:test
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/pnpm-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.

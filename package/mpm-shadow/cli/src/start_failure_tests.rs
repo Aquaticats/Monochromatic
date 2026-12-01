@@ -772,12 +772,22 @@ fn a_path_that_is_not_set_says_so_and_names_no_directory() {
 
 /// What:
 /// A shadow at the nesting bound prints the commands the lookup read,
+/// the variable the count rides in,
+/// the count,
+/// the limit,
+/// both ways past it,
+/// and the status,
 /// and its remedy names no command a shell may reject.
 /// Why:
-/// The nesting message carried the same `command -v -a mpm`.
+/// The nesting message carried the same `command -v -a mpm`,
+/// and it named no variable and no way past the count,
+/// so a person in a chain they meant to run had no answer.
 #[test]
 fn the_nesting_refusal_prints_the_commands_the_lookup_read_and_the_status() {
-    use crate::nesting::MAX_NESTING;
+    use crate::nesting::{
+        MAX_NESTING,
+        NESTING_ENV,
+    };
     use crate::start_failure::describe_nesting_refusal;
     let arguments: Vec<OsString> = words(&["i", "-g"]);
     let lookup: Lookup = Lookup {
@@ -796,21 +806,37 @@ fn the_nesting_refusal_prints_the_commands_the_lookup_read_and_the_status() {
     let text: String =
         describe_nesting_refusal(&arguments, Path::new(PROGRAM), MAX_NESTING, &lookup);
     for expected in [
-        "mpm i -g",
-        PROGRAM,
-        &format!("nesting level {MAX_NESTING}"),
-        &format!("limit {MAX_NESTING}"),
-        "started by another mpm-shadow",
-        "/shadow/bin/mpm: skipped: it is this shadow",
-        "the `mpm` commands this run found on PATH",
-        &EXEC_FAILED_EXIT_CODE.to_string(),
-        "post-run cleanup did not run",
+        "mpm i -g".to_string(),
+        PROGRAM.to_string(),
+        format!("nesting level {MAX_NESTING}"),
+        format!("limit {MAX_NESTING}"),
+        "started by another mpm-shadow".to_string(),
+        format!("`{NESTING_ENV}` value this process inherited is {MAX_NESTING}"),
+        format!("env --unset={NESTING_ENV} <the command>"),
+        "run the real `mpm` by its own path".to_string(),
+        "/shadow/bin/mpm: skipped: it is this shadow".to_string(),
+        "the `mpm` commands this run found on PATH".to_string(),
+        EXEC_FAILED_EXIT_CODE.to_string(),
+        "post-run cleanup did not run".to_string(),
     ] {
-        assert!(text.contains(expected), "{expected}: {text}");
+        assert!(text.contains(&expected), "{expected}: {text}");
     }
     assert!(
         !text.contains("command -v -a mpm"),
         "bash and zsh reject `command -v -a mpm`, so the shadow prints the list itself: {text}"
+    );
+    // What:     Whether the cause names the route through programs in between at all, and whether it still says a
+    //           shadow that starts itself would go on until the host refuses new processes.
+    // Why:      A chain through programs in between reaches this count with no shadow mistaking another for the real
+    //           `mpm`, so a cause that says only the loop names a fault that is not there, and that clause is the one
+    //           which claimed it.
+    assert!(
+        text.contains("programs in between"),
+        "the cause names no route but a loop: {text}"
+    );
+    assert!(
+        !text.contains("would go on until the host refuses new processes"),
+        "the cause says the chain is a loop: {text}"
     );
 }
 
