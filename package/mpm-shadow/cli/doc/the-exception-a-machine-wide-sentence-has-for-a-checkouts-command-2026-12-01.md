@@ -59,14 +59,18 @@ which record the merges of `origin/main` and the runs that followed each:
   the assertion beside the command without `-g`,
   and this page's section on it.
 
-`origin/main` was merged four times,
+`origin/main` was merged six times,
 at `ec2a7adec8`,
 `52c9d18a2b`,
 `6ce2f1e937`,
-and `4deed2dff9`,
-and the two Rust tasks and the linter were run again after the second,
-the third and the fourth,
+`4deed2dff9`,
+`09406aa7bd`,
+and `da822fd8f1`,
+and the two Rust tasks and the linter were run again after five of those and once more after the last
+formatting change,
 on the tree this page is committed with.
+The merges brought `main` to `d103c8217f`,
+which is the commit of `main` this branch contains last.
 
 No process,
 scope unit,
@@ -451,16 +455,18 @@ on the tree this page is committed with.
   on the tree after the merge of `origin/main` at `3f004457e8`,
   printed `Starting 1371 tests across 15 binaries (6 tests skipped)`
   and `Summary [ 46.466s] 1371 tests run: 1371 passed, 6 skipped`.
-  A third run followed the next merge of `origin/main`,
-  at `ec8ee8b054`,
+  A third run followed the merge of `origin/main` at `ec8ee8b054`,
   and printed `Starting 1383 tests across 15 binaries (6 tests skipped)`
   and `Summary [ 47.201s] 1383 tests run: 1383 passed, 6 skipped`,
   with `lint:types` ahead of it in the same scope and no warning.
-  A fourth run followed the last merge,
-  at `4deed2dff9`,
+  A fourth run followed `135fe9db3d`,
   which changed nothing under this crate,
   and printed the same `1383 tests run: 1383 passed, 6 skipped`,
   again after `lint:types` in the same scope.
+  A fifth ran after the merges of `adb1ed3b7f` and `d103c8217f`,
+  and printed `1383 tests run: 1383 passed, 6 skipped` in `46.835s`.
+  A sixth followed the two lines this round laid out as `cargo fmt` asks,
+  and printed `1383 tests run: 1383 passed, 6 skipped` in `46.326s`.
   The nine more tests between the first two runs are the ones `main` merged in that time,
   and the twelve more between the second and the third are the ones it merged after:
   a comparison of each pair of runs' test names lists them one by one,
@@ -480,17 +486,48 @@ on the tree this page is committed with.
   - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_where_it_is_pasted`
   - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_where_it_is_pasted`
 
-  Both runs' whole output is kept,
+  All six runs' whole output is kept,
   as `test-run-1-full-suite.log`,
   `test-run-2-full-suite-after-the-merge-of-origin-main-ec2a7adec8.log`,
   `test-run-3-lint-types-and-full-suite-after-the-third-merge-6ce2f1e937.log`,
-  and `test-run-4-lint-types-and-full-suite-after-the-fourth-merge-4deed2dff9.log`.
+  `test-run-4-lint-types-and-full-suite-after-the-fourth-merge-4deed2dff9.log`,
+  `test-run-5-lint-types-and-full-suite-after-the-last-merge-da822fd8f1.log`,
+  and `test-run-6-lint-types-and-full-suite-after-the-format-hunk.log`.
 - `monochromatic-lint` (the repository's own linter,
   from the worktree's root) on every Markdown and Rust file this round changed,
   It reports no finding on a line this round wrote,
   and the 54 findings it reports on `README.md` are the ones the section "What the linter says about the README" counts.
 - `pandoc --from=gfm --to=html5` rendered each of the two Markdown files this round changed once,
   and both were read.
+
+### The formatting check the crate gained while the round ran
+
+`main` added a `format:rust` task to this crate during the round
+(`mise run //package/mpm-shadow/cli:format:rust -- --check`),
+so the round ran it on the merged tree.
+It fails there,
+on this crate as `main` left it,
+with 900-odd hunks over some forty files,
+most of them in `src/toolchain/manager_installs_tests.rs` and the test modules beside the code.
+Its whole output at that point is kept as `format-check-of-the-whole-crate-after-the-last-merge.log`.
+
+Five of those hunks stood in the three Rust files this round changed,
+and every one of them was on a line an earlier round wrote,
+except two this round wrote:
+a chain read in the new call scan,
+and the line that finds the beginning of a call's line.
+Those two were laid out as `cargo fmt` asks and committed;
+the five that the earlier rounds' lines hold were left exactly as they are,
+because rewriting another round's code inside these files is not this round's change
+and one `cargo fmt` over the crate would have put all of it in this diff.
+After that,
+`cargo fmt --check` still fails on the same three hunks in the file the scan lives in
+and the two next to it in the machine-wide control,
+all of them an earlier round's,
+and the output after the change is kept as `format-check-after-formatting-my-two-hunks.log`.
+
+A round of its own is what the crate's formatting wants,
+and the task that arrived is the tool for it.
 
 ### The threshold on the walk
 
@@ -559,8 +596,9 @@ and what that way costs.
 
 ## What this page's evidence is, and where it is kept
 
-The three red logs and the four whole runs this page names are in the run's `keep/` folder beside a copy of this page,
-and so are the two scripts the page's counts come from:
+The three red logs and the six whole runs this page names are in the run's `keep/` folder beside a copy of this page,
+and so are the two `cargo fmt --check` outputs the section on formatting names,
+and the two scripts the page's counts come from:
 a quotation checker,
 with a copy that carries one check the file cannot satisfy so its refusal is shown,
 and the comparison of the two lint runs,
