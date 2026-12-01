@@ -159,6 +159,17 @@ pub(crate) enum Emptiness {
     /// and its absence is verified:
     /// the manager collected the unit.
     Collected,
+    /// The kernel has taken the group's own files away and the group's directory is on its way out:
+    /// the kernel removes a group only after its last task left it,
+    /// so the manager is freeing the unit and no member can be left in it.
+    /// It is the state `ENODEV` answers,
+    /// which no clock and no read of the directory can place:
+    /// measured on this host on 2026-11-27,
+    /// 20 of the 24 removals that answered `ENODEV` still had the group's directory there when it was checked right after,
+    /// and the sweep reads the same error as a group that needs nothing
+    /// (`control_group_sweep.rs`,
+    /// "a group that is going away needs nothing").
+    Drain,
     /// Nothing could be read as emptiness,
     /// and why it could not,
     /// and whether the kernel's `populated 0` line was read before that.
@@ -185,6 +196,12 @@ pub(crate) enum Emptiness {
 /// function thePopulatedLine(group: ControlGroup): boolean  // throws
 /// ```
 fn the_populated_line(group: &ControlGroup) -> io::Result<bool> {
+    // A test makes this read answer the empty line a group the manager has already removed would have given, which no run can
+    // time: the manager removes the group of a scope whose program ended within a few milliseconds of that end (issue 6804).
+    #[cfg(test)]
+    if crate::failpoints::retire_reads::fires_populated_read_sees_an_empty_group() {
+        return Ok(false);
+    }
     // A test makes this read answer the error a group the kernel is removing answers, which a run meets only by chance:
     // the file has to be opened before the removal takes it away and read after that (`kernfs_seq_start` answers
     // `ENODEV` for a file whose group was deactivated, `fs/kernfs/file.c:166` at v7.3.5). The same read against a group
@@ -511,16 +528,24 @@ fn group_gone_at_the_peak(
 /// What:
 /// `fn collected_or_unproven(group: &ControlGroup, an_empty_line_was_read: bool, absence: &io::Error) -> Emptiness` says what a group
 /// whose directory is gone means for its unit:
+/// `Drain` when the kernel is taking the group's own files away,
 /// `Collected` when this process still sees the directory the scope was planned in,
-/// and `Unproven` with the reason when it does not,
+/// and `Unproven` with the reason when the absence is only a name that is not there and the view cannot be confirmed,
 /// carrying whether an emptiness had been read before the absence.
 /// Why:
 /// Both reads of the group can find it gone,
-/// and an absence the stop accepts as emptiness is the only absence the retirement may read as a free unit;
+/// and only an absence the stop accepts as emptiness may be read as a free unit;
 /// the warning that follows must not deny an emptiness the same look read,
-/// and it must say what the read saw rather than what the reader expected:
+/// and it must say what the read saw rather than what the reader expected.
+/// The two absences are told apart by the error the read answered,
+/// because they are different facts:
+/// `ENODEV` is the kernel removing a group whose last task already left it,
+/// which the sweep reads the same way and needs no view of the directory to believe,
+/// and `ENOENT` is only the absence of a name,
+/// which is a collection only under the check that the directory is seen as it was planned
+/// (issue 6804;
 /// measured on this host on 2026-11-27,
-/// 20 of the 24 removals that answered `ENODEV` still had the group's directory there when it was checked right after.
+/// 20 of the 24 removals that answered `ENODEV` still had the group's directory there when it was checked right after).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -531,8 +556,47 @@ fn collected_or_unproven(
     an_empty_line_was_read: bool,
     absence: &io::Error,
 ) -> Emptiness {
+    // What:     `the_kernel_is_removing_the_group(absence)` answers `Emptiness::Drain` before any question about this
+    //           process's view is asked: `ENODEV` is the kernel's own statement that it is taking the group apart, and the
+    //           kernel removes a group only after its last task left it (issue 6804).
+    // Why:      The view check answers a different question (whether this process still sees the directory the scope was
+    //           planned in), and it needs the directory for that answer; the kernel has already answered about the group, so a
+    //           check that could not confirm the absence made the run warn that a unit "may be left loaded" while the manager
+    //           was freeing exactly that unit. The sweep reads the same error as a group that needs nothing, so the two steps of
+    //           this tool now read one error one way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theKernelIsRemovingTheGroup(absence)) return 'drain'
+    // ```
+    if the_kernel_is_removing_the_group(absence) {
+        return Emptiness::Drain;
+    }
+    // What:     `crate::failpoints::retire_reads::fires_absence_in_the_look_unverifiable()` answers this look with the state a
+    //           process in another cgroup view is in: the absence is a name that is not there and cannot be confirmed.
+    // Why:      The switch belongs to the look alone, and the stop of the containment that runs before it asks the same question
+    //           through a plant of its own (`absence_is_verified`): a switch the two steps shared could be answered by the stop,
+    //           and then this look asked the real check, read a group the manager had already removed as collected, and printed no
+    //           warning at all while the control that judges its warning read whichever of the two states the machine's own
+    //           schedule had left (issue 6804).
+    //           What the warning says is unchanged: a unit whose emptiness was not shown is kept, and the run says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (firesAbsenceInTheLookUnverifiable()) return { unproven: `the scope's directory ${group.directory()} is not there, and its absence could not be read as emptiness (injected: the absence of the scope cannot be verified)`, anEmptyLineWasRead }
+    // ```
+    #[cfg(test)]
+    if crate::failpoints::retire_reads::fires_absence_in_the_look_unverifiable() {
+        return Emptiness::Unproven {
+            reason: format!(
+                "the scope's directory {} is not there, and its absence could not be read as emptiness (injected: the absence of the scope cannot be verified)",
+                group.directory().display()
+            ),
+            an_empty_line_was_read,
+        };
+    }
     // What:     `group.absence_is_verified()` asks whether this process still sees the directory the scope was planned in.
-    // Why:      The stop accepts an absence as emptiness only under that check, so the retirement does too.
+    // Why:      A name that is not there is the group's absence only under that check, so the retirement asks it for `ENOENT`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -541,28 +605,17 @@ fn collected_or_unproven(
     return match group.absence_is_verified() {
         Ok(()) => Emptiness::Collected,
         Err(reason) => {
-            // What:     `what_was_read` names the failure the look met: the kernel taking the group's own files away
-            //           (`ENODEV`), or the group's directory not being there (`ENOENT`).
-            // Why:      `ENODEV` is the kernel's statement about the group's files, and the directory is measurably still
-            //           there while it is made, so a sentence saying the directory is gone would describe a state the read did
-            //           not see.
+            // What:     `what_was_read` is the one absence this answer is reached by: the group's directory is not there.
+            // Why:      The warning must say what the read saw, and the read that produced it is the missing directory.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const whatWasRead = theKernelIsRemovingTheGroup(absence)
-            //   ? `the kernel has taken the group's own files away, so the scope's directory ${group.directory()} may still be there`
-            //   : `the scope's directory ${group.directory()} is not there`
+            // const whatWasRead = `the scope's directory ${group.directory()} is not there`
             // ```
-            let what_was_read: String = match the_kernel_is_removing_the_group(absence) {
-                true => format!(
-                    "the kernel has taken the group's own files away, so the scope's directory {} may still be there",
-                    group.directory().display()
-                ),
-                false => format!(
-                    "the scope's directory {} is not there",
-                    group.directory().display()
-                ),
-            };
+            let what_was_read: String = format!(
+                "the scope's directory {} is not there",
+                group.directory().display()
+            );
             // What:     `Emptiness::Unproven { .. }` is the answer that keeps the unit, with the sentence the run prints.
             // Why:      A unit whose emptiness was not shown is kept, and the warning says what was read and what could not be.
             //
@@ -729,7 +782,9 @@ pub(crate) fn retire(
     return match emptiness_now(group) {
         // The manager collected the unit when the scope stopped, or the kernel told it the group emptied and it will: a
         // retire has nothing to add, and the ordinary run ends without a program start here.
-        Emptiness::Collected | Emptiness::EmptiedAfterAProcess => None,
+        // A group the kernel is removing is a group whose last task left it, so the manager is freeing the unit and no
+        // warning can be acted on: the same reading the sweep gives that error (issue 6804).
+        Emptiness::Collected | Emptiness::Drain | Emptiness::EmptiedAfterAProcess => None,
         Emptiness::EmptiedWithoutAProcess => match retire_unit(systemctl, &unit, bound) {
             Ok(_answered) => None,
             Err(reason) => Some(format!("{about} {MAY_STILL_BE_LOADED} ({reason})")),
