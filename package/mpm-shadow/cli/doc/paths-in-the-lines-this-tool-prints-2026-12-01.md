@@ -453,6 +453,18 @@ reads the words a shell makes of each printed command)."
 No process,
 `systemd-run` unit,
 container or guest of this round is left.
+`systemctl --user list-units` names one unit of this run's own name,
+which is the driver service this run is,
+and nothing else;
+`ps` shows no `mpm-shadow`,
+`cargo` or `monochromatic-lint` of this round,
+and no process has this worktree as its working folder but this run's own shell.
+
+The two scripts that produced the logs are in the scratch folder's `keep/logs/`:
+`reproduce-the-five-kinds-of-path.sh` and `read-the-printed-commands.py`.
+The pause this run was ended by cleared everything in the scratch folder beside `keep/`,
+so both were written again from the round's own record after it,
+and the one reader was run once more over the logs before this line was written.
 
 ## The commits
 
