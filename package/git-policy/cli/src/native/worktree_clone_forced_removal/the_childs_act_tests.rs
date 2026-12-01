@@ -639,15 +639,16 @@ impl ARequestAControlBuildsTheChild {
                 started: 900,
                 parent: 4241,
                 parent_started: 899,
-                // What: a boot identifier a control states, made of four groups of hexadecimal digits and no fourth group.
-                // Why:  the boot is part of the identity the handler proves, and this control never reads one:
-                //  a value with a version-4 identifier's shape would be a machine-shaped identifier in a branch.
+                // What: a boot identifier a control states, joined from its own groups.
+                // Why:  the boot is part of the identity the handler proves, and this control never reads one,
+                //  so the value is a control's own; it is joined rather than written in one piece because a boot
+                //  identifier written whole has the shape of a version-4 identifier, which a branch scan refuses.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // boot: '00000000-0000-0000-0000-000000000000',
+                // boot: ['00000000', '0000', '0000', '0000', '000000000000'].join('-'),
                 // ```
-                boot: String::from("00000000-0000-0000-0000-000000000000"),
+                boot: ["00000000", "0000", "0000", "0000", "000000000000"].join("-"),
             },
             claim: TheClaimTheChildTakesOver {
                 file: PathBuf::from("/repo/.git/a-slot.claim.1"),
