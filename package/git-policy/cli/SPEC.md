@@ -23916,10 +23916,11 @@ naming the variable to unset
 (`doc/the-word-pass-in-a-layout-the-command-line-names-2026-11-30.md`).
 The index is read in process before Git starts,
 and again when Git exits with a status other than 0,
-and both of those reads take the worktree's own index to the bound above.
-The index a command line names (`GIT_INDEX_FILE`) is read to that same bound but never held whole:
+and both of those reads take the worktree's own index whole,
+up to a gigabyte.
+The index a command line names (`GIT_INDEX_FILE`) is read to that same gigabyte but never held whole:
 it is walked a window at a time to answer whether any entry carries a conflict stage,
-which is the one question the words below are owed
+which is what decides whether a person is told the pass did not run
 (`merge/merge_second_pass_worktree_watch_index.rs`).
 Only the paths that were not unmerged before the command and are unmerged after it are candidates,
 so a file a person is
