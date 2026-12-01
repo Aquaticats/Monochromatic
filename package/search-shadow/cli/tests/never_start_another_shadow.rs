@@ -70,6 +70,10 @@ mod the_arrival_marker;
 #[path = "never_start_another_shadow/link_takes_over_a_shadow_link.rs"]
 mod link_takes_over_a_shadow_link;
 
+/// The one line a copy prints when the account that ran it cannot read the program's own file.
+#[path = "never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs"]
+mod a_copy_that_cannot_read_its_own_file;
+
 /// What:
 /// `use std::fs;` imports the file-system module (copies a program,
 /// writes a script,

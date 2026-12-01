@@ -43,6 +43,10 @@ mod through_a_child_process;
 #[path = "never_start_another_shadow/shadows_that_must_not_start_each_other.rs"]
 mod shadows_that_must_not_start_each_other;
 
+/// The one line a copy prints when the account that ran it cannot read the program's own file.
+#[path = "never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs"]
+mod a_copy_that_cannot_read_its_own_file;
+
 /// The runs that show a launcher's record never leads back to a launcher.
 #[path = "never_start_another_shadow/launchers_that_must_not_start_themselves.rs"]
 mod launchers_that_must_not_start_themselves;
