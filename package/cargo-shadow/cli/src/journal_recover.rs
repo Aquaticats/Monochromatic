@@ -46,6 +46,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Imports `std::time::Instant` for the one deadline the scope stops of this recovery are counted from.
+use std::time::Instant;
 
 // Imports `crate::crates::{LockSnapshot, read_locks}` for this file.
 /// Imports the lockfile snapshot the judgement reads for this file.
@@ -345,18 +347,27 @@ fn recover_messages(
         messages.push("no journal of this workspace was recovered while a child of an earlier run may still be writing".to_string());
         return messages;
     }
+    // What:     `stop_deadline` is the one moment every journal of this recovery pays its scope stops from.
+    // Why:      A bound per journal leaves the number of journals this workspace kept deciding how long a recovery holds the
+    //           workspace lock, so the whole step is given one budget here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopDeadline = performance.now() + ABANDONED_SCOPE_TOTAL_BOUND
+    // ```
+    let stop_deadline: Instant = Instant::now() + crate::journal_abandoned_scope::ABANDONED_SCOPE_TOTAL_BOUND;
     for directory in open {
-        // What:     `stop_abandoned_scopes(&directory, &mut messages)` asks the manager to stop a scope unit the earlier run recorded
-        //           and left loaded with nothing in it, and adds the one line each answer needs.
+        // What:     `stop_abandoned_scopes(&directory, &mut messages, stop_deadline)` asks the manager to stop a scope unit the
+        //           earlier run recorded and left loaded with nothing in it, and adds the one line each answer needs.
         // Why:      No journal of this workspace holds a live writer here, so a unit this workspace's own earlier run started may be
         //           ended; the journal is read before `recover_one` removes it, and only a unit its record names is ever named.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // stopAbandonedScopes(directory, messages)
+        // stopAbandonedScopes(directory, messages, stopDeadline)
         // recoverOne(root, directory, judge, between, messages, mandatory)
         // ```
-        stop_abandoned_scopes(&directory, &mut messages);
+        stop_abandoned_scopes(&directory, &mut messages, stop_deadline);
         recover_one(root, &directory, judge, between, &mut messages, mandatory);
     }
     return messages;
