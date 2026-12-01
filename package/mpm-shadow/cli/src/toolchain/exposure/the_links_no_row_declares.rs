@@ -79,6 +79,10 @@ use super::declares_bin;
 /// Imports the question whether a link is the farm's own link to an installed program.
 use super::the_link_the_farm_keeps;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The links one pass removed and the error that stopped it,
 /// if any:
@@ -168,7 +172,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
                 left: Vec::new(),
                 error: Some(ToolchainError::failure(format!(
                     "cannot read {}: {error}",
-                    ctx.scope.exposure_dir.display()
+                    shown_in_a_sentence(&ctx.scope.exposure_dir)
                 ))),
             };
         }
@@ -232,7 +236,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
             Err(failure) => {
                 error = Some(ToolchainError::failure(format!(
                     "cannot read {}: {failure}",
-                    ctx.scope.exposure_dir.display()
+                    shown_in_a_sentence(&ctx.scope.exposure_dir)
                 )));
                 break;
             }
@@ -279,7 +283,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
             Err(failure) => {
                 error = Some(ToolchainError::failure(format!(
                     "cannot read {}: {failure}",
-                    entry.path().display()
+                    shown_in_a_sentence(&entry.path())
                 )));
                 break;
             }
@@ -340,7 +344,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
             Err(failure) => {
                 error = Some(ToolchainError::failure(format!(
                     "cannot read the link {}: {failure}",
-                    entry.path().display()
+                    shown_in_a_sentence(&entry.path())
                 )));
                 break;
             }
@@ -399,7 +403,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
             Err(failure) => {
                 error = Some(ToolchainError::failure(format!(
                     "cannot remove the exposure link {}: {failure}",
-                    entry.path().display()
+                    shown_in_a_sentence(&entry.path())
                 )));
                 break;
             }
@@ -464,13 +468,13 @@ fn the_sentence_of(one: &ARemoval) -> String {
         return format!(
             "removed the temporary link {} (it pointed at {}), a name of the shape an install writes while it holds a link, and the process that name records is not running",
             one.name,
-            one.target.display()
+            shown_in_a_sentence(&one.target)
         );
     }
     return format!(
         "removed the exposure link {} (it pointed at {}), which no row of the lock declares",
         one.name,
-        one.target.display()
+        shown_in_a_sentence(&one.target)
     );
 }
 

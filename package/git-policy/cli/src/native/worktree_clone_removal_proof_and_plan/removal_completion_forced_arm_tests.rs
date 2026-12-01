@@ -71,7 +71,9 @@ use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAForceAsksAboutOwned;
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::the_origin_full_name;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -96,13 +98,21 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     CLONE_GUID,
     ORIGIN_CREATETXG,
+    ORIGIN_DATASET,
     ORIGIN_SNAPSHOT_GUID,
+    OWN_SNAPSHOT,
     RemovalFixture,
+    SANOID_SNAPSHOT,
     SLOT,
+    an_object,
+    the_stats,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
-use crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone;
+use crate::worktree_clone_removal_proof_and_plan::removal_report::{
+    OriginCleanupDone,
+    TheRemovalDone,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
@@ -148,13 +158,37 @@ struct AWholeRemovalForTheArm {
 }
 
 impl AWholeRemovalForTheArm {
-    /// A removal over one fixture and one scan.
+    /// A removal over one fixture and one scan,
+    /// whose pool is the fixture's own healthy one.
     fn over(
         fixture_name: &str,
         holders: ScriptedHolders,
     ) -> AWholeRemovalForTheArm {
+        return AWholeRemovalForTheArm::over_a_pool(
+            fixture_name,
+            holders,
+            LivePool::healthy(ORIGIN_OWN_NAME),
+        );
+    }
+
+    /// What:
+    ///  The same removal over a pool a control states,
+    ///  which is how a control whose subject is what a removal destroyed hands in a
+    ///  clone that holds a bookmark or an origin snapshot another clone pins.
+    /// Why:
+    ///  Every seam of the removal is the same whatever the pool answers,
+    ///  so one call keeps the arrangement here and lets the pool be the control's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const whole = AWholeRemovalForTheArm.overAPool(name, holders, pool);
+    /// ```
+    fn over_a_pool(
+        fixture_name: &str,
+        holders: ScriptedHolders,
+        pool: LivePool,
+    ) -> AWholeRemovalForTheArm {
         let fixture: RemovalFixture = a_fixture(fixture_name);
-        let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
         let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         let head: ScriptedHead = ScriptedHead::succeeding(
             fixture.plan_folder(),
@@ -221,6 +255,83 @@ impl AWholeRemovalForTheArm {
             arm,
         );
     }
+}
+
+/// The one bookmark the report of a removal a control states names,
+/// whose GUID matches no snapshot the clone holds.
+/// Why:
+///  Two forces pass a bookmark nothing explains,
+///  and the report names every bookmark that went with the clone's head,
+///  so this is the line a person loses when a finished removal's report is thrown away.
+const A_BOOKMARK_NOTHING_EXPLAINS: &str = "from-a-gone-snapshot";
+/// The GUID that bookmark carries.
+const A_BOOKMARK_GUID: u64 = 42;
+/// The transaction group that bookmark carries.
+const A_BOOKMARK_CREATETXG: u64 = 19;
+/// How many clones the pool says pin the origin snapshot,
+/// which is what leaves the origin cleanup blocked:
+/// one clone,
+/// as the guest arm's third scene makes one.
+const ONE_CLONE_PINS_THE_ORIGIN: u64 = 1;
+
+/// What:
+///  The pool of a removal whose report has both of the things a person acts on:
+///  a bookmark that goes with the clone's head,
+///  and an origin cleanup that stays blocked.
+/// Why:
+///  A healthy removal's report holds neither,
+///  so a control that asserts a detached removal keeps its report states a clone that loses
+///  something a person cannot restore.
+///  Neither field changes another read:
+///  two forces pass the bookmark,
+///  and the pin is read by the origin cleanup alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pool = aPoolThatLostABookmarkAndPinnedItsOrigin();
+/// ```
+fn a_pool_that_lost_a_bookmark_and_pinned_its_origin() -> LivePool {
+    // What: the fixture's healthy pool, owned here so this control can state two of its answers.
+    // Why:  a `LivePool` is the value the removal reads, so a control that states it edits the value it hands on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pool = LivePool.healthy(ORIGIN_OWN_NAME);
+    // ```
+    let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    // What: the clone's one bookmark, which no live snapshot and no plan line explains.
+    // Why:  the report counts a bookmark only where the clone holds one, and the healthy pool holds none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pool.bookmarks.push(anObject('bookmark', name, guid, createtxg));
+    // ```
+    pool.bookmarks.borrow_mut().push(an_object(
+        EntryKind::Bookmark,
+        A_BOOKMARK_NOTHING_EXPLAINS,
+        A_BOOKMARK_GUID,
+        A_BOOKMARK_CREATETXG,
+    ));
+    // What: the origin snapshot's identity replies with one clone derived from it.
+    // Why:  the origin cleanup blocks while a clone pins the snapshot, which is the state the report names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pool.identities = pool.identities.map((pair) => pair[0] === origin ? [origin, { ...pair[1], stats: { ...pair[1].stats, clones: 1 } }] : pair);
+    // ```
+    let origin_full_name: String = format!("{ORIGIN_DATASET}@{ORIGIN_OWN_NAME}");
+    for (scripted, identity) in &mut pool.identities {
+        if scripted.as_str() == origin_full_name.as_str() {
+            identity.stats = the_stats(
+                ORIGIN_SNAPSHOT_GUID,
+                true,
+                ORIGIN_CREATETXG,
+                ONE_CLONE_PINS_THE_ORIGIN,
+                "",
+            );
+        }
+    }
+    return pool;
 }
 
 /// What:
@@ -507,19 +618,212 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const number = Number(/#(\d+)/.exec(said)[1]); expect(waitFor(number)).toBe(0);
+    // const number = theChildTheLineNames(said); expect(waitFor(number)).toBe(0);
     // ```
-    let number: i32 = said
-        .split("child of its own session (process ")
-        .nth(1)
-        .and_then(|rest| return rest.split(',').next())
-        .and_then(|digits| return digits.trim().parse::<i32>().ok())
-        .expect("the line names the child by its number");
+    let number: i32 = the_child_the_line_names(said.as_str());
     let status: i32 = wait_for_own_child(number);
     assert_eq!(status, 0, "the child ended as one that finished");
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
+    );
+}
+
+/// What:
+///  A removal that went on in a child of its own session files the report of what it destroyed,
+///  which the report of a removal that finishes in the command prints and a detached one had no
+///  terminal left to print in.
+/// Why:
+///  The report is the only trace of a destruction that outlives the removal beyond its records
+///  (`removal_report.rs`),
+///  and a removed slot showed the child's ending lines and nothing of the bookmark that went with
+///  the clone's head or the origin cleanup the removal left blocked
+///  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+///  Both of those are lines only the report holds,
+///  so the two facts a person cannot restore are what this control asserts the child keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whole = overAPool(name, scans, aPoolThatLostABookmarkAndPinnedItsOrigin());
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);
+/// const status = waitFor(theChildTheLineNames(stop.said));
+/// const filed = readTheLinesFile(whole.fixture, cloneGuid);
+/// expect(filed).toContain(aBookmark); expect(filed).toContain('the origin cleanup of the snapshot');
+/// ```
+#[test]
+fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings() {
+    let held: AHolderHoldingTheClone =
+        a_holder_holding_the_clone("forced-act-report-of-a-detached-removal");
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut child: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over_a_pool(
+        "forced-act-report-of-a-detached-removal",
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+        a_pool_that_lost_a_bookmark_and_pinned_its_origin(),
+    );
+    // What: the clone's GUID, read before the removal runs, because the child removes the binding it is read from.
+    // Why:  the child's removals take the binding and both inventories with them, so a read afterwards finds nothing,
+    //  and the GUID is what names the lines file the child files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a holder of the removal's own unit takes the detach");
+    // What: the line the command printed, which is the stop's own sentence.
+    // Why:  this control is about what the child filed, and a stop of another kind would leave it asserting
+    //  on a removal that never detached, so the stop is named before the number is read out of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = match (stop) { case 'the-act-went-to-a-child-of-its-own-session': return stop.said; default: throw new Error(stop.kind); };
+    // ```
+    let said: String = match &stop {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => said.clone(),
+        other => {
+            panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}")
+        }
+    };
+    // What: the child's own number, read from the line that names it.
+    // Why:  the removal went on in that child, so what it destroyed is filed by that child and not by this process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = theChildTheLineNames(said);
+    // ```
+    let number: i32 = the_child_the_line_names(said.as_str());
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(status, 0, "the child ended as one that finished");
+    assert!(
+        child.try_wait().expect("the holder answers").is_some(),
+        "the child ended the holder the command's own group spared"
+    );
+    // What: the lines the child filed under this clone's GUID.
+    // Why:  it is the one place a person reads what a detached removal ended and destroyed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const filed = readFileSync(ForcedActTraces.home(fixture.common()).linesPath(guid), 'utf8');
+    // ```
+    let filed_where: PathBuf = ForcedActTraces::home(whole.fixture.common()).lines_path(clone_guid);
+    let filed: String =
+        std::fs::read_to_string(filed_where.as_path()).expect("the child filed its lines");
+    // What: the four facts only the report holds: the slot's clone is destroyed, which snapshots went,
+    //       the bookmark that went with the clone's head, and the origin cleanup left blocked.
+    // Why:  a file of the act's own ending lines held none of them, which is the loss this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const needle of reportNeedles()) expect(filed).toContain(needle);
+    // ```
+    let bookmark: String = format!("{CLONE}#{A_BOOKMARK_NOTHING_EXPLAINS}");
+    let reported: Vec<String> = vec![
+        String::from("is destroyed, with"),
+        String::from(OWN_SNAPSHOT),
+        String::from(SANOID_SNAPSHOT),
+        bookmark.clone(),
+        String::from("the origin cleanup of the snapshot"),
+        the_origin_full_name(),
+    ];
+    for expected in &reported {
+        assert!(
+            filed.contains(expected.as_str()),
+            "the child's lines file holds {expected:?}, which only the removal's report says: {filed}"
+        );
+    }
+    // What: the act's own ending sentence, which the same file held before the report's lines joined it.
+    // Why:  a mend that filed the report over the endings would lose the record of the process the child ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(filed).toContain('ended process');
+    // ```
+    assert!(
+        filed.contains("ended process"),
+        "the lines file still holds the act's own ending line, which the report's lines join: {filed}"
+    );
+}
+
+/// What:
+///  A removal that finished in the command prints the same report of the same destruction,
+///  with the bookmark and the blocked origin cleanup the detached one filed.
+/// Why:
+///  The report is one value whatever process makes the removal's last steps,
+///  so the two arms are only told apart by where the lines go:
+///  the terminal here,
+///  the child's lines file there.
+///  A change that moved the report's lines out of the value a command prints would leave the detached
+///  removal's report filed and the command's own gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = whole.completedWith(twoForces, TheForcedArmThisBuildHas);
+/// expect(done.bookmarks).toEqual([bookmark]); expect(done.origin.kind).toBe('blocked');
+/// expect(done.text()).toContain(bookmark);
+/// ```
+#[test]
+fn a_removal_that_finished_in_the_command_prints_the_same_report() {
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over_a_pool(
+        "forced-act-report-in-the-command",
+        ScriptedHolders::always(a_clear_scan()),
+        a_pool_that_lost_a_bookmark_and_pinned_its_origin(),
+    );
+    let done: TheRemovalDone = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect("nothing holds the clone, so the removal finishes in this command");
+    // What: the bookmark the head took, named the way the report names it.
+    // Why:  the report counts it and the removal's own value holds it, so the two cannot disagree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bookmark = `${CLONE}#${A_BOOKMARK_NOTHING_EXPLAINS}`;
+    // ```
+    let bookmark: String = format!("{CLONE}#{A_BOOKMARK_NOTHING_EXPLAINS}");
+    assert_eq!(
+        done.bookmarks,
+        vec![bookmark.clone()],
+        "the finished removal's value names the bookmark that went with the clone's head"
+    );
+    assert!(
+        matches!(&done.origin, OriginCleanupDone::Blocked { .. }),
+        "the origin cleanup the clone's pin left is the state the report names: {:?}",
+        done.origin
+    );
+    // What: the report a command prints for this removal, which is the value's own text.
+    // Why:  a person at the terminal reads this and not the value, so the words are what is asserted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = done.text();
+    // ```
+    let printed: String = done.text();
+    // What: the two facts a person acts on: the bookmark that cannot be restored, and the cleanup left blocked.
+    // Why:  the same two the detached removal's lines file holds, so one report serves both arms.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const needle of [bookmark, 'the origin cleanup of the snapshot', theOriginFullName()]) expect(printed).toContain(needle);
+    // ```
+    let reported: Vec<String> = vec![
+        bookmark.clone(),
+        String::from("the origin cleanup of the snapshot"),
+        the_origin_full_name(),
+    ];
+    for expected in &reported {
+        assert!(
+            printed.contains(expected.as_str()),
+            "the report a command prints holds {expected:?}: {printed}"
+        );
+    }
+    assert!(
+        !whole.device.sent.borrow().is_empty(),
+        "the removal really destroyed the clone in this command, which is what its report is about"
     );
 }
 
@@ -1299,6 +1603,34 @@ impl AHolderNamespacesTasks for AStatedHolderNamespace {
 /// ```ts
 /// const waitFor = (number) => { const deadline = Date.now() + 30_000; while (Date.now() < deadline) { const status = waitpid(number, WNOHANG); if (status) return status; sleep(5); } throw new Error('outlasted'); };
 /// ```
+/// What:
+///  The number of the child a detach's line names,
+///  read from the line a person reads rather than from a second record of the fork.
+/// Why:
+///  A control that waits for the child must name the number the command printed,
+///  and a number taken from anywhere else could name another process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const number = Number(said.split('child of its own session (process ')[1].split(',')[0]);
+/// ```
+fn the_child_the_line_names(said: &str) -> i32 {
+    // What: the digits between the line's own words and its first comma, as a number.
+    // Why:  that is where the line puts the child's number, so nothing here decides it twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(said.split('(process ')[1].split(',')[0].trim());
+    // ```
+    let number: i32 = said
+        .split("child of its own session (process ")
+        .nth(1)
+        .and_then(|rest| return rest.split(',').next())
+        .and_then(|digits| return digits.trim().parse::<i32>().ok())
+        .expect("the line names the child by its number");
+    return number;
+}
+
 fn wait_for_own_child(number: i32) -> i32 {
     let deadline: std::time::Instant =
         std::time::Instant::now() + std::time::Duration::from_secs(30);

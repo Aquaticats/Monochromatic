@@ -19,9 +19,9 @@ set directly with the `ioprio_set` system call)
 and replaces itself with the real tool,
 which keeps the priority.
 So it adds no process,
-except while it caps an output:
-for a run whose standard output is not a terminal it stays alive as the real tool's parent,
-copies that output on up to a cap and stops the tool past it (see "The output cap").
+except while it caps a stream:
+for a run whose standard output or standard error is not a terminal it stays alive as the real tool's parent,
+copies that stream on up to a cap of its own and stops the tool once either stream passes it (see "The output cap").
 Exit codes,
 terminal behavior and a signal a caller sends to the search are kept.
 Started as `search-shadow`,
@@ -194,8 +194,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   The message suggests a narrower directory,
   `rg PATTERN PATH` or `rg --files PATH`,
   and the same `SEARCH_SHADOW_ALLOW_WIDE=1` escape.
-- Caps the real tool's standard output at 8,388,608 bytes (8 MiB)
-  when that output is not a terminal (see "The output cap").
+- Caps the real tool's standard output and its standard error at 8,388,608 bytes (8 MiB) each
+  when that stream is not a terminal (see "The output cap").
   `ncdu` is the one name it never caps:
   a `ncdu` export cut short is not a valid export.
 - Only slows down the other tools
@@ -599,27 +599,44 @@ An older release writes such a marker.
 
 ## The output cap
 
-An output nothing is watching is where a runaway search fills a disk.
+A stream nothing is watching is where a runaway search fills a disk.
 Issue 3474's run printed 13,328,044,032 bytes of `rg` output into a 16 GiB tmpfs and filled it,
 and the owner answered at 2026-11-10T08:23:02-05:00:
 "Cap its output (Recommended)".
-So a run whose standard output is not a terminal passes that output through the shadow:
+The owner answered again at 2026-12-01 on the messages beside an answer,
+and chose "A:
+8 MiB on each stream":
+standard error gets a pipe of its own,
+and each stream is counted by itself
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Four answers of the morning of 2026-12-01").
+So a run whose standard output or standard error is not a terminal passes that stream through the shadow:
 
-- The real tool starts as a child with its standard output on a pipe,
-  and the shadow copies the bytes on while the count is under 8,388,608 bytes (8 MiB).
-- Past the cap the shadow closes the pipe,
+- The real tool starts as a child with each such stream on a pipe of its own,
+  and the shadow copies the bytes of that stream on while its own count is under 8,388,608 bytes (8 MiB).
+- A stream on a terminal is never piped:
+  the tool keeps the caller's own descriptor for it,
+  so it has the terminal itself,
+  and a run with a terminal on each stream still replaces the process with the real tool.
+  A run with one stream on a terminal and the other on a file or a pipe is a child run,
+  and only the stream nothing is watching is counted.
+- Past the cap the shadow closes both pipes,
   writes one line to standard error,
   gives the tool five seconds to end,
   kills it after that,
   and waits 300 ms for the system to report the killed tool gone.
+  The line says which stream passed,
+  and the stream that did not pass is cut where the run stopped.
   A tool still there at that bound is named in a second line,
   with the program's path,
   its process number and the bound,
   because a kill is a request and the kernel acts on it when the call the tool is inside returns;
   the run still ends 124.
   The line names the command,
-  the cap (and the name of that cap,
-  `limit=output-cap`),
+  which of the two streams passed its cap,
+  the cap (and the name of that cap:
+  `limit=output-cap` for standard output,
+  `limit=standard-error-cap` for standard error),
   the status and the real tool's own path,
   then the ways forward in the order of what they cost:
   read less (a narrower path,
@@ -627,15 +644,25 @@ So a run whose standard output is not a terminal passes that output through the 
   which names the options that tool's own `--help` gives and says what each one limits),
   or read all of it with the real tool itself,
   counting the whole answer first (`| wc --bytes`) and writing it to a file only when there is room for that many bytes.
-  A stopped `rg` run prints the line below.
-  It was measured 2026-11-30T21:32:15-05:00 over a 7,000,000-byte file of matching lines,
-  and the same search counted first is 8,638,895 bytes:
+  A stopped `rg` run prints the line below,
+  and a run stopped on standard error prints the second one.
+  Each was measured through the built shadow on 2026-12-01 (`date --iso-8601=seconds` at 10:26:53-05:00 and
+  10:27:13-05:00),
+  with the real `/usr/bin/rg` the path in the line names:
+  the first over a 25,000,000-byte file of 500,000 matching lines,
+  whose whole answer counted first is 28,388,895 bytes (`rg -n needle big.txt | wc --bytes`),
+  and the second over this checkout with `--trace`,
+  which writes its messages on standard error and nothing on standard output.
 
   ```text
-  search-shadow: stopped `rg -n needle world/big.txt` after 8388608 bytes of output (the shadow's output cap, named `limit=output-cap`, exit status 124). Everything the real tool printed past that cap was dropped, so the output above is only its beginning, and its last line may be cut. To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: `-g/--glob GLOB` searches fewer files, `-m/--max-count NUM` limits the matching lines per file searched, `-M/--max-columns NUM` shortens long lines, and `-l/--files-with-matches` prints one path per matching file. To read all of it, run the real tool itself, whose path is /usr/bin/rg; count the whole answer first, as `/usr/bin/rg ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.
+  search-shadow: stopped `rg -n needle big.txt` after 8388608 bytes of standard output (the shadow's output cap, named `limit=output-cap`, exit status 124). Everything the real tool printed past that cap was dropped, so the standard output above is only its beginning, and its last line may be cut. To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: `-g/--glob GLOB` searches fewer files, `-m/--max-count NUM` limits the matching lines per file searched, `-M/--max-columns NUM` shortens long lines, and `-l/--files-with-matches` prints one path per matching file. To read all of it, run the real tool itself, whose path is /usr/bin/rg; count the whole answer first, as `/usr/bin/rg ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.
   ```
 
-  The same run of `grep` names `grep`'s own options (measured the same minute),
+  ```text
+  search-shadow: stopped `rg --no-config --trace nosuchneedlepattern .` after 8388608 bytes of standard error (the shadow's cap on standard error, named `limit=standard-error-cap`, exit status 124). Everything the real tool wrote to standard error past that cap was dropped, so the standard error above is only its beginning, and its last line may be cut, and standard output was cut where the run stopped, so that is not the tool's whole answer either. To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: `-g/--glob GLOB` searches fewer files, `-m/--max-count NUM` limits the matching lines per file searched, `-M/--max-columns NUM` shortens long lines, and `-l/--files-with-matches` prints one path per matching file. To read all of it, run the real tool itself, whose path is /usr/bin/rg; count its messages first, as `/usr/bin/rg ... 2>&1 >/dev/null | wc --bytes`, and send them to a file of their own only if there is room for that many bytes, because a file that fills is what this cap is for. A standard error a terminal shows is never capped.
+  ```
+
+  The same run of `grep` names `grep`'s own options (measured 2026-11-30T21:32:15-05:00),
   and each of the sixteen shadowed names the cap can stop has a sentence of its own,
   whose backing is the help text quoted in that doc,
   `doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md`,
@@ -655,13 +682,26 @@ So a run whose standard output is not a terminal passes that output through the 
   not how many paths it prints at that depth.
   The exit code is `124`,
   `timeout(1)`'s convention for a command it stopped.
-- Standard output keeps exactly the first 8,388,608 bytes the tool printed,
+- The stream that passes the cap keeps exactly its first 8,388,608 bytes the tool wrote,
   byte for byte,
-  so `rg PATTERN PATH > file` leaves a file that is the beginning of the answer and no invented text.
-- A terminal's output is never capped.
-  There the shadow still replaces itself with the real tool,
+  so `rg PATTERN PATH > file` leaves a file that is the beginning of the answer and no invented text,
+  and `PATTERN > file 2> messages` leaves a messages file that is the beginning of the messages.
+- The stream that did not pass is cut where the run stopped.
+  Both pipes close when either stream passes,
+  so a run whose standard output is ordinary and whose standard error floods keeps the answers it had
+  already read and no more,
+  and its last answer line may be cut.
+  A file that receives both streams on one descriptor (`cmd > file 2>&1`) can therefore reach twice the cap,
+  16,777,216 bytes,
+  when the two streams each reach theirs.
+- A stream on a terminal is never capped.
+  The tool keeps that descriptor,
   so colors,
-  a pager and a full-screen tool such as `ncdu` behave as they do without the shadow.
+  a pager and a full-screen tool such as `ncdu` behave as they do without the shadow,
+  and a run with a terminal on each stream is still the shadow replacing itself with the real tool.
+  A run with one stream on a terminal and the other on a file or a pipe is a child run:
+  it costs one process and a pipe copy for the stream nothing is watching,
+  and the terminal's stream is untouched.
 - `ncdu` is never capped,
   whatever its output is.
   Without a terminal its one working mode is an export:
@@ -717,6 +757,8 @@ because a cut export is not a valid export.
 It also does not apply to a shadow that a script of the family reached (`egrep` runs this shadow's `grep`):
 the shadow the caller started is the one that caps,
 so one run adds one process.
+A capped run is one process more than the tool,
+whichever of the two streams it counts.
 
 What the cap is not:
 
@@ -752,30 +794,29 @@ What the cap is not:
   and the last thing the consumer acted on was the two bytes `/s` of a cut `/some/path/of/the/walk`;
   the same pipeline ended `124` with `set -o pipefail` and with `${PIPESTATUS[0]}`.
   In that run the one line on standard error was the only mark that the command had been stopped early.
-- Not a bound on standard error.
-  The tool's standard error reaches the caller unchanged,
-  so a tool that floods it is not limited.
-  The owner decided on 2026-12-01 that standard error gets a pipe and a bound of its own
-  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "Four answers of the morning of 2026-12-01"),
-  and no release carries that yet.
+- Not a bound on the tool's standard error when that stream is a terminal.
+  A stream a person is watching is never piped and never counted,
+  so a tool whose standard error is the caller's terminal prints its messages there without a limit.
+  The owner decided on 2026-12-01 that standard error gets a pipe and a bound of its own,
+  and this release carries it for every standard error that is not a terminal.
 - Not a bound on the order of a file that receives both streams.
-  `grep PATTERN DIR > file 2>&1` gives the tool's standard error straight to the file,
-  while its standard output goes through the shadow's pipe,
-  so two writers reach one file without taking turns:
-  measured 2026-12-01T06:35:06-05:00 over ten rounds of one tree
-  (ten folders of eight matching files,
-  and a directory nothing may read beside them),
-  the file a capped `grep -rn needle fixture > file 2>&1` left differed from the same direct run's in 10 of 10 rounds,
-  with 13 to 21 lines belonging to neither stream.
-  Its file held 4,807 to 4,810 lines where the direct run's held 4,810,
-  a spliced line is an error line's two halves with a result line between them
-  (as `fixture/folder3/closedfixture/folder3/file1.txt:25:needle 025: Permission denied in folder3 file1`),
-  and 0 to 2 more lines were an error line's prefix glued to a result line;
-  `find fixture -type f` differed in 10 of 10 rounds,
-  with 8 to 10 of its 90 lines glued and 8 to 10 more the half of an error line that was left.
-  The two direct runs differed in 0 of 10 rounds,
-  so the spliced lines are the cap's.
+  `grep PATTERN DIR > file 2>&1` gives the shadow one file for both streams,
+  and the shadow's copy writes each stream as its own reads arrive,
+  so two writers reach one file without taking turns and a line can be cut at the copy's 64 KiB chunk boundary.
+  Measured 2026-12-01T11:14:41-05:00,
+  after standard error got its own pipe,
+  by running that page's own order measurement through the built shadow over its two fixture trees
+  (`doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md`):
+  with both streams under their caps,
+  the merged file was identical to a direct run's in 10 of 10 rounds for `grep` and `rg --sort path` on the small tree,
+  8 of 10 for `find` there,
+  7 of 10 for `find` over the wide tree and 8 of 10 for `rg`'s ordinary walk,
+  with 0 to 2 lines per run that neither stream wrote in those rounds;
+  with `rg` or `grep` over the wide tree,
+  whose answer passes the cap,
+  the run ended `124` and the merged file held the 8,388,608 bytes of standard output plus the tool's messages,
+  with 1 line neither stream wrote (the stop line itself) and 2 to 27 of the tool's message/answer meeting points broken.
+  The same page holds the mechanism and the counts per cell.
 - Not a guard the tool keeps for an output it can see.
   GNU `grep` asks the kernel what its own standard output is to answer two questions:
   whether the output file is also one of its inputs,
@@ -1149,7 +1190,8 @@ which holds the locked ripgrep.
   or a chain of starts changed names as many times as one chain may
   (the arrival stop in "Never starts a shadow").
 - `124`:
-  the cap stopped the real tool after it printed past 8,388,608 bytes.
+  the cap stopped the real tool after one of its streams printed past 8,388,608 bytes,
+  and the line on standard error says which stream passed.
   It is `124` whether the killed tool was reported gone or not;
   the line about a tool that did not go says which.
   It is a status and not a signal because the shadow is what ended the tool,
@@ -1178,6 +1220,7 @@ which holds the locked ripgrep.
 ## Checks
 
 ```bash
+mise run //package/search-shadow/cli:format:rust
 mise run //package/search-shadow/cli:lint
 mise run //package/search-shadow/cli:lint:clippy
 mise run //package/search-shadow/cli:test
@@ -1188,6 +1231,12 @@ mise run //package/search-shadow/cli:test
 # repository root each refusal exits 2 while the tools that are only throttled are not refused.
 mise run //package/search-shadow/cli:test:container
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/search-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
 
 ## Owner answers of 2026-11-10
 

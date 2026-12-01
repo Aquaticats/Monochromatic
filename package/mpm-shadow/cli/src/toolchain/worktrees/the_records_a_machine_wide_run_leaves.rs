@@ -43,6 +43,10 @@ use super::super::error::ToolchainError;
 /// which names the command that records the machine-wide lock once more.
 use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The machine-wide lock this scope's runs judge installs by:
 /// a checkout's `other_scope_lock`,
@@ -157,7 +161,7 @@ pub fn record_that_this_run_wrote_the_machine_wide_lock(
                 "the machine-wide lock {} cannot be read ({error}), so this run could not record it, and a later run \
                  that cannot reach that lock will read it as a lock that is not there; check that this account may \
                  read that file, {}",
-                scope.lock_file.display(),
+                shown_in_a_sentence(&scope.lock_file),
                 the_steps_after_the_record_is_mended(command)
             ));
         }
@@ -198,6 +202,6 @@ pub fn record_the_machine_wide_lock_a_writing_run_left(
     };
     return Err(ToolchainError::failure(format!(
         "the record of the locks this tool has read or written does not name the machine-wide lock {}: {line}",
-        scope.lock_file.display()
+        shown_in_a_sentence(&scope.lock_file)
     )));
 }
