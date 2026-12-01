@@ -330,17 +330,20 @@ const MANY: usize = 64;
 
 /// What:
 ///  A scene whose second commit changes `MANY` files,
-///  and its staging index of the worktree's own bytes.
+///  and the paths it changed.
 /// Why:
 ///  The count of file content a landing reads is only worth reading over a change list long enough
 ///  that reading every one of them would show,
 ///  so the control says how many paths it landed.
+///  The staging index is not made here:
+///  a copy of the scene holds its own inodes and times,
+///  so each arm stages the files beneath its own repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function manyScene(name) { const s = scene(name, plan of MANY files); write each; age each; stageInto(...); return [s, staging]; }
+/// function manyScene(name) { const s = scene(name, plan of MANY files); write each; age each; return [s, changed]; }
 /// ```
-fn many_scene(name: &str) -> (Scene, PathBuf) {
+fn many_scene(name: &str) -> (Scene, Vec<String>) {
     let files: Vec<(String, Vec<u8>, bool)> = (0..MANY)
         .map(|number| {
             return (
@@ -389,10 +392,7 @@ fn many_scene(name: &str) -> (Scene, PathBuf) {
         age(built.repo.join(path).as_path());
         staged.push(path.clone());
     }
-    let borrowed: Vec<&str> = staged.iter().map(String::as_str).collect();
-    let staging: PathBuf = staging_index_path(built.repo.as_path());
-    stage_into(built.repo.as_path(), staging.as_path(), borrowed.as_slice());
-    return (built, staging);
+    return (built, staged);
 }
 
 /// What:
@@ -414,8 +414,13 @@ fn many_scene(name: &str) -> (Scene, PathBuf) {
 /// ```
 #[test]
 fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for() {
-    let (built, staging): (Scene, PathBuf) = many_scene("index-reset-carried-count");
+    let (built, changed): (Scene, Vec<String>) = many_scene("index-reset-carried-count");
     let copy: PathBuf = copy_of(&built);
+    // The copy's own files are staged into its own index, so the record the landing reads describes the inodes and
+    //  times of the files it is about to write.
+    let borrowed: Vec<&str> = changed.iter().map(String::as_str).collect();
+    let staging: PathBuf = staging_index_path(copy.as_path());
+    stage_into(copy.as_path(), staging.as_path(), borrowed.as_slice());
     let names: Vec<Vec<u8>> = (0..MANY)
         .map(|number| {
             return format!("many/f{number}.txt").into_bytes();
