@@ -87,4 +87,37 @@ export function optionalString(description: string,): OptionalDescribedString {
   return v.optional(requiredString(description,),);
 }
 
+/**
+ Builds an optional argument that takes one of a fixed set of words.
+
+ The words are advertised as an enum in the JSON Schema, so a client refuses a word
+ this server does not take before it sends anything, and a call that arrives with
+ another word is refused naming the ones it does.
+
+ @param words - the words this argument takes
+
+ @param description - Text clients read for this argument
+
+ @returns Schema accepting absence, rejecting a present value outside the words
+
+ @example
+ ```ts
+ optionalChoice({ description: 'Whether the guest gets a network device', words: ['user', 'none'] });
+ ```
+ */
+export function optionalChoice<const T extends string>(
+  {
+    description,
+    words,
+  }: {
+    readonly description: string;
+    readonly words: readonly T[];
+  },
+): v.OptionalSchema<v.GenericSchema<T>, undefined> {
+  return v.optional(v.pipe(
+    v.picklist(words,),
+    v.description(description,),
+  ),);
+}
+
 //endregion

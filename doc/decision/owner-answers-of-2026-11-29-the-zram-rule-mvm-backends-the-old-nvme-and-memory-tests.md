@@ -4304,6 +4304,156 @@ which resolves dependencies and conflicts and installs nothing,
 and writes a line the owner sees when it fails.
 It does not show that NetworkManager starts from the copies.
 
+### How a refused dry run reaches the owner: taken by the session, with the owner's veto open
+
+Written by the coordinating session at 2026-11-30T19:21:45-05:00.
+Unapproved and non-final.
+The fifth gate read of the page
+(`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
+a second pass by a reader of the page's writers' vendor,
+never an independent review)
+ended with the verdict "RUN IT WITH THESE CHANGES":
+nothing that blocks the switch,
+six things to fix before it,
+eight before the second moment,
+and nine minor.
+The one that decides the correction round:
+the switch's list keeps an existing `/etc/iwd/main.conf`,
+so after a first boot that fails on that file the corrected file is never installed,
+and the recovery the owner chose
+("first boot fails,
+guard fires,
+correct the file,
+run the list again")
+does not work as the list stands.
+
+The read left one question no recorded answer covers:
+how a refused dry run reaches the owner.
+The answer of 2026-11-30T17:39:50-05:00 is recorded here as a line "the owner sees",
+and the page writes it to a file only root can read,
+to the journal,
+and to a failed service,
+which nobody sees who does not look.
+The read's options were:
+both of pacman's own output and a desktop notification (its recommendation);
+pacman's output alone;
+a notification alone;
+as written.
+
+The session took the first,
+under the owner's standing word of this session
+("Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."),
+because it is the one that makes the recorded word "sees" true,
+and it changes nothing on the workstation until the owner runs the switch.
+How it works:
+the hook's marker program,
+which runs at the end of every `pacman` transaction,
+also prints the refusal file's contents when it is not empty,
+so every later transaction ends with the line until the cause is mended;
+and the refresh sends one notification to each logged-in user through the notification service,
+the way `/usr/share/libalpm/scripts/cachyos-reboot-required` does after a kernel upgrade.
+What it gives up:
+the pacman line appears one transaction late,
+because the refresh runs after the transaction ends;
+the notification is gone once dismissed and reaches only a logged-in graphical session.
+The owner can strike it;
+the page then goes back to one of the other three.
+
+A round corrects the page against this read,
+and the switch is put to the owner as a boot they choose after that round's page has been read once more.
+
+### Eight saved questions that are not asked, and what stands in their place
+
+Written by the coordinating session at 2026-11-30T19:54:51-05:00.
+Unapproved and non-final.
+Two gate reads of 2026-11-30,
+each a second pass by a reader of the writers' vendor and never an independent review,
+went through eight questions that merged rounds had left for the owner.
+None is asked.
+Five have an answer the records already determine,
+taken here with the owner's veto open;
+three are not ready or rest on something untrue.
+The reads are scratch that expires
+(`~/temp/agent/gate-read-of-six-wrapper-questions-2026-11-30/keep/review.md`,
+`~/temp/agent/gate-read-of-two-mvm-network-questions-2026-11-30/keep/review.md`),
+so what decides each is restated here.
+
+Taken with the veto open:
+
+- **A two-force removal run as root is not refused by its act.**
+  The round merged as `ea0a741cd1` asked whether the forced act should refuse an effective user of 0.
+  The owner's words decide it:
+  "Two force does everything",
+  and "root and the account are not a security boundary here";
+  the refusals the owner kept are named one by one,
+  and a refusal on the caller's account is none of them.
+  The never-end set still spares the first process,
+  the account's manager,
+  the requester's own unit and every group above it.
+  A veto would add a refusal no force count passes,
+  and would stop the guest arms,
+  which run as root.
+  Owed in the wrapper's `SPEC.md` and `README.md`:
+  a sentence on what a removal run as root does.
+- **The guard on a process the manager started stays its own read**,
+  apart from the never-end set,
+  because it is one of the refusals kept "named with its reason so the owner can lift any one by name".
+- **Git's own summary still prints for a commit the service then refuses**,
+  and the wrapper's refusal after it says what stands.
+  The owner's words of 2026-11-03T04:50:41-05:00:
+  "never append --quiet ... letting native git emit whatever it wants to is expected".
+- **A refusal of a built commit names the `git update-ref` remedy.**
+  The other remedy that was offered,
+  naming the kept reference by its number,
+  cannot be built as posed:
+  the failure the client receives carries no such number,
+  and three of the refusals come before any batch exists.
+  Naming the kept reference would be a decision about a protocol field,
+  with a question of its own.
+- **`mvm create` and `mvm run` keep the networked default,
+  and `--network none` stays a switch the caller sets.**
+  The owner asked on 2026-11-18 for a built-in way to disable the network,
+  not for networking to be off;
+  a flipped default would stop the guest recipes that download packages inside the guest.
+  Nothing about the default was built.
+
+Already answered:
+what becomes of a scratch folder whose launcher never reached its end,
+by "Let the expiry take it (Recommended)" earlier on 2026-11-30.
+The driver README's sentence that this "waits for the owner" is stale.
+
+Not asked,
+and why:
+
+- **Whether Windows templates are built with networking and run without.**
+  Its premise is false:
+  `--network none` exists only on `create` and `run`,
+  and a template bake always takes the user-mode device,
+  so building with a network and running without is what the code already does.
+  The same false sentence stands in `package/mvm/cli/doc/the-network-switch-and-what-it-leaves-the-guest.md` and is to be corrected.
+  What is unknown is a measurement,
+  and the owner's "Ignore Win and mac until I say so."
+  holds it.
+- **What a landing writes for a path the commit staged.**
+  The recommended option rests on whether the staging index's stat data equals the files',
+  which the page calls open and which can be measured;
+  the page also contradicts itself on whether real Git's routes carry.
+  A round measures it and corrects the page first.
+
+One finding outside the eight,
+a defect and not a question:
+the rule that scratch expires a day after its last change is not taking old scratch.
+Of 912 folders named `*-scratch`,
+190 held an entry beside `keep/` at about 19:35,
+162 of them older than a day and the oldest 313 hours.
+The rule that exists is the account's own `e %h/temp - - - 24h -`
+in `~/.config/user-tmpfiles.d/temp.conf`
+(file time 2026-11-26),
+where two records still quote a file under `/etc/tmpfiles.d/` that is gone
+(moved before 2026-11-30;
+the current value is the line quoted here).
+The cause is not known.
+
 ### A polkit rule beside the driver's guard, and four points of it
 
 Unapproved and non-final.

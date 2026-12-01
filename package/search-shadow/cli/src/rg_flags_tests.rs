@@ -6,7 +6,8 @@
 //! and let a hidden walk of a whole repository through (issues 6770 and 6771).
 //! `rg --generate man` is the flag vocabulary's owner,
 //! so the installed ripgrep's manual is what each list is held against,
-//! and a run with no ripgrep on PATH says so and checks only the lists against each other.
+//! and a run with no ripgrep on `PATH` fails with the line naming the install it needs,
+//! because a check that cannot read the manual would pass without checking anything.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -246,21 +247,31 @@ fn real_ripgrep() -> Option<PathBuf> {
 }
 
 /// What:
-/// `fn manual_or_skip() -> Option<String>` runs the real ripgrep for its own manual,
-/// and prints the reason and returns nothing when no ripgrep is installed or it cannot write one.
+/// `fn manual_or_fail() -> String` runs the real ripgrep for its own manual,
+/// and fails the test with a sentence that names the repair when no ripgrep is installed
+/// or it cannot write the manual.
 /// Why:
-/// A machine without ripgrep can still check the lists against each other;
-/// the tests that need the manual say out loud that they skipped.
+/// The three checks below have no anchor without that text,
+/// and a check whose anchor is missing must fail rather than pass,
+/// or a machine without ripgrep reports a vocabulary nothing compared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function manualOrSkip(): string | undefined { const rg = realRipgrep(); if (!rg) { console.log('skipping: no rg'); return undefined; } ... }
+/// function manualOrFail(): string { const rg = realRipgrep(); if (!rg) throw new Error('...install ripgrep...'); ... }
 /// ```
-fn manual_or_skip() -> Option<String> {
+fn manual_or_fail() -> String {
+    // The sentence every failure carries: what the test needs, and the two ways to give it one.
+    const NO_RIPGREP: &str = "this test holds the shadow's ripgrep flag lists against ripgrep's own manual, which only a real ripgrep on PATH writes with `rg --generate man`; none was found. Install ripgrep (this repository's toolchain keeps one at `.cache/toolchain-bin/rg`), or run the suite where one is installed";
     let program: Option<PathBuf> = real_ripgrep();
     if program.is_none() {
-        println!("skipping: no real ripgrep on PATH, so no manual to compare the flag lists with");
-        return None;
+        // What:     `panic!` stops the test and prints the sentence as the failure.
+        // Why:      The suite has to say that this check did not run, in words a person can act on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(NO_RIPGREP);
+        // ```
+        panic!("{NO_RIPGREP}");
     }
     let started: Result<Output, std::io::Error> = Command::new(program.unwrap_or_default())
         .arg("--generate")
@@ -269,20 +280,16 @@ fn manual_or_skip() -> Option<String> {
     // `match` splits the two cases of a `Result` (Rust's `either`); `Err(error)` is the failure case.
     let output: Output = match started {
         Ok(output) => output,
-        Err(error) => {
-            println!("skipping: ripgrep could not be started for `rg --generate man`: {error}");
-            return None;
-        }
+        Err(error) => panic!("{NO_RIPGREP}; ripgrep could not be started for `rg --generate man`: {error}"),
     };
     if !output.status.success() {
-        println!(
-            "skipping: `rg --generate man` exited with {:?}",
+        panic!(
+            "{NO_RIPGREP}; `rg --generate man` exited with {:?}",
             output.status.code()
         );
-        return None;
     }
     // `.to_string()` makes an owned copy of the borrowed text the lossy conversion hands back.
-    return Some(String::from_utf8_lossy(&output.stdout).to_string());
+    return String::from_utf8_lossy(&output.stdout).to_string();
 }
 
 /// What:
@@ -349,13 +356,11 @@ fn every_narrower_flag_list_lies_inside_the_known_one() {
 /// Every long flag ripgrep's manual names must be known,
 /// or a command line holding it would make both refusals step aside,
 /// and every flag the list holds must be one the manual names.
+/// The manual is read from the installed ripgrep,
+/// and no ripgrep on `PATH` fails this test.
 #[test]
 fn ripgreps_manual_and_the_known_long_flags_name_the_same_flags() {
-    let generated: Option<String> = manual_or_skip();
-    if generated.is_none() {
-        return;
-    }
-    let manual: String = unescape(&generated.unwrap_or_default());
+    let manual: String = unescape(&manual_or_fail());
 
     let named: Vec<&str> = long_flags_named_in(&manual);
     for &name in &named {
@@ -389,13 +394,11 @@ fn ripgreps_manual_and_the_known_long_flags_name_the_same_flags() {
 /// and the list must agree both ways:
 /// a missing value flag miscounts search paths,
 /// and a value flag that takes none swallows the pattern.
+/// The manual is read from the installed ripgrep,
+/// and no ripgrep on `PATH` fails this test.
 #[test]
 fn ripgreps_manual_and_the_value_list_agree_on_which_long_flags_take_a_value() {
-    let generated: Option<String> = manual_or_skip();
-    if generated.is_none() {
-        return;
-    }
-    let manual: String = unescape(&generated.unwrap_or_default());
+    let manual: String = unescape(&manual_or_fail());
 
     // The manual's own answer, read off its option synopses: the flags that write a value, and the rest.
     let mut documented_value_flags: Vec<&str> = Vec::new();
@@ -445,13 +448,11 @@ fn ripgreps_manual_and_the_value_list_agree_on_which_long_flags_take_a_value() {
 }
 
 /// The same two directions for the one-letter flags.
+/// The manual is read from the installed ripgrep,
+/// and no ripgrep on `PATH` fails this test.
 #[test]
 fn ripgreps_manual_and_the_letter_lists_agree_on_every_one_letter_flag() {
-    let generated: Option<String> = manual_or_skip();
-    if generated.is_none() {
-        return;
-    }
-    let manual: String = unescape(&generated.unwrap_or_default());
+    let manual: String = unescape(&manual_or_fail());
 
     let mut documented_value_letters: Vec<char> = Vec::new();
     let mut seen: usize = 0;
@@ -496,4 +497,62 @@ fn ripgreps_manual_and_the_letter_lists_agree_on_every_one_letter_flag() {
         seen >= KNOWN_SHORT_LETTERS.chars().count(),
         "the manual showed {seen} one-letter flags, fewer than the known letters hold"
     );
+}
+
+/// The three families cover every widening long flag,
+/// each name is one ripgrep has,
+/// and each clearing flag is the inverse of a widening one.
+/// Why:
+/// The walk reader asks the change functions rather than the union list,
+/// so a flag added to a family without its change function would be silently ignored.
+#[test]
+fn the_widening_and_clearing_flags_cover_each_other() {
+    use super::{
+        CLEARING_LONG_FLAGS,
+        HIDDEN_LONG_FLAGS,
+        IGNORE_LONG_FLAGS,
+        WIDE_LONG_FLAGS,
+        is_clearing_long_flag,
+        is_unrestricted_long_flag,
+        long_flag_hidden_change,
+        long_flag_ignore_change,
+    };
+
+    for name in HIDDEN_LONG_FLAGS {
+        assert!(
+            long_flag_hidden_change(name).is_some(),
+            "{name} widens the hidden switch but has no change"
+        );
+    }
+    for name in IGNORE_LONG_FLAGS {
+        assert!(
+            long_flag_ignore_change(name).is_some(),
+            "{name} widens an ignore switch but has no change"
+        );
+    }
+    for name in WIDE_LONG_FLAGS {
+        if *name == "--unrestricted" {
+            assert!(is_unrestricted_long_flag(name), "{name} is not counted");
+            continue;
+        }
+        assert!(
+            long_flag_hidden_change(name).is_some() || long_flag_ignore_change(name).is_some(),
+            "{name} widens a walk but no change function knows it"
+        );
+    }
+    for name in CLEARING_LONG_FLAGS {
+        assert!(is_clearing_long_flag(name), "{name} is not in its own list");
+        assert!(
+            is_known_long_flag(name),
+            "{name} clears a widening flag but is not a known long flag"
+        );
+        if *name == "--no-hidden" {
+            assert_eq!(long_flag_hidden_change(name), Some(false), "{name}");
+            continue;
+        }
+        assert!(
+            long_flag_ignore_change(name).is_some(),
+            "{name} clears an ignore switch but has no change"
+        );
+    }
 }

@@ -11,6 +11,10 @@
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import type { ExecResult, } from '../../exec.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
 import type { RunOutcome, } from '../types.ts';
 import { validateOvhName, } from './config.ts';
 import {
@@ -193,9 +197,13 @@ export async function ovhPull({
  @param vcpus - fewest virtual CPUs the fresh machine may have; a clone keeps
  the source's size, so a floor beside `from` is refused
  
+ @param network - whether the guest gets a network device; an OVHcloud instance is
+ a machine the provider starts with a network interface, so `none` is refused here
+ 
  @returns captured stdout, stderr, and exit code
  
- @throws Error when a floor is asked beside a source machine to clone
+ @throws Error when a floor is asked beside a source machine to clone, or when a
+ guest with no network device is asked for, which a rented instance cannot be
  
  @example
  ```ts
@@ -207,17 +215,26 @@ export function ovhRun({
   command,
   from,
   memoryGiB,
+  network,
   vcpus,
 }: {
   readonly command: string;
   readonly from?: string;
   readonly memoryGiB?: number;
+  readonly network?: NetworkMode;
   readonly vcpus?: number;
 },): Promise<RunOutcome> {
+  // Refused before an ephemeral machine is made, so a call that cannot be honoured
+  // starts nothing that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'ovh',
+    ...(network === undefined ? {} : { network, }),
+  },);
   return ephemeralRun({
     command,
     ...(from !== undefined ? { from, } : {}),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
     ops: {
       clone: ovhClone,

@@ -172,6 +172,11 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
       return { status: 0, stdout: `${NODE}\n`, stderr: '', };
     }
     // The manager answers every step with success and one word per question, which a case's own assertions read off the order.
+    if (request.words.includes('daemon-reload',)) {
+      // No step of these two units reloads this account's service manager: a reload of it once ended this workstation's graphical
+      // session (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+      throw new Error(`a step asked the account's service manager to reload: ${request.words.join(' ',)}`,);
+    }
     if (request.words.includes('is-enabled',)) {
       return { status: 0, stdout: 'enabled\n', stderr: '', };
     }
@@ -266,8 +271,14 @@ await describe({
             },);
             expect(exitCode,).toBe(0,);
             expect(fixture.reported.at(-1,),).toContain(join(fixture.home, '.config', 'systemd', 'user',),);
-            // The enable names the path unit alone, so nothing starts the service at a login.
-            expect(fixture.commands.at(-1,),).toBe(`systemctl --user --no-ask-password enable --now ${PATH_UNIT_NAME}`,);
+            // The enable names the path unit alone, so nothing starts the service at a login, and it asks the manager to reload
+            // nothing: the manager reads the file this install just wrote, because it held nothing of the unit.
+            expect(fixture.commands.at(-1,),).toBe(
+              `systemctl --user --no-ask-password enable --no-reload --now ${PATH_UNIT_NAME}`,
+            );
+            expect(fixture.commands.some(function asksForAReload(command,) {
+              return command.includes('daemon-reload',);
+            },),).toBe(false,);
           },
         },),
         it({
@@ -350,6 +361,10 @@ await describe({
                 // `which` answers nothing and git names the shared directory, which is the state after a toolchain update.
                 if (request.command === 'which') {
                   return { status: 1, stdout: '', stderr: '', };
+                }
+                // The manager answers every question here with one word of its own, so the removal reads what it holds as nothing.
+                if (request.command === 'systemctl') {
+                  return { status: 0, stdout: '', stderr: '', };
                 }
                 return {
                   status: 0,

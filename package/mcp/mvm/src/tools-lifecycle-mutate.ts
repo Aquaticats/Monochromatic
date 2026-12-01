@@ -8,6 +8,12 @@ import {
   type ToolEntry,
 } from '@monochromatic-dev/mcp-stdio/ts';
 
+import {
+  NETWORK_MODES,
+  isNetworkMode,
+  networkNoneOnACloneMessage,
+  type NetworkMode,
+} from '@monochromatic-dev/mvm-cli/ts';
 import * as v from 'valibot';
 
 import {
@@ -15,6 +21,7 @@ import {
   backendFromArgs,
 } from './backend.ts';
 import {
+  optionalChoice,
   optionalPositiveInteger,
   optionalString,
   requiredString,
@@ -36,7 +43,7 @@ export const createTool: ToolEntry = defineTool({
   name: 'create_vm',
   entry: {
     description:
-      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. `server_type` names a size outright, so it cannot be combined with either floor.',
+      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine always has an interface the provider starts it with.',
     schema: strictArguments({
       name: requiredString(
         'VM name (alphanumeric, hyphens, underscores; hetzner additionally forbids underscores)',
@@ -57,6 +64,10 @@ export const createTool: ToolEntry = defineTool({
       memory: optionalPositiveInteger(
         'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the vCPU floor unset',
       ),
+      network: optionalChoice({
+        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner and ovh, whose machines are instances the provider starts with a network interface',
+        words: NETWORK_MODES,
+      }),
       backend: BACKEND_ARGUMENT,
     },),
     handler: async function handleCreateVm(args,) {
@@ -88,6 +99,14 @@ export const createTool: ToolEntry = defineTool({
        */
       const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
       /**
+       The network mode this call names, as the one property the backend reads, or
+       an empty record when it named none: absence travels as absence, so every
+       backend gives the guest the device it gave one before this argument existed.
+       */
+      const network: { readonly network?: NetworkMode; } = isNetworkMode(args.network,)
+        ? { network: args.network, }
+        : {};
+      /**
        Floor clauses as a person reads them, one per number asked.
        */
       const asked: string[] = [];
@@ -108,6 +127,16 @@ export const createTool: ToolEntry = defineTool({
             `\`from\` clones the existing VM "${from}" and a clone keeps the source size, so `
               + `\`vcpus\` and \`memory\` cannot be honoured with it: ${asked.join(' and ',)} was asked. `
               + 'Drop `from` to create a sized machine, or drop the floors and clone as the source is.',
+        },);
+      }
+      // A clone's definition is built from its source's disk and image with the
+      // user-mode interface every guest got before this argument existed, so `none`
+      // cannot be honoured beside `from`. Dropped, it would hand back a machine that
+      // reaches the network while the caller asked for one that cannot.
+      if ((from !== undefined) && (network.network === 'none')) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text: `\`from\` clones the existing VM "${from}", and ${networkNoneOnACloneMessage({ source: from, },)}`,
         },);
       }
       // A clone boots its source's own disk and keeps its size, so a size named for
@@ -141,6 +170,7 @@ export const createTool: ToolEntry = defineTool({
             ...(image !== undefined ? { image, } : {}),
             ...(serverType !== undefined ? { serverType, } : {}),
             ...(location !== undefined ? { location, } : {}),
+            ...network,
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
             overrideFlag: '`server_type`',

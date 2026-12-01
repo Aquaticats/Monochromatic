@@ -22,6 +22,9 @@ use crate::policy::{
 /// Imports the kind of standard input the record carries.
 use crate::stdin_kind::StdinKind;
 
+/// Imports the record of ripgrep's configuration file, which every invocation carries.
+use crate::rg_config::RipgrepConfig;
+
 /// Imports the `find` and `bfs` rule and its two parsers.
 use crate::policy_find::{
     find_max_depth,
@@ -512,6 +515,7 @@ fn invocation(
         stdin: StdinKind::None,
         working_directory: working_directory.to_path_buf(),
         home: home.to_path_buf(),
+        ripgrep_config: RipgrepConfig::NotRead,
     };
 }
 
@@ -556,6 +560,112 @@ fn the_dispatcher_picks_the_rule_by_tool_name() {
             ))
             .is_none(),
             "{name}"
+        );
+    }
+}
+
+/// `find` and `bfs` take the word after a leading value option as that option's value,
+/// never as a start point.
+/// Measured with bfs 4.1.7:
+/// `bfs -S dfs deep`, `bfs -Sdfs deep`, `bfs -j2 deep`, `bfs -f deep` and `bfs -O2 deep` all searched `deep`,
+/// while `bfs -j 2 deep` and `bfs -O 2 deep` ended with "-j needs a value" and "-O needs a value".
+/// GNU find refuses `-O 2` the same way and takes `-D tree` as a pair.
+#[test]
+fn find_start_points_skips_a_leading_value_option_and_its_value() {
+    assert_eq!(
+        find_start_points(&texts(&["-S", "dfs", "/", "-name", "x"])),
+        texts(&["/"])
+    );
+    assert_eq!(
+        find_start_points(&texts(&["-Sdfs", "/", "-name", "x"])),
+        texts(&["/"])
+    );
+    assert_eq!(
+        find_start_points(&texts(&["-j2", "/", "-name", "x"])),
+        texts(&["/"])
+    );
+    // `-j` takes its value glued only, so `2` is read as a start point of its own, where bfs reports an error.
+    assert_eq!(
+        find_start_points(&texts(&["-j", "2", "/", "-name", "x"])),
+        texts(&["2", "/"])
+    );
+    assert_eq!(
+        find_start_points(&texts(&["-f", "/", "-name", "x"])),
+        texts(&["/"])
+    );
+    assert_eq!(
+        find_start_points(&texts(&["-O3", "/", "-name", "x"])),
+        texts(&["/"])
+    );
+    assert_eq!(
+        find_start_points(&texts(&["-D", "tree", "/", "-name", "x"])),
+        texts(&["/"])
+    );
+    // The switches and a plain path keep their old reading.
+    assert_eq!(
+        find_start_points(&texts(&["-L", "/", "-name", "x"])),
+        texts(&["/"])
+    );
+    assert_eq!(
+        find_start_points(&texts(&["/", "-name", "x"])),
+        texts(&["/"])
+    );
+}
+
+/// A `bfs` whose value option sits before the start point is refused,
+/// and the message names the start the real tool would use (`/`), not the implicit `.`.
+#[test]
+fn refuses_a_bfs_whose_value_option_sits_before_a_wide_start_point() {
+    let plain = crate::test_scratch::scratch();
+    let home = crate::test_scratch::scratch();
+
+    for arguments in [
+        &["-S", "dfs", "/", "-name", "x"][..],
+        &["-Sdfs", "/", "-name", "x"],
+        &["-j", "2", "/", "-name", "x"],
+        &["-j2", "/", "-name", "x"],
+        &["-f", "/", "-name", "x"],
+    ] {
+        let message = find_refusal("bfs", &texts(arguments), false, plain.path(), home.path());
+        assert!(message.is_some(), "{arguments:?} must be refused");
+        let text = message.unwrap_or_default();
+        assert!(
+            text.contains("from `/`"),
+            "{arguments:?} must name the start the real tool reads: {text}"
+        );
+    }
+
+    // A depth bound still bounds it.
+    assert_eq!(
+        find_refusal(
+            "bfs",
+            &texts(&["-maxdepth", "2", "/", "-name", "x"]),
+            false,
+            plain.path(),
+            home.path()
+        ),
+        None
+    );
+
+    // From a repository root the message names `/` too, where it used to name `.`.
+    let root = repository();
+    let message = find_refusal(
+        "bfs",
+        &texts(&["-S", "dfs", "/", "-name", "x"]),
+        false,
+        root.path(),
+        home.path(),
+    );
+    assert!(
+        message.unwrap_or_default().contains("from `/`"),
+        "the message must name the real start point"
+    );
+
+    // GNU find reads the same two leading options, so the same spellings are refused under its name.
+    for arguments in [&["-D", "tree", "/", "-name", "x"][..], &["-O2", "/", "-name", "x"]] {
+        assert!(
+            find_refusal("find", &texts(arguments), false, plain.path(), home.path()).is_some(),
+            "{arguments:?} must be refused"
         );
     }
 }

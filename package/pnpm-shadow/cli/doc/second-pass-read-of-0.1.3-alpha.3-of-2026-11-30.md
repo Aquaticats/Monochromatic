@@ -420,6 +420,101 @@ or when the marker names no tool,
 and otherwise runs the real tool;
 adjust `:199` to `:202` to match.
 
+#### What this round did (2026-11-30T19:05:35-05:00)
+
+Confirmed,
+and mended in this crate's README.
+Commit `7fa7b71d79`.
+
+Source,
+read whole before a sentence was written about either:
+`src/shim.rs` and `src/shadow_identity/arrival_marker.rs`.
+`src/shim.rs:276` to `281` stops only when `arrival_stop` answers a reason,
+and `src/shadow_identity/arrival_marker.rs:330` to `354` answers one only when the marker holds this tool's own name
+(`:338` to `:340`),
+when the count is eight or more (`:350` to `:352`),
+or when the marker carries no tool name (`:334` to `:336`);
+every other arrival returns `None` and the start goes on.
+The module doc (`src/shadow_identity.rs:22` to `:34`) states the same rule,
+and the two README passages above were the only places this crate stated the old one.
+
+Run,
+and this is the red:
+the built shadow of this branch,
+started as `pnpm` in a folder of the round's own,
+with a `PATH` of its own link and then a stand-in for the real `pnpm`,
+and given a marker meant for it that names another tool one start into the chain
+(`spawn <pid> <birth> monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=mpm`),
+printed two lines and exited 0:
+
+```text
+REAL pnpm run task
+MARKER exec <pid> <birth> monochromatic-pnpm-shadow 0.1.3-alpha.3 hop=2 tool=pnpm
+```
+
+The real tool ran and the count continued,
+where the README said nothing runs.
+The installed `0.1.3-alpha.2` release,
+run the same way with the same marker,
+printed one stop line and exited 2,
+which is the state the old sentence described.
+
+Before (`README.md:190` to `193` and `:199` to `202`,
+as `main` held them):
+
+> was started by a shadow:
+> it does nothing,
+> prints one line and exits with status 2.
+
+> it can no longer see a second hop,
+> because the second shadow stops on arrival,
+
+After (`README.md:196` to `211`):
+
+> A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
+> was started by a shadow,
+> and what it does next depends on what the marker says.
+> It stops with one line on standard error and exit status 2 when the marker names the name it runs as,
+> because the lookup of the real `pnpm` would reach this very program again;
+> when the chain has already made eight shadow starts,
+> which is what ends a chain of programs that keep handing the call to one another;
+> and when the marker comes from a release that did not say which name it looked up,
+> whose shape cannot be told apart from a loop.
+> A marker that names another tool below that count means another tool's shadow handed the call to this one,
+> as a script of the family does when its last line runs `pnpm`,
+> so the shadow runs the real `pnpm` and writes the next start of the same chain.
+> That one state ran no `pnpm` in `0.1.3-alpha.2` and runs it here.
+
+The loop guard has its own passage,
+which says what the guard is now (`README.md:222` to `225` and `:228` to `231`),
+since the second hop can happen again:
+
+> The loop guard below is older and stays:
+> the marker decides the stops above,
+> and the guard still bounds anything the marker cannot see,
+> such as a link whose next instance the marker does not name.
+
+> now the second instance stops with exit status 2 and the one line when the marker names its own name,
+> and runs the real `pnpm` when a script handed it another tool's name,
+> so the guard sees a second hop again.
+
+The `Exit codes` list gained the status the stop already printed
+(`README.md:162` to `167`),
+which it never listed:
+
+> - `2`:
+>   this shadow was started by a shadow,
+>   under its own name,
+>   at the eighth start of a chain that keeps changing names,
+
+Each sentence about a print rests on a run:
+the same-name stop and the eighth-start stop each printed one line and exited 2,
+the older-release stop did the same (finding 4),
+the `hop=7 tool=mpm` run wrote `hop=8 tool=pnpm` and exited 0,
+and the `--version` runs showed the route that waits for pnpm marking its own start.
+Those runs are held as tests under finding 3,
+so the passage cannot drift from the code unmeasured again.
+
 ### 2. A field appended after `tool=` makes a newer marker fail open (low)
 
 Where:
@@ -467,6 +562,155 @@ and add the case to `text_that_is_not_an_arrival_marker_is_ignored` or a sibling
 I would fix it the next time the folder is touched,
 because the fix has to land in four copies and the format is meant
 to grow.
+
+#### What the reader of 0.1.3-alpha.3 did
+
+The reader cut the tail at the last ` tool=`,
+then cut the text before it at the last ` hop=`,
+parsed that as the count,
+and took every character after ` tool=` as the tool name.
+These are the three lines of `new_fields` at the parent of `31457ce0ef`,
+quoted:
+
+```text
+let (before_tool, tool) = text.rsplit_once(" tool=")?;
+let (before_hop, hop) = before_tool.rsplit_once(" hop=")?;
+let hops: u32 = hop.parse().ok()?;
+```
+
+So a marker of `exec 10 500 monochromatic-other-shadow 0.0.1 hop=1 tool=grep epoch=2` was read with the tool name
+`grep epoch=2`,
+which is not the name any shadow runs as,
+and a `grep` shadow then ran the real tool where the same name arriving once more should have stopped it.
+The count was still read,
+so the chain stayed bounded at eight starts,
+and the loop guard skipped the launcher on the next round,
+which is why this was ranked low rather than medium.
+
+#### What the reader does now
+
+Commit `31457ce0ef`,
+in all four copies.
+The tail after the starting shadow's birth identity is read as plain words followed by named fields:
+
+- a word of the shape `name=value` begins a field,
+  and its name holds at least one character and no space;
+- the first such word ends the starting shadow's identity text,
+  and every plain word after it continues the value of the field before it;
+- fields are looked up by name,
+  so ` hop=1 epoch=2 tool=grep` and ` hop=1 tool=grep epoch=2` are the same marker,
+  and a field this release has never heard of is ignored instead of being read as part of a value.
+
+A field therefore ends where the next named field begins,
+whatever that field is called.
+Two fields of one name make the marker one nothing here wrote;
+the reader then answers "no tool name",
+which stops the start,
+and that is the safe direction,
+and it is the only shape a duplicate can be assigned.
+
+What a tool name holding a space or an equals sign does,
+held by `a_tool_name_holding_a_space_or_an_equals_sign_is_read_up_to_the_next_keyed_field` (run;
+`mise run //package/pnpm-shadow/cli:test -- shadow_identity`):
+
+- `tool=a=b` names `a=b`:
+  an equals sign inside a value is part of the value,
+  because only the first `=` of a word names the field.
+- `tool=a b` names `a b`:
+  the value runs on over plain words until a word of the shape `name=value` appears.
+- `tool=a hop=2` cannot be written at all:
+  the second word is a field named `hop`,
+  so the marker carries two counts,
+  and the reader answers no tool name and the shadow stops.
+  A name holding ` hop=` or ` tool=` is therefore unrepresentable,
+  which is written into the module doc beside the growth rule.
+
+The control,
+`a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool`,
+runs in all four copies and was committed red at `f9475228d9` before the reader changed.
+Its red output:
+
+```text
+thread 'shadow_identity_tests::a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool' (3107763) panicked at src/shadow_identity_tests.rs:570:5:
+assertion `left == right` failed
+  left: Some("grep epoch=2")
+ right: Some("grep")
+```
+
+Its output after the mend:
+
+```text
+        PASS [   0.005s] ( 2/26) monochromatic-pnpm-shadow shadow_identity_tests::a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool
+     Summary [   0.094s] 26 tests run: 26 passed, 80 skipped
+```
+
+The whole shadow is held too,
+by `a_marker_of_a_later_shape_still_stops_this_shadows_own_name_and_runs_another_tools_name`
+in `tests/never_start_another_shadow.rs` of `pnpm-shadow` (run):
+a marker of `spawn <pid> <birth> monochromatic-other-shadow 0.0.0 hop=1 tool=pnpm epoch=2` left for the shadow's
+parent stops it with exit status 2 and prints the line naming the same name,
+and the same shape naming `mpm` runs the real tool and writes `hop=2 tool=pnpm`,
+so the count continues past a field this release does not know.
+
+#### What a release that adds a field has to keep true
+
+Written into the module doc of `src/shadow_identity/arrival_marker.rs`,
+in the four copies,
+because that is where a release adding a field will read it:
+
+- the field is one word of the shape ` name=value`,
+  with no space in its name,
+  written after every field the release already wrote;
+- its value holds no ` hop=` and no ` tool=`,
+  because a release that predates it reads those two names anywhere after the identity text;
+- its value holds no other word of the shape `name=value` unless that word is meant as another field,
+  because a field's value ends where the next such word begins;
+- it does not change what a field already written means,
+  because an installed release still reads that field by its name.
+
+The order of the fields is the one thing a later release may change,
+and appending at the end is no longer required:
+a reader of this release finds each field by name.
+
+An installed older release still stops on what this release writes,
+because the writer did not change and every older reader took the whole tail as the starter's identity:
+
+- `pnpm-shadow` 0.1.3-alpha.2,
+  started by this branch's build (`0.1.3-alpha.3`) through a handoff script in a folder of the run's own,
+  printed its one stop line and exited 2,
+  reading `monochromatic-pnpm-shadow 0.1.3-alpha.3 hop=1 tool=pnpm` as the starter's name.
+  That is the real chain:
+  the marker the built shadow wrote,
+  quoted by the handoff script,
+  then `exec` of the installed binary.
+- The same binary,
+  started with that same marker assembled for its own parent and no other shadow in the chain,
+  printed the identical line and exited 2,
+  and so did it with `... tool=pnpm epoch=2` appended.
+- `cargo-shadow` 0.1.5-alpha.25 stopped with exit status 2 on
+  `monochromatic-cargo-shadow 0.1.5-alpha.27 hop=1 tool=cargo`.
+  Its real-chain run stops with that release's own launcher report,
+  which names the handoff script as a program that leads back to a shadow,
+  so the isolated marker is the arm that shows its arrival reader answering that marker;
+  both runs are quoted in the round's report.
+- `mpm-shadow` 0.2.7-alpha.28 stopped with exit status 2,
+  on `monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=mpm`,
+  in the real chain and with the isolated marker,
+  with the same line.
+- `search-shadow` 0.2.3-alpha.2 stopped with exit status 2,
+  on `monochromatic-search-shadow 0.2.3-alpha.3 hop=1 tool=grep`,
+  in the real chain and with the isolated marker,
+  with the same line.
+
+So finding 2 is mended and the promise it names holds in both directions:
+a release of this shape stops an installed older release,
+and a release that appends one more field no longer runs where it should stop.
+
+What is still open:
+the branch is unapproved and non-final,
+no release carries the mend yet,
+and a shadow built from an older tag still reads the appended fields as part of the starter's name,
+which is why the cosmetic line above reads `... 0.1.3-alpha.3 hop=1 tool=pnpm` as that name.
 
 ### 3. This crate's tests do not reach its own new call sites (low)
 
@@ -528,6 +772,103 @@ script runs and its marker ends `hop=2 tool=pnpm`;
 and one with `hop=8 tool=mpm` that asserts exit 2 and "changed
 names".
 
+#### What this round did (2026-11-30T19:05:35-05:00)
+
+Confirmed,
+and mended:
+seven runs of this crate's own built shadow now hold the wiring.
+Commit `5f692b3f3c`,
+whose files a later commit `64578d354e` reformatted for the linter,
+without changing a test name or an assertion.
+
+Source:
+`src/shim.rs:196` marks the start on the route that waits for pnpm,
+`src/shim.rs:374` marks it on the route that replaces the shadow,
+`src/shim.rs:276` to `281` reads the arrival,
+and `src/shadow_identity/arrival_marker.rs:471` to `477` continues the count.
+Before this round this crate asserted three things about a start:
+
+- `tests/never_start_another_shadow.rs:97` holds this assertion,
+  for a run with an empty environment on the route that replaces the shadow:
+  `marker.ends_with(&format!(" {OWN_VERSION} hop=1 tool={TOOL}"))`.
+- `tests/never_start_another_shadow.rs:235` holds `stderr.contains("started by")`,
+  which all three stops print,
+  so it tells none of them from another.
+- `tests/never_start_another_shadow.rs:249` to `:255` starts the shadow with an old-shape marker,
+  which now stops through `NoToolName` rather than through the same-name arm.
+No test named the marker the waiting route writes,
+and none started this shadow with a marker naming another tool,
+which is what the three mended call sites turn on.
+
+New file `tests/never_start_another_shadow/the_arrival_marker.rs`,
+declared from `tests/never_start_another_shadow.rs`,
+seven tests,
+each in a folder of its own,
+made by `scratch()` under the build output,
+with a `PATH` of the shadow's link and the stand-in real `pnpm`,
+so no run reaches a real `pnpm`:
+
+- `a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_replaces_it`
+  holds the `exec` route:
+  the real tool runs,
+  and the marker it inherits ends `hop=2 tool=pnpm`.
+- `a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_waits_for_pnpm`
+  holds the `spawn` route the same way,
+  and asserts the marker begins `spawn `.
+- `the_route_that_waits_for_pnpm_marks_its_own_first_start_with_one_hop_and_this_tool`
+  is the only test in this crate that asserts `src/shim.rs:196` marks anything at all.
+- `a_chain_one_start_below_the_limit_runs_and_writes_the_last_count`
+  builds its count from `MAX_ARRIVAL_HOPS - 1` and asserts the marker ends at `MAX_ARRIVAL_HOPS`.
+- the changed-names stop is held by one test:
+  `a_chain_that_keeps_changing_names_stops_at_the_limit_with_the_changed_names_line`,
+  which asserts exit 2,
+  one line,
+  the words "changed names",
+  and no output from the real tool.
+- `a_marker_naming_this_tool_stops_with_the_same_name_line_and_not_the_other_two`
+  tells the same-name stop from the other two,
+  which `:235` could not.
+- `a_marker_from_an_older_release_stops_and_names_the_shadow_a_person_has_to_update`
+  holds the third reason and the starter it names (finding 4).
+
+Each marker is built the way `arrival_value` builds one,
+with this test process as the starter,
+which is what makes it meant for the shadow it starts.
+
+Controls,
+red with the guard taken out and green with it back:
+four arms,
+each a mutation planted in the code,
+the filtered suite run,
+and the code restored
+(`git hash-object` of `src/shim.rs` `b48927e5299290bec967a53ef67d083d5b9dc6d5` before and after,
+of the shared `arrival_marker.rs` `e316cc7c9775c03406bc945e3a3853be29cc95e1` before and after):
+
+- the arrival stop taken out of `run_shim`:
+  3 of 8 filtered tests failed,
+  the same-name one,
+  the eighth-start one and the older-release one.
+- the stop put back as "stop on any meant marker":
+  5 of 8 failed,
+  adding the two pass-through tests and the below-the-limit one.
+- `arrival_stop`'s count check taken out (`if false && hops >= MAX_ARRIVAL_HOPS`):
+  1 of 8 failed,
+  the eighth-start test,
+  because the marker then runs at eight.
+- the count made to restart (`hops_in = hops;` replaced by `let _ = hops;`):
+  3 of 8 failed,
+  the two pass-through tests and the below-the-limit one,
+  while the first-start test still passed,
+  which is the distinction the tests draw.
+- `mark_start` removed from the route that waits (`src/shim.rs:196`):
+  2 of 8 failed,
+  the waiting-route pass-through test and the first-start test.
+
+The green after the mend is the whole suite:
+110 tests run,
+110 passed,
+with these seven among them (`mise run //package/pnpm-shadow/cli:test`).
+
 ### 4. The older-release stop line gives advice that fits only part of its cases (low)
 
 Where:
@@ -567,6 +908,86 @@ Mend:
 keep the `PATH` advice and add,
 for `NoToolName` only,
 a sentence to update the older shadow the line names.
+
+#### What this round did (2026-11-30T19:05:35-05:00)
+
+Confirmed by run,
+and mended only in this crate's record:
+the printed sentence is left to the round that owns the line.
+
+The run:
+the built shadow of this branch,
+started as `pnpm` in a folder of the round's own,
+given a marker of the older shape that names this tool
+(`spawn <pid> <birth> monochromatic-pnpm-shadow 0.1.3-alpha.2`),
+printed one line and exited 2:
+
+```text
+monochromatic-pnpm-shadow 0.1.3-alpha.3: stopped at once, before doing anything, because it was started by monochromatic-pnpm-shadow 0.1.3-alpha.2 (process <pid>) as the real `pnpm`; a shadow never starts a shadow, and the shadow that started it is an older release, whose marker does not say which name it looked up. Put the real `pnpm` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status 2 means this stop.
+```
+
+With the starter's identity of another tool's shadow in the same place
+(`monochromatic-mpm-shadow 0.2.6-alpha.9`),
+the line is the same except for that name and the process number,
+so the closing advice is one sentence for both sources:
+`arrival_marker.rs:431` builds it once,
+after the reason `:426` to `:428` picks.
+The advice fits the loop under this shadow's own name.
+For a chain from an older shadow of another tool it does not:
+the program on `PATH` that led here is that other tool's real program,
+and removing it,
+or moving `pnpm` in front of the shadows,
+repairs nothing;
+updating the shadow the line names is the repair,
+and the line already names it as the starter.
+
+Mend not landed,
+and why:
+the read's mend is one sentence inside `arrival_line`,
+and `arrival_line` lives in `src/shadow_identity/arrival_marker.rs`,
+one of the nine files the four crates hold byte-identically
+(`tests/shadow_identity_copies.rs`,
+`IDENTITY_FOLDER` and `LISTED_FILES`),
+so a change there changes `cargo-shadow`,
+`mpm-shadow`,
+`pnpm-shadow` and `search-shadow` in one commit
+and every crate's suite compares the copies.
+This round's brief leaves that folder as it is,
+and the plan for these reads counts three rounds that change the folder,
+this one not among them.
+That plan is the state at 18:45 of 2026-11-30 in `doc/handover/cli-git-rust-implementation.md`.
+GitHub issue 6766's round already owns that line:
+its brief says the line is built by `arrival_line` in that file and that a change there changes the four crates.
+So the sentence stays open,
+for that round,
+in the shape this finding asks for:
+
+```text
+Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow; when the shadow that started it shadows another tool, update that shadow to a release that names the tool it looked up, which lets this chain run.
+```
+
+What this round did instead:
+this crate's README now says what a marker with no tool name can be and what repairs each source
+(`README.md:214` to `220`),
+
+> The line names the shadow that started this one,
+> and the repair for the second source is to update that shadow:
+> a release that names the tool it looked up lets this chain run.
+> The repair for the first source is the one the line's PATH advice gives.
+
+and the new test `a_marker_from_an_older_release_stops_and_names_the_shadow_a_person_has_to_update`
+holds the one fact a person acts on,
+that the line names the shadow that started it,
+so a later change cannot take the name away without a failure.
+
+The second source stays hypothetical for this tool,
+as this finding says,
+and this round found no layout of the toolchain that produces it either:
+it needs another tool's real program to run `pnpm` in its own process,
+which no launcher of this repository's toolchain is known to do.
+Where it does not happen,
+an older shape is a loop under this shadow's name,
+which is the source the line's PATH advice fits.
 
 ## What I found sound, and why
 
