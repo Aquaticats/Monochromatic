@@ -1513,10 +1513,8 @@ fn every_name_that_leads_to_one_socket_answers_as_that_socket() {
         through_var.display()
     );
     // What: the same socket spelled with a `..` part, which the file system reads against the parts before it.
-    let through_dot_dot: std::path::PathBuf = bus_folder
-        .join("..")
-        .join("dbus")
-        .join("system_bus_socket");
+    let through_dot_dot: std::path::PathBuf =
+        bus_folder.join("..").join("dbus").join("system_bus_socket");
     assert!(
         the_same_socket(through_dot_dot.as_path(), socket.as_path()),
         "a name with a `..` part in it is the same socket: {}",
@@ -1555,7 +1553,8 @@ fn every_name_that_leads_to_one_socket_answers_as_that_socket() {
     //  and a name nothing stands at.
     // Why: the comparison has to be able to answer no, or the arms above prove nothing about it.
     let session_bus: std::path::PathBuf = root.join("run").join("user").join("1000").join("bus");
-    std::fs::create_dir_all(session_bus.parent().expect("the user folder")).expect("the user folder");
+    std::fs::create_dir_all(session_bus.parent().expect("the user folder"))
+        .expect("the user folder");
     std::fs::write(session_bus.as_path(), b"").expect("the stand-in session bus");
     assert!(
         !the_same_socket(session_bus.as_path(), socket.as_path()),

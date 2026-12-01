@@ -134,8 +134,7 @@ pub(crate) fn the_same_socket(
     //  and no resolved spelling matches,
     //  which is one file with two names;
     //  a name the kernel cannot answer for proves nothing.
-    if let (Ok(named_file), Ok(socket_file)) =
-        (std::fs::metadata(named), std::fs::metadata(socket))
+    if let (Ok(named_file), Ok(socket_file)) = (std::fs::metadata(named), std::fs::metadata(socket))
     {
         return named_file.dev() == socket_file.dev() && named_file.ino() == socket_file.ino();
     }
