@@ -604,10 +604,10 @@ fn start_standing_tool(
 fn wait_for_the_tool(pid_file: &Path) -> Option<i32> {
     let deadline: std::time::Instant = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while std::time::Instant::now() < deadline {
-        if let Ok(text) = fs::read_to_string(pid_file) {
-            if let Ok(number) = text.trim().parse::<i32>() {
-                return Some(number);
-            }
+        if let Ok(text) = fs::read_to_string(pid_file)
+            && let Ok(number) = text.trim().parse::<i32>()
+        {
+            return Some(number);
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
@@ -671,15 +671,16 @@ fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
             status.signal().is_none(),
             "the shadow reports the stop as a code, so the tool's own status can be kept for a signal the tool got"
         );
-        // What:     The check waits up to two seconds for the tool to leave the process table, which it does in
-        // milliseconds when the signal was carried.
+        // What:     The check waits up to five seconds for the tool to leave the process table, which it does in
+        // milliseconds when the signal was carried; `SIGQUIT` dumps a core through `systemd-coredump`, which is the
+        // slowest of the four.
         // Why:      A tool left behind would keep reading the disk with nobody watching its output.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // expect(await goneWithin(toolNumber, 2000)).toBe(true);
         // ```
-        let deadline: std::time::Instant = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let deadline: std::time::Instant = std::time::Instant::now() + std::time::Duration::from_secs(5);
         while std::time::Instant::now() < deadline && still_running(tool_number) {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
@@ -720,4 +721,33 @@ fn the_same_signal_to_the_tool_alone_gives_the_same_shell_code() {
     let status = child.wait().expect("wait for the stand-in");
     assert_eq!(shell_exit_code(status), 128 + libc::SIGTERM, "the control's own code");
     assert_eq!(child.id() as i32, direct_number, "the stand-in kept its process number through `exec`");
+}
+
+/// A search that a script of the family hands on is capped once, by the shadow the caller started.
+#[test]
+fn a_search_the_grep_family_hands_on_is_capped_once() {
+    let (root, path_variable) = make_world();
+    // The stand-in `egrep` is GNU's shape: a script whose last line hands the search to `grep`, which here is the
+    // shadow's own link. It prints past the cap, so a second cap would print a second line.
+    let shadow_grep: PathBuf = root.path().join("shadow").join("grep");
+    write_script(
+        &root.path().join("real"),
+        "egrep",
+        &format!("exec '{}' X .", shadow_grep.display()),
+    );
+    write_script(&root.path().join("real"), "grep", &printing(MAX_OUTPUT_BYTES * 2));
+    std::os::unix::fs::symlink(SHADOW_EXECUTABLE, root.path().join("shadow").join("egrep"))
+        .expect("make the egrep shadow link");
+
+    let output: Output = run_tool(root.path(), "egrep", &texts(&["X", "."]), &path_variable);
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(
+        output.stdout.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "the outer cap bounds what the family script hands on"
+    );
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
+    let stops: usize = stderr.matches("search-shadow: stopped").count();
+    assert_eq!(stops, 1, "the run must be capped once and not once per shadow: {stderr}");
 }
