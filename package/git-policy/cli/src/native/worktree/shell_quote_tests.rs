@@ -482,32 +482,42 @@ fn version_of(shell: &str) -> Option<String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
         Err(error) => return Some(format!("(no version line: {error})")),
     };
-    // What: whether the shell took `--version` at all, which `dash` does not: it answers with its own complaint and a
-    //       status that is not zero.
-    // Why:  a complaint is no version, and the release of a shell without a version word is read from the machine's
-    //       own package records instead.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!output.status.success()) return '(no version line of its own)';
-    // ```
-    if !output.status.success() {
-        return Some(String::from("(no version line of its own)"));
-    }
     // What: the first line either stream holds.
-    // Why:  a version line is for a reader, and every shell here prints one somewhere.
+    // Why:  a version line is for a reader, and ksh writes its own to standard error with a status that is not zero,
+    //       so the streams are read together and the status says nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const text = `${output.stdout}${output.stderr}`.split('\n').find((line) => line.trim() !== '') ?? '(no version line)';
+    // const text = `${output.stdout}${output.stderr}`;
     // ```
     let mut both: Vec<u8> = output.stdout.clone();
     both.extend_from_slice(output.stderr.as_slice());
     let text: String = String::from_utf8_lossy(both.as_slice()).into_owned();
+    // What: the first line that holds anything.
+    // Why:  a shell's own complaint about the word is the only other line such a run prints, and it is named as one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of text.split('\n')) { if (line.trim() !== '') return line.trim(); }
+    // return '(no version line)';
+    // ```
     for line in text.lines() {
-        if !line.trim().is_empty() {
-            return Some(String::from(line.trim()));
+        let trimmed: &str = line.trim();
+        if trimmed.is_empty() {
+            continue;
         }
+        // What: whether the line is the shell's own complaint about `--version`, as `dash` answers it.
+        // Why:  `dash` has no version word at all, so its complaint is no version, and the release of such a shell is
+        //       read from the machine's own package records.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (trimmed.startsWith(`${shell}: `)) return '(no version line of its own)';
+        // ```
+        if trimmed.starts_with(format!("{shell}: ").as_str()) {
+            return Some(String::from("(no version line of its own)"));
+        }
+        return Some(String::from(trimmed));
     }
     return Some(String::from("(no version line)"));
 }
