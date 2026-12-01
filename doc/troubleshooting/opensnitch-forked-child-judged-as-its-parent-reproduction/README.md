@@ -461,6 +461,11 @@ What the machines needed that the workflow does not:
   It was seen on this line twice on one machine and never on `v1.7.2` or `v1.8.0`;
   the cause was not read out of the daemon's source,
   and a hosted runner may not meet it at all.
+  That reading was taken with the piped form of the question,
+  which this text's passage on what was run on GitHub shows to misread a rule that is there,
+  so it does not show that the daemon had made no such rule.
+  The second start stays,
+  and no hosted job has needed it since the step takes a table's listing whole.
   That second start now waits for the daemon it stopped to end.
   What that wait is for is measured in this text's passage on what was run on GitHub:
   a daemon keeps its queue for up to five seconds after it has been asked to stop.
@@ -608,13 +613,75 @@ and what was not:
   the release's own `default-config.json` sets `Server.LogFile` to `/var/log/opensnitchd.log`,
   and the daemon moves to that file while it reads the configuration,
   so `-log-file` held the first five lines of a start and nothing about the firewall.
-  Why the daemon is left without such a rule in those three jobs is therefore still not found:
-  no run of this workflow has been made since the step began to print what it found,
-  and no rented machine met the state in the forty starts above.
-  A run of `v1.8.0` that stops in the setup now says what the machine held,
-  and that is what the next run of this workflow has to show.
-  Until one does,
-  a stop in the setup of either job says nothing about the fault.
+  No rented machine met the state in the forty starts above.
+  The cause was found on hosted runners on 2026-12-01,
+  and it is in this step and not in the daemon.
+  The step asked by piping a table's listing into a search that stops at its first match,
+  in a script that runs under `pipefail`:
+  a lister that has not written its last line when the search ends is ended by a broken pipe,
+  the pipeline then answers for the lister,
+  and a rule that is there reads as absent.
+  [The twenty-third][run-23] run was the first hosted one whose step printed the ruleset.
+  Its `stock` job stopped in the setup on `v1.8.0` after both starts,
+  and the ruleset it printed 16 ms and 12 ms after saying that no rule queued held the table `inet opensnitch` with all three of its queue rules.
+  The `patched` job of [the twenty-fifth][run-25],
+  on `master`,
+  printed the same 17 ms after its first start and went on after its second.
+  The step was then changed to take the listing whole,
+  to say at which try and how long after the daemon's start it saw a rule,
+  and to ask the piped form twenty times beside it,
+  printing what the lister and the search each answered.
+  The five runs of that step,
+  [the twenty-sixth][run-26] to [the thirtieth][run-30],
+  say which it was.
+  In all ten of their jobs the step saw a rule that queues at its second try,
+  between 0.28 s and 0.47 s after the daemon was started,
+  and no job stopped in the setup.
+  In the eight jobs on `v1.8.0` and `master` the piped form,
+  asked of the table `inet opensnitch`,
+  said that no rule queued on 88 of 160 askings,
+  between 5 and 20 of the 20 in a job,
+  and every one of the 88 came with the lister ended by the signal (status 141) and the search having found the rule (status 0).
+  In the two jobs on `v1.7.2` it was asked of that line's tables `inet filter` and `inet mangle`,
+  and said that a rule queued on all 80 askings.
+  So the `stock` job of the twenty-third run stopped on a misread of rules that its own ruleset shows were there.
+  The three jobs of the twentieth to the twenty-second run stopped at the same question asked the same way;
+  their rulesets were not printed,
+  so for those three it is the reading that fits and not one their logs show.
+  A stop in the setup said nothing about the daemon or about the fault.
+  Why the forty starts on rented machines never met it is not measured:
+  how often the piped form loses depends on when the search ends against the lister's writes,
+  and that was timed on neither kind of machine.
+  The step keeps asking the piped form beside the other,
+  so every run shows how often that form would have misread.
+- eight more runs were made on 2026-12-01 on the step in its last two forms,
+  each with ten tries in every job that reached the asserting step.
+  On the step that prints the ruleset:
+  [the twenty-third][run-23] on `v1.8.0`,
+  [the twenty-fourth][run-24] on `v1.7.2`
+  and [the twenty-fifth][run-25] on `master` at `a1353848`.
+  On the step that takes the listing whole:
+  [the twenty-sixth][run-26],
+  [the twenty-seventh][run-27] and [the twenty-eighth][run-28] on `v1.8.0`,
+  [the twenty-ninth][run-29] on `master`
+  and [the thirtieth][run-30] on `v1.7.2`.
+  The `stock` job judged the child as something else on three of ten tries in the twenty-fourth,
+  four in the twenty-fifth,
+  five in the twenty-sixth,
+  four in the twenty-eighth
+  and two in the twenty-ninth,
+  and failed on the asserting step each time.
+  It judged the child as itself on all ten in the twenty-seventh and in the thirtieth,
+  and made no try in the twenty-third.
+  The `patched` job of all eight judged the child as itself on all ten.
+  The twenty-fifth and the twenty-ninth are the first runs that reproduce the fault on `master`.
+- counted over the thirteen runs from the eighteenth to the thirtieth,
+  the `stock` job reached the asserting step in ten runs and showed the fault in six of them,
+  on 20 of 100 tries:
+  on `v1.7.2` in two of three runs and on 5 of 30 tries,
+  on `master` in two of three and on 6 of 30,
+  and on `v1.8.0` in two of four and on 9 of 40.
+  The `patched` job reached that step in twelve runs and showed the fault on none of 120 tries.
 
 The runs of this workflow that reproduce the fault,
 each with the `stock` job failing on the asserting step with status 1 and the `patched` job passing:
@@ -626,11 +693,15 @@ each with the `stock` job failing on the asserting step with status 1 and the `p
 [the fifteenth][run-15],
 [the sixteenth][run-16],
 [the seventeenth][run-17],
-and,
+[the twenty-sixth][run-26] and [the twenty-eighth][run-28];
 on `v1.7.2`,
-[the eighteenth][run-18].
+[the eighteenth][run-18] and [the twenty-fourth][run-24];
+and on `master` at `a1353848`,
+[the twenty-fifth][run-25] and [the twenty-ninth][run-29].
 [The third][run-3] is red on that step as well and reproduces nothing:
 its step stopped with status 2 before it made a try.
+[The twenty-third][run-23] is red in its setup step and reproduces nothing:
+its `stock` job made no try.
 The seventeenth ran the asserting step as it now stands.
 
 [run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
@@ -655,6 +726,14 @@ The seventeenth ran the asserting step as it now stands.
 [run-20]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46697234886
 [run-21]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698849326
 [run-22]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46698855859
+[run-23]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46747373015
+[run-24]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46747451058
+[run-25]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46747476993
+[run-26]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46750842731
+[run-27]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46750920738
+[run-28]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46750942200
+[run-29]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46750976419
+[run-30]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46751011080
 
 ## Disclosure
 
