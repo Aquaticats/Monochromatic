@@ -582,14 +582,15 @@ fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
 /// ```
 fn the_root_of_a_hierarchy() -> String {
     // What: the path the container's own line printed, which is `/`, as one read the controls below share.
-    // Why:  a tail expression here keeps the function one read and one answer, and `expect` says what a line
-    //  without a path would be.
+    // Why:  the name carries the answer to its three assertions, and `expect` says what a line without a path is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const root = thePathTheLinePrints(THE_CONTAINERS_OWN_LINE)!;
     // ```
-    the_path_the_line_prints(THE_CONTAINERS_OWN_LINE).expect("the container's line prints a path")
+    let root: String = the_path_the_line_prints(THE_CONTAINERS_OWN_LINE)
+        .expect("the container's line prints a path");
+    return root;
 }
 
 /// What:
@@ -621,13 +622,15 @@ fn the_empty_path() -> String {
         .strip_suffix(THE_ROOT_OF_A_HIERARCHY)
         .expect("the container's own line ends at the root it printed");
     // What: what the reader answers for a line whose path is empty text, as one read the controls below share.
-    // Why:  a tail expression here keeps the function one read and one answer, so the text is not spelled twice.
+    // Why:  the text is taken from the reader and never spelled, so the control holds only while the reader answers it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return thePathTheLinePrints(line)!; // ''
     // ```
-    the_path_the_line_prints(line).expect("the unified line still holds a path, empty as it is")
+    let empty: String = the_path_the_line_prints(line)
+        .expect("the unified line still holds a path, empty as it is");
+    return empty;
 }
 
 /// What:
