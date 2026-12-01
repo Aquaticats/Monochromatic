@@ -494,11 +494,12 @@ fn refuses_a_wide_rg_walk_with_no_path_at_a_repository_root() {
 /// What:
 /// A flag of the `--ignore-file` source widens nothing when no rule file is named for that source to govern.
 /// Why:
-/// ripgrep adds only the files `--ignore-file` names (`hiargs.rs`: `if !no_ignore_files { for path in ignore_file }`),
+/// ripgrep adds only the files `--ignore-file` names (`hiargs.rs`:
+/// `if !no_ignore_files { for path in ignore_file }`),
 /// so `rg --no-ignore-files needle` walks exactly what `rg needle` walks and must not be refused,
 /// while the same flag beside a named rule file does stop that file's rules and is refused.
-/// The measurement behind both sentences is the table of
-/// `src/widening_flag_pair_tests.rs`: its arm that names no rule file shows the flag changing no part of the walk.
+/// The measurement behind both sentences is the table of `src/widening_flag_pair_tests.rs`:
+/// its arm that names no rule file shows the flag changing no part of the walk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -719,7 +720,8 @@ fn lets_through_everything_that_is_not_a_wide_unbounded_rg_walk() {
 /// so a pipe or a redirected file does not bounded the walk it would make.
 /// ripgrep 16.0.0 run at a repository root:
 /// `printf 'x\n' | rg --hidden --files` and `rg --hidden --files < a.txt` both listed every hidden file,
-/// while `rg --hidden --files < /dev/null` (a character device, so no input at all) is refused either way.
+/// while `rg --hidden --files < /dev/null` (a character device,
+/// so no input at all) is refused either way.
 #[test]
 fn refuses_a_wide_files_listing_beside_readable_standard_input() {
     for kind in [StdinKind::Pipe, StdinKind::File, StdinKind::Socket] {
@@ -794,7 +796,10 @@ fn refuses_a_wide_files_listing_beside_readable_standard_input() {
 
 /// ripgrep reads a one-letter flag's value from the rest of the same word and strips one `=` after the letter.
 /// Measured with ripgrep 16.0.0:
-/// `printf 'alpha\n' | rg -f=- a.txt`, `-f-`, `-f -`, `--file=-` and `--file -` all printed `alpha needle`.
+/// `printf 'alpha\n' | rg -f=- a.txt`,
+/// `-f-`,
+/// `-f -`,
+/// `--file=-` and `--file -` all printed `alpha needle`.
 #[test]
 fn reads_the_patterns_from_a_pipe_named_with_an_equals_sign() {
     for arguments in [&["-f=-", "a.txt"][..], &["-uf=-", "a.txt"]] {
@@ -824,8 +829,10 @@ fn reads_the_patterns_from_a_pipe_named_with_an_equals_sign() {
     }
 }
 
-/// ripgrep reads the last flag for a part of the walk, so a later narrowing flag takes back an earlier widening one.
-/// Measured with ripgrep 16.0.0 in a repository root holding `a.txt`, `.dotfile` and an ignored `ignored.txt`:
+/// ripgrep reads the last flag for a part of the walk,
+/// so a later narrowing flag takes back an earlier widening one.
+/// Measured with ripgrep 16.0.0 in a repository root holding `a.txt`,
+/// `.dotfile` and an ignored `ignored.txt`:
 /// `rg --hidden --no-hidden needle` and `rg -u --ignore needle` printed `a.txt` only,
 /// while `rg -uu --ignore needle` still printed `.dotfile`,
 /// `rg --hidden --no-ignore --no-hidden needle` still printed `ignored.txt`,

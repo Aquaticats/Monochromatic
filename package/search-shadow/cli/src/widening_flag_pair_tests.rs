@@ -5,11 +5,13 @@
 //! with and without the rule file of the `--ignore-file` source and with a ripgrep configuration file.
 //! Why:
 //! The reader keeps one switch per part of the walk and lets the last flag for a part decide.
-//! That reading is a claim about another program, so it is measured against the real tool and kept:
+//! That reading is a claim about another program,
+//! so it is measured against the real tool and kept:
 //! `tests/widening_flag_pairs/table.json` holds one row per combination,
 //! and `tests/widening_flag_pairs/measure_the_widening_flag_pairs.ts` measures those rows again.
 //! The reader's own cases cannot show this:
-//! a case written from the same understanding as the code agrees with the code, not with ripgrep.
+//! a case written from the same understanding as the code agrees with the code,
+//! not with ripgrep.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,26 +66,32 @@ use std::process::{
 /// Imports the reader under test and the two types its answer is read through.
 use crate::policy::{
     WalkDescription,
-    WalkPart,
     describe_walk,
     words_ripgrep_reads,
 };
 
-/// Imports the reader of ripgrep's configuration file, so the rows of the third arm are decided by the same code a
-/// search uses and not by a second copy of the rule.
+/// Imports the reader of ripgrep's configuration file,
+/// so the rows of the third arm are decided by the same code a search uses and not by a second copy of the rule.
 use crate::rg_config;
 use crate::rg_config::RipgrepConfig;
 
-/// Imports the six ignore sources, which `WalkPart` wraps one by one.
+/// Imports the six ignore sources,
+/// which `WalkPart` wraps one by one.
 use crate::rg_flags::IgnoreSource;
 
-/// Imports the scratch directory beside the build output, where the configuration file of the third arm is written.
+/// Imports the parts of the walk the reader answers with.
+use crate::walk_part::WalkPart;
+
+/// Imports the scratch directory beside the build output,
+/// where the configuration file of the third arm is written.
 use crate::test_scratch;
 
 /// What:
 /// `const TABLE_TEXT: &str = include_str!("../tests/widening_flag_pairs/table.json")` reads the measured table
 /// into the test binary at compile time
-/// (`&str` is the borrowed view of text; `String` is the owned sibling, and `&'static str` says the text lives
+/// (`&str` is the borrowed view of text;
+/// `String` is the owned sibling,
+/// and `&'static str` says the text lives
 /// as long as the program).
 /// Why:
 /// The test then needs no working directory and no file at run time,
@@ -96,10 +104,11 @@ use crate::test_scratch;
 const TABLE_TEXT: &str = include_str!("../tests/widening_flag_pairs/table.json");
 
 /// What:
-/// `const MEASURE_COMMAND: &str` is the command that measures the table again, printed by every failure a version
-/// mismatch causes.
+/// `const MEASURE_COMMAND: &str` is the command that measures the table again,
+/// printed by every failure a version mismatch causes.
 /// Why:
-/// A person whose ripgrep moved needs the one command that settles the question, not the table's path.
+/// A person whose ripgrep moved needs the one command that settles the question,
+/// not the table's path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +120,8 @@ const MEASURE_COMMAND: &str = "node package/search-shadow/cli/tests/widening_fla
 /// `const FILES_PART: &str = "files"` is the name the table and this test use for the part of the walk that the
 /// `--ignore-file` flags govern.
 /// Why:
-/// That part is the one part a row can be unable to observe, so its name is written once.
+/// That part is the one part a row can be unable to observe,
+/// so its name is written once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,7 +132,8 @@ const FILES_PART: &str = "files";
 /// What:
 /// `fn the_table() -> Value` parses the measured table.
 /// Why:
-/// Every case below reads the same document, and a broken table must stop the test with one clear sentence.
+/// Every case below reads the same document,
+/// and a broken table must stop the test with one clear sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,7 +152,8 @@ fn the_table() -> Value {
 /// What:
 /// `fn fixture_of(table: &Value) -> &Value` answers the table's record of the fixture its runs used.
 /// Why:
-/// Three cases read the fixture's own fields, and a missing record must name itself once.
+/// Three cases read the fixture's own fields,
+/// and a missing record must name itself once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,7 +172,9 @@ fn fixture_of(table: &Value) -> &Value {
 /// What:
 /// `fn text_of(document: &Value, key: &str) -> String` reads one JSON string out of an object as owned text.
 /// Why:
-/// The version, the generator's path and the mark names are strings, and a missing one must name itself.
+/// The version,
+/// the generator's path and the mark names are strings,
+/// and a missing one must name itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,7 +207,9 @@ fn text_of(
 /// `fn text_items(document: &Value, key: &str) -> Vec<String>` reads one JSON array of strings into an owned list of
 /// owned texts.
 /// Why:
-/// Six of the table's fields are lists of words, marks or flags, and one helper keeps the same sentence for a missing
+/// Six of the table's fields are lists of words,
+/// marks or flags,
+/// and one helper keeps the same sentence for a missing
 /// or mistyped one.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,9 +245,11 @@ fn text_items(
 
 /// What:
 /// `fn number_of(document: &Value, key: &str) -> u64` reads one JSON number out of an object.
-/// `u64` is the unsigned 64-bit integer (its siblings are `u32`, `usize` and `i64`).
+/// `u64` is the unsigned 64-bit integer (its siblings are `u32`,
+/// `usize` and `i64`).
 /// Why:
-/// Two counts of rows are numbers, and `u64` covers any count of rows a table can hold.
+/// Two counts of rows are numbers,
+/// and `u64` covers any count of rows a table can hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,7 +278,8 @@ fn number_of(
 /// `fn part_label(part: WalkPart) -> &'static str` names one part of the walk with the word the table uses for it,
 /// which is also the word the fixture's mark for that part is filed under.
 /// Why:
-/// The table was written by another program, so this test needs a name for each part that a JSON file can hold,
+/// The table was written by another program,
+/// so this test needs a name for each part that a JSON file can hold,
 /// and one function keeps the two vocabularies from drifting.
 ///
 /// In TS you'd write (pseudocode):
@@ -287,8 +306,9 @@ fn part_label(part: WalkPart) -> &'static str {
 /// `fn sorted(mut items: Vec<String>) -> Vec<String>` orders a list of names so two lists with the same items are
 /// equal.
 /// Why:
-/// The order the reader happens to write its parts in, and the order a run happens to print its files in, are not
-/// facts about ripgrep.
+/// The order the reader happens to write its parts in,
+/// and the order a run happens to print its files in,
+/// are not facts about ripgrep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,7 +324,8 @@ fn sorted(mut items: Vec<String>) -> Vec<String> {
 /// `fn without_the_files_part(items: Vec<String>) -> Vec<String>` copies a list of part names without the `files`
 /// part.
 /// Why:
-/// A row that names no `--ignore-file` cannot observe that part, so both sides of the comparison drop it there.
+/// A row that names no `--ignore-file` cannot observe that part,
+/// so both sides of the comparison drop it there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,7 +349,8 @@ fn without_the_files_part(items: Vec<String>) -> Vec<String> {
 /// `fn labels_of(description: &WalkDescription) -> Vec<String>` turns the reader's answer into the sorted list of
 /// part names a row of the table can be compared with.
 /// Why:
-/// One place names the reader's parts, so every comparison speaks the table's words.
+/// One place names the reader's parts,
+/// so every comparison speaks the table's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,7 +369,9 @@ fn labels_of(description: &WalkDescription) -> Vec<String> {
 /// What:
 /// `fn version_parts(version: &str) -> Vec<u64>` splits a three-part version text into its numbers.
 /// Why:
-/// `16.0.0` and `9.0.0` must be compared as numbers, not as text, where `9` sorts after `16`.
+/// `16.0.0` and `9.0.0` must be compared as numbers,
+/// not as text,
+/// where `9` sorts after `16`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -371,8 +395,10 @@ fn version_parts(version: &str) -> Vec<u64> {
 /// What:
 /// `fn the_installed_ripgrep_version() -> String` asks the ripgrep on `PATH` its version.
 /// Why:
-/// The table holds what one version of ripgrep does, so the test must know which version it is holding it against.
-/// A `search-shadow` link is fine here: the shadow runs the real tool and prints its own line after the real one,
+/// The table holds what one version of ripgrep does,
+/// so the test must know which version it is holding it against.
+/// A `search-shadow` link is fine here:
+/// the shadow runs the real tool and prints its own line after the real one,
 /// so the version line is the real tool's either way.
 ///
 /// In TS you'd write (pseudocode):
@@ -478,7 +504,8 @@ fn check_the_installed_version(table: &Value) {
 
 /// What:
 /// `fn words_of_a_row(table: &Value, row: &Value) -> Vec<String>` rebuilds the exact word list the real tool was given
-/// for one row, with the fixture's folder replaced by a stand-in path.
+/// for one row,
+/// with the fixture's folder replaced by a stand-in path.
 /// Why:
 /// The reader must read the same words the measurement did,
 /// or the comparison is about two different commands;
@@ -511,10 +538,13 @@ fn words_of_a_row(
 
 /// What:
 /// `fn arm_and_subject_of(row: &Value, table: &Value) -> (String, Vec<String>)` reads one row's arm and the words that
-/// widen the walk, leaving out the words that say which arm the row belongs to:
-/// `--files`, and the rule file named by `--ignore-file`.
+/// widen the walk,
+/// leaving out the words that say which arm the row belongs to:
+/// `--files`,
+/// and the rule file named by `--ignore-file`.
 /// Why:
-/// The arms differ only in those words, so the subject is what the coverage check compares,
+/// The arms differ only in those words,
+/// so the subject is what the coverage check compares,
 /// and an arm is what says whether the `files` source could be governed at all.
 ///
 /// In TS you'd write (pseudocode):
@@ -579,10 +609,13 @@ fn arm_and_subject_of(
 }
 
 /// What:
-/// `fn joined(arm: &str, subject: &[String]) -> String` builds the one text a row is filed under: its arm and then its
-/// widening words, joined with a byte no argument can hold.
+/// `fn joined(arm: &str, subject: &[String]) -> String` builds the one text a row is filed under:
+/// its arm and then its widening words,
+/// joined with a byte no argument can hold.
 /// Why:
-/// Two lists of keys compare as lists of text, so a missing, extra or duplicated row is one differing line.
+/// Two lists of keys compare as lists of text,
+/// so a missing,
+/// extra or duplicated row is one differing line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -636,10 +669,12 @@ fn configuration_file_of(
 
 /// What:
 /// `fn configuration_of_a_row(words: &[String], row: &Value, configuration_file: &Path) -> RipgrepConfig` answers which
-/// words ripgrep read from a configuration file for one row, by asking the reader a search uses.
+/// words ripgrep read from a configuration file for one row,
+/// by asking the reader a search uses.
 /// Why:
 /// `--no-config` on the command line stops that read,
-/// and that rule is ripgrep's own: a test that decided it here would be a second copy of it,
+/// and that rule is ripgrep's own:
+/// a test that decided it here would be a second copy of it,
 /// agreeing with the reader's copy whatever the real tool does.
 ///
 /// In TS you'd write (pseudocode):
@@ -673,7 +708,8 @@ fn configuration_of_a_row(
 
 /// What:
 /// `fn describe_a_row(table: &Value, row: &Value, configuration_file: &Path) -> WalkDescription` asks the walk reader
-/// about one measured row, through the same composition of configuration words and command line the refusal uses.
+/// about one measured row,
+/// through the same composition of configuration words and command line the refusal uses.
 /// Why:
 /// Calling `describe_walk` directly would test a different path through the code than the one a search takes.
 ///
@@ -728,11 +764,11 @@ fn describe_a_row(
 }
 
 /// What:
-/// `fn printed_marks_of(table: &Value, row: &Value) -> Vec<String>` reads the marks a row's run printed, as a sorted
-/// list of part names.
+/// `fn printed_marks_of(table: &Value, row: &Value) -> Vec<String>` reads the marks a row's run printed,
+/// as a sorted list of part names.
 /// Why:
-/// A mark's name is also the name of the part it stands for, so the run's printed files and the reader's parts compare
-/// directly.
+/// A mark's name is also the name of the part it stands for,
+/// so the run's printed files and the reader's parts compare directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -748,7 +784,8 @@ fn printed_marks_of(
 /// What:
 /// `fn words_text(words: &[String]) -> String` renders a word list for a failure report.
 /// Why:
-/// The report must show the command a differing row stood for, as one readable line.
+/// The report must show the command a differing row stood for,
+/// as one readable line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -760,9 +797,14 @@ fn words_text(words: &[String]) -> String {
 
 /// What:
 /// `fn rows_of(table: &Value) -> &Vec<Value>` answers the table's measured rows as a borrowed list
-/// (`Vec<Value>` owns the list; `&Vec<Value>` lends it, and `&Value` lends one row).
+/// (`Vec<Value>` owns the list;
+/// `&Vec<Value>` lends it,
+/// and `&Value` lends one row).
 /// Why:
-/// Rows are JSON objects, not texts, so `text_items` cannot read them, and two cases need the same list.
+/// Rows are JSON objects,
+/// not texts,
+/// so `text_items` cannot read them,
+/// and two cases need the same list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -786,7 +828,8 @@ fn rows_of(table: &Value) -> &Vec<Value> {
 /// What:
 /// `fn configured_row(row: &Value) -> bool` answers whether this row was measured with a ripgrep configuration file.
 /// Why:
-/// Three cases ask the question, and the second arm's `--no-config` rows make it the only reliable mark of the arm.
+/// Three cases ask the question,
+/// and the second arm's `--no-config` rows make it the only reliable mark of the arm.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -898,7 +941,8 @@ fn the_table_holds_every_flag_alone_and_every_ordered_pair() {
 
 /// What:
 /// `#[test] fn every_measured_row_agrees_with_the_walk_reader()` is the case this file exists for:
-/// for each row, the parts of the walk the reader names are exactly the parts the real tool did not respect,
+/// for each row,
+/// the parts of the walk the reader names are exactly the parts the real tool did not respect,
 /// which its run showed by listing that part's marked file.
 /// Why:
 /// A wrong reading is a guard bypass in one direction and a refused search in the other,
@@ -1026,7 +1070,8 @@ fn every_measured_row_agrees_with_the_walk_reader() {
 /// `fn fixture_configuration_words(table: &Value) -> Vec<String>` answers the words the fixture's ripgrep
 /// configuration file holds.
 /// Why:
-/// A failure report names what the third arm's file added, without reading it again.
+/// A failure report names what the third arm's file added,
+/// without reading it again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

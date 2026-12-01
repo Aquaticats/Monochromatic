@@ -56,6 +56,20 @@ pub mod link;
 pub mod policy;
 
 /// What:
+/// The parts of a ripgrep walk that a flag can widen,
+/// and the reading that turns the walk reader's switches into the list of them.
+/// Why:
+/// `policy.rs` writes one switch per part,
+/// and this file says what those switches mean,
+/// which is the reading the table under `tests/widening_flag_pairs/` holds against the real tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './walk-part.ts';
+/// ```
+pub mod walk_part;
+
+/// What:
 /// `pub mod rg_flags;` declares the module holding ripgrep's own flag vocabulary:
 /// which long flags and which one-letter flags exist,
 /// which take a value,
@@ -168,8 +182,8 @@ mod policy_tests;
 /// The test that holds the walk reader against what the real ripgrep walked for every widening flag alone and for
 /// every ordered pair of two of them.
 /// Why:
-/// The table it reads was measured by another program, so the reading is checked against ripgrep rather than
-/// against a second copy of the same understanding.
+/// The table it reads was measured by another program,
+/// so the reading is checked against ripgrep rather than against a second copy of the same understanding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
