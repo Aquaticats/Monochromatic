@@ -7,8 +7,13 @@
 //! the folder stays behind as an ordinary directory and every path below it answers "no such file or directory".
 //! The mount table is the fact that closes the other side of that state:
 //! a folder the table names is a file system that is there now,
-//! so a lock missing below it is a lock that is not there,
+//! so a lock missing from a folder the table names is a lock that is not on that file system,
 //! whatever a person wrote into the empty mount point while the file system was away.
+//! A folder the table names above the lock's own folder is the weaker fact:
+//! that file system holds a tree of its own,
+//! which can be missing the folder the lock was read in,
+//! so the rule asks the record of read locks before it rests on that answer
+//! (L-6 of the second-pass read of `0.2.7-alpha.30`).
 //! It is read here rather than through `findmnt`,
 //! which reads these same bytes and adds a process start.
 //! The kernel writes this file for the process's own namespace
