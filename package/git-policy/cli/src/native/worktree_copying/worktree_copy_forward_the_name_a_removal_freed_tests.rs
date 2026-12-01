@@ -3,8 +3,35 @@
 //! and a folder that stands at that name without the removal having left it.
 
 use super::*;
+// What:     `use crate::fs_btrfs_ioctl::subvolume_create_at;` imports the kernel call that makes a
+//           subvolume, which is what a volume this program did not make is in the control below.
+// Why:      The volume has to be a real one, because the removal's pass asks the kernel what each
+//           entry is and never a list of names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { subvolumeCreateAt } from '../fs_btrfs_ioctl';
+// ```
 use crate::fs_btrfs_ioctl::subvolume_create_at;
+// What:     `use crate::fs_btrfs_test_support::btrfs_fixture;` imports the fixture root a control
+//           that needs the btrfs ioctls is given, and the loud report where there is none.
+// Why:      A subvolume can be made only on btrfs, so the control names its fixture and returns
+//           where this run acknowledged that there is none.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { btrfsFixture } from '../fs_btrfs_test_support';
+// ```
 use crate::fs_btrfs_test_support::btrfs_fixture;
+// What:     `use crate::test_support::{REAL_GIT, git, isolated_overlay, remove, repository};`
+//           imports the fixture maker and the helpers that start real Git hermetically.
+// Why:      The route is served through real Git, so the control makes the repository,
+//           its worktree and its endings the way every other control of this folder does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { REAL_GIT, git, isolatedOverlay, remove, repository } from '../test_support';
+// ```
 use crate::test_support::{
     REAL_GIT,
     git,
@@ -12,9 +39,56 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_removal_the_folder_a_removal_left::TheRecordsPresent;
-use crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left;
+// What:     `use crate::worktree_identity::WorktreeIdentity;` imports the shape of the repository a
+//           forwarded command runs in.
+// Why:      The facts of one invocation say which worktree the command stands in.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { WorktreeIdentity } from '../worktree_identity';
+// ```
+use crate::worktree_identity::WorktreeIdentity;
+// What:     `use crate::worktree_removal_stops_units::WorktreeAboutToGo;` imports the worktree a
+//           removal is about to take, which the run's stop step is handed.
+// Why:      The step a control hands in must have the signature the run calls it with, and this
+//           control's step does nothing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { WorktreeAboutToGo } from '../worktree_removal_stops_units';
+// ```
+use crate::worktree_removal_stops_units::WorktreeAboutToGo;
+// What:     `use crate::worktree_copying::worktree_copy_forward::{TheRunsOwnSteps,
+//           run_forwarded_git_with_its_own_steps};` imports the run this control serves, and the
+//           two steps it is handed.
+// Why:      The look at the freed name is made inside that run, so the control reaches it by
+//           running the same function the release reaches.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { type TheRunsOwnSteps, runForwardedGitWithItsOwnSteps } from './worktree_copy_forward';
+// ```
+use crate::worktree_copying::worktree_copy_forward::{
+    TheRunsOwnSteps,
+    run_forwarded_git_with_its_own_steps,
+};
+// What:     `use std::ffi::OsString;` imports an owned operating-system string, which a command line
+//           is made of. Its borrowed sibling is `&OsStr`; the UTF-8 pair is `String`/`&str`.
+// Why:      The arguments of a run are handed as owned strings, so the control builds them as ones.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No 1:1 equivalent — a string that may hold any bytes.
+// ```
+use std::ffi::OsString;
+// What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
+// Why:      A fixture's directories are made once and read as borrowed paths, and the canonical
+//           worktree a removal names is an owned one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Path } from '../paths';
+// ```
 use std::path::{
     Path,
     PathBuf,
@@ -109,21 +183,6 @@ fn a_removal_around_a_volume_that_stands_answers_success_and_is_not_read_as_a_wr
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
-    );
-    // What:     what the look at the freed name answers now that the command has ended.
-    // Why:      this is the same reading the served run makes, so it says whether the folder standing there
-    //           would have been read as one a program outside wrote into.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // console.error('the look says: ' + theFolderARemovalLeft(worktree, records));
-    // ```
-    let records: TheRecordsPresent<'_> = TheRecordsPresent {
-        common_dir: common.as_path(),
-    };
-    eprintln!(
-        "the look at the freed name answers: {:?}",
-        the_folder_a_removal_left(worktree.as_path(), &records)
     );
     assert_eq!(
         finished,
