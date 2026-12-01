@@ -2,12 +2,13 @@
  Destroying and listing, on the OVHcloud backend: what a destroy ends at the
  provider and on this host, and what the project's listing says.
 
- A destroy returns only once the project's listing has let its machines go, and it
- removes the folder this host kept under that name only when no listed machine
- holds the name any more, because a machine that is gone at the provider is what a
- folder left here names. A sweep deletes every mvm-owned instance, sweeps the
- snapshots an interrupted clone could have left, and removes the folders under
- names no instance carries any more.
+ A destroy returns only once two reads an interval apart find its machines gone
+ from the project's listing and their own records, and it removes the folder this
+ host kept under that name only when no listed machine holds the name any more,
+ because a machine that is gone at the provider is what a folder left here names.
+ A sweep deletes every mvm-owned instance, sweeps the snapshots an interrupted
+ clone could have left, and removes the folders under names no instance carries
+ any more.
 
  @module
  */
@@ -60,7 +61,8 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Destroys the machines one word names on OVHcloud. A stopped instance still bills,
  so this is the only operation that ends a machine's cost, and it returns only once
- the project's listing has let the machines go.
+ two reads an interval apart find the machines gone from the project's listing and
+ from their own records.
 
  The word is read once, against the project's listing: a name, which ends every
  machine the listing holds under it, or an identifier, which ends the one machine
@@ -232,8 +234,8 @@ async function deleteAndWait({
   const listing = await waitUntilDeleted({ instances: deleted, },);
   rl.info((machineCount
     === 1)
-    ? `VM ${target.name} destroyed and gone from the project's listing`
-    : `every VM named ${target.name} destroyed and gone from the project's listing`,);
+    ? `VM ${target.name} destroyed: the project's listing has let it go and its own record answers no machine`
+    : `every VM named ${target.name} destroyed: the project's listing has let them go and their own records answer no machine`,);
   return listing;
 }
 
