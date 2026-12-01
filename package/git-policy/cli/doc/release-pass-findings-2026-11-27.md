@@ -6258,7 +6258,7 @@ whose snapshot cannot hold the lists,
 and the installation's own notices were printed nowhere on that path.
 
 What changed:
-`worktree_copy_stage_left_out.rs` (new) writes the four lists into the stage container beside the payload and the registration record,
+`worktree_copy_stage_left_out.rs` (new) writes the lists into the stage container beside the payload and the registration record,
 before the journal exists,
 and `worktree_copy_recovery.rs` reads them there and prints the same lines through the same function the staging command uses (`worktree_copy_notices::left_out_notices`).
 The record goes with the container,
@@ -6272,7 +6272,7 @@ red with the recovery's notice list emptied,
 where the only line is the summary;
 green otherwise.
 Beside it,
-`worktree_copy_stage_left_out::tests` holds the four lists round-tripping (including a repository path whose bytes are not text) and a stage with no record or a damaged one answering every list empty.
+`worktree_copy_stage_left_out::tests` holds the lists round-tripping (including a repository path whose bytes are not text) and a stage with no record or a damaged one answering every list empty.
 
 ### F9, Low, held: a record with no `ended` line read as a copy a kill cut off, and its line promised a finish nothing makes
 

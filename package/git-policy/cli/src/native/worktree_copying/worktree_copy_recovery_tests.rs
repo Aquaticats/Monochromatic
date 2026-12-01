@@ -1833,7 +1833,7 @@ fn a_journal_of_a_copy_that_installed_is_counted_as_recovered() {
 /// which kept changing and which stands on another file system;
 /// the command that finishes an interrupted copy never saw that step,
 /// so before this round it installed the whole stage and said nothing about a file that never arrived.
-/// The stage writes those four lists into its own container,
+/// The stage writes those five lists into its own container,
 /// and the command that settles its journal reads them there.
 ///
 /// In TS you'd write (pseudocode):

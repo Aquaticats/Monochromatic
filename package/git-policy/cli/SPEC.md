@@ -1259,7 +1259,7 @@ FIFOs and device nodes cannot be copied into another worktree and mean nothing t
 so the walk leaves each of them out before anything is opened,
 one stderr line names them,
 and the rest of the ignored state is copied.
-The stage writes those four lists into its own container before its journal exists,
+The stage writes those five lists into its own container before its journal exists,
 and the command that finishes a copy a kill cut off reads them there and prints the same lines:
 an interrupted copy says what it left out as an uninterrupted one does.
 A stage an earlier release filled holds no such record,
