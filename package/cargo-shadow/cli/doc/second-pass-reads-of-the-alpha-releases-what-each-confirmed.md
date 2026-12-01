@@ -3724,3 +3724,115 @@ reddening that test and nothing else.
 - Medium 6 of the read (removal by access time,
   and the owner's acceptance of the rule) is untouched by this round:
   no file it decides changed.
+
+## The alpha.28 read: the five fault states of the lean pass, and the four a round could close
+
+The read is the second-pass read of `0.1.5-alpha.28` of 2026-11-30,
+a same-vendor second pass and not an independent review,
+made at `682b2ad622dd5b63464917a6434aeb5c63175561` against `0.1.5-alpha.27`'s
+`c433e2eb03fc1557f63b7f2d49402f429ca4d6e8`.
+Its Medium 3 is older than the release and decides whether the cleanup timer may be turned on:
+the owner's bar counts a removal a read names in a fault state as any other
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section "The cleanup timer's bar").
+The read named five fault states in which the lean pass removes what a person would keep.
+This section is written by the round that answered that Medium,
+so it says what the read named,
+what the round closed,
+and what stands as a question.
+
+The round's branch is
+`fix/cargo-shadow-cli-the-lean-pass-removes-nothing-in-the-fault-states-its-readme-names-as-open`;
+its report was in its scratch folder's `keep/`,
+which expires a day after its last change,
+and what must outlast it is in this section,
+in `README.md`,
+in `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`,
+in `doc/how-a-pass-tells-its-own-clock.md`,
+and in the controls it added.
+
+### The five states, and what each does now
+
+- A path reached under another spelling,
+  through a symbolic link,
+  removed.
+  The deepest folder that was there answered "not a folder" for a link,
+  so every path under one read as a deletion,
+  with no reading of the mount table,
+    the register or the record asked at all,
+  and a tree whose ledger named a workspace under a link to a mount point that holds strays went at the seven-day bar.
+  Closed:
+  the three readings,
+    the rule's direct arms,
+    and the question about a folder that is there compare the folders,
+  rather than the bytes of their spellings,
+  following the links of the part of the path that is there.
+  What an account the state never happens on loses:
+  nothing,
+  because the bytes are compared first and the file system is asked only when they differ.
+  Left:
+  a bind mount of a path written another way,
+  which no fixture can build without mounting anything.
+- A link that leads nowhere answered `Gone` on no reading at all.
+  Closed with a fact of its own (`ALinkLeadsNowhere`),
+  which keeps the absence under it and names the link.
+- A build base whose own folder went with its dataset retired the nightly a pin file under it names,
+  with nothing on standard error about the base,
+  because its ledgers were out of reach rather than empty.
+  Closed:
+  the question the pins pass asks before it reads a ledger answers for a folder that is not there at all,
+  keeps every dated nightly,
+  and puts one line naming the base.
+  What it costs:
+  an account whose base folder is gone on purpose keeps its dated nightlies until a build makes the base again.
+- A wall clock stepped two days or more forward put every unit and every tree past its bar at once.
+  Closed:
+  a pass keeps the wall second and this machine's own boot second of its last pass in `lean-clock`,
+  and the difference of the two moves is the wall clock's own step,
+  which every age is weighed against (`doc/how-a-pass-tells-its-own-clock.md`).
+  What an account the state never happens on loses:
+  nothing it removed before;
+  it reads one small file and `/proc/uptime` once a pass.
+  Left:
+  a clock set forward across a reboot,
+  which no process without privilege can tell.
+- No record,
+  and a stray file standing on a bare mount point,
+  still removes.
+  This is the state the read of `0.1.5-alpha.26` recorded and the read of `0.1.5-alpha.27` left open,
+  and it is the one state of the five that no reading of this machine's files can close:
+  a folder that holds entries and that nothing names is the same folder whether a file system was mounted there once or not.
+  The same holds for a record written before the mount point was made,
+  which names no line for it.
+  It stands as a question for the owner,
+    below.
+
+### The question the round could not answer
+
+Whether an absence under a folder that holds entries and that no reading names may keep a tree for good.
+The two answers are not a matter of evidence,
+so neither is the round's:
+
+- Keep every absence under such a folder:
+  no tree is removed again except under a mount point of the mount table,
+  so on this account the idle-trees pass would remove nothing at all while the dataset is mounted,
+  because the build folder is a ZFS dataset mounted by its own property and `/etc/fstab` names no row for it,
+  and the seven-day bar would never be reached again.
+- Keep today's answer,
+  and state it as an accepted limit:
+  the state reads as gone with whatever stands on it,
+  the record closes it on any machine whose passes ran while the file system was mounted,
+  and the first pass after a mount point was created and unmounted within that window removes what lies under it.
+
+### What the bar still lacks after this round
+
+The bar has three parts:
+a release installed,
+a dry run on the real build folder that lists neither of the two named trees,
+and a read that names no wrong removal in any state.
+This round closes four of the five states and leaves the fifth as a question,
+and it is a fix round rather than the release.
+Nothing here is installed,
+no dry run was made,
+and no read of the whole lean pass has been made at the result.
+The owner declares completion.

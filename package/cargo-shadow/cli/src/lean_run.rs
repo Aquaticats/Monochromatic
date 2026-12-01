@@ -255,6 +255,16 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         crate::lean_mounts::remember_what_is_mounted(state.as_deref()),
     );
     say(&mut summary, crate::lean_mounts::reading_notes());
+    // What: `crate::lean_clock::lines()` says the one thing that makes this pass weigh ages against an earlier clock, and nothing on a
+    // pass the two clocks agree about.
+    // Why: the step is read once here, before any mechanism, so every mechanism weighs the same clock and a person is told which
+    // clock that was before the counts that rest on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // say(summary, leanClock.lines());
+    // ```
+    say(&mut summary, crate::lean_clock::lines());
     // What: `pinned` is every name a checkout, a workspace of the base or rustup's settings pins, read before any mechanism runs.
     // Why: the trees pass and the toolchains pass ask the same set, and a pin read twice could answer two ways.
     //

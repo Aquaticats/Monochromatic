@@ -579,6 +579,10 @@ pub mod lean_age_plan;
 /// and since when this tool has seen it do so.
 pub mod lean_age_record;
 
+/// The clock a pass weighs every age against,
+/// and the one state in which the wall clock is not the clock its files were written on.
+pub mod lean_clock;
+
 /// Fixtures of the lean-folder tests.
 #[cfg(test)]
 mod lean_test_support;

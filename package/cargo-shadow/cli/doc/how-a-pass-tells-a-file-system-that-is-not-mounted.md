@@ -161,7 +161,8 @@ open.
 
 Either answer keeps every dated nightly and puts one line in the pass's own output,
 the first naming the base and the second naming `<base>/toolchain`,
-whichever way the file system that holds the base is mounted.
+whichever way the file system that holds the base is mounted,
+and a base whose own folder is not there at all is a third answer of the same kind.
 
 ## What this does not cover
 
@@ -173,24 +174,36 @@ whichever way the file system that holds the base is mounted.
   The record closes it on any machine whose passes ran while the file system was mounted,
   and the service's own schedule is a pass a minute;
   the first pass after a mount point was created and unmounted within that window has no line to read.
-- A path reached under a spelling the mount table does not use
-  (a symbolic link that leads to a mount point,
-  a bind mount of a path written another way)
-  is matched with no line of the record,
-  because the record keeps the spelling the table gave it.
-  Under an empty mount point that reads as the empty folder it looks like,
-  which is the keep direction,
-  and the sentence names the folder as one no mounted file system is a mount point of;
-  a fixture that reached a mounted,
-  empty mount point through a symbolic link showed exactly that
-  (Low 3 of the second-pass read of `0.1.5-alpha.27`).
-- A mount point whose own folder went with its dataset and that no line of the record names cannot be told from a folder that was deleted,
-  and it reads as gone:
+- A path reached under a bind mount of a path written another way is matched with no line of the record,
+  because a pass cannot make one without mounting anything,
+  so no fixture of that state exists here.
+  What an earlier pass left open is answered:
+  a path reached through a symbolic link is matched by the folder rather than by the bytes of its spelling
+  (`src/lean_mounts/one_folder_in_two_spellings.rs`,
+  which follows the links of the part of the path that is there and keeps the missing part as it was written),
+  so an unmounted mount point that holds strays and that the record names keeps the trees whose workspaces lie
+  under a link to it
+  (Low 3 of the second-pass read of `0.1.5-alpha.27`,
+  and the fourth fault state of the read of `0.1.5-alpha.28`).
+- A link that leads nowhere is a fact of its own rather than the kernel's answer that a folder was deleted:
+  the rule keeps the absence under it and names the link,
+  and a person mounts what it names or removes the link
+  (`src/lean_mounts/absence.rs`,
+  the fact `ALinkLeadsNowhere`).
+- A mount point whose own folder went with its dataset cannot be told from a folder that was deleted,
+  and it reads as gone for a path below it that no line of the record names:
   a unit that requires the mount covers that state
   (`RequiresMountsFor=` in `systemd.unit(5)`),
   and the unit this tool writes names no mount
   (Low 4 of the second-pass read of `0.1.5-alpha.26`).
   A line of the record covers it once a pass has seen the file system mounted there.
+  The one folder a pass asks about on purpose is answered even with no line to read:
+  the build base whose own folder is not there at all keeps every dated nightly,
+  and one line names the base,
+  because its ledgers are then out of reach rather than empty
+  (the third fault state of the read of `0.1.5-alpha.28`).
+  What that costs:
+  an account whose base folder is gone on purpose keeps its dated nightlies until a build makes the base again.
 - The record only grows,
   so a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   and a pass in that state keeps more than it removes
