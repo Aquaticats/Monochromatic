@@ -98,3 +98,110 @@ fn a_stage_with_no_record_or_a_damaged_one_answers_nothing_left_out() {
     );
     remove(root.as_path());
 }
+
+/// What:
+/// The bytes of a record just past the bound:
+/// one field the reader asks for nothing about,
+/// and a value that fills the bound with more to spare.
+/// Why:
+/// The record is this command's own file and the writer is unbounded,
+/// so a record past the bound is a state a stage can stand in;
+/// the shortest one shows the refusal without a copy of a real checkout's paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const past = `{"padding":"${'x'.repeat(LEFT_OUT_RECORD_LIMIT)}"}`;
+/// ```
+fn a_record_past_the_bound() -> String {
+    let opening: &str = "{\"padding\":\"";
+    let closing: &str = "\"}";
+    let room: u64 = LEFT_OUT_RECORD_LIMIT + 1 - (opening.len() + closing.len()) as u64;
+    return format!("{opening}{}{closing}", "x".repeat(room as usize));
+}
+
+/// What:
+/// A record past `LEFT_OUT_RECORD_LIMIT` is refused with the bound and the record named,
+/// and the refusal says what ends it.
+/// Why:
+/// A person who meets this refusal has to know which two things stood in the way,
+/// the record and this command's own bound,
+/// and what to do about them;
+/// the reader's own sentence about its limit named neither,
+/// and nothing else the command says about this copy names the record at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(container/'left-out', aRecordPast(LIMIT)); expect((await leftOutOf(container)).message).toContain(String(LIMIT));
+/// ```
+#[test]
+fn a_record_past_the_bound_is_refused_with_its_bound_and_its_path() {
+    let root: PathBuf = fixture("stage-left-out-past-the-bound");
+    let container: PathBuf = root.join("stage");
+    std::fs::create_dir(container.as_path()).expect("container");
+    let record: PathBuf = container.join(STAGE_LEFT_OUT_NAME);
+    std::fs::write(record.as_path(), a_record_past_the_bound()).expect("a record past the bound");
+    let refused: WorktreeCopyError = left_out_of(container.as_path()).expect_err("a record past the bound");
+    assert!(
+        refused.0.contains(record.to_string_lossy().as_ref()),
+        "the refusal names the record it could not read: {}",
+        refused.0
+    );
+    assert!(
+        refused
+            .0
+            .contains(format!("{}", LEFT_OUT_RECORD_LIMIT).as_str()),
+        "the refusal names the bound this command reads at: {}",
+        refused.0
+    );
+    assert!(
+        refused.0.contains("Removing that record file"),
+        "the refusal names what leaves the next command to finish the copy: {}",
+        refused.0
+    );
+    remove(root.as_path());
+}
+
+/// What:
+/// A record refused for a reason that is not the bound names neither the bound nor a line about one.
+/// Why:
+/// The two failures a person can meet at this name are told apart in the words:
+/// one asks for a record to be taken away,
+/// and the other is a permission or a name that is no plain file,
+/// so a person who reads of the bound knows there is no permission to seek.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// symlink(target, container/'left-out'); expect((await leftOutOf(container)).message).not.toContain(String(LIMIT));
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_record_refused_for_another_reason_does_not_name_the_bound() {
+    let root: PathBuf = fixture("stage-left-out-refused-record");
+    let container: PathBuf = root.join("stage");
+    std::fs::create_dir(container.as_path()).expect("container");
+    let record: PathBuf = container.join(STAGE_LEFT_OUT_NAME);
+    let target: PathBuf = root.join("outside-the-stage");
+    std::fs::write(target.as_path(), b"{not the record").expect("the file the link leads to");
+    std::os::unix::fs::symlink(target.as_path(), record.as_path())
+        .expect("a link at the record's name");
+    let refused: WorktreeCopyError =
+        left_out_of(container.as_path()).expect_err("a link at the record's name");
+    assert!(
+        refused.0.contains(record.to_string_lossy().as_ref()),
+        "the refusal names the record it could not read: {}",
+        refused.0
+    );
+    assert!(
+        !refused
+            .0
+            .contains(format!("{}", LEFT_OUT_RECORD_LIMIT).as_str()),
+        "a refusal that is not the bound's does not name the bound: {}",
+        refused.0
+    );
+    assert!(
+        !refused.0.contains("Removing that record file"),
+        "a refusal that is not the bound's asks for no removal: {}",
+        refused.0
+    );
+    remove(root.as_path());
+}

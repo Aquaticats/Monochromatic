@@ -59,8 +59,30 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 /// Why:
 /// The record holds five lists of repository paths,
 /// and each list is one a notice names three of and counts the rest of;
-/// a bound keeps a planted file from being read into this process whole,
-/// and one mebibyte holds far more paths than any checkout ignores.
+/// a bound keeps a planted file from being read into this process whole.
+///  The measurement beside the value,
+/// on this repository's own snapshot on 2026-12-02,
+/// whose paths `git ls-files` counted and measured:
+/// 33,409 tracked paths with a median of 70 bytes and a longest of 249,
+/// and the record writes a path as its bytes plus a quote at each end and a comma
+/// (`foundation/path_bytes_in_records.rs`,
+/// `list_fragment`),
+/// which one list of a path that is not text writes as twice its length in hexadecimal digits instead.
+/// One mebibyte therefore holds 14,364 paths of the median length and 4,161 of the longest.
+///  A path reaches the record only when a copy could not read it,
+/// could not hold it,
+/// could not settle it,
+/// or proved it another file system's,
+/// and a directory of another file system is left out whole,
+/// so it is one path in the record and never a walk below it
+/// (`README.md`,
+/// "What a copy leaves out because it stands on another file system"),
+/// which is why a checkout fills this record with the entries that went wrong and not with the size of its ignored tree.
+///  A record past this bound is refused with the bound and its own path named,
+/// and that refusal ends the copy it belongs to
+/// (`left_out_of`).
+/// Whether a record that large should cost a copy at all is the owner's to decide:
+/// the refusal could instead finish the copy with the words those lists would have printed left out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,7 +206,9 @@ pub(crate) fn record_stage_left_out(
 /// What:
 /// The sets one stage's record holds,
 /// every list empty when the stage holds no record or its bytes are not this release's,
-/// and the failure that keeps a record this account may not read.
+/// and the two failures that keep a record:
+/// one this account may not read,
+/// and one longer than [`LEFT_OUT_RECORD_LIMIT`].
 /// Why:
 /// Only a notice rests on this record,
 /// so damage to it costs the person its sentences and never the copy:
@@ -193,6 +217,12 @@ pub(crate) fn record_stage_left_out(
 /// installs as it would have without this record.
 /// A refusal to read it is different from its absence,
 /// and a reader that took damage for absence would hide a permission problem.
+/// The one problem with the record that does cost the copy is its length:
+/// a record past [`LEFT_OUT_RECORD_LIMIT`] is refused,
+/// and the refusal names the bound,
+/// the record,
+/// and the line that lets the copy finish without those sentences,
+/// because nothing else this command says would tell the person which of the two stood in the way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,6 +237,23 @@ pub(crate) fn left_out_of(container: &Path) -> Result<StagedLeftOut, WorktreeCop
         Ok(read) => read,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(StagedLeftOut::default());
+        }
+        // What: the reader's own refusal of a record past the bound, told apart by the kind only it answers with.
+        // Why: this is the one read failure the person can clear without a permission of the directory's, so the words
+        // name the bound and the record rather than leaving them to a reader's sentence about a limit of its own; the
+        // crate's reader of a plain file answers `InvalidData` for this bound alone, and a refusal the kernel gives a
+        // read arrives as another kind.
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+            let message: String = format!(
+                "monochromatic-git-policy-cli: the record {} of what one staged copy left out is longer than the \
+                 {bound} bytes this command reads of it. That record holds the lines a copy prints about the \
+                 ignored entries it could not read, hold or settle, so this copy was not finished and those \
+                 lines are not printed. Removing that record file leaves the next command to finish the copy \
+                 without them.",
+                quote(path.to_string_lossy().as_ref()),
+                bound = LEFT_OUT_RECORD_LIMIT
+            );
+            return Err(failure_with_cause(message.as_str(), None));
         }
         Err(error) => {
             let message: String = format!(

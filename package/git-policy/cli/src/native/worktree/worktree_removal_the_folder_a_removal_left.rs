@@ -110,10 +110,26 @@ use std::path::{
 ///   a writer whose write lands between a look and the removal's own `rmdir` leaves it at the
 ///   second;
 ///  a third look is what makes the two ends of that window (a look that finds nothing and
-///   a write that arrives after it) rare enough that the words below are true when they are printed.
-///   A look costs one `rmdir`-shaped attempt and waits for nothing,
-///  so three of them hold no command
-///   up.
+///   a write that arrives after it) rare enough that the words for a folder that stays are true
+///   when they are printed.
+///  A look is one `statx` through the held parent,
+///  and a look that finds a folder pays the one walk of that folder,
+///  so a look holds no command up,
+///  and neither do three of them
+///  (`subvolume/fs_beneath_identity.rs`,
+///  `identity_at`;
+///  `worktree_trash_remove.rs`,
+///  `remove_tree_beneath`).
+///  The count is a choice and not a measurement,
+///  because the frequency it covers was never measured:
+///  a control cannot time a real writer against a real destroy,
+///  and the one count of a writer putting the folder back is two of eight runs,
+///  whose own runs are not recorded
+///  (`worktree_removal_the_folder_a_removal_left_tests.rs`).
+///  Whether three is the count to ship,
+///  and whether the look should keep taking the name until it stays free or a deadline passes,
+///  is the owner's to decide;
+///  no record of this repository decides it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
