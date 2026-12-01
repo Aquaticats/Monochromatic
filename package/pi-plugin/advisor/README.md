@@ -274,7 +274,17 @@ Partial updates exclude provider diagnostics,
  and review text.
 Final results retain the operation ledger and display every attempted model.
 
-Each attempt contributes its latest available usage once.
+The ledger records one immutable entry per provider request.
+An attempt holds the requests it sent,
+ so a model asked again with shorter evidence after refusing a request for its size
+ keeps both requests: the refused one with its own sizes,
+ terminal state,
+ diagnostic,
+ and usage,
+ and the one that replaced it.
+An attempt that never reached a provider records no request.
+
+Aggregate usage sums each request's latest available usage once.
 Reasoning tokens are a subset of output tokens,
  not another contribution to total tokens.
 Successful and failed tool results expose aggregate nested usage through Pi's top-level tool usage field.

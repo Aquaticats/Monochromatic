@@ -56,7 +56,7 @@ export function parseAdvisorHostJsonl(text: string,): readonly Record<string, un
 //region Usage accounting verification
 
 /**
- Validate available accounting against the actual per-attempt records.
+ Validate available accounting against the actual per-request records.
  
  @param value - persisted operation
  
@@ -71,11 +71,19 @@ function verifyUsage(value: unknown,): Record<string, unknown> {
     value,
   );
   /**
-   Each logical provider attempt contributes at most its latest observed usage.
+   Every provider request the operation recorded, one entry per dispatch.
    */
-  const attempts = v.parse(
-    RecordsSchema,
-    operation.attempts,
+  const requests = v.parse(
+    v.array(v.object({
+      attemptId: v.number(),
+      request: v.number(),
+      state: v.string(),
+      endedAtMs: v.exactOptional(v.number(),),
+      stopReason: v.exactOptional(v.string(),),
+      diagnostic: v.exactOptional(v.string(),),
+      usage: v.exactOptional(v.record(v.string(), v.unknown(),),),
+    },),),
+    operation.requests,
   );
   /**
    Aggregate counters delivered by the extension.
@@ -85,9 +93,9 @@ function verifyUsage(value: unknown,): Record<string, unknown> {
     operation.usage,
   );
   /**
-   Sum only attempts with available provider counters.
+   Sum only requests with available provider counters.
    */
-  const total = attempts.reduce(
+  const total = requests.reduce(
     function sum(
       acc: number,
       attempt: Readonly<Record<string, unknown>>,
@@ -116,6 +124,11 @@ function verifyUsage(value: unknown,): Record<string, unknown> {
     ) > 0,
     'usage positive control must observe input tokens',
   );
+  for (const request of requests)
+    assert.notEqual(
+      request.endedAtMs,
+      undefined,
+    );
   return operation;
 }
 
@@ -230,11 +243,22 @@ export function verifyAdvisorHostEvidence({
    Actual provider calls, independent of the extension's ledger claims.
    */
   const dispatches = trace.filter(function dispatched(record): boolean {
-    return (record.event === 'initial-dispatch') || (record.event === 'alternate-dispatch');
+    return typeof record.event === 'string' && record.event.endsWith('-dispatch',);
   },);
   assert.equal(
     dispatches.length,
     mode === 'explicit-credit' ? 1 : 2,
+  );
+  /**
+   One ledger entry per provider request, however many requests one attempt sent.
+   */
+  assert.equal(
+    v.parse(
+      v.array(RecordSchema,),
+      operation.requests,
+    )
+      .length,
+    dispatches.length,
   );
   assert.equal(
     v.parse(
@@ -244,6 +268,47 @@ export function verifyAdvisorHostEvidence({
       .length,
     mode === 'explicit-credit' ? 0 : mode === 'collect' ? 2 : 1,
   );
+  if (mode === 'size-retry') {
+    /**
+     The refused request and the request that replaced it, both on one attempt.
+     */
+    const [refused, accepted,] = v.parse(
+      v.array(v.object({
+        attemptId: v.number(),
+        stopReason: v.exactOptional(v.string(),),
+        diagnostic: v.exactOptional(v.string(),),
+      },),),
+      operation.requests,
+    );
+    assert.ok(
+      refused !== undefined && accepted !== undefined,
+      'size refusal must leave two request entries',
+    );
+    assert.equal(
+      refused.attemptId,
+      accepted.attemptId,
+    );
+    assert.equal(
+      refused.stopReason,
+      'error',
+    );
+    assert.match(
+      refused.diagnostic ?? '',
+      /maximum context length/u,
+    );
+    assert.equal(
+      accepted.stopReason,
+      'stop',
+    );
+    assert.equal(
+      v.parse(
+        RecordsSchema,
+        operation.attempts,
+      )
+        .length,
+      1,
+    );
+  }
   if ((mode === 'serial-credit') || (mode === 'explicit-credit'))
     assert.deepEqual(
       operation.blockedProviders,

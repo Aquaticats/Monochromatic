@@ -53,6 +53,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       'explicit-credit',
       'collect',
       'straggler',
+      'size-retry',
       'slash',
       'slash-error',
     ].includes(mode ?? '',)))
@@ -110,6 +111,17 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
     fauxAssistantMessage('HOST_FIXTURE_COMPLETE',),
   ],);
   /**
+   Refusal this fixture's initial reviewer answers a request for its size with.
+
+   pi-ai's own OpenAI-compatible wording (`@earendil-works/pi-ai`
+   `dist/utils/overflow.js`), which the pi adapter's size-refusal port reads.
+   */
+  const SIZE_REFUSAL = '400 "Requested token count exceeds the model\'s maximum context length of 2000 tokens"';
+  /**
+   Requests the initial reviewer has answered, so the retry is its second one.
+   */
+  const initialRequests = { count: 0, };
+  /**
    Initial reviewer and a sibling whose dispatch must be blocked after exhausted credits.
    */
   const initial = fauxProvider({
@@ -154,7 +166,20 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       _context: unknown,
       options?: ForeignHostCapability<SimpleStreamOptions>,
     ): Promise<AssistantMessage> {
-      await trace('initial-dispatch',);
+      initialRequests.count += 1;
+      await trace(initialRequests.count === 1 ? 'initial-dispatch' : 'initial-retry-dispatch',);
+      if (mode === 'size-retry') {
+        if (initialRequests.count === 1) {
+          return fauxAssistantMessage(
+            '',
+            {
+              stopReason: 'error',
+              errorMessage: SIZE_REFUSAL,
+            },
+          );
+        }
+        return fauxAssistantMessage('INITIAL_REVIEW',);
+      }
       if ((mode === 'serial-credit') || (mode === 'explicit-credit')
         || (mode === 'slash-error')) {
         return fauxAssistantMessage(
