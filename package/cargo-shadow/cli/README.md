@@ -3300,6 +3300,23 @@ and each of the two long passes continues where it stopped:
   Both files are created readable and writable by this user alone (`0600`).
   A staging name that cannot be created is reported once and costs the run its position,
   never the run itself.
+  A write that fails after it created its staging name takes that file away again,
+  and a rename that fails does too,
+  so no failed write leaves one behind:
+  the name was made for that process and opened with `O_EXCL`,
+  so the file it removes is the file it created and never another program's.
+  A pass that was killed between its open and its rename leaves its staging file,
+  and no reader of a record opens one,
+  so the next pass that writes a record removes every staging file of the four records whose process the kernel
+  does not have any more (`/proc/<number>` is not there).
+  A file a process is still writing is never removed:
+  its own staging file exists only while its process runs,
+  and that process is there for the moment its file is.
+  What that leaves:
+  a staging file whose number a live process has taken since its writer died,
+  which stays for ever because nothing here can tell a number that was taken from one that was kept,
+  and `lean-progress.new`,
+  which an older version staged the record under and which this version neither opens nor removes.
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
   holding the mount points a pass of this tool has seen a file system mounted at:
@@ -3316,6 +3333,22 @@ and each of the two long passes continues where it stopped:
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
   A pass that saw nothing new writes nothing,
   and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
+  The record is read as a regular file and never through a link,
+  as the three records above it are,
+  so a link at `lean-mount-points` is not the tool's file:
+  it is named in that one line,
+  its lines are no folder a pass saw a file system mounted at,
+  and nothing is written over it.
+  A folder that cannot stand on one line is left out of the record and named in one line instead:
+  a path that holds a line feed,
+  and a path whose own last character is a carriage return,
+  which the reader of a line takes for part of the line's end.
+  Leaving it out is the only shape that keeps every other line one this release and `0.1.5-alpha.29` read as the folder
+  it was written for:
+  a line holding an escape would name,
+  to that release,
+  a folder whose name holds the escape,
+  which is a folder no pass saw mounted.
   The last line of the file is a line of its own,
   `# end of the record: every line above it was written by one pass`,
   so a text a write a power cut stopped inside its last line ends without a line feed,
@@ -3326,6 +3359,24 @@ and each of the two long passes continues where it stopped:
   What that leaves open is the line a write stopped at before this version ran:
   it is gone from the file,
   and the mark the pass writes says the rest of it was written whole.
+  The owner accepted that state on 2026-12-01 as a stated limit of the bar for turning the cleanup service on,
+  and nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "An older release's record of mount points that a power loss cut between two lines",
+  recorded at 2026-12-01T16:05:08-05:00.
+  What it can cost,
+  in the owner's own words:
+  "on an account whose older record a power loss cut between two lines,"
+  trees below the lost folder can be removed while its file system is away,
+  and no line says so."
+  The section's own example of the state and of what it costs:
+  "a record lost its line for a drive's mount point in a power cut last month;
+  the drive is unplugged;
+  a tree whose workspace is on it has been idle eight days and is removed;
+  its next build compiles from scratch."
+  The bar for turning the cleanup service on now reads with one more exception,
+  beside the mount-point state and the three clock states.
   A record a build that bounded the record wrote is read as well:
   a line `mount <ten digits> <path>` names the folder after its second,
   and the pass writes the whole file again as one line a folder,
@@ -3355,12 +3406,23 @@ and each of the two long passes continues where it stopped:
   may hold a step this tool is counting:
   that pass weighs no age,
   so no mechanism of it removes or retires anything,
-  one line names the file and tells a person to check the machine's date and then remove it,
-  and the record is left as it was,
-  because no later pass reads a record cut short:
-  a text a power cut stopped inside the last line ends without a line feed,
-  and this version reads no such text as the record,
-  so every pass after a cut file keeps every age unweighed.
+  one line names the file and says this pass weighs no age and removes nothing,
+  and the record is left as it was.
+  What the line then asks of a person depends on why the read failed,
+  and the tool tells the two kinds apart (`src/lean_clock_record_reading.rs`):
+  a record cut short,
+  a file whose mode or kind refuses the read,
+  and a file read whole that is not this record cannot be read by any later pass,
+  so the line tells a person to check the machine's date,
+  put the clock right if it is wrong,
+  and then remove the file;
+  a read that failed because the process was out of descriptors,
+  or because the file system answered an input error,
+  is a failure of the moment and not of the record,
+  so that line says what happened and that the next pass reads the record again,
+  and asks nothing of a person.
+  Both kinds withhold every age,
+  and neither writes over the file.
   A record an older release wrote ends with a line feed,
   which is what a whole record ends with here,
   so a record a write that finished left is read as it wrote it,

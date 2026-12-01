@@ -214,6 +214,10 @@ so a copy of an older release reading this file names every folder the writer me
   and the pass that first reads such a file writes the mark into it,
   so the file then says every line above it was written in one pass.
   What the answer this version takes buys is the pass after that one.
+  The owner accepted this state on 2026-12-01 as a stated limit of the bar for turning the cleanup service on,
+  in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "An older release's record of mount points that a power loss cut between two lines";
+  the round on issue 6845 added that sentence and changed nothing this round built.
 - The clock and the access record still cannot tell a text whose last line a write stopped at
   from a text that ends where its writer meant,
   when the write stopped after a whole line feed.
