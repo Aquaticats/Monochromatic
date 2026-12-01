@@ -10,7 +10,7 @@
  passes, then breaks one fact at a time and asserts the finding.
 
  Every line a run must find is printed by the arm as `DOCTOR-GUEST <claim>`. `create` refuses a name `mvm list` already
- reports, and `destroy` removes only a guest this driver created.
+ reports and a listing that could not be read, and `destroy` removes only a guest this driver created.
 
  Usage: node e2e/doctor-zfs-route-guest.ts <create|prepare|build|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
           [--keep-guest]
@@ -43,18 +43,15 @@ import {
 } from '../bin/mvm-guest-options.ts';
 import {
   FOLDER_MODE,
-  HOST_COMMAND_TIMEOUT_MS,
 } from '../bin/mvm-guest-bounds.ts';
 import {
   holdsLineStartingWith,
   missingMarkers,
 } from '../bin/mvm-guest-arm-log.ts';
 import {
-  holdsGuestName,
-} from '../bin/mvm-guest-listing.ts';
-import {
-  captureHostCommand,
-} from '../bin/mvm-guest-step-command.ts';
+  machineListing,
+  refusalOfAListingThatCouldNotBeRead,
+} from '../bin/native-rented-machine-listing.ts';
 
 /**
  The backend this run drives, read from the one place every guest step reads it from.
@@ -200,28 +197,31 @@ const GREEN_MARKERS: readonly string[] = [
 //region Steps
 
 /**
- Refuse a name another guest already holds.
+ Refuse a name another guest already holds, and refuse a listing that could not be read.
+
+ A listing is a command, and a command has three answers: it names this guest, it was read and names another, or it
+ could not be read at all. Only the middle one lets this step create anything: a listing the provider refused says
+ nothing about which guests stand, so a run that read it as "no guest of that name" would ask the recipe for a guest
+ that may already stand.
 
  @param chosen - the run's options
 
- @throws Error naming the guest a listing already holds
+ @throws Error naming the guest a listing already holds, or the listing command and what it said
  */
 async function create(chosen: GuestDriverOptions,): Promise<void> {
   /**
-   What `mvm list` reported before this run asked for a guest.
+   What the backend's listing says about this run's guest, which this driver asks the one way every driver asks it.
    */
-  const listed = await captureHostCommand({
-    command: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'list',
-    ],
-    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+  const listing = await machineListing({
+    chosen,
+    backend,
   },);
-  if (holdsGuestName({
-    listing: listed,
-    name: chosen.name,
-  },))
+  if (listing.kind === 'unreadable')
+    throw new Error(refusalOfAListingThatCouldNotBeRead({
+      name: chosen.name,
+      listing,
+    },),);
+  if (listing.kind === 'listed')
     throw new Error(`a guest named ${chosen.name} is already listed; name another with --name`,);
   await recipe({
     chosen,
