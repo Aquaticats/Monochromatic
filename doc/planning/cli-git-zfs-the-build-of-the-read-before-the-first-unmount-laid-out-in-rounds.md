@@ -786,14 +786,18 @@ What a reader of the old revision looked for in A2 is now here:
   whose test files it writes.
 
 - Note of 2026-12-01T16:00:25-05:00,
-  written for round B4 before it starts:
+  written after round B4 had started
+  (its unit started it at 2026-12-01T15:57:29-05:00;
+  corrected at 2026-12-01T16:15:17-05:00,
+  the note first said it was written before the round started):
   the round on issue 6820 merged as `1510f6efe3` and built the owner's answer of 2026-12-01,
   that no unfinished read of the holder scan stops a two-force removal.
   It took the refusal for such a read out of `the_act_the_removal_asks_for.rs`,
   with its sentence.
   So of the three sites this section names,
-  the second ("a blind scan") has no sentence left to rewrite,
-  and round B4's brief tells it so.
+  the second ("a blind scan") has no sentence left to rewrite
+  (no line of `the_refusal_sentences.rs` holds the word "blind" at `1510f6efe3`),
+  and the fifth point of round B4's brief tells the round to read the act's file at its base and to say so.
 
 ### Round B5: a detached removal keeps its report (finding M1)
 
