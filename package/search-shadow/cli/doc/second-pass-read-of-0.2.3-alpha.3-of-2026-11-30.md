@@ -835,6 +835,247 @@ and nothing caps anything),
 a non-UTF-8 `link` directory).
 Finding 8's README sentence is a statement of behaviour that is false at this release.
 
+### Finding 7 (issue 6775): `PATH` is read as bytes, and an absent `PATH` says it is absent
+
+Mended by a later round on the branch `fix/search-shadow-cli-a-path-variable-that-is-not-text-or-is-not-set-is-read-as-the-kernel-reads-it`,
+in commit `dd158c801b` and the merge `42389eca9c`.
+What follows is that round's own account,
+written by the same vendor as the code and as this file,
+so it is a third pass and no independent review.
+Unapproved and non-final.
+
+#### What `bash` and `env` do in the three shapes, measured
+
+Run in a folder of the round's own,
+with a `HOME` and a `PATH` of that folder,
+`bash` 5.3.20 and `env` from coreutils 9.12,
+glibc 2.44's `execvp`.
+Each fixture holds a stand-in `grep` that prints its name and its arguments.
+
+An entry that is not valid text stands first on `PATH`,
+and the real tool stands in the entry behind it.
+Both `bash` and `env` read the entry as bytes and run the tool in it.
+The entry holding the tool has to live on a tmpfs mounted in the round's own private mount namespace,
+because this machine's home file system refuses a name holding byte `0xFF` with `EILSEQ`:
+
+```sh
+bash -c 'PATH="<dir holding 0xFF>/bad-entry-\xFF:/usr/bin:/bin"; command -v grep; grep needle a.txt'
+# <dir holding 0xFF>/bad-entry-\xFF/grep
+# BADENTRY needle a.txt
+# [status 0]
+env PATH="<dir holding 0xFF>/bad-entry-\xFF:/usr/bin:/bin" grep needle a.txt
+# BADENTRY needle a.txt
+# [status 0]
+```
+
+An entry that is not valid text stands first on `PATH` and holds no tool,
+and the tool stands behind it.
+`bash` skips the entry and runs the tool.
+`env`'s `execvp` does not:
+it tries the entry,
+and when the lookup of the name inside it answers `EILSEQ` it stops with that error and status 126 rather than trying the rest of the list.
+`strace` shows the one `execve` and no second attempt.
+On a file system whose lookup answers `ENOENT` for such a name,
+`execvp` continues instead,
+so this half is a fact about a file system and not about `PATH`;
+the shell's answer is the one the shadow copies,
+and skipped entries cost it nothing:
+
+```sh
+bash -c 'PATH="<no such dir>-0xFF:<tools>:/usr/bin:/bin"; command -v grep; grep needle a.txt'
+# <tools>/grep
+# REAL needle a.txt
+# [status 0]
+env PATH="<no such dir>-0xFF:<tools>:/usr/bin:/bin" grep needle a.txt
+# env: 'grep': Invalid or incomplete multibyte or wide character
+# [status 126]
+```
+
+No `PATH` in the environment at all.
+`bash` and `env` both search the default path each was built with,
+and one of them finds a tool the other does not:
+`getconf PATH` answers `/bin:/usr/bin`,
+and `bash` also holds `/usr/local/bin`,
+where this host keeps `setMaxCpuTemp`:
+
+```sh
+env --unset=PATH bash -c 'command -v grep; command -v setMaxCpuTemp'
+# /usr/bin/grep
+# /usr/local/bin/setMaxCpuTemp
+env --unset=PATH setMaxCpuTemp --help
+# env: 'setMaxCpuTemp': No such file or directory
+# [status 127]
+env --unset=PATH bash -c 'no-such-command'; echo $?
+# bash: line 1: no-such-command: command not found
+# 127
+```
+
+An empty entry,
+which both read as the folder they stand in:
+
+```sh
+bash -c 'cd <standing>; PATH=":<tools>:/usr/bin:/bin"; command -v grep; grep needle a.txt'
+# ./grep
+# STANDING needle a.txt
+# [status 0]
+```
+
+#### What the lookup reads now
+
+`src/shim.rs` and `src/cli.rs` read the variable with `env::var_os`,
+which answers `None` only when the variable is absent,
+so a value that is not valid UTF-8 is a value like any other.
+`src/real_binary.rs`'s `find_in_path` takes it as `impl AsRef<OsStr>` and splits it with `env::split_paths`,
+the platform's own reading of a path list,
+so each entry keeps its bytes and a missing or unusable entry costs only itself.
+`src/link.rs` takes the same shape,
+so `search-shadow link` links from such a `PATH`.
+
+The absent variable is now its own state,
+and the two states print different lines.
+
+A `PATH` that was read and holds no real tool,
+which is the line this release prints:
+
+```text
+search-shadow: no real `grep` found on PATH (the shadow links themselves are skipped). Install `grep` or fix PATH.
+status 127
+```
+
+No `PATH` at all:
+
+```text
+search-shadow: PATH is not set, so there is no list of folders to look for the real `grep` on (the shadow links themselves are skipped). The shadow keeps no default path of its own; set PATH and run the search again.
+status 127
+```
+
+`search-shadow link DIR` with no `PATH` says the same on standard error,
+prints `skipped, no real tool looked for: rg, grep, egrep, ...` on standard output,
+and ends with status 0.
+
+The shadow keeps no default path,
+which is the one place it is older than `bash` and `env`:
+both search one when the variable is absent,
+and the shadow cannot know which program started it,
+so it says the variable is missing instead of choosing a list for the person.
+The cost is the search it declines,
+and it is a state a shell reaches only by starting the shadow with an empty environment on purpose,
+since a shell with no `PATH` finds the shadow only through its own default path.
+
+#### An empty entry
+
+A shell and `execvp` read an empty entry as the folder the search stands in,
+and the shadow keeps its older rule of skipping it.
+The reason stands at the rule now:
+the folder a search is pointed at would otherwise choose the program that runs the search,
+so a plain file named `grep` in the folder being searched would become the tool.
+The cost is one shape:
+a tool reachable only through the empty entry,
+where the search stands in a folder holding the real tool and that tool is nowhere else on `PATH`.
+The end-to-end test `an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs` pins the rule,
+and it fails the moment the entry is read as the folder.
+
+#### The controls, red then green
+
+`real_binary_tests::finds_the_tool_behind_an_entry_that_is_not_valid_text`.
+On the code before the fix the test does not compile,
+because the lookup takes only text.
+
+```text
+error[E0308]: mismatched types
+   --> src/real_binary_tests.rs:364:36
+    |                 ------------       ^^^^^^^^^^^^^^ expected `&str`, found `&OsString`
+error: could not compile `monochromatic-search-shadow` (lib test) due to 1 previous error
+```
+
+`shim::runs_the_real_tool_after_a_path_entry_that_is_not_valid_text`,
+before the fix:
+
+```text
+assertion `left == right` failed: the shadow's status differs from the real tool's:
+search-shadow: no real `rg` found on PATH (the shadow links themselves are skipped). Install `rg` or fix PATH.
+  left: Some(127)
+ right: Some(0)
+```
+
+`shim::an_unset_path_says_the_variable_is_missing`,
+before the fix:
+
+```text
+the line does not name the missing variable: search-shadow: no real `grep` found on PATH (the shadow links
+themselves are skipped). Install `grep` or fix PATH.
+```
+
+`shim::the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text`,
+before the fix:
+
+```text
+read the link the run made: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+```
+
+`shim::the_link_subcommand_says_path_is_not_set`,
+before the fix:
+`the run did not say PATH is missing:` with nothing after it.
+
+`shim::an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs` passes on both,
+because it guards a rule this change keeps.
+With that rule taken out,
+so the entry is read as the folder,
+it fails:
+`the tool behind the empty entry did not run: STANDING needle a.txt`.
+
+With `env::var` put back in place of `env::var_os` in both readers,
+and nothing else changed,
+two of the controls fail again:
+`runs_the_real_tool_after_a_path_entry_that_is_not_valid_text` with `left: Some(127)`,
+and `the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text` with the missing link.
+`an_unset_path_says_the_variable_is_missing` still passes,
+because that reader distinguishes the absent variable either way.
+
+All of them are green on the merged branch.
+`mise run //package/search-shadow/cli:test` printed `167 tests run: 167 passed, 0 skipped` before the later merges of
+`origin/main`,
+and `174 tests run: 174 passed, 0 skipped` after them,
+and `mise run //package/search-shadow/cli:lint:clippy` printed `Finished` with no warning.
+Two merges of `origin/main` resolved conflicts in `src/cli.rs` and `tests/shim.rs` (issue 6783's directory bytes)
+and left everything else of this section as it stands.
+
+#### What the README says, and what this round left alone
+
+`README.md` says the lookup "Runs the first program on `PATH` that this user may execute,
+as a shell's own search does,",
+that "The lookup walks `PATH` in order and answers the first regular file this user may execute.",
+and that exit code `127` means "no real tool on PATH."
+None of the three became false:
+the lookup reads the list a shell reads,
+and 127 still means no real tool was found.
+No sentence there says what an absent `PATH` prints,
+so one belongs there,
+and this round left the README to the rounds that are changing it,
+as the brief for this round asked.
+
+#### What this round did not verify
+
+- The unit test of the lookup could not be made red in behaviour,
+  only in its type:
+  the old signature takes `&str`,
+  so a value holding `0xFF` cannot reach it at all.
+  The behavioural red is the end-to-end test's.
+- A directory whose name holds byte `0xFF` cannot be created under this machine's home (`ZFS` answers `EILSEQ`),
+  so no test in the repository can stand the real tool inside an entry that is not valid text.
+  The unit test and the end-to-end tests put the meaningless entry before the entries that hold the tools,
+  and the case that holds its own tool was measured by a probe on a tmpfs in a private mount namespace,
+  not by a test.
+- `pkill`,
+  `killall` and `pgrep` are untouched by this finding;
+  M1's process name is unchanged.
+- The default path a shell holds is not read by the shadow at all,
+  so what `bash` finds there and the shadow does not is a documented difference and not a tested one.
+- The container check (`mise run //package/search-shadow/cli:test:container`) was not run:
+  it builds an image with `pacman`,
+  needs a local `localhost/monochromatic/search-shadow-test` image and the network,
+  and M1 says it hangs on this release for a reason this finding does not touch.
+
 ## What was not verified, and why
 
 - The release binary was never run.
