@@ -15,6 +15,10 @@ import {
 } from './operation-clock.ts';
 import { createAdvisorOperationLedger, } from './operation-ledger.ts';
 import {
+  ADVISOR_INITIAL_RECOVERY,
+  ADVISOR_NO_TEXT_RECOVERY,
+} from './constants.ts';
+import {
   observeAdvisorAttempt,
   type AdvisorAttemptCompletion,
   type AdvisorDispatch,
@@ -22,14 +26,69 @@ import {
 } from './operation-attempt.ts';
 import type {
   AdvisorAttemptRecord,
+  AdvisorAttemptStartReason,
   AdvisorOperationEnd,
   AdvisorOperationSnapshot,
+  AdvisorRequestRecovery,
 } from './operation-types.ts';
 
 /**
  Scheduler logger root.
  */
 const l = tagged({ tag: 'advisor/operation', },);
+
+/**
+ Attempts one endpoint may receive in one operation.
+
+ Two: the first request, and the one recovery an empty answer allows. Issue 412
+ asks for that recovery once, and a second empty answer ends the endpoint.
+ */
+const MAX_ATTEMPTS_PER_ENDPOINT = 2;
+
+/**
+ Whether one settled attempt's endpoint may be asked again.
+
+ An endpoint is asked again only when a second request could differ from the
+ first: the state says the successful answer carried no visible text, the
+ endpoint advertises a reasoning level below the one it was asked at, no
+ usable review exists yet, and its provider was not excluded for this call.
+
+ @param record - attempt whose settlement is being decided
+
+ @param candidate - endpoint that attempt asked
+
+ @param settled - operation state read when the decision is taken
+
+ @returns whether a second request to this endpoint could differ from the first
+ */
+function mayAskEndpointAgain({
+  record,
+  candidate,
+  settled,
+}: Readonly<{
+  readonly record: AdvisorAttemptRecord;
+  readonly candidate: AdvisorOperationCandidate;
+  readonly settled: AdvisorOperationSnapshot;
+}>,): boolean {
+  // Asking again at a level the model already answered at would repeat the
+  // identical request, which issue 412 asks Advisor not to do.
+  if (record.state !== 'empty')
+    return false;
+  if (record.attempt >= MAX_ATTEMPTS_PER_ENDPOINT)
+    return false;
+  if (!candidate.lowerReasoningAvailable)
+    return false;
+  if (settled
+    .reviews
+    .length
+    > 0)
+    return false;
+  return !settled
+    .blockedProviders
+    .includes(candidate
+      .provider,);
+}
+
 
 /**
  Inputs kept independent of Pi host selection and rendering for deterministic verification.
@@ -167,8 +226,20 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
    Start one owned attempt; preparation is visible without claiming a provider request already occurred.
    
    @param candidate - selected endpoint and evidence metrics
+   
+   @param recovery - why this attempt's request is sent, `initial` for an endpoint's first one
+   
+   @param startReason - why the scheduler started this attempt, which a recovery cannot say for a fallback or an overlap
    */
-  function start(candidate: AdvisorOperationCandidate,): void {
+  function start({
+    candidate,
+    recovery,
+    startReason,
+  }: Readonly<{
+    readonly candidate: AdvisorOperationCandidate;
+    readonly recovery: AdvisorRequestRecovery;
+    readonly startReason: AdvisorAttemptStartReason;
+  }>,): void {
     /**
      Existing records establish bounded recovery count and unique identity.
      */
@@ -179,17 +250,23 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
      */
     const id = records.length + 1;
     ledger.record({
-      ...candidate,
       id,
+      model: candidate.model,
+      provider: candidate.provider,
       attempt: records.filter(function sameModel(record: AdvisorAttemptRecord,): boolean { return record.model === candidate.model; },)
         .length
         + 1,
+      recovery,
       requests: [],
       state: 'preparing',
+      startReason,
       startedAtMs: now(),
+      contextChars: candidate.contextChars,
+      estimatedInputTokens: candidate.estimatedInputTokens,
+      truncated: candidate.truncated,
       usageIncomplete: true,
     },);
-    innerL.debug(`preparing ${candidate.model}; attemptId=${String(id,)}`,);
+    innerL.debug(`preparing ${candidate.model}; attemptId=${String(id,)}; recovery=${recovery}; startReason=${startReason}`,);
     active.set(
       id,
       {
@@ -266,16 +343,16 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
       if ((record.state === 'running') || (record.state === 'preparing'))
         continue;
       active.delete(id,);
-      if ((record.state === 'empty') && (record.attempt < 2)
-        && (ledger.snapshot()
-          .reviews
-          .length
-          === 0)
-        && (!ledger.snapshot()
-          .blockedProviders
-          .includes(entry.candidate
-            .provider,)))
-        start(entry.candidate,);
+      if (mayAskEndpointAgain({
+        record,
+        candidate: entry.candidate,
+        settled: ledger.snapshot(),
+      },))
+        start({
+          candidate: entry.candidate,
+          recovery: ADVISOR_NO_TEXT_RECOVERY,
+          startReason: 'no-text-retry',
+        },);
     }
     if (current.reviews
       .length
@@ -291,7 +368,14 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
       if (active.size === 0) {
         if (candidate === NO_ADVISOR_CANDIDATE)
           return finish('exhausted',);
-        start(candidate,);
+        start({
+          candidate,
+          recovery: ADVISOR_INITIAL_RECOVERY,
+          startReason: ledger.snapshot()
+            .attempts
+            .length
+            === 0 ? 'initial' : 'fallback',
+        },);
       }
       /**
        The first logical reviewer call anchors the delay, including authentication.
@@ -309,7 +393,11 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
          */
         const alternate = selectNextCandidate();
         if (alternate !== NO_ADVISOR_CANDIDATE)
-          start(alternate,);
+          start({
+            candidate: alternate,
+            recovery: ADVISOR_INITIAL_RECOVERY,
+            startReason: 'hedge',
+          },);
       }
     }
     /**

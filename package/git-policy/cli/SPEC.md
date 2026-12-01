@@ -7222,7 +7222,9 @@ The command then stops with the line that names the child,
 the session and the group it leads,
 the receipt's file,
 what the command had already done,
-and the status it ends with.
+and the status it ends with,
+which is `1`,
+the status every removal that did not finish answers with.
 
 A removal whose requester sits inside what the act would end stops twice in this release.
 The command's own preflight read is not made by anything,

@@ -55,6 +55,8 @@ use super::super::model::{
 use super::super::observe::observe_tool;
 /// Imports `publish_lock` from `super::super::publish`.
 use super::super::publish::publish_lock;
+/// Imports the sentence about a machine-wide lock this run left current and could not record.
+use super::super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 /// Imports `Runner` from `super::super::runner`.
 use super::super::runner::Runner;
 /// Imports what this file uses from `super::super::scope`.
@@ -191,6 +193,16 @@ pub fn update_loaded(
         publish_lock(scope, &loaded.revisions, &text)?;
         report.wrote = true;
     }
+    // What: the record of the machine-wide lock this run left, written or already current.
+    // Why: a lock a kill cut short before its record line, and a record this account could not write, are both the
+    //  state a second run of this command meets when nothing moved; a run that recorded nothing there would leave the
+    //  account out of the record's evidence for as long as nothing changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // recordTheMachineWideLockAWritingRunLeft(scope);  // throws a ToolchainError
+    // ```
+    record_the_machine_wide_lock_a_writing_run_left(scope)?;
     return Ok(report);
 }
 

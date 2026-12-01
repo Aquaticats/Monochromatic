@@ -302,8 +302,22 @@ pub fn run_launcher(
         crate::notices::say(&format!("mpm-shadow: warning: {warning}"));
     }
     // A launcher never starts itself: a chain of records that leads back to this launcher, or in a circle, is refused before anything is started.
+    // What: the one command that writes this launcher's records again, worded for the scope this launcher belongs to:
+    //  a worktree's `mpm install`, or the machine-global `mpm-shadow install -g`, whose record no checkout owns.
+    // Why: a machine-global launcher's refusal that named `mpm install` in the tree sent a person to a command no tree
+    //  of theirs can run, and to the real `mpm`, which refuses `-g` (M-2 of the second-pass read of `0.2.7-alpha.31`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repair = repairCommand(record.scope, record.lockFile);
+    // if (problem) { notice(`${problem}`); return EXEC_FAILED_EXIT_CODE; }
+    // ```
     if let Ok(own) = std::env::current_exe()
-        && let Some(problem) = chain_problem(&own, &launch.program)
+        && let Some(problem) = chain_problem(
+            &own,
+            &launch.program,
+            &repair_command(record.scope, &record.lock_file),
+        )
     {
         crate::notices::say(&format!("mpm-shadow: {problem}"));
         return EXEC_FAILED_EXIT_CODE;

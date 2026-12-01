@@ -3,6 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import * as v from 'valibot';
+import { verifyAdvisorHostProgress, } from './verify-host-progress.ts';
 
 //region Shared schema and bound constants
 
@@ -25,11 +26,6 @@ const RecordSchema = v.record(
  JSON array of records used for ledger and result collections.
  */
 const RecordsSchema = v.array(RecordSchema,);
-/**
- Preparation, actual dispatch, and terminal observation are the per-attempt update boundaries.
- */
-const MAX_PROGRESS_EVENTS_PER_ATTEMPT = 3;
-
 //endregion Shared schema and bound constants
 
 //region JSONL parsing
@@ -125,13 +121,30 @@ function verifyUsage(value: unknown,): Record<string, unknown> {
     usage.totalTokens,
     total,
   );
-  assert.ok(
-    v.parse(
-      v.number(),
-      usage.input,
-    ) > 0,
-    'usage positive control must observe input tokens',
-  );
+  /**
+   Requests that reported provider counters, which a cancelled-before-settlement
+   operation may hold none of.
+   */
+  const reporting = requests.filter(function reported(request: Readonly<Record<string, unknown>>,): boolean {
+    return request.usage !== undefined;
+  },);
+  if (reporting.length > 0)
+    assert.ok(
+      v.parse(
+        v.number(),
+        usage.input,
+      ) > 0,
+      'usage positive control must observe input tokens',
+    );
+  else
+    assert.equal(
+      v.parse(
+        v.number(),
+        usage.input,
+      ),
+      0,
+      'no request reported usage, so the aggregate must invent none',
+    );
   for (const request of requests)
     assert.notEqual(
       request.endedAtMs,
@@ -233,7 +246,7 @@ export function verifyAdvisorHostEvidence({
   );
   assert.equal(
     result.isError,
-    mode === 'explicit-credit',
+    (mode === 'explicit-credit') || (mode === 'slow-provider'),
   );
   /**
    Operation ledger crosses the real host's success or thrown-error boundary.
@@ -261,7 +274,7 @@ export function verifyAdvisorHostEvidence({
   },);
   assert.equal(
     dispatches.length,
-    mode === 'explicit-credit' ? 1 : 2,
+    (mode === 'explicit-credit') || (mode === 'slow-provider') ? 1 : 2,
   );
   /**
    One ledger entry per provider request, however many requests one attempt sent.
@@ -280,7 +293,7 @@ export function verifyAdvisorHostEvidence({
       operation.reviews,
     )
       .length,
-    mode === 'explicit-credit' ? 0 : mode === 'collect' ? 2 : 1,
+    (mode === 'explicit-credit') || (mode === 'slow-provider') ? 0 : mode === 'collect' ? 2 : 1,
   );
   if (mode === 'size-retry') {
     /**
@@ -323,6 +336,51 @@ export function verifyAdvisorHostEvidence({
       1,
     );
   }
+  if (mode === 'no-text-recovery') {
+    /**
+     The ledger's own account of both requests, and the level each asked at.
+     */
+    const requests = v.parse(
+      v.array(v.object({
+        recovery: v.string(),
+        reasoning: v.exactOptional(v.string(),),
+      },),),
+      operation.requests,
+    );
+    const [empty, recovered,] = requests;
+    assert.ok(
+      (empty !== undefined) && (recovered !== undefined),
+      'an empty answer must leave two request entries',
+    );
+    assert.equal(
+      empty.recovery,
+      'initial',
+    );
+    assert.equal(
+      recovered.recovery,
+      'no-text-lower-reasoning',
+    );
+    // The level the pi adapter actually handed each provider request, which is
+    // the ladder below `max` and the step below it.
+    assert.deepEqual(
+      requests.map(function levelOf(request): string { return request.reasoning ?? 'none'; },),
+      ['high', 'medium',],
+    );
+    /**
+     Reasoning level the second dispatch reported, independent of the ledger.
+     */
+    const retry = trace.find(function retried(record): boolean {
+      return record.event === 'initial-retry-dispatch';
+    },);
+    assert.ok(
+      retry,
+      'the recovery request must reach the provider',
+    );
+    assert.equal(
+      retry.reasoning,
+      'medium',
+    );
+  }
   if ((mode === 'serial-credit') || (mode === 'explicit-credit'))
     assert.deepEqual(
       operation.blockedProviders,
@@ -341,33 +399,18 @@ export function verifyAdvisorHostEvidence({
       return record.event === 'initial-cancelled';
     },),);
   }
-  /**
-   Partial updates must contain metadata only, including their structured details.
-   */
-  const updates = events.filter(function partial(event): boolean {
-    return event.type === 'tool_execution_update';
-  },);
-  assert.ok(
-    updates.length > 0,
-    'missing real host tool updates',
-  );
-  assert.ok(
-    updates.length <= ((dispatches.length * MAX_PROGRESS_EVENTS_PER_ATTEMPT)
-      + 1),
-    'progress must be transition-bounded, not token-driven',
-  );
-  for (const update of updates) {
-    assert.ok(!JSON.stringify(update.partialResult,)
-      .includes('PRIVATE_PROVIDER_PAYLOAD',),);
-    assert.deepEqual(
-      v.parse(
-        RecordSchema,
-        update.partialResult,
-      )
-        .details,
-      { kind: 'advisor-progress', },
+  if (mode === 'slow-provider')
+    assert.equal(
+      operation.end,
+      'deadline',
+      'a provider that never answers must end at the operation deadline',
     );
-  }
+  verifyAdvisorHostProgress({
+    mode,
+    events,
+    operation,
+    dispatchCount: dispatches.length,
+  },);
 }
 
 //endregion Host evidence verification

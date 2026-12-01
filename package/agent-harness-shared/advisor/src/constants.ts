@@ -4,6 +4,8 @@
  @module
  */
 
+import type { AdvisorRequestRecovery, } from './operation-types.ts';
+
 //region Extension identity
 
 /**
@@ -27,6 +29,30 @@ export const ADVISOR_OPERATION_TYPE = 'pi-advisor.operation';
 export const CONFIG_FILE_NAME = 'pi-advisor.json';
 
 //endregion Extension identity
+
+//region Recovery reasons
+
+/**
+ Recovery reason of an attempt's first request.
+
+ Named here so no record leaves a reader to infer it from an absent field.
+ */
+export const ADVISOR_INITIAL_RECOVERY: AdvisorRequestRecovery = 'initial';
+
+/**
+ Recovery reason of an endpoint asked again one reasoning step down.
+
+ A successful answer that carried no visible text is retried this way, because
+ repeating the identical request is what issue 412 asks Advisor not to do.
+ */
+export const ADVISOR_NO_TEXT_RECOVERY: AdvisorRequestRecovery = 'no-text-lower-reasoning';
+
+/**
+ Recovery reason of a request sent again with evidence short enough for a refusal.
+ */
+export const ADVISOR_SIZE_REFUSAL_RECOVERY: AdvisorRequestRecovery = 'size-refusal';
+
+//endregion Recovery reasons
 
 //region Defaults
 

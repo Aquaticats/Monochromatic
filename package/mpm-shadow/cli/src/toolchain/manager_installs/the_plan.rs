@@ -399,8 +399,10 @@ pub fn plan_the_retirement(
     // ```ts
     // plan.notices.extend(theNoticeAboutAQuestionThatCouldNotBeRead(host.whyNot));
     // ```
-    plan.notices
-        .extend(self::the_notice_about_a_question_that_could_not_be_read::the_notice(host.why_not.as_deref()));
+    plan.notices.extend(self::the_notice_about_a_question_that_could_not_be_read::the_notice(
+        ctx.scope.kind,
+        host.why_not.as_deref(),
+    ));
     let named: NamedInstalls = named_installs(&locks, ctx.host.family, host.tuple.as_deref())?;
     if !named.unreadable.is_empty() {
         // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.

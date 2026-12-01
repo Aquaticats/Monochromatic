@@ -22,22 +22,35 @@
 //!   The kernel's `pids.peak` says it held one and its `populated` line says it holds none,
 //!   which is the proof no clock can add to,
 //!   so such a unit is stopped at once.
-//! - a scope whose group never held a process cannot be told from one a run is starting.
-//!   The manager's own state separates most of them:
+//! - a scope whose group never held a process is told from one a run is starting by the manager's own state.
 //!   `scope_enter_running` attaches the process and only then makes the unit active
 //!   (`src/core/scope.c` at v262.2,
-//!   the version this host runs),
+//!   the version this host runs,
+//!   attaching at line 399 and setting the state at line 412),
 //!   so a scope that is empty and whose unit is not yet active is a run filling its own group,
 //!   and it is left whatever the clock says.
-//!   What is left after that is a unit that became active and whose group still holds nothing,
-//!   and there only time separates a leftover from a start the manager is late with:
-//!   that is the grace,
-//!   and its value rests on the measurement beside it.
+//!   What is left after that is a unit the manager made active with a group that never held a process,
+//!   which is the state it leaves when it adopts a process that has already exited
+//!   (`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`),
+//!   and no start measured here was ever in it:
+//!   that is the state the grace waits out,
+//!   and its value rests on the two measurements beside it.
 //!
 //! The manager is asked one question per run,
 //! and it is a read:
 //! `systemctl --user --no-ask-password show cargo-shadow-*.scope --property=Id --property=ActiveState
 //! --property=ActiveEnterTimestampMonotonic`.
+//! The pattern is the manager's own filter on the unit's name,
+//! so what the question answers is every loaded unit of that shape in this account,
+//! whatever made it:
+//! a run of this program,
+//! a person's own `systemd-run --unit=cargo-shadow-...`,
+//! a probe of this repository's rounds,
+//! and this crate's own suite,
+//! which plants real empty units of that shape under this account's manager.
+//! A unit whose own directory is not in the slice this run is about to write in is listed and left:
+//! the kernel's two files are read beside that slice and nowhere else,
+//! so a scope another slice holds is not judged here at all.
 //! A manager that cannot be reached,
 //! or that answers something that is not a success,
 //! leaves every unit alone and prints one line saying so;
@@ -129,18 +142,29 @@ use crate::control_group_stop::{
 /// ```
 use std::fs;
 /// What:
-/// `use std::path::PathBuf;` imports the owned path type (its sibling `&Path` is a borrowed view that owns nothing,
-/// and a path is a plain string in TS,
-/// which neither owns nor borrows).
+/// `use std::io;` imports the standard library's input/output module so this file can name it unqualified.
 /// Why:
-/// The slice's directory is owned by the settings,
-/// and each scope's directory is built from it and lent to the two kernel reads.
+/// The kernel's two reads answer an `io::Result`,
+/// and the last look a sweep makes is one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // an I/O failure is an ordinary thrown Error in TS
+/// ```
+use std::io;
+/// What:
+/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
+/// Why:
+/// The last look a sweep makes is handed a borrowed path and the slice's own path is owned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // a path is a plain string in TS
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 /// `use std::sync::atomic::{AtomicBool, Ordering};` imports a boolean that every thread may read and set,
 /// and the ordering it is set with.
@@ -171,9 +195,16 @@ use std::time::Duration;
 /// How old an empty scope must be before a sweep stops it,
 /// in seconds.
 /// Why it is not zero:
-/// a scope whose control group never held a process looks exactly like a run filling its own group,
-/// and only time separates the two.
-/// The measurement beside it,
+/// the unit this arm stops is one the manager made active with a control group that never held a process,
+/// which is the state a manager leaves when it adopts a process that has already exited
+/// (`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`),
+/// and a run that is starting is never in it:
+/// `scope_enter_running` attaches the process and only then makes the unit active
+/// (`src/core/scope.c` at v262.2,
+/// the version this host runs,
+/// attaching at line 399 and setting the state at line 412),
+/// so a scope filling its own group is not active at all and the sweep leaves it whatever its age.
+/// The first measurement beside it,
 /// on 2026-11-30 on this host (kernel 7.3.6-3-cachyos,
 /// systemd 262.2-1-arch,
 /// load average 16.9 on 6 CPUs while other rounds built,
@@ -187,13 +218,34 @@ use std::time::Duration;
 /// and the whole start,
 /// from the launcher's spawn to the group holding its process,
 /// was 4.3 ms to 163 ms,
-/// with a median of 20.7 ms.
-/// The table is `doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`.
+/// with a median of 20.56 ms
+/// (the 300 readings' median,
+/// `statistics.median` of `fromSpawnToPopulatedMicros`,
+/// where the table gives 4,328 to 163,177 microseconds).
 /// Ten seconds is 660 times the slowest empty period measured,
-/// and 60 times the slowest whole start,
-/// and the margin is for a manager the machine deschedules between creating the group and attaching it:
-/// this manager was measured taking 0.7 ms to 307 ms to remove a group it had just heard empty,
-/// and one re-execution of it took 109 ms.
+/// and 61 times the slowest whole start.
+/// The table is `doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`.
+/// The second measurement beside it,
+/// 200 real scope starts on the same host the same day,
+/// 150 of a half-second program and 50 of a program that ends at once,
+/// with the manager's `ActiveState` asked 1370 times and every answer read beside that unit's `cgroup.events`
+/// and `pids.peak`:
+/// not one of those pairs was `active` with a group that held nothing and had never held anything,
+/// the manager's own `ActiveEnterTimestampMonotonic` lay after the group had been seen holding its process
+/// in 124 of the 200 starts (a median of 56.5 µs after it,
+/// and at most 545 µs),
+/// and its own broadcast of `ActiveState=active` arrived after that in 190;
+/// in the other 76 and 10 the change fell in a span no reading of the group covered,
+/// the machine having kept this process away for up to 23.5 ms,
+/// so those readings say what they saw and not when.
+/// The reads do see that pair where it exists:
+/// a scope the manager adopts an already exiting process into answers `active` beside `populated 0`
+/// and `pids.peak` 0,
+/// six reads over a second and a half.
+/// The tables are `doc/the-managers-state-beside-a-starting-scopes-group-measured-2026-11-30.tsv`,
+/// `doc/the-managers-state-beside-a-starting-scopes-group-that-ends-at-once-measured-2026-11-30.tsv`,
+/// `doc/the-readings-around-a-starting-scopes-first-process-measured-2026-11-30.tsv` and
+/// `doc/a-scope-made-active-with-a-group-that-never-held-a-process-measured-2026-11-30.tsv`.
 /// What it gives up:
 /// a leftover whose group never held a process stays loaded until a run starts at least ten seconds
 /// after its unit became active,
@@ -202,8 +254,11 @@ pub(crate) const SWEEP_GRACE: Duration = Duration::from_secs(10);
 
 /// How long the manager is given to answer the one question a sweep asks it,
 /// as one bound for the whole question.
-/// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
-/// (handover "Picks made under the owner's delegation"),
+/// A pick made under the owner's words for the session that holds them now
+/// (`doc/handover/questions-for-the-owner.md`,
+/// "For this session the owner said",
+/// which follow the 2026-11-03 delegation `doc/planning/cli-git-delegated-picks-status.md` records
+/// the owner ending on 2026-11-04),
 /// veto open,
 /// with the measurement beside `RETIRE_BOUND`:
 /// a `systemctl --user show` of one slice answered in 4 ms to 11 ms on this host on 2026-11-27,
@@ -225,20 +280,62 @@ const UPTIME_FILE: &str = "/proc/uptime";
 
 /// Why a sweep judged a scope abandoned when its group once held a process:
 /// the sentence a person reads beside the unit's name.
+/// What it does not say:
+/// whose run left the unit.
+/// The kernel's two files show that the group held a process and holds none now,
+/// and they cannot show who started the unit,
+/// nor whether the run that started it ended a minute ago or an hour ago,
+/// so the line says the fact the sweep read and nothing more.
 const HELD_A_PROCESS: &str = "its control group held a process and holds none now";
 
+/// The last look the binary's own settings carry:
+/// the kernel's read of a group's `populated` line.
+const THE_KERNEL_S_READ: LastLook = &populated_at;
+
+/// What:
+/// `pub(crate) type LastLook = &'static dyn Fn(&Path) -> io::Result<bool>` is the shape of the read a sweep makes just
+/// before it stops a unit:
+/// it answers whether the group holds a member.
+/// Why:
+/// The binary passes the kernel's own read and a control passes one that answers what the control armed,
+/// so the read is a value of the settings rather than a call written into the step;
+/// it is a borrowed trait object and not a function pointer because it is stored in settings that are cloned,
+/// and a boxed closure would make the settings own and free it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LastLook = (directory: string) => boolean
+/// ```
+pub(crate) type LastLook = &'static dyn Fn(&Path) -> io::Result<bool>;
+
 /// What one sweep is given.
-#[derive(Clone, Debug)]
+/// It does not derive `Debug`:
+/// the last look it carries is a trait object,
+/// which no `Debug` implementation is written for,
+/// and a sweep is described by the lines it answers rather than by its settings.
+#[derive(Clone)]
 pub(crate) struct SweepSettings {
     /// The program that asks this account's manager.
     pub(crate) systemctl: String,
     /// The directory of the slice the scopes are made in.
     pub(crate) slice_dir: PathBuf,
-    /// How long this machine has been up,
-    /// as `/proc/uptime` reports it.
-    /// It is handed in rather than read here,
-    /// so a control can put a unit any age it likes without waiting for that age.
-    pub(crate) uptime: Duration,
+    /// The file this machine's uptime is read from,
+    /// which holds `/proc/uptime`'s own two fields.
+    /// It is a field and not the constant,
+    /// so a control can put a file of its own here and show what a reading no unit can be placed on does.
+    pub(crate) uptime_file: PathBuf,
+    /// What:
+    ///     The read made just before a unit is stopped,
+    ///     taken as `LastLook`.
+    ///     Its siblings are a boxed closure,
+    ///     which the settings would then have to own and free,
+    ///     and a generic parameter,
+    ///     which would make every caller of the step write the type out.
+    /// Why:
+    ///     The kernel's own read (`populated_at`) is what the binary passes,
+    ///     and a control's kernel files are text a test writes,
+    ///     so a control replaces this one read to show it carrying the decision alone.
+    pub(crate) last_look: LastLook,
     /// How old an empty scope whose group never held a process must be before it is stopped.
     pub(crate) grace: Duration,
     /// How long the one question to the manager may take.
@@ -278,12 +375,37 @@ struct Listed {
 /// Why:
 /// This is the whole step,
 /// written once and driven by the run before its own scope and by every control.
+/// The last look at a group is the kernel's own read (`populated_at`),
+/// and a control hands in another one through `sweep_with` to hold that one read on its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function sweep(settings: SweepSettings): SweepReport
 /// ```
 pub(crate) fn sweep(settings: &SweepSettings) -> SweepReport {
+    // What:     `sweep_with(settings)` runs the step with the last look the settings name.
+    // Why:      The binary has one last look and a control another, and the settings carry which.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return sweepWith(settings);
+    // ```
+    return sweep_with(settings);
+}
+
+/// What:
+/// `pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport` is the step,
+/// making its last look through `settings.last_look`.
+/// Why:
+/// A control's kernel files are text a test writes,
+/// and they cannot change between two reads of one sweep,
+/// so the only way to show that read carrying the decision alone is for the settings to name another one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function sweepWith(settings: SweepSettings): SweepReport
+/// ```
+pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport {
     // What: `units_the_manager_loads(settings)` asks the manager which units of this kind exist.
     // Why: a manager that cannot be asked leaves the line below and nothing else; no unit is guessed at.
     let listed: Vec<Listed> = match units_the_manager_loads(settings) {
@@ -332,7 +454,9 @@ pub(crate) fn sweep(settings: &SweepSettings) -> SweepReport {
         // What: the kernel is asked one last time, right before the stop, whether a member arrived.
         // Why: this is the narrowest the window can be made: only a process the manager attaches between this read
         // and the stop is missed, and the manager attaches one at the scope's creation and never again.
-        match populated_at(&directory) {
+        // A control hands in another read through `SweepSettings::last_look`, because a fixture's kernel files cannot
+        // change between two reads of one sweep.
+        match (settings.last_look)(&directory) {
             Ok(false) => {}
             _anything_else => continue,
         }
@@ -381,7 +505,7 @@ fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, Stri
             // Why: a unit is judged from what the manager said about it and from nothing else.
             Ok(parse_listing(
                 &String::from_utf8_lossy(&answered.out),
-                settings.uptime,
+                uptime_at(&settings.uptime_file),
             ))
         }
         // What: a manager that answered something other than success leaves its own first line as the reason.
@@ -406,7 +530,10 @@ fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, Stri
 /// unit.
 /// Why:
 /// The answer is the three properties written one after another for each unit,
-/// and this reads them without guessing at the order they came in.
+/// and this reads them in any order inside one unit's record.
+/// The one order it needs is the manager's own:
+/// a record is opened by its `Id=` line,
+/// so a property printed before the first name belongs to no unit and is dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -495,8 +622,10 @@ fn listed_from(
 /// or `None` when it is not.
 /// Why:
 /// This is the arm the exception and the guess are both about:
-/// a young scope may be a run filling its own group,
-/// and a scope whose unit is not active is a run filling its own group.
+/// a scope whose unit is not active may be a run filling its own group,
+/// and a unit that is active with a group that never held a process is one whose adopted process the kernel
+/// never counted,
+/// which is what a manager leaves when it adopts a process that has already exited.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -544,19 +673,20 @@ fn stop_and_report(
         // What: `Ok(StopAnswer::Stopped)` is the manager saying this request ended the unit.
         // Why: that is the one answer a line may claim a stop for.
         Ok(StopAnswer::Stopped) => {
-            Some(format!("cargo-shadow: stopped the scope {unit} an earlier run left: {why}"))
+            Some(format!("cargo-shadow: stopped the scope {unit}: {why}"))
         }
         // What: `Ok(StopAnswer::AlreadyNotLoaded)` is a unit the manager had collected before the request.
         // Why: nothing was stopped, and nothing is left to read, so the sweep says nothing.
         Ok(StopAnswer::AlreadyNotLoaded) => None,
         Err(reason) => Some(format!(
-            "cargo-shadow: warning: the scope {unit} an earlier run left may still be loaded: {reason}"
+            "cargo-shadow: warning: the scope {unit} may still be loaded: {reason}"
         )),
     };
 }
 
 /// What:
-/// `pub(crate) fn uptime_now() -> Duration` is how long this machine has been up.
+/// `pub(crate) fn uptime_now() -> Duration` is how long this machine has been up,
+/// read from `UPTIME_FILE`.
 /// Why:
 /// The manager's `ActiveEnterTimestampMonotonic` is microseconds since boot,
 /// so the age of a unit is the uptime minus that stamp,
@@ -564,13 +694,40 @@ fn stop_and_report(
 /// A machine whose uptime cannot be read answers zero,
 /// which makes no unit ever old enough:
 /// the sweep then stops only the groups the kernel proves have run.
+/// It is compiled for a test build only:
+/// the binary reads the file its settings name (`uptime_at`),
+/// and a control asks this machine's own file through this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function uptimeNow(): number
 /// ```
+#[cfg(test)]
 pub(crate) fn uptime_now() -> Duration {
-    let text: String = match fs::read_to_string(UPTIME_FILE) {
+    // What:     `uptime_at(Path::new(UPTIME_FILE))` reads this machine's own file.
+    // Why:      The file's name is written once, and a control names a file of its own instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return uptimeAt(UPTIME_FILE);
+    // ```
+    return uptime_at(Path::new(UPTIME_FILE));
+}
+
+/// What:
+/// `pub(crate) fn uptime_at(path: &Path) -> Duration` is how long the machine has been up,
+/// read from the file at `path`,
+/// or zero when that file cannot be read or holds no number.
+/// Why:
+/// The route the binary sweeps with names the file it reads (`SweepSettings::uptime_file`),
+/// so a control can put a file of its own there and show what a reading nothing can place does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function uptimeAt(path: string): number
+/// ```
+pub(crate) fn uptime_at(path: &Path) -> Duration {
+    let text: String = match fs::read_to_string(path) {
         Ok(found) => found,
         Err(_unreadable) => return Duration::ZERO,
     };
@@ -650,11 +807,13 @@ static SWEPT: AtomicBool = AtomicBool::new(false);
 /// What:
 /// `fn settings_for(route: &Route) -> Option<SweepSettings>` is what the binary sweeps with:
 /// the route the run already found,
-/// this machine's uptime,
+/// the file this machine's uptime is read from,
+/// the read just before a stop,
 /// and the two constants above.
 /// Why:
 /// The route names the very manager and slice the run's own scope will live in,
-/// so the sweep looks where the run is about to write.
+/// so the sweep looks where the run is about to write,
+/// and the uptime and the last look are named in one place for the mended control (L-4 of the alpha.28 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -662,13 +821,47 @@ static SWEPT: AtomicBool = AtomicBool::new(false);
 /// ```
 #[cfg(not(test))]
 fn settings_for(route: &Route) -> Option<SweepSettings> {
-    return Some(SweepSettings {
+    // What:     `Some(settings_of(route, Path::new(UPTIME_FILE)))` is the route's manager and slice with this
+    //           machine's uptime file, the kernel's own last look and the two shipped constants.
+    // Why:      The whole of what the binary sweeps with is written in `settings_of`, where a control reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return settingsOf(route, UPTIME_FILE);
+    // ```
+    return Some(settings_of(route, Path::new(UPTIME_FILE)));
+}
+
+/// What:
+/// `fn settings_of(route: &Route, uptime_file: &Path) -> SweepSettings` is what a run sweeps with:
+/// the manager and the slice the route already names,
+/// the file the uptime is read from,
+/// the kernel's own last look,
+/// and the two shipped constants.
+/// Why:
+/// The route names the very manager and slice the run's own scope will live in,
+/// so the sweep looks where the run is about to write;
+/// and this is the one place those five values meet,
+/// so a control reads them here instead of inferring them from what a sweep did
+/// (L-4 of the alpha.28 read:
+/// the production arm had no control at all).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settingsOf(route: Route, uptimeFile: string): SweepSettings
+/// ```
+fn settings_of(
+    route: &Route,
+    uptime_file: &Path,
+) -> SweepSettings {
+    return SweepSettings {
         systemctl: route.systemctl.clone(),
         slice_dir: route.slice_dir.clone(),
-        uptime: uptime_now(),
+        uptime_file: uptime_file.to_path_buf(),
+        last_look: THE_KERNEL_S_READ,
         grace: SWEEP_GRACE,
         bound: SWEEP_BOUND,
-    });
+    };
 }
 
 // What the sweep's settings a test arms are.

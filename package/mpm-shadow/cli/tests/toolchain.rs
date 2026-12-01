@@ -698,13 +698,14 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
     assert!(!stdout.contains("no unnamed cargo version"), "{stdout}");
 }
 
-/// The version directories the `archive` and `go-install` routes install into are named one per line by a dry run,
+/// The version directories the `archive`,
+/// `go-install` and `android-sdk` routes install into are named one per line by a dry run,
 /// and taken by a real run,
-/// once no known lock names them,
-/// and an `android-sdk` copy of the same state is named by neither and stays,
-/// because that route writes nothing after the package step it runs last.
+/// once no known lock names them:
+/// the three markers a finished install of each route leaves are the whole difference between a copy this walk
+/// judges and one it keeps.
 #[test]
-fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_routes() {
+fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_the_other_routes() {
     let fixture = Fixture::new();
     fs::create_dir_all(global_config(&fixture)).expect("make the machine-global config");
     // What: a machine-global lock naming no row.
@@ -745,22 +746,28 @@ fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_
     // ```
     let go: PathBuf = root.join("goserve").join("1.0.0");
     write_program(&go.join("bin").join("goserve"));
-    // What: a copy an `android-sdk` install leaves: the command-line tools under `cmdline-tools/<version>` and the
-    //  programs the package step wrote beside them.
-    // Why: a version directory alone is created before the tools are unpacked, so the programs are the proof.
+    // What: a copy a finished `android-sdk` install leaves: the command-line tools under `cmdline-tools/<version>`,
+    //  the programs the package step wrote beside them,
+    //  and the completion marker that step's end writes last.
+    // Why: the marker is what says the step ended, and its text is the form
+    //  `writeCompletionMarkerWithoutADigest` writes (`archive_staging/the_completion_marker.rs`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const android = join(root, 'android-sdk', '23.0');
     // writeProgram(join(android, 'cmdline-tools', '23.0', 'bin', 'android'));
     // writeProgram(join(android, 'platform-tools', 'adb'));
+    // writeFileSync(join(android, COMPLETE_MARKER), 'android-sdk 23.0\n');
     // ```
     let android: PathBuf = root.join("android-sdk").join("23.0");
     write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
     write_program(&android.join("platform-tools").join("adb"));
+    fs::write(android.join(COMPLETE_MARKER), "android-sdk 23.0\n")
+        .expect("write the Android copy's completion marker");
 
-    // The tool directories are listed in name order, and each version the same way, so the two lines have one order.
+    // The tool directories are listed in name order, and each version the same way, so the three lines have one order.
     let expected: Vec<String> = vec![
+        format!("deleted {}", android.display()),
         format!("deleted {}", go.display()),
         format!("deleted {}", archive.display()),
     ];
@@ -777,7 +784,7 @@ fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_
     );
     assert!(archive.is_dir(), "a dry run deletes nothing");
     assert!(go.is_dir(), "a dry run deletes nothing");
-    assert!(android.is_dir(), "a dry run deletes nothing, and no shape judges an Android copy");
+    assert!(android.is_dir(), "a dry run deletes nothing");
 
     let real = fixture.run(&["prune", "--toolchain", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
@@ -789,8 +796,8 @@ fn the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_
     assert!(!archive.exists(), "the archive copy no lock names went");
     assert!(!go.exists(), "the Go copy no lock names went");
     assert!(
-        android.is_dir(),
-        "the Android copy stays, because nothing shows that its package step ended"
+        !android.exists(),
+        "the marked Android copy no lock names went, as the other routes' finished copies do"
     );
     assert!(
         root.join("uv").is_dir() && root.join("goserve").is_dir() && root.join("android-sdk").is_dir(),

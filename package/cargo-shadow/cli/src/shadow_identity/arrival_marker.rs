@@ -21,24 +21,78 @@
 //! The rule a release that adds a field has to keep.
 //! The marker grows by appending named fields after the ones a release already writes,
 //! as this release appended `hop=` and `tool=` after the starting shadow's identity text.
-//! A later field keeps every release already installed working when it holds to four things.
-//! It is written as one word of the shape ` name=value`,
+//! Whose releases it covers.
+//! Two readers of this marker are installed,
+//! and the rule below covers one of them:
+//! a reader that finds each field by its name,
+//! and one that cuts the tail at its last ` tool=`,
+//! and then at its last ` hop=`.
+//! Only the first kind is covered.
+//! The by-name reader is this release (`cargo-shadow` `0.1.5-alpha.28`) and `mpm-shadow` `0.2.7-alpha.31`.
+//! The tail-cutting reader is what the other three installed tools answer with:
+//! `mpm-shadow` `0.2.7-alpha.30`,
+//! `pnpm-shadow` `0.1.3-alpha.3` and `search-shadow` `0.2.3-alpha.3`,
+//! each of which cuts ` tool=` and ` hop=` from the end of the marker.
+//! For those three,
+//! a field written after `tool=` becomes part of the tool's name
+//! (so the same-tool stop never fires there and only the hop cap of eight ends a chain),
+//! and a field written between the two makes the count unreadable
+//! (so a start under them stops as one an older release made).
+//! Nothing writes a third field today,
+//! which is why nothing misreads now.
+//! When `pnpm-shadow` and `search-shadow` release a by-name reader,
+//! this passage names their first such release too,
+//! and the three tail-cutting releases age out of the installed set.
+//! A later field keeps every release that reads by name working when it holds to four things:
+//! it is written as one word of the shape ` name=value`,
 //! after every field that release already wrote,
-//! with no space in its name.
-//! Its value holds no ` hop=` and no ` tool=`,
+//! with no space in its name;
+//! its value holds no ` hop=` and no ` tool=`,
 //! because a release that predates the field reads those two names anywhere after the identity text,
-//! and it holds no word that looks like `name=value` unless that word is meant as another field.
-//! Its value may hold spaces,
+//! and it holds no word that looks like `name=value` unless that word is meant as another field;
+//! its value may hold spaces,
 //! because a field's value ends where the next word of that shape begins,
-//! so a plain word after a named field continues that field's value.
-//! The order of the fields is the one thing a later field may change:
-//! a release reads the fields by name,
+//! so a plain word after a named field continues that field's value;
+//! and the order of the fields is the one thing a later field may change,
+//! because a by-name reader finds them wherever they sit,
 //! so ` hop=1 epoch=2 tool=pnpm` and ` hop=1 tool=pnpm epoch=2` name the same tool and the same count.
 //! A release that writes a field must not put a bare word where a value is expected,
 //! and must not change the meaning of a field already written,
 //! because a release that predates the change will still read it by that name.
+/// Imports the borrowed and owned operating-system text types,
+/// `OsStr` and `OsString`:
+/// their siblings are `String` and `&str`,
+/// which are always valid UTF-8 and so cannot hold a path the kernel allows.
+/// Why:
+/// A `PATH` entry and a path the kernel hands out are bytes,
+/// not characters.
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 /// Imports the file-system module that reads `/proc/<pid>/stat`.
 use std::fs;
+/// Imports the Unix view of an operating-system text as the bytes it is made of,
+/// and the way back from those bytes to the text:
+/// `as_bytes` and `from_bytes` are the two methods it adds.
+/// Why:
+/// A `PATH` is split at the colon byte,
+/// and one entry the person wrote may be no text at all.
+use std::os::unix::ffi::OsStrExt;
+/// Imports the trait that gives a file's permissions their Unix mode number.
+/// Why:
+/// Whether a file can be started is a question about that number's execute bits.
+use std::os::unix::fs::PermissionsExt;
+/// Imports the borrowed and owned path types:
+/// `Path` is a borrowed view of the bytes of a path,
+/// and `PathBuf` an owned one.
+/// Why:
+/// The programs the stop line names are collected as owned paths,
+/// and the helpers here take them borrowed.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the command type whose environment gets the marker.
 use std::process::Command;
 
@@ -61,7 +115,8 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// so a count of starts is what ends it;
 /// it is `u32` because it is written into the marker as decimal text and parsed back,
 /// and a narrower width would need a conversion at each side while a wider one buys nothing.
-/// Where eight comes from, and what it does not rest on:
+/// Where eight comes from,
+/// and what it does not rest on:
 /// the longest honest chain this tool's own name mapping makes was measured on 2026-11-30,
 /// by running the installed `search-shadow` under its `egrep` name with `PATH` holding its own `grep` shadow
 /// and the system's `/usr/bin/egrep`,
@@ -72,7 +127,8 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// Eight is four times that,
 /// which leaves room for two more hand-overs of the same shape before a stop that would have been a loop.
 /// It is not a measurement of a longer chain nobody has written:
-/// no record of one was found in `package/search-shadow`, this package's `doc/` or its README,
+/// no record of one was found in `package/search-shadow`,
+/// this package's `doc/` or its README,
 /// and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
 /// written there as a delegated pick under the owner's rule that nothing waits without end.
 ///
@@ -89,9 +145,11 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// Why:
 /// `MAX_ARRIVAL_HOPS` is a limit someone has to be able to judge against what real chains do,
 /// and the figure is a measurement rather than a reading of the code:
-/// the run that took it, and what it printed, are in
-/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-/// A control holds the shipped bound above four times this, so a bound that shrank toward a real
+/// the run that took it,
+/// and what it printed,
+/// are in `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// A control holds the shipped bound above four times this,
+/// so a bound that shrank toward a real
 /// chain would fail the suite rather than only the sentence beside it.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -593,12 +651,173 @@ pub fn arrival_at_this_process() -> Option<Arrival> {
 }
 
 /// What:
+/// `const EXECUTE_BITS: u32 = 0o111;` is the three execute bits of a Unix mode number:
+/// the owner's,
+/// the group's and everyone's,
+/// written in base eight so that each digit is one of the three.
+/// Why:
+/// A file can be started when at least one of them is set,
+/// and a mode is read as a `u32`
+/// (the siblings are `u16`,
+/// which a mode is never too wide for,
+/// and `u64`,
+/// which would need a conversion at the comparison below for no gain).
+const EXECUTE_BITS: u32 = 0o111;
+
+/// What:
+/// `fn path_text(path: &Path) -> String` is one path as the one stop line spells it:
+/// quoted,
+/// with every character of it that could end the line or change how the rest of it reads escaped.
+/// Why:
+/// A path is text the kernel lets hold a newline,
+/// a quote and any control character,
+/// and the line goes to a terminal that acts on all three;
+/// a folder named with a newline would otherwise turn one message into two,
+/// the second of which reads as the shadow's own words.
+/// The escaping is the one `{:?}` gives the standard library's path:
+/// `"` and `\\` escaped,
+/// a newline,
+/// a carriage return and a tab named,
+/// every other control character as `\u{..}`,
+/// and a byte that is no text as `\xNN`.
+/// That rule was measured rather than assumed:
+/// one run of `format!("{:?}", Path)` on 2026-11-30 printed `"/tmp/one\\ntwo"` for a path with a newline,
+/// `"/tmp/pn\\\"q"` for one with a quote,
+/// `"/tmp/esc\\u{1b}[31m"` for one with an escape character,
+/// and `"/tmp/bad\\xFFbyte"` for one whose byte is no text.
+pub fn path_text(path: &Path) -> String {
+    return format!("{path:?}");
+}
+
+/// What:
+/// `fn is_a_program(path: &Path) -> bool` says whether a path names something a person could run:
+/// a file,
+/// or a symbolic link that leads to one,
+/// with at least one execute bit set.
+/// Why:
+/// The stop line names the programs of the tool's name that `PATH` holds,
+/// and a folder of that name,
+/// a file without an execute bit,
+/// and a link that leads nowhere are none of them programs a shell would start.
+fn is_a_program(path: &Path) -> bool {
+    // What:     `fs::metadata(path)` asks the file system about the path, following a symbolic link, and answers
+    // `Ok(metadata)` or the system's error; `let Ok(...) = ... else` takes the metadata out and runs the `else` block
+    // for the error.
+    // Why:      A path that is not there, or leads nowhere, is not a program.
+    let Ok(metadata) = fs::metadata(path) else {
+        return false;
+    };
+    // What:     `.permissions()` gives the file's permissions, and `.mode()` that set as the mode number `u32`.
+    // Why:      The execute bits of that number are the whole question.
+    return metadata.is_file() && (metadata.permissions().mode() & EXECUTE_BITS) != 0;
+}
+
+/// What:
+/// `pub fn programs_on_path(path_variable: &OsStr, tool: &str) -> Vec<PathBuf>` is every program called `tool`
+/// that one `PATH` text holds,
+/// in the order that text lists its folders.
+/// Why:
+/// A person who reads the stop line has to know which entries on `PATH` can lead back to a shadow,
+/// and the commands that would list them are not everywhere:
+/// `type -a` answers in bash and in zsh,
+/// where a POSIX shell need not have the option,
+/// and this machine's `sh` is bash (checked on 2026-11-30),
+/// so which shell a person reads the line in is not this shadow's to know.
+/// The `PATH` the shadow itself was given is at hand,
+/// so the list is built from it here instead.
+pub fn programs_on_path(
+    path_variable: &OsStr,
+    tool: &str,
+) -> Vec<PathBuf> {
+    // What:     `Vec::new()` is an empty growable list of owned paths; its borrowed sibling is `&[PathBuf]`.
+    // Why:      The candidates are found one at a time and the line names all of them.
+    let mut found: Vec<PathBuf> = Vec::new();
+    // What:     `.as_bytes()` lends the `PATH` as the bytes it is made of, and
+    // `split(|byte| return *byte == b':')` walks those bytes in the pieces between colons,
+    // each piece borrowed and none of them copied;
+    // the `return` is this repository's `clippy::implicit-return` rule, which wants a closure's value handed back by a
+    // statement.
+    // Why:      A `PATH` entry need not be text, and a walk over characters would have to put something in place of a
+    // byte that is none first.
+    for directory in path_variable.as_bytes().split(|byte| return *byte == b':') {
+        // What:     `directory.is_empty()` asks whether this piece holds no byte at all.
+        // Why:      An empty entry means the current directory to a shell, and a directory that changes with where the
+        // program is started is not one the line can tell a person to act on.
+        if directory.is_empty() {
+            continue;
+        }
+        // What:     `OsStr::from_bytes(directory)` turns one borrowed piece of those bytes back into
+        // operating-system text, and `.join(tool)` appends the tool's name to it as a path.
+        // Why:      That path is what the file system is asked about on the next line.
+        let candidate: PathBuf = Path::new(OsStr::from_bytes(directory)).join(tool);
+        if !is_a_program(&candidate) {
+            continue;
+        }
+        found.push(candidate);
+    }
+    return found;
+}
+
+/// What:
+/// `fn own_program_text(own: Option<&Path>) -> String` is the sentence that names the program this line is about by its
+/// own path,
+/// or says that this system would not name it.
+/// Why:
+/// The two identities on the line can be the same crate and the same version on both sides,
+/// which is what a wrapper script that execs the tool by name produces (issue 6766);
+/// the stopped program's own path is then the one thing that says which file a person is dealing with.
+/// `None` is this system refusing to name its own running program,
+/// which no repair of `PATH` answers,
+/// so the sentence says that instead of naming a path that would be wrong.
+fn own_program_text(own: Option<&Path>) -> String {
+    // What:     `match own { Some(path) => ..., None => ... }` picks the arm for the case at hand and binds the path
+    // in the first one; the two arms are the same `String` type, so both give the sentence.
+    // Why:      A path that was not read has nothing to print.
+    return match own {
+        Some(path) => format!("This shadow is the program at {}.", path_text(path)),
+        None => "This shadow is the program at a path this system would not name.".to_string(),
+    };
+}
+
+/// What:
+/// `fn programs_text(tool: &str, found: &[PathBuf]) -> String` is the sentence that names the programs called `tool`
+/// that `PATH` holds,
+/// or says that it holds none.
+/// Why:
+/// The reason a shadow stopped is an entry on `PATH`,
+/// and a person can act only on entries they can see;
+/// a `PATH` that holds no program of that name is said as well,
+/// because the lookup that chose the program this shadow was started as then went through something that is gone.
+pub fn programs_text(
+    tool: &str,
+    found: &[PathBuf],
+) -> String {
+    if found.is_empty() {
+        return format!("No program called `{tool}` is on the PATH it was given.");
+    }
+    // What:     `Vec::with_capacity(found.len())` makes a growable list that can hold one text per path without
+    // growing, and its borrowed sibling is `&[String]`.
+    // Why:      The count is known here, and each path becomes one piece of the list the sentence joins.
+    let mut texts: Vec<String> = Vec::with_capacity(found.len());
+    for path in found {
+        texts.push(path_text(path));
+    }
+    // `.join(", ")` puts the pieces into one owned `String` with a comma and a space between them.
+    return format!(
+        "The programs called `{tool}` on the PATH it was given are {}.",
+        texts.join(", ")
+    );
+}
+
+/// What:
 /// `pub fn arrival_line(tool: &str, arrival: &Arrival, stop: ArrivalStop) -> String` is the one line printed when a
 /// shadow was started by a shadow.
 /// Why:
 /// It names the stopped shadow,
+/// the program file that shadow is (by its own path),
 /// the shadow that started it,
 /// the tool,
+/// the programs of that name the `PATH` it was given holds,
 /// the reason this arrival is a loop
 /// and what to do,
 /// so a reader who knows nothing about shadows can act.
@@ -626,11 +845,40 @@ pub fn arrival_line(
             "the shadow that started it is an older release, whose marker does not say which name it looked up"
         }
     };
+    // What:     `match stop { ... }` picks the sentence that fits the reason; the `.to_string()` on the first arm
+    // makes an owned `String` of text built at run time, and `""` is the empty text for the two reasons that need no
+    // extra sentence.
+    // Why:      Only a marker with no tool name can have come from a shadow of another tool, and for that source the
+    // repair is to update that shadow rather than to touch `PATH` (finding 4 of the second pass read of
+    // `0.1.3-alpha.3`, `doc/second-pass-read-of-0.1.3-alpha.3-of-2026-11-30.md`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const older = stop === 'no-tool-name' ? ' When the shadow that started it ...' : '';
+    // ```
+    let older: String = match stop {
+        ArrivalStop::NoToolName => " When the shadow that started it is a shadow of another tool, updating that shadow to a release that names the tool it looked up lets this chain run.".to_string(),
+        ArrivalStop::SameTool | ArrivalStop::TooManyHops => String::new(),
+    };
+    // What:     `std::env::var_os("PATH")` answers the `PATH` as operating-system text, and `.unwrap_or_default()`
+    // puts the empty text in its place when this program was started with none.
+    // Why:      The list of programs has to be read from the `PATH` this shadow was given, which is not the same one the
+    // person's shell holds when a wrapper narrowed it.
+    let path_variable: OsString = std::env::var_os("PATH").unwrap_or_default();
+    let programs: Vec<PathBuf> = programs_on_path(&path_variable, tool);
+    // What:     `std::env::current_exe().ok()` asks the system for this program's own path and turns the answer into
+    // `Some(path)` or, when the system refused, into `None`; `.as_deref()` lends that path as the borrowed `&Path` the
+    // helper takes.
+    // Why:      `/proc/self/exe` names the file that is running, which is this program and not the shell's idea of what
+    // it typed.
+    let own: Option<PathBuf> = std::env::current_exe().ok();
     return format!(
-        "{own}: stopped at once, before doing anything, because it was started by {starter} (process {pid}) as the real `{tool}`; a shadow never starts a shadow, and {reason}. Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status {ARRIVAL_EXIT_CODE} means this stop.",
+        "{own}: stopped at once, before doing anything, because it was started by {starter} (process {pid}) as the real `{tool}`; a shadow never starts a shadow, and {reason}. {own_program} {programs} Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow.{older} Exit status {ARRIVAL_EXIT_CODE} means this stop.",
         own = own_identity(),
         starter = arrival.starter,
         pid = arrival.pid,
+        own_program = own_program_text(own.as_deref()),
+        programs = programs_text(tool, &programs),
     );
 }
 

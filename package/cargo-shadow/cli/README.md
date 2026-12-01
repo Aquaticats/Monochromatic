@@ -1135,7 +1135,7 @@ and an HTTP 429 is retried after its `Retry-After`.
   or when what it shows cannot be told.
   A stop that does not answer holds the recovery for its bound while the workspace lock is held,
   once for each scope the journal names,
-  so a manager that stops answering can hold a recovery for five seconds a journal.
+  so a manager that stops answering can hold a recovery for five seconds for each scope a journal names.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
@@ -1636,8 +1636,8 @@ and an HTTP 429 is retried after its `Retry-After`.
   where no registry index is cached).
 - Before a run asks for a scope of its own,
   and once in the life of the process,
-  it stops the `cargo-shadow-*.scope` units of this account that an earlier run left empty
-  (`sweep_scopes` in `src/control_group_sweep.rs`).
+  it stops the empty `cargo-shadow-*.scope` units of this account
+  whose control group is shown spent (`sweep_scopes` in `src/control_group_sweep.rs`).
   The owner chose this sweep on 2026-11-30 as one of three clean-ups
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "What clears a scope a `cargo-shadow` run leaves"),
@@ -1645,37 +1645,89 @@ and an HTTP 429 is retried after its `Retry-After`.
   nothing proves such a scope abandoned,
   so this is an exception to "stop only what you started",
   and the grace it uses is a guess.
+  What the exception reaches is every loaded unit of that name in this account,
+  whatever made it:
+  the sweep asks the manager for the pattern and judges what comes back,
+  so a unit of that shape that a person's own `systemd-run --unit=cargo-shadow-...` made,
+  that a probe of this repository's rounds made,
+  or that this crate's own suite planted under this account's manager
+  is judged beside this package's own leftovers and stopped by the same rules.
+  A unit of that shape whose own directory is not in the slice this run is about to write in is listed and left:
+  the kernel's two files are read beside that slice and nowhere else.
   The exception is cut as narrow as the kernel and the manager let it be cut,
   and it has two arms:
   a scope whose control group once held a process and holds none now has run and ended,
   so its unit is stopped at once,
   with no clock in the decision;
-  and a scope whose group never held one cannot be told from a run filling its own group,
-  so only time separates them.
-  The manager settles most of that arm for free:
+  and a scope whose group never held one is told from a run filling its own group by the manager's own state,
+  not by time:
   `scope_enter_running` attaches the process and only then makes the unit active
   (`src/core/scope.c` at v262.2,
-  the version this host runs),
+  the version this host runs,
+  attaching at line 399 and setting the state at line 412),
   so a scope that is empty and whose unit the manager does not report `active` is a run filling its own group,
   and it is left whatever its age.
-  What is left is a unit that became active and whose group still holds nothing,
+  A run that has just ended is one of these units too:
+  its group holds none once its program has ended,
+  and the manager has not collected its unit yet,
+  so another run's sweep stops it at once and says so.
+  Nothing is harmed by that stop
+  (the group is empty and the manager was about to free the unit),
+  and the line does not claim to know which run left the unit,
+  because the kernel's files cannot say.
+  What is left is a unit the manager made active with a group that never held a process,
+  which is the state it leaves when it adopts a process that has already exited
+  (`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`),
   and only its age decides that:
   a sweep stops it once it has been active for `SWEEP_GRACE`,
   which is 10 s,
-  and the measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
+  and two measurements stand beside that constant.
+  The first is 300 real scope starts on this host on 2026-11-30:
   the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight
   (median 1.03 ms,
   9 in 10 under 10.1 ms,
   a look every 15.2 µs),
   while a whole start took 4.3 ms to 163 ms,
-  so the grace is 660 times the slowest empty period measured
+  so the grace is 660 times the slowest empty period measured and 61 times the slowest whole start
   (`doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`).
+  The second is 200 real scope starts on the same host the same day,
+  150 of a half-second program and 50 of a program that ends at once,
+  with the manager's `ActiveState` asked 1370 times and every answer read beside the group's
+  `cgroup.events` and `pids.peak`:
+  not one of those pairs was `active` with a group that held nothing and had never held anything,
+  which is the pair the second arm stops on.
+  The manager's own `ActiveEnterTimestampMonotonic` lay after the group had been seen holding its process
+  in 124 of the 200 starts,
+  a median of 56.5 µs after it,
+  and at most 545 µs,
+  and its own broadcast of `ActiveState=active` arrived after that in 190;
+  in the other 76 and 10 the change fell in a span no reading of the group covered,
+  the machine having kept this process away for up to 23.5 ms,
+  so those readings say what they saw and not when,
+  and none of them said active-and-empty either.
+  Those reads do see that state where it exists:
+  a scope the manager adopts an already exiting process into answers `active`,
+  with `populated 0` and `pids.peak` 0 beside it,
+  six reads over a second and a half,
+  and it is stopped afterwards
+  (`doc/the-managers-state-beside-a-starting-scopes-group-measured-2026-11-30.tsv`,
+  `doc/the-managers-state-beside-a-starting-scopes-group-that-ends-at-once-measured-2026-11-30.tsv`,
+  `doc/the-readings-around-a-starting-scopes-first-process-measured-2026-11-30.tsv`,
+  `doc/a-scope-made-active-with-a-group-that-never-held-a-process-measured-2026-11-30.tsv`).
   The sweep asks the manager one thing,
   and it is a read:
   `systemctl --user --no-ask-password show cargo-shadow-*.scope --property=Id --property=ActiveState --property=ActiveEnterTimestampMonotonic`,
   so the manager's own pattern keeps a unit of another name out of the answer
   (`SCOPE_GLOB` in `src/control_group_sweep.rs`);
   each unit's two kernel files are then read out of the slice the run is about to make its own scope in.
+  A unit whose `pids.peak` cannot be read is left and nothing is said about it:
+  that file exists only where the group's parent enables the pids controller,
+  so an older kernel or such a parent leaves a group this step cannot judge,
+  and it says nothing rather than guessing
+  (the end-of-run step,
+  above,
+  asks the manager once in that state instead,
+  because there the run has its own proof that no writer is left).
   A unit is stopped only through `retire_unit`,
   the same one-question stop the end of a run asks,
   bounded at `RETIRE_BOUND`,
@@ -1696,27 +1748,57 @@ and an HTTP 429 is retried after its `Retry-After`.
   What the exception still risks:
   nothing in the kernel says an empty scope is abandoned,
   so a unit that became active and then waited out the grace with nothing in its group is stopped,
-  and the case that makes that reachable is the one the decision named:
-  two shells that start in the same second under load,
-  where the second's sweep meets the first's scope while the manager has not attached its launcher ten seconds
-  after the unit became active,
-  and stopping it fails the first build.
-  The kernel's files cannot narrow that window further;
-  a marker in the unit's name could,
+  and stopping one whose shadow is still to attach its program would fail that build.
+  The manager's own order is what keeps that case out of reach:
+  `scope_enter_running` attaches the processes to the group and only then sets the unit's state to running,
+  and a scope whose processes all left before they could be attached is refused outright
+  ("No PIDs left to attach to the scope's control group,
+  refusing."),
+  so a unit that is active with an empty group has no program left to run.
+  The lines,
+  read in the manager's own source at the tag of the version above (`v262`):
+  `src/core/scope.c:387` is `scope_enter_running`,
+  `:399` is the attach,
+  `:405` is the refusal,
+  and `:412` is the state set to running.
+  The one state the grace arm was written for is the one the section above names:
+  a process that was already exiting when the manager wrote its id into the scope's group
+  (issue 6578),
+  which leaves the unit active with an empty group and with no empty notification ever arriving,
+  and it is a leftover of a run that has ended.
+  The decision of 2026-11-30 names that arm from the other side
+  ("two shells that start in the same second under load"),
+  and the manager's order is why the second shell's sweep cannot meet the first one's start.
+  What neither kernel file answers is whether a group ever held a process where that file is not there at all,
+  and such a unit is left.
+  Measured on this host on 2026-11-30,
+  200 real scope starts never showed a unit active while its group held nothing and had never held anything,
+  and the counts and their tables are in the section above.
+  A marker in the unit's name would separate nothing the manager's own order has not,
   and nothing in the package writes one today.
   Measured 2026-11-30 against a build of `main` without the sweep,
   the same shadow call making four scoped cargo calls in a fixture,
   twelve passes alternating the two arms:
-  median ratio 1.006 with a range of 0.713 to 1.661,
-  and one question to the manager measures 4.4 ms (shortest) to 18.8 ms (slowest) with a median of 5.8 ms over
+  median ratio 1.005 with a range of 0.713 to 1.661
+  (the median of the twelve ratios,
+  the mean of the two middle readings 1.003 and 1.006;
+  the arm's own medians are 385.7 ms with the sweep and 391.6 ms without it),
+  and one question to the manager measures 4.4 ms (shortest) to 18.8 ms (slowest) with a median of 5.7 ms over
   forty calls on the same machine at load average 21 on 6 CPUs.
   The ratio's range is the machine's own spread,
   not a cost that appears in it:
-  a positive control that made the sweep's own question sleep 300 ms moved the median to 1.156 with a range of
+  a positive control that made the sweep's own question sleep 300 ms moved the median to 1.092 with a range of
   0.923 to 1.406,
-  and both the range and the median of the sweep arm sit inside the control's,
-  so this measurement bounds the sweep's cost above at one manager question and its two file reads per scope,
-  and the question is 5.8 ms at the median here.
+  and the control's whole range sits inside the sweep arm's,
+  so by range the two arms cannot be told apart,
+  although the control added 300 ms to a call of about 357 ms.
+  That is what the ratio table can say:
+  the sweep's own cost is smaller than the spread of one caller's four cargo calls on this machine,
+  and this measurement therefore bounds the sweep's cost above at one manager question and its two file reads
+  per scope,
+  which is where the separate question table comes in:
+  one question is 5.7 ms at the median here,
+  measured on its own rather than through a ratio.
   The tables are `doc/the-cost-of-the-sweep-measured-2026-11-30.tsv`,
   `doc/the-cost-of-one-manager-question-measured-2026-11-30.tsv`,
   `doc/the-positive-control-of-the-cost-measured-2026-11-30.tsv` and the empty-window table above.
@@ -1732,6 +1814,16 @@ and an HTTP 429 is retried after its `Retry-After`.
   a unit the manager had already collected is asked for and not claimed as stopped,
   two runs that start together leave the first's young scope alone,
   and the sweep asks the manager once per process.
+  Six more hold the branches this paragraph's own claims rest on:
+  a group with no `pids.peak` is left and nothing is said,
+  a unit whose stamp this machine's clock cannot place is left,
+  an uptime file that holds no number stops only the groups the kernel proves have run,
+  a stop the manager refuses is one warning naming the command that ran,
+  a member the last look before the stop finds is not stopped over,
+  and the settings the binary sweeps with are the route's manager and slice with the two shipped constants.
+  The last look is the only read a control hands in instead of the kernel's own,
+  because a fixture's kernel files cannot change between two reads of one sweep
+  (`SweepSettings::last_look`).
 
 ## Keeping the build folders lean
 
