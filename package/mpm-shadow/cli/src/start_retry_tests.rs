@@ -460,7 +460,8 @@ fn a_start_that_a_later_try_worked_says_so_for_each_cause_and_nothing_without_a_
 /// The line about a start that a later try worked states the wait that really passed,
 /// not the pauses the retry asked for.
 /// Why:
-/// L-7: the line said "it started after N ms of waiting" where N was the sum of the pauses it asked for,
+/// L-7:
+/// the line said "it started after N ms of waiting" where N was the sum of the pauses it asked for,
 /// and `std::thread::sleep` promises only at least the time it is given,
 /// so on a loaded host the run took longer than the number a person was handed.
 /// This control makes a pause take four times what it asked for,

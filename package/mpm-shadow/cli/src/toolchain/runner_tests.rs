@@ -962,7 +962,8 @@ fn a_wait_notice_a_departed_reader_refuses_does_not_end_the_command() {
 
 /// What:
 /// A program that ends as soon as it is stopped is answered as stopped,
-/// within the bound, and the answer says so.
+/// within the bound,
+/// and the answer says so.
 /// Why:
 /// This is the ordinary state of the deadline,
 /// and it is what the new bound must leave exactly as it was:
@@ -1029,7 +1030,8 @@ fn a_program_the_stop_ends_is_reported_stopped_within_the_bound() {
 /// so the old `wait()` waited for as long as the kernel took and printed nothing.
 /// A stand-in stands in for that program by refusing to be waited for,
 /// which is exactly the one fact this code reads:
-/// `try_wait` answers nothing, however long it is asked.
+/// `try_wait` answers nothing,
+/// however long it is asked.
 #[test]
 fn a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for() {
     // What:
@@ -1204,7 +1206,9 @@ fn the_bound_on_ending_a_program_is_far_above_the_stops_measured() {
 }
 
 /// What:
-/// The grain between asks, over the cost of one ask, is the CPU per second the grain spends,
+/// The grain between asks,
+/// over the cost of one ask,
+/// is the CPU per second the grain spends,
 /// and it matches the figure the record writes beside it.
 /// Why:
 /// The grain has no measurement beside it in the release this round mends;

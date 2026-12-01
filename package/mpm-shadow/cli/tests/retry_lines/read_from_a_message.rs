@@ -7,7 +7,8 @@
 //! A test that proves the tool really waited has to compare the wait the message states with the time the run took,
 //! and reading the figure out of the message keeps the test from typing a second copy of a shipped budget.
 //! The two figures are read apart because they are two facts:
-//! only the pauses are what a budget holds, and a pause promises at least the time it asks for.
+//! only the pauses are what a budget holds,
+//! and a pause promises at least the time it asks for.
 //! The sentence is the one `being_written_cause_and_remedy` adds to its cause,
 //! so a message that stops saying it fails here rather than passing on an empty wait.
 //!
