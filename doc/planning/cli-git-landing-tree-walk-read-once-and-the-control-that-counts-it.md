@@ -413,7 +413,11 @@ and ran the same checks there on the merged tree:
 ## Processes, units, containers and guests
 
 Nothing of this round is left.
-The two machines are destroyed and the prefix lists empty.
+The two machines are destroyed,
+each destroy answering that nothing of it is left,
+and the round's last read of its own prefix answered `no VM begins this round's prefix`
+(`mise exec -- mvm --backend ovh list --prefix xk-`,
+2026-12-01T08:04:25-05:00).
 The commit services the round started were ended by the scripts that started them,
 each waits for its process,
 and the one a smoke run left on this workstation was found by its own command line and ended with `SIGTERM`,
