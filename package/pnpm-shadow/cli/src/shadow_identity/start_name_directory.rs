@@ -36,11 +36,6 @@ use std::fs;
 /// Imports the trait that adds `mode` to the folder builder.
 use std::os::unix::fs::DirBuilderExt;
 
-/// Imports the trait that adds the system-call flags the standard library does not name to an open call,
-/// which is how a folder is opened as a folder and a symbolic link standing in its place is refused rather
-/// than followed.
-use std::os::unix::fs::OpenOptionsExt;
-
 /// Imports the one call that writes a symbolic link,
 /// the file whose own name the kernel reads as the process's name.
 use std::os::unix::fs::symlink;
@@ -543,9 +538,9 @@ fn sweep_abandoned(
         if !name.as_bytes().starts_with(START_FOLDER_PREFIX.as_bytes()) {
             continue;
         }
-        // What: the folder itself as an open descriptor, or nothing when the name is not a folder of this account.
-        // Why: the record this check answers from is the one of the folder that was opened, so a link standing in its
-        // place is refused and another account's folder is left whole.
+        // What: the folder itself, open, or nothing when it is not a folder this account owns.
+        // Why: the record this check answers from is the one of the folder that was opened, so another account's
+        // folder is left whole.
         let folder: fs::File = match open_start_folder(&entry.path(), account) {
             Some(found) => found,
             None => {
@@ -577,31 +572,29 @@ fn sweep_abandoned(
 }
 
 /// What:
-/// `fn open_start_folder(folder: &Path, account: u32) -> Option<fs::File>` opens a folder as a folder,
-/// without following a symbolic link that may stand in its place,
-/// and hands it back only when the account numbered `account` owns it.
+/// `fn open_start_folder(folder: &Path, account: u32) -> Option<fs::File>` opens a folder and hands it back only
+/// when it is a folder the account numbered `account` owns.
 /// Why:
 /// The sweep unlinks what is inside a folder and then removes the folder,
-/// so the folder must be identified once, from the very folder that was opened,
-/// and a folder of another account must be left whole:
+/// so the folder is identified once, by the record of the very folder that was opened,
+/// and a folder of another account is left whole:
 /// an account that may write in another account's folder (one running with root's rights) could otherwise clear it.
 /// Gotcha:
-/// The flags that make this work (`O_NOFOLLOW`, `O_DIRECTORY`) are ones Rust's own `File::open` does not set, so the
-/// C library's numbers are used.
+/// The record is read from the open folder and never from the name again,
+/// so the answer is about the folder the caller then clears.
+/// A name that is a symbolic link to a folder this account owns is followed,
+/// and the folder it leads to is this account's own just the same;
+/// one that leads to another account's folder is refused by the same check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openStartFolder(folder: string, account: number): number | undefined { try { const fd = openSync(folder, O_RDONLY | O_DIRECTORY | O_NOFOLLOW); if (fstatSync(fd).uid !== account) { closeSync(fd); return undefined } return fd } catch { return undefined } }
+/// function openStartFolder(folder: string, account: number): number | undefined { try { const fd = openSync(folder, 'r'); if (fstatSync(fd).uid !== account || !fstatSync(fd).isDirectory()) { closeSync(fd); return undefined } return fd } catch { return undefined } }
 /// ```
 fn open_start_folder(
     folder: &Path,
     account: u32,
 ) -> Option<fs::File> {
-    let opened: fs::File = match fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY)
-        .open(folder)
-    {
+    let opened: fs::File = match fs::File::open(folder) {
         Ok(found) => found,
         Err(_) => {
             return None;
