@@ -1183,10 +1183,29 @@ and an HTTP 429 is retried after its `Retry-After`.
   that is the one behaviour this changes for such a run.
   Where no scope can be had (no `systemd-run`,
   no reachable user manager,
+  a manager older than systemd 244,
   no cgroup v2 mount,
   an unknown slice,
   a kernel before 5.14),
   the run goes on in a process group of its own and prints one line naming the missing capability.
+  The manager's version is on that list because the deadline needs it:
+  `systemd.scope(5)` says of `RuntimeMaxSec=` "Added in version 244",
+  and a manager older than that refuses a property no setter of a scope knows
+  (`src/core/dbus-unit.c` at v243,
+  "Cannot set property %s, or unknown property."),
+  so the transient scope is refused before any job is queued
+  (`src/core/dbus-manager.c` at v243)
+  and every command a run started in one would fail.
+  The discovery asks the manager its own version with one more program start,
+  `systemctl --user --no-ask-password show --property=Version`,
+  once per process,
+  and a manager whose answer holds no number is refused the same way,
+  with its own answer quoted.
+  Measured 2026-11-30 on this host,
+  that question costs what the discovery's own question about the slice costs
+  (20 rounds alternating the two arms,
+  a ratio of 1.01 to it),
+  so the discovery asks two questions instead of one.
   One answer is not on that list and stops the call instead:
   a path the manager reports beside a job after a start that did not succeed at all,
   whether it spent its bound or lost its client before the bound,

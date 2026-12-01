@@ -761,6 +761,154 @@ fn ask_where_the_slice_is(settings: &RouteSettings) -> Result<String, FailedAsk>
     return Err(last);
 }
 
+/// The first systemd version whose scope units take `RuntimeMaxSec=`.
+/// Where the number is from:
+/// `systemd.scope(5)` says of that setting "Added in version 244",
+/// and this is the version the run's scope deadline needs (`control_group.rs`, `runtime_max_property`).
+/// What a manager older than it does with the property:
+/// a manager refuses a property no setter of that unit type knows
+/// (`src/core/dbus-unit.c` at v243: "Cannot set property %s, or unknown property."),
+/// and `StartTransientUnit` returns that refusal before any job is queued
+/// (`src/core/dbus-manager.c` at v243, `transient_unit_from_message`),
+/// so the scope is never made and every command a run starts in one fails.
+/// That is why a route is refused here rather than given a property the manager will not take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE = 244
+/// ```
+pub(crate) const FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE: u64 = 244;
+
+/// What:
+/// `pub(crate) fn the_manager_s_version(settings: &RouteSettings) -> Result<u64, String>` asks the user manager its own
+/// version, and answers the leading number of it or the words it answered instead.
+/// Why:
+/// The version decides whether a scope can be given this run's deadline at all,
+/// and it is the manager's own statement rather than the version of the `systemctl` on `PATH`,
+/// so the question is `systemctl --user --no-ask-password show --property=Version`, which `systemctl` asks of the
+/// manager and not of itself.
+/// It is asked once per discovery, and a discovery runs once per process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theManagersVersion(settings: RouteSettings): number  // throws the manager's own words
+/// ```
+pub(crate) fn the_manager_s_version(settings: &RouteSettings) -> Result<u64, String> {
+    // What: in a test build, an answer this thread armed stands in for the manager's own.
+    // Why: a refusal of a route because the manager is too old is a state no host of this suite has, and a control of it
+    //  must drive the whole discovery rather than a copy of the comparison; the seam is the one `the_manager_program`
+    //  uses in `journal_abandoned_scope.rs`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (testBuild && armed !== undefined) return armed
+    // ```
+    #[cfg(test)]
+    if let Some(armed) = VERSION_FOR_TEST.with(|slot| {
+        return *slot.borrow();
+    }) {
+        return Ok(armed);
+    }
+    // What: the arguments of the question, each flag the one this package's `systemctl` calls carry.
+    // Why: `show` with no unit asks the manager itself, and `Version` is a property of the manager alone.
+    let question: [&str; 4] = [
+        "--user",
+        "--no-ask-password",
+        "show",
+        "--property=Version",
+    ];
+    let answered: String = run_plain(
+        &settings.systemctl,
+        &question,
+        &settings.environment,
+        settings.discovery_bound,
+    )
+    .map_err(|reason| {
+        return format!("the user manager cannot be asked which version it is ({reason})");
+    })?;
+    return match version_from_listing(&answered) {
+        Some(found) => Ok(found),
+        None => Err(format!(
+            "the user manager answered {:?} when it was asked its version, and no version number can be read from that",
+            answered.trim()
+        )),
+    };
+}
+
+// What: `thread_local!` declares a value that each thread has one of its own: here, the manager's version a control of
+//  this thread has armed, or `None` for the manager's own answer.
+// Why: A discovery refuses a route on a manager older than the first whose scopes take the deadline, and no host of this
+//  suite has such a manager, so a control of that refusal arms one here and drives the whole discovery; the
+//  thread-local keeps one control's answer out of a control running beside it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let versionForTest: number | undefined = undefined   // per thread in the harness that needs it
+// ```
+#[cfg(test)]
+thread_local! {
+    static VERSION_FOR_TEST: std::cell::RefCell<Option<u64>> = const {
+        std::cell::RefCell::new(None)
+    };
+}
+
+/// What:
+/// `pub(crate) fn use_manager_version_for_test(version: Option<u64>)` arms this thread's version question with `version`,
+/// and `None` restores the manager's own answer.
+/// Why:
+/// A control arming it and a control after it must not read the armed answer,
+/// and the flag is this thread's alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function useManagerVersionForTest(version?: number): void
+/// ```
+#[cfg(test)]
+pub(crate) fn use_manager_version_for_test(version: Option<u64>) {
+    VERSION_FOR_TEST.with(|slot| {
+        *slot.borrow_mut() = version;
+    });
+}
+
+/// What:
+/// `pub(crate) fn version_from_listing(text: &str) -> Option<u64>` reads the number `systemctl show
+/// --property=Version` reports, which is the leading whole number of the manager's version string.
+/// Why:
+/// The manager writes `Version=262.2-1-arch` and `Version=243`,
+/// and only the whole number before the first dot decides whether a scope takes the deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function versionFromListing(text: string): number | undefined {
+///   for (const line of text.split('\n')) {
+///     if (!line.startsWith('Version=')) continue
+///     const digits = line.slice('Version='.length).trim().match(/^[0-9]*/)?.[0] ?? ''
+///     return digits === '' ? undefined : Number(digits)
+///   }
+///   return undefined
+/// }
+/// ```
+pub(crate) fn version_from_listing(text: &str) -> Option<u64> {
+    for line in text.lines() {
+        // What: `strip_prefix("Version=")` matches the one line the manager's answer carries, and `continue` skips any other.
+        // Why: the answer to this question is that one line, and its own name is how it is found.
+        let Some(written) = line.strip_prefix("Version=") else {
+            continue;
+        };
+        // What: `take_while(char::is_ascii_digit)` keeps the leading whole number of `262.2-1-arch`, and `collect` builds it as text.
+        // Why: the rest of the string is that build's own spelling and says nothing about the property.
+        let digits: String = written
+            .trim()
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        // What: `parse::<u64>()` reads those digits as a number, and `.ok()` drops an answer that holds none.
+        // Why: a version this reader cannot place is no version, and the caller states that rather than guessing.
+        return digits.parse::<u64>().ok();
+    }
+    return None;
+}
+
 /// What:
 /// `pub(crate) fn detect_route(settings: &RouteSettings) -> Result<Route, GroupUnavailable>` finds out whether this host can give a
 /// delegated scope,
@@ -811,6 +959,27 @@ pub(crate) fn detect_route(settings: &RouteSettings) -> Result<Route, GroupUnava
         Err(failed) if failed.stops_the_call => return Err(refuses_the_call(failed.reason)),
         Err(failed) => return Err(unavailable(failed.reason)),
     };
+    // What: `version` is the manager's own version, and a manager older than the first one whose scopes take this run's
+    //  deadline is a host where a scope made with it would not start at all.
+    // Why: refusing the route here leaves the run the weaker path and one line naming the missing capability, where a
+    //  scope that carried the property would fail every command the run starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const version = theManagersVersion(settings)
+    // if (version < FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE) throw new GroupUnavailable(...)
+    // ```
+    let version: u64 = match the_manager_s_version(settings) {
+        Ok(found) => found,
+        Err(reason) => return Err(unavailable(reason)),
+    };
+    if version < FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE {
+        return Err(unavailable(format!(
+            "the user manager is systemd {version}, and a scope takes RuntimeMaxSec= only from systemd \
+             {FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE} (systemd.scope(5)), so a scope carrying this run's deadline \
+             would be refused and every command of the run would fail"
+        )));
+    }
     let slice_dir: PathBuf = settings.cgroup_root.join(reported.trim_start_matches('/'));
     if slice_dir.to_str().is_none() {
         return Err(unavailable(format!(
@@ -901,3 +1070,10 @@ mod asking_again_tests;
 #[cfg(test)]
 #[path = "control_group_route_discovery_reexec_tests.rs"]
 mod reexec_tests;
+
+/// The controls of the manager's version a route is gated on.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "control_group_route_manager_version_tests.rs"]
+mod manager_version_tests;
