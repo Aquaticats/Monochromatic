@@ -223,59 +223,70 @@ and both were red before the mend and green after it.
 
 ## The count afterwards
 
-Four whole runs of the target the control lives in,
-`mise run //package/git-policy/cli:native:rented:test:binary -- <this round's machine> --no-fail-fast`,
-on the one machine the round rented,
-which stood for every run below.
-The control of issue 6827 passed in all four,
-and so did the new binary control beside it.
-The fourth run was made after `origin/main` at `593d1bb132d0a8badb93d56e04502afdc5f897dc`
-(2026-12-01T11:50:24-05:00) was merged in;
-the first three were made on the branch alone.
+Six whole runs of the target the control lives in,
+`mise run //package/git-policy/cli:native:rented:test:binary -- <the round's machine> --no-fail-fast`,
+on rented machines of the one size the decision fixes,
+one machine at a time,
+and the control of issue 6827 passed in every one of them,
+as did the new binary control beside it.
+Each run is named here with the tree it ran on.
 
-- first run:
+- on the branch alone:
   1,449 tests run,
   1,435 passed,
   14 failed,
   6 skipped,
   and the run took 299.454 s;
-- second run:
+- on the branch alone:
   1,449 tests run,
   1,434 passed,
   15 failed,
   6 skipped,
   and the run took 354.353 s;
-- third run:
+- on the branch alone:
   1,449 tests run,
   1,435 passed,
   14 failed,
   6 skipped,
   and the run took 297.198 s;
-- the fourth,
-  after the merge:
+- after `origin/main` at `593d1bb132d0a8badb93d56e04502afdc5f897dc`
+  was merged in:
   1,451 tests run,
   1,442 passed,
   9 failed,
   6 skipped,
-  and the run took 304.859 s.
+  and the run took 304.859 s;
+- after `origin/main` at `ee7ba827e11235f4e646e8137082465d93a115d6`
+  was merged in:
+  1,451 tests run,
+  1,442 passed,
+  9 failed,
+  6 skipped,
+  and the run took 303.273 s;
+- after `origin/main` at `fcec072cb92f4ca5baa05a157e5364fabbe592d9`
+  was merged in:
+  1,451 tests run,
+  1,442 passed,
+  9 failed,
+  6 skipped,
+  and the run took 305.074 s.
 
-Every failure in the fourth run is one this guide already names for such a machine:
+Every failure in the last three runs is one this guide already names for such a machine:
 the eight controls that ask for a ZFS fixture root,
 and `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`,
 which alternates under a suite this size and nothing of this branch reaches.
-It failed there with `the landing it waited for is longer than the silence bound: 815.995342ms`,
-and it failed in the first three runs too.
+It failed there with `the landing it waited for is longer than the silence bound: 815.995342ms`.
 The first three runs also failed the five controls the guide lists as the code's own faults
 (`worktree_add_source_proof`'s three,
 `worktree_checkout_workers`,
 and `worktree_clone`),
-and the second run also failed
+and two of them failed
 `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`;
-none of the six failed in the fourth,
+neither name failed in the last three runs,
 because `main`'s own rounds had mended them by then.
 
-One whole run of the library's own target was made on each side of the merge,
-`native:rented:test -- <this round's machine> --no-fail-fast`.
+One whole run of the library's own target was made on each side of the first merge,
+`native:rented:test -- <the round's machine> --no-fail-fast`.
 Before it,
 11,899 tests ran in 228.166 s:
 11,897 passed,
@@ -283,10 +294,13 @@ Before it,
 and the two that failed are the two this guide says a rented machine cannot do the work of
 (`subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind` and
 `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`).
-The one after the merge ran 11,915 tests in 229.399 s:
+After that merge it ran 11,915 tests in 229.399 s:
 11,913 passed,
 55 were skipped,
 and the same two failed.
+The library control of the mend was run alone on the tree of the last merge and passed
+(`subvolume::subvolume_rollback::tests::the_lock_holder_record_of_the_migration_holds_no_deletion_back`),
+and that tree's check and clippy were green.
 
 ## Open
 
