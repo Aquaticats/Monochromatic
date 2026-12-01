@@ -15,7 +15,8 @@
 # Exits 0 when the child was judged as itself on every try, which is the
 # expected behaviour.  Exits 1 when a try's connection was ended by the reject
 # rule on the program that forked the child, which is the fault.  Exits 2 when
-# the probe could not run at all, which is a failure of the setup.
+# the probe could not run at all, or when the table could not be filled, which
+# are failures of the setup: a try made with room left in the table shows nothing.
 #
 # Run as root.
 set -uo pipefail
@@ -37,6 +38,26 @@ table_shape() {
 
 table_entries() {
     bpftool --json map dump name execMap 2> /dev/null | jq 'length'
+}
+
+table_room() {
+    bpftool --json map list 2> /dev/null \
+      | jq '[.[] | select(.name == "execMap") | .max_entries] | first // 0'
+}
+
+table_kind() {
+    bpftool --json map list 2> /dev/null \
+      | jq --raw-output '[.[] | select(.name == "execMap") | .type] | first // "not held"'
+}
+
+# What: how many lines of one kind the daemon wrote since a line of its log.
+# Why: when the table does not fill, the reader needs to know whether the
+# programs were started and seen at all, or were seen and then left.
+daemon_count_since() {
+    local from=$1 about=$2
+    sed --regexp-extended 's/\x1b\[[0-9;]*m//g' "$log" \
+      | tail -n "+$((from + 1))" \
+      | grep --text --count --extended-regexp "$about"
 }
 
 # What: everything the daemon wrote about one try, with its colour codes off.
@@ -86,13 +107,41 @@ fi
 # What: the table filled, which is the reproduction's second step.
 # Why: a full table is what makes the kernel program send an exec event before
 # the child's new image is in place.
+fill_from=$(wc --lines < "$log")
 fill_pids=()
 for _ in $(seq 1 1100); do
     /usr/bin/sleep 3600 &
     fill_pids+=("$!")
 done
 sleep 8
-printf '\n=== the table after 1100 programs were started: %s entries (%s)\n' "$(table_entries)" "$(table_shape)"
+
+# What: whether the table is full, checked before the try that needs it full.
+# Why: the fault needs a full table.  A try made with room left in the table
+# shows nothing either way, so a run that could not fill it stops here with the
+# status of a failed setup, and never reaches the sentence about a full table.
+# The patched program's table is a least-recently-used one, which evicts instead
+# of refusing and may hold fewer entries than its room, so for it the question is
+# only whether the same number of programs is running.
+running=0
+for fill_pid in "${fill_pids[@]}"; do
+    if kill -0 "$fill_pid" 2> /dev/null; then running=$((running + 1)); fi
+done
+entries=$(table_entries)
+entries=${entries:-0}
+room=$(table_room)
+kind=$(table_kind)
+printf '\n=== the table after 1100 programs were started: %s entries (%s); %s of the 1100 programs are running\n' \
+  "$entries" "$(table_shape)" "$running"
+if [ "$running" -lt "$room" ] || { [ "$kind" = hash ] && [ "$entries" -lt "$room" ]; }; then
+    echo "the table is not full, so this run cannot show the fault either way, and counts nothing."
+    echo "what this machine did with the 1100 programs:"
+    printf '  exec events the daemon logged for them: %s\n' "$(daemon_count_since "$fill_from" 'eBPF exec event.*/sleep -> \[/usr/bin/sleep 3600\]')"
+    printf '  exit events the daemon logged since they were started: %s\n' "$(daemon_count_since "$fill_from" 'eBPF exit event')"
+    printf '  processors online: %s; processors possible: %s\n' "$(nproc)" "$(cat /sys/devices/system/cpu/possible 2> /dev/null)"
+    printf '  the most processes this account may run: %s\n' "$(ulimit -u)"
+    kill "${fill_pids[@]}" 2> /dev/null || true
+    exit 2
+fi
 
 try full-table
 kill "${fill_pids[@]}" 2> /dev/null || true
