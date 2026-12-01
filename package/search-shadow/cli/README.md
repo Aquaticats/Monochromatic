@@ -71,6 +71,7 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   drop the pipe to search the path,
   or keep both by naming the pipe as one of ripgrep's own inputs:
   `-f -` and `--file=-` read the patterns from it,
+  `-f-` and `-f=-` spell the same value inside one word,
   `--in -` and `--in0 -` read the list of search paths from it,
   and `-` beside a path searches the pipe and that path.
   Naming `-` as a path or as the value of those four flags,
@@ -82,17 +83,41 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   while `--in -` reads that list from the pipe.
   There is no escape hatch.
 - Refuses `rg` with `--hidden` / `--no-ignore*` / `-u` / `-.`,
-  no search path and no piped input,
+  no search path and no input it reads,
   when run from a git repository root.
   A search path is a word of ripgrep's command line that is neither a flag nor a flag's value,
   or a path list named with `--in` / `--in0`,
   so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is,
   and `rg --hidden --in PATHLIST PATTERN` is not.
+  A later flag that turns the widening off again is read as ripgrep reads it:
+  the last flag for a part of the walk decides.
+  So `rg --hidden --no-hidden needle` and `rg -u --ignore needle` run,
+  while `rg -uu --ignore needle` is still a walk over hidden files.
+  `--files` lists files and reads no standard input,
+  so a pipe or a redirected file beside it bounds nothing.
   The exit code is 2,
   and the message names the command and the directory,
   then gives two ways forward:
   name a narrower path,
   or set `SEARCH_SHADOW_ALLOW_WIDE=1` for one deliberate full walk.
+- Reads the ripgrep configuration file that `RIPGREP_CONFIG_PATH` names before it decides,
+  because ripgrep prepends that file's words to the command line:
+  one shell argument per line after trimming whitespace,
+  and a line starting with `#` is ignored.
+  So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
+  and `--no-config` on the command line stops both reads.
+  The shadow reads the file only when it is a regular file whose bytes are valid UTF-8,
+  and it declines to decide when it cannot:
+  a missing file is one it cannot see into,
+  and so are a file it may not read
+  and a pipe or a device,
+  so the real ripgrep decides,
+  as it does for a flag word the shadow cannot place.
+  What that leaves open:
+  a configuration file that is not a regular file can add a widening flag the shadow never saw,
+  and a regular file that changes between the shadow's read and ripgrep's read can too.
+  A file ripgrep itself cannot read makes ripgrep warn and search without it,
+  so nothing it holds can widen that run.
 - Refuses neither of those when the argument list holds a flag it does not know:
   a long flag outside ripgrep's own manual,
   or a one-letter flag ripgrep does not have.
@@ -111,6 +136,13 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
   that names no path or names a wide one.
   Also refuses `find` or `bfs` that start at a wide path without `-maxdepth` of 3 or less.
+  The leading options are read as the tools read them:
+  `-S STRATEGY`,
+  `-f PATH` and `-D FLAG` take the next word,
+  and `-f`'s word is a start point of its own,
+  `-jN` and `-ON` carry their value in the word,
+  and `-Sdfs` is accepted as `bfs` accepts it,
+  so no option's value is taken for a start point.
   A wide path is a git repository root,
   the home directory or the filesystem root.
   The message suggests a narrower directory,
