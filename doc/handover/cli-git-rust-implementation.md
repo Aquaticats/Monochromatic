@@ -7849,13 +7849,24 @@ and a copy that ended always leaves its record.
   the folder's README holds every run with its link.
   The session's read before that publish found two false sentences in the new file's head,
   which commit `ba802d72d3` corrected first.
-  Owed at once:
-  the staging repository's commit service stopped while nothing is ahead of its remote.
+  The copy's commit service is what pushes a commit made there,
+  so it stays up while a publish is owed.
+  The copy is scratch and expires a day after its last change:
+  after the last publish its service is stopped,
+  so that no service is left serving a folder that is gone.
   Owed before the filing question goes to the owner:
   the rounds on the draft and the record,
   two measurements on rented machines,
-  runs of the workflow on two more releases,
+  runs of the workflow on two more upstream lines,
   and a second gate read.
+  A round prepares those runs since about 08:45 on 2026-12-01
+  (machine prefix `xy-`):
+  the workflow takes a line,
+  each with its own checksum and patch,
+  shown on a rented machine first.
+  After its merge the session reads the whole diff,
+  publishes,
+  starts the two runs by hand and adds their links to the README.
 - **A question dialog holds the whole session**:
   no tool call is made while one is open.
   The first of the night stood from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00.
@@ -8003,7 +8014,13 @@ and a copy that ended always leaves its record.
   and `mpm-shadow`'s own nesting count);
   its review is scratch
   (`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`).
-  The next free prefix is `xy-`.
+  Started at about 08:48:
+  a round that takes every Low finding of the wrapper's two reads of `0.6.1-alpha.59` to a commit,
+  a running round,
+  an issue or a heading for the owner
+  (its page goes to `package/git-policy/cli/doc/`);
+  rounds on the issues it files follow its merge.
+  The next free prefix is `xz-`.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
   From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
