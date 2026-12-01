@@ -14,11 +14,46 @@
 //! function makeWorld(): World { /* create the three folders, link the shadow, write the fake pnpm */ }
 //! ```
 
+/// What:
+/// `use std::ffi::{OsStr, OsString};` imports two operating-system text types:
+/// `OsStr` is a borrowed view of a value's bytes (siblings:
+/// `&str`,
+/// which must be valid UTF-8,
+/// and `&[u8]`,
+/// which carries no path meaning),
+/// and `OsString` is the owned one (siblings:
+/// `String`,
+/// `Vec<u8>`).
+/// Why:
+/// A `PATH` value may hold bytes that are not valid UTF-8,
+/// and the tests here have to hand the shadow exactly such a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: Node's `process.env` values are always strings.
+/// ```
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+
 /// Imports the link helper and the executable-mode helper.
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
 };
+
+/// What:
+/// `use std::os::unix::ffi::OsStringExt;` imports a trait that adds `from_vec` to `OsString`,
+/// which builds operating-system text from a list of bytes.
+/// Why:
+/// It is the one way to write a `PATH` value holding a byte that is not valid text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: Node cannot build an environment value from raw bytes.
+/// ```
+use std::os::unix::ffi::OsStringExt;
 /// Imports the path types.
 use std::path::{
     Path,
@@ -118,6 +153,96 @@ pub(crate) fn run_shadow(
         .env(EXIT_VARIABLE, fake_exit.to_string())
         .output()
         .expect("start the shadow");
+}
+
+/// What:
+/// `fn run_shadow_with_a_path_of_bytes(...)` starts the shadow like `run_shadow`,
+/// except that `PATH` is handed as `&OsStr`,
+/// the type that can carry bytes which are not valid UTF-8.
+/// Why:
+/// Issue 6751's shape needs a `PATH` value no text type can spell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runShadowWithAPathOfBytes(world: World, path: Buffer, args: string[], fakeExit: number): Output
+/// ```
+pub(crate) fn run_shadow_with_a_path_of_bytes(
+    world: &World,
+    path: &OsStr,
+    arguments: &[&str],
+    fake_exit: i32,
+) -> Output {
+    return Command::new(world.shadow_directory.join("pnpm"))
+        .args(arguments)
+        .current_dir(&world.workspace)
+        .env("PATH", path)
+        .env(EXIT_VARIABLE, fake_exit.to_string())
+        .output()
+        .expect("start the shadow");
+}
+
+/// What:
+/// `fn run_shadow_with_no_path(...)` starts the shadow with the `PATH` variable taken out of its environment.
+/// Why:
+/// "No list at all" is a state of its own, and no text value can stand for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runShadowWithNoPath(world: World, args: string[], fakeExit: number): Output
+/// ```
+pub(crate) fn run_shadow_with_no_path(
+    world: &World,
+    arguments: &[&str],
+    fake_exit: i32,
+) -> Output {
+    // `env_remove("PATH")` deletes one inherited variable from the child's environment; `.args`, `.current_dir`
+    // and `.env` are the builder calls the helpers above already use.
+    return Command::new(world.shadow_directory.join("pnpm"))
+        .args(arguments)
+        .current_dir(&world.workspace)
+        .env_remove("PATH")
+        .env(EXIT_VARIABLE, fake_exit.to_string())
+        .output()
+        .expect("start the shadow");
+}
+
+/// What:
+/// `fn a_path_whose_first_entry_is_not_text(entry: &[u8], rest: &str) -> OsString` builds a `PATH` value whose first
+/// entry is the given raw bytes and whose remaining entries are the given text.
+/// Why:
+/// Issue 6751's shape is one entry that is not valid text standing before the entries that hold the tools,
+/// and no text type can spell that value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value: Buffer = Buffer.concat([Buffer.from(entry), Buffer.from(':'), Buffer.from(rest)]);
+/// ```
+pub(crate) fn a_path_whose_first_entry_is_not_text(
+    entry: &[u8],
+    rest: &str,
+) -> OsString {
+    // What:     `Vec::new()` starts an empty byte buffer;
+    // `extend_from_slice` appends a run of bytes to it and `push` appends one byte.
+    // Why:      The value is built as bytes because one of its entries is not text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes: Buffer = Buffer.concat([Buffer.from(entry), Buffer.from(':'), Buffer.from(rest)]);
+    // ```
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(entry);
+    // `b':'` is one byte written out as a byte literal: the separator this platform's path list uses.
+    bytes.push(b':');
+    bytes.extend_from_slice(rest.as_bytes());
+    // What:     `OsString::from_vec(bytes)` takes the buffer and answers operating-system text,
+    // handing the bytes over without decoding them, so the value arrives as it was built.
+    // Why:      This is the value the shadow's environment is given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Buffer.concat([Buffer.from(entry), Buffer.from(':'), Buffer.from(rest)]);
+    // ```
+    return OsString::from_vec(bytes);
 }
 
 pub(crate) fn write_workspace(

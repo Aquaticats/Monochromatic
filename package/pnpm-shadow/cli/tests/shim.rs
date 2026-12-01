@@ -21,12 +21,29 @@ use crate::world::{
     LITERAL,
     SHADOW_BINARY,
     SIGTERM_NUMBER,
+    a_path_whose_first_entry_is_not_text,
     expected_version_line,
     make_world,
     path_of,
     run_shadow,
+    run_shadow_with_a_path_of_bytes,
+    run_shadow_with_no_path,
     write_workspace,
 };
+/// Imports the exit code the shadow uses when the search found no real pnpm.
+use pnpm_shadow::constants::NOT_FOUND_EXIT_CODE;
+/// What:
+/// `use std::os::unix::ffi::OsStrExt;` imports a trait that adds `as_bytes` to `OsStr`,
+/// which lends the value's bytes without decoding them.
+/// Why:
+/// The bad `PATH` entry is built from the fixture's own folder bytes plus two bytes that are not text,
+/// and that needs the folder's bytes themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: Node strings cannot hold bytes that are not valid text.
+/// ```
+use std::os::unix::ffi::OsStrExt;
 /// Imports `.signal()` on an exit status.
 use std::os::unix::process::ExitStatusExt;
 /// Imports the child-process builder.
@@ -296,4 +313,124 @@ fn started_under_its_own_name_it_answers_version_and_help_and_runs_no_pnpm() {
     assert!(String::from_utf8_lossy(&help.stdout).contains("Shadows pnpm"));
     assert!(version.stderr.is_empty());
     assert!(!String::from_utf8_lossy(&help.stdout).contains(FAKE_MARKER));
+}
+
+/// What:
+/// `fn runs_the_real_tool_behind_a_path_entry_that_is_not_valid_text()` is issue 6751's first control,
+/// run through the built binary:
+/// `PATH`'s first entry ends in the bytes `\xff\xfe`,
+/// the shadow's link stands behind it,
+/// and the fake real pnpm behind that.
+/// Why:
+/// A `PATH` is bytes,
+/// and a shell skips an entry it cannot use and runs the tool from the rest of the list
+/// (measured on this host 2026-12-01T07:45-05:00:
+/// `/bin/sh -c 'pnpm list'` on such a list ran the stand-in and ended 0).
+/// The shadow used to read the whole value as text,
+/// fail,
+/// and answer that no real pnpm was on `PATH` with status 127.
+/// The tool behind the entry must therefore run with its own standard output,
+/// standard error and status,
+/// compared byte for byte with a direct run of it.
+#[test]
+fn runs_the_real_tool_behind_a_path_entry_that_is_not_valid_text() {
+    let world = make_world();
+    write_workspace(&world, CLEAN);
+    let rest: String = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    // What:     `world.workspace.as_os_str().as_bytes().to_vec()` lends the workspace folder's own bytes and copies
+    // them into a growable buffer, and `extend_from_slice(b"/nowhere-\xff\xfe")` appends one folder name whose last two
+    // bytes are not valid UTF-8.
+    // Why:      The bad entry shares the fixture's absolute prefix, so it is one entry of this world and no other,
+    // and this workstation's file system refuses such a name, so no folder of that name exists: the bytes are the case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const badEntry: Buffer = Buffer.concat([Buffer.from(workspaceFolder), Buffer.from('/nowhere-\xff\xfe')]);
+    // ```
+    let mut bad_entry: Vec<u8> = world.workspace.as_os_str().as_bytes().to_vec();
+    bad_entry.extend_from_slice(b"/nowhere-\xff\xfe");
+    let path = a_path_whose_first_entry_is_not_text(&bad_entry, &rest);
+
+    let through_shadow = run_shadow_with_a_path_of_bytes(&world, &path, &["list"], 0);
+    // What:     `Command::new(...)` builds a start of the fake pnpm by its whole path, `.arg("list")` hands it the
+    // same one word, and `env_clear()` empties its environment; `.output()` runs it and captures the three answers.
+    // Why:      The shadow's answer must be the tool's own answer, so the test compares against the tool itself and
+    // not against words written here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const direct = spawnSync(fakePnpmPath, ['list'], { env: {} });
+    // ```
+    let direct = Command::new(world.fake_directory.join("pnpm"))
+        .arg("list")
+        .env_clear()
+        .output()
+        .expect("run the fake pnpm directly");
+
+    let stderr = String::from_utf8_lossy(&through_shadow.stderr).to_string();
+    assert_eq!(
+        through_shadow.status.code(),
+        direct.status.code(),
+        "the shadow's status differs from the tool's: {stderr}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&through_shadow.stdout),
+        String::from_utf8_lossy(&direct.stdout),
+        "the shadow's output differs from the tool's: {stderr}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&through_shadow.stderr),
+        String::from_utf8_lossy(&direct.stderr),
+        "the shadow printed something of its own: {stderr}"
+    );
+}
+
+/// What:
+/// `fn an_unset_path_says_the_variable_is_missing()` is issue 6751's second control,
+/// run through the built binary:
+/// the shadow starts with no `PATH` variable at all,
+/// and the same command runs once `PATH` is set again.
+/// Why:
+/// The absent variable used to be read as the empty text,
+/// so the shadow answered that no real pnpm was on `PATH` and
+/// sent a person to fix a variable that is not there.
+/// The line has to name the state instead,
+/// and the status stays the one a shell gives a command it cannot find
+/// (127).
+/// The second half is the positive control:
+/// the same fixture and the same word,
+/// with `PATH` put back,
+/// runs the tool.
+#[test]
+fn an_unset_path_says_the_variable_is_missing() {
+    let world = make_world();
+    write_workspace(&world, CLEAN);
+
+    let without_path = run_shadow_with_no_path(&world, &["list"], 0);
+    let stderr = String::from_utf8_lossy(&without_path.stderr).to_string();
+
+    assert_eq!(without_path.status.code(), Some(NOT_FOUND_EXIT_CODE));
+    assert!(
+        stderr.contains("PATH is not set"),
+        "the line does not name the missing variable: {stderr}"
+    );
+    assert!(
+        stderr.contains("pnpm"),
+        "the line does not name the tool that was looked for: {stderr}"
+    );
+    assert!(
+        !stderr.contains("no real pnpm found on PATH"),
+        "the line sends the reader to fix a PATH that is not there: {stderr}"
+    );
+
+    let path: String = path_of(&[&world.shadow_directory, &world.fake_directory]);
+    let with_path = run_shadow(&world, &path, &["list"], 0);
+
+    assert_eq!(with_path.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&with_path.stdout),
+        format!("{FAKE_MARKER} list\n")
+    );
+    assert!(with_path.stderr.is_empty());
 }
