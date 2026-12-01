@@ -105,6 +105,35 @@ fn a_path_with_a_space_and_a_line_break_lands_whole_and_escaped() {
     remove(root.as_path());
 }
 
+/// A folder named with a character outside ASCII reaches the line as that character,
+/// so a reader reads the name the folder has rather than the two Latin-1 characters
+/// a reading of the text one byte at a time gives
+/// (`é` is the two bytes `C3` and `A9`,
+/// which are the characters `Ã` and `©`).
+#[test]
+fn a_path_with_a_character_outside_ascii_lands_as_that_character() {
+    let root: PathBuf = fixture("not-the-install-line-outside-ascii-lib");
+    // The letter the folder is named with, which is one character of two bytes.
+    let folder: &str = "café";
+    let program: PathBuf = root.join(format!("builds/{folder}/monochromatic-git-policy-cli"));
+    let line: String = the_line(
+        the_link(root.as_path()).as_path(),
+        None,
+        program.as_path(),
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+    );
+    assert!(
+        line.contains(format!("builds/{folder}/monochromatic-git-policy-cli").as_str()),
+        "the path lands with the character the folder is named with: {line}"
+    );
+    assert!(
+        !line.contains('\n'),
+        "no byte of the path ends the line: {line:?}"
+    );
+    remove(root.as_path());
+}
+
 /// The install is named only while this program is not it,
 /// and the file is what decides:
 /// the installed wrapper started through the toolchain's `current` link runs the versioned file,
