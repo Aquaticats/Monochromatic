@@ -151,9 +151,16 @@ install -m755 "$tree/daemon/opensnitchd" /usr/local/bin/opensnitchd
 : > "$log"
 nohup python3 "$here/listener.py" "$port" > "$dir/listener.log" 2>&1 < /dev/null &
 echo "$!" > "$dir/listener.pid"
-nohup /usr/local/bin/opensnitchd -debug -config-file "$dir/config.json" \
-  -log-file "$log" -rules-path "$dir/rules" > "$dir/daemon.out" 2>&1 < /dev/null &
-echo "$!" > "$dir/daemon.pid"
+
+# What: starts the daemon this arm measures.
+# Why: it is started once, and once more below when the first start does not put
+# its queue rules in place, so the start is written down in one place.
+start_daemon() {
+    nohup /usr/local/bin/opensnitchd -debug -config-file "$dir/config.json" \
+      -log-file "$log" -rules-path "$dir/rules" > "$dir/daemon.out" 2>&1 < /dev/null &
+    echo "$!" > "$dir/daemon.pid"
+}
+start_daemon
 
 # What: whether the daemon has made the rules that queue a connection for a
 # verdict.
@@ -176,18 +183,38 @@ queued() {
     done
     return 1
 }
-for _ in $(seq 1 60); do
-    if queued; then break; fi
-    sleep 0.25
-done
-sleep 1
-if ! queued; then
-    echo "the daemon made no firewall rule that queues a connection for a verdict;"
+wait_until_queued() {
+    local tries=$1
+    for _ in $(seq 1 "$tries"); do
+        if queued; then return 0; fi
+        sleep 0.25
+    done
+    queued
+}
+
+# What: the start of the daemon tried once more when the first one put no queue
+# rules in place.
+# Why: the daemon of `master` at a1353848 (`opensnitchd -version` 1.9.0) was seen
+# to make its table and then no rule that queues, and to stay that way, while the
+# start made right after it put both in place within a second: measured on one
+# rented machine on 2026-12-01, twice, and never with `v1.7.2` or `v1.8.0`.  A
+# start is the arm's setup, not something it measures, so the arm starts the
+# daemon once more, and the two waits are 15 s each.
+if ! wait_until_queued 60; then
+    echo "the daemon put no rule that queues in place; starting it once more"
     echo "the tables its own configuration names are: $fw_tables"
-    echo "see $dir/daemon.out and $log"
-    tail --lines=20 "$dir/daemon.out" "$log"
-    exit 2
+    kill "$(cat "$dir/daemon.pid")" 2> /dev/null || true
+    sleep 2
+    start_daemon
+    if ! wait_until_queued 60; then
+        echo "the daemon made no firewall rule that queues a connection for a verdict;"
+        echo "the tables its own configuration names are: $fw_tables"
+        echo "see $dir/daemon.out and $log"
+        tail --lines=20 "$dir/daemon.out" "$log"
+        exit 2
+    fi
 fi
+sleep 1
 if ! kill -0 "$(cat "$dir/daemon.pid")" 2>/dev/null; then
     echo "the daemon died before the first try; see $dir/daemon.out and $log"
     tail --lines=20 "$dir/daemon.out" "$log"
