@@ -430,18 +430,20 @@ no source and no test was changed.
 The measurements were taken from the tree of `1e3fed9866`,
 and this record was written against it.
 Before the branch was handed over,
-216 commits of `main` were merged into it,
-and the paths this record cites were diffed across that merge.
+`main` moved three times and each move was merged into the branch,
+239 commits of `main` in all.
+The paths this record cites were diffed across all three.
 The Rust sources are unchanged,
 so every line number here still names the same code:
 `install_rust_android.rs:227-233` and `:274`,
 `the_install_entry_points.rs:121`,
 `verb_grammar.rs` (the `TOOL` argument's help),
 `toolchain.lock.json:1605-1650` and `toolchain.plan.jsonc`.
-The crate's `README.md` did change,
+The crate's `README.md` changed once in those three moves,
 by 66 lines,
 none of them in "Adding a tool with install" or on the Android route;
-the sentence this record quotes from it was re-read there after the merge.
+the sentence this record quotes from it was re-read there afterwards,
+and no later move touched it.
 
 ## What is open
 
