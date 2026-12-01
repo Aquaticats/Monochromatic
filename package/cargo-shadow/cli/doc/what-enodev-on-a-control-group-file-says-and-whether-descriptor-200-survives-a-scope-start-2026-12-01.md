@@ -68,18 +68,18 @@ No sentence rests on memory.
 ### `src/scope_start_mark.rs` and `src/bounded_run_start.rs`
 
 - a pipe is made (`a_channel`,
-  `scope_start_mark.rs:287`) and its write end is moved to the lowest free descriptor at or above 200
+  `scope_start_mark.rs:310`) and its write end is moved to the lowest free descriptor at or above 200
   (`THE_MARKERS_FIRST_DESCRIPTOR_NUMBER`,
-  `:149`),
+  `:172`),
   still close-on-exec.
 - `bounded_run_start.rs:437` makes the channel;
   `:446-467` clears the close-on-exec flag in the child between fork and exec,
   so exactly the launcher inherits it.
 - the launcher's line is `/bin/sh -c 'printf x 1>&200 || exit 1; exec 200>&-; exec "$@"' sh <program> <args>`
   (`the_marker_script`,
-  `scope_start_mark.rs:330-332`),
+  `scope_start_mark.rs:353` and `:363`),
   with `THE_MARKERS_PROGRAM = "/bin/sh"` (`:133`).
-- `the_verdict` (`:255-266`) reads one byte:
+- `the_verdict` (`:278-288`) reads one byte:
   a byte is `Ran`,
   an empty channel is `DidNotRun`,
   anything else is `Unknown`.
@@ -505,7 +505,7 @@ both with `/bin/sh` a link to dash):
 
 - the marker's line fails with status 2 and writes no byte;
 - the channel therefore ends with no byte,
-  which the crate's own reading calls `DidNotRun` (`scope_start_mark.rs:255-266`);
+  which the crate's own reading calls `DidNotRun` (`scope_start_mark.rs:278-288`);
 - the crate's bounded call returns that failing status and its text,
   and the shadow prints `the install step did not complete` and adds `--locked`
   (`src/shim.rs:344-350`),
