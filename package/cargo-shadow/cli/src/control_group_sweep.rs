@@ -684,10 +684,7 @@ fn listed_from(
     // would be the machine's whole uptime, which is past every grace.
     let active_for: Option<Duration> = since
         .filter(|stamp| return *stamp > 0)
-        .map(Duration::from_micros)
-        .and_then(|began| {
-            return monotonic.checked_sub(began);
-        });
+        .and_then(|stamp| return monotonic.checked_sub(Duration::from_micros(stamp)));
     return Listed {
         unit,
         active,
