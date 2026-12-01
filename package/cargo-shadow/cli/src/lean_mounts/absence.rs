@@ -46,10 +46,9 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Imports the three readings the rule asks about a folder:
-/// what is mounted now,
-/// and what a register declares
-/// and what an earlier pass saw.
+/// Imports what one file said,
+/// which no answer of the rule needs now:
+/// the readings the rule asks are prepared, and this name is only what the arms below match on.
 use super::declared_and_mounted::DeclaredMounts;
 /// Imports one reading of mount points,
 /// with the lookups its lines answer built once.
@@ -63,8 +62,8 @@ use super::declared_and_mounted::DeclaredMounts;
 /// ```
 use super::a_reading_prepared_for_the_match::Reading;
 /// Imports the walk over the folders above a path,
-/// the answers one path keeps about them,
-/// and the question whether one reading names one folder.
+/// the three readings it asks,
+/// and the fact that leaves an absence open.
 /// Why:
 /// The rule's own arms decide what a folder being a mount point of a mounted file system means,
 /// and the walk says which folder a register or the record names;
@@ -73,7 +72,7 @@ use super::a_reading_prepared_for_the_match::Reading;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Answers, Readings, isNamed, notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
+/// import { Readings, WhyNotConfirmed, notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
 /// ```
 use super::the_walk_over_the_folders_above_a_path::{
     Readings,
