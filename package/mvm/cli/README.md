@@ -2195,18 +2195,20 @@ mise run //package/mvm/cli:run -- --backend ovh update
 
 `destroy` returns only once OVHcloud has stopped billing the machine,
 and it answers done only when it has seen the machine gone.
-An accepted delete leaves the instance in the project's listing as `DELETING`
-first and as `DELETED` afterwards,
+An accepted delete leaves the instance in the project's listing as `DELETING` first,
+and as `DELETED` afterwards,
 and only then does it leave the listing;
-a read of one instance by its identifier answers `DELETED` even after the
-listing has dropped it,
+a read of one instance by its identifier answers `DELETED`,
+even after the listing has dropped it,
 and answers `404` once the provider holds no machine of that identifier.
-So the wait reads two sources, the project's listing and the machine's own record,
-and it calls a machine gone only when two reads an interval apart both find no
-machine in the listing and no machine in its record.
-One read is not proof: on 2026-12-01 a machine of this project that the provider
-had accepted a delete for was listed as `DELETING`, was listed as `ACTIVE` again
-66.1 s later, and was gone 85.7 s after the delete;
+So the wait reads two sources,
+the project's listing and the machine's own record,
+and it calls a machine gone only when two reads an interval apart both find no machine in the listing,
+and no machine in its record.
+One read is not proof:
+on 2026-12-01 a machine of this project that the provider had accepted a delete for was listed as `DELETING`,
+was listed as `ACTIVE` again 66.1 s later,
+and was gone 85.7 s after the delete;
 that machine's earlier delete was still `DELETING` 301.3 s after it was accepted.
 `destroy` reads both every three seconds and says each status once,
 `destroy --all` sends every delete before it waits for all of them,
@@ -2217,7 +2219,8 @@ by what name,
 and the command that ends it,
 `mvm --backend ovh destroy <name>`,
 and with a status no caller can read as done.
-The readings, each with the provider's own status word and this host's clock,
+The readings,
+each with the provider's own status word and this host's clock,
 are in `doc/what-an-ovhcloud-destroy-waits-for.md`.
 
 A read of the listing that OVHcloud does not answer is not the destroy's answer:
@@ -2243,16 +2246,13 @@ and how many reads failed and with what,
 beside the bill and the command that ends it.
 A round whose destroy ends nonzero reads the line it printed:
 a machine the line names still stands,
-so the round repeats `mvm --backend ovh destroy <name>` until a destroy answers
-done,
+so the round repeats `mvm --backend ovh destroy <name>` until a destroy answers done,
 and a machine the line says no read answered for is read once with
-`mise run //package/mvm/cli:run -- --backend ovh list` before anything else is
-believed about it.
+`mise run //package/mvm/cli:run -- --backend ovh list` before anything else is believed about it.
 See the troubleshooting records:
 `doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md`,
 for a machine that stood while a destroy answered done,
-and
-`doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md`,
+and `doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md`,
 for a read the provider does not answer.
 
 `list`,
