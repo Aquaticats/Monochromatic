@@ -101,6 +101,18 @@ function placesForASocketFolder(): readonly string[] {
 }
 
 /**
+ The bytes the folder mkdtemp makes in a place takes: the place, a separator, the start of the name and mkdtemp's six
+ random characters.
+
+ @param place - the place the folder is made in
+
+ @returns the folder's path in bytes
+ */
+function socketFolderBytesIn(place: string): number {
+  return Buffer.byteLength(place) + 1 + SOCKET_FOLDER_PREFIX.length + MKDTEMP_RANDOM_BYTES;
+}
+
+/**
  Make the folder a service's runtime directory stands in, in the longest place this account offers that holds the
  socket's path, and remove it however the control ends.
 
@@ -118,15 +130,11 @@ async function socketFolder(): Promise<{
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
-   The name mkdtemp gives the folder.
-   */
-  const nameBytes = SOCKET_FOLDER_PREFIX.length + MKDTEMP_RANDOM_BYTES;
-  /**
    The places that hold the folder's name and the socket below it, longest first.
    */
   const fitting = placesForASocketFolder()
     .filter(function leavesRoom(place) {
-      return Buffer.byteLength(place) + 1 + nameBytes <= LONGEST_SOCKET_FOLDER_BYTES;
+      return socketFolderBytesIn(place) <= LONGEST_SOCKET_FOLDER_BYTES;
     });
   if (fitting.length === 0) {
     throw new Error(
@@ -134,8 +142,8 @@ async function socketFolder(): Promise<{
         String(LONGEST_SOCKET_FOLDER_BYTES)
       } bytes, and the places are ${
         placesForASocketFolder()
-          .map(function describe(place) {
-            return `${place} (${String(Buffer.byteLength(place) + 1 + nameBytes)} bytes)`;
+          .map(function withItsLength(place) {
+            return `${place} (${String(socketFolderBytesIn(place))} bytes)`;
           })
           .join(', ')
       }`,
