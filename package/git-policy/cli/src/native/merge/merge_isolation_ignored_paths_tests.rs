@@ -124,19 +124,19 @@ fn only_the_ignored_untracked_files_among_the_paths_given_are_answered() {
     })
     .collect();
     let mut found: Vec<Vec<u8>> =
-        ignored_untracked_among(&context, repo.as_path(), written.as_slice())
+        ignored_untracked_among(&context, repo.as_path(), written.as_slice(), &[])
             .expect("the read answers");
     found.sort();
     let expected: Vec<Vec<u8>> = [b"added.txt".to_vec(), b"build/out.txt".to_vec()].to_vec();
     assert_eq!(found, expected, "the files a rule covers, and nothing else");
     let outside: Vec<Vec<u8>> = [b"other.txt".to_vec()].to_vec();
     assert_eq!(
-        ignored_untracked_among(&context, repo.as_path(), outside.as_slice()),
+        ignored_untracked_among(&context, repo.as_path(), outside.as_slice(), &[]),
         Ok(Vec::new()),
         "a path no rule covers is no work of theirs"
     );
     assert_eq!(
-        ignored_untracked_among(&context, repo.as_path(), &[]),
+        ignored_untracked_among(&context, repo.as_path(), &[], &[]),
         Ok(Vec::new()),
         "a merge that writes nothing asks nothing"
     );
