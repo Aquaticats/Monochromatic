@@ -24,7 +24,8 @@
 //! and a person removes a line when nothing will be mounted there again.
 //! A bound on the record was built and withdrawn before any release carried it
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! "The mount record's seven-day drop in `cargo-shadow`: what the session takes,
+//! "The mount record's seven-day drop in `cargo-shadow`:
+//! what the session takes,
 //! with the owner's veto open"),
 //! and a record a build of that shape wrote is read here:
 //! a line `mount <ten digits> <path>` is taken as the folder after its second,
@@ -212,7 +213,8 @@ pub(super) fn mount_points_named(text: &str) -> (BTreeSet<PathBuf>, bool) {
 /// That shape wrote one line as `mount <ten digits> <path>`,
 /// and a line of this record's shape is `mount <path>`,
 /// so a line is told from the other by its first field:
-/// ten digits and a space open a stamped line, and an absolute path begins with `/`.
+/// ten digits and a space open a stamped line,
+/// and an absolute path begins with `/`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

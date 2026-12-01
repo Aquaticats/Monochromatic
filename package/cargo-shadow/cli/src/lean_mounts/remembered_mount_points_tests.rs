@@ -28,12 +28,12 @@ use crate::test_scratch::scratch;
 /// What:
 /// `mod the_parser_of_0_1_5_alpha_29` is the record's reader exactly as the last published release has it:
 /// `mount_points_named`,
-/// copied from `src/lean_mounts/remembered_mount_points.rs` at the tag
-/// `monochromatic-cargo-shadow-v0.1.5-alpha.29`,
+/// copied from `src/lean_mounts/remembered_mount_points.rs`,
+/// at the tag `monochromatic-cargo-shadow-v0.1.5-alpha.29`,
 /// where it read `fn mount_points_named(text: &str) -> BTreeSet<PathBuf>`.
 /// Why:
-/// A record is shared state between the copy of this tool a person installs and the copy a later
-/// release installs,
+/// A record is shared state between the copy of this tool a person installs
+/// and the copy a later release installs,
 /// and a line shape that parser cannot read is a line that names nothing to that release,
 /// so the writer of today is held to the reader of the last release that is out.
 /// The copy is frozen rather than imported,
@@ -138,8 +138,8 @@ fn the_record(root: &Path) -> PathBuf {
 
 /// What:
 /// `fn the_header() -> &'static str` is the first line a pass writes into the record,
-/// copied from `src/lean_mounts/remembered_mount_points.rs` at the tag
-/// `monochromatic-cargo-shadow-v0.1.5-alpha.29`,
+/// copied from `src/lean_mounts/remembered_mount_points.rs`,
+/// at the tag `monochromatic-cargo-shadow-v0.1.5-alpha.29`,
 /// where it said one to a line and nothing about a second.
 /// Why:
 /// A control that reads the file's shape has to know which line says what the file is,
