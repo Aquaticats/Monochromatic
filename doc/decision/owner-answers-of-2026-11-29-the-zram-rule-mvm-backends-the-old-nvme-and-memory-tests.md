@@ -4708,3 +4708,118 @@ It starts after the round that builds the refusals from reads has merged,
 because both change the files a removal enters through.
 That round ended on its turn cap at 2026-11-30T21:20:16-05:00 with no report,
 and it was started again on 2026-12-01 with a note to write its report first.
+
+### The wrapper's and the driver's questions of the night of 2026-11-30: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T04:51:04-05:00.
+A gate read of 2026-12-01,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged the questions that rounds on the Git wrapper,
+the Pi driver and the advisor plugin had left.
+The session takes these from the records and rules that read names,
+and each stays open to the owner's veto:
+
+- A holder in a group below the command's own group is spared where that own group is the root of its hierarchy,
+  as it is below any other own group.
+  This is what merge `29d6cbedc4` built.
+  It decides who ends such a holder,
+  the command or the child it detaches,
+  and never whether the holder is ended.
+- A landing carries the staging index's stat data for a path whose object the landed commit names and whose file still equals what was staged,
+  in place of the proof that reads each written file inside the index lock.
+  Today's proof stays wherever no staging index exists.
+  It is built after the walk of issue 6744,
+  which holds the lock far longer.
+- Nothing ends a Pi run's tool call for being open past the limit that names it.
+- A call the driver names leaves one line in the driver's own journal.
+- The paused `morph-compact` plugin's README gets a status block,
+  and the probe that compared its old pattern with the scanner is left to expire.
+- The advisor's ledger keeps a recovery's requests nested inside their attempt,
+  as merge `66df7d6c07` built.
+
+By that read these are not decisions:
+
+- what an empty own-group path spares,
+  which a control pins;
+- whether a removal in a container always detaches,
+  whose question rested on three statements the source does not carry;
+- the two questions of the alpha.58 forced act,
+  which this record's section on eight saved questions already took,
+  and whose owed sentence on a removal run as root is still missing from the wrapper's SPEC and README;
+- the closing of issues 816 and 291,
+  both closed already;
+- the word pass's two points,
+  one built by merge `9639bb9c65` and one a matter of code structure.
+
+That read found one defect beside them:
+the line a handed-on removal prints gives the session leader or an ancestor as its reason,
+also for a holder that is only in the command's own group.
+
+Three questions go to the owner,
+each written whole by that read:
+whether a named call also sends a desktop notification;
+whether the advisor asks once more unchanged before it shortens the evidence,
+where issues 410 and 412 and the owner's answer of 2026-11-30 point opposite ways;
+and whether one shared fake of Pi's extension interface is built for every plugin's verification,
+and where it lives.
+
+Rounds on the defect,
+the control,
+the owed sentence,
+issue 6744,
+the journal line,
+the status block and a count of the plugins' oxlint findings were started on 2026-12-01.
+The round that carries the stat data waits for issue 6744's round to merge,
+because both change the landing's index code.
+
+### The shadow tools' questions of the night of 2026-11-30: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T04:55:02-05:00.
+A gate read of 2026-12-01,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged the questions the shadow tools' rounds of that night had left.
+The session takes these from the records and rules that read names,
+and each stays open to the owner's veto:
+
+- The four tools keep starting the real program through a link in a folder they make,
+  as merge `3983d67b1d` built,
+  so that the program shows its tool's name.
+  The start by descriptor stays the fallback.
+- The probe sources of the standard-error measurement stay as kept text.
+- The words of the line that keeps a copy for a recorded lock stand:
+  the record holds locks the tool has read or written.
+- `cargo-shadow` no longer asks the service manager its version.
+  A manager that refuses the scope's deadline is learned from its refusal,
+  and the run ends in the fallback the README already names.
+  No scope is started without its deadline.
+- `mpm-shadow prune --toolchain` names,
+  before it deletes,
+  each tool folder that no known lock names,
+  and the flag that keeps it.
+  It deletes what it deletes today.
+
+By that read these are not decisions:
+
+- a lock an earlier release wrote and no run read,
+  and an account that only prunes with `--global`,
+  which the owner's answer on the install record already covers;
+- the items whose rounds stated no question,
+  and those a merge or a closed issue had answered.
+
+That read found defects beside them:
+the start folder's owner is never compared,
+although its own comments say the folder is this account's;
+none of the four READMEs says what the link route gives up;
+and four messages about the record of locks still say that the tool has read a lock where the record also holds what it wrote.
+
+A dry run of `mpm-shadow prune --toolchain` on this account's own root,
+taken at 2026-12-01T04:53:33-05:00 with the installed `0.2.7-alpha.28`,
+listed nothing to delete.
+
+Three questions go to the owner,
+each written whole by that read:
+whether the output cap also bounds standard error;
+whether the cleanup may remove a build tree on an absence under a folder nothing names as a mount point;
+and what `prune --toolchain` does about copies that only another repository's lock names.
+
+Rounds on the two takings that change code and on the defects were started on 2026-12-01.
