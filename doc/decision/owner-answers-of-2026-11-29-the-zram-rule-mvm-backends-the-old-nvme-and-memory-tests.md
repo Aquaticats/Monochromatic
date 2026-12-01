@@ -4771,3 +4771,55 @@ the journal line,
 the status block and a count of the plugins' oxlint findings were started on 2026-12-01.
 The round that carries the stat data waits for issue 6744's round to merge,
 because both change the landing's index code.
+
+### The shadow tools' questions of the night of 2026-11-30: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T04:55:02-05:00.
+A gate read of 2026-12-01,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged the questions the shadow tools' rounds of that night had left.
+The session takes these from the records and rules that read names,
+and each stays open to the owner's veto:
+
+- The four tools keep starting the real program through a link in a folder they make,
+  as merge `3983d67b1d` built,
+  so that the program shows its tool's name.
+  The start by descriptor stays the fallback.
+- The probe sources of the standard-error measurement stay as kept text.
+- The words of the line that keeps a copy for a recorded lock stand:
+  the record holds locks the tool has read or written.
+- `cargo-shadow` no longer asks the service manager its version.
+  A manager that refuses the scope's deadline is learned from its refusal,
+  and the run ends in the fallback the README already names.
+  No scope is started without its deadline.
+- `mpm-shadow prune --toolchain` names,
+  before it deletes,
+  each tool folder that no known lock names,
+  and the flag that keeps it.
+  It deletes what it deletes today.
+
+By that read these are not decisions:
+
+- a lock an earlier release wrote and no run read,
+  and an account that only prunes with `--global`,
+  which the owner's answer on the install record already covers;
+- the items whose rounds stated no question,
+  and those a merge or a closed issue had answered.
+
+That read found defects beside them:
+the start folder's owner is never compared,
+although its own comments say the folder is this account's;
+none of the four READMEs says what the link route gives up;
+and four messages about the record of locks still say that the tool has read a lock where the record also holds what it wrote.
+
+A dry run of `mpm-shadow prune --toolchain` on this account's own root,
+taken at 2026-12-01T04:53:33-05:00 with the installed `0.2.7-alpha.28`,
+listed nothing to delete.
+
+Three questions go to the owner,
+each written whole by that read:
+whether the output cap also bounds standard error;
+whether the cleanup may remove a build tree on an absence under a folder nothing names as a mount point;
+and what `prune --toolchain` does about copies that only another repository's lock names.
+
+Rounds on the two takings that change code and on the defects were started on 2026-12-01.
