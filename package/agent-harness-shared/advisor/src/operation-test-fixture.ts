@@ -319,6 +319,10 @@ export function operationFixture({
               contextChars: 20,
               estimatedInputTokens: 5,
               truncated: false,
+              // The stand-in client is handed each request's reasoning level
+              // rather than reading a model record, so this endpoint is
+              // modelled as one advertising a level below the fixture's.
+              lowerReasoningAvailable: true,
             };
           },),
         startedAtMs: 0,

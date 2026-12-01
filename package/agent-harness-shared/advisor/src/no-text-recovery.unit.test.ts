@@ -20,9 +20,9 @@
 import {
   fauxAssistantMessage,
   fauxProvider,
+  type AssistantMessage,
   type FauxResponseFactory,
   type SimpleStreamOptions,
-  type ThinkingLevel,
 } from '@earendil-works/pi-ai';
 import type { SessionEntry, } from '@earendil-works/pi-coding-agent';
 import * as v from 'valibot';
@@ -78,6 +78,14 @@ const HIGHEST_LEVEL = 'high';
  `@earendil-works/pi-ai` `dist/models.js`) rather than typed beside the level.
  */
 const LOWER_LEVEL = 'medium';
+
+/**
+ Label recorded for a request that asked for no reasoning level.
+
+ Stand-in string, not a producer's: a reasoning endpoint in these cases always
+ asks at a level, so this label can only appear if a request asked at none.
+ */
+const NO_REASONING_ASKED = 'none';
 
 /**
  Review text the recovery request answers with.
@@ -649,20 +657,23 @@ await describe({
       name: 'asks one reasoning step lower after an empty answer',
       fn: async function testExactLowerReasoning() {
         /**
-         Reasoning level each request asked for.
+         Reasoning level each request asked for, or the label for a request
+         that asked for none.
          */
-        const levels: (ThinkingLevel | undefined)[] = [];
+        const levels: string[] = [];
         /**
          Answers in call order: an empty successful answer, then a review.
          */
         const answers = [fauxAssistantMessage('',), fauxAssistantMessage(RECOVERY_REVIEW,),];
         /**
          Stand-in provider recording the level it was asked at.
+         
+         @param attempt - provider options this request carries
+         
+         @returns terminal answer
          */
-        const completeModel: CompleteAdvisorModel = async function complete({
-          providerOptions,
-        }) {
-          levels.push(providerOptions?.reasoning,);
+        async function completeModel(attempt: Parameters<CompleteAdvisorModel>[0],): Promise<AssistantMessage> {
+          levels.push(attempt.providerOptions?.reasoning ?? NO_REASONING_ASKED,);
           /**
            Answer selected for this request.
            */
@@ -670,7 +681,7 @@ await describe({
           if (answer === undefined)
             throw new Error('the provider was asked more times than this case scripted',);
           return answer;
-        };
+        }
 
         const response = await completeAdvisor({
           ctx: modelResolutionFor('fixture-key',),
@@ -713,16 +724,18 @@ await describe({
       name: 'makes no second request when the model advertises no lower level',
       fn: async function testExactNoLowerLevel() {
         /**
-         Requests the stand-in provider received.
+         Cell holding the requests the stand-in provider received.
          */
-        let calls = 0;
+        const calls = { count: 0, };
         /**
          Stand-in provider answering successfully with nothing visible.
+         
+         @returns terminal answer carrying no text
          */
-        const completeModel: CompleteAdvisorModel = async function complete() {
-          calls += 1;
+        async function completeModel(): Promise<AssistantMessage> {
+          calls.count += 1;
           return fauxAssistantMessage('',);
-        };
+        }
 
         /**
          Failure this call ended with.
@@ -763,7 +776,7 @@ await describe({
         },);
 
         // One request, because a second would repeat the first.
-        expect(calls,).toBe(1,);
+        expect(calls.count,).toBe(1,);
         expect(caught.message,).toContain('no reasoning level below',);
       },
     },),

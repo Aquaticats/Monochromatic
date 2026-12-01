@@ -250,12 +250,12 @@ function providerFailure({
       ? 'fixture transport failure'
       : `fixture provider answered ${String(status,)}`,
   );
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- pi's classifier reads status and headers off the thrown transport failure, which no local type models. */
+  /* oxlint-disable no-restricted-syntax/no-nullish-union -- pi's isProviderError needs the property present and reads an undefined status as a transport failure carrying none, so this mirror of its shape cannot omit it. */
   const carrying = error as Error & {
     status?: number | undefined;
     headers: Headers
   };
-  /* oxlint-enable typescript/no-unsafe-type-assertion */
+  /* oxlint-enable no-restricted-syntax/no-nullish-union */
   carrying.status = status;
   carrying.headers = new Headers(headers,);
   return error;
@@ -284,11 +284,11 @@ async function retryCount({
   /**
    Requests the retry loop actually made.
    */
-  let calls = 0;
+  const calls = { count: 0, };
   try {
     await retryProviderRequest(
       async function request(): Promise<never> {
-        calls += 1;
+        calls.count += 1;
         throw failure;
       },
       {
@@ -299,7 +299,7 @@ async function retryCount({
   }
   catch (error) {
     return {
-      calls,
+      calls: calls.count,
       caught: error,
     };
   }
@@ -324,15 +324,17 @@ await describe({
         const requests: SimpleStreamOptions[] = [];
         /**
          Stand-in provider answering once with text, recording what it was handed.
+         
+         @param attempt - provider options this request carries
+         
+         @returns terminal answer
          */
-        const completeModel: CompleteAdvisorModel = async function complete({
-          providerOptions,
-        }) {
-          if (providerOptions === undefined)
+        async function completeModel(attempt: Parameters<CompleteAdvisorModel>[0],): Promise<AssistantMessage> {
+          if (attempt.providerOptions === undefined)
             throw new Error('provider options were not supplied',);
-          requests.push(providerOptions,);
+          requests.push(attempt.providerOptions,);
           return assistantResponse('advisor answer',);
-        };
+        }
 
         await completeAdvisor({
           ctx: modelResolution,
@@ -378,13 +380,15 @@ await describe({
         const answers = [assistantResponse('',), assistantResponse('advisor answer',),];
         /**
          Stand-in provider that spends part of the deadline before its second answer.
+         
+         @param attempt - provider options this request carries
+         
+         @returns terminal answer
          */
-        const completeModel: CompleteAdvisorModel = async function complete({
-          providerOptions,
-        }) {
-          if (providerOptions === undefined)
+        async function completeModel(attempt: Parameters<CompleteAdvisorModel>[0],): Promise<AssistantMessage> {
+          if (attempt.providerOptions === undefined)
             throw new Error('provider options were not supplied',);
-          requests.push(providerOptions,);
+          requests.push(attempt.providerOptions,);
           /**
            Answer selected for this request.
            */
@@ -396,7 +400,7 @@ await describe({
           if (requests.length === 1)
             clock.returns(SECOND_DISPATCH_MS,);
           return answer;
-        };
+        }
 
         await completeAdvisor({
           ctx: modelResolution,
