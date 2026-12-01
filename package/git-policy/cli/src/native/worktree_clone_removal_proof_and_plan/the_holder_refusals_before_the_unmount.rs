@@ -2,7 +2,6 @@
 //!  The refusals a two-force removal makes from the account's own reads
 //!  before it asks the root handler to unmount the clone:
 //!  a command the service manager started whose control-group line names no unit,
-//!  a namespace the scan could not read whole,
 //!  a holder's record this account may not read,
 //!  and a holder of a kind the table does not end by ending its blockers.
 //! Why:
@@ -24,6 +23,14 @@
 //!  one force and none refuse at the holder scan after the plan,
 //!  with the sentence that says the clone stays unmounted,
 //!  and a scan that saw no holder asks nothing and the removal goes on.
+//!  A read the holder scan could not finish is no refusal here:
+//!  by the owner's answer of 2026-12-01,
+//!  no unfinished read of the scan stops a two-force removal,
+//!  so this read weighs the holders the scan named and goes on,
+//!  and the report prints how many reads were unfinished
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "One answer of 2026-12-01:
+//!  no unfinished read of the holder scan stops a two-force removal").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,6 +39,7 @@
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
+    AHolderTheScanNamed,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
 };
@@ -42,10 +50,7 @@ use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::{
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::{
-    TheScanAsTheArmAsksFor,
-    the_holders_the_scan_named,
-};
+use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::the_holders_the_scan_named;
 
 /// What:
 ///  Everything the read before the unmount asks about:
@@ -90,8 +95,9 @@ pub(crate) struct TheHoldersABriefReadSees<'a> {
 ///  no plan is written and nothing was ended.
 ///  The refusals are the arm's own words,
 ///  because the arm is the folder that keeps the table of endings and the sentence each refusal prints.
-///  A scan that could not read every namespace it meant to refuses here too,
-///  because the arm does not know what stands,
+///  A read the scan could not finish refuses nothing here,
+///  because the answer of 2026-12-01 gives the act the holders the scan saw and the
+///  report the count of reads it could not complete,
 ///  and a command with fewer than two forces ends no holder,
 ///  so it makes none of these refusals here and meets its holders after the plan instead.
 ///
@@ -142,20 +148,19 @@ pub(crate) fn refuse_the_holders_a_read_sees_before_the_unmount(
     if the_holder_lines(&scan).is_empty() {
         return Ok(());
     }
-    let asked: TheScanAsTheArmAsksFor = the_holders_the_scan_named(&scan);
+    let rows: Vec<AHolderTheScanNamed> = the_holders_the_scan_named(&scan);
     // What: the arm's answer for the rows this scan named, which ends nothing and writes nothing.
     // Why:  a refusal here stops the removal with the clone still mounted, and an answer with no refusal lets it ask for the unmount.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // forcedArm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders: rows, blind });
+    // forcedArm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders: rows });
     // ```
     let answer: Result<(), AHolderItCannotEnd> =
         forced_arm.before_the_clone_leaves_its_slot(&TheHoldersAForceAsksAbout {
             slot: the.slot,
             dataset: the.clone.clone_dataset.as_str(),
-            holders: asked.rows.as_slice(),
-            blind: asked.blind.as_slice(),
+            holders: rows.as_slice(),
         });
     return match answer {
         Ok(()) => Ok(()),
