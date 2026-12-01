@@ -141,7 +141,7 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
         "{line}"
     );
     assert!(
-        line.contains("git worktree remove '/a worktree/with a space'"),
+        line.contains("git worktree remove -- '/a worktree/with a space'"),
         "{line}"
     );
 }
@@ -166,7 +166,7 @@ fn a_kept_worktree_is_named_with_its_reason_and_the_command_that_removes_it() {
     );
     assert!(line.contains("process 4242 is working in it"), "{line}");
     assert!(
-        line.contains("git worktree remove '/a worktree/busy'"),
+        line.contains("git worktree remove -- '/a worktree/busy'"),
         "the command is quoted for a shell: {line}"
     );
 }
@@ -191,7 +191,7 @@ fn a_worktree_whose_removal_refused_names_the_report_and_not_the_command_that_re
             worktree: PathBuf::from("/a worktree/holder"),
             branch: String::from("refs/heads/feature"),
             why: String::from(
-                "the worktree /a worktree/holder holds the linked worktree /a worktree/holder/inner, and nothing was removed: remove it first, with `git worktree remove /a worktree/holder/inner`",
+                "the worktree /a worktree/holder holds the linked worktree /a worktree/holder/inner, and nothing was removed: remove it first, with `git worktree remove -- /a worktree/holder/inner`",
             ),
         }],
         ..LandedSweep::default()
@@ -209,7 +209,7 @@ fn a_worktree_whose_removal_refused_names_the_report_and_not_the_command_that_re
         "the report that clears the way is there: {line}"
     );
     assert!(
-        !line.contains("git worktree remove '/a worktree/holder'"),
+        !line.contains("git worktree remove -- '/a worktree/holder'"),
         "and not the command that refused: {line}"
     );
 }
@@ -230,7 +230,7 @@ fn an_unproven_worktree_says_the_ignored_files_may_be_the_persons() {
     assert!(line.contains("/a worktree/theirs"), "{line}");
     assert!(line.contains("may be yours"), "{line}");
     assert!(
-        line.contains("git worktree remove '/a worktree/theirs'"),
+        line.contains("git worktree remove -- '/a worktree/theirs'"),
         "{line}"
     );
 }

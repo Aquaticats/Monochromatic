@@ -4,7 +4,8 @@
 //! Why:
 //! An unmounted file system leaves its mount point as an ordinary folder,
 //! so the fact that decides whether a missing path is gone is a mount point at or above it,
-//! and a fact only counts when the folder is one the mount table does not name as mounted now.
+//! and a fact only counts when the folder is one the kernel does not say a file system is mounted at now,
+//! which is the reading's answer only when the kernel still agrees with it.
 //! The walk answers with the folder the reading itself spells,
 //! because the sentence a person reads names the line they have to find and remove,
 //! and the resolve of a folder's own spelling is kept per thread,
@@ -54,6 +55,22 @@ use super::a_reading_prepared_for_the_match::Reading;
 /// import { Spellings } from './one_folder_in_two_spellings.ts'
 /// ```
 use super::one_folder_in_two_spellings::Spellings;
+/// Imports the kernel's answer about one folder,
+/// and the question that asks it.
+/// Why:
+/// The readings are taken once when a pass starts and a pass may last five hours,
+/// so a folder a reading names may have lost its file system since,
+/// and a walk that stepped over it would read what is missing below it as gone
+/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountedNow, isAFileSystemMountedThereNow } from './is_a_file_system_mounted_there_now.ts'
+/// ```
+use super::is_a_file_system_mounted_there_now::{
+    MountedNow,
+    is_a_file_system_mounted_there_now,
+};
 
 /// What:
 /// `pub enum WhyNotConfirmed` is the fact that leaves an absence open:
@@ -78,6 +95,10 @@ pub enum WhyNotConfirmed {
     /// A pass of this tool saw a file system mounted at the folder,
     /// and none is mounted there now.
     APassSawItMounted,
+    /// The mount table this pass read named the folder as the mount point of a file system,
+    /// and the kernel says no file system is mounted there now,
+    /// so the file system left while the pass ran.
+    AFileSystemLeftSinceThePassStarted,
     /// The folder holds nothing and is no mount point of a mounted file system,
     /// so a file system that is not mounted there answers as it does.
     TheFolderHoldsNothing,
@@ -132,10 +153,14 @@ pub(super) struct Readings<'a> {
 /// A folder a file system is mounted at now is passed over rather than answered,
 /// because the walk is only asked whether some folder above is missing its file system,
 /// and the caller's own arms decide a folder that is there.
+/// A folder the mount table named and the kernel says no file system is mounted at now is answered as one whose file
+/// system left while the pass ran,
+/// because the reading was taken when the pass started
+/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notMountedAtOrAbove = (readings, ancestors): [string, WhyNotConfirmed] | undefined => { for (const above of ancestors) { if (readings.mounted.spellings().namedPoint(above) !== undefined) continue; const row = readings.declared.spellings().namedPoint(above); if (row !== undefined) return [row, 'a-register-names-it']; const line = readings.remembered.spellings().namedPoint(above); if (line !== undefined) return [line, 'a-pass-saw-it-mounted']; } return undefined; };
+/// const notMountedAtOrAbove = (readings, ancestors): [string, WhyNotConfirmed] | undefined => { for (const above of ancestors) { const named = readings.mounted.spellings().namedPoint(above); if (named !== undefined) { if (isAFileSystemMountedThereNow(named) === 'mounted') continue; return [named, 'a-file-system-left-since-the-pass-started']; } const row = readings.declared.spellings().namedPoint(above); if (row !== undefined) return [row, 'a-register-names-it']; const line = readings.remembered.spellings().namedPoint(above); if (line !== undefined) return [line, 'a-pass-saw-it-mounted']; } return undefined; };
 /// ```
 pub(super) fn not_mounted_at_or_above<'a>(
     readings: &Readings,
@@ -152,16 +177,39 @@ pub(super) fn not_mounted_at_or_above<'a>(
     let declared_names: &Spellings = readings.declared.spellings();
     let remembered_names: &Spellings = readings.remembered.spellings();
     for above in ancestors {
-        // What: a folder the mount table names ends this folder's question, because what is missing below a mounted file system is
-        // missing; a table that could not be read names nothing, and the caller's own arms decide what that costs.
-        // Why: the walk only says which folder a fact names.
+        // What: `named` is the mount table's own line that names this folder, and `None` when no line names it.
+        // Why: the reading says a file system is mounted there, and only the kernel can say whether one still is.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (mountedNames.namedPoint(above) !== undefined) continue;
+        // const named = mountedNames.namedPoint(above)
         // ```
-        if mounted_names.named_point(above).is_some() {
-            continue;
+        let named: Option<&Path> = mounted_names.named_point(above);
+        if let Some(point) = named {
+            // What: `is_a_file_system_mounted_there_now(point)` asks the kernel whether a file system is mounted at the folder now.
+            // Why: a folder the table names ends this folder's question, because what is missing below a mounted file system is
+            // missing; a table that could not be read names nothing, and the caller's own arms decide what that costs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (isAFileSystemMountedThereNow(point) === 'mounted') continue;
+            // ```
+            if is_a_file_system_mounted_there_now(point) == MountedNow::Mounted {
+                continue;
+            }
+            // What: the file system the reading named has left since the pass started, so the folder is a mount point nothing is
+            // mounted at now and an answer resting on it keeps what lies under it.
+            // Why: this is the one fact that tells the state issue 6842 names from a file deleted out of a live file system, and the
+            // walk answers it with the folder the reading spells so a person can find it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return [point, 'a-file-system-left-since-the-pass-started'];
+            // ```
+            return Some((
+                point.to_path_buf(),
+                WhyNotConfirmed::AFileSystemLeftSinceThePassStarted,
+            ));
         }
         // What: `row` is the register's own line that names this folder, under either spelling.
         // Why: a folder a register names is a file system that is meant to be there.

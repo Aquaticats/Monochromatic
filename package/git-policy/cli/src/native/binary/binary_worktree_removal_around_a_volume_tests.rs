@@ -1124,7 +1124,7 @@ fn a_removal_over_missing_entries_without_a_record_says_what_is_true() {
         "and that nothing proves the deletions are this program's: {said}"
     );
     assert!(
-        said.contains("git worktree remove --force ../topic"),
+        said.contains("git worktree remove --force -- ../topic"),
         "and the command that finishes it: {said}"
     );
     assert!(

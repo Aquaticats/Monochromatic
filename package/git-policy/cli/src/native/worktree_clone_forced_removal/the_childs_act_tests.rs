@@ -269,7 +269,7 @@ fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
         "that plan stands",
         "files its own answer in the receipts folder at /run/git-worktree-clone-mount-results/0000000000000007",
         status_says.as_str(),
-        "`git worktree remove fix-flaky-test` adopts the plan",
+        "`git worktree remove -- fix-flaky-test` adopts the plan",
     ] {
         assert!(
             said.contains(expected),

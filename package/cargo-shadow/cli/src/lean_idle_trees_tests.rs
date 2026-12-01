@@ -70,6 +70,10 @@ use crate::lean_test_support::{
     set_time,
     within,
 };
+use crate::lean_mounts::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 use crate::test_scratch::scratch;
 
 /// The idle period of these tests for a tree whose workspace is gone.
@@ -1786,6 +1790,93 @@ fn a_record_that_guards_a_workspace_that_is_not_confirmed_gone_stays_a_guard() {
             .iter()
             .any(|outcome| return outcome.tree == outer),
         "the control the guard is read against: the other tree is judged too: {outcomes:?}"
+    );
+}
+
+//endregion
+
+//region A file system that left while the pass ran
+
+#[test]
+fn a_tree_whose_workspace_is_under_a_file_system_that_left_since_the_pass_started_is_kept() {
+    // What: the pass read its mount table while a file system was mounted at the folder that holds the workspace, and that file
+    // system was unmounted while the pass ran, so the workspace is missing and the folder that held it is no longer the root of a
+    // mount.
+    // Why: the answer `Gone` rested on the table the pass began with, and the tree went with it at its seven days while the
+    // workspace was only away (H-1 of the second-pass read of `0.1.5-alpha.30`, issue 6842).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = mkdirSyncUnder(root, 'a-file-system-that-left'); const tree = agedTree(base, 'ab/00000000000106', join(folder, 'ws'), 10 * DAY); install({ mounted: names([folder]), declared: names([]), remembered: names([folder]) }); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: [] }); assert(verdictOf(collect(base, [], false), tree).keep.cause === 'workspace-present');
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let folder: PathBuf = root.path().join("a-file-system-that-left");
+    fs::create_dir_all(&folder).expect("the mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000106", &folder.join("ws"), 10 * DAY);
+    crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
+        crate::lean_test_support::named(&[&folder]),
+        crate::lean_test_support::named(&[]),
+        crate::lean_test_support::named(&[&folder]),
+    ));
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(Vec::new()));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(why) => {
+            assert_eq!(
+                why.cause,
+                KeepCause::WorkspacePresent,
+                "a workspace whose file system left during the pass keeps its tree: {outcomes:?}"
+            );
+            assert!(
+                why.why.contains("left while the pass ran"),
+                "the line says the file system left while the pass ran: {why:?}"
+            );
+        }
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(tree.exists(), "the tree whose workspace is only away is not removed");
+}
+
+#[test]
+fn a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_removed() {
+    // What: the control of the state above: the same table, and a file system still mounted at the folder the workspace was deleted
+    // from.
+    // Why: a mend that kept every absence under a folder the table named would never remove a tree whose workspace was deleted from
+    // inside a mounted file system, which is the removal the mounted arm of the rule exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = mkdirSyncUnder(root, 'a-file-system-that-is-mounted'); const tree = agedTree(base, 'ab/00000000000107', join(folder, 'ws'), 10 * DAY); install({ mounted: names([folder]), declared: names([]), remembered: names([]) }); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: [folder] }); assert('removed' in verdictOf(collect(base, [], false), tree));
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let folder: PathBuf = root.path().join("a-file-system-that-is-mounted");
+    fs::create_dir_all(&folder).expect("the mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000107", &folder.join("ws"), 10 * DAY);
+    crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
+        crate::lean_test_support::named(&[&folder]),
+        crate::lean_test_support::named(&[]),
+        crate::lean_test_support::named(&[]),
+    ));
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(vec![folder.clone()]));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Removed {
+            reason,
+            ..
+        } => assert!(
+            reason.contains(&format!(
+                "its workspace {} is gone",
+                folder.join("ws").display()
+            )),
+            "the line says the workspace is gone: {reason}"
+        ),
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(
+        !tree.exists(),
+        "a workspace gone from inside a mounted file system still loses its tree"
     );
 }
 
