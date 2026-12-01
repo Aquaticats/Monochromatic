@@ -5065,3 +5065,73 @@ and each stays open to the owner's veto.
   under finding M-3 of `cargo-shadow`'s read of `0.1.5-alpha.28`,
   for the limit the owner accepted,
   and under the findings of `mpm-shadow`'s read of `0.2.7-alpha.31` that say an Android copy is never judged.
+
+### The four points the unmount answer left open: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T08:16:03-05:00.
+The plan of the build
+(`doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`)
+wrote the four points this record lists as left open as four questions.
+A Sonnet reader,
+of another vendor than the plan's author,
+read them against the records and the source
+(`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
+scratch;
+it ran nothing).
+It found three of them settled by what is already recorded,
+one narrowed question for the owner,
+and one that waits for a measurement.
+The session takes these,
+and each stays open to the owner's veto.
+
+- The line a command prints when it hands a removal on before any plan stands has its words proposed by the building round,
+  as this record has it for the keep line.
+  They are built from the parts the line after a plan already has,
+  with one clause that says what this command itself had done when it handed on:
+  that it had not yet asked for the clone to be unmounted,
+  whether a plan an earlier run left still stood,
+  and whether it had ended any process.
+  The clause speaks of the command's own acts and not of the machine,
+  because the new program acts at once.
+  Not taken:
+  the cancellation's own form,
+  whose first sentence is false before any unmount;
+  and a line without the sentence that tells a person their shell may end.
+- An ending made before the plan prints the act's existing sentence and its `blocker-ended` line,
+  through the lines a removal's report and a stop already carry.
+  No words are left to choose,
+  so the plan's round for them has no subject.
+- For a removal handed on before any plan that then stopped,
+  the existing reader is extended:
+  the next command this repository forwards prints one line of the new program's answer.
+  The command writes a small record before it hands on,
+  keyed by the slot's name,
+  because no plan stands to find the answer by.
+  What ends that line is the building round's to settle,
+  with a control.
+- Whether a later command says that a handed-on removal finished is a question for the owner,
+  and it waits in `doc/handover/questions-for-the-owner.md`.
+- The size of the read is no question yet.
+  The measurement that answers it is taken once the read is placed,
+  against the build before it;
+  the first measurement,
+  which runs now,
+  is of a program written for the measurement.
+  A question follows only if the read needs a ceiling.
+
+The same read found the plan wrong in ways that are mended before its second wave starts.
+The one that matters most:
+the plan put the read and the endings in one call before the lock's answer,
+where the removal can still refuse afterwards,
+so a process could be ended before a refusal.
+That breaks the point this record holds,
+that no process is ended until every refusal the removal can make from reads has been made.
+The read stays before the lock's answer;
+the endings and the hand-over go after the last refusal and before the unmount.
+
+It also read two defects in the released code,
+from the source and without running it.
+One refusal of a two-force removal has two of its sentence's parts in each other's place
+(`package/git-policy/cli/src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`),
+and a resumed removal can say that no destruction plan was written while one stands.
+Each goes to the round of the plan that already changes those lines.
