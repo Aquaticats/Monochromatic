@@ -1739,6 +1739,11 @@ and an HTTP 429 is retried after its `Retry-After`.
   `man 2 clock_gettime`):
   a sweep that subtracted one clock's stamp from the other's reading would spend the grace of every unit
   that became active and was empty after any suspend.
+  A stamp of `0` is one no clock can place:
+  it is what the manager answers for a unit that never became active,
+  so it is no unit's age,
+  and the sweep leaves such a unit instead of reading it as one that became active at boot
+  (`doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
   The measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
   the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight
   (median 1.03 ms,

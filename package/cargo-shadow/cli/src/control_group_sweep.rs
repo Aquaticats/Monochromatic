@@ -81,6 +81,10 @@
 //! A subtraction across the two spends the grace of every active,
 //! empty scope after a suspend of D seconds,
 //! because each such unit then reads D seconds older than it is.
+//! A stamp of `0` is not a moment on that clock:
+//! it is what the manager answers where it has no stamp,
+//! so a unit carrying one has no age this sweep can place and is left
+//! (`doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
 
 /// What:
 /// `use crate::control_group::Route;` imports the way this host can be given a scope:
@@ -668,9 +672,7 @@ fn listed_from(
     // Why: a unit without an age this machine can place is one no grace can decide about, and a zero read as an age
     // would be the machine's whole uptime, which is past every grace.
     let active_for: Option<Duration> = since
-        .filter(|stamp| {
-            return *stamp > 0;
-        })
+        .filter(|stamp| *stamp > 0)
         .map(Duration::from_micros)
         .and_then(|began| {
             return monotonic.checked_sub(began);

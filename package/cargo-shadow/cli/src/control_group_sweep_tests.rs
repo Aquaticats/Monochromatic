@@ -1188,7 +1188,8 @@ fn a_unit_whose_group_has_no_peak_is_left_and_nothing_is_said() {
 
 /// A fifteenth control:
 /// a unit whose own stamp the clock cannot place is left,
-/// whether the stamp is later than the uptime read or the value `u64::MAX`, which no reading of the clock has passed.
+/// whether the stamp is later than the uptime read or the value `u64::MAX`,
+/// which no reading of the clock has passed.
 #[test]
 fn a_unit_whose_stamp_the_clock_cannot_place_is_left() {
     let root: tempfile::TempDir = scratch();
@@ -1215,8 +1216,9 @@ fn a_unit_whose_stamp_the_clock_cannot_place_is_left() {
 /// A seventeenth control:
 /// a unit the manager answers for with a stamp of zero is left,
 /// and the zero is the value this manager really answers with:
-/// `systemctl --user --no-ask-password show <unit> --property=ActiveEnterTimestampMonotonic` read `0`
-/// for a unit that had never been active, measured on `systemd 262 (262.2-1-arch)`
+/// `systemctl --user --no-ask-password show <unit> --property=ActiveEnterTimestampMonotonic`
+/// read `0` for a unit that had never been active,
+/// measured on `systemd 262 (262.2-1-arch)`
 /// (`doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
 /// Why the age must not be `now - 0`:
 /// that is the machine's whole uptime,
