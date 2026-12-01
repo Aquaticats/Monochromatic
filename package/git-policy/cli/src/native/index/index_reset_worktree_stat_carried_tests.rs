@@ -20,6 +20,7 @@ use super::support::{
     index_bytes,
     landing_reset,
     landing_reset_carrying,
+    listing,
     named,
     scene,
     stat_of_file,
@@ -278,6 +279,27 @@ fn staged_scene(name: &str) -> (Scene, PathBuf) {
 }
 
 /// What:
+///  A scene and a copy of it,
+///  each with a staging index of the files beneath it,
+///  so a control can land over one state twice.
+/// Why:
+///  A copy of the repository brings its own `.git`,
+///  and the staging index has to be made under the copy's own files:
+///  one copied from the scene would record another directory's inodes and carry nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stagedCopy(name) { const [s, _] = stagedScene(name); const copy = copyOf(s); stageInto(copy, copyStaging, CHANGED); return [s, copy, copyStaging]; }
+/// ```
+fn staged_copy(name: &str) -> (Scene, PathBuf, PathBuf) {
+    let (built, _staging): (Scene, PathBuf) = staged_scene(name);
+    let copy: PathBuf = copy_of(&built);
+    let staging: PathBuf = staging_index_path(copy.as_path());
+    stage_into(copy.as_path(), staging.as_path(), CHANGED);
+    return (built, copy, staging);
+}
+
+/// What:
 ///  A landing of two paths whose staging index can vouch for both,
 ///  so each entry records that index's stat data and no file is read.
 /// Why:
@@ -330,15 +352,20 @@ fn a_path_the_staging_index_vouches_for_records_its_stat_data_without_a_read() {
 ///  and none at all for the same paths when it is.
 /// Why:
 ///   A count of zero is worth nothing unless the same count shows the read it spares.
+///  Each arm lands over its own copy of one scene,
+///  because a landing that finds the entry it would write already in the index writes nothing
+///  and reads nothing,
+///  and that zero would say nothing about carrying.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const proved = contentRead(); landingReset(..); expect(contentRead()[0] - proved[0]).toBe(2);
-/// const carried = contentRead(); landingResetCarrying(.., staging); expect(contentRead()[0] - carried[0]).toBe(0);
+/// const proved = contentRead(); landingReset(copyA); expect(contentRead()[0] - proved[0]).toBe(2);
+/// const carried = contentRead(); landingResetCarrying(copyB, stagingB); expect(contentRead()[0] - carried[0]).toBe(0);
 /// ```
 #[test]
 fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for() {
-    let (built, staging): (Scene, PathBuf) = staged_scene("index-reset-carried-count");
+    let (built, copy, staging): (Scene, PathBuf, PathBuf) =
+        staged_copy("index-reset-carried-count");
     let names: Vec<Vec<u8>> = named(CHANGED);
     let proved_before: (u64, u64) = content_read();
     assert!(
@@ -364,7 +391,7 @@ fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_
     assert!(
         landing_reset_carrying(
             &git_context(),
-            built.repo.as_path(),
+            copy.as_path(),
             built.new.as_str(),
             IndexPaths::Named(names.as_slice()),
             Some(staging.as_path()),
@@ -374,12 +401,12 @@ fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_
     let carried_after: (u64, u64) = content_read();
     assert_eq!(
         carried_after, carried_before,
-        "the same landing reads no file and no byte when the staging index can vouch for every path"
+        "the same landing over a copy in the same state reads no file and no byte"
     );
     assert_eq!(
-        entry_of(built.repo.as_path(), "a").stat,
-        stat_of_file(built.repo.join("a").as_path()),
-        "and the entries are the ones the proof would have recorded"
+        entry_of(copy.as_path(), "a").stat,
+        stat_of_file(copy.join("a").as_path()),
+        "and the entry it writes is the record of the file the staging index hashed"
     );
     finish(built);
 }
@@ -625,21 +652,24 @@ fn a_landing_whose_staging_index_is_gone_keeps_the_proof() {
 ///  two copies of one state,
 ///  each with its own staging index of its own files,
 ///  one landing that carries and one that proves,
-///  whose entries and whose index sizes are equal.
+///  whose entries are the same in every field but the ones two copies' files cannot share.
 /// Why:
-///   The controls that compare the in-process update with `git reset --no-refresh` blank the stat data first,
-///  because the landing records the worktree's and Git's own command writes zeros;
-///  what they compare now is the landing's proof with Git's command,
-///  unchanged,
-///  and this control compares the landing's carried entry with the entry the proof writes,
-///  which is the difference carrying could have made and does not.
+///   A carried entry records the stat data the staging index took from the file it hashed,
+///  and a proved entry records the stat data the proof read from the same file,
+///  so the two must agree wherever the files agree;
+///  two copies of one repository hold their own inodes and change times,
+///  so the comparison blanks those nine fields and requires every other byte of the two installed
+///  indexes to be equal.
+///  That is the same reading the controls that compare this update with `git reset --no-refresh` take,
+///  with the proof standing where Git's own command stands there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const carried = landingResetCarrying(copyA, stagingA); const proved = landingReset(copyB); expect(entryOf(copyA,'a')).toEqual(entryOf(copyB,'a'));
+/// const carried = landingResetCarrying(copyA, stagingA); const proved = landingReset(copyB);
+/// expect(withoutStat(carried)).toEqual(withoutStat(proved)); expect(carriedEntriesRecordStat).toBe(true);
 /// ```
 #[test]
-fn a_carried_entry_is_the_entry_the_proof_writes_for_the_same_file() {
+fn a_carried_landing_is_the_proof_landing_in_every_field_but_the_stat_data() {
     let edits: Vec<Edit<'_>> = vec![
         Edit::Put {
             path: "a",
@@ -699,18 +729,40 @@ fn a_carried_entry_is_the_entry_the_proof_writes_for_the_same_file() {
     );
     assert_eq!(
         entry_of(carrying.as_path(), "a").stat,
+        stat_of_file(carrying.join("a").as_path()),
+        "the carried arm recorded the stat data of its own file"
+    );
+    assert_eq!(
         entry_of(proving.as_path(), "a").stat,
-        "the carried entry is the entry the proof writes"
+        stat_of_file(proving.join("a").as_path()),
+        "the proving arm recorded the stat data of its own file"
     );
     assert_eq!(
-        entry_of(carrying.as_path(), "d/x").stat,
-        entry_of(proving.as_path(), "d/x").stat,
-        "and so is every other carried path's"
-    );
-    assert_eq!(
-        index_bytes(carrying.as_path()),
-        index_bytes(proving.as_path()),
-        "the two installed indexes are the same bytes"
+        without_stat_data(index_bytes(carrying.as_path()).as_slice()),
+        without_stat_data(index_bytes(proving.as_path()).as_slice()),
+        "the two installed indexes differ in no field but the stat data\ncarried:\n{}\nproved:\n{}",
+        listing(carrying.as_path()),
+        listing(proving.as_path())
     );
     finish(built);
+}
+
+/// What:
+///  `bytes` as the index holds it,
+///  with the stat data of every entry set to zero.
+/// Why:
+///   Two copies of one state hold their own inodes and change times,
+///  so a comparison of two landings over them keeps its value only for the fields those copies can share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutStat = (bytes) => { const index = parseFullIndex(bytes, 20); for (const entry of index.entries) entry.stat = zero; return index; };
+/// ```
+fn without_stat_data(bytes: &[u8]) -> crate::index_full::FullIndex {
+    let mut index: crate::index_full::FullIndex =
+        crate::index_full::parse_full_index(bytes, 20).expect("an index this reader takes");
+    for entry in index.entries.iter_mut() {
+        entry.stat = StatData::default();
+    }
+    return index;
 }

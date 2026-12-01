@@ -95,7 +95,7 @@ pub const PATHSPEC_INPUT_NAME: &str = "pathspec.input";
 /// ```ts
 /// const COMMIT_INDEX_NAME = 'commit.index';
 /// ```
-pub const COMMIT_INDEX_NAME: &str = "commit.index";
+pub(crate) const COMMIT_INDEX_NAME: &str = "commit.index";
 
 /// What:
 ///  Reads the real index once,
