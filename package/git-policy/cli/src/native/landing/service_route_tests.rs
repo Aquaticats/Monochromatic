@@ -5,6 +5,8 @@
 //! and anything less has no route.
 
 use super::*;
+/// What a stop of the commit transaction is, so the failure this state is answered with is read out of it.
+use crate::commit_transaction::TransactionStop;
 /// Where the landing a run serves writes the step it is inside.
 use crate::current_step_record::CurrentStepRecord;
 use crate::real_git::process_resolution_inputs;
@@ -12,9 +14,18 @@ use crate::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
+/// Where the stop of a worktree with no route is answered.
+use crate::service_commit_input_notes_and_embedded_commit::refusal_without_route;
 use crate::service_instance::{
     instance_of,
     socket_for,
+};
+/// The words a person reads, and the commands and sentences the failure for this state names.
+use crate::service_messages::{
+    DEFAULT_OPEN_FILES_COMMAND,
+    LINGER_COMMAND,
+    NOTHING_CHANGED,
+    render,
 };
 use crate::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
 use crate::start_directory::StartDirectory;
@@ -501,6 +512,79 @@ fn the_status_of_an_unreachable_git_directory_says_the_cause() {
         !report.stderr.contains("sets itself up"),
         "{}",
         report.stderr
+    );
+    remove(machine.root.as_path());
+}
+
+/// What:
+///  A session that names a runtime directory and a program,
+///  where no bus answers and nothing listens,
+///  is the state `NoServiceAndNoManager` names,
+///  and the sentence for it leads with the way forward that fits that state.
+/// Why:
+///   This is the state the sentence is written for,
+///  and its words must send a person after the manager this command could not ask before they are sent to
+///  the limit on open files a manager's own program may meet:
+///  the route answers `Ok` wherever a bus answers,
+///  so a program that a manager starts and that cannot load fails as a start the manager reports,
+///  and never as this state.
+///  The second arm is what makes the first one a measurement:
+///  the same inputs with a bus beside them have a route,
+///  so this sentence is never reached where a manager can be asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reason = chooseRouteOrReason(inputsAbout(aMachineWithNoBus)); // { kind: 'no-service-and-no-manager' }
+/// expect(render(refusalAbout(reason))).toLeadWith(LINGER_COMMAND)
+/// expect(chooseRoute(inputsWithABus)).toBeDefined()
+/// ```
+#[test]
+fn the_state_with_no_bus_and_nothing_listening_leads_with_the_manager() {
+    let machine: Machine = machine("route-no-bus-leads-with-the-manager");
+    add_program(&machine);
+    let reason: NoRoute = choose_route_or_reason(&inputs(&machine, None))
+        .err()
+        .expect("a session with a runtime directory, a program and nothing listening has no route");
+    assert!(
+        matches!(reason, NoRoute::NoServiceAndNoManager { .. }),
+        "a runtime directory, a program and nothing listening is the state this sentence answers: {reason:?}"
+    );
+    let TransactionStop::Client(failure) = refusal_without_route(reason, machine.git_dir.as_path())
+    else {
+        panic!("the failure this state is answered with")
+    };
+    let said: String = render(&failure);
+    let manager: Option<usize> = said.find(LINGER_COMMAND);
+    let account_limit: Option<usize> = said.find("ulimit -n");
+    let service_limit: Option<usize> = said.find(DEFAULT_OPEN_FILES_COMMAND);
+    assert!(
+        manager.is_some() && account_limit.is_some() && service_limit.is_some(),
+        "the sentence names the account's own way to a manager and both limits: {said}"
+    );
+    assert!(
+        manager < account_limit,
+        "the way forward that fits a state with no manager to ask leads, and the limit on open files follows it: {said}"
+    );
+    assert!(
+        manager < service_limit,
+        "the way forward that fits a state with no manager to ask leads, and the limit the service is given follows it: {said}"
+    );
+    assert!(
+        said.contains(NOTHING_CHANGED),
+        "the person is told nothing in the repository changed: {said}"
+    );
+    // What:     the same inputs with a bus beside the runtime directory answer a route.
+    // Why:      it is what makes the arm above a measurement of this state rather than of every state:
+    //           where a manager can be asked, this sentence is never the one a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(chooseRoute(inputsWithABus)).toBeDefined();
+    // ```
+    let address: String = add_bus(&machine);
+    assert!(
+        choose_route(&inputs(&machine, Some(address.as_str()))).is_some(),
+        "with a bus this session has a route, so this sentence is never reached"
     );
     remove(machine.root.as_path());
 }
