@@ -112,6 +112,11 @@ pub enum WhyNotStopped<'a> {
 ///  A task of the requester's own unit is a process the person can release by leaving the folder,
 ///  while the machine's first process and the manager that runs the unit are never ended by any count,
 ///  so the two read differently and the reason is built once here.
+///  The above half names the third case beside the manager and the enclosing unit:
+///  a group printed with a part that climbs out of the root of the command's own control-group namespace
+///  is one that namespace does not hold at all,
+///  and a person cannot tell it from the manager's own group by its text,
+///  so the sentence says that rather than leaving them to look for a group above a unit that is below them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +132,7 @@ pub fn why_no_count_ends_it(
             quoted(unit)
         ),
         SparedBy::AboveTheRequesterUnit => format!(
-            "that process is this account's own user manager, or a process of a control group above {}, and no force count ends it",
+            "that process is this account's own user manager, or a process of a control group above {}, or a process of a control group outside this command's own control-group namespace, and no force count ends it",
             quoted(unit)
         ),
         SparedBy::TheFirstProcess => String::from(

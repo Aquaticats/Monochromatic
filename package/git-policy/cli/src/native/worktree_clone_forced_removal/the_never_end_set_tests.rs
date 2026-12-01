@@ -776,21 +776,20 @@ fn a_text_without_its_leading_slash_is_no_root_and_is_compared_by_its_components
 }
 
 /// What:
-///  The path a process one level outside the reader's control-group root prints,
-///  the same path two levels out,
-///  and a group beside the root.
+///  The paths the kernel prints of two groups outside the root of the reader's own namespace,
+///  and of one group beside that root.
 /// Why:
-///  A control-group namespace prints every group of the hierarchy it was made from as a path relative to its own
-///  root, and a group outside that root climbs out with one `..` part per ancestor level
-///  (`cgroup_namespaces(7)`, "If the cgroup directory of the target process lies outside the root directory of the
-///  reading process's cgroup namespace, then the pathname will show ../ entries for each ancestor level in the
-///  cgroup hierarchy.").
+///  A control-group namespace prints each group of the hierarchy it was made from relative to its own root,
+///  and a group outside that root climbs out with one `..` part per ancestor level:
+///  `cgroup_namespaces(7)` says the path shows `../` entries,
+///  one for each ancestor level in the cgroup hierarchy.
 ///  The first is copied from that manual's own shell session,
 ///  where `cat /proc/1/cgroup` answered `7:freezer:/..` of a process in the initial namespace,
-///  with the version 1 prefix `7:freezer:` taken off and the unified form's `0::` prefix to put in front of it;
-///  the second is built by the sentence above, one `..` for the second ancestor level,
-///  which is the shape the issue writes as `0::/../..`;
-///  the third is that session's `cat /proc/20124/cgroup`, which answered `7:freezer:/../sub2`,
+///  with the version 1 prefix taken off and the unified form's `0::` prefix put in front;
+///  the second is built by the sentence above,
+///  with one `..` for the second ancestor level;
+///  the third is that session's answer for a process of a sibling group,
+///  which was `7:freezer:/../sub2`,
 ///  with the same prefix taken off.
 ///
 /// In TS you'd write (pseudocode):
@@ -804,27 +803,31 @@ const A_CLIMB_OUT_OF_THE_ROOT_TWICE: &str = "/../..";
 const A_GROUP_BESIDE_THE_ROOT: &str = "/../sub2";
 
 /// What:
-///  A group of an account's own user manager as a reader whose namespace is rooted below it prints it.
+///  The line the guest's first process printed to a reader standing in a private control-group namespace.
 /// Why:
-///  This is the state the mend's cost names: a namespace rooted below the manager's unit has no
-///  `user-<number>.slice` component to work the manager out from, so the manager's `init.scope` reaches such a reader
-///  as a climb that then names a group.
-///  The shape is the manual's sibling form (`/../<group>`) and the group's own name is this control's,
-///  because the manual prints `sub2` for a group of its own making and no capture of a manager's own line from such a
-///  reader was taken here.
+///  This is the shape the mend's cost names:
+///  a reader whose namespace is rooted below a group has no `user-<number>.slice` component,
+///  so no account's manager can be worked out from its path,
+///  and a process outside the root reaches the reader as a climb that then names the group it stands in.
+///  Copied on 2026-12-01 from a rented Ubuntu machine's own `/proc/1/cgroup`,
+///  read inside `unshare --user --map-root-user --cgroup --fork`:
+///  that reader's own line was `0::/`,
+///  the guest's first process was `0::/../../../init.scope`,
+///  and the same process outside the namespace was `0::/init.scope`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_MANAGERS_GROUP_SEEN_FROM_BELOW = '/../x/init.scope';
+/// const A_GROUP_NAMED_AFTER_A_CLIMB = '/../../../init.scope';
 /// ```
-const THE_MANAGERS_GROUP_SEEN_FROM_BELOW: &str = "/../x/init.scope";
+const A_GROUP_NAMED_AFTER_A_CLIMB: &str = "/../../../init.scope";
 
 /// What:
-///  A group that descends from the root, and one that descends two levels from it.
+///  A group that descends from the root of its namespace,
+///  and one that descends two levels from it.
 /// Why:
-///  They are the holders the root's own-group half must keep sparing, so every control of the mend states them beside
-///  the paths that climb,
-///  and the names are made up because a group's own name is no fact this control needs.
+///  They are the holders the root's own-group half must keep sparing,
+///  so every control of the mend states them beside the paths that climb,
+///  and the names are made up because a group's own name is no fact these controls need.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -839,9 +842,12 @@ const A_GROUP_BELOW_THAT: &str = "/a/b";
 ///  for a requester at the root and for one at a unit's own path,
 ///  and keeps reading a group that descends from the root as one inside it.
 /// Why:
-///  The kernel prints a climb and a descent the same way to a reader that only looks at the first byte,
-///  and the removal's own reach rests on the difference: a climbed path is a group outside the namespace,
-///  which no force count ends, where a descended path is the removal's own group, which the detached child ends.
+///  The kernel prints a climb and a descent the same way to a reader that looks only at the first byte,
+///  and the removal's own reach rests on the difference:
+///  a climbed path names a group outside the namespace,
+///  which no force count ends,
+///  where a descended path names the removal's own group,
+///  which the detached child ends.
 ///  Both requests are handed in,
 ///  so the control holds wherever it runs.
 #[test]
@@ -850,9 +856,9 @@ fn a_path_that_climbs_out_of_the_root_is_no_group_inside_it() {
         (A_CLIMB_OUT_OF_THE_ROOT, THE_ROOT_OF_A_HIERARCHY),
         (A_CLIMB_OUT_OF_THE_ROOT_TWICE, THE_ROOT_OF_A_HIERARCHY),
         (A_GROUP_BESIDE_THE_ROOT, THE_ROOT_OF_A_HIERARCHY),
-        (THE_MANAGERS_GROUP_SEEN_FROM_BELOW, THE_ROOT_OF_A_HIERARCHY),
+        (A_GROUP_NAMED_AFTER_A_CLIMB, THE_ROOT_OF_A_HIERARCHY),
         (A_CLIMB_OUT_OF_THE_ROOT, A_PERSONS_OWN_SCOPE_PATH),
-        (THE_MANAGERS_GROUP_SEEN_FROM_BELOW, A_PERSONS_OWN_SCOPE_PATH),
+        (A_GROUP_NAMED_AFTER_A_CLIMB, A_PERSONS_OWN_SCOPE_PATH),
     ] {
         assert!(
             !runs_in_the_units_cgroup(where_it_runs, the_requesters_group),
@@ -884,11 +890,13 @@ fn a_path_that_climbs_out_of_the_root_is_no_group_inside_it() {
 ///  by the half no force count ends,
 ///  and spares a holder that descends from it by its own half.
 /// Why:
-///  This is the finding's own state: a private control-group namespace with a shared process namespace,
+///  This is the finding's own state:
+///  a private control-group namespace with a shared process namespace,
 ///  where a host process outside the root printed `0::/../..`,
 ///  and a rule that read the climb as a descent spared that host process and handed it to the child that ends it.
 ///  The line,
-///  the group and the holders are handed in, so the control needs no such namespace pair to run.
+///  the group and the holders are handed in,
+///  so the control needs no such namespace pair to run.
 #[test]
 fn a_root_of_a_hierarchy_refuses_a_holder_that_climbs_out_of_it() {
     let set: TheNeverEndSet = TheNeverEndSet::of(
@@ -900,7 +908,7 @@ fn a_root_of_a_hierarchy_refuses_a_holder_that_climbs_out_of_it() {
         A_CLIMB_OUT_OF_THE_ROOT,
         A_CLIMB_OUT_OF_THE_ROOT_TWICE,
         A_GROUP_BESIDE_THE_ROOT,
-        THE_MANAGERS_GROUP_SEEN_FROM_BELOW,
+        A_GROUP_NAMED_AFTER_A_CLIMB,
     ] {
         assert_eq!(
             set.why_spared(&record(A_JOB_OF_ANOTHER_UNIT, 902, 410), where_it_runs),
@@ -934,7 +942,7 @@ fn a_root_of_a_hierarchy_refuses_a_holder_that_climbs_out_of_it() {
 #[test]
 fn a_requester_in_a_unit_refuses_a_holder_that_climbs_out_of_its_namespace() {
     let set: TheNeverEndSet = a_set_in_a_persons_own_scope();
-    for where_it_runs in [A_CLIMB_OUT_OF_THE_ROOT, THE_MANAGERS_GROUP_SEEN_FROM_BELOW] {
+    for where_it_runs in [A_CLIMB_OUT_OF_THE_ROOT, A_GROUP_NAMED_AFTER_A_CLIMB] {
         assert_eq!(
             set.why_spared(&record(A_JOB_OF_ANOTHER_UNIT, 902, 410), where_it_runs),
             Some(SparedBy::AboveTheRequesterUnit),
@@ -942,7 +950,10 @@ fn a_requester_in_a_unit_refuses_a_holder_that_climbs_out_of_its_namespace() {
         );
     }
     assert_eq!(
-        set.why_spared(&record(A_CHILD, 900, 950), A_UNIT_BESIDE_THE_REQUESTER),
+        set.why_spared(
+            &record(A_JOB_OF_ANOTHER_UNIT, 902, 410),
+            A_UNIT_BESIDE_THE_REQUESTER
+        ),
         None,
         "a unit beside the requester's own is still the act's to end, so the rule does not swallow the act"
     );

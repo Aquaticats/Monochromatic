@@ -6823,7 +6823,9 @@ What no force count ends in the command and in the child alike is that own half:
   every process above the unit that command's own control-group line names,
   which is the account's own user manager,
   an enclosing unit,
-  or a control group the unit's own sits inside.
+  a control group the unit's own sits inside,
+  or a group the command's own control-group namespace does not hold at all,
+  which the kernel prints with a part that climbs out of that namespace's root.
   The machine's first process is in the set by its number.
   A holder in that half refuses the removal where the preflight is read,
   and with `--force` the word it answers is `caller-protected-holds`.
@@ -6867,6 +6869,10 @@ What no force count ends in the command and in the child alike is that own half:
   Every other group of that container sits below its root,
   so the removal spares those too,
   as it spares a group below a unit's own group.
+  A path that holds a `..` part climbs out of that root,
+  so it names a group the namespace does not hold,
+  and a holder there is refused by the half no force count ends rather than handed to the child:
+  by its text such a group cannot be told from the account's own user manager's.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
