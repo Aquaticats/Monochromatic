@@ -761,15 +761,30 @@ pub(super) fn the_copies_kept_for_want_of_a_marker(
         if copy.finish.holds_only_the_go_bin {
             continue;
         }
-        // What: whether the copy's finish shows now, read a second time the way the removal reads it.
+        // What: whether the copy showed no completion marker when this run read it the second time, which is now.
+        // Why: another install can finish the copy between the listing and this line, and the marker it writes is
+        //  the one thing this line's reason would then be false about; the finish question below reads the marker
+        //  only through the program a lock declares, and a lock from another repository need not declare the same
+        //  programs, so a marked copy that lacks this lock's program would fall past it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const showedNow = whatTheCopyShows(copy.path);
+        // if (showedNow.hasCompletionMarker) continue;
+        // ```
+        let showed_now: WhatTheCopyShows = what_the_copy_shows(&copy.path);
+        if showed_now.has_completion_marker {
+            continue;
+        }
+        // What: whether the copy's finish shows now, read the way the removal reads it.
         // Why: a copy an install finished after the listing is one that install published, and this command
         //  promises never to judge it, so no line may claim it is kept for want of a marker.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (theCopyFinished(copy.path, whatTheCopyShows(copy.path), copy.bins)) continue;
+        // if (theCopyFinished(copy.path, showedNow, copy.bins)) continue;
         // ```
-        if the_copy_finished(&copy.path, &what_the_copy_shows(&copy.path), &copy.bins) {
+        if the_copy_finished(&copy.path, &showed_now, &copy.bins) {
             continue;
         }
         kept.push(copy.path.clone());

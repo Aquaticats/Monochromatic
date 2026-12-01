@@ -40,6 +40,8 @@ use super::super::archive_staging::write_completion_marker_without_a_digest;
 /// the copies it keeps for want of a marker,
 /// and the line about each.
 use super::the_version_directories_under_the_toolchain_root::{
+    ACopyTheWalkJudges,
+    WhatTheCopyShows,
     listed_version_directories,
     the_copies_kept_for_want_of_a_marker,
     the_copies_the_walk_judges,
@@ -228,6 +230,49 @@ fn a_copy_that_carries_the_completion_marker_is_not_named() {
 /// is kept by the walk (a lock names the folder, and the copy no longer holds that program),
 /// and it must not be named as a copy that carries no completion marker,
 /// because it does carry one and the next install replaces it.
+/// The marker can arrive between the listing and the line:
+/// another install finishes the copy in that window,
+/// and its marker is the one thing this line's reason would then be false about.
+/// The copy is kept here (the lock names the folder at another version and the copy no longer holds the program
+/// that lock declares), so nothing about it says an install is still writing it,
+/// and the only thing that keeps the line off it is the marker read a second time.
+#[test]
+fn a_copy_whose_marker_arrived_after_the_listing_is_not_named() {
+    let root: tempfile::TempDir = scratch();
+    // What: the copy as the disk holds it now: marked, and missing the program its lock declares.
+    // Why: that is the state a concurrent install leaves when the marker landed after this run listed the copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copy = join(root, 'android-sdk', '23.0');
+    // writeCompletionMarkerWithoutADigest(copy, 'android-sdk', '23.0');
+    // ```
+    let copy: PathBuf = root.path().join("android-sdk").join("23.0");
+    fs::create_dir_all(&copy).expect("make the version directory");
+    write_completion_marker_without_a_digest(&copy, "android-sdk", "23.0")
+        .expect("write the marker an install wrote after this run listed the copy");
+    // What: the listing's own answer about that copy, taken before the marker existed.
+    // Why: the rule reads the listing and then the disk, and this case is about the two differing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listedBefore = [{ path: copy, finish: { hasCompletionMarker: false, holdsOnlyTheGoBin: false, executablesInTheGoBin: new Set() }, bins: ['android'] }];
+    // ```
+    let listed: Vec<ACopyTheWalkJudges> = vec![ACopyTheWalkJudges {
+        path: copy,
+        finish: WhatTheCopyShows {
+            has_completion_marker: false,
+            holds_only_the_go_bin: false,
+            executables_in_the_go_bin: BTreeSet::new(),
+        },
+        bins: vec!["android".to_string()],
+    }];
+    assert!(
+        the_copies_kept_for_want_of_a_marker(&listed).is_empty(),
+        "the copy carries the marker now, so no line may say it carries none"
+    );
+}
+
 #[test]
 fn a_marked_copy_missing_a_program_its_lock_declares_is_not_named() {
     let root: tempfile::TempDir = scratch();
