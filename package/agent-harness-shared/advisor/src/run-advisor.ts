@@ -177,6 +177,7 @@ export async function runAdvisor(options: ForeignHostCapability<AdvisorRunOption
         === undefined ? {} : { readsSizeRefusal: options.ctx
           .readsSizeRefusal, }),
       onUsage: input.onUsage,
+      onRequestSettled: input.onRequestSettled,
       onDispatch(metadata): void {
         /**
          Live session scope can change during asynchronous authentication.

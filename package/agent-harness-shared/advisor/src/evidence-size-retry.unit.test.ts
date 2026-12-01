@@ -778,5 +778,62 @@ await describe({
         );
       },
     },),
+    it({
+      name: 'settles each request it sends before the next one replaces it',
+      fn: async () => {
+        /**
+         Settlements in the order the requests reported them.
+         */
+        const settled: { readonly stopReason?: string; readonly diagnostic?: string }[] = [];
+        /**
+         Answers in call order: one refusal for size, then a review.
+         */
+        const responses = [
+          answer({
+            stopReason: 'error',
+            errorMessage: RECORDED_SIZE_REFUSAL,
+          },),
+          SUCCESSFUL_ANSWER,
+        ];
+        /**
+         Completion implementation over the scripted answers.
+         */
+        async function completeModel(): Promise<AssistantMessage> {
+          /**
+           Answer selected for this request.
+           */
+          const response = responses.shift();
+          if (response === undefined)
+            throw new Error('the provider was asked more times than this case scripted',);
+          return response;
+        }
+        /**
+         Evidence the first request carries, before any refusal.
+         */
+        const advisorContext = preparedContext();
+        await requestAdvisor({
+          ctx: modelResolution,
+          model: fixtureModel,
+          config: {
+            ...advisorConfig,
+            maxContextChars: advisorContext.maxContextChars,
+          },
+          advisorContext,
+          transcript,
+          readsSizeRefusal: sizeRefusalReading,
+          completeModel,
+          onRequestSettled(outcome): void {
+            settled.push(outcome,);
+          },
+        },);
+        // The refusal is settled before the retry is built, so its diagnostic and
+        // terminal state survive the request that replaced it.
+        expect(settled,).toHaveLength(2,);
+        expect(settled[0]?.stopReason,).toBe('error',);
+        expect(settled[0]?.diagnostic,).toBe(RECORDED_SIZE_REFUSAL,);
+        expect(settled[1]?.stopReason,).toBe(SUCCESSFUL_ANSWER.stopReason,);
+        expect(settled[1]?.diagnostic,).toBeUndefined();
+      },
+    },),
   ],
 },);
