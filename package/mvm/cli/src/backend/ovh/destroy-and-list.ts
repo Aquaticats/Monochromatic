@@ -2,11 +2,13 @@
  Destroying and listing, on the OVHcloud backend: what a destroy ends at the
  provider and on this host, and what the project's listing says.
 
- A destroy returns only once the project's listing has let its machine go, and it
- removes the folder this host kept under that name, because a machine that is
- gone at the provider is what a folder left here names. A sweep deletes every
- mvm-owned instance, sweeps the snapshots an interrupted clone could have left,
- and removes the folders under names no instance carries any more.
+ A destroy returns only once the project's listing has let its machine go and the
+ machine's own record answers no machine, which takes two reads an interval
+ apart, and it removes the folder this host kept under that name, because a
+ machine that is gone at the provider is what a folder left here names. A sweep
+ deletes every mvm-owned instance, sweeps the snapshots an interrupted clone
+ could have left, and removes the folders under names no instance carries any
+ more.
 
  @module
  */
@@ -48,7 +50,8 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Destroys one mvm-owned instance by name. A stopped instance still bills, so this
  is the only operation that ends a machine's cost, and it returns only once the
- project's listing has let the machine go.
+ project's listing has let the machine go and the machine's own record answers no
+ machine, on two reads an interval apart.
 
  An instance the project no longer holds is not a reason to stop: the folder this
  host kept under that name is what is left of the machine, and this removes it.
@@ -101,7 +104,7 @@ export async function ovhDestroy({
         },
       ],
     },);
-    rl.info(`VM ${name} destroyed and gone from the project's listing`,);
+    rl.info(`VM ${name} destroyed: the project's listing has let it go and its own record answers no machine`,);
   }
   /**
    Whether a folder stood under the machine's name on this host and went.

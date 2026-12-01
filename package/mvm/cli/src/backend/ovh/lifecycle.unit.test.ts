@@ -1337,7 +1337,7 @@ await describe({
     //region Destroy
 
     it({
-      name: 'destroy returns only once the project stops listing the machine',
+      name: 'destroy returns only once the project stops listing the machine and its own record answers no machine twice',
       fn: async () => {
         await using _env = await installEnv();
         using standIn = installStandIn(routed({
@@ -1347,7 +1347,17 @@ await describe({
               name: 'mvm-dev',
             },),],),
             jsonAnswer([],),
+            jsonAnswer([],),
           ],
+          [`GET ${cloudPath('/instance/instance-dev',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
         await ovhDestroy({ name: 'dev', },);
@@ -1366,12 +1376,17 @@ await describe({
           order.filter(function readAfterDelete(entry, index,) {
             return (index > deletedAt) && (entry === `GET ${cloudPath('/instance',)}`);
           },).length,
-        ).toBe(1,);
+        ).toBe(2,);
+        expect(
+          order.filter(function recordReadAfterDelete(entry, index,) {
+            return (index > deletedAt) && (entry === `GET ${cloudPath('/instance/instance-dev',)}`);
+          },).length,
+        ).toBe(2,);
       },
     },),
 
     it({
-      name: 'destroy returns when a read of the listing fails in the wait, once a later read names no machine',
+      name: 'destroy returns when a read of the listing fails in the wait, once two later reads name no machine',
       fn: async () => {
         await using _env = await installEnv();
         using standIn = installStandIn(routed({
@@ -1382,7 +1397,17 @@ await describe({
             },),],),
             serverErrorAnswer(),
             jsonAnswer([],),
+            jsonAnswer([],),
           ],
+          [`GET ${cloudPath('/instance/instance-dev',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
         await ovhDestroy({ name: 'dev', },);
@@ -1395,7 +1420,7 @@ await describe({
           calls: standIn.calls,
           method: 'GET',
           path: cloudPath('/instance',),
-        },),).toHaveLength(3,);
+        },),).toHaveLength(4,);
       },
     },),
     it({
@@ -1410,7 +1435,17 @@ await describe({
               region: 'eu-west-par',
             },),],),
             jsonAnswer([],),
+            jsonAnswer([],),
           ],
+          [`GET ${cloudPath('/instance/instance-dev',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
         },),);
         await ovhDestroy({ name: 'dev', },);
@@ -1451,6 +1486,28 @@ await describe({
             ],),
             jsonAnswer([],),
           ],
+          [`GET ${cloudPath('/instance/instance-dev',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            region: 'bhs5',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            region: 'bhs5',
+            status: 'DELETED',
+          },),),],
+          [`GET ${cloudPath('/instance/instance-build',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-build',
+            name: 'mvm-build',
+            region: 'eu-west-par',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-build',
+            name: 'mvm-build',
+            region: 'eu-west-par',
+            status: 'DELETED',
+          },),),],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
           [`DELETE ${cloudPath('/instance/instance-build',)}`]: [new Response(null, { status: 204, },),],
           [`DELETE ${cloudPath('/instance/instance-web',)}`]: [new Response(null, { status: 204, },),],
@@ -1528,6 +1585,15 @@ await describe({
             ],),
             jsonAnswer([],),
           ],
+          [`GET ${cloudPath('/instance/instance-dev',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
           [`DELETE ${cloudPath('/instance/instance-web',)}`]: [new Response(null, { status: 204, },),],
           [`GET ${cloudPath('/snapshot',)}`]: [jsonAnswer([
@@ -1592,6 +1658,24 @@ await describe({
             ],),
             jsonAnswer([],),
           ],
+          [`GET ${cloudPath('/instance/instance-dev',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-dev',
+            name: 'mvm-dev',
+            status: 'DELETED',
+          },),),],
+          [`GET ${cloudPath('/instance/instance-dev-2',)}`]: [jsonAnswer(instanceAnswer({
+            id: 'instance-dev-2',
+            name: 'mvm-dev-2',
+            status: 'DELETED',
+          },),), jsonAnswer(instanceAnswer({
+            id: 'instance-dev-2',
+            name: 'mvm-dev-2',
+            status: 'DELETED',
+          },),),],
           [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
           [`DELETE ${cloudPath('/instance/instance-dev-2',)}`]: [new Response(null, { status: 204, },),],
           [`GET ${cloudPath('/snapshot',)}`]: [jsonAnswer([],),],
