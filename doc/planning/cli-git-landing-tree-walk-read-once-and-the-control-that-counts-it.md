@@ -281,7 +281,41 @@ After:
 open,
 and it waits on the measurement.
 
-### The machinery of the measurement, made and checked while the provider is away
+### The crate on the rented machine
+
+The machine `xk-r1` (`c3-16-flex`,
+made through the package's own `native:rented:check`) answered these,
+in this order:
+
+- `native:rented:check` at 2026-12-01T06:13:15-05:00,
+  `Finished`,
+  with 2m 53s of build,
+  5,688 MiB in use at its highest,
+  and its cargo line is `cargo check --locked --offline --all-targets`,
+  so the library,
+  the executable and both test targets compile;
+- `native:rented:clippy` at 2026-12-01T06:23:53-05:00,
+  `Finished`,
+  with 1m 27s of build,
+  5,965 MiB,
+  clean under `-D warnings` after two `clippy::implicit-return` findings were mended in commit `cca01cf8a5`;
+- `native:rented:test -- xk-r1 index_reset --no-fail-fast` at 2026-12-01T06:42:18-05:00,
+  `Summary [1.703s] 89 tests run: 89 passed, 11849 skipped`,
+  which is every control whose name holds `index_reset`,
+  the new one included.
+
+The first of those test runs is what found a mistake in this round's own control,
+and it is kept as it is:
+`the walk parsed 40 entries for 34 names`,
+`left: 40`,
+`right: 42`,
+because the expected count was written as two constants and the base fixture's `e` is a file,
+not a directory.
+`f7f3c325ea` derives the count from the scene's own plan instead,
+which is what `AGENTS.md` rule `MGN` asks,
+and the run above is green.
+
+### The machinery of the measurement, made and checked while the provider was away
 
 Three pieces are written and checked short of running them,
 because the machine they run on is the one the provider refuses.
