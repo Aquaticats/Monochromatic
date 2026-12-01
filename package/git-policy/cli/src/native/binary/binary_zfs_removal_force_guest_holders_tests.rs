@@ -22,9 +22,10 @@
 //!  and ends every child it started on every path.
 //!  The first two shapes show the unmount refusing before any act is asked.
 //!  The third shows the act asked and weighing the copy's own task:
-//!  the task sets no working directory in the clone and holds no file of it,
-//!  so the read shows it holding nothing and the act ends nothing and refuses
-//!  the whole namespace,
+//!  the task sets no working directory in the clone,
+//!  and it holds no file of it,
+//!  so the read shows it holding nothing,
+//!  and the act ends nothing and refuses the whole namespace,
 //!  which is the state a two-force removal leaves for a copy that only a
 //!  namespace holds (the release read's M6 of 2026-12-01).
 //!
@@ -140,14 +141,15 @@ const THE_FILES_NAME: &str = "a.txt";
 /// What:
 ///  The clause the act's sentence for one ending begins its ending with.
 /// Why:
-///  The record names the sentence the act printed for an ending and not the
-///  arm's summary of it,
+///  The record names the sentence the act printed for an ending,
+///  and not the arm's summary of it,
 ///  so the search reads the clause the sentence is built with
 ///  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
-///  `the_line_of_one_ending`, whose own format reads
-///  `two forces were given, so this removal ended process`).
-///  It searched for an older wording and answered `none` for every ending the
-///  act made (the release read's M6).
+///  `the_line_of_one_ending`):
+///  `two forces were given, so this removal ended process`.
+///  It searched for an older wording,
+///  and answered `none` for every ending the act made
+///  (the release read's M6).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +158,8 @@ const THE_FILES_NAME: &str = "a.txt";
 const THE_ENDING_CLAUSE: &str = "so this removal ended process ";
 
 /// What:
-///  The clause the weighing's refusal for a namespace whose tasks hold nothing
-///  carries its reason with.
+///  The clause the weighing's refusal carries its reason with,
+///  for a namespace whose tasks hold nothing.
 /// Why:
 ///  The arm asserts the refusal the act prints and not a summary of it,
 ///  and the clause is copied from the sentence's producer
@@ -233,11 +235,11 @@ fn the_word_of(pid: u32) -> String {
 ///  One mount namespace's kernel identity,
 ///  read from the link that names it.
 /// Why:
-///  The arm proves a holder's namespace is not this process's before it asks
-///  the removal anything,
-///  and afterwards it asserts that the act's refusal names the identity the
-///  kernel gave that holder,
-///  so one read answers both and neither keeps a second spelling of the link.
+///  The arm proves a holder's namespace is not this process's,
+///  before it asks the removal anything.
+///  It asserts afterwards that the act's refusal names that holder's identity,
+///  so one read answers both,
+///  and neither keeps a second spelling of the link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,9 +256,8 @@ fn the_mount_namespace_the_link_names(at: &str) -> Option<String> {
 ///  The mount namespace one process number stands in,
 ///  or nothing when the kernel refuses the read.
 /// Why:
-///  A holder's own namespace is what tells this arm that the shape it measures
-///  is the shapes' third, and its identity is what the assertion about the
-///  refusal compares.
+///  A holder's own namespace tells this arm which of the shapes it measures,
+///  and its identity is what the assertion about the refusal compares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -452,7 +453,8 @@ fn what_became_of(child: &mut Child) -> (String, bool) {
 /// Why:
 ///  The one durable trace of an ended holder is the sentence the act prints,
 ///  and the record has to carry that sentence and not the arm's summary of it.
-///  The sentence reads "two forces were given, so this removal ended process
+///  The sentence reads "two forces were given,
+///  so this removal ended process
 ///  <number> (<command>) in mount namespace <identity>, <why> (<result>)"
 ///  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
 ///  `the_line_of_one_ending`),
@@ -710,22 +712,27 @@ fn zfs_removal_force_guest_an_open_files_arm() {
 ///  which is the only thing left holding a copy of the slot's mount once the removal unmounts this process's one,
 ///  and the typed command at that clone with two forces.
 /// Why:
-///  The scan names that namespace and the pool answers `busy` until its copy
-///  is freed,
+///  The scan names that namespace,
+///  and the pool answers `busy` until its copy is freed,
 ///  but the child holds the clone through no path of its own:
-///  its working directory is outside the clone and it has no file of it open.
+///  its working directory is outside the clone,
+///  and it has no file of it open.
 ///  The weighing ends a task only where a read shows it holds the clone,
-///  so it marks this one `DoesNotHold` and refuses the whole act for that
-///  namespace
+///  so it marks this one `DoesNotHold`,
+///  and refuses the whole act for that namespace
 ///  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`),
 ///  after this removal unmounted the clone at the slot and wrote its plan.
 ///  So the arm asserts what the weighing does and the state it leaves:
-///  the command refused, the refusal names the holder's own namespace and its
-///  reason, no process was ended, the clone's dataset stands, nothing is
-///  mounted at the slot, and the plan stands.
+///  the command refused,
+///  the refusal names the holder's own namespace and its reason,
+///  no process was ended,
+///  the clone's dataset stands,
+///  nothing is mounted at the slot,
+///  and the plan stands.
 ///  What it asserted before was the opposite of that in every fact,
-///  which was true of the wrapper of `012c437ae4` and false since the weighing
-///  `420f1a8050` replaced it (the release read's M6).
+///  which was true of the wrapper of `012c437ae4`,
+///  and false since the weighing `420f1a8050` replaced it
+///  (the release read's M6).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -810,25 +817,24 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
 }
 
 /// What:
-///  A control that the arm's reading of the act's own line finds the sentence
-///  the act prints for one ending,
-///  and does not take a refusal for one.
+///  A control that the arm's reading of the act's own line finds an ending:
+///  the search must answer that sentence whole,
+///  and it must answer `none` for a refusal.
 /// Why:
 ///  That reading is the whole of the `act-line` field a record carries,
 ///  and it searched for a wording the sentence stopped using,
 ///  so a record said `none` where the act had ended a holder
 ///  (the release read's M6).
 ///  Both samples are built the way their producers build them,
-///  and no committed run of these arms has printed an ending since the sentence
-///  changed,
+///  and no committed run of these arms has printed an ending since then,
 ///  so they are written here rather than quoted from a log:
 ///  the ending from `the_line_of_one_ending`
 ///  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`)
 ///  and the refusal from the `cannot_end` call in `the_tasks_the_act_weighs`
 ///  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`),
 ///  each with this control's own numbers and paths filled in.
-///  It runs on every machine and needs no guest, because its subject is one
-///  string.
+///  It runs on every machine and needs no guest,
+///  because its subject is one string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
