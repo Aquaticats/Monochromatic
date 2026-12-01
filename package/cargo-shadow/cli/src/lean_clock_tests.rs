@@ -507,3 +507,110 @@ fn this_machines_own_boot_clock_is_a_number_of_seconds_that_grows() {
         "this machine reports its own uptime: {first:?}"
     );
 }
+
+/// What:
+/// `fn paragraphs(text: &str) -> Vec<String>` is a document's paragraphs,
+/// each with its line breaks and indentation folded into single spaces.
+/// Why:
+/// The README and the clock page break their lines at semantic boundaries,
+/// so a sentence is held by its words and never by the line it happens to start on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paragraphs = (text: string): string[] => text.split(/\n\s*\n/).map((one) => one.split('\n').map((line) => line.trim()).join(' '))
+/// ```
+fn paragraphs(text: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut current: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            if !current.is_empty() {
+                found.push(current.join(" "));
+                current.clear();
+            }
+            continue;
+        }
+        current.push(line.trim());
+    }
+    if !current.is_empty() {
+        found.push(current.join(" "));
+    }
+    return found;
+}
+
+/// The state a person is led into by the remedy this tool prints,
+/// copied from the owner's own words for the first accepted clock state
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// section "One answer of 2026-12-01T09:11:48-05:00":
+/// "the first pass on an account,
+/// or after the file `lean-clock` was removed by hand").
+///
+/// Why a control holds the words:
+/// the one line a pass prints for a record it cannot read tells a person to check the machine's date and then remove that file,
+/// so the pass after following the remedy is this state and no other.
+/// A document that states the accepted states without this one states the wrong states.
+const THE_STATE_A_PERSON_IS_LED_INTO: &str = "the file `lean-clock` was removed by hand";
+
+/// What the three accepted states can cost,
+/// copied whole from the same section of the decision record,
+/// where it is the `Gives up:` line of the option the owner chose,
+/// so the sentence a document states is the one the yes covered.
+const WHAT_THE_THREE_STATES_COST: &str = "a clock set forward by days before the tool's first pass, before a reboot, or on a machine with no state folder can make a pass delete things that look old only because of the step, and no line says so.";
+
+/// What:
+/// `fn the_documents_that_state_the_accepted_clock_states_name_the_one_the_remedy_leads_to()` is the control of
+/// issue 6846's two gaps in how the clock states are stated.
+/// Why:
+/// The owner accepted three clock states as stated limits of the bar on 2026-12-01,
+/// and the session's own record of that answer names its first state as the first pass on an account
+/// or the pass after the file `lean-clock` was removed by hand.
+/// The README named "a first pass" and the clock page "a first pass" too,
+/// which is not the state the tool's own remedy leads a person into,
+/// and the README gave no sentence for what the three can cost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the documents that state the accepted clock states name the one the remedy leads to', () => {
+///   for (const [name, text] of [['README.md', readme], ['doc/how-a-pass-tells-its-own-clock.md', page]]) {
+///     const stating = paragraphs(text).filter((one) => one.includes('stated limits of the bar for turning the cleanup service on'))
+///     assert(stating.some((one) => one.includes(THE_STATE_A_PERSON_IS_LED_INTO)))
+///   }
+///   assert(paragraphs(readme).some((one) => one.includes(WHAT_THE_THREE_STATES_COST)))
+/// })
+/// ```
+#[test]
+fn the_documents_that_state_the_accepted_clock_states_name_the_one_the_remedy_leads_to() {
+    // What: the two documents that state the three accepted limits, read as they ship.
+    let readme: &str = include_str!("../README.md");
+    let clock_page: &str = include_str!("../doc/how-a-pass-tells-its-own-clock.md");
+    // What: the words both documents use for the passage that states the three limits.
+    // Why: the passage is found by what it says and not by where it sits, so a page that grows a section above it still holds.
+    let stating_the_limits: &str = "stated limits of the bar for turning the cleanup service on";
+    for (name, document) in [
+        ("README.md", readme),
+        ("doc/how-a-pass-tells-its-own-clock.md", clock_page),
+    ] {
+        let stating: Vec<String> = paragraphs(document)
+            .into_iter()
+            .filter(|one| {
+                return one.contains(stating_the_limits);
+            })
+            .collect();
+        assert!(
+            !stating.is_empty(),
+            "{name} states no accepted clock limit in the words this control looks for ({stating_the_limits})"
+        );
+        assert!(
+            stating.iter().any(|one| {
+                return one.contains(THE_STATE_A_PERSON_IS_LED_INTO);
+            }),
+            "{name} states the accepted clock limits without the one the tool's own remedy leads a person into ({THE_STATE_A_PERSON_IS_LED_INTO}): {stating:?}"
+        );
+    }
+    assert!(
+        paragraphs(readme).iter().any(|one| {
+            return one.contains(WHAT_THE_THREE_STATES_COST);
+        }),
+        "the README states the three accepted clock limits and gives no sentence of its own for what they can cost, in the owner's words: {WHAT_THE_THREE_STATES_COST}"
+    );
+}
