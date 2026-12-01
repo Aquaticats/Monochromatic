@@ -1,5 +1,6 @@
 //! Controls for the unit a two-force removal spares and the guard the record keeps.
 
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     the_manager_started_this_command,
@@ -43,8 +44,13 @@ fn a_command_no_manager_started_keeps_its_removal_where_its_line_names_no_unit()
             },
         );
     });
-    let unit = the_units_a_two_force_removal_keeps(SLOT, read, false)
-        .expect("a command no manager started is not refused for a line that names no unit");
+    let unit = the_units_a_two_force_removal_keeps(
+        SLOT,
+        read,
+        false,
+        WhatTheRemovalHasChanged::NothingYet,
+    )
+    .expect("a command no manager started is not refused for a line that names no unit");
     assert!(
         unit.is_none(),
         "no unit is named, so the removal spares none and its ancestor set stands"
@@ -73,8 +79,9 @@ fn a_command_the_manager_started_is_refused_where_its_line_names_no_unit() {
             },
         );
     });
-    let refused = the_units_a_two_force_removal_keeps(SLOT, read, true)
-        .expect_err("a manager's own child is refused where its line names no unit");
+    let refused =
+        the_units_a_two_force_removal_keeps(SLOT, read, true, WhatTheRemovalHasChanged::NothingYet)
+            .expect_err("a manager's own child is refused where its line names no unit");
     for part in [
         "the removal of 'fix-flaky-test' was asked to end the holders",
         "names no unit to take the processes it never ends from",
@@ -104,15 +111,66 @@ fn a_line_that_names_a_unit_keeps_the_unit_and_its_tasks() {
             tasks: vec![7, 8],
         },
     );
-    let kept = the_units_a_two_force_removal_keeps(SLOT, read, true)
-        .expect("a line that names a unit is not a refusal");
+    let kept =
+        the_units_a_two_force_removal_keeps(SLOT, read, true, WhatTheRemovalHasChanged::NothingYet)
+            .expect("a line that names a unit is not a refusal");
     let unit = kept.expect("the unit travels");
     assert_eq!(unit.unit, "run-p1-i2.scope");
     assert_eq!(unit.tasks, vec![7, 8]);
 }
 
+/// What:
+///  The same refusal made by the act after the plan says the clone has already left its slot,
+///  that a plan stands,
+///  and names the cancellation command.
+/// Why:
+///  The act weighs the holders again after the unmount and the plan,
+///  because a holder can appear in between,
+///  so the same read makes the same refusal in a state where "nothing was changed" is false.
+#[test]
+fn the_same_refusal_after_the_plan_says_the_clone_left_its_slot() {
+    let line: String = String::from(A_CONTAINERS_OWN_LINE);
+    let read = crate::worktree_clone_forced_removal::the_requesters_unit::the_unit_the_line_names(
+        line.as_str(),
+    )
+    .and_then(|named| {
+        return Ok(
+            crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit {
+                unit: named.unit,
+                cgroup: named.cgroup,
+                tasks: Vec::new(),
+            },
+        );
+    });
+    let refused = the_units_a_two_force_removal_keeps(
+        SLOT,
+        read,
+        true,
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+    )
+    .expect_err("a manager's own child is refused where its line names no unit");
+    for part in [
+        "the clone has left its slot",
+        "had already unmounted it from 'fix-flaky-test'",
+        "that plan stands",
+        "cancel-worktree-removal 'fix-flaky-test'",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+    assert!(
+        !refused.said.contains("Nothing was changed"),
+        "the sentence does not claim nothing changed of an unmounted clone: {}",
+        refused.said
+    );
+}
+
 /// A process table a control writes:
-/// the process, its parent and the parent's control-group line.
+/// the process,
+/// its parent and the parent's control-group line.
 fn a_table(
     name: &str,
     parents_command: &str,

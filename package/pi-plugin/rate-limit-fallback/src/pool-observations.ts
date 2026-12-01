@@ -4,6 +4,7 @@
  */
 
 import type { AssistantMessageEvent, } from '@earendil-works/pi-ai';
+import type { FailureAnswer, } from './completion-failure-message.ts';
 import type { Admission, } from './member-admission.ts';
 import type { Member, } from './model-pools.ts';
 import type { ProviderRetryWindow, } from './provider-window-wait.ts';
@@ -32,6 +33,16 @@ export type PoolObservations = {
    Last refusal the pool set aside, a 429 or a transient provider failure, as it arrived.
    */
   lastRefusal?: TerminalError;
+  /**
+   Every member this request asked that answered it could not complete the request, in the order the
+   pool asked them, with what each said.
+
+   Kept apart from {@link lastRefusal} because one member's sentence of that kind is no failure Pi
+   can act on and no member's own answer may stand for every member's: when every asked member
+   answered this way, the pool raises one failure naming each of them
+   (`completion-failure-message.ts`).
+   */
+  completionFailures: FailureAnswer[];
   /**
    Member that refused this request for its size, with the window it publishes, or absent when none
    did. The refusal's own text is not kept: the pool raises its own failure so Pi reads the event as

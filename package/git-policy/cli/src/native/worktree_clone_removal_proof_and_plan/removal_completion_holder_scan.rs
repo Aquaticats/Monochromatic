@@ -74,7 +74,7 @@ pub(super) fn refuse_the_holders(
         // What: two forces end what holds the clone, and one force or none stops here.
         // Why:  the record keeps two forces as the count that ends every endable holder, so the act is
         //  asked at that count alone and a smaller one never reaches it. The act itself is asked once by
-        //  the order before this scan (`removal_forced_acts::the_act_the_removal_asks_for`), so this
+        //  the order before this scan (`removal_act_the_order_asks_for::the_act_the_removal_asks_for`), so this
         //  scan only says whether a holder is still here.
         //
         // In TS you'd write (pseudocode):
@@ -84,11 +84,13 @@ pub(super) fn refuse_the_holders(
         // ```
         if !input.force.is_twice() {
             return Err(RemovalStop::HoldersSeeTheClone {
+                slot: String::from(input.entry.slot),
                 holders: lines,
                 incomplete: scan.incomplete_reads(),
             });
         }
         return Err(RemovalStop::TheForcedActEndedTheHoldersFirst {
+            slot: String::from(input.entry.slot),
             holders: lines,
             incomplete: scan.incomplete_reads(),
         });

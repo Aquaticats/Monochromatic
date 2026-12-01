@@ -21,7 +21,9 @@
 //! type TheStart = { kind: 'present'; entered } | { kind: 'gone'; plan; planPath; lost; pool };
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
+use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
@@ -100,4 +102,11 @@ pub struct TheStartingRemoval<'a> {
     pub probe: &'a dyn DatasetReader,
     /// How many forces this command carried.
     pub force: RemovalForce,
+    /// The removal's own fresh all-namespace scan,
+    /// and nothing for a way in of one force or none,
+    /// whose holders are met after the plan instead.
+    pub(crate) holders: Option<&'a dyn FreshHolderScan>,
+    /// The arm a two-force removal makes the refusals from its reads through,
+    /// and nothing for a way in of one force or none.
+    pub(crate) forced_arm: Option<&'a dyn TheHoldersAForceEnds>,
 }
