@@ -359,7 +359,9 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
         refused.stdout.is_empty(),
         "a failed start writes nothing on standard output: {stderr}"
     );
-    let (tries, asked, waited): (u32, Duration, Duration) =
+    // What:     the three figures the message states, in the order its reader answers them.
+    // Why:      The message gives the whole wait, then the pauses inside it, and the reader returns each at the place it reads it.
+    let (tries, waited, asked): (u32, Duration, Duration) =
         retry_lines::tries_and_wait_the_message_says(&stderr);
     assert!(
         tries > 1,
