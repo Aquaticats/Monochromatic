@@ -312,13 +312,15 @@ pub(crate) fn resolve_after(
         //       concluding it reads.
         // Why:  The person may still have files to resolve, or an option the wrapper does not read leaves Git's own
         //       completion in their hands; whichever command commits the merge, it reads `MERGE_MSG`, and that is where
-        //       the lines go. A cherry-pick or a rebase leaves no merge waiting there, so its message stays as it is.
+        //       the lines go. A cherry-pick, a revert or a rebase writes its own commit's message into that same file,
+        //       and the state Git leaves for it is not always there to say so (a pick told `--no-commit` leaves none),
+        //       so the command's own word is what keeps a pick's message as it is.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (aMergeIsWaiting(layout.gitDir)) keepThePassLines(layout.gitDir, installed);
+        // if (aMergeIsWaiting(layout.gitDir, command.word())) keepThePassLines(layout.gitDir, installed);
         // ```
-        if a_merge_is_waiting(layout.git_dir.as_path())
+        if a_merge_is_waiting(layout.git_dir.as_path(), forward.command.word())
             && let Err(reason) = keep_the_pass_lines(layout.git_dir.as_path(), installed.as_slice())
         {
             warn(TAG, reason.as_str());

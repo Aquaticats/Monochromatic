@@ -287,7 +287,7 @@ struct ListedCall {
 const CALLS: &[ListedCall] = &[
     ListedCall {
         file: "toolchain/old_copies/why_the_copy_stays.rs",
-        call: "the_command_in_a_checkout(\"update\", &word)",
+        call: "the_command_in_a_checkout(\"update\", &asked)",
         how_many: 1,
         why: "the checkout arm of the old-copy sentence, chosen by `ScopeKind::Repo`, so the checkout's own name with no\n              scope word is that arm's own",
     },
@@ -299,7 +299,7 @@ const CALLS: &[ListedCall] = &[
     },
     ListedCall {
         file: "toolchain/old_copies/why_the_copy_stays.rs",
-        call: "the_command(ScopeKind::Global, \"update\", &word)",
+        call: "the_command(ScopeKind::Global, \"update\", &asked)",
         how_many: 1,
         why: "the machine-wide arm of the old-copy sentence, chosen by `ScopeKind::Global`, whose command carries `-g`",
     },

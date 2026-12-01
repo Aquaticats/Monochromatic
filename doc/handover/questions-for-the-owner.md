@@ -188,6 +188,43 @@ as you asked on 2026-11-11 and again on 2026-11-23.
 What that gives up:
 those minutes,
 and more of them if more rounds run at once.
+
+### What changed by 2026-12-01T12:41:17-05:00
+
+The pick was too loose once more rounds ran,
+and the session tightened it without adding a provider.
+Between 11:00 and 12:00 on 2026-12-01,
+17 runs ended because the pool was full,
+and 11 of them in the quarter of an hour before 12:05:
+the loop put every ended round straight back,
+into a pool where one provider answered.
+Since 12:05:43 the loop starts ended rounds again only as fast as the pool stops ending them,
+and since 12:28:30 a round that is ready is no longer started by hand:
+a unit starts held rounds one at a time,
+and only after a quarter of an hour in which the pool ended no run.
+With that,
+the count of runs the pool ended in a quarter of an hour fell from 11 to 10,
+3,
+2 and then none.
+Two rounds started at 12:28:30 brought the count running to 35,
+and two runs ended on a full pool within the ten minutes after.
+At both of those ends three of the four providers were held,
+two for longer than a day and the third for longer than an hour,
+so one provider carried every round,
+and it takes 22 requests at a time.
+About 33 rounds is what it carried without ending a run.
+Standard Neuralwatt stays closed for writers.
+What this gives up:
+7 batches of rounds are briefed and held at this time,
+and they start only as running rounds end.
+Among them are the two rounds on the removals that keep `cargo-shadow`'s cleanup timer off (issues 6842 and 6844).
+How long that takes cannot be told from what was measured.
+The same veto stands:
+a provider and model named here,
+with its place in the order,
+is added by the session.
+
+
 To veto,
 write under this heading which provider and model to add and where in the order,
 or say so in the session.
