@@ -30,8 +30,8 @@ mod through_a_child_process;
 /// `use std::fs;` imports the file-system module,
 /// which these cases use to make the PATH directories and to read the marker a stand-in writes.
 /// Why:
-/// The fixture is a directory tree built for the case, and the marker file is how a case knows the tool
-/// it started is running before it sends a signal.
+/// The fixture is a directory tree built for the case,
+/// and the marker file says that the tool a case started is running.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,7 +72,8 @@ use std::os::unix::process::{
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and the owned path types.
 /// Why:
-/// The fixture's directories are named once and passed around; a temporary directory gives an owned path.
+/// The fixture's directories are named once and passed around;
+/// a temporary directory gives an owned path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,7 +88,10 @@ use std::path::{
 /// `use std::process::{Child, Command, ExitStatus, Output, Stdio};` imports what a case needs to start a
 /// program and to see how it ended.
 /// Why:
-/// Every case starts one program, waits for a marker file, sends it a signal, and then reads its status,
+/// Every case starts one program,
+/// waits for a marker file,
+/// sends it a signal,
+/// and then reads its status,
 /// its standard output and its standard error.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +125,9 @@ use std::time::{
 /// `use search_shadow::child_exit::shell_exit_code;` imports the conversion from how a child ended to
 /// the code a shell prints for it.
 /// Why:
-/// The arms of a case are compared the way a shell compares them: the direct run dies of `SIGPIPE` and a
-/// shell prints 141 for that, which is one number whether the process was signalled or exited with 141.
+/// The arms of a case are compared the way a shell compares them:
+/// the direct run dies of `SIGPIPE` and a shell prints 141 for that,
+/// which is one number whether the process was signalled or exited with 141.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +136,8 @@ use std::time::{
 use search_shadow::child_exit::shell_exit_code;
 
 /// What:
-/// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` is the path of the freshly built
-/// binary, pasted in at compile time.
+/// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` is the path of the binary,
+/// pasted in at compile time.
 /// Why:
 /// A case must run the real binary and not a stand-in for the shadow itself.
 ///
@@ -179,7 +184,8 @@ fn write_script(
 
 /// What:
 /// `fn world() -> (tempfile::TempDir, String)` builds the two `PATH` directories every case starts from:
-/// one holding the shadow's links, one holding the stand-in real tools.
+/// one holding the shadow's links,
+/// one holding the stand-in real tools.
 /// Why:
 /// A case must never find this machine's own shadows or the tools they shadow,
 /// so the `PATH` is made of the fixture alone (plus `/usr/bin:/bin` for the shell and coreutils).
@@ -216,10 +222,14 @@ fn world() -> (tempfile::TempDir, String) {
 
 /// What:
 /// `fn command_for(program: &Path, root: &Path) -> Command` builds the start of one program with the
-/// fixture's own environment: the given `PATH`, a `HOME` inside the fixture, and no inherited variable.
+/// fixture's own environment:
+/// the given `PATH`,
+/// a `HOME` inside the fixture,
+/// and no inherited variable.
 /// Why:
 /// Every case differs in which program it starts and in the two start options below,
-/// and nothing else, so the start itself lives here once.
+/// and nothing else,
+/// so the start itself lives here once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,7 +256,8 @@ fn command_for(
 /// Why:
 /// `nohup rg PATTERN > out.txt &` leaves the search with `SIGHUP` ignored and no terminal,
 /// which is the state this case must hand the shadow
-/// (`pre_exec` runs in the child before the start, so this test's own process is untouched).
+/// (`pre_exec` runs in the child before the start,
+/// so this test's own process is untouched).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,8 +295,8 @@ fn start_with_a_signal_ignored(
 }
 
 /// What:
-/// `fn wait_for(path: &Path) -> bool` waits up to `MARKER_WAIT` for a file to appear and answers whether it
-/// did.
+/// `fn wait_for(path: &Path) -> bool` waits up to `MARKER_WAIT` for a file to appear,
+/// and answers whether it did.
 /// Why:
 /// A signal sent before the search is running would test nothing,
 /// and the wait must end so a stand-in that never writes its marker fails the case rather than holding it.
@@ -344,8 +355,8 @@ fn send(
 /// Why:
 /// `PATTERN | head -1` is a reader that stops listening,
 /// and the tool's next write to a pipe nobody reads is where the pipe signal decides what happens:
-/// a tool with the default action dies quietly of it, and a tool with the signal ignored prints an error and
-/// keeps its own status.
+/// a tool with the default action dies quietly of it,
+/// and a tool with the signal ignored prints an error and keeps its own status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -383,8 +394,8 @@ fn run_with_a_reader_that_leaves(
 }
 
 /// A start that replaces the process hands the real tool the pipe signal a direct start gives it:
-/// the tool a direct run of the shell's `egrep` file reaches
-/// dies silently of `SIGPIPE` when its reader leaves,
+/// the tool a direct run of the shell's `egrep` file reaches dies silently of `SIGPIPE`
+/// when its reader leaves,
 /// and so does the same tool through the shadow,
 /// with the same status a shell prints and the same (empty) standard error.
 #[test]
@@ -547,7 +558,8 @@ fn start_the_same_and_hang_it_up(
 }
 
 /// A stop sent to the search alone ends the shadow by the same signal a direct run ends by:
-/// a parent that reads `WIFSIGNALED` sees a death by `SIGINT`, not an exit with the status 130.
+/// a parent that reads `WIFSIGNALED` sees a death by `SIGINT`,
+/// not an exit with the status 130.
 #[test]
 fn a_stop_sent_to_the_search_alone_ends_the_shadow_by_that_signal() {
     let (root, path_variable) = world();
@@ -598,10 +610,12 @@ fn a_stop_sent_to_the_search_alone_ends_the_shadow_by_that_signal() {
 
 /// What:
 /// `fn start_a_search(program, root, path_variable, marker) -> Child` starts one arm of the stop cases:
-/// the program with its marker file in its environment, its answer on a pipe (so the cap is on) and its
-/// standard error on a pipe.
+/// the program with its marker file in its environment,
+/// its answer on a pipe (so the cap is on),
+/// and its standard error on a pipe.
 /// Why:
-/// Both arms must be started the same way, so a difference between them is the shadow's and nothing else.
+/// Both arms must be started the same way,
+/// so a difference between them is the shadow's and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

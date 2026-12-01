@@ -48,10 +48,11 @@ use std::io;
 use std::path::Path;
 
 /// What:
-/// `use std::os::unix::process::ExitStatusExt;` imports the Unix-only trait that adds `.signal()` to an exit
-/// status, which is the signal the kernel says ended a child.
+/// `use std::os::unix::process::ExitStatusExt;` imports a trait that adds `.signal()` to an exit status:
+/// the signal the kernel says ended a child.
 /// Why:
-/// A tool a signal ended is a run a signal ended, and the ending below needs the number to die of it.
+/// A tool a signal ended is a run a signal ended,
+/// and the ending below needs the number to die of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -400,7 +401,8 @@ fn stop_and_say(
 /// `fn ending_code(name: &str, real: &Path, arguments: &[OsString], child: &mut Child, outcome: Forwarding) -> i32`
 /// turns how the copy ended into the code the run ends with,
 /// printing one line where the caller has to be told something;
-/// a run a caller's signal ended does not answer at all, because it ends by that signal.
+/// a run a caller's signal ended does not answer at all,
+/// because it ends by that signal.
 /// Why:
 /// The four endings differ in more than a number:
 /// a complete answer waits for the tool and keeps its status,

@@ -15,7 +15,8 @@
 //! which prints the one line about it.
 //! What replacing the process gave up besides `execvp`:
 //! the standard library resets the pipe signal before the program it starts,
-//! and this file does the same, because an ignored disposition survives the start
+//! and this file does the same,
+//! because an ignored disposition survives the start
 //! (`reset_the_pipe_signal`).
 //!
 //! In TS you'd write (pseudocode):
@@ -242,8 +243,9 @@ pub fn exec_directly(start: DirectStart<'_>) -> Error {
 /// and the standard library's own start resets it before the program it starts;
 /// an ignored disposition survives `execve`,
 /// so a start that replaces the process directly hands the tool a disposition no direct run gives it.
-/// The cost a person saw: `egrep PATTERN FILE | head -1` printed `grep: write error: Broken pipe` and ended with
-/// status 2, where the same pipe ended the real tool quietly with `SIGPIPE`.
+/// The cost a person saw:
+/// `egrep PATTERN FILE | head -1` printed `grep: write error: Broken pipe` and ended with status 2,
+/// where the same pipe ended the real tool quietly with `SIGPIPE`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

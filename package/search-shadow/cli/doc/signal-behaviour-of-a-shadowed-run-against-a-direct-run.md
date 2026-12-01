@@ -6,7 +6,8 @@ the owner declares completion (`AGENTS.md` rule `SGO`).
 Recorded on branch
 `fix/search-shadow-cli-a-shadowed-search-keeps-the-signal-dispositions-of-a-direct-run-and-dies-of-the-signal-that-ended-it`,
 made from `main` at `44ceb5511f`,
-on 2026-12-01.
+on 2026-12-01,
+and merged with `origin/main` at `245e8d789e` before its checks were run again.
 It answers findings M2,
 M3 and M4 of the second-pass read.
 That read is `doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md`,
@@ -27,9 +28,11 @@ mise exec -- cargo nextest run --release --test the_signals_a_shadowed_run_keeps
 ## M2: the pipe signal a start that replaces the process hands the tool
 
 Rust's start-up code sets `SIGPIPE` to ignore for every Rust program,
-and the standard library's own start resets it before the program it runs
-(`std::sys::process::unix`,
-"reset SIGPIPE to SIG_DFL for backward compatibility").
+and the standard library's own start resets it before the program it runs:
+the comment there reads "reset SIGPIPE to SIG_DFL for backward compatibility",
+at line 361 and again at line 750 of `library/std/src/sys/process/unix/unix.rs`
+in the installed toolchain's `rust-src`,
+and the call beside it is `libc::signal(libc::SIGPIPE, libc::SIG_DFL)`.
 `Command::exec` also did that;
 the `execve` in `src/exec_directly.rs` did not,
 and an ignored disposition survives `execve`.
@@ -85,7 +88,7 @@ the stand-in printing its `SigIgn` line first:
 
 - a direct start:
   `SigIgn: 0000000000000001`,
-  the tool survived and exited 0;
+  and the tool survived and exited 0;
 - through the cap:
   `SigIgn: 0000000000000000`,
   and the run ended with status 129,
@@ -109,7 +112,7 @@ three rounds of each arm:
 
 - one `SIGINT` to the search's own process number:
   the direct arm was `killed by signal 2`,
-  and the shadowed arm `exited with status 130`;
+  and the shadowed arm exited with the status 130;
   a shell prints 130 for both,
   and a parent that reads `WIFSIGNALED` tells them apart.
 - one `SIGINT` to the whole foreground group around a bash script that runs the search
@@ -136,9 +139,13 @@ and a signal the handler recorded that no carry took because the tool had alread
 What stays a status:
 a run the cap itself stopped keeps `124`,
 because there the shadow ended the tool and no signal of the caller's ended the run.
-A run whose reader left (`rg PATTERN | head`) keeps reporting the tool's own status,
-because that corner ends the tool by closing its pipe inside `stop`,
-which cannot tell a tool that died of a signal from one the shadow killed.
+A run whose reader left (`rg PATTERN | head`) keeps the tool's own status too:
+that corner is the reader's own close and not a stop a caller sent,
+so this round left it as the crate already reported it.
+A parent that reads `WIFSIGNALED` therefore still sees a status there,
+where a direct run's tool dies of `SIGPIPE` itself.
+Changing that is a second change of the same kind,
+and neither M2 nor M3 nor M4 asks for it.
 
 After the mend,
 all three rounds of both shapes read `killed by signal 2` on both arms,

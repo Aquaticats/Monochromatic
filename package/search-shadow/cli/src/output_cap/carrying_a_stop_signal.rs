@@ -200,11 +200,13 @@ pub fn listen_for_stop_signals() {
 /// `fn the_caller_had_it_ignored(signal: libc::c_int) -> bool` answers whether the disposition this process inherited
 /// for that signal is "ignore".
 /// Why:
-/// `nohup`, and a non-interactive shell's `&`, ignore a signal on purpose for the command they start;
+/// `nohup`,
+/// and a non-interactive shell's `&`,
+/// ignore a signal on purpose for the command they start;
 /// the disposition survives the start of a child,
 /// and this shadow must not turn it into a handler the tool's own start would reset to the default action.
-/// `false` is answered for a call the kernel refuses, because then the loop installs the handler and the run keeps
-/// the behaviour it had before this question existed.
+/// `false` is answered for a call the kernel refuses,
+/// and the loop then installs the handler as it always did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

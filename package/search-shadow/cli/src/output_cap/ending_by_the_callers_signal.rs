@@ -7,15 +7,19 @@
 //! The cap makes the search a child of this process,
 //! so the shadow is what the caller's shell waits for.
 //! Ending with `128 + signal` as an ordinary exit status is not the same thing:
-//! a shell, Python's `subprocess` and Node's `child_process` all tell a death by a signal apart from an exit
-//! with a status,
+//! a shell,
+//! Python's `subprocess`,
+//! Node's `child_process`,
+//! they all tell a death by a signal apart from an exit with a status,
 //! and a bash script stops at a child a `SIGINT` ended while it goes on after one that exited with 130.
-//! Measured on this branch's build, 2026-12-01:
+//! Measured on this branch's build,
+//! 2026-12-01:
 //! a script that runs the search and writes one line after it wrote that line through the shadow and did not
 //! write it when the same search ran directly.
 //! The cap's own stop is not such an end and keeps the status 124
 //! (`CAPPED_EXIT_CODE`):
-//! there the shadow ended the tool, and no signal of the caller's ended the run.
+//! there the shadow ended the tool,
+//! and no signal of the caller's ended the run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,12 +29,15 @@
 
 /// What:
 /// `pub fn end_by_the_signal(signal: libc::c_int) -> !` gives that signal its default action and raises it on
-/// this process, which ends the run;
+/// this process,
+/// which ends the run;
 /// it never returns.
 /// Why:
 /// A parent has to see what `waitpid` reports as a death by a signal,
 /// and the only way to be that is to die of it:
-/// a status, however chosen, is read as an exit.
+/// a status,
+/// however chosen,
+/// is read as an exit.
 /// `!` is the return type of a function that never comes back,
 /// so a caller cannot go on as if the search had ended quietly.
 ///
