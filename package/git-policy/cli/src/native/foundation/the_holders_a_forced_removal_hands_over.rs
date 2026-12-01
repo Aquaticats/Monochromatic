@@ -201,6 +201,61 @@ pub trait TheHoldersAForceEnds {
         over: &TheHoldersAForceAsksAbout<'_>,
     ) -> Result<(), AHolderItCannotEnd>;
 
+    /// What:
+    ///  Where the act of a two-force removal stands before the plan,
+    ///  once every refusal its own reads can make has been made:
+    ///  in this command,
+    ///  or in a program of its own that the command hands the rest to.
+    /// Why:
+    ///  The owner's answer puts the read of this account's holders,
+    ///  the endings force may make,
+    ///  and the process that carries the rest past the command's own shell
+    ///  before the destruction plan
+    ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    ///  "When a two-force removal looks for the processes that stop the clone's own unmount:
+    ///  the owner's answer"),
+    ///  and a process that ends the command's own session leader or an ancestor
+    ///  cannot be one this command starts in place,
+    ///  so the answer travels as the sentence a person's terminal reads
+    ///  rather than as a value the command could act on itself.
+    ///  The sentence is a `String` and not a word of this seam
+    ///  because it names the program,
+    ///  the session it started,
+    ///  the status the command ends with
+    ///  and where that program files its answer,
+    ///  and the stop the removal makes of it is the removal's own
+    ///  (`RemovalStop::TheActWentToAChildOfItsOwnSession`,
+    ///  which ends the command with `REFUSED_EXIT_CODE` and not with the status of a removal that finished).
+    ///  The question is asked over the same value the refusals above are asked over,
+    ///  because both sit at one moment of the order:
+    ///  after the claim and before the plan,
+    ///  with nothing ended before the last refusal a read can make.
+    ///  A default answer is here rather than a method every arm must spell,
+    ///  because the live arm of this build,
+    ///  and every stand-in another round's controls state,
+    ///  keeps the act in the command until a round asks this question for real.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const line = arm.thePlaceOfTheActBeforeThePlan({ slot, dataset, holders, blind });
+    /// // undefined: the act goes on in this command
+    /// // a string: the terminal reads it, and the rest of the removal runs in the program it names
+    /// ```
+    fn the_place_of_the_act_before_the_plan(
+        &self,
+        _over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Option<String> {
+        // What: the answer that the act goes on in this command, with the question left unread.
+        // Why:  an arm that says nothing about the placement keeps the rest of the removal where it already runs,
+        //  so the question changes nothing for it and no caller has to ask whether its arm answered at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+
     fn before_the_removal_acts(
         &self,
         over: &TheActToMake<'_>,
