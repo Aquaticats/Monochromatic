@@ -102,8 +102,7 @@ const STARTER_ANOTHER_TOOL: &str = "monochromatic-mpm-shadow 0.2.7-alpha.30";
 
 /// What:
 ///     `const STARTER_THE_RELEASED_CARGO_SHADOW: &str = "monochromatic-cargo-shadow 0.1.5-alpha.27";` is the
-///     identity of the newest released cargo-shadow,
-///     which writes a marker with no tool name and no count.
+///     identity of the newest cargo-shadow that writes a marker with no tool name and no count.
 /// Why:
 ///     That shape is the third reason a shadow stops,
 ///     and a test has to build it the way that release did:
@@ -112,8 +111,9 @@ const STARTER_ANOTHER_TOOL: &str = "monochromatic-mpm-shadow 0.2.7-alpha.30";
 ///     its birth identity,
 ///     and this identity text,
 ///     with nothing after it.
-///     The version is the newest tag this crate has,
-///     `git tag --list 'monochromatic-cargo-shadow-*'` on 2026-11-30.
+///     `0.1.5-alpha.28` is the first release that writes the two keyed fields,
+///     `git tag --list 'monochromatic-cargo-shadow-*'` and
+///     `git merge-base --is-ancestor 606fba9741 monochromatic-cargo-shadow-v0.1.5-alpha.28` on 2026-11-30.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
