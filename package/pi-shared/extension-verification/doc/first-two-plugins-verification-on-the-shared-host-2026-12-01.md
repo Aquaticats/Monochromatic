@@ -450,7 +450,11 @@ no machine was rented.
 - `2070d3c3b1` `search-fetch`'s verification calls it.
 - `f417347b07` `spawn`'s verification calls it.
 - `fca6022952` the third process-wide answer, the disposal fix, and the regenerated lock.
-- `8c5fbe030f` the merge of `origin/main` at `00b0573b04`, which this work rests on.
+- `9b1a67054c` this record, the README pointer, and the count of verifications that set no `HOME`.
+- `8c5fbe030f` the first merge of `origin/main` at `00b0573b04`.
+- `6c4071dbbc` the second merge of `origin/main` at `2b4d61d0c1`, after which every check was run again.
+
+The work rests on `origin/main` at `2b4d61d0c1`, whose commit time is 2026-12-01T09:44:39-05:00.
 
 ## The report this was written from
 
