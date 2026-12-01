@@ -7753,7 +7753,12 @@ and a copy that ended always leaves its record.
   and of 678 open issues marked ready for an agent,
   16 named one of the seven packages rounds work in,
   none of them carrying a `blockedBy` label.
-  Rounds were started on 9 of those 16 on the reading that an issue with no `blockedBy` label is not held;
+  Rounds were started on 8 of those 16
+  (2 more wait on one of the 8,
+  3 were dropped as reaching past the seven packages,
+  1 had its round already,
+  1 is the session's own deletion of a branch,
+  and 1 asks for a decision) on the reading that an issue with no `blockedBy` label is not held;
   the owner has not confirmed that reading.
 - **Batches that wait on a merge**,
   each a file under `~/temp/agent/pi-runs/` (scratch):
@@ -7774,6 +7779,63 @@ and a copy that ended always leaves its record.
   `--check` passes.
   Kept output:
   `~/temp/agent/pi-plugins-rebuild-unit-installed-2026-11-30/keep/install.txt` (scratch).
+- **A brief's sentence on closing issues**,
+  mended at 19:38 on 2026-11-30.
+  The shared text every brief of this session opens with said "Write no `Closes` line in a commit",
+  while task lines asked for one;
+  two rounds ended with their issue mended and open (6775 and 6780,
+  both closed by hand with the round's runs).
+  The shared text
+  (`~/temp/agent/briefs-script-of-2026-11-28/guest-memory-answers-four-rounds.py`,
+  scratch) now says a `Closes #<number>` line is written only for an issue the task names,
+  and only when that issue's own check passes;
+  twelve running rounds that carried both sentences got a note saying the task line decides.
+- **Started after the section's first count**,
+  each confirmed running:
+  the mvm round on issue 6797
+  (the whole unit run is red on `main` in two files);
+  `cargo-shadow-cli-the-readme-says-what-its-copy-of-the-arrival-rule-does-and-the-crates-own-tests-hold-each-sentence`;
+  and `search-shadow-cli-the-reading-of-ripgreps-widening-flags-is-held-against-the-real-tool-for-every-pair-of-them`
+  (handed to the starter at 19:39:01).
+  Issue 6798 is the process-name defect two reports name;
+  the shared-start round is on it.
+- **Gate readers out since about 19:30**,
+  four,
+  each writing `keep/review.md` in a scratch folder under `~/temp/agent/`:
+  `gate-read-of-six-wrapper-questions-2026-11-30`,
+  `gate-read-of-six-shadow-tool-questions-2026-11-30`,
+  `gate-read-of-the-unmount-designs-fourth-revision-2026-11-30`,
+  and `gate-read-of-two-mvm-network-questions-2026-11-30`.
+  An ASK verdict goes to the owner through the question tool the turn it returns.
+- **The public reproduction repository exists** since 2026-11-30T19:43:36-05:00:
+  `https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction`,
+  public,
+  standalone,
+  one commit pushed at 19:43:52 whose tree is this repository's folder
+  `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/` at `5a531df0b6`.
+  Its staging copy is scratch
+  (`~/temp/agent/opensnitch-forked-child-judged-as-its-parent-reproduction-public-repository-2026-11-30/repo`),
+  and it has a remote,
+  so a commit there is a publish:
+  a change lands in this repository's folder first,
+  and the whole read,
+  the scans and the tree comparison are made again before the commit there.
+  Owed:
+  read both workflow runs by their jobs' steps,
+  record the link and the runs in the OpenSnitch record,
+  replace the README's placeholder sentence with the run links,
+  then put the filing decision to the owner.
+- **cargo-shadow `0.1.5-alpha.28`** is being released by the user unit
+  `release-cargo-shadow-0-1-5-alpha-28-2026-11-30` since 19:45:01
+  (ten merges since `alpha.27`;
+  dry run first,
+  then the release and its wait;
+  every step is written to
+  `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/keep/release.txt`,
+  scratch).
+  Owed after it:
+  a Sonnet second pass,
+  and the cleanup timer's bar read on this release.
 - **Small and open**:
   issue 6790 (the wrapper refuses a build tool's forced checkout in its own fresh clone);
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`
