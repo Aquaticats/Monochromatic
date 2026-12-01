@@ -53,6 +53,17 @@ export type RentedMachinePins = {
     readonly tarballUrl: string;
     readonly tarballSha256: string;
   };
+  /**
+   The Node release, its Linux tarball and that tarball's own digest, as the lock's `linux-x64` artifact row names them.
+
+   A rented gate runs the package's own programs under this Node rather than the distribution's: the TypeScript checks a
+   gate runs beside its suite are the workspace's, and the lock is what names the runtime they were written against.
+   */
+  readonly node: {
+    readonly release: string;
+    readonly tarballUrl: string;
+    readonly tarballSha256: string;
+  };
 };
 
 /**
@@ -64,6 +75,11 @@ const NEXTEST_ROW = 'cargo:cargo-nextest';
  The row of `toolchain.lock.json` that names `pnpm`.
  */
 const PNPM_ROW = 'pnpm';
+
+/**
+ The row of `toolchain.lock.json` that names Node.
+ */
+const NODE_ROW = 'node';
 
 /**
  The artifact row of `pnpm` a rented machine installs, which is the platform a `c3-16-flex` machine is.
@@ -308,6 +324,25 @@ export async function rentedMachinePins({
         lock,
         lockPath,
         row: `tools.${PNPM_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'sha256',
+      },),
+    },
+    node: {
+      release: releaseOf({
+        lock,
+        lockPath,
+        row: `tools.${NODE_ROW}`,
+      },),
+      tarballUrl: textOf({
+        lock,
+        lockPath,
+        row: `tools.${NODE_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'url',
+      },),
+      tarballSha256: textOf({
+        lock,
+        lockPath,
+        row: `tools.${NODE_ROW}.artifacts.${PNPM_PLATFORM}`,
         field: 'sha256',
       },),
     },
