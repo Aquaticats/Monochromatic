@@ -85,12 +85,37 @@ export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[
 };
 
 /**
+ The words every line a call prints about the sources whose content changed starts with.
+
+ A reader of a kept log reads this line to tell a build of the tree just pushed from a build Cargo answered as fresh
+ without compiling, and the line names the sources the unpack gave a new time. It is written once here so the control
+ that reads the line and the guest script that prints it cannot drift apart (`AGENTS.md` rule `MGN`).
+ */
+export const CHANGED_SOURCES_LINE_START = 'RENTED-MACHINE: sources changed since the last unpack';
+
+/**
  The folder inside a rented machine the worktree's snapshot is unpacked into, which every call replaces whole.
 
  It is replaced rather than updated in place so a file the round deleted leaves nothing behind, and the compile output
  lives outside it (`{@link RENTED_TARGET_DIR}`), which is what makes a second call compile only what changed.
+
+ @param machineRoot - the folder a rented machine keeps the tree and the build folder in
+
+ @returns the tree's own folder
+
+ @example
+ ```ts
+ repositoryDirOf('/home/ubuntu/git-policy-cli-rented'); // '/home/ubuntu/git-policy-cli-rented/repository'
+ ```
  */
-export const RENTED_REPOSITORY_DIR: string = `${RENTED_MACHINE_ROOT}/repository`;
+export function repositoryDirOf({ machineRoot, }: { readonly machineRoot: string; },): string {
+  return `${machineRoot}/repository`;
+}
+
+/**
+ The tree's folder on this round's machine, which every call replaces whole.
+ */
+export const RENTED_REPOSITORY_DIR: string = repositoryDirOf({ machineRoot: RENTED_MACHINE_ROOT, },);
 
 /**
  The folder the crate's compile output is kept in, which every call of a machine's life shares.
@@ -177,6 +202,229 @@ export function actionWordsLineOf({ words, }: { readonly words: readonly string[
 }
 
 /**
+ The width of one `sha256sum` line's checksum, in characters.
+
+ Sixty-four is sha256's own width and not a choice of this script, and a manifest is read by counting past it.
+ */
+const SHA256_CHECKSUM_LENGTH = 64;
+
+/**
+ The two spaces `sha256sum` writes between a file's checksum and its name.
+ */
+const SHA256_CHECKSUM_SEPARATOR = '  ';
+
+/**
+ Where a manifest line's path begins, counted from one, as `awk`'s `substr` counts: past the checksum and its two
+ spaces.
+ */
+const MANIFEST_PATH_FROM = SHA256_CHECKSUM_LENGTH
+  + SHA256_CHECKSUM_SEPARATOR.length
+  + 1;
+
+/**
+ What a call says when the tree it unpacked is the one the call before it unpacked.
+ */
+const NOTHING_CHANGED_SAID =
+  `${CHANGED_SOURCES_LINE_START}: none (every file keeps the time the last call gave it)`;
+
+/**
+ What a call says when this machine holds no tree from an earlier call, so nothing can be compared with it.
+ */
+const NO_EARLIER_TREE_SAID =
+  `${CHANGED_SOURCES_LINE_START}: every file, because this machine holds no tree from an earlier call`;
+
+/**
+ What stands between the line's label and the paths it names.
+ */
+const CHANGED_SOURCES_SAID_BEFORE_THE_LIST = ': ';
+
+/**
+ What follows the paths a call gave the time of this unpack and nothing else.
+ */
+const CHANGED_SOURCES_SAID_AFTER_THE_LIST = ' (given the time of this unpack)';
+
+/**
+ The three files one action of one machine keeps its tree comparison in, keyed by the action.
+
+ Keyed by the action because Cargo keeps a fingerprint per unit and an action builds a set of its own: a `test` call
+ that gave a changed source the time of its unpack and built nextest's units says nothing about the units
+ `cargo check --all-targets` writes, so a `check` call after it must give that source a time again. One manifest shared
+ by all four actions would let the second action read the first one's answer as its own, and skip a tree it never
+ compiled.
+
+ @param machineRoot - the folder a rented machine keeps the tree and the build folder in
+
+ @param action - the action whose units the comparison is for
+
+ @returns the comparison's own files
+
+ @example
+ ```ts
+ treeManifestFilesOf({ machineRoot: '/m', action: 'check' }).lastUnpack; // '/m/tree-manifest-of-the-last-unpack-check.txt'
+ ```
+ */
+export function treeManifestFilesOf({
+  machineRoot,
+  action,
+}: {
+  readonly machineRoot: string;
+  readonly action: RentedAction;
+},): {
+  readonly lastUnpack: string;
+  readonly thisUnpack: string;
+  readonly changedSources: string;
+} {
+  return {
+    lastUnpack: `${machineRoot}/tree-manifest-of-the-last-unpack-${action}.txt`,
+    thisUnpack: `${machineRoot}/tree-manifest-of-this-unpack-${action}.txt`,
+    changedSources: `${machineRoot}/changed-sources-${action}-gave-a-time.txt`,
+  };
+}
+
+/**
+ The `awk` program that writes the paths whose content differs from the manifest of the last unpack, one per line.
+
+ The first file is the manifest of the last unpack and the second the manifest of this one, both read in that order, so
+ `NR == FNR` tells the two apart. A path the last unpack did not hold is new, and a path whose checksum differs changed:
+ both are written, and a path whose checksum is the same is not. A path the round deleted is in the first file and not
+ the second, so it is never written: Cargo treats a file its dep-info names and the tree no longer holds as changed
+ with no help from here (`src/compiler/fingerprint/mod.rs`, `StaleItem::MissingFile`).
+ */
+const CHANGED_SOURCES_AWK = [
+  `NR == FNR { checksumOfTheLastUnpack[substr($0, ${String(MANIFEST_PATH_FROM,)})] = substr($0, 1, ${String(SHA256_CHECKSUM_LENGTH,)}); next }`,
+  `{ path = substr($0, ${String(MANIFEST_PATH_FROM,)}); if (checksumOfTheLastUnpack[path] != substr($0, 1, ${String(SHA256_CHECKSUM_LENGTH,)})) print path }`,
+].join(' ',);
+
+/**
+ The lines one call runs to replace the machine's tree with the pushed snapshot, and to give the files a time Cargo's
+ answer is right for.
+
+ The tree is replaced whole rather than updated in place, so a file the round deleted leaves nothing behind, and the
+ build folder is kept from call to call, so a second call compiles only what changed. `tar` gives every file the
+ modification time it has in the worktree, and that time is the whole of Cargo's answer for a source: a source is
+ compiled when its own time is after the time of the dep-info file the build wrote (`find_stale_file`,
+ `src/compiler/fingerprint/mod.rs` at the toolchain this repository pins). A worktree's own time is written by something
+ else, so a source changed while an earlier call's build was still running can carry a time that build already passed,
+ and the call after it then compiles nothing and reports success for a tree the round has since changed (issue 6838,
+ measured on 2026-12-01).
+
+ So each file whose content differs from the tree the last unpack left is given this unpack's time, and every other file
+ keeps the time the archive gave it, which is a time the last build already compiled. A change cannot arrive older than
+ the build that has to compile it, and a call that changed nothing still compiles nothing.
+
+ What the comparison reads is a manifest of content checksums, kept beside the tree rather than in it, because the tree
+ itself is replaced: a file the machine already had with the same content is a file Cargo has already built, whatever
+ its time says. The manifest is taken from the tree this call unpacked and becomes the next call's comparison, so a call
+ that ends for any reason leaves the machine holding the tree and the manifest of that tree.
+
+ @param machineRoot - the folder a rented machine keeps the tree and the build folder in
+
+ @param archivePath - the pushed snapshot inside the machine's shared folder
+
+ @returns the lines, in the order the script runs them
+
+ @example
+ ```ts
+ treeStepsLinesOf({ machineRoot: '/m', archivePath: '/mnt/shared/subject.tar.gz' });
+ ```
+ */
+export function treeStepsLinesOf({
+  machineRoot,
+  archivePath,
+  action,
+}: {
+  readonly machineRoot: string;
+  readonly archivePath: string;
+  readonly action: RentedAction;
+},): readonly string[] {
+  /**
+   The tree's folder on the machine this call drives.
+   */
+  const repositoryDir = repositoryDirOf({ machineRoot, },);
+  /**
+   This action's own comparison: the manifest of the tree it last unpacked, the one this call writes, and the paths whose
+   content changed.
+   */
+  const manifests = treeManifestFilesOf({
+    machineRoot,
+    action,
+  },);
+  /**
+   The manifest of the tree this call unpacked, which becomes the comparison the next call of this action makes.
+   */
+  const thisUnpackManifest = manifests.thisUnpack;
+  return [
+    // The path is written out rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule
+    // `RLW`).
+    `rm --recursive --force ${repositoryDir}`,
+    `mkdir --parents ${repositoryDir}`,
+    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${repositoryDir}`,
+    `cd ${repositoryDir}`,
+    // One line per file: the checksum `sha256sum` writes, its two spaces, and the path below the tree's folder. The
+    // names go in NUL-separated so a name holding a space or a quote is still one name (`AGENTS.md` rule `STB`).
+    `find . -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > ${thisUnpackManifest}`,
+    // A name sha256sum escapes (a backslash or a newline) would shift every column of its line, so a tree holding one is
+    // refused here rather than compared wrongly or failed later at its own `touch` (`AGENTS.md` rule `STB`).
+    `if grep --quiet '^\\\\' ${thisUnpackManifest}; then`,
+    `  printf '%s\\n' "RENTED-MACHINE: $(grep --count '^\\\\' ${thisUnpackManifest}) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly" >&2`,
+    `  exit 1`,
+    `fi`,
+    `if [ -s ${manifests.lastUnpack} ]; then`,
+    `  awk '${CHANGED_SOURCES_AWK}' ${manifests.lastUnpack} ${thisUnpackManifest} > ${manifests.changedSources}`,
+    // The files whose content changed are the ones given this unpack's time, and each one is named on the line below, so
+    // a reader of a kept log can tell a build of this tree from a build Cargo skipped.
+    `  while IFS= read -r changed_source; do touch -- "$changed_source"; done < ${manifests.changedSources}`,
+    `  if [ -s ${manifests.changedSources} ]; then`,
+    `    printf '%s\\n' "${CHANGED_SOURCES_LINE_START}${CHANGED_SOURCES_SAID_BEFORE_THE_LIST}$(paste --serial --delimiters=', ' < ${manifests.changedSources})${CHANGED_SOURCES_SAID_AFTER_THE_LIST}"`,
+    `  else`,
+    `    printf '%s\\n' ${shellQuote(NOTHING_CHANGED_SAID,)}`,
+    `  fi`,
+    `else`,
+    // A machine that holds a build folder but no manifest from an earlier call cannot tell a changed file from an
+    // unchanged one, so every file is given this unpack's time: that compiles more than it must, and never less.
+    `  find . -type f -exec touch -- {} +`,
+    `  printf '%s\\n' ${shellQuote(NO_EARLIER_TREE_SAID,)}`,
+    `fi`,
+  ];
+}
+
+/**
+ The line one action's script runs once its own `cargo` line ended zero, which makes this call's comparison the one the
+ next call of that action makes.
+
+ It runs after the action's own words and never before them: a call that fails or is interrupted inside its build leaves
+ the manifest of the last unpack in place, so the next call gives the changed files a time again and compiles them. A
+ manifest advanced before the build would let that next call answer fresh for a tree this action never compiled.
+
+ @param machineRoot - the folder a rented machine keeps the tree and the build folder in
+
+ @param action - the action whose comparison is being adopted
+
+ @returns the line, which is the action's script's last
+
+ @example
+ ```ts
+ treeManifestAdoptionLineOf({ machineRoot: '/m', action: 'check' });
+ ```
+ */
+export function treeManifestAdoptionLineOf({
+  machineRoot,
+  action,
+}: {
+  readonly machineRoot: string;
+  readonly action: RentedAction;
+},): string {
+  /**
+   The files this action's comparison lives in.
+   */
+  const manifests = treeManifestFilesOf({
+    machineRoot,
+    action,
+  },);
+  return `mv --force ${manifests.thisUnpack} ${manifests.lastUnpack}`;
+}
+
+/**
  The guest script one action runs, which replaces the tree, fetches the lockfile's crates, and runs the words.
 
  The fetch is the one online step: every action's own line carries `--offline`, exactly as its local task does, so the
@@ -186,6 +434,8 @@ export function actionWordsLineOf({ words, }: { readonly words: readonly string[
  @param words - the words to run, as {@link cargoWordsOf} gives them
 
  @param archivePath - the pushed snapshot inside the machine's shared folder
+
+ @param action - the action whose own comparison the script adopts once its `cargo` line ended zero
 
  @returns the script, one line per step
 
@@ -197,9 +447,11 @@ export function actionWordsLineOf({ words, }: { readonly words: readonly string[
 export function actionScriptOf({
   words,
   archivePath,
+  action,
 }: {
   readonly words: readonly string[];
   readonly archivePath: string;
+  readonly action: RentedAction;
 },): string {
   return [
     'set -eu',
@@ -224,11 +476,11 @@ export function actionScriptOf({
     'ulimit -n "$(ulimit -Hn)"',
     `export CARGO_TARGET_DIR=${RENTED_TARGET_DIR}`,
     `mkdir --parents ${RENTED_TARGET_DIR}`,
-    // The tree is replaced whole, so a file the round deleted is gone from the machine too. The path is written out
-    // rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule `RLW`).
-    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
-    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    ...treeStepsLinesOf({
+      machineRoot: RENTED_MACHINE_ROOT,
+      archivePath,
+      action,
+    },),
     `cd ${RENTED_CRATE_DIR}`,
     'cargo fetch --locked',
     // One reading a second while the action runs. The history is truncated first so a call's figure is its own, and the
@@ -238,6 +490,12 @@ export function actionScriptOf({
     'sampler_process=$!',
     'trap \'kill "$sampler_process" 2>/dev/null || true\' EXIT',
     actionWordsLineOf({ words, },),
+    // The comparison becomes the next call's only once this action's own `cargo` line ended zero, so a failed or
+    // interrupted build leaves the changed files to be given a time again.
+    treeManifestAdoptionLineOf({
+      machineRoot: RENTED_MACHINE_ROOT,
+      action,
+    },),
     '',
   ].join('\n',);
 }
