@@ -293,8 +293,9 @@ It now reads:
   and nothing denied.
 - `mise run //package/search-shadow/cli:test`:
   `Summary [   4.873s] 264 tests run: 264 passed, 0 skipped`,
-  across the crate's two test binaries,
-  `monochromatic-search-shadow` and `monochromatic-search-shadow::the_output_cap`.
+  across 9 test binaries,
+  as its own line `Starting 264 tests across 9 binaries` said.
+  The crate's lib suite `monochromatic-search-shadow` holds the names below.
   The round's new names,
   read from that output,
   are:
@@ -308,7 +309,8 @@ It now reads:
 This round's work rests on `main` at `2536c809fc`,
 the merge of `refactor/search-shadow-cli-the-policy-file-comes-under-the-linters-line-bound-split-by-what-its-parts-decide`
 (committed 2026-12-01T05:09:35-05:00),
-which was merged into the branch as `1d0f04e07d` and the checks below re-run on it.
+which was merged into the branch as `1d0f04e07d`,
+and the tasks above were re-run on it.
 Before the round's first commit the branch also took `main` at `5ac217d8ba`
 (`chore(git-policy/cli): release 0.6.1-alpha.59: ...`) as a fast-forward,
 after `main` had moved the crate to `0.2.3-alpha.4`.
