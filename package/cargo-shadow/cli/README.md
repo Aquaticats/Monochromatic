@@ -1643,7 +1643,9 @@ and an HTTP 429 is retried after its `Retry-After`.
   that file exists only where the group's parent enables the pids controller,
   so an older kernel or such a parent leaves a group this step cannot judge,
   and it says nothing rather than guessing
-  (the end-of-run step, above, asks the manager once in that state instead,
+  (the end-of-run step,
+  above,
+  asks the manager once in that state instead,
   because there the run has its own proof that no writer is left).
   A unit is stopped only through `retire_unit`,
   the same one-question stop the end of a run asks,
@@ -1669,9 +1671,15 @@ and an HTTP 429 is retried after its `Retry-After`.
   The manager's own order is what keeps that case out of reach:
   `scope_enter_running` attaches the processes to the group and only then sets the unit's state to running,
   and a scope whose processes all left before they could be attached is refused outright
-  ("No PIDs left to attach to the scope's control group, refusing.",
-  read in `src/core/scope.c` at v262.2 on 2026-11-30),
+  ("No PIDs left to attach to the scope's control group,
+  refusing."),
   so a unit that is active with an empty group has no program left to run.
+  The lines,
+  read in the manager's own source at the tag of the version above (`v262`):
+  `src/core/scope.c:387` is `scope_enter_running`,
+  `:399` is the attach,
+  `:405` is the refusal,
+  and `:412` is the state set to running.
   The one state the grace arm was written for is the one the section above names:
   a process that was already exiting when the manager wrote its id into the scope's group
   (issue 6578),
@@ -1680,8 +1688,8 @@ and an HTTP 429 is retried after its `Retry-After`.
   The decision of 2026-11-30 names that arm from the other side
   ("two shells that start in the same second under load"),
   and the manager's order is why the second shell's sweep cannot meet the first one's start.
-  What neither kernel file answers is whether a group ever held a process where `pids.peak` is not there at all;
-  that unit is listed and left, as above.
+  What neither kernel file answers is whether a group ever held a process where that file is not there at all,
+  and such a unit is left.
   A marker in the unit's name could separate a leftover from a start without the clock,
   and nothing in the package writes one today.
   Measured 2026-11-30 against a build of `main` without the sweep,
