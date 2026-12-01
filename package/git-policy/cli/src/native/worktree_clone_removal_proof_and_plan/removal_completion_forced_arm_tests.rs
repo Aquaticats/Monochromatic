@@ -1112,7 +1112,9 @@ fn an_unreadable_holders_record_refuses_before_the_unmount() {
                 holders: holders.as_slice(),
             },
             &blind,
-            &AStatedHolderNamespace { task },
+            &AStatedHolderNamespace {
+                task,
+            },
             AnEmptyNamespace::IsNoRefusalYet,
         )
         .expect_err("a record the kernel refuses refuses the removal"),
@@ -1243,7 +1245,9 @@ impl AHolderNamespacesTasks for AStatedHolderNamespace {
         &self,
         _task: &Path,
     ) -> Result<String, String> {
-        return Ok(String::from("0::/user.slice/user-1000.slice/session-1.scope"));
+        return Ok(String::from(
+            "0::/user.slice/user-1000.slice/session-1.scope",
+        ));
     }
 
     fn is_locked(

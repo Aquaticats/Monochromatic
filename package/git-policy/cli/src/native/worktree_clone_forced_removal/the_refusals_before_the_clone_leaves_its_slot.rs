@@ -36,12 +36,12 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
@@ -171,13 +171,15 @@ where
     // ```ts
     // theUnitsATwoForceRemovalKeeps(slot, readTheRequestersUnit(), theManagerStartedThisCommand(recordsRoot, getpid()));
     // ```
-    let unit: Result<Option<crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit>, AHolderItCannotEnd> =
-        the_units_a_two_force_removal_keeps(
-            request.slot,
-            read_the_requesters_unit(),
-            the_manager_started_this_command(request.records_root, mine),
-            WhatTheRemovalHasChanged::NothingYet,
-        );
+    let unit: Result<
+        Option<crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit>,
+        AHolderItCannotEnd,
+    > = the_units_a_two_force_removal_keeps(
+        request.slot,
+        read_the_requesters_unit(),
+        the_manager_started_this_command(request.records_root, mine),
+        WhatTheRemovalHasChanged::NothingYet,
+    );
     if let Err(refusal) = unit {
         return Err(the_refusal_before_the_unmount(request.slot, refusal));
     }
@@ -191,7 +193,9 @@ where
     // theTasksTheActWeighs({ recordsRoot, holders }, read, namespaces, 'is-no-refusal-yet');
     // ```
     let proved: Result<
-        Vec<crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheTaskWeighed>,
+        Vec<
+            crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheTaskWeighed,
+        >,
         AHolderItCannotEnd,
     > = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {

@@ -105,7 +105,9 @@ impl AHolderNamespacesTasks for AStatedHolderNamespace {
         &self,
         _task: &Path,
     ) -> Result<String, String> {
-        return Ok(String::from("0::/user.slice/user-1000.slice/session-1.scope"));
+        return Ok(String::from(
+            "0::/user.slice/user-1000.slice/session-1.scope",
+        ));
     }
 
     fn is_locked(
