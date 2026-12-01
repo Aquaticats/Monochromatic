@@ -808,9 +808,18 @@ It made 36 replacements in six files,
 five in one public arm's daemon log and the rest in the shapes' logs.
 `<address>` and `<machine label>` are the two words this folder uses for what it took out.
 
-The whole diff was read for what may not be kept before the last commit;
-the reading is in the round's report,
-and the branch's scan is run before every push.
+The whole diff was read for what may not be kept before the last commit:
+a search of every file of this folder for a dotted address,
+for the machine's label in either form,
+for a home-folder path,
+for a key or a token,
+and for a boot-id or machine-id shaped string,
+found none of them,
+and the loopback address and the daemon's own cached key of a loopback connection,
+which the addresses there are cut from,
+are the only dotted numbers left.
+The branch's own scan reads the added files against the provider's listing and
+answered that nothing of a refusing class stands in them.
 
 ## What was not run, and why
 
