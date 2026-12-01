@@ -14,9 +14,9 @@ Status:
 Written by one Pi run,
 branch
 `fix/cargo-shadow-cli-issue-6804-the-quiescence-controls-capture-that-names-another-iterations-injection-is-explained`,
-from `main` at `d74f1af149`.
+from `main` at `cc19601bc4`.
 The owner declares completion.
-Recorded 2026-12-01T11:02:15-05:00.
+Recorded 2026-12-01T11:07:58-05:00.
 
 ## What the capture was
 
@@ -374,11 +374,13 @@ not of its own group only.
   1365 of 1365 with 27 skipped,
   1369 of 1369 with 28 skipped on the tree of the first merge,
   1369 of 1369 with 28 skipped on the tree of the second,
-  and 1369 of 1369 with 28 skipped on the tree of the third,
+  1369 of 1369 with 28 skipped on the tree of the third,
+  and 1369 of 1369 with 28 skipped on the tree of the fourth,
   every one of the nine names of this module among the passes
   (`keep/the-whole-suite-of-the-final-merged-tree-1369-of-1369-2026-11-30.log`,
   `keep/the-whole-suite-after-the-last-merge-1369-of-1369-2026-11-30.log`
-  and `keep/the-whole-suite-after-the-third-merge-1369-of-1369-2026-11-30.log`).
+  `keep/the-whole-suite-after-the-third-merge-1369-of-1369-2026-11-30.log`
+  and `keep/the-whole-suite-after-the-fourth-merge-1369-of-1369-2026-11-30.log`).
 
 ## What this does not cover
 
