@@ -1,0 +1,179 @@
+Running as unit: run-p2948797-i23914097.scope; invocation ID: 3fa8deac9cee47cfa971fdc71023f305
+pushed <local path> -> /home/ubuntu/reproduction.tar in VM <machine>
+pushed <local path> -> /home/ubuntu/guest-step.sh in VM <machine>
+pushed <local path> -> /home/ubuntu/machine-setup.sh in VM <machine>
+total 40
+drwxr-xr-x 7 runner runner  4096 Nov 30 23:13 .
+drwxr-x--- 6 runner runner  4096 Nov 30 23:33 ..
+drwxr-xr-x 3 runner runner  4096 Nov 30 23:01 .github
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 LICENSES
+-rw-r--r-- 1 runner runner 12000 Nov 30 23:13 README.md
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 patches
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:02 scripts
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 sources##[machine] <machine>, image and kernel:
+PRETTY_NAME="Ubuntu 26.04 LTS"
+NAME="Ubuntu"
+Linux mvm-<machine> 7.0.0-28-generic #28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64 GNU/Linux
+##[step] checkout
+Cloning into 'upstream'...
+warning: refs/tags/v1.8.0 d757f06116094d1d460e843c546ae1d31999bf18 is not a commit!
+Note: switching to 'b404c4c6316760fa7bc415509d3f8d747f7dc9cc'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+##[exit] checkout 0
+
+##[step] sha
+upstream/ebpf_prog/opensnitch-procs.c: OK##[exit] sha 0
+
+##[step] install
+Linux mvm-<machine> 7.0.0-28-generic #28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64 GNU/Linux
+Hit:1 http://security.ubuntu.com/ubuntu resolute-security InRelease
+Hit:2 http://nova.clouds.archive.ubuntu.com/ubuntu resolute InRelease
+Hit:3 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-updates InRelease
+Hit:4 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-backports InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+build-essential is already the newest version (12.12ubuntu2.26.04.2).
+clang is already the newest version (1:21.1.6-71).
+llvm is already the newest version (1:21.1.6-71).
+golang-go is already the newest version (2:1.26~1).
+protobuf-compiler is already the newest version (3.21.12-15ubuntu1.1).
+libnetfilter-queue-dev is already the newest version (1.0.5-4build2).
+pkg-config is already the newest version (2.5.1-4).
+libelf-dev is already the newest version (0.194-4).
+bc is already the newest version (1.07.1-4build1).
+bpftool is already the newest version (7.7.0+7.0.0-44.44).
+bpftool set to manually installed.
+nftables is already the newest version (1.1.6-1).
+jq is already the newest version (1.8.1-4ubuntu2).
+python3 is already the newest version (3.14.3-0ubuntu2).
+linux-headers-7.0.0-28-generic is already the newest version (7.0.0-28.28).
+Solving dependencies...
+The following package was automatically installed and is no longer required:
+  pollinate
+Use 'sudo apt autoremove' to remove it.
+0 upgraded, 0 newly installed, 0 to remove and 201 not upgraded.
+install exit status: 0
+Ubuntu clang version 21.1.8 (6ubuntu1)
+go version go1.26.8 linux/amd64
+/home/runner/go/bin/protoc-gen-go##[exit] install 0
+
+##[step] build
+protoc -I. ui.proto --go_out=../daemon/ui/protocol/ --go-grpc_out=../daemon/ui/protocol/ --go_opt=paths=source_relative --go-grpc_opt=paths=source_relative
+1.8.0
+[2026-11-30 23:38:24]  INF  [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-11-30 23:38:25]  DBG  [eBPF exec event] type: 1, ppid: 5468, pid: 7940, uid: 0, /usr/bin/grep -> [grep --quiet module loaded: .*opensnitch-procs.o /tmp/probe/osprobe-daemon.log]
+parent: forked child pid 7946
+connect ok
+parent: child exited 0
+--- the daemon on the control try, from line 52 of /tmp/probe/osprobe-daemon.log:
+[2026-11-30 23:38:25]  DBG  [eBPF exec event] type: 1, ppid: 5468, pid: 7945, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-11-30 23:38:25]  DBG  [eBPF exec event] type: 1, ppid: 7945, pid: 7946, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-11-30 23:38:25]  DBG  ✔ /tmp/probe/child -> 32894:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+[2026-11-30 23:38:25]  DBG  [eBPF exec event] type: 1, ppid: 5468, pid: 7947, uid: 0, /usr/lib/cargo/bin/coreutils/cat -> [cat /tmp/probe/try-control-with-an-empty-table.out]
+[2026-11-30 23:38:25]  DBG  [eBPF exec event] type: 1, ppid: 5468, pid: 7948, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-11-30 23:38:26]  DBG  [eBPF exec event] type: 1, ppid: 5468, pid: 7949, uid: 0, /usr/bin/sed -> [sed --regexp-extended s/\x1b\[[0-9;]*m//g /tmp/probe/osprobe-daemon.log]
+[2026-11-30 23:38:26]  DBG  [eBPF exec event] type: 1, ppid: 5468, pid: 7951, uid: 0, /usr/bin/grep -> [grep --extended-regexp eBPF exec event|\(10-reject-parent\)|\(20-allow-child\)]
+[2026-11-30 23:38:26]  DBG  [eBPF exec event] type: 1, ppid: 5468, pid: 7950, uid: 0, /usr/lib/cargo/bin/coreutils/tail -> [tail -n +52]
+=== one listener on 127.0.0.1:18080 and one daemon, both running, and the control try was allowedgo: downloading github.com/google/gopacket v1.1.19
+go: downloading github.com/cilium/ebpf v0.19.0
+go: downloading github.com/varlink/go v0.4.0
+go: downloading golang.org/x/sys v0.31.0
+go: downloading github.com/vishvananda/netlink v1.3.0
+go: downloading github.com/fsnotify/fsnotify v1.4.7
+go: downloading golang.org/x/net v0.38.0
+go: downloading google.golang.org/grpc v1.32.0
+go: downloading google.golang.org/protobuf v1.26.0
+go: downloading github.com/golang/protobuf v1.5.0
+go: downloading github.com/google/nftables v0.2.0
+go: downloading github.com/google/uuid v1.3.0
+go: downloading github.com/vishvananda/netns v0.0.4
+go: downloading google.golang.org/genproto v0.0.0-20190819201941-24fa4b261c55
+go: downloading github.com/mdlayher/netlink v1.7.2
+go: downloading github.com/josharian/native v1.1.0
+go: downloading github.com/mdlayher/socket v0.5.0
+go: downloading golang.org/x/sync v0.12.0
+go: downloading golang.org/x/text v0.23.0##[exit] build 0
+
+##[step] assert
+
+=== the table after 1100 programs were started: 1024 entries ()
+
+=== try: full-table
+the table holds 1024 entries ()
+parent: forked child pid 9138
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 3742 of /tmp/probe/osprobe-daemon.log:
+[2026-11-30 23:38:45]  DBG  [eBPF exec event] type: 1, ppid: 9131, pid: 9132, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-11-30 23:38:45]  DBG  [eBPF exec event] type: 1, ppid: 9131, pid: 9133, uid: 0, /usr/bin/jq -> [jq length]
+[2026-11-30 23:38:47]  DBG  [eBPF exec event] type: 1, ppid: 9134, pid: 9136, uid: 0, /usr/bin/jq -> [jq --raw-output [.[] | select(.name == "execMap") | "\(.type) max_entries=\(.max_entries)"] \
+[2026-11-30 23:38:47]  DBG  [eBPF exec event] type: 1, ppid: 9134, pid: 9135, uid: 0, /usr/sbin/bpftool -> [bpftool --json map list]
+[2026-11-30 23:38:47]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9137, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-11-30 23:38:47]  DBG  [eBPF exec event] type: 1, ppid: 9137, pid: 9138, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-11-30 23:38:47]  DBG  ✘ /tmp/probe/parent -> 60790:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+[2026-11-30 23:38:47]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9142, uid: 0, /usr/lib/cargo/bin/coreutils/cat -> [cat /tmp/probe/try-full-table.out]
+[2026-11-30 23:38:47]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9143, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-11-30 23:38:48]  DBG  [eBPF exec event] type: 1, ppid: 9145, pid: 9146, uid: 0, /usr/lib/cargo/bin/coreutils/wc -> [wc --lines]
+[2026-11-30 23:38:48]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9149, uid: 0, /usr/bin/grep -> [grep --extended-regexp eBPF exec event|\(10-reject-parent\)|\(20-allow-child\)]
+[2026-11-30 23:38:48]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9148, uid: 0, /usr/lib/cargo/bin/coreutils/tail -> [tail -n +3742]
+[2026-11-30 23:38:48]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9147, uid: 0, /usr/bin/sed -> [sed --regexp-extended s/\x1b\[[0-9;]*m//g /tmp/probe/osprobe-daemon.log]
+--- judged as something else: the connection was not made
+
+=== the table after those programs ended: 7 entries ()
+
+=== try: empty-table-again
+the table holds 7 entries ()
+parent: forked child pid 9166
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4838 of /tmp/probe/osprobe-daemon.log:
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 9159, pid: 9160, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 9159, pid: 9161, uid: 0, /usr/bin/jq -> [jq length]
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 9162, pid: 9164, uid: 0, /usr/bin/jq -> [jq --raw-output [.[] | select(.name == "execMap") | "\(.type) max_entries=\(.max_entries)"] \
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 9162, pid: 9163, uid: 0, /usr/sbin/bpftool -> [bpftool --json map list]
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9165, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 9165, pid: 9166, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-11-30 23:38:52]  DBG  ✔ /tmp/probe/child -> 60800:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9167, uid: 0, /usr/lib/cargo/bin/coreutils/cat -> [cat /tmp/probe/try-empty-table-again.out]
+[2026-11-30 23:38:52]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9168, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-11-30 23:38:53]  DBG  [eBPF exec event] type: 1, ppid: 9169, pid: 9170, uid: 0, /usr/lib/cargo/bin/coreutils/wc -> [wc --lines]
+[2026-11-30 23:38:53]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9171, uid: 0, /usr/bin/sed -> [sed --regexp-extended s/\x1b\[[0-9;]*m//g /tmp/probe/osprobe-daemon.log]
+[2026-11-30 23:38:53]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9172, uid: 0, /usr/lib/cargo/bin/coreutils/tail -> [tail -n +4838]
+[2026-11-30 23:38:53]  DBG  [eBPF exec event] type: 1, ppid: 8017, pid: 9173, uid: 0, /usr/bin/grep -> [grep --extended-regexp eBPF exec event|\(10-reject-parent\)|\(20-allow-child\)]
+--- judged as itself: the connection was made
+
+=== result
+the fault is here: with the table full, the daemon judged the child as the
+program that forked it and the reject rule on that program ended the connectionjq: error: syntax error, unexpected INVALID_CHARACTER, expecting end of file at <top-level>, line 1, column 77:
+    [.[] | select(.name == "execMap") | "\(.type) max_entries=\(.max_entries)"] \
+                                                                                ^
+jq: 1 compile error
+jq: error: syntax error, unexpected INVALID_CHARACTER, expecting end of file at <top-level>, line 1, column 77:
+    [.[] | select(.name == "execMap") | "\(.type) max_entries=\(.max_entries)"] \
+                                                                                ^
+jq: 1 compile error
+jq: error: syntax error, unexpected INVALID_CHARACTER, expecting end of file at <top-level>, line 1, column 77:
+    [.[] | select(.name == "execMap") | "\(.type) max_entries=\(.max_entries)"] \
+                                                                                ^
+jq: 1 compile error
+jq: error: syntax error, unexpected INVALID_CHARACTER, expecting end of file at <top-level>, line 1, column 77:
+    [.[] | select(.name == "execMap") | "\(.type) max_entries=\(.max_entries)"] \
+                                                                                ^
+jq: 1 compile error##[exit] assert 1
+##[result] the asserting step exited 1

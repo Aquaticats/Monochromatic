@@ -1,0 +1,122 @@
+Running as unit: run-p3027659-i23936610.scope; invocation ID: c605ca9fe203441aac018cba2ce33bea
+pushed <local path> -> /home/ubuntu/reproduction.tar in VM <machine>
+pushed <local path> -> /home/ubuntu/guest-step.sh in VM <machine>
+pushed <local path> -> /home/ubuntu/machine-setup.sh in VM <machine>
+total 40
+drwxr-xr-x 7 runner runner  4096 Nov 30 23:13 .
+drwxr-x--- 6 runner runner  4096 Nov 30 23:33 ..
+drwxr-xr-x 3 runner runner  4096 Nov 30 23:01 .github
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 LICENSES
+-rw-r--r-- 1 runner runner 12000 Nov 30 23:13 README.md
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 patches
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:02 scripts
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 sources##[machine] <machine>, image and kernel:
+PRETTY_NAME="Ubuntu 26.04 LTS"
+NAME="Ubuntu"
+Linux mvm-<machine> 7.0.0-28-generic #28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64 GNU/Linux
+##[step] checkout
+Cloning into 'upstream'...
+warning: refs/tags/v1.8.0 d757f06116094d1d460e843c546ae1d31999bf18 is not a commit!
+Note: switching to 'b404c4c6316760fa7bc415509d3f8d747f7dc9cc'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+##[exit] checkout 0
+
+##[step] sha
+upstream/ebpf_prog/opensnitch-procs.c: OK##[exit] sha 0
+
+##[step] install
+Linux mvm-<machine> 7.0.0-28-generic #28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64 GNU/Linux
+Hit:1 http://security.ubuntu.com/ubuntu resolute-security InRelease
+Hit:2 http://nova.clouds.archive.ubuntu.com/ubuntu resolute InRelease
+Hit:3 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-updates InRelease
+Hit:4 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-backports InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+build-essential is already the newest version (12.12ubuntu2.26.04.2).
+clang is already the newest version (1:21.1.6-71).
+llvm is already the newest version (1:21.1.6-71).
+golang-go is already the newest version (2:1.26~1).
+protobuf-compiler is already the newest version (3.21.12-15ubuntu1.1).
+libnetfilter-queue-dev is already the newest version (1.0.5-4build2).
+pkg-config is already the newest version (2.5.1-4).
+libelf-dev is already the newest version (0.194-4).
+bc is already the newest version (1.07.1-4build1).
+bpftool is already the newest version (7.7.0+7.0.0-44.44).
+nftables is already the newest version (1.1.6-1).
+jq is already the newest version (1.8.1-4ubuntu2).
+python3 is already the newest version (3.14.3-0ubuntu2).
+linux-headers-7.0.0-28-generic is already the newest version (7.0.0-28.28).
+Solving dependencies...
+The following package was automatically installed and is no longer required:
+  pollinate
+Use 'sudo apt autoremove' to remove it.
+0 upgraded, 0 newly installed, 0 to remove and 201 not upgraded.
+install exit status: 0
+Ubuntu clang version 21.1.8 (6ubuntu1)
+go version go1.26.8 linux/amd64
+/home/runner/go/bin/protoc-gen-go##[exit] install 0
+
+##[step] build
+protoc -I. ui.proto --go_out=../daemon/ui/protocol/ --go-grpc_out=../daemon/ui/protocol/ --go_opt=paths=source_relative --go-grpc_opt=paths=source_relative
+1.8.0
+[2026-11-30 23:43:28]  INF  [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-11-30 23:43:28]  DBG  [eBPF exec event] type: 1, ppid: 9839, pid: 9976, uid: 0, /usr/bin/grep -> [grep --quiet module loaded: .*opensnitch-procs.o /tmp/probe/osprobe-daemon.log]
+[2026-11-30 23:43:28]  DBG  [eBPF exec event] type: 1, ppid: 9839, pid: 9978, uid: 0, /usr/bin/grep -> [grep module loaded:]
+parent: forked child pid 9983
+connect ok
+parent: child exited 0
+--- the daemon on the control try, from line 68 of /tmp/probe/osprobe-daemon.log:
+[2026-11-30 23:43:28]  DBG  [eBPF exec event] type: 1, ppid: 9839, pid: 9982, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-11-30 23:43:28]  DBG  [eBPF exec event] type: 1, ppid: 9982, pid: 9983, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-11-30 23:43:28]  DBG  ✔ /tmp/probe/child -> 55174:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+[2026-11-30 23:43:28]  DBG  [eBPF exec event] type: 1, ppid: 9839, pid: 9984, uid: 0, /usr/bin/cat -> [cat /tmp/probe/try-control-with-an-empty-table.out]
+[2026-11-30 23:43:28]  DBG  [eBPF exec event] type: 1, ppid: 9839, pid: 9985, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+=== one listener on 127.0.0.1:18080 and one daemon, both running, and the control try was allowed##[exit] build 0
+
+##[step] assert
+
+=== the table after 1100 programs were started: 979 entries (lru_hash max_entries=1024)
+
+=== try: full-table
+the table holds 979 entries (lru_hash max_entries=1024)
+parent: forked child pid 11163
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 3758 of /tmp/probe/osprobe-daemon.log:
+[2026-11-30 23:43:48]  DBG  [eBPF exec event] type: 1, ppid: 10043, pid: 11162, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-11-30 23:43:48]  DBG  [eBPF exec event] type: 1, ppid: 11162, pid: 11163, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-11-30 23:43:48]  DBG  ✔ /tmp/probe/child -> 41104:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== the table after those programs ended: 4 entries (lru_hash max_entries=1024)
+
+=== try: empty-table-again
+the table holds 4 entries (lru_hash max_entries=1024)
+parent: forked child pid 11188
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4827 of /tmp/probe/osprobe-daemon.log:
+[2026-11-30 23:43:53]  DBG  [eBPF exec event] type: 1, ppid: 10043, pid: 11187, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-11-30 23:43:53]  DBG  [eBPF exec event] type: 1, ppid: 11187, pid: 11188, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-11-30 23:43:53]  DBG  ✔ /tmp/probe/child -> 41116:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== result
+no fault: the child was judged as itself with the table full and with it empty##[exit] assert 0
+##[result] the asserting step exited 0
