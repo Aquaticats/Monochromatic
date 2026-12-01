@@ -24,6 +24,17 @@
 //! ```
 
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The line this module writes for a manifest begins with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use std::io::Write;` imports `Write` from the standard library so this file can name it unqualified.
 /// Why:
 /// `Write` is used by `warn_about_manifest`.
@@ -151,7 +162,7 @@ pub fn warn_about_manifest(
     };
     for literal in literal_dependencies(&text) {
         let line: String = format!(
-            "cargo-shadow: warning: {}: [{}] {} does not use the workspace catalog; run `mise run sync:files` to move its version into rust-catalog.toml and write `{} = {{ workspace = true }}`\n",
+            "{WARNING_LEAD}{}: [{}] {} does not use the workspace catalog; run `mise run sync:files` to move its version into rust-catalog.toml and write `{} = {{ workspace = true }}`\n",
             manifest.display(),
             literal.table,
             literal.name,

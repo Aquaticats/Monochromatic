@@ -9,7 +9,7 @@
 //! Both refusals rest on how many words of the argument list are search paths,
 //! and the value of a flag is not a search path.
 //! A word the shadow cannot place is a guess about that count,
-//! and both refusals decline to decide on a guess (`policy.rs`,
+//! and both refusals decline to decide on a guess (`walk_reader.rs`,
 //! "A flag the shadow does not know").
 //! The names are ripgrep 16.0.0's own,
 //! read off `rg --generate man`;

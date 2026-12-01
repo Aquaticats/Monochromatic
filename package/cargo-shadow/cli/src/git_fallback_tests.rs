@@ -50,6 +50,10 @@ use std::time::{
     Instant,
 };
 
+// Imports `crate::constants::WARNING_LEAD`: the text every warning this crate prints begins with, which this file builds the
+// line it looks for from instead of typing the words.
+use crate::constants::WARNING_LEAD;
+
 // Imports `crate::git_base::resolve_trust_base_with`.
 use crate::git_base::resolve_trust_base_with;
 // Imports `crate::git_differential_tests::{Fixture, TO...`.
@@ -1608,10 +1612,15 @@ fn a_declined_base_choice_names_the_file_and_the_setting_in_the_log() {
     // What: `the_same_test_in_a_child(...)` runs this test again and hands back what it wrote.
     // Why: the line is on the child's standard error, which this half cannot read from inside itself.
     let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    // What: `declined_warning` is the head of the line the run printed, built from the constant the printer writes rather than
+    // typed here, so this expectation moves with the printer.
+    // Why: a warning typed here as well could drift from the one the crate prints, and this control would then judge words
+    // nothing prints.
+    let declined_warning: String = format!(
+        "{WARNING_LEAD}the repository's files cannot say which commit to compare with, so git is asked: the configuration file "
+    );
     assert!(
-        heard.contains(
-            "cargo-shadow: warning: the repository's files cannot say which commit to compare with, so git is asked: the configuration file "
-        ),
+        heard.contains(&declined_warning),
         "the run does not say why the files declined: {heard}"
     );
     assert!(

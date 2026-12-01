@@ -235,7 +235,8 @@ pub fn retire_with(
     let held: Vec<HeldRecord> = held_records(ctx)?;
     let plan = plan_the_retirement(ctx, &held, this_run, extra_locks)?;
     // What: the lines this run adds about what it could not record, then the plan's own lines for what stays.
-    // Why: the record of read locks is what a later run reads a machine-wide lock's absence against, so a run that
+    // Why: the record of locks read or written is what a later run reads a machine-wide lock's absence against, so a
+    //  run that
     //  read that lock writes it down, and a run that could not says so where a person is already reading about this
     //  run's decisions (F1 of the second-pass read of `0.2.7-alpha.29`).
     //

@@ -52,14 +52,54 @@ pub mod launch;
 /// creating the symlinks named `rg` / `grep` / `find` and so on.
 pub mod link;
 
-/// The rules that refuse `rg -r` and repository-wide unrestricted ripgrep walks.
+/// What:
+/// The question the shadow asks before it replaces itself with the real tool:
+/// the record every refusal rule reads (`Invocation`),
+/// and the rule that picks which tool's policy answers it (`refusal_for`).
+/// Why:
+/// The rules themselves are one file each,
+/// and this one chooses between them,
+/// so no caller picks a tool family on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './policy.ts';
+/// ```
 pub mod policy;
+
+/// What:
+/// The reader of one ripgrep invocation:
+/// which words ripgrep parses at all,
+/// and what those words say about the walk.
+/// Why:
+/// Three refusals decide on that one reading,
+/// so none of them can disagree with another about what a command line says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './walk-reader.ts';
+/// ```
+pub mod walk_reader;
+
+/// What:
+/// The three ripgrep invocations this crate refuses,
+/// and the line each one prints.
+/// Why:
+/// `rg -r` rewrites every match instead of listing files,
+/// a pipe beside a search path is dropped,
+/// and a repository-wide unrestricted walk stalls the disk for every session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './rg-refusal.ts';
+/// ```
+pub mod rg_refusal;
 
 /// What:
 /// The parts of a ripgrep walk that a flag can widen,
 /// and the reading that turns the walk reader's switches into the list of them.
 /// Why:
-/// `policy.rs` writes one switch per part,
+/// `walk_reader.rs` writes one switch per part,
 /// and this file says what those switches mean,
 /// which is the reading the table under `tests/widening_flag_pairs/` holds against the real tool.
 ///

@@ -247,7 +247,8 @@ pub fn prune_toolchain(
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
     let locks: KnownLocks = known_locks(scope, runner, extra_locks)?;
     // What: that this run read the machine-wide lock, when it did and when this run writes at all.
-    // Why: the record of read locks is the only witness a later run has for a machine-wide lock behind a folder it
+    // Why: the record of locks read or written is the only witness a later run has for a machine-wide lock behind a
+    //  folder it
     //  cannot reach, and a run that removed a version on that lock's answer is the run that has to write it down
     //  (F1 of the second-pass read of `0.2.7-alpha.29`).
     //

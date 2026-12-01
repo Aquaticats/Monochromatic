@@ -242,7 +242,7 @@ fn data_home(
 /// Where this tool keeps the records it reads again on the next run,
 /// which is `<data home>/monochromatic-dev/mpm-shadow`.
 /// Why:
-/// A record of the locks this tool has read belongs to the account and not to a scope,
+/// A record of the locks this tool has read or written belongs to the account and not to a scope,
 /// so a machine-wide run and a run in a checkout read the same one,
 /// and it hangs off the data home beside the toolchain roots so both scopes compute it the same way.
 ///

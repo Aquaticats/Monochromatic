@@ -81,7 +81,22 @@
 //! A subtraction across the two spends the grace of every active,
 //! empty scope after a suspend of D seconds,
 //! because each such unit then reads D seconds older than it is.
+//! A stamp of `0` is not a moment on that clock:
+//! it is what the manager answers where it has no stamp,
+//! so a unit carrying one has no age this sweep can place and is left
+//! (`doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
 
+/// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The three lines this step words as warnings begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
 /// What:
 /// `use crate::control_group::Route;` imports the way this host can be given a scope:
 /// the manager's programs,
@@ -451,7 +466,7 @@ pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport {
         Err(reason) => {
             return SweepReport {
                 lines: vec![format!(
-                    "cargo-shadow: warning: the scopes an earlier run may have left were not looked for ({reason})"
+                    "{WARNING_LEAD}the scopes an earlier run may have left were not looked for ({reason})"
                 )],
             };
         }
@@ -470,7 +485,7 @@ pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport {
         let left: Duration = settings.total.saturating_sub(began.elapsed());
         if left.is_zero() {
             lines.push(format!(
-                "cargo-shadow: warning: the sweep stopped looking after its {} s budget, with {} of {} scope(s) not judged, because a stop it asked was not answered in time",
+                "{WARNING_LEAD}the sweep stopped looking after its {} s budget, with {} of {} scope(s) not judged, because a stop it asked was not answered in time",
                 settings.total.as_secs(),
                 listed.len() - judged,
                 listed.len()
@@ -661,15 +676,15 @@ fn listed_from(
     since: Option<u64>,
     monotonic: Duration,
 ) -> Listed {
-    // What: `began` is the moment the unit became active, as a span since boot;
-    // `checked_sub` answers `None` when that moment is later than this reading of the clock (a unit whose stamp was
-    // never set reads `18446744073709551615` microseconds, which is far past every reading).
-    // Why: a unit without an age this machine can place is one no grace can decide about.
+    // What: `began` is the moment the unit became active, as a span since boot, and the `if` hands `None` on for the
+    // one value the manager answers where it has no stamp: it writes `0` for a unit that never became active
+    // (measured on `systemd 262 (262.2-1-arch)`, `doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once.md`).
+    // `checked_sub` then answers `None` when that moment is later than this reading of the clock.
+    // Why: a unit without an age this machine can place is one no grace can decide about, and a zero read as an age
+    // would be the machine's whole uptime, which is past every grace.
     let active_for: Option<Duration> = since
-        .map(Duration::from_micros)
-        .and_then(|began| {
-            return monotonic.checked_sub(began);
-        });
+        .filter(|stamp| return *stamp > 0)
+        .and_then(|stamp| return monotonic.checked_sub(Duration::from_micros(stamp)));
     return Listed {
         unit,
         active,
@@ -743,7 +758,7 @@ fn stop_and_report(
         // Why: nothing was stopped, and nothing is left to read, so the sweep says nothing.
         Ok(StopAnswer::AlreadyNotLoaded) => None,
         Err(reason) => Some(format!(
-            "cargo-shadow: warning: the scope {unit} may still be loaded: {reason}"
+            "{WARNING_LEAD}the scope {unit} may still be loaded: {reason}"
         )),
     };
 }
