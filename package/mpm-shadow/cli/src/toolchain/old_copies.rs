@@ -12,17 +12,24 @@
 //! and `~/.local/bin/git` and every checkout's `.cache/*-bin` links still run them.
 //! The decision is a plan over the file system and changes nothing,
 //! so `list` shows what `install` would do and `install` applies the same plan.
+//! The work is one file per part,
+//! named for what it holds:
+//! why a copy stays,
+//! and the steps the sentence names when it is newer than the managed one (`why_the_copy_stays`),
+//! and this file,
+//! which plans.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // old-copies.ts
+//! export * from './old_copies/why_the_copy_stays.ts';
 //! export function planOldCopies(ctx: Context, failed: [string, string][]): { plans: OldCopyPlan[]; places: Places }
 //! ```
 
-/// Imports `Ordering` from `std::cmp`.
-use std::cmp::Ordering;
 /// Imports `fs` from `std`.
 use std::fs;
+/// Imports what this module uses from `super::cargo_installs`.
+use super::cargo_installs::is_repository_published;
 /// Imports what this module uses from `std::path`.
 use std::path::{
     Path,
@@ -31,18 +38,9 @@ use std::path::{
 
 /// Imports `OWN_CRATE_PREFIX` from `crate::constants`.
 use crate::constants::OWN_CRATE_PREFIX;
-/// Imports `compare_versions` from `crate::version`.
-use crate::version::compare_versions;
 
 /// Imports what this module uses from `super::cargo_installs`.
 use super::across_roots::winning_version;
-/// Imports `is_repository_published`,
-/// and `shell_word` for the tool id inside the printed `mpm update` hint,
-/// from `super::cargo_installs`.
-use super::cargo_installs::{
-    is_repository_published,
-    shell_word,
-};
 /// Imports what this module uses from `super::cargo_record`.
 use super::cargo_record::{
     RecordedInstall,
@@ -51,20 +49,8 @@ use super::cargo_record::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports what this module uses from `super::scope`:
-/// the scope shape the hint's words turn on,
-/// and the roots the managed copies live under.
-use super::scope::{
-    Scope,
-    ScopeKind,
-    toolchain_roots,
-};
-/// Imports the two builders of the command a remedy prints,
-/// so the hint names the upgrade of the scope the run belongs to.
-use super::the_command_a_remedy_prints::{
-    the_command,
-    the_command_in_a_checkout,
-};
+/// Imports the roots the managed copies live under.
+use super::scope::toolchain_roots;
 /// Imports what this module uses from `super::layout`.
 use super::layout::{
     applies_to_family,
@@ -87,6 +73,10 @@ use super::old_copy_places::{
     links_to_copy,
     places_of,
 };
+
+/// Why an old copy is kept,
+/// and the steps the sentence names when it is newer than the managed one.
+mod why_the_copy_stays;
 
 /// A link the cleanup re-points at the managed copy.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -135,7 +125,7 @@ pub struct OldCopyPlans {
 }
 
 /// The entry named like a bin in the shared cargo bin directory.
-struct Candidate {
+pub(super) struct Candidate {
     /// The bin name.
     bin: String,
     /// `<cargo home>/bin/<bin>`.
@@ -209,95 +199,6 @@ fn kept_plan(
         repoints: Vec::new(),
         kept: Some(reason),
     };
-}
-
-/// What:
-/// Why a copy is kept before any link is looked at,
-/// or `None` when the managed copy is good enough to move links to.
-/// `scope` is the run that prints the reason,
-/// because the plan it names,
-/// the lock its steps move and the commands they are run with are that scope's own:
-/// a machine-wide `install` prints this line too,
-/// and `mpm update` pasted outside a checkout exits 2 instead of moving the lock
-/// (M-2 of the second-pass read of `0.2.7-alpha.31`).
-fn precondition_reason(
-    scope: &Scope,
-    tool: &LockedTool,
-    candidate: &Candidate,
-    recorded: Option<&RecordedInstall>,
-    managed_version: Option<&str>,
-    failed: &[(String, String)],
-) -> Option<String> {
-    if candidate.is_link {
-        return Some(
-            "it is a symbolic link, not a copy of the program, so it is left as it is (remove or re-point it by hand if it should go)"
-                .to_string(),
-        );
-    }
-    for (id, _) in failed {
-        if *id == tool.declaration.id {
-            return Some(format!(
-                "the managed install of {id} failed in this run, so this may be the only working copy"
-            ));
-        }
-    }
-    let Some(version) = managed_version else {
-        return Some(
-            "there is no finished managed copy yet, so this may be the only working copy"
-                .to_string(),
-        );
-    };
-    if let Some(install) = recorded
-        && compare_versions(&install.version, version) == Ordering::Greater
-    {
-        // What:
-        // the file a person edits,
-        // the commands that follow that edit,
-        // and which of them removes the copy,
-        // in the run's own scope.
-        // Why:
-        // The lock keeps an entry the plan pins,
-        // so no command moves it past that pin until the plan asks for another version,
-        // and no command but an install reaches the old copies;
-        // and a machine-wide run searches no checkout,
-        // so the copy itself goes in a checkout's own install.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const word = shellWord(tool.id);
-        // const plan = scope.plan_file;
-        // const steps = scope.kind === 'global'
-        //   ? [`\`${theCommand('global', 'update', word)}\``, `\`${theCommand('global', 'install', '')}\``,
-        //      `\`${theCommand('repo', 'install', '')}\` inside a checkout`]
-        //   : [`\`${theCommandInACheckout('update', word)}\``, `\`${theCommandInACheckout('install', '')}\``];
-        // ```
-        let word: String = shell_word(&tool.declaration.id);
-        let edit: String = format!(
-            "set the request of {} in {} to {} if it still pins {version}",
-            tool.declaration.id,
-            scope.plan_file.display(),
-            install.version
-        );
-        let steps: String = match scope.kind {
-            ScopeKind::Repo => format!(
-                "then run `{}` and `{}`: the install is the run that removes this copy",
-                the_command_in_a_checkout("update", &word),
-                the_command_in_a_checkout("install", "")
-            ),
-            ScopeKind::Global => format!(
-                "then run `{}` and `{}`, and then `{}` inside a checkout, which is the run that removes this copy: \
-                 a machine-wide install keeps it, because it does not search the checkouts",
-                the_command(ScopeKind::Global, "update", &word),
-                the_command(ScopeKind::Global, "install", ""),
-                the_command(ScopeKind::Repo, "install", "")
-            ),
-        };
-        return Some(format!(
-            "cargo's record says it is {} {}, newer than the managed {version}; {edit}, {steps}",
-            install.crate_name, install.version
-        ));
-    }
-    return None;
 }
 
 /// The reasons the copy stays after its links were looked at:
@@ -431,7 +332,7 @@ fn plan_cargo_bin_copies(
                 &[],
                 the_toolchains_bin.as_deref(),
             );
-            if let Some(reason) = precondition_reason(
+            if let Some(reason) = why_the_copy_stays::why_the_copy_stays(
                 ctx.scope,
                 tool,
                 &candidate,

@@ -12,18 +12,20 @@
 //! the lock keeps a pinned entry and answers `toolchain.lock.json is already current`.
 //! It also installs nothing and removes no copy,
 //! because only `install` reaches the old copies.
-//! So the sentence has to name the edit of the plan, the update and the install that follow it.
+//! So the sentence has to name the edit of the plan,
+//! the update and the install that follow it.
 //! Measured on 2026-12-01 by the round this file belongs to,
 //! over a home laid out the way this fixture lays one out:
-//! the old sentence's command exited 0 with `pinned cargo:monochromatic-git-policy-cli` and
-//! `toolchain update: toolchain.lock.json is already current`,
+//! the old sentence's command exited 0 with `pinned cargo:monochromatic-git-policy-cli`
+//! and the line `toolchain update: toolchain.lock.json is already current`,
 //! and the copy and its link were where they were.
 //! The commands come from the printed text and not from this file;
-//! the edit of the plan is the one the sentence names, made here from the fixture's own paths.
+//! the edit of the plan is the one the sentence names,
+//! made here from the fixture's own paths.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // old_copies/the_printed_steps_remove_the_old_copy_machine_wide.test.ts
+//! // tests/old_copies/the_printed_steps_remove_the_old_copy_machine_wide.test.ts
 //! const fixture = Fixture.new();
 //! fixture.writeTheMachinesPinnedPlanAndLock(MANAGED);
 //! fixture.writeCargoRecord(NEWER);

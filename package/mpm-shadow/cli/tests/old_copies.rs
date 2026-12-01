@@ -289,7 +289,8 @@ impl Fixture {
     /// Why:
     /// Two links to one file cost nothing and stand for the two names the plan's postinstall link
     /// and a machine-wide install put on `PATH`;
-    /// the stand-in is the only `cargo` here, because a run in this home has no network.
+    /// the stand-in is the only `cargo` here,
+    /// because a run in this home has no network.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -314,7 +315,8 @@ impl Fixture {
     /// Why:
     /// A control pastes the sentence's own command,
     /// so the line is read from the printed text and given to a shell as it stands;
-    /// the fixture sits in this repository's build directory, so git's search stops at its root.
+    /// the fixture sits in this repository's build directory,
+    /// so git's search stops at its root.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -375,7 +377,8 @@ impl Fixture {
     }
 
     /// What:
-    /// Edits the machine's plan so its row asks for `version`, and leaves the lock alone.
+    /// Edits the machine's plan so its row asks for `version`,
+    /// and leaves the lock alone.
     /// Why:
     /// This is the edit a person makes from the sentence's words:
     /// the plan is the file people write and the lock is written only by this tool,
@@ -407,7 +410,8 @@ impl Fixture {
         .expect("write the checkout's pinned lock");
     }
 
-    /// The checkout's plan edited to ask for `version`, with its lock left alone.
+    /// The checkout's plan edited to ask for `version`,
+    /// with its lock left alone.
     fn write_the_trees_plan_asking_for(
         &self,
         version: &str,
@@ -580,16 +584,20 @@ fn pinned_lock_text(version: &str) -> String {
 /// The crate the fixture's rows name,
 /// which its cargo record and its stand-in `cargo` both spell.
 /// Why:
-/// The record and the program that writes one have to agree on the crate name, or the copy
-/// the run judges is a different crate's.
+/// The record and the program that writes one have to agree on the crate name,
+/// or the copy the run judges is a different crate's.
 const CRATE: &str = "monochromatic-git-policy-cli";
 
 /// What:
-/// A stand-in for `cargo`, this fixture's own, for the runs that install a version:
+/// A stand-in for `cargo`,
+/// this fixture's own and the only one here,
+/// for the runs that install a version:
 /// `binstall` writes the bin and the record a finished `cargo binstall --root` writes,
-/// `uninstall` drops the crate's record line, and any other call is refused.
+/// `uninstall` drops the crate's record line,
+/// and any other call is refused.
 /// Why:
-/// A run here has no network, so `cargo binstall` could not fetch the crate.
+/// A run here has no network,
+/// so `cargo binstall` could not fetch the crate.
 /// The stand-in is a stand-in and says so:
 /// no claim about real cargo's output rests on it,
 /// and the bin it writes is the fixture's own `cli-git-native`.
@@ -689,10 +697,14 @@ mod a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank;
 #[path = "old_copies/a_machine_wide_listing_names_the_same_lock_and_changes_nothing.rs"]
 mod a_machine_wide_listing_names_the_same_lock_and_changes_nothing;
 
-/// The machine-wide sentence's own steps, run as printed, removing the old copy.
+/// The machine-wide sentence's own steps,
+/// run as printed,
+/// removing the old copy.
 #[path = "old_copies/the_printed_steps_remove_the_old_copy_machine_wide.rs"]
 mod the_printed_steps_remove_the_old_copy_machine_wide;
 
-/// The checkout's sentence's own steps, run as printed, removing the old copy.
+/// The checkout's sentence's own steps,
+/// run as printed,
+/// removing the old copy.
 #[path = "old_copies/the_printed_steps_remove_the_old_copy_in_a_checkout.rs"]
 mod the_printed_steps_remove_the_old_copy_in_a_checkout;

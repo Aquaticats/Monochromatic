@@ -1,7 +1,6 @@
 //! What:
 //! The control for the checkout's arm of the old-copy sentence:
-//! an `install` in a disposable checkout reads a cargo record that puts the old copy above
-//! the managed one,
+//! an `install` in a disposable checkout reads a cargo record that puts the old copy above the managed one,
 //! prints the steps that get rid of it,
 //! and this test runs those steps as printed and holds that the old copy is gone.
 //! Why:
