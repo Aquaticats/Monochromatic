@@ -270,20 +270,18 @@ const BOUND_MS = 25;
  */
 function scriptedClock(values: readonly number[],): () => number {
   /**
-   How many times the clock has been read.
+   Values this clock has not reported yet, of which the last one repeats.
    */
-  let reads = 0;
+  const pending = [...values,];
   return function nextRead(): number {
-    /**
-     The value this read reports: the list's next one, and its last once the list
-     is spent.
-     */
-    const value = values[reads] ?? values.at(-1,);
-    reads += 1;
-    if (value === undefined) {
+    const [next,] = pending;
+    if (next === undefined) {
       throw new Error('a scripted clock was given no value to report',);
     }
-    return value;
+    if (pending.length > 1) {
+      pending.shift();
+    }
+    return next;
   };
 }
 
