@@ -576,16 +576,6 @@ fn run_once(
     // The manager's own end for this call's scope, derived from the bound and the waits of the run's own stop.
     let runtime_max: Duration = bound.scope_runtime_max();
     configure_stdio(command, input.is_some());
-    // What:     the containment the caller handed in is what this run starts inside: the scope the host can give, or the process
-    //           group the run fell back to.
-    // Why:      Which of the two is this run's is decided once, before the first start, so a run whose scope was refused does not
-    //           discover the route again for its second attempt.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const containment: Containment = theContainment
-    // ```
-    let containment: &Containment = containment;
     let mut child: Child = match start_contained(
         command,
         containment,
@@ -608,7 +598,7 @@ fn run_once(
     }) && hook()
     {
         return Err(fail_started(
-            &containment,
+            containment,
             &mut child,
             &scope,
             bound,

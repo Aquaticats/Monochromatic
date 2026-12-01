@@ -141,8 +141,8 @@ pub(crate) fn the_deadlines_refusal(
         .find(|one| {
             return answered.contains(one);
         });
-    // What:     `Some(one)` is the phrase that was found, and `None` leaves this as a refusal of something else, which
-    //           every other failed start already is.
+    // What:     `phrase?` unwraps the found phrase and returns `None` from this function where there is none: Rust's `?`
+    //           on an `Option` is the early return a TS reader writes as two statements.
     // Why:      Every other refusal keeps the meaning it had, so nothing but these two phrases is read here.
     //
     // In TS you'd write (pseudocode):
@@ -150,9 +150,7 @@ pub(crate) fn the_deadlines_refusal(
     // const one = phrase
     // if (one === undefined) return undefined
     // ```
-    let Some(one) = phrase else {
-        return None;
-    };
+    let one: &str = phrase?;
     // What:     `said` is the whole line of the launcher's answer that holds the phrase, trimmed.
     // Why:      The line carries what the sentence alone does not: the launcher's own opening for a manager's answer,
     //           or the deadline value it refused. A person reading the notice sees the words as they were written.

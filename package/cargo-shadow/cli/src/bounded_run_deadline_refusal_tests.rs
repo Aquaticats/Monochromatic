@@ -441,15 +441,15 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
     forget_the_deadline_refusal();
     drop(transaction);
 
-    let first = first.unwrap_or_else(|error| {
+    let ran = first.unwrap_or_else(|error| {
         panic!("a refused deadline failed the run instead of taking the weaker path: {error}");
     });
     assert!(
-        first.status.success(),
-        "the command did not run in the weaker path: {first:?}"
+        ran.status.success(),
+        "the command did not run in the weaker path: {ran:?}"
     );
     assert_eq!(
-        String::from_utf8_lossy(&first.stdout).trim(),
+        String::from_utf8_lossy(&ran.stdout).trim(),
         "ran",
         "the output of the run is not the command's own"
     );
@@ -517,12 +517,12 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
         1,
         "a run after the first one started a launcher this manager refuses again: {calls:?}"
     );
-    let second = second.unwrap_or_else(|error| {
+    let again = second.unwrap_or_else(|error| {
         panic!("the run after a refused deadline did not take the weaker path at once: {error}");
     });
     assert!(
-        second.status.success() && second_marker.exists(),
-        "the run after a refused deadline did not run its command in the weaker path: {second:?}"
+        again.status.success() && second_marker.exists(),
+        "the run after a refused deadline did not run its command in the weaker path: {again:?}"
     );
 }
 //endregion
