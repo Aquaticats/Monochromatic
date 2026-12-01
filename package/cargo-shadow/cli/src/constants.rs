@@ -70,6 +70,26 @@ pub const INSTALL_FAILED_EXIT_CODE: i32 = 1;
 /// where the notice handshake leaves its marker files.
 pub const RUNTIME_DIR_VARIABLE: &str = "XDG_RUNTIME_DIR";
 
+/// What:
+/// `pub const PATH_VARIABLE: &str = "PATH";` is the name of the environment variable that holds the list
+/// of folders a program is looked for in.
+/// `&str` is a borrowed text slice (sibling:
+/// `String`,
+/// the owned growable one);
+/// a constant lives for the whole program,
+/// so the borrowed form is enough.
+/// Why:
+/// The name is typed here once and every read of the list names this constant,
+/// so no second spelling of the variable can drift from the one the shadow reads.
+/// The guard `src/path_read_as_text_guard_tests.rs` fails on a text read of the variable anywhere in the crate's
+/// shipped code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const PATH_VARIABLE = 'PATH';
+/// ```
+pub const PATH_VARIABLE: &str = "PATH";
+
 /// The start of the name of a notice marker;
 /// the process id of the instance the marker is for follows it.
 pub const NOTICE_MARKER_PREFIX: &str = "cargo-shadow-notice-";

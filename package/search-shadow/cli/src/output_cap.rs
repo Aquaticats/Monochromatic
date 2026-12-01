@@ -104,6 +104,7 @@ use crate::shadow_identity::{
 /// re-exported because the shim asks it.
 pub use self::what_the_cap_applies_to::{
     cap_applies,
+    cap_never_applies_to,
     standard_output_is_terminal,
 };
 /// The line a failed delivery prints.
