@@ -24,6 +24,8 @@ use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHeldMount,
+    AHolderItCannotEnd,
     AHolderTheScanNamed,
     TheHoldersAForceEnds,
 };
@@ -52,6 +54,31 @@ use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
+/// What:
+///  The kernel's own reader of one process's record,
+///  which this file's weighing controls ask by number.
+/// Why:
+///  The weighing takes the reader as a value,
+///  so a control hands it the release's own rather than ///  writing a stand-in that answers what the release never would.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readProcessRecord } from '.../process_session_record';
+/// ```
+use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
+/// What:
+///  The live answer to one namespace's tasks,
+///  which a control of this file hands the weighing when
+///  its subject is what the kernel answers about a task rather than which tasks there are.
+/// Why:
+///  Only the kernel can refuse a read of a task,
+///  so a control that is about that refusal asks the ///  kernel's own reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TheLiveProcessTable } from '.../the_live_process_table';
+/// ```
+use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     the_refusal_text,
@@ -367,8 +394,7 @@ fn a_holder_of_this_control() -> (Child, PathBuf) {
 ///  standing in the clone it is about.
 /// Why:
 ///  The act ends a process only where a read shows it holds the clone,
-///  so the holder's working directory is a folder the control states as the
-///  clone's mount point,
+///  so the holder's working directory is a folder the control states as the ///  clone's mount point,
 ///  and the namespace the scan names is the one the kernel gives that task.
 ///
 /// In TS you'd write (pseudocode):
@@ -380,20 +406,87 @@ struct AHolderHoldingTheClone {
     child: Child,
     /// The task folder the scan names.
     task: PathBuf,
-    /// The namespace the kernel gave that task.
+    /// The mount namespace the kernel gave that task,
+    /// which is one of the holder's own:
+    /// a holder that made no namespace of its own stands where this machine stands,
+    /// and the namespace named here would then hold every task of the machine.
     namespace: String,
     /// The folder the control states as the clone's mount point.
     mount: PathBuf,
 }
 
-/// One holder of this control's own task,
-/// with its working directory in the clone the control states.
+/// What:
+///  The program that gives one child a user namespace and a mount namespace of its own.
+/// Why:
+///  An unprivileged process makes a mount namespace only through a user namespace of its own,
+///  so this is the one route to a holder whose namespace holds no task of the machine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNSHARE = 'unshare';
+/// ```
+const UNSHARE: &str = "unshare";
+
+/// What:
+///  The switches that give a child its own user namespace,
+///  with this account root inside it,
+///  and a mount namespace owned by that user namespace whose mounts stay inside it,
+///  and the `--` that ends them.
+/// Why:
+///  The two namespaces are made in one call,
+///  which is what puts the mount namespace under the new user namespace and no task of the
+///  machine's first namespace in it;
+///  `--` is what keeps the program's own words from being read as switches of `unshare`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_NAMESPACE_OF_ITS_OWN = ['--user', '--map-root-user', '--mount', '--propagation', 'private', '--'];
+/// ```
+const A_NAMESPACE_OF_ITS_OWN: &[&str] = &[
+    "--user",
+    "--map-root-user",
+    "--mount",
+    "--propagation",
+    "private",
+    "--",
+];
+
+/// What:
+///  How many seconds the holder waits before it ends on its own.
+/// Why:
+///  Every control ends its own holder,
+///  and this ceiling is what keeps a holder a failure leaves ///  behind finite rather than endless.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_HOLD_A_HOLDER_KEEPS = '120';
+/// ```
+const THE_HOLD_A_HOLDER_KEEPS: &str = "120";
+
+/// What:
+///  One holder of this control's own task,
+///  in a mount namespace of its own,
+///  with its working directory in the clone the control states.
+/// Why:
+///  The weighing reads every task of the mount namespace a scan names,
+///  so a holder standing where the machine stands made the control's verdict depend on tasks it ///  did not start:
+///  on 2026-12-01 one task of that namespace answered a read of its descriptors ///  with `EACCES`,
+///  and this control failed on a task that was none of its own (issue 6836).
+///  A task with a mount namespace of its own puts no other task in the namespace the scan names,
+///  which is the way this file takes rather than a table the caller states:
+///  the removal's own caller makes its read of `/proc` itself (its `records_root` is the kernel's),
+///  so a control can only empty that read by emptying the namespace,
+///  and this does it with the ///  switches the crate's own locked-holder controls already use.
+///  The namespace is read only once `unshare` made it:
+///  the helper in ///  `worktree_clone_forced_removal/blocker_end_tests.rs` says why a read taken at once could name ///  this process's own.
 fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
     use std::os::unix::process::CommandExt as _;
     let mount: PathBuf = crate::test_support::fixture(name).join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
-    let mut command: std::process::Command = std::process::Command::new("sleep");
-    command.arg("120");
+    let mut command: std::process::Command = std::process::Command::new(UNSHARE);
+    command.args(A_NAMESPACE_OF_ITS_OWN);
+    command.arg("sleep");
+    command.arg(THE_HOLD_A_HOLDER_KEEPS);
     command.current_dir(mount.as_path());
     command.stdin(std::process::Stdio::null());
     command.stdout(std::process::Stdio::null());
@@ -407,14 +500,7 @@ fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
     }
     let child: Child = spawn_owned(&mut command).expect("a holder of the control's own");
     let pid: i32 = child.id() as i32;
-    let link: PathBuf = PathBuf::from("/proc")
-        .join(pid.to_string())
-        .join("ns")
-        .join("mnt");
-    let namespace: String = std::fs::read_link(link.as_path())
-        .expect("the kernel names the task's mount namespace")
-        .to_string_lossy()
-        .into_owned();
+    let namespace: String = the_holders_own_mount_namespace(pid);
     return AHolderHoldingTheClone {
         task: PathBuf::from("/proc")
             .join(pid.to_string())
@@ -424,6 +510,76 @@ fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
         namespace,
         mount,
     };
+}
+
+/// What:
+///  The mount namespace one holder stands in once it has made one of its own,
+///  waited for as long as this run keeps working,
+///  and the read that refused when it never did.
+/// Why:
+///  `unshare` makes the namespace between the spawn and the program it runs,
+///  so a read taken at once names this process's own namespace,
+///  and a control that took that answer would hand the removal the machine's namespace again,
+///  which is the defect this control is mended for.
+///  The wait is the crate's own (`test_support::wait_until`),
+///  so a run that stopped working ends ///  it rather than a clock over a host somebody else loads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namespace = theHoldersOwnMountNamespace(pid); // throws when the link never differs from this process's
+/// ```
+fn the_holders_own_mount_namespace(pid: i32) -> String {
+    // What: the link the kernel publishes for the holder's mount namespace.
+    // Why: this is the read a scan is handed as the namespace its holder stands in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theirLink = `/proc/${pid}/ns/mnt`;
+    // ```
+    let their_link: PathBuf = PathBuf::from("/proc")
+        .join(pid.to_string())
+        .join("ns")
+        .join("mnt");
+    // What: this process's own mount namespace, which the holder's has to differ from.
+    // Why: the whole point of the switches is that the holder left this one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ours = readlinkSync('/proc/self/ns/mnt');
+    // ```
+    let ours: String = std::fs::read_link(Path::new("/proc/self/ns/mnt"))
+        .expect("the kernel names this process's own mount namespace")
+        .to_string_lossy()
+        .into_owned();
+    // What: whether the holder's link now names a namespace of its own.
+    // Why: `unshare` makes it after the spawn answered, so the first reads may still name this process's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const differs = () => { try { return readlinkSync(theirLink) !== ours; } catch { return false; } };
+    // ```
+    let differs = || {
+        return std::fs::read_link(their_link.as_path())
+            .map(|theirs| return theirs.to_string_lossy() != ours)
+            // A link this account may not read is not a namespace of the holder's own.
+            .unwrap_or(false);
+    };
+    let waited: bool = crate::test_support::wait_until(&differs);
+    // What: the namespace the holder's link names once the wait is over, or what the link refused with.
+    // Why: the assertion names the read that decided it, so a failure says which link answered what.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theirs = readlinkOrWhy(theirLink);
+    // ```
+    let theirs: String = std::fs::read_link(their_link.as_path())
+        .map(|target| return target.to_string_lossy().into_owned())
+        .unwrap_or_else(|refused| return format!("the link answered {refused}"));
+    assert!(
+        waited && theirs != ours,
+        "the holder {pid} never stood in a mount namespace of its own: its link answered {theirs}, and this process stands in {ours}"
+    );
+    return theirs;
 }
 
 /// A holder of this control that stays in the test process's own session.
@@ -566,9 +722,9 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 }
 
 /// What:
-///  Two forces hand a holder that is a task of the removal's own unit to the
-///  child of the act's own session,
-///  and the removal stops with the line that names that child.
+///  Two forces hand a holder that is a task of the removal's own unit to the ///  child of the act's own session,
+///  and the removal stops with the line that names that child,
+///  with a task no reader may look into standing where the machine's own processes stand.
 /// Why:
 ///  The act runs once,
 ///  after the entry wrote the plan and before the first destroy,
@@ -578,9 +734,59 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 ///  so this is the shape every child of a control has,
 ///  and the ending itself is held where a real child is ended
 ///  (`the_holders_a_force_ends_tests.rs`).
+///  The task this control plants is the shape the failing run of 2026-12-01 met:
+///  the weighing read ///  the tasks of the mount namespace a scan names,
+///  one of them answered a read of its descriptors ///  with `EACCES`,
+///  and the removal refused on a task that was none of the control's (issue 6836).
+///  So the control states that shape itself and demands the detach anyway:
+///  no task of the machine's own may decide this control's verdict,
+///  and a removal that reads one is a removal this control refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hidden = aTaskNoReaderMayLookInto(); // a child of this test binary that hid itself
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);
+/// expect(stop.said).toContain('child of its own session');
+/// ```
 #[test]
 fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
+    let ready: PathBuf = crate::test_support::fixture("forced-act-a-task-no-reader-looks-into")
+        .join("it-hid-itself");
+    let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
+    assert!(
+        crate::test_support::wait_until(&|| return ready.exists()),
+        "the task this control plants says it hid itself"
+    );
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
+    // What: the task folder of the holder, which is the one task the namespace may hold.
+    // Why:  the assertion below compares the kernel's own list with it, and a number taken after
+    //  the holder ended could name another task.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holderPid = held.child.id;
+    // ```
+    let holder_pid: u32 = held.child.id();
+    // What: every task of the namespace this control's scan names, read from the kernel now.
+    // Why:  the defect was that this namespace was the machine's own first one, so the ring the
+    //  removal reads held every task of the machine and one of them decided the control's verdict
+    //  (issue 6836). This is the assertion that says the ring holds the holder and no other task.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tasks = new TheLiveProcessTable('/proc').theProcessesOf(held.namespace);
+    // expect(tasks).toEqual([`/proc/${holderPid}`]);
+    // ```
+    let tasks: Vec<PathBuf> = TheLiveProcessTable {
+        records_root: Path::new("/proc"),
+    }
+    .the_processes_of(held.namespace.as_str())
+    .expect("the kernel lists the tasks of the namespace this control's scan names");
+    assert_eq!(
+        tasks,
+        vec![PathBuf::from("/proc").join(holder_pid.to_string())],
+        "the namespace this control's scan names holds its own holder and no other task of the machine"
+    );
     let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let mut child: Child = held.child;
@@ -626,6 +832,299 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
+    );
+    // What: the task this control planted, ended here and proven ended.
+    // Why:  nothing of this control's may outlive it, and the read that refused about it is the
+    //  whole reason it stands there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hidden.kill(); expect(finishedWithin(() => hidden.wait())).toBeDefined();
+    // ```
+    let _killed: std::io::Result<()> = hidden.kill();
+    let ended: Option<std::io::Result<std::process::ExitStatus>> =
+        crate::test_support::finished_within(move || return hidden.wait());
+    assert!(
+        ended.is_some_and(|ending| return ending.is_ok()),
+        "the task this control planted ended with it"
+    );
+}
+
+/// What:
+///  The variable a started child reads to know it is the body below,
+///  and the file that body says it has hidden itself in.
+/// Why:
+///  The body cannot be told which file to write by anything but the request that starts it,
+///  and a control that ran it without one would park a process with no word of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TASK_NO_READER_LOOKS_INTO = 'CLI_GIT_TEST_A_TASK_NO_READER_LOOKS_INTO';
+/// ```
+const A_TASK_NO_READER_LOOKS_INTO: &str = "CLI_GIT_TEST_A_TASK_NO_READER_LOOKS_INTO";
+
+/// What:
+///  The one test of this binary that is the body of a task no reader may look into,
+///  by the name libtest prints it under.
+/// Why:
+///  The child runs one named test and no other,
+///  and a name that matched no test would end successfully and plant nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_BODY_NO_READER_MAY_LOOK_INTO = 'worktree_clone_removal_proof_and_plan::removal_completion_forced_arm::the_body_no_reader_may_look_into_waits';
+/// ```
+const THE_BODY_NO_READER_MAY_LOOK_INTO: &str = "worktree_clone_removal_proof_and_plan::removal_completion_forced_arm::the_body_no_reader_may_look_into_waits";
+
+/// What:
+///  One task of this control's own that the kernel refuses to describe,
+///  started as a child of this test binary,
+///  which says so in the file it is given.
+/// Why:
+///  `PR_SET_DUMPABLE` is reset by `execve`,
+///  so the state has to be made in a process after its last exec,
+///  which is what the body below does;
+///  and this binary is the one program the crate's controls may start a copy of for a body of
+///  their own (`testing/child_test_process.rs`).
+///  The body is this file's own rather than another module's:
+///  a control that ran a body belonging to another folder would break on that folder's rename of ///  it,
+///  and this body is four lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hidden = started({ exactTest: THE_BODY, environment: [[A_TASK_NO_READER_LOOKS_INTO, ready]], ignored: true, stdout: 'ignore', stderr: 'ignore' });
+/// ```
+fn a_task_no_reader_may_look_into(ready: &Path) -> Child {
+    return crate::child_test_process::started(crate::child_test_process::ChildTest {
+        exact_test: THE_BODY_NO_READER_MAY_LOOK_INTO,
+        environment: &[(A_TASK_NO_READER_LOOKS_INTO, ready.as_os_str())],
+        ignored: true,
+        standard_output: std::process::Stdio::null(),
+        standard_error: std::process::Stdio::null(),
+        ..crate::child_test_process::ChildTest::default()
+    });
+}
+
+/// What:
+///  The body:
+///  make this process one no other reader may look into,
+///  say so in the file this body was given,
+///  and wait to be ended.
+/// Why:
+///  `PR_SET_DUMPABLE` 0 is the state the kernel answers `EACCES` for,
+///  which is the answer the failing removal met,
+///  and `execve` resets it,
+///  so the call has to be made here,
+///  after the test binary started and with no exec after it.
+///  The process waits rather than ending,
+///  because the control reads it while it is alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ready = process.env[A_TASK_NO_READER_LOOKS_INTO]; if (!ready) return;
+/// prctl(PR_SET_DUMPABLE, 0); writeFileSync(ready, 'ready'); park();
+/// ```
+#[test]
+#[ignore = "the body of the control that plants a task no reader may look into"]
+fn the_body_no_reader_may_look_into_waits() {
+    let Ok(ready) = std::env::var(A_TASK_NO_READER_LOOKS_INTO) else {
+        return;
+    };
+    // SAFETY: `prctl` takes four integers and touches no memory of this process.
+    let refused: libc::c_int = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) };
+    assert_eq!(
+        refused, 0,
+        "this body must become a task no other reader may look into"
+    );
+    std::fs::write(ready.as_str(), b"ready\n").expect("the word that it waits");
+    std::thread::park();
+}
+
+/// What:
+///  The tasks one control states a holder namespace to hold,
+///  and the kernel's own reads about the one task it states.
+/// Why:
+///  A control of what the kernel answers about a task cannot make the kernel refuse a read by ///  stating anything,
+///  so only the *list* is stated here and every read of the task is the ///  release's own reader (`TheLiveProcessTable`).
+///  This is the seam `the_weighing_the_act_makes_tests.rs` uses for a table it states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AWalkAControlStatesAndTheKernelsReads implements AHolderNamespacesTasks {
+///   theProcessesOf() { return [this.task]; }
+///   whyThisTaskHolds(task, mounts) { return theLiveProcessTable.whyThisTaskHolds(task, mounts); }
+///   theNamespaceOf() { return this.namespace; }
+///   theControlGroupLineOf(task) { return theLiveProcessTable.theControlGroupLineOf(task); }
+///   isLocked() { return false; }
+/// }
+/// ```
+struct AWalkAControlStatesAndTheKernelsReads {
+    /// The one task this control states the namespace to hold.
+    task: PathBuf,
+    /// The namespace this control states that task stands in.
+    namespace: String,
+}
+
+impl AHolderNamespacesTasks for AWalkAControlStatesAndTheKernelsReads {
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Ok(vec![self.task.clone()]);
+    }
+
+    fn why_this_task_holds(
+        &self,
+        task: &Path,
+        mount_points: &[PathBuf],
+    ) -> TaskHolds {
+        return TheLiveProcessTable {
+            records_root: Path::new("/proc"),
+        }
+        .why_this_task_holds(task, mount_points);
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, String> {
+        return Ok(self.namespace.clone());
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        task: &Path,
+    ) -> Result<String, String> {
+        return TheLiveProcessTable {
+            records_root: Path::new("/proc"),
+        }
+        .the_control_group_line_of(task);
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+/// What:
+///  A task of this control's own that the kernel refuses to describe refuses the removal's read of ///  holders,
+///  in the act's own sentence and about a read the failing run named.
+/// Why:
+///  This is the collision of 2026-12-01 reproduced on purpose:
+///  the weighing reads every task of the namespace a scan names,
+///  and a task this account may not look into answers `EACCES` to the read of its working ///  directory,
+///  its descriptors and its mappings.
+///  The failing run's weighing met exactly this,
+///  named `/proc/30220/fd`,
+///  and the control that met it had named the machine's first mount namespace
+///  (issue 6836).
+///  Which of the four reads the sentence names is decided by the order the weighing makes them in,
+///  and the working directory comes first,
+///  so this control's sentence names `/proc/<pid>/cwd` where the failing run's named the descriptor ///  folder:
+///  the same state,
+///  and a different one of the four reads.
+///  The release's refusal is what this control pins,
+///  and it is unchanged by this round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hidden = aTaskNoReaderMayLookInto();
+/// const said = theTasksTheActWeighs({ recordsRoot: '/proc', holders: [oneHolderNamingTheMachine] }, readProcessRecord, aStatedWalkAndTheKernelsReads).throws().said;
+/// expect(said).toContain('could not be read');
+/// ```
+#[test]
+fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
+    let ready: PathBuf =
+        crate::test_support::fixture("forced-act-a-task-no-reader-looks-into-read")
+            .join("it-hid-itself");
+    let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
+    assert!(
+        crate::test_support::wait_until(&|| return ready.exists()),
+        "the task this control plants says it hid itself"
+    );
+    // What: the planted task's own process folder, which is what every read of it names.
+    // Why:  the sentence is built from that folder, so the control names the same one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const task = `/proc/${hidden.id}`;
+    // ```
+    let pid: i32 = i32::try_from(hidden.id()).expect("a child's number fits");
+    let task: PathBuf = PathBuf::from("/proc").join(pid.to_string());
+    // What: the mount namespace this control stands in, which is the machine's first one, and the
+    //       namespace the failing run's scan named.
+    // Why:  a holder that makes no namespace of its own stands here, and that is what made the
+    //  control of 2026-12-01 read every task of the machine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const namespace = readlinkSync('/proc/self/ns/mnt');
+    // ```
+    let namespace: String = std::fs::read_link(Path::new("/proc/self/ns/mnt"))
+        .expect("the kernel names this process's own mount namespace")
+        .to_string_lossy()
+        .into_owned();
+    let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
+        at: format!("namespace {namespace} holds it at /srv/holder"),
+        namespace: namespace.clone(),
+        mounts: vec![AHeldMount {
+            mount_id: 41,
+            mount_point: PathBuf::from("/srv/holder"),
+        }],
+        task: task.clone(),
+    }];
+    let read = |one: i32| return read_process_record(Path::new("/proc"), one);
+    let refused: AHolderItCannotEnd = the_tasks_the_act_weighs(
+        &TheHoldersAReadWeighs {
+            records_root: Path::new("/proc"),
+            holders: holders.as_slice(),
+        },
+        &read,
+        &AWalkAControlStatesAndTheKernelsReads {
+            task: task.clone(),
+            namespace,
+        },
+        AnEmptyNamespace::IsNoRefusalYet,
+    )
+    .expect_err("a task the kernel refuses to describe refuses the removal's read of holders");
+    // What: the sentence the removal refused with, printed so the run's own log holds it.
+    // Why:  this is the collision reproduced, and a reader of the log reads the release's words
+    //  rather than a control's summary of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log(`READ-OF-HOLDERS-REFUSED ${refused.said}`);
+    // ```
+    println!("READ-OF-HOLDERS-REFUSED {}", refused.said);
+    for part in [
+        "two forces were given",
+        "could not name the processes that hold the clone",
+        "could not be read",
+        "Permission denied",
+        task.join("cwd").display().to_string().as_str(),
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence names {part}: {}",
+            refused.said
+        );
+    }
+    // What: the planted task, ended here and proven ended.
+    // Why:  nothing of this control's may outlive it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hidden.kill(); expect(finishedWithin(() => hidden.wait())).toBeDefined();
+    // ```
+    let _killed: std::io::Result<()> = hidden.kill();
+    let ended: Option<std::io::Result<std::process::ExitStatus>> =
+        crate::test_support::finished_within(move || return hidden.wait());
+    assert!(
+        ended.is_some_and(|ending| return ending.is_ok()),
+        "the task this control planted ended with it"
     );
 }
 
@@ -1117,8 +1616,7 @@ fn a_scan_that_sees_the_holder_again_stops_the_destroy() {
 /// What:
 ///  The act is handed the plan's own unmount nonce and the account's own folder for its answer.
 /// Why:
-///  The next command matches the act's answer against the plan's nonce and reads it where the account
-///  writes,
+///  The next command matches the act's answer against the plan's nonce and reads it where the account ///  writes,
 ///  so an act that made its own nonce answered no plan and printed nothing,
 ///  and one told to file under the handler's `/run` folder could not file at all
 ///  (the alpha.58 read's finding 5).
@@ -1186,8 +1684,7 @@ fn the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder() {
 ///  so a control can say whether the removal asked for it at all.
 /// Why:
 ///  The order is what these controls are about:
-///  a refusal the account's own reads make must come before the request that takes the clone
-///  out of its slot,
+///  a refusal the account's own reads make must come before the request that takes the clone ///  out of its slot,
 ///  and the count is the whole evidence for that.
 ///
 /// In TS you'd write (pseudocode):
@@ -1403,14 +1900,11 @@ fn a_command_whose_line_names_no_unit_refuses_before_the_unmount() {
 ///  A holder's process record the kernel will not answer refuses before the unmount.
 /// Why:
 ///  The sentence is the read's own,
-///  built from a planted blind record because no process of this account gives
-///  the kernel cause to refuse one:
+///  built from a planted blind record because no process of this account gives ///  the kernel cause to refuse one:
 ///  the stand-in is the reader,
-///  and its answer is the shape
-///  `read_process_record` builds for `EACCES`.
+///  and its answer is the shape ///  `read_process_record` builds for `EACCES`.
 ///  The namespace is stated rather than read,
-///  because this control is about one task of one namespace and no mount of a
-///  fixture can be made a holder's.
+///  because this control is about one task of one namespace and no mount of a ///  fixture can be made a holder's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1590,8 +2084,7 @@ impl AHolderNamespacesTasks for AStatedHolderNamespace {
 /// What:
 ///  Wait for one child of this process to end,
 ///  by its number,
-///  bounded by the
-///  control's own deadline,
+///  bounded by the ///  control's own deadline,
 ///  and answer the status it exited with.
 /// Why:
 ///  A control asserts on what its own child did before it ends it,
