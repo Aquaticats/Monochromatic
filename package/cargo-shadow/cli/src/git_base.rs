@@ -56,15 +56,16 @@ use crate::bounded_run::{
     output_within,
 };
 /// What:
-/// `use crate::constants::{LOCKFILE_NAME, WARNING_LEAD};` imports two fixed values of this crate:
-/// the lockfile name every crate root carries, and the text every warning begins with.
+/// `use crate::constants::LOCKFILE_NAME;` imports the lockfile name every crate root carries.
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
 /// Why:
 /// The reader looks for that file in each root,
 /// and the line it prints when Git does not answer begins with that lead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LOCKFILE_NAME, WARNING_LEAD } from 'crate/constants';
+/// import { LOCKFILE_NAME } from 'crate/constants';
+/// import { WARNING_LEAD } from 'crate/constants';
 /// ```
 use crate::constants::{
     LOCKFILE_NAME,

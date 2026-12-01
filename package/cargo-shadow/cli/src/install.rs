@@ -69,15 +69,6 @@ use crate::cargo_run::CargoRunner;
 /// ```
 use crate::checks::CheckOutcome;
 /// What:
-/// `use crate::crates::{LockSnapshot, read_locks};` imports the snapshot of one lockfile and the call that reads one per crate root.
-/// Why:
-/// The entry point snapshots every lockfile before the transaction and hands those snapshots to the restore.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LockSnapshot, read_locks } from 'crate/crates';
-/// ```
-/// What:
 /// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
 /// Why:
 /// The two warnings this step prints in front of its own sentence begin with the one lead,
@@ -88,6 +79,15 @@ use crate::checks::CheckOutcome;
 /// import { WARNING_LEAD } from 'crate/constants';
 /// ```
 use crate::constants::WARNING_LEAD;
+/// What:
+/// `use crate::crates::{LockSnapshot, read_locks};` imports the snapshot of one lockfile and the call that reads one per crate root.
+/// Why:
+/// The entry point snapshots every lockfile before the transaction and hands those snapshots to the restore.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LockSnapshot, read_locks } from 'crate/crates';
+/// ```
 use crate::crates::{
     LockSnapshot,
     read_locks,

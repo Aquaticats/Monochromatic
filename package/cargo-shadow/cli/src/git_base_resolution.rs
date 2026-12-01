@@ -71,6 +71,17 @@ use crate::bounded_run::{
     output_within_clean_environment,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The line that says the files declined names Git and its warning begins with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::git_base::{DEFAULT_BASE, TrustBase, not_a_commit_message};` imports what the resolution answers with,
 /// from the module that keeps it.
 /// Why:
@@ -82,17 +93,6 @@ use crate::bounded_run::{
 /// ```ts
 /// import { DEFAULT_BASE, TrustBase, notACommitMessage } from 'crate/git_base';
 /// ```
-/// What:
-/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
-/// Why:
-/// The line that says the files declined names Git and its warning begins with the one lead,
-/// so the words are read here and not typed here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WARNING_LEAD } from 'crate/constants';
-/// ```
-use crate::constants::WARNING_LEAD;
 use crate::git_base::{
     DEFAULT_BASE,
     TrustBase,

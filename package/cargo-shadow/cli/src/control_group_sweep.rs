@@ -83,6 +83,17 @@
 //! because each such unit then reads D seconds older than it is.
 
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The three lines this step words as warnings begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::Route;` imports the way this host can be given a scope:
 /// the manager's programs,
 /// the slice,
@@ -95,17 +106,6 @@
 /// ```ts
 /// import { Route } from 'crate/control_group';
 /// ```
-/// What:
-/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
-/// Why:
-/// The three lines this step words as warnings begin with the one lead,
-/// so the words are read here and not typed here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WARNING_LEAD } from 'crate/constants';
-/// ```
-use crate::constants::WARNING_LEAD;
 use crate::control_group::Route;
 /// What:
 /// `use crate::control_group::retire::{RETIRE_BOUND, StopAnswer, command_text, first_line, retire_unit, without_the_program};`
