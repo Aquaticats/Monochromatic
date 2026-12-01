@@ -614,11 +614,18 @@ The round's own check,
 clippy and two filtered test runs were made on that machine against the branch's tree,
 by the package's own tasks:
 clippy exited 0,
-the first test run passed 14 of the 15 controls it reached and failed `subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
+the first test run passed 14 of the 15 controls it reached and failed the one control that asks for a ZFS fixture root,
+`subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
 which the package's guide lists as one a machine with no ZFS pool cannot run,
 and the second,
 with that control left out,
 ran 18 controls and passed all 18.
+After `main` was merged into the branch again the same three ran on a second machine of the round's prefix,
+against the merged tree:
+the check exited 0 (`Finished` in 1m 56s,
+5,791 MiB) and clippy exited 0 (`Finished` in 1m 31s,
+6,027 MiB),
+and the filtered test run started 18 controls and passed all 18.
 
 Also found,
 and not the subject of this page:
