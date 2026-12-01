@@ -13,6 +13,10 @@
 //!  The group the never-end set spares is the one this machine printed for the command the act runs in,
 //!  because the act reads that group for itself,
 //!  and a fixture's own word for it would leave the verdict to where the runner stands (issue 6823).
+//!  Measured on 2026-12-01 on a rented machine:
+//!  with the runner's group a unit's the control passes,
+//!  with a group that names no unit it failed before this fixture stated the group and passes now,
+//!  and with the root of the hierarchy it passes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
