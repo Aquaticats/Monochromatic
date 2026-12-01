@@ -226,7 +226,7 @@ Three Medium and seven Low.
   so the bar can be read against it.
 
 Amended on 2026-12-01T06:15:07-05:00 for one state alone,
-the answer's own time in
+the time the answer is recorded at in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 section "Four answers of the morning of 2026-12-01":
 a read that names an absence under a folder that holds entries and that no reading names as a mount point
@@ -245,9 +245,12 @@ a clock put back by less than the step counted (H-3),
 and a clock record that cannot be read (H-4).
 The whole amendment stands in the section "What the bar still lacks after this round" of
 `package/cargo-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`.
-A round wrote this note on 2026-12-01 and changed no code;
-no sentence the reader wrote is changed here,
-and this finding is otherwise unclosed.
+This read's finding M-3 stands as the reader left it,
+and the bar's other two parts stand where this read's verdict leaves them:
+no installation or dry run of alpha.28 is on record,
+and the read cannot serve as the bar's read of the lean pass.
+A round wrote this note on 2026-12-01 and changed no code,
+and no sentence the reader wrote is changed here.
 
 ### Low
 
