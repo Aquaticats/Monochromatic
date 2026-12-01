@@ -358,13 +358,13 @@ so the control is not satisfied by prose that only looks right.
 What changed in `README.md` (the numbers are the file's own after this round,
 and this round's commit is the exact text):
 
-- `README.md:3611` and the lines after it,
+- `README.md:3612` and the lines after it,
   the passage this read cites at `3596` to `3599`:
   it now says the shadow stops in three states,
   names which tool the marker holds and how many starts its chain has made,
   names the script that hands another name through and the real program that then runs,
   and says what an installed older release does with the new marker.
-- `README.md:3644` and the lines after it,
+- `README.md:3645` and the lines after it,
   the passage this read cites at `3608` to `3610`:
   it now says the arrival rule stops the same name at once,
   and that the nesting count bounds what that rule lets through,
@@ -675,7 +675,7 @@ The run printed three lines and exited 0:
 `would delete <root>/go-honnef.co-go-tools-cmd-staticcheck/2026.1`,
 and `would delete <root>/zig/0.16.0`.
 The bullet as this read left it,
-`README.md:870` to `872`,
+`README.md:869` to `871`,
 names only the cargo versions and this repository's release archives.
 The `toolchain` argument's help in `src/cli.rs` says,
 of `--toolchain`,
@@ -685,7 +685,7 @@ git-build,
 go and Android routes no known lock names,
 and the release-archive versions of this repository's tools that are older than the newest finished one",
 and this round captured it by running `mpm-shadow prune --help` of the same build.
-The bullet is now `README.md:880` and the lines after it,
+The bullet is now `README.md:881` and the lines after it,
 and it names the four routes.
 Second part,
 the two questions.
@@ -729,10 +729,11 @@ as this read says.
 `README.md:309` and the lines after it now say the drift is the listing's state,
 and that an ended `rustup which` is a different state,
 which prints no report.
-`README.md:806` and the lines after it,
-`README.md:814` and the lines after it,
-and `README.md:818` and the lines after it
-now name which question's ending fails the command
+`README.md:806`,
+`README.md:809`,
+`README.md:815` and `README.md:819` name,
+each in its own passage,
+which question's ending fails the command
 and which one makes the row drift while the report is printed.
 
 Third part,
