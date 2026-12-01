@@ -1838,6 +1838,118 @@ so a round ends with `native:rented:destroy`.
 A machine an interrupted call left behind is deleted by the same task,
 by its name.
 
+### What a call gives the files it unpacks, and the one line that says which
+
+`tar --extract` gives each file the modification time the round's worktree last wrote it,
+in `treeStepsLinesOf` (`bin/native-rented-machine-command.ts`).
+Cargo compiles a source only when that time is after the dep-info file the last build wrote,
+as the record of the trap walks through with Cargo's own source:
+[the record of the trap][issue-6838-record].
+A source changed in the worktree while an earlier call's build was running therefore arrives older than that build,
+and a call can report success having compiled nothing (issue 6838).
+
+Every call now writes a manifest of the sha256 checksum of every file it unpacked,
+compares it with the manifest the last call of **that action** left,
+and gives the files whose content differs the machine's own time.
+Every other file keeps the time the archive gave it.
+The comparison is kept per action because Cargo keeps a fingerprint per unit:
+an action's build answer is no answer about another action's units.
+A call adopts its own comparison only once its `cargo` line ended zero
+(`treeManifestAdoptionLineOf`),
+so a build that failed or was interrupted leaves the changed files to be given a time again.
+A machine that holds a build folder and no manifest for that action cannot tell the two apart,
+so it gives every file the time of its unpack,
+which compiles more than it must and never less.
+A tree holding a file name `sha256sum` writes escaped (a backslash or a newline) is refused by a line naming the count,
+rather than compared wrongly.
+The comparison is one pass of `find` and `sha256sum` over the tree:
+measured on 2026-12-01 at 139 milliseconds,
+over `5,149` files of `65,556,723` bytes on a `c3-16-flex` machine.
+
+Every call prints one line about it,
+and a round reads that line in its kept log:
+
+```text
+RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/foundation/iso_time.rs (given the time of this unpack)
+RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)
+RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
+```
+
+**The rule a round follows:**
+a green run counts only where the call's log names the sources the round changed since the last call,
+and shows the crate compiled after the round's last change to it,
+not because the call ended zero.
+A source the round changed while a call was running is named by the next call.
+A line that says none changed while the round has changed a source is a defect to report,
+and no round touches its sources to make a call compile them.
+A compile of the crate,
+read alone,
+is not evidence that the tree changed.
+
+#### What each way of mending it cost
+
+Measured on 2026-12-01 on one `c3-16-flex` machine this round made and destroyed,
+with the arms alternating in the same round,
+each arm a source changed and given a time before the machine's last build,
+and the spread on unchanged input measured first:
+three calls with the tree byte-identical between them took `117,269`,
+`122,508` and `125,423` milliseconds of call,
+a spread of `8,154` milliseconds,
+or 6.5 percent of the middle,
+and 19.95,
+20.12 and 20.62 seconds inside `cargo`.
+
+- **the flow as `main` has it:**
+  `92,068` and `128,892` milliseconds of call,
+  0.17 seconds inside `cargo` both times,
+  and no `Checking` line.
+  It is the cheapest and it is wrong:
+  the crate was never compiled,
+  and the call reported success for a tree that had changed.
+- **every file given the time of the unpack:**
+  `166,046` and `153,466` milliseconds of call,
+  55.51 and 55.83 seconds inside `cargo`,
+  the crate compiled and every path crate with it.
+- **only the files whose content changed:**
+  `138,443` and `130,260` milliseconds of call,
+  20.28 and 19.92 seconds inside `cargo`,
+  the crate compiled and nothing else.
+
+As ratios to that round's control arm:
+every file took 1.80 and 1.19 of the control arm's call,
+and only the changed files 1.50 and 1.01.
+The call's own overhead varies more than the difference between the ways,
+the machine check,
+the preparation's answers,
+the snapshot,
+the push and the log included:
+the two control calls took `92,068` and `128,892` milliseconds,
+a spread of 40 percent,
+so the wall time does not separate them.
+Cargo's own line does:
+0.17 seconds for a call that compiled nothing and was stale,
+20.1 seconds for the crate alone,
+which is the compile the change asked for,
+and 55.6 seconds for the whole tree,
+which is 2.8 times as much.
+The way taken is the third one:
+it never reports a changed tree as fresh,
+and it pays the crate's own recompile and no more.
+A call on a machine that holds no manifest for its action gives every file the time of its unpack,
+which is a cold build of the crate and every path crate.
+Measured on 2026-12-01 on one new `c3-16-flex` machine with the merged tree:
+`check` 1m 48s of `cargo`,
+whose first call also made and prepared the machine,
+`clippy` 1m 28s on its own first call there,
+and `test` with the filter `foundation::iso_time` 2m 14s,
+whose run started 7 tests of `12,040`,
+all passing.
+That is the cost a round pays once per action per machine,
+and it replaces an answer that came from another action's build.
+
+[issue-6838-record]:
+../../../../doc/troubleshooting/a-rented-machines-unpack-keeps-each-files-own-time-and-cargo-compiles-nothing.md
+
 ### What a rented machine is prepared with
 
 The preparation installs the packages both test targets' controls use,

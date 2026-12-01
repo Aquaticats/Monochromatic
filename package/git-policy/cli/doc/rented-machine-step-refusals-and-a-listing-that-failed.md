@@ -97,15 +97,21 @@ and it offers these shapes:
   Since this round the question is `machineListing` in `bin/native-rented-machine-listing.ts` (section 4).
 - `e2e/doctor-zfs-route-guest.ts` (`create`),
   `e2e/shutdown-unmount-guest.ts` (`create`) and `e2e/sanoid-coverage-guest.ts` (`create`,
-  through `runGateCommand`'s `stdout`) ask the same question their own way:
-  each reads the listing's standard output alone,
-  each treats empty text as "not listed",
-  and each then runs the recipe's `create`.
-  **They keep the defect**:
-  this round's brief keeps its change to `bin/`,
+  through `runGateCommand`'s `stdout`) asked the same question their own way until issue 6848:
+  each read the listing's standard output alone,
+  each treated empty text as "not listed",
+  and each then ran the recipe's `create`.
+  **They kept the defect**:
+  this round's brief kept its change to `bin/`,
   its tests and the record,
-  so mending them is open work,
-  and the shape `bin/` now uses is what they would adopt.
+  so mending them was open work,
+  and the shape `bin/` uses is what they adopted.
+  Since issue 6848 each of the three asks `machineListing({ chosen, backend })` in the same module,
+  and a listing that could not be read makes the step create nothing,
+  refusing in the error class that driver already throws
+  (`package/git-policy/cli/doc/what-a-guest-driver-does-with-a-listing-that-failed.md`).
+  `e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts` holds the three answers of each driver,
+  against the package's stand-in `mvm`.
 - `bin/native-rented-machine-log-follow.ts` (`aPageOfTheLog`) and `peakMemoryOfTheMachine` also use `captureHostCommand`,
   but ask what a command printed rather than which machines are listed.
 
@@ -259,8 +265,16 @@ and the controls of section 5.
   so the whole call ends there;
   the entry point prints the refusal and sets status 1.
 
-The only caller is `makeTheMachineWhenNoneIsListed`;
-the three `e2e` drivers of section 1 are the same question asked another way and are left open.
+The only caller this round had is `makeTheMachineWhenNoneIsListed`;
+the three `e2e` drivers of section 1 asked the same question another way and were left open.
+Since issue 6848 they ask this same question,
+and each of them throws the sentence of the `unreadable` case above,
+in the error class it already throws,
+naming no `RentedMachineError` of their own.
+Which sentence each throws is written in
+`package/git-policy/cli/doc/what-a-guest-driver-does-with-a-listing-that-failed.md`,
+its section 3.
+So a listing that could not be read makes all four callers create nothing.
 
 ## 5. Controls, red and green
 
