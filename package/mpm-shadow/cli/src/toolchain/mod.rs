@@ -399,6 +399,11 @@ mod manager_installs_tests;
 #[cfg(test)]
 mod install_rust_android_tests;
 
+/// The unit tests of the completion marker the `android-sdk` route writes last,
+/// and of what an install ended before that marker leaves behind.
+#[cfg(test)]
+mod the_android_marker_an_install_writes_last_tests;
+
 /// The unit tests of `install`,
 /// the exposure directory and the postinstall steps.
 #[cfg(test)]

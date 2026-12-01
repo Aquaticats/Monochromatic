@@ -909,6 +909,10 @@ llama-cpu-cli \
   `go-install` and `android-sdk` routes install directly under the toolchain root
   and no known lock names,
   and the superseded versions of this repository's release archives (see "Cleanup").
+  A copy is judged only once its own finish shows,
+  so an Android copy that carries no completion marker stays:
+  that is every copy installed before the release that writes one,
+  and every copy an install was ended in before its marker.
   It removes no component and no target:
   the parts a `rustup-components` row added stay until the toolchain itself goes,
   which the Cleanup section says in the owner's words of 2026-11-30.
@@ -1465,10 +1469,19 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   `list` reads drift and the next install replaces it (see "A program an install placed and a later change removed").
 - `bin-sourced` tools go through the `bin` CLI.
 - `android-sdk` tools are unpacked from the locked archive into `<install dir>/cmdline-tools/<version>`,
-  and then `android sdk install` runs the packages the plan names.
-  `list` reads the tool as installed when that directory is there and every program the plan declares is found,
+  then `android sdk install` runs the packages the plan names,
+  and the install writes the completion marker into `<install dir>` last,
+  after that step exits 0.
+  The marker is taken away before a re-install writes anything inside the version directory,
+  so a process killed at any instruction of an install leaves a copy no marker calls finished.
+  The marker records the tool and the version and no digest:
+  the packages are fetched after the archive was verified,
+  so the archive's SHA-256 would not describe what the directory holds,
+  and nothing publishes an Android copy the way the `archive` route publishes a marked one.
+  `list` reads the tool as installed when the `cmdline-tools` directory is there and every program the plan declares is
+  found,
   because the unpacking finishes before the package step runs,
-  so the directory alone says nothing about the packages.
+  so neither the directory nor the marker says anything about the packages.
   What it reads is the programs and not the packages:
   The shipped plan declares seventeen programs,
   and every one of them exists in an SDK whose package step finished.
@@ -1476,9 +1489,10 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   such as `platforms/android-*` or the NDK,
   is one no declared program names,
   so `list` keeps reading `ok`.
-  A re-run does `remove_dir_all` of the version directory and then renames the fresh one in,
-  so for that window the programs a person uses are gone;
+  A re-run does `remove_dir_all` of `<install dir>/cmdline-tools/<version>` and then renames the fresh one in,
+  so for that window the command-line tools a person uses are gone;
   no exchange covers that step.
+  The packages the earlier run fetched are not removed by it.
   Both are open,
   and closing the first needs a record of the packages an install placed.
 - A name taken from the plan,
@@ -2794,21 +2808,34 @@ from one list in the code.
   and a version any known lock names stays while the rest goes.
   A copy is judged only once its own finish shows,
   because a copy whose install is still running belongs to that install:
-  an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
-  and a Go copy is a `bin` directory alone,
+  an `archive`,
+  `cargo-git` or `android-sdk` copy carries the completion marker the install writes last,
+  and when a known lock names the tool's directory the copy must also still hold the first program that lock declares,
+  while a Go copy is a `bin` directory alone,
   holding the executables `go install` wrote.
-  Each of those shapes is the whole of what its route writes:
-  the `archive` and `cargo-git` routes build the copy under a hidden name and rename a marked copy into the version's
+  The `archive` and `cargo-git` shapes are the whole of what those routes write:
+  both build the copy under a hidden name and rename a marked copy into the version's
   name,
   so a copy with no marker is no copy of theirs and is read as a Go copy only when its `bin` directory is the whole of
   it.
-  A copy the `android-sdk` route made is never judged here:
-  that route unpacks `cmdline-tools/<version>` and then runs `android sdk install` for as long as the packages take,
-  and it writes nothing afterwards that shows that step ended,
-  because the packages are not the programs the plan declares.
-  So an Android copy no known lock names stays,
-  and a person deletes its version directory by hand once no install is using that tool;
-  the SDK is the one route whose copies this verb leaves.
+  Android is the route whose shape this release changed:
+  that route unpacks `cmdline-tools/<version>`,
+  runs `android sdk install` for as long as the packages take,
+  and writes the completion marker last,
+  so a marked Android copy whose version no known lock names goes
+  and a copy without the marker stays.
+  The marker is taken away before a re-install writes anything inside the version directory,
+  so a re-install that ends before its own marker leaves an unmarked copy rather than a marked half one.
+  A copy installed before this marker existed carries none,
+  so it stays until an install of that version runs again;
+  that is every Android copy on a machine whose SDK predates the release that writes it.
+  The same directory is `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the rest of the repository,
+  so an install's copy can also receive packages written by the SDK's own programs,
+  `sdkmanager` among them and a Gradle build that installs a missing component:
+  those writes carry no marker of their own,
+  the copy is judged by the marker the install wrote,
+  and the packages go with it when no known lock names its version any more,
+  which costs one download of them.
   A directory whose name two different tool ids share,
   one this build would spell differently,
   and one a row of a route this build does not know names,
