@@ -41,7 +41,7 @@ Three records decide what the build is:
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
   (the "wrapper" record below),
   its section "When a two-force removal looks for the processes that stop the clone's own unmount:
-  the owner's answer" (`:4667-4710`),
+  the owner's answer" (`:4667-4711`),
   where the owner chose the option labelled `A: read before the first unmount`.
 - The order that answer gave earlier the same day,
   "The order of a two-force removal (issue 6793)" (`:4167-4212`),
@@ -92,7 +92,7 @@ open files,
 `map_files`,
 roots,
 thread working directories and bound sockets of this account's processes in this command's own namespace,
-which no release code makes today" (`:2569-2573`).
+which no release code makes today" (`:2569-2576`).
 
 Built:
 a read of the tasks of the *other* mount namespaces a scan named,
@@ -314,9 +314,9 @@ as the crate asks ("Show that a guard works").
 - Builds:
   the fourth point the answer left open,
   "the size of the read,
-  which is not measured" (wrapper record `:4698-4700`),
+  which is not measured" (wrapper record `:4698-4699`),
   as a fact:
-  how long one pass of the read the design page names (`:2569-2573`) takes over this account at rest,
+  how long one pass of the read the design page names (`:2569-2576`) takes over this account at rest,
   what its parts cost (the enumeration,
   `cwd`,
   `root`,
@@ -354,7 +354,7 @@ as the crate asks ("Show that a guard works").
   nothing the build calls;
   a question,
   `doc/planning/cli-git-zfs-the-four-open-points-of-a-two-force-removals-read.md`,
-  holding the four points of the wrapper record (`:4694-4700`) written out as this page's
+  holding the four points of the wrapper record (`:4694-4699`) written out as this page's
   "The four points the answer left open" has them,
   with A1's measured size in the fourth.
 - Changes:
@@ -578,7 +578,7 @@ as the crate asks ("Show that a guard works").
 ### Round C1: the path holders of the command's own namespace are read
 
 - Builds:
-  the first piece of the design page's list (`:2569-2573`):
+  the first piece of the design page's list (`:2569-2576`):
   this account's processes whose working directory,
   root,
   open file,
@@ -630,7 +630,7 @@ as the crate asks ("Show that a guard works").
 ### Round C2: the holders in place are ended before the plan
 
 - Builds:
-  the third piece of the list (`:2578-2581`),
+  the third piece of the list (`:2579-2580`),
   "the endings in place,
   which the act already makes for another namespace's tasks",
   for the rows round C1 names:
@@ -675,7 +675,7 @@ as the crate asks ("Show that a guard works").
 ### Round C3: the removal is handed to a new program before the plan
 
 - Builds:
-  the fourth piece (`:2582-2587`):
+  the fourth piece (`:2581-2585`):
   a pre-plan process made by starting the wrapper again,
   with a hidden word naming the slot,
   the forces and the caller's recorded identity;
@@ -827,7 +827,7 @@ as the crate asks ("Show that a guard works").
 ### Round C7: a person learns how a handed-on removal came out
 
 - Builds:
-  the sixth piece (`:2588-2592`),
+  the sixth piece (`:2588-2590`),
   "a reader that tells a person how a removal handed on before its plan came out,
   keyed on something other than the plan",
   and the owner's third open point,
@@ -873,7 +873,7 @@ as the crate asks ("Show that a guard works").
 ### Round C8: the line for an ending before the plan says what the owner decided
 
 - Builds:
-  the second point the answer left open (`:4695-4697`),
+  the second point the answer left open (`:4695`),
   as the owner decides it:
   the words of the line the removal prints for an ending it makes before its plan,
   which today are the act's own sentence reused.
@@ -1071,6 +1071,9 @@ Each is written out below as a question with its options,
 and each says first which rounds can be built without it.
 
 ### The first point: the words of the line for a removal handed on before any plan
+
+The wrapper record (`:4694`) asks for it,
+and no other record decides it.
 
 - Rounds that can be built without it:
   every round but C8's subject,
@@ -1341,6 +1344,9 @@ then 2.
 
 ### The third point: how a person learns how a handed-on removal came out
 
+The wrapper record (`:4696-4697`) asks for it,
+and calls it separate work.
+
 - Rounds that can be built without it:
   C1,
   C2,
@@ -1479,6 +1485,10 @@ then 3.
   which is what a removal's records are for.
 
 ### The fourth point: the size of the read
+
+The wrapper record (`:4698-4699`) asks for it,
+and says why it is open:
+nobody measured it.
 
 - Rounds that can be built without it:
   every round here.
