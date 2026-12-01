@@ -580,6 +580,117 @@ fn collected_or_unproven(
     };
 }
 
+//region the words the retire step's warning carries
+// What the region covers: the sentences `retire` prints and the control that reads a run's standard error judges,
+// so the two read one constant each instead of a copy of the words.
+
+/// What:
+/// `pub(crate) const MAY_STILL_BE_LOADED: &str = "may still be loaded";` is a constant text value:
+/// the answer the step gives about a unit the manager refused to stop.
+/// `&str` is a borrowed string slice;
+/// its sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
+/// Why:
+/// The control that reads a run's standard error has to know which of the step's answers it read,
+/// and one constant per answer keeps the sentence and the control from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const MAY_STILL_BE_LOADED = 'may still be loaded';
+/// ```
+pub(crate) const MAY_STILL_BE_LOADED: &str = "may still be loaded";
+
+/// What:
+/// `pub(crate) const WAS_LEFT_LOADED: &str = "was left loaded";` is the answer the step gives about a unit the kernel showed a
+/// member in.
+/// Why:
+/// It is the one answer that says the run knows a member was there,
+/// so it must never be read as one of the two answers that only say the unit may be loaded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WAS_LEFT_LOADED = 'was left loaded';
+/// ```
+pub(crate) const WAS_LEFT_LOADED: &str = "was left loaded";
+
+/// What:
+/// `pub(crate) const MAY_BE_LEFT_LOADED: &str = "may be left loaded";` is the answer the step gives where it read nothing
+/// about the unit's members,
+/// or read `populated 0` and could not verify it.
+/// Why:
+/// Both answers name a unit that may be loaded and neither claims a member was seen,
+/// so the control that tells the three answers apart needs this one word for the pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const MAY_BE_LEFT_LOADED = 'may be left loaded';
+/// ```
+pub(crate) const MAY_BE_LEFT_LOADED: &str = "may be left loaded";
+
+/// What:
+/// `pub(crate) const A_MEMBER_WAS_READ: &str` is what the step says after `WAS_LEFT_LOADED`:
+/// `"the kernel's `populated 1` line was read for its control group, so this step asked for no stop"`.
+/// Why:
+/// The line has to name what was read and why no stop followed,
+/// and the control that judges the line reads the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const A_MEMBER_WAS_READ = 'the kernel\'s `populated 1` line was read for its control group, so this step asked for no stop';
+/// ```
+pub(crate) const A_MEMBER_WAS_READ: &str = "the kernel's `populated 1` line was read for its control group, so this step asked for no stop";
+
+/// What:
+/// `pub(crate) const AN_EMPTY_LINE_WAS_READ_THEN: &str` is what the step says after `MAY_BE_LEFT_LOADED` where the peak read
+/// saw the group empty and the group's directory then went away:
+/// `"the kernel's `populated 0` line was read for it, and then"`.
+/// Why:
+/// The words say what was read before what happened,
+/// which is the order the look found them in,
+/// and the control that judges the line reads the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const AN_EMPTY_LINE_WAS_READ_THEN = 'the kernel\'s `populated 0` line was read for it, and then';
+/// ```
+pub(crate) const AN_EMPTY_LINE_WAS_READ_THEN: &str = "the kernel's `populated 0` line was read for it, and then";
+
+/// What:
+/// `pub(crate) const NO_MEMBER_IS_SHOWN_LEFT: &str = "so it is not shown that no member is left";` is the tail the step gives
+/// after `MAY_BE_LEFT_LOADED` where nothing was read about the members at all.
+/// Why:
+/// The tail says only what is not shown,
+/// and the control that judges the line reads the same words,
+/// to refuse them where the look did read an empty line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const NO_MEMBER_IS_SHOWN_LEFT = 'so it is not shown that no member is left';
+/// ```
+pub(crate) const NO_MEMBER_IS_SHOWN_LEFT: &str = "so it is not shown that no member is left";
+
+/// What:
+/// `pub(crate) fn warning_about_the_unit(unit: &str) -> String` is the beginning every warning `retire` answers shares:
+/// the words that name the unit and say whose it was.
+/// Why:
+/// The step's four answers differ only after these words,
+/// and a reader has to know exactly which line the step printed,
+/// whether that reader is a person or the control that reads a run's standard error,
+/// so one function builds that beginning for all four.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function warningAboutTheUnit(unit: string): string {
+///   return `the scope unit ${unit} of the run that just ended`
+/// }
+/// ```
+pub(crate) fn warning_about_the_unit(unit: &str) -> String {
+    return format!("the scope unit {unit} of the run that just ended");
+}
+
+//endregion the words the retire step's warning carries
+
 /// What:
 /// `pub(crate) fn retire(group: &ControlGroup, systemctl: &str, bound: Duration) -> Option<String>` ends the scope unit of a run
 /// that has ended,
@@ -605,18 +716,26 @@ pub(crate) fn retire(
     bound: Duration,
 ) -> Option<String> {
     let unit: String = group.unit();
+    // What:     `let about: String = warning_about_the_unit(&unit)` is the beginning all four answers below share: the unit's
+    //           name and whose it was.
+    // Why:      Built once, so no answer can word that beginning differently from the others, and the control that reads a run's
+    //           standard error can rebuild the same words from the same function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const about = warningAboutTheUnit(unit)
+    // ```
+    let about: String = warning_about_the_unit(&unit);
     return match emptiness_now(group) {
         // The manager collected the unit when the scope stopped, or the kernel told it the group emptied and it will: a
         // retire has nothing to add, and the ordinary run ends without a program start here.
         Emptiness::Collected | Emptiness::EmptiedAfterAProcess => None,
         Emptiness::EmptiedWithoutAProcess => match retire_unit(systemctl, &unit, bound) {
             Ok(_answered) => None,
-            Err(reason) => Some(format!(
-                "the scope unit {unit} of the run that just ended may still be loaded ({reason})"
-            )),
+            Err(reason) => Some(format!("{about} {MAY_STILL_BE_LOADED} ({reason})")),
         },
         Emptiness::Member => Some(format!(
-            "the scope unit {unit} of the run that just ended was left loaded: the kernel's `populated 1` line was read for its control group, so this step asked for no stop"
+            "{about} {WAS_LEFT_LOADED}: {A_MEMBER_WAS_READ}"
         )),
         // What:     `an_empty_line_was_read` decides the tail of the warning: the peak arm read `populated 0` before the group's
         //           directory went away, and the arm that failed to read that line read nothing about the members.
@@ -637,11 +756,9 @@ pub(crate) fn retire(
             an_empty_line_was_read,
         } => Some(match an_empty_line_was_read {
             true => format!(
-                "the scope unit {unit} of the run that just ended may be left loaded: the kernel's `populated 0` line was read for it, and then {reason}"
+                "{about} {MAY_BE_LEFT_LOADED}: {AN_EMPTY_LINE_WAS_READ_THEN} {reason}"
             ),
-            false => format!(
-                "the scope unit {unit} of the run that just ended may be left loaded: {reason}, so it is not shown that no member is left"
-            ),
+            false => format!("{about} {MAY_BE_LEFT_LOADED}: {reason}, {NO_MEMBER_IS_SHOWN_LEFT}"),
         }),
     };
 }

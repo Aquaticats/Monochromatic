@@ -1148,6 +1148,45 @@ fn an_active_recovery_finishes_with_its_own_mandatory_phases_and_tells_cleanup_a
 //region the weaker path (certification group 3)
 // What the region covers: the capability classes that were not exercised, recovery with one of two journals acknowledged.
 
+/// What:
+/// `fn a_manager_naming_the_root_group() -> std::path::PathBuf` writes a program that answers the question about the
+/// slice with the root control group `/`,
+/// and the question about the manager's version with a version whose scopes take this run's deadline,
+/// and answers its path.
+/// Why:
+/// The root group is the one group this hierarchy has which no `cgroup.kill` was ever written for,
+/// and a discovery asks the manager's version as well,
+/// so a program that answered only the first question would be refused for the wrong reason.
+/// It is a stand-in:
+/// no claim about a real manager rests on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aManagerNamingTheRootGroup(): string
+/// ```
+fn a_manager_naming_the_root_group() -> std::path::PathBuf {
+    // What: `KEPT_DIRECTORY` holds the directory this program is written into for the rest of the process.
+    // Why: the program is named by a `RouteSettings` that a run reads after this call returns, so the directory the
+    //  program lives in must outlive the call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keptDirectory = scratch()
+    // ```
+    static KEPT_DIRECTORY: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    let directory: &tempfile::TempDir =
+        KEPT_DIRECTORY.get_or_init(|| { return scratch(); });
+    let program: std::path::PathBuf = directory.path().join("a-manager-naming-the-root-group");
+    let text: String = format!(
+        "#!/bin/sh\ncase \" $* \" in\n  *\"--property=Version\"*) printf 'Version={floor}\\n'; exit 0 ;;\nesac\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n",
+        floor = crate::control_group_route_manager_version::FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE
+    );
+    std::fs::write(&program, text).expect("write the stand-in manager");
+    std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+        .expect("make the stand-in manager executable");
+    return program;
+}
+
 /// A stand-in for `systemd-run` that the manager refuses:
 /// it says so and exits,
 /// and never runs the program.
@@ -1176,8 +1215,7 @@ fn a_directory_without_a_kill_file_takes_the_weaker_path_and_a_refused_scope_run
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     // No cgroup.kill: discovery names it.
     let no_kill: RouteSettings = RouteSettings {
-        systemctl: "sh".to_string(),
-        question: Some(vec!["-c".to_string(), "echo /".to_string()]),
+        systemctl: a_manager_naming_the_root_group().display().to_string(),
         ..RouteSettings::default()
     };
     let refused = crate::control_group::detect_route(&no_kill)
