@@ -667,7 +667,8 @@ fn an_unbound_add_deletes_nothing_and_is_reported() {
         "the stage the add's gone maker left is removed"
     );
     assert_eq!(notices.len(), 2, "{notices:?}");
-    let shown: String = crate::shell_quote::shell_quote(destination.as_os_str().as_bytes());
+    let shown: String =
+        crate::shell_quote::operand_after_the_end_of_options(destination.as_os_str().as_bytes());
     assert!(
         notices[1].contains("nothing proves it is the add's")
             && notices[1].contains(format!("git worktree remove --force {shown}").as_str()),
@@ -1751,7 +1752,7 @@ fn a_report_names_its_path_as_the_shell_reads_it_back() {
         let expected: Vec<(&str, &str, PathBuf)> = vec![
             ("git -C ", finish_tail.as_str(), destination.clone()),
             (
-                "git worktree remove --force ",
+                "git worktree remove --force -- ",
                 "` removes it with everything in it",
                 destination.clone(),
             ),

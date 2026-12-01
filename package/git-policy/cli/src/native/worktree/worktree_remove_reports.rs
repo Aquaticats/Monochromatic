@@ -353,8 +353,9 @@ pub(crate) fn unwalkable_registration_report(
          Make {admin} readable by you (`chmod --recursive u+rwx {operand_admin}`) and run this removal again.",
         target = target.display(),
         admin = admin.display(),
-        operand_admin =
-            crate::shell_quote::operand_after_the_end_of_options(admin.as_os_str().as_encoded_bytes()),
+        operand_admin = crate::shell_quote::operand_after_the_end_of_options(
+            admin.as_os_str().as_encoded_bytes()
+        ),
         reason = reason
     );
 }

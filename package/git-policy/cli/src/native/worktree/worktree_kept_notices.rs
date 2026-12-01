@@ -127,8 +127,9 @@ fn words_of(
     branch: &str,
     why: &str,
 ) -> String {
-    let operand: String =
-        crate::shell_quote::operand_after_the_end_of_options(worktree.as_os_str().as_encoded_bytes());
+    let operand: String = crate::shell_quote::operand_after_the_end_of_options(
+        worktree.as_os_str().as_encoded_bytes(),
+    );
     return format!(
         "{PREFIX}the commit service left the worktree {} of branch {} in place though its branch landed: {}. Remove it with `git worktree remove {operand}` when nothing there is yours.",
         worktree.display(),

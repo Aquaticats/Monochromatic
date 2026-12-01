@@ -113,8 +113,7 @@ fn the_unfinished_removal_commands_name_their_paths_as_one_word_each() {
             panic!("the unfinished-removal report about {value:?}: {error}");
         });
 
-        let mut expected_chmod: Vec<Vec<u8>> =
-            words(&[b"chmod", b"--recursive", b"u+rwx", b"--"]);
+        let mut expected_chmod: Vec<Vec<u8>> = words(&[b"chmod", b"--recursive", b"u+rwx", b"--"]);
         expected_chmod.push(admin.as_os_str().as_encoded_bytes().to_vec());
         expect_words(
             command_of(report.as_str(), "chmod --recursive").as_str(),

@@ -459,8 +459,7 @@ pub fn settle_text(
         },
         Some(Recorded::Planned(destination)) => {
             // The path is printed inside commands the person runs, so it is quoted for the shell.
-            let shown: String =
-                crate::shell_quote::shell_quote(destination.as_os_str().as_bytes());
+            let shown: String = crate::shell_quote::shell_quote(destination.as_os_str().as_bytes());
             let shown_operand: String = crate::shell_quote::operand_after_the_end_of_options(
                 destination.as_os_str().as_bytes(),
             );
@@ -530,7 +529,11 @@ pub fn settle_text(
                 // it stays whole until the copy is made or the worktree is gone; a record that names no copy can never
                 // be finished by any command, and it is said once.
                 return Settlement {
-                    notice: Some(unfinished_copy_notice(shown.as_str(), shown_operand.as_str(), owes_a_copy)),
+                    notice: Some(unfinished_copy_notice(
+                        shown.as_str(),
+                        shown_operand.as_str(),
+                        owes_a_copy,
+                    )),
                     keep: owes_a_copy,
                 };
             }
@@ -579,7 +582,11 @@ pub fn settle_text(
             if add_is_finished(binding.destination.as_path(), binding.admin.as_path()) {
                 // As above: a record that names the copy still owed stays, because a command in that worktree can make it.
                 return Settlement {
-                    notice: Some(unfinished_copy_notice(shown.as_str(), shown_operand.as_str(), owes_a_copy)),
+                    notice: Some(unfinished_copy_notice(
+                        shown.as_str(),
+                        shown_operand.as_str(),
+                        owes_a_copy,
+                    )),
                     keep: owes_a_copy,
                 };
             }

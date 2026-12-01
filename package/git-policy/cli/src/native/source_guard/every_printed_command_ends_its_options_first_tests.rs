@@ -6,41 +6,60 @@
 //! each entry naming the class whose reason keeps it.
 //! Why:
 //!  Quoting settles which words reach the program and not what the program does with a word that begins with a
-//!  dash: `git worktree remove --force -rf` is read by Git as the options `-f` and `-f`, where
-//!  `git worktree remove --force -- -rf` names the worktree `-rf`, and a worktree folder may be called `-rf`
-//!  (issue 6832, measured in `worktree/shell_quote_tests.rs`).
-//!  A round that quoted 66 printed commands left that half open, and no guard rechecked the class, so the same
+//!  dash:
+//! `git worktree remove --force -rf` is read by Git as the options `-f` and `-f`,
+//! where `git worktree remove --force -- -rf` names the worktree `-rf`,
+//! and a worktree folder may be called `-rf`
+//!  (issue 6832,
+//! measured in `worktree/shell_quote_tests.rs`).
+//!  A round that quoted 66 printed commands left that half open,
+//! and no guard rechecked the class,
+//! so the same
 //!  shape came back in four sentences and could have come back in any new one.
-//!  The two builders are the whole answer: `operand_after_the_end_of_options` writes the mark a program honours
-//!  and then the quoted value, and `operand_under_a_dot_slash` writes a relative path whose first bytes are a
-//!  folder, for the program whose own option reader refuses the mark.
+//!  The two builders are the whole answer:
+//! `operand_after_the_end_of_options` writes the mark a program honours
+//!  and then the quoted value,
+//! and `operand_under_a_dot_slash` writes a relative path whose first bytes are a
+//!  folder,
+//! for the program whose own option reader refuses the mark.
 //!
 //! Scope:
-//!  every file the module tree compiles for release, read through the one walk (`release_sources_in`),
+//!  every file the module tree compiles for release,
+//!  read through the one walk (`release_sources_in`),
 //!  so a file a later split makes is covered without anyone remembering it,
 //!  and a test sidecar or a binary-level control is never read.
 //!
 //! What it reads:
 //!  a backtick-delimited segment on one line whose first word is one of `PROGRAMS` and which interpolates a
-//!  `{name}` or a `{}`. A `{name}` whose own byte before it is `$` is another language's template in a
+//!  `{name}` or a `{}`.
+//!  A `{name}` whose own byte before it is `$` is another language's template in a
 //!  pseudocode block and is not a format argument.
 //!
-//! What it accepts, for each placeholder of such a segment:
+//! What it accepts,
+//!  for each placeholder of such a segment:
 //!  the name a file bound to one of the two builders;
-//!  the name a segment's own statement bound to one of them, written among the arguments of one `format!`;
-//!  a value with the mark already in front of it, which is a `--` word the segment writes itself or a builder
-//!  earlier in the same segment, since the mark ends the options for every word after it;
-//!  a place the ledger names, under one of the classes below:
+//!  the name a segment's own statement bound to one of them,
+//!  written among the arguments of one `format!`;
+//!  a value with the mark already in front of it,
+//!  which is a `--` word the segment writes itself or a builder
+//!  earlier in the same segment,
+//!  since the mark ends the options for every word after it;
+//!  a place the ledger names,
+//!  under one of the classes below:
 //!  a reason a place needs no mark at all,
 //!  or one of the two groups this round leaves alone
 //!  (issue 6818's folder and the eight folders the layout rule closes).
 //!  The reading of each reason is in `doc/printed-commands-end-their-options-2026-12-01.md`.
 //!
 //! Gotcha:
-//!  The scan reads one line at a time, so a command whose text a line break splits is not read at all.
-//!  It reads a doc comment as well as code, because a doc comment teaches a sentence as often as the code prints one.
-//!  A program word the list lacks (`bin/native-rented-machine.ts`'s own words, say) is not read:
-//!  the list is a sibling of the search the round of 2026-12-01 wrote, generously long and named here.
+//!  The scan reads one line at a time,
+//!  so a command whose text a line break splits is not read at all.
+//!  It reads a doc comment as well as code,
+//!  because a doc comment teaches a sentence as often as the code prints one.
+//!  A program word the list lacks (`bin/native-rented-machine.ts`'s own words,
+//!  say) is not read:
+//!  the list is a sibling of the search the round of 2026-12-01 wrote,
+//!  generously long and named here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -58,7 +77,8 @@ use crate::source_scan_tests::{
 };
 
 /// The programs a printed line of this crate tells a person to run.
-///  It is the search's own list, which the round of 2026-12-01 wrote beside its report,
+///  It is the search's own list,
+///  which the round of 2026-12-01 wrote beside its report,
 ///  and a program this crate prints that the list lacks is a hole the guard's top doc names.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,9 +135,11 @@ const BUILDERS: &[&str] = &[
 
 /// One class of printed command that stays without a mark,
 /// and the reason the place needs none.
-///  An entry names one of these classes, so no entry is left without a reason,
+///  An entry names one of these classes,
+/// so no entry is left without a reason,
 ///  and a class no entry names is reported as stale.
-///  There are two kinds: the four reasons a place needs no mark at all,
+///  There are two kinds:
+/// the four reasons a place needs no mark at all,
 ///  and the two groups the round of 2026-12-01 left alone
 ///  (issue 6818's folder and the eight folders the layout rule closes).
 ///
@@ -162,10 +184,11 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
     ),
     (
         "a-folder-the-layout-rule-closes",
-        "one of the eight folders with no `uses` link to this crate's quoter, which `rust/folder-uses-links` keeps from \
-         taking one without a tolerated loop gaining a use \
-         (`doc/release-pass-findings-2026-11-27.md`, \"The eight folders the layout rule closes, which is what is \
-         left\"); a later round that untangles a loop lowers these counts",
+        "a folder with no `uses` link to this crate's quoter, which `rust/folder-uses-links` keeps from taking one \
+         without a tolerated loop gaining a use (`doc/release-pass-findings-2026-11-27.md`, \"The eight folders the \
+         layout rule closes, which is what is left\"): the eight that record names, and \
+         `worktree_removal_deferred_origin_check`, whose five ZFS reads this round found first and which the same rule \
+         holds; a later round that untangles a loop lowers these counts",
     ),
     (
         "the-program-refuses-the-mark",
@@ -181,7 +204,8 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
 ///  as `(path relative to the source root, how many placeholders, the class that keeps them)`.
 /// Why:
 ///  The count is exact:
-///  a file that gains one fails this guard until the entry is raised, which no class's reason allows,
+///  a file that gains one fails this guard until the entry is raised,
+///  which no class's reason allows,
 ///  and a file that loses one fails until the entry is lowered,
 ///  so the list can only shrink.
 ///  A file whose kept places belong to two classes appears twice,
@@ -192,80 +216,322 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
 /// const KEPT_PLACES: readonly [string, number, string][] = [...];
 /// ```
 const KEPT_PLACES: &[(&str, usize, &str)] = &[
-    ("checkout_underlay_entry/underlay_entry_verdict.rs", 2, "a-name-in-another-grammar"),
+    (
+        "checkout_underlay_entry/underlay_entry_verdict.rs",
+        2,
+        "a-name-in-another-grammar",
+    ),
     ("foundation/what_a_fold_says_to_a_person.rs", 2, "unit-name"),
-    ("health/doctor_zfs_route/blocked_removal_checks.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("health/doctor_zfs_route/boot_setup_checks.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("health/doctor_zfs_route/cancel_command_checks.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("health/doctor_zfs_route/mount_checks.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("health/doctor_zfs_route/registration_checks.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("health/doctor_zfs_route/snapshot_directory_checks.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("health/doctor_zfs_route/staging_folder_checks.rs", 1, "a-folder-the-layout-rule-closes"),
+    (
+        "health/doctor_zfs_route/blocked_removal_checks.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "health/doctor_zfs_route/boot_setup_checks.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "health/doctor_zfs_route/cancel_command_checks.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "health/doctor_zfs_route/mount_checks.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "health/doctor_zfs_route/registration_checks.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "health/doctor_zfs_route/snapshot_directory_checks.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "health/doctor_zfs_route/staging_folder_checks.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
     ("invocation/entry.rs", 2, "an-option-or-its-value"),
-    ("invocation/entry_run_forwarded_actions.rs", 1, "an-option-or-its-value"),
-    ("invocation/entry_zfs_slot_commands.rs", 4, "the-words-of-a-command"),
-    ("invocation/entry_zfs_slot_commands_the_unread_place.rs", 2, "the-words-of-a-command"),
-    ("invocation/management_service_settle_earlier_batches.rs", 4, "unit-name"),
-    ("invocation/typed_network_command_relay/the_sentence_after_the_refusal.rs", 2, "a-name-in-another-grammar"),
-    ("landing/service_land_branch_move_transaction.rs", 1, "a-name-in-another-grammar"),
-    ("landing/service_land_without_its_scratch_reference.rs", 1, "reference-or-commit-id"),
+    (
+        "invocation/entry_run_forwarded_actions.rs",
+        1,
+        "an-option-or-its-value",
+    ),
+    (
+        "invocation/entry_zfs_slot_commands.rs",
+        4,
+        "the-words-of-a-command",
+    ),
+    (
+        "invocation/entry_zfs_slot_commands_the_unread_place.rs",
+        2,
+        "the-words-of-a-command",
+    ),
+    (
+        "invocation/management_service_settle_earlier_batches.rs",
+        4,
+        "unit-name",
+    ),
+    (
+        "invocation/typed_network_command_relay/the_sentence_after_the_refusal.rs",
+        2,
+        "a-name-in-another-grammar",
+    ),
+    (
+        "landing/service_land_branch_move_transaction.rs",
+        1,
+        "a-name-in-another-grammar",
+    ),
+    (
+        "landing/service_land_without_its_scratch_reference.rs",
+        1,
+        "reference-or-commit-id",
+    ),
     ("landing/service_messages.rs", 1, "an-option-or-its-value"),
     ("landing/service_messages.rs", 1, "reference-or-commit-id"),
     ("landing/service_messages.rs", 2, "the-words-of-a-command"),
     ("landing/service_replay.rs", 1, "an-option-or-its-value"),
     ("landing/service_replay.rs", 1, "reference-or-commit-id"),
-    ("landing/the_clause_a_commit_no_reference_proves.rs", 1, "reference-or-commit-id"),
-    ("landing/the_commit_a_side_reference_did_not_keep.rs", 6, "reference-or-commit-id"),
-    ("lfs/lfs_pre_push_host_key_refusal.rs", 1, "a-name-in-another-grammar"),
-    ("merge/merge_isolation_apply_findings.rs", 1, "reference-or-commit-id"),
-    ("merge/merge_isolation_kept_copies_decisions_outcomes.rs", 1, "reference-or-commit-id"),
-    ("merge/merge_isolation_recovery_cleanup.rs", 1, "reference-or-commit-id"),
-    ("merge/merge_isolation_recovery_notice.rs", 1, "reference-or-commit-id"),
-    ("merge/merge_isolation_recovery_refusals.rs", 1, "reference-or-commit-id"),
-    ("merge/pull_untracked_paths_in_the_way_words.rs", 1, "reference-or-commit-id"),
-    ("merge/pull_untracked_paths_in_the_way_words.rs", 3, "the-words-of-a-command"),
+    (
+        "landing/the_clause_a_commit_no_reference_proves.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "landing/the_commit_a_side_reference_did_not_keep.rs",
+        6,
+        "reference-or-commit-id",
+    ),
+    (
+        "lfs/lfs_pre_push_host_key_refusal.rs",
+        1,
+        "a-name-in-another-grammar",
+    ),
+    (
+        "merge/merge_isolation_apply_findings.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "merge/merge_isolation_kept_copies_decisions_outcomes.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "merge/merge_isolation_recovery_cleanup.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "merge/merge_isolation_recovery_notice.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "merge/merge_isolation_recovery_refusals.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "merge/pull_untracked_paths_in_the_way_words.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "merge/pull_untracked_paths_in_the_way_words.rs",
+        3,
+        "the-words-of-a-command",
+    ),
     ("push/auto_push_awaiting.rs", 1, "a-name-in-another-grammar"),
-    ("push/auto_push_destination_settings.rs", 2, "a-name-in-another-grammar"),
-    ("repo_read/git_system_config_asking.rs", 3, "a-name-in-another-grammar"),
-    ("service/service_provision_earlier_service_retirement.rs", 2, "unit-name"),
-    ("start_probe/probe_configuration_refusal.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("start_probe/probe_mode_words.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("worktree/worktree_clone_partial.rs", 1, "the-words-of-a-command"),
-    ("worktree/worktree_dirty_restore_stage_git_questions.rs", 1, "the-words-of-a-command"),
-    ("worktree/worktree_remove_reports.rs", 4, "the-program-refuses-the-mark"),
-    ("worktree/worktree_slow_route.rs", 1, "the-words-of-a-command"),
-    ("worktree/worktree_snapshot_source_changed_paths.rs", 4, "the-words-of-a-command"),
-    ("worktree_clone_add_route/add_plan_stop.rs", 2, "the-words-of-a-command"),
-    ("worktree_clone_add_route/add_source_the_restore_cannot_prove.rs", 2, "the-words-of-a-command"),
-    ("worktree_clone_binding_record/add_state_commands.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_binding_record/registration_removals.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_binding_record/registration_resume.rs", 3, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_forced_removal/the_acts_shapes_and_endings.rs", 2, "issue-6818-s-folder"),
-    ("worktree_clone_forced_removal/the_childs_act.rs", 1, "issue-6818-s-folder"),
-    ("worktree_clone_forced_removal/the_refusal_sentences.rs", 2, "issue-6818-s-folder"),
-    ("worktree_clone_managed_lock/lock_state_words.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_managed_lock/registration_proof_two_facts_refusals.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_mount_handler/holder_scan_mode.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_mount_handler/sweep_clone_refusals.rs", 4, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_mount_handler/sweep_configuration_refusal_words.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_mount_handler/sweep_dataset_reader.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_mount_protocol/local_user_property.rs", 1, "a-name-in-another-grammar"),
-    ("worktree_clone_record_settling/settling_command.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_record_settling/settling_refusal_sentences.rs", 1, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs", 9, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs", 4, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs", 2, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs", 4, "a-folder-the-layout-rule-closes"),
-    ("worktree_clone_slot_state/slot_state_next_actions.rs", 17, "a-folder-the-layout-rule-closes"),
-    ("worktree_copying/a_bound_slots_removal_sentences.rs", 2, "the-program-refuses-the-mark"),
-    ("worktree_copying/a_worktrees_cleanliness_sentence.rs", 18, "an-option-or-its-value"),
+    (
+        "push/auto_push_destination_settings.rs",
+        2,
+        "a-name-in-another-grammar",
+    ),
+    (
+        "repo_read/git_system_config_asking.rs",
+        3,
+        "a-name-in-another-grammar",
+    ),
+    (
+        "service/service_provision_earlier_service_retirement.rs",
+        2,
+        "unit-name",
+    ),
+    (
+        "start_probe/probe_configuration_refusal.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "start_probe/probe_mode_words.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree/worktree_clone_partial.rs",
+        1,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree/worktree_dirty_restore_stage_git_questions.rs",
+        1,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree/worktree_remove_reports.rs",
+        4,
+        "the-program-refuses-the-mark",
+    ),
+    (
+        "worktree/worktree_slow_route.rs",
+        1,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree/worktree_snapshot_source_changed_paths.rs",
+        4,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree_clone_add_route/add_plan_stop.rs",
+        2,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree_clone_add_route/add_source_the_restore_cannot_prove.rs",
+        2,
+        "the-words-of-a-command",
+    ),
+    (
+        "worktree_clone_binding_record/add_state_commands.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_binding_record/registration_removals.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_binding_record/registration_resume.rs",
+        3,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_forced_removal/the_acts_shapes_and_endings.rs",
+        2,
+        "issue-6818-s-folder",
+    ),
+    (
+        "worktree_clone_forced_removal/the_childs_act.rs",
+        1,
+        "issue-6818-s-folder",
+    ),
+    (
+        "worktree_clone_forced_removal/the_refusal_sentences.rs",
+        2,
+        "issue-6818-s-folder",
+    ),
+    (
+        "worktree_clone_managed_lock/lock_state_words.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_managed_lock/registration_proof_two_facts_refusals.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_mount_handler/holder_scan_mode.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_mount_handler/sweep_clone_refusals.rs",
+        4,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_mount_handler/sweep_configuration_refusal_words.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_mount_handler/sweep_dataset_reader.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_mount_protocol/local_user_property.rs",
+        1,
+        "a-name-in-another-grammar",
+    ),
+    (
+        "worktree_clone_record_settling/settling_command.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_record_settling/settling_refusal_sentences.rs",
+        1,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs",
+        9,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs",
+        4,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs",
+        2,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs",
+        4,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_clone_slot_state/slot_state_next_actions.rs",
+        17,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_removal_deferred_origin_check/origin_refusal_words.rs",
+        5,
+        "a-folder-the-layout-rule-closes",
+    ),
+    (
+        "worktree_copying/a_bound_slots_removal_sentences.rs",
+        2,
+        "the-program-refuses-the-mark",
+    ),
+    (
+        "worktree_copying/a_worktrees_cleanliness_sentence.rs",
+        18,
+        "an-option-or-its-value",
+    ),
 ];
 
 /// What:
 ///  `names_the_file_bound(text)` is every name this file bound to one of the two builders,
 ///  read from a `let` binding or from a named argument of one `format!`,
 ///  with the call the binding makes.
-///  The call may stand on the line after the `=`, so the two lines below a binding are read too.
+///  The call may stand on the line after the `=`,
+///  so the two lines below a binding are read too.
 /// Why:
 ///  A printed sentence takes the operand part from a name rather than from a call inside the text,
 ///  so the guard has to know which names hold one.
@@ -306,7 +572,11 @@ fn the_name_a_line_binds(line: &str) -> Option<&str> {
     let equals: usize = after_let.find('=')?;
     let before: &str = after_let[..equals].trim();
     let name: &str = before.split(':').next().unwrap_or("").trim();
-    if name.is_empty() || !name.chars().all(|character| return character.is_alphanumeric() || character == '_') {
+    if name.is_empty()
+        || !name
+            .chars()
+            .all(|character| return character.is_alphanumeric() || character == '_')
+    {
         return None;
     }
     return Some(name);
@@ -317,7 +587,8 @@ fn the_name_a_line_binds(line: &str) -> Option<&str> {
 ///  as the word the guard compares with,
 ///  and nothing when the window calls neither builder.
 /// Why:
-///  Only the two builders make an operand part, so a binding of the plain quoter is no answer the guard accepts,
+///  Only the two builders make an operand part,
+///  so a binding of the plain quoter is no answer the guard accepts,
 ///  and a place that needs no mark says so beside itself.
 fn the_call_the_window_makes(window: &str) -> Option<String> {
     for builder in BUILDERS {
@@ -407,7 +678,8 @@ fn the_arguments_bind(
 /// type Placeholder = { name: string | undefined; before: string };
 /// ```
 struct Placeholder {
-    /// The name the format string gives the value, or none for a `{}`.
+    /// The name the format string gives the value,
+    /// or none for a `{}`.
     name: Option<String>,
     /// The bytes of the segment that stand before this placeholder.
     before: String,
@@ -445,7 +717,9 @@ fn placeholders_in(segment: &str) -> Vec<Placeholder> {
         let name: Option<String> = match inner.is_empty() {
             true => None,
             false => {
-                if inner.chars().all(|character| return character.is_alphanumeric() || character == '_')
+                if inner
+                    .chars()
+                    .all(|character| return character.is_alphanumeric() || character == '_')
                     && !inner.chars().next().unwrap_or('0').is_ascii_digit()
                 {
                     Some(String::from(inner))
@@ -489,7 +763,8 @@ fn the_segments_a_line_prints(line: &str) -> Vec<&str> {
 }
 
 /// What:
-///  `the_program_a_segment_starts(segment)` is the first word of the segment, or nothing when that word is no
+///  `the_program_a_segment_starts(segment)` is the first word of the segment,
+///  or nothing when that word is no
 ///  program of `PROGRAMS`.
 /// Why:
 ///  A segment that begins with a word a person does not run is prose in backticks.
@@ -534,10 +809,9 @@ fn placeholders_no_mark_protects(root: &Path) -> Result<Vec<String>, String> {
                         continue;
                     }
                     let Some(name) = placeholder.name.as_deref() else {
-                        if BUILDERS
-                            .iter()
-                            .any(|call| return the_arguments_call_a_builder(lines.as_slice(), at, call))
-                        {
+                        if BUILDERS.iter().any(|call| {
+                            return the_arguments_call_a_builder(lines.as_slice(), at, call);
+                        }) {
                             a_mark_stands = true;
                             continue;
                         }
@@ -567,7 +841,8 @@ fn placeholders_no_mark_protects(root: &Path) -> Result<Vec<String>, String> {
 
 /// What:
 ///  `the_mark_stands_before(before)` says whether the bytes before a placeholder end with the mark as a word of its
-///  own, which is a `--` after a space or at the start of the command.
+///  own,
+///  which is a `--` after a space or at the start of the command.
 /// Why:
 ///  A `--` is the mark only where the shell hands it over as a whole word.
 fn the_mark_stands_before(before: &str) -> bool {
@@ -578,7 +853,8 @@ fn the_mark_stands_before(before: &str) -> bool {
 /// What:
 ///  `the_count_in(findings)` is how many placeholders each file holds.
 /// Why:
-///  The ledger names a file with a count, and the two halves of the check read one measurement.
+///  The ledger names a file with a count,
+///  and the two halves of the check read one measurement.
 fn the_count_in(findings: &[String]) -> BTreeMap<String, usize> {
     let mut counted: BTreeMap<String, usize> = BTreeMap::new();
     for finding in findings {
@@ -653,7 +929,9 @@ fn findings() -> Vec<String> {
     );
 }
 
-/// Every printed command that names a value reaches it through a builder, holds a mark, or is on the list.
+/// Every printed command that names a value reaches it through a builder,
+/// holds a mark,
+/// or is on the list.
 #[test]
 fn every_printed_command_ends_its_options_before_the_operand_a_person_named() {
     let found: Vec<String> = findings();
@@ -706,8 +984,8 @@ fn every_listed_class_carries_a_reason_and_keeps_a_place() {
 /// so a file that moved or became test-only does not go on excusing a count.
 #[test]
 fn every_listed_file_is_a_release_source() {
-    let sources: Vec<String> =
-        release_sources_in(source_root().as_path(), real_roots().as_slice()).expect("the crate's sources");
+    let sources: Vec<String> = release_sources_in(source_root().as_path(), real_roots().as_slice())
+        .expect("the crate's sources");
     let stale: Vec<String> = KEPT_PLACES
         .iter()
         .map(|(path, _count, _class)| return String::from(*path))
@@ -740,10 +1018,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
                 "marked.rs",
                 "pub fn said(operand: &std::path::Path) -> String {\n    return format!(\"run `rm --recursive -- {}`\", operand.display());\n}\n",
             ),
-            (
-                "lib.rs",
-                "pub mod bare;\npub mod built;\npub mod marked;\n",
-            ),
+            ("lib.rs", "pub mod bare;\npub mod built;\npub mod marked;\n"),
         ],
     );
     let found: Vec<String> = findings_in(

@@ -231,8 +231,9 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     // ```ts
     // const quotedContainer = shellQuote(steps.route.container_dataset);
     // ```
-    let operand_container: String =
-        crate::shell_quote::operand_after_the_end_of_options(steps.route.container_dataset.as_bytes());
+    let operand_container: String = crate::shell_quote::operand_after_the_end_of_options(
+        steps.route.container_dataset.as_bytes(),
+    );
     return Err(StepRefusal::refused(format!(
         "{failure}. What the add left stays as it stands: the claim, the slot, the Git registration, the origin snapshot and the clone at {}. Nothing was destroyed, and a clone this add cannot use is the removal's to settle (plan step 14). Ways forward: as root, read the container's own `mountpoint` (`zfs get mountpoint {operand_name}`) and set it to `legacy` as the design's setup does, then put the clone back under it (`zfs inherit mountpoint {operand_container}`), then run the add again",
         facts.name

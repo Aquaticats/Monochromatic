@@ -119,8 +119,9 @@ fn words_of(printed: &str) -> Vec<Vec<u8>> {
     // command.arg('-c').arg(script);
     // ```
     command.arg("-c").arg(script.as_str());
-    let output = crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING)
-        .expect("bash runs within the ceiling");
+    let output =
+        crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING)
+            .expect("bash runs within the ceiling");
     assert!(
         output.status.success(),
         "{printed} is no command text bash reads: {}",
@@ -179,8 +180,10 @@ fn the_end_of_options_mark_and_the_value_are_the_two_words_a_program_reads() {
     );
 }
 
-/// The folder stands in front of the value, so the word a program reads begins with a byte that is never
-/// an option, and an absolute path keeps the form it had.
+/// The folder stands in front of the value,
+/// so the word a program reads begins with a byte that is never
+/// an option,
+/// and an absolute path keeps the form it had.
 #[test]
 fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
     let dashed: String = operand_under_a_dot_slash(b"-rf");
@@ -212,14 +215,18 @@ fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
 fn through_a_shell(printed: &str) -> std::process::Output {
     let mut command: Command = Command::new("bash");
     command.arg("-c").arg(printed);
-    return crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING)
-        .expect("bash runs within the ceiling");
+    return crate::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        WORDS_CEILING,
+    )
+    .expect("bash runs within the ceiling");
 }
 
 /// A worktree whose folder begins with a dash is read by Git as options without the mark and as the folder
 /// with it,
 /// so the builder is the whole difference between the sentence and what the pasted line does.
-///  The repository and the worktree are this control's own, under a fixture it removes afterwards.
+///  The repository and the worktree are this control's own,
+/// under a fixture it removes afterwards.
 #[test]
 fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_like() {
     let root: std::path::PathBuf = crate::test_support::fixture("shell-quote-operand");
@@ -241,7 +248,11 @@ fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_lik
         &["worktree", "add", "--quiet", "--detach", "--", "-rf"],
     );
     let folder: std::path::PathBuf = repository.join("-rf");
-    assert!(folder.exists(), "the fixture worktree stands at {}", folder.display());
+    assert!(
+        folder.exists(),
+        "the fixture worktree stands at {}",
+        folder.display()
+    );
     // What: the same sentence the crate prints before the mend, with the operand left bare.
     // Why:  this is the line whose reading the mark changes, and it must be read as options.
     //
@@ -283,6 +294,9 @@ fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_lik
         "with the mark, Git removes the worktree: {}",
         String::from_utf8_lossy(removed.stderr.as_slice())
     );
-    assert!(!folder.exists(), "the worktree the printed command named is gone");
+    assert!(
+        !folder.exists(),
+        "the worktree the printed command named is gone"
+    );
     crate::test_support::remove(root.as_path());
 }

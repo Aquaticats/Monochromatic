@@ -1,6 +1,7 @@
 //! Controls for the operand part of a printed command:
 //! one mended sentence of each program this round touched,
-//! driven with the awkward values the crate's commands are tried with and with `-rf`, `--force` and `-`,
+//! driven with the awkward values the crate's commands are tried with and with `-rf`,
+//! `--force` and `-`,
 //! each command read out of the line the sentence printed and parsed as a shell reads it.
 //! Why:
 //!  A sentence that prints the mark and the value through different places can still print one of them wrong,
@@ -11,8 +12,8 @@
 //! for (const value of awkwardValues()) expectWords(commandOf(line, 'rm --recursive'), ['rm', '--recursive', '--', value]);
 //! ```
 
-use crate::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use crate::a_bound_slots_removal_sentences::an_unmounted_clones_sentence;
+use crate::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use crate::subvolume_remove_walk_boundary_and_refusal::{
     A_MOUNT_POINT,
     Boundary,
@@ -66,7 +67,9 @@ fn awkward_values() -> Vec<Vec<u8>> {
 ///  `fn the_words(parts, value)` is the words a control expects:
 ///  the command's own words and then the value as one word.
 /// Why:
-///  One assertion says the program, its options, the mark and the value.
+///  One assertion says the program,
+///  its options,
+///  the mark and the value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,8 +104,11 @@ fn a_forced_removal_reads_the_mark_and_then_the_slot() {
         let command: String = command_of(line.as_str(), "git worktree remove --force");
         expect_words(
             command.as_str(),
-            the_words(&[b"git", b"worktree", b"remove", b"--force", b"--"], slot.as_bytes())
-                .as_slice(),
+            the_words(
+                &[b"git", b"worktree", b"remove", b"--force", b"--"],
+                slot.as_bytes(),
+            )
+            .as_slice(),
         )
         .unwrap_or_else(|error| {
             panic!("the forced removal of {value:?}: {error}");
@@ -124,8 +130,11 @@ fn a_cleanliness_sentence_reads_the_slot_as_the_value_of_the_option_it_follows()
         let command: String = command_of(line.as_str(), "git worktree remove --force");
         expect_words(
             command.as_str(),
-            the_words(&[b"git", b"worktree", b"remove", b"--force", b"--"], slot.as_bytes())
-                .as_slice(),
+            the_words(
+                &[b"git", b"worktree", b"remove", b"--force", b"--"],
+                slot.as_bytes(),
+            )
+            .as_slice(),
         )
         .unwrap_or_else(|error| {
             panic!("the cleanliness sentence's forced removal of {value:?}: {error}");
@@ -170,7 +179,11 @@ fn an_unmount_and_a_subvolume_delete_read_the_mark_and_then_the_path() {
         });
         expect_words(
             command_of(report.as_str(), "btrfs subvolume delete").as_str(),
-            the_words(&[b"btrfs", b"subvolume", b"delete", b"--"], value.as_slice()).as_slice(),
+            the_words(
+                &[b"btrfs", b"subvolume", b"delete", b"--"],
+                value.as_slice(),
+            )
+            .as_slice(),
         )
         .unwrap_or_else(|error| {
             panic!("the subvolume delete of {value:?}: {error}");
@@ -202,7 +215,11 @@ fn a_recursive_removal_and_a_recursive_mode_change_read_the_mark_and_then_the_fo
         );
         expect_words(
             command_of(unreadable.as_str(), "chmod --recursive").as_str(),
-            the_words(&[b"chmod", b"--recursive", b"u+rwx", b"--"], value.as_slice()).as_slice(),
+            the_words(
+                &[b"chmod", b"--recursive", b"u+rwx", b"--"],
+                value.as_slice(),
+            )
+            .as_slice(),
         )
         .unwrap_or_else(|error| {
             panic!("the recursive mode change of {value:?}: {error}");

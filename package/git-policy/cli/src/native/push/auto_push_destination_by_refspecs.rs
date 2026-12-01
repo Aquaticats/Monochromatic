@@ -160,7 +160,8 @@ fn named_by_refspecs_of(
                 &format!(
                     "no `remote.{remote}.push` refspec sends it anywhere, so Git pushes other refs or nothing for it. Add a refspec for it, or push it \
              with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote = crate::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
+                    operand_remote =
+                        crate::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
                     quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
                 ),
             ),
@@ -168,7 +169,8 @@ fn named_by_refspecs_of(
                 branch,
                 &format!(
                     "{reason} Fix `remote.{remote}.push`, or push it with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote = crate::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
+                    operand_remote =
+                        crate::shell_quote::operand_after_the_end_of_options(remote.as_bytes()),
                     quoted_branch = crate::shell_quote::shell_quote(branch.as_bytes())
                 ),
             ),

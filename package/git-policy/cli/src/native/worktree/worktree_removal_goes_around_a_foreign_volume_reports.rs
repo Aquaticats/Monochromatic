@@ -206,7 +206,9 @@ pub fn refused_beside_a_volume_report(
     // ```ts
     // const operandPart = operandAfterTheEndOfOptions(operand);
     // ```
-    let operand_part: String = crate::shell_quote::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());
+    let operand_part: String = crate::shell_quote::operand_after_the_end_of_options(
+        operand.as_os_str().as_encoded_bytes(),
+    );
     let way_on: String = match (beside.begun, beside.reported) {
         // A record of this program proves the missing entries are its own, and the removal then finishes without a word
         // about them; this branch is unreachable while that record is read, and is worded for a record that went away

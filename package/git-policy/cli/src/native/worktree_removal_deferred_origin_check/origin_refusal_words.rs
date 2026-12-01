@@ -163,35 +163,15 @@ fn state(
 /// What a person does about a marked origin,
 /// which the wrapper cannot finish for them.
 fn marked_ways_forward(origin_snapshot: &str) -> String {
-    // What: the snapshot's name as the operand part of the two reads the sentence prints: the word that ends the
-    //       options and then the name quoted as a shell reads it back.
-    // Why:  a name printed bare is a word a shell splits, and OpenZFS's name checker accepts a `-` at the start of a
-    //       name, so the reads take the mark.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const quotedSnapshot = shellQuote(originSnapshot);
-    // ```
-    let operand_snapshot: String =
-        crate::shell_quote::operand_after_the_end_of_options(origin_snapshot.as_bytes());
     return format!(
-        "`zfs get -H -o value defer_destroy {operand_snapshot}` and `zfs holds {operand_snapshot}` show the mark and the holds. The mark cannot be cleared in place, so this slot's removal finishes only outside the wrapper: either you accept that snapshot's destruction and destroy the clone yourself, which takes the worktree's files with it and needs the worktree taken down first, where a program holding it may refuse; or you clone that snapshot elsewhere first, which pins it, and then destroy the clone. Either way, the wrapper's own removal refuses a marked origin and prints this same mark until it is gone."
+        "`zfs get -H -o value defer_destroy {origin_snapshot}` and `zfs holds {origin_snapshot}` show the mark and the holds. The mark cannot be cleared in place, so this slot's removal finishes only outside the wrapper: either you accept that snapshot's destruction and destroy the clone yourself, which takes the worktree's files with it and needs the worktree taken down first, where a program holding it may refuse; or you clone that snapshot elsewhere first, which pins it, and then destroy the clone. Either way, the wrapper's own removal refuses a marked origin and prints this same mark until it is gone."
     );
 }
 
 /// What a person does about a mark the wrapper could not read.
 fn unreadable_mark_ways_forward(origin_snapshot: &str) -> String {
-    // What: the snapshot's name as the operand part of the read this sentence prints.
-    // Why:  it arrives as one word, after the mark that keeps a name beginning with a dash from reading as an option.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const quotedSnapshot = shellQuote(originSnapshot);
-    // ```
-    let operand_snapshot: String =
-        crate::shell_quote::operand_after_the_end_of_options(origin_snapshot.as_bytes());
     return format!(
-        "`zfs get -H -o value defer_destroy {operand_snapshot}` shows the property the wrapper could not read, and a mark it cannot read is never taken as off, so nothing here goes on until the reply carries 0 or 1. A reply that never does names a pool or a module this wrapper cannot judge, which a person settles before the removal is run again."
+        "`zfs get -H -o value defer_destroy {origin_snapshot}` shows the property the wrapper could not read, and a mark it cannot read is never taken as off, so nothing here goes on until the reply carries 0 or 1. A reply that never does names a pool or a module this wrapper cannot judge, which a person settles before the removal is run again."
     );
 }
 
@@ -200,26 +180,8 @@ fn live_objects_ways_forward(
     name: &str,
     other: &str,
 ) -> String {
-    // What: both names as the operand parts of the two reads this sentence prints.
-    // Why:  each arrives as one word after the mark, since a name may begin with a dash.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const quotedName = shellQuote(name); const quotedOther = shellQuote(other);
-    // ```
-    let operand_name: String =
-        crate::shell_quote::operand_after_the_end_of_options(name.as_bytes());
-    // What: the second read's operand part, built the same way.
-    // Why:  it is the other object's name, printed inside its own command.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const quotedOther = shellQuote(other);
-    // ```
-    let operand_other: String =
-        crate::shell_quote::operand_after_the_end_of_options(other.as_bytes());
     return format!(
-        "`zfs list -H -o name,guid,createtxg {operand_name}` and `zfs get -H -o origin {operand_other}` show what the live objects are now, and the only object this removal may destroy is the one its plan recorded, so a person reconciles those names before the removal is run again."
+        "`zfs list -H -o name,guid,createtxg {name}` and `zfs get -H -o origin {other}` show what the live objects are now, and the only object this removal may destroy is the one its plan recorded, so a person reconciles those names before the removal is run again."
     );
 }
 

@@ -69,7 +69,9 @@ fn ways_forward(
         "To go on: move {found} out of {top}, which keeps every file of it, and run the removal again; a mount point of it goes with `umount {operand_found}`, which keeps its contents. `btrfs subvolume delete {operand_found}` destroys everything inside that subvolume, so use it only for one you know holds nothing of yours; to keep it where it is, remove the other entries of {top} by hand.",
         found = found.display(),
         top = top.display(),
-        operand_found = crate::shell_quote::operand_after_the_end_of_options(found.as_os_str().as_encoded_bytes())
+        operand_found = crate::shell_quote::operand_after_the_end_of_options(
+            found.as_os_str().as_encoded_bytes()
+        )
     );
 }
 

@@ -48,8 +48,9 @@ fn removal_command(worktree: &Path) -> String {
     // ```ts
     // const operand = operandAfterTheEndOfOptions(worktree);
     // ```
-    let operand: String =
-        crate::shell_quote::operand_after_the_end_of_options(worktree.as_os_str().as_encoded_bytes());
+    let operand: String = crate::shell_quote::operand_after_the_end_of_options(
+        worktree.as_os_str().as_encoded_bytes(),
+    );
     return format!("git worktree remove {operand}");
 }
 
