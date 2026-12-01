@@ -263,7 +263,7 @@ Record of 4,000 mount points:
 
 So the release after the spelling match cost 35 times the release before it at the record this account holds,
 and 63 times at a record of 4,000,
-against this branch's 0.80 and 0.026 of alpha.28.
+against this branch's 0.892 and 0.029 of alpha.28.
 
 ### The same paths asked twice in one process
 
