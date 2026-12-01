@@ -509,10 +509,20 @@ fn a_repository_a_pick_conflicts_with(root: &Path) -> PathBuf {
     std::fs::write(repo.join("squashed-only.md"), b"squashed text\n").expect("the squash's file");
     git(repo.as_path(), &["add", "--all"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=squashed"]);
-    // The branch the pick takes: the one line both sides change differently.
+    // The branch the pick takes: it starts where `main` says something else on that line,
+    //  so picking it back onto `main` changes a line `main` changed another way, which conflicts.
     git(
         repo.as_path(),
-        &["switch", "--quiet", "--create", "topic", "main"],
+        &["switch", "--quiet", "--create", "elsewhere", "main"],
+    );
+    std::fs::write(file.as_path(), b"one\ntwo\nFOUR\n").expect("the other branch's text");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=elsewhere"],
+    );
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic", "elsewhere"],
     );
     std::fs::write(file.as_path(), b"one\nPICKED\nthree\n").expect("their text");
     git(
@@ -562,7 +572,7 @@ fn a_squash_the_person_dropped(repo: &Path) {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// if (aMergeIsWaiting(gitDir, 'cherry-pick')) keepThePassLines(gitDir, [merged('notes.md', 'x')]);
-/// expect(log1('%B')).toContain('picked'); expect(log1('%B')).not.toContain('word-level merge:');
+/// expect(log1('%B')).toContain('picked'); expect(log1('%B')).not.toContain('word-level merge:'); // Git's own reading of SQUASH_MSG stands first
 /// ```
 #[test]
 fn a_pick_told_no_commit_beside_a_squash_message_gains_no_line() {
@@ -588,8 +598,11 @@ fn a_pick_told_no_commit_beside_a_squash_message_gains_no_line() {
     git(repo.as_path(), &["add", "--", "notes.md"]);
     git(repo.as_path(), &["commit", "--quiet", "--no-edit"]);
     let message: String = git_text(repo.as_path(), &["log", "-1", "--format=%B"]);
+    // Git itself reads the `SQUASH_MSG` this person left, so the picked commit's subject stands after the
+    // squash's whole message rather than first. That is Git's reading of a file the wrapper does not touch;
+    // what the pass must not do is add a line of its own.
     assert!(
-        message.starts_with("picked"),
+        message.contains("picked"),
         "the pick's commit keeps the picked commit's message: {message:?}"
     );
     assert!(

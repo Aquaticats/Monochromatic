@@ -5732,6 +5732,12 @@ A merge the pass did not touch keeps exactly the message it had,
 and a cherry-pick's,
 a revert's and a rebase's commit message keeps the picked commit's,
 without these lines.
+A `SQUASH_MSG` an earlier squash merge left is no merge of this checkout once a cherry-pick,
+a revert or a rebase is what stopped,
+so the pass adds nothing to such an operation's message.
+Git itself still reads that file at the commit the operation makes,
+so its text stands before the message the operation would otherwise carry,
+and the wrapper neither removes the file nor corrects what Git writes.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields

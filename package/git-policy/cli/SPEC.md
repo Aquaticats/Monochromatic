@@ -24263,6 +24263,20 @@ the commit path hands the message the person typed to real Git unchanged.
 A cherry-pick's,
 a revert's and a rebase's commit message stays as it was,
 because the owner's decision is about a merge and a pick's message is the picked commit's.
+A `SQUASH_MSG` that outlived its own squash is no merge of this checkout:
+`a_merge_is_waiting` answers for the operations whose commit reads a merge's prepared message
+(`merge` and `pull`) and only while that operation's own state stands,
+so a pick,
+a revert or a rebase gains no block from a file an earlier squash left
+(`src/native/merge/merge_second_pass_message.rs`,
+`merge_second_pass_message_tests.rs`).
+A pick told `--no-commit` leaves no state file of its own,
+so the operation's word,
+never a file alone,
+is what says a merge stopped (measured 2026-12-01 with Git 2.56.1);
+Git still reads `SQUASH_MSG` before `MERGE_MSG` at any commit,
+so such a file's text stands before the message a pick carries,
+and the wrapper removes nothing from the person's Git directory.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,
