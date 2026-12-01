@@ -303,13 +303,13 @@ impl TheReasonTheChildIsAsked {
             TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
                 group,
             } => format!(
-                "A process that holds the clone {}.",
+                "a process that holds the clone {}",
                 self.why_it_runs_in(group.as_str())
             ),
             TheReasonTheChildIsAsked::Both {
                 group,
             } => format!(
-                "{beneath}. Another process that holds the clone {}.",
+                "{beneath}, and another process that holds the clone {}",
                 self.why_it_runs_in(group.as_str())
             ),
         };
@@ -330,8 +330,8 @@ impl TheReasonTheChildIsAsked {
     /// reasons.whatAPersonCanDo();
     /// ```
     pub(super) fn what_a_person_can_do(&self) -> String {
-        let beneath: &str = "Nothing keeps a process this command runs beneath: a program the child ends cannot be restored, and every command this removal was started from stops with it";
-        let about_the_group: &str = "The child ends every process of that group that holds the clone, so a command you had running in it stops with them: end that job yourself before the removal runs again, or run the removal from a unit or scope of its own (`systemd-run --user --scope`)";
+        let beneath: &str = "Nothing keeps a process this command runs beneath: a program the child ends cannot be restored, and every command this removal was started from stops with it.";
+        let about_the_group: &str = "The child ends every process of that group that holds the clone, so a command you had running in it stops with them: end that job yourself before the removal runs again, or run the removal from a unit or scope of its own (`systemd-run --user --scope`).";
         return match self {
             TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(beneath),
             TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
@@ -339,7 +339,7 @@ impl TheReasonTheChildIsAsked {
             } => String::from(about_the_group),
             TheReasonTheChildIsAsked::Both {
                 ..
-            } => format!("{beneath}. {about_the_group}"),
+            } => format!("{beneath} {about_the_group}"),
         };
     }
 
