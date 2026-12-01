@@ -51,6 +51,17 @@
 use std::cell::RefCell;
 
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The four lines this step prints in front of its own sentence begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::crates::{LockSnapshot, read_locks};` imports the snapshot of one lockfile and the call that reads one per crate root.
 /// Why:
 /// The entry point snapshots every lockfile before the run and hands those snapshots to the restore when nothing is kept.
@@ -225,7 +236,7 @@ pub fn update_rust_lockfiles(
     // Borrow `&recovered`: lends the value without copying or giving it away.
     for message in &recovered {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!("cargo-shadow: warning: {message}");
+        eprintln!("{WARNING_LEAD}{message}");
     }
     // A mandatory phase of finishing an earlier run's journal failed: that journal is not finished, so this command does not go on.
     // A failed removal of a journal already marked done only warns.
@@ -312,7 +323,7 @@ pub fn update_rust_lockfiles(
         // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
         if let Some(error) = lock_failure.or(manifest_failure) {
             for warning in &restore_warnings {
-                eprintln!("cargo-shadow: warning: {warning}");
+                eprintln!("{WARNING_LEAD}{warning}");
             }
             // `Err(...)`: builds the success or the failure variant of a `Result`.
             return Err(other_text(error));
@@ -320,7 +331,7 @@ pub fn update_rust_lockfiles(
         // Borrow `&restore_warnings`: lends the value without copying or giving it away.
         for warning in &restore_warnings {
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: warning: {warning}");
+            eprintln!("{WARNING_LEAD}{warning}");
         }
     }
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
@@ -328,7 +339,7 @@ pub fn update_rust_lockfiles(
     // Review finding (4c F1): a finish error never replaces the update's result; it is reported beside it.
     let finished: Result<(), FinishError> = transaction.finish();
     if let Err(error) = &finished {
-        eprintln!("cargo-shadow: warning: {error}");
+        eprintln!("{WARNING_LEAD}{error}");
     }
     return settle_finish(outcome, finished, recovered, restore_warnings);
 }

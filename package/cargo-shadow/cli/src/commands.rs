@@ -111,6 +111,7 @@ use crate::cli::Command;
 use crate::constants::{
     CATALOG_MARKER,
     INSTALL_FAILED_EXIT_CODE,
+    WARNING_LEAD,
 };
 /// What:
 /// `use crate::crates::locked_crate_dirs;` imports `locked_crate_dirs` from another module of this crate so this file can name it unqualified.
@@ -451,7 +452,7 @@ pub fn run_command(command: Command) -> i32 {
             // ```
             if let Some(notice) = warning {
                 // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!("cargo-shadow: warning: {notice}");
+                eprintln!("{WARNING_LEAD}{notice}");
             }
             chosen
         }

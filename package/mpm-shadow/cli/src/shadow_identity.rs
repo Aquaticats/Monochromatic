@@ -114,6 +114,7 @@ pub use self::arrival_stops::{
     arrival_stop,
     chain_at_its_cap,
     is_meant_for,
+    name_text,
     path_text,
     programs_on_path,
     programs_text,
