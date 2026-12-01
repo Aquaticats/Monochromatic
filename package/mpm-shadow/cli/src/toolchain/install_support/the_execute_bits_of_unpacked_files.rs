@@ -34,6 +34,10 @@ use super::super::error::ToolchainError;
 /// which is what a row's declared bin name is compared against.
 use super::super::util::file_name_text;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// How many levels below the install directory `restore_exec_bits` looks for the launchers.
 const EXEC_SCAN_MAX_DEPTH: usize = 3;
 
@@ -47,7 +51,7 @@ pub fn make_executable(path: &Path) -> Result<(), ToolchainError> {
         if let Err(error) = fs::set_permissions(path, fs::Permissions::from_mode(0o755)) {
             return Err(ToolchainError::failure(format!(
                 "cannot mark {} executable: {error}",
-                path.display()
+                shown_in_a_sentence(path)
             )));
         }
     }

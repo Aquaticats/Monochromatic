@@ -49,6 +49,10 @@ use super::{
     HyperClient,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The methods of `HyperClient` that read a bounded body,
 /// collecting it or writing it to a file.
 impl HyperClient {
@@ -132,7 +136,7 @@ impl HyperClient {
         {
             return Err(HttpError {
                 url: url.to_string(),
-                message: format!("cannot create {}: {error}", parent.display()),
+                message: format!("cannot create {}: {error}", shown_in_a_sentence(parent)),
             });
         }
         let mut file: File = match File::create(target) {
@@ -140,7 +144,7 @@ impl HyperClient {
             Err(error) => {
                 return Err(HttpError {
                     url: url.to_string(),
-                    message: format!("cannot create {}: {error}", target.display()),
+                    message: format!("cannot create {}: {error}", shown_in_a_sentence(target)),
                 });
             }
         };
@@ -199,7 +203,7 @@ impl HyperClient {
                 if let Err(error) = file.write_all(data) {
                     return Err(HttpError {
                         url: url.to_string(),
-                        message: format!("cannot write {}: {error}", target.display()),
+                        message: format!("cannot write {}: {error}", shown_in_a_sentence(target)),
                     });
                 }
             }

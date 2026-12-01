@@ -19,6 +19,10 @@ use std::path::Path;
 /// Imports the report of a prune.
 use crate::prune::PruneReport;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The environment variable that asks for one line per removed path.
 pub const VERBOSE_ENV: &str = "MPM_SHADOW_VERBOSE";
 
@@ -87,7 +91,7 @@ pub fn cleanup_lines(
         "mpm-shadow: post-run cleanup after the mpm command (not part of it): removed {} superseded cached {noun} of this repository's crates ({}) under {}",
         report.deleted.len(),
         format_size(report.bytes),
-        cargo_home.join("registry").display()
+        shown_in_a_sentence(&cargo_home.join("registry"))
     );
     if !report.failed.is_empty() {
         summary.push_str(&format!(
@@ -101,13 +105,13 @@ pub fn cleanup_lines(
     let mut lines: Vec<String> = vec![summary];
     if verbose {
         for path in &report.deleted {
-            lines.push(format!("mpm-shadow: deleted stale {}", path.display()));
+            lines.push(format!("mpm-shadow: deleted stale {}", shown_in_a_sentence(path)));
         }
     }
     for (path, reason) in &report.failed {
         lines.push(format!(
             "mpm-shadow: could not remove {}: {reason}",
-            path.display()
+            shown_in_a_sentence(path)
         ));
     }
     return lines;

@@ -60,6 +60,10 @@ use super::super::util::write_atomically;
 /// which names the command that records the machine-wide lock once more.
 use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The name of the record inside this tool's state directory.
 /// Why:
@@ -199,14 +203,14 @@ pub(in crate::toolchain::worktrees) fn read_apart(file: Option<&Path>) -> TheLoc
             return TheLocksThisToolHasRead::Names(BTreeSet::new());
         }
         Err(error) => {
-            return TheLocksThisToolHasRead::CouldNotBeRead(format!("{}: {error}", at.display()));
+            return TheLocksThisToolHasRead::CouldNotBeRead(format!("{}: {error}", shown_in_a_sentence(at)));
         }
     };
     return match the_locks_named(&text) {
         Some(locks) => TheLocksThisToolHasRead::Names(locks),
         None => TheLocksThisToolHasRead::CouldNotBeRead(format!(
             "{} is not the record of the locks this tool has read or written",
-            at.display()
+            shown_in_a_sentence(at)
         )),
     };
 }
@@ -297,8 +301,8 @@ pub(in crate::toolchain::worktrees) fn record(
                  not record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock \
                  that is not there; make {} readable as this tool's record, or delete it if this account has never read \
                  or written a lock, {}",
-                lock.display(),
-                file.display(),
+                shown_in_a_sentence(lock),
+                shown_in_a_sentence(&file),
                 the_steps_after_the_record_is_mended(command)
             ));
         }
@@ -315,8 +319,8 @@ pub(in crate::toolchain::worktrees) fn record(
             "cannot create {} for the record of the locks this tool has read or written ({error}), so this run could \
              not record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that \
              is not there; check that this account may create that folder, and that the disk holding it has room, {}",
-            parent.display(),
-            lock.display(),
+            shown_in_a_sentence(parent),
+            shown_in_a_sentence(lock),
             the_steps_after_the_record_is_mended(command)
         ));
     }
@@ -334,9 +338,9 @@ pub(in crate::toolchain::worktrees) fn record(
             "cannot write the record of the locks this tool has read or written, {}: {}, so this run could not \
              record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that is \
              not there; check that this account may write that file and that the disk holding it has room, {}",
-            file.display(),
+            shown_in_a_sentence(&file),
             error.message,
-            lock.display(),
+            shown_in_a_sentence(lock),
             the_steps_after_the_record_is_mended(command)
         )),
     };

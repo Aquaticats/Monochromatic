@@ -64,6 +64,10 @@ use super::model::LockedTool;
 /// Imports `file_name_text` from `super::util`.
 use super::util::file_name_text;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The archive tools one lock names,
 /// their present versions and the prune's plan.
 mod what_a_lock_names;
@@ -308,7 +312,7 @@ pub fn remove_downloads(
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot remove the superseded downloads {}: {error}",
-                directory.display()
+                shown_in_a_sentence(&directory)
             )));
         }
     }
@@ -348,7 +352,7 @@ pub fn remove_older_archives(
         if let Err(error) = fs::remove_dir_all(&directory) {
             return Err(ToolchainError::failure(format!(
                 "cannot remove the superseded {}: {error}",
-                directory.display()
+                shown_in_a_sentence(&directory)
             )));
         }
         remove_downloads(toolchain_root, id, &name)?;
