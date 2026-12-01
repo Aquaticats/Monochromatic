@@ -1447,18 +1447,22 @@ fn a_file_the_carry_left_out_holds_back_the_deletion_and_is_named() {
 
 /// What:
 ///  The record this program writes about the processes it starts holds no deletion of the old tree back:
-///  it is the program's own bookkeeping, and the checkout lacking it is its own sweep's work.
+///  it is the program's own bookkeeping,
+///  and the checkout lacking it is its own sweep's work.
 /// Why:
 ///   Every start writes one record per process under `<common git dir>/cli-git-lock-holders/`,
 ///  and the next start in that repository removes the records of the processes that have ended
-///  (`lock_holder_record_reads.rs`, `RecordedHolders::sweep`).
-///  The old tree keeps the record of the migration and the checkout loses its copy,
+///  (`lock_holder_record_reads.rs`,
+///  `RecordedHolders::sweep`).
+///  The old tree keeps the record of the migration,
+///  and the checkout loses its copy,
 ///  so the carry reads the pair as a file the person deleted from the checkout on purpose and refuses
 ///  (issue 6827).
 ///  A record is never the person's file,
 ///  so the deletion goes on and the old tree's copy goes with the tree it belongs to.
 ///  The control plants the record with the writer's own text
-///  (`record_text`, `SELF_KIND`) and puts its second before the catch-up's,
+///  (`record_text`,
+///  `SELF_KIND`) and puts its second before the catch-up's,
 ///  which is the second a migration that crossed one leaves it in.
 ///
 /// In TS you'd write (pseudocode):

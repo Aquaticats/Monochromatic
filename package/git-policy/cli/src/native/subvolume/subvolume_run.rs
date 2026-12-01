@@ -53,12 +53,14 @@ pub const INDEX_LOCK: &str = ".git/index.lock";
 /// Why:
 ///   Every start of this program writes one record per process there,
 ///  and the next start in that repository removes the records of the processes that ended
-///  (`lock_holder_records.rs`, `lock_holder_record_reads.rs`).
+///  (`lock_holder_records.rs`,
+///  `lock_holder_record_reads.rs`).
 ///  So the old tree keeps the record of the migration,
 ///  the new tree receives its copy,
 ///  and a command run in the checkout removes that copy while the old tree keeps its own:
-///  a pass that compares the two trees would read the difference as a file the person deleted
-///  and hold the deletion of the old tree back, which is the refusal of issue 6827.
+///  a pass that compares the two trees would read the difference as a file the person deleted,
+///  and hold the deletion of the old tree back,
+///  which is the refusal of issue 6827.
 ///  A record is the bookkeeping of the commands of one tree,
 ///  never a late write of the person's to carry or to count,
 ///  and no tree pass has anything to say about it.

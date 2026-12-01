@@ -403,7 +403,8 @@ fn names_of(records: &[PathBuf]) -> Vec<String> {
 /// Why:
 ///  Every start of this program writes one record per process under `<common git dir>/cli-git-lock-holders/`,
 ///  and the next start of any command in that repository removes the records of processes that have ended
-///  (`lock_holder_record_reads.rs`, `RecordedHolders::sweep`).
+///  (`lock_holder_record_reads.rs`,
+///  `RecordedHolders::sweep`).
 ///  So a command run in the checkout between the migration and the removal,
 ///  and the removal itself,
 ///  leaves the old tree holding a record the checkout no longer has,
