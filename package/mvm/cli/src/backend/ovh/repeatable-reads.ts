@@ -14,6 +14,11 @@
  one machine and over one image are all asking the same API the same question
  about different rows.
 
+ The read a command resolves a machine by is not a wait, and it is sent again by
+ these same statuses: `./resolving-reads.ts` states how many reads it may make and
+ what its bound says, and every command that finds a machine by the listing reads
+ it through that module's one function.
+
  @module
  */
 
