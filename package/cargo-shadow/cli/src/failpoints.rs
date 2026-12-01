@@ -104,6 +104,9 @@ thread_local! {
     static RETIRE_SEES_STUCK_SCOPE: Cell<bool> = const { Cell::new(false) };
     /// Whether the next check of an absent scope's absence on this thread fails,
     /// as it does when this process sees another cgroup namespace or mount than the one the scope was planned in.
+    /// It is the stop of a run's containment that answers this one;
+    /// the run's last look has a switch of its own (`retire_reads::arm_absence_in_the_look_unverifiable`),
+    /// because the two steps ask one check and a shared switch was answered by whichever ran first (issue 6804).
     static ABSENCE_UNVERIFIABLE: Cell<bool> = const { Cell::new(false) };
     /// Whether the next publication of a journal's durable completion marker on this thread fails.
     static FINISH_COMPLETION: Cell<bool> = const { Cell::new(false) };

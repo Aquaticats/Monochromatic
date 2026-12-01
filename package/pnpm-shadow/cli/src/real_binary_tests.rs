@@ -1,9 +1,14 @@
 //! The unit tests of the PATH lookup:
 //! the first executable wins,
-//! non-executables and the shadow itself are skipped.
+//! non-executables and the shadow itself are skipped,
+//! and every entry it passed over is kept with its reason (issue 6754).
 
-/// Imports the function under test.
-use crate::real_binary::find_in_path;
+/// Imports the reasons the lookup keeps and the function under test.
+use crate::lookup_skip::SkipReason;
+use crate::real_binary::{
+    Lookup,
+    find_in_path,
+};
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
 
@@ -81,9 +86,14 @@ fn the_first_executable_in_path_order_wins() {
     let expected: PathBuf = write_program(first.path(), EXECUTABLE_MODE);
     write_program(second.path(), EXECUTABLE_MODE);
 
-    let found = find_in_path(NAME, path_value(&[first.path(), second.path()]), &[]);
+    let lookup: Lookup = find_in_path(
+        NAME,
+        path_value(&[first.path(), second.path()]),
+        Path::new(""),
+        &[],
+    );
 
-    assert_eq!(found, Some(expected));
+    assert_eq!(lookup.found, Some(expected));
 }
 
 #[test]
@@ -93,9 +103,23 @@ fn a_file_without_an_execute_bit_is_skipped() {
     write_program(plain.path(), PLAIN_MODE);
     let expected: PathBuf = write_program(runnable.path(), EXECUTABLE_MODE);
 
-    let found = find_in_path(NAME, path_value(&[plain.path(), runnable.path()]), &[]);
+    let lookup: Lookup = find_in_path(
+        NAME,
+        path_value(&[plain.path(), runnable.path()]),
+        Path::new(""),
+        &[],
+    );
 
-    assert_eq!(found, Some(expected));
+    assert_eq!(lookup.found, Some(expected));
+    // The file without an execute bit is kept with the reason a person has to read, and the found program behind it
+    // does not remove it from the list.
+    assert!(
+        matches!(
+            lookup.passed_over.first().map(|entry| return &entry.reason),
+            Some(SkipReason::NoExecuteBit)
+        ),
+        "the plain file was not kept with its reason"
+    );
 }
 
 #[test]
@@ -111,22 +135,42 @@ fn a_candidate_that_resolves_to_the_shadow_is_skipped_under_any_name() {
     let expected: PathBuf = write_program(real_directory.path(), EXECUTABLE_MODE);
     let resolved_shadow: PathBuf = std::fs::canonicalize(&shadow).expect("resolve the shadow");
 
-    let found = find_in_path(
+    let lookup: Lookup = find_in_path(
         NAME,
         path_value(&[link_directory.path(), real_directory.path()]),
-        &[resolved_shadow],
+        &resolved_shadow,
+        &[],
     );
 
-    assert_eq!(found, Some(expected));
+    assert_eq!(lookup.found, Some(expected));
+    assert_eq!(lookup.passed_over.len(), 1);
+    assert!(
+        matches!(lookup.passed_over[0].reason, SkipReason::IsThisShadow),
+        "the shadow's own link was named for another reason"
+    );
 }
 
 #[test]
 fn an_empty_path_entry_is_ignored_and_a_missing_program_is_none() {
     let empty = scratch();
 
-    let found = find_in_path(NAME, format!(":{}:", empty.path().display()), &[]);
+    let lookup: Lookup = find_in_path(
+        NAME,
+        format!(":{}:", empty.path().display()),
+        Path::new(""),
+        &[],
+    );
 
-    assert_eq!(found, None);
+    assert_eq!(lookup.found, None);
+    // Both empty entries are kept, so the line can say they were never searched.
+    assert_eq!(lookup.passed_over.len(), 2);
+    assert!(
+        lookup
+            .passed_over
+            .iter()
+            .all(|entry| matches!(entry.reason, SkipReason::EmptyEntry)),
+        "an empty entry was kept for another reason"
+    );
 }
 
 #[test]
@@ -142,17 +186,32 @@ fn every_resolved_path_in_the_skip_list_is_skipped_not_only_the_first() {
         std::fs::canonicalize(&tried).expect("resolve the tried candidate"),
     ];
 
-    let found = find_in_path(
+    let lookup: Lookup = find_in_path(
         NAME,
         path_value(&[
             launcher_directory.path(),
             tried_directory.path(),
             real_directory.path(),
         ]),
-        &skip,
+        &skip[0],
+        &skip[1..],
     );
 
-    assert_eq!(found, Some(expected));
+    assert_eq!(lookup.found, Some(expected));
+    // The first candidate is the shadow's own program and the second was picked by an earlier start, so the two are
+    // named for two different reasons.
+    assert_eq!(lookup.passed_over.len(), 2);
+    assert!(
+        matches!(lookup.passed_over[0].reason, SkipReason::IsThisShadow),
+        "the shadow's own program was named for another reason"
+    );
+    assert!(
+        matches!(
+            lookup.passed_over[1].reason,
+            SkipReason::PassedOverByAnEarlierStart
+        ),
+        "a candidate an earlier start picked was kept for another reason"
+    );
 }
 
 /// What:
@@ -195,7 +254,79 @@ fn finds_the_program_behind_an_entry_that_is_not_valid_text() {
     // ```
     let value: OsString = OsString::from_vec(bytes);
 
-    let found = find_in_path(NAME, &value, &[]);
+    let lookup: Lookup = find_in_path(NAME, &value, Path::new(""), &[]);
 
-    assert_eq!(found, Some(expected));
+    assert_eq!(lookup.found, Some(expected));
+}
+
+/// What:
+/// `fn a_link_to_nowhere(directory: &Path) -> PathBuf` puts a symbolic link named `NAME` in `directory` that leads to
+/// a file which is not there,
+/// and answers its path.
+/// Why:
+/// It is the state an upgrade in progress leaves behind,
+/// and the lookup has to keep it with the reason a person can act on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aLinkToNowhere = (directory: string): string => { const link = join(directory, NAME); symlink(join(directory, 'gone'), link); return link; };
+/// ```
+fn a_link_to_nowhere(directory: &Path) -> PathBuf {
+    let link: PathBuf = directory.join(NAME);
+    symlink(directory.join("gone"), &link).expect("link a file that is not there");
+    return link;
+}
+
+#[test]
+fn a_link_to_nowhere_and_a_folder_are_kept_with_their_own_reasons() {
+    let dangling_directory = scratch();
+    let folder_directory = scratch();
+    let dangling: PathBuf = a_link_to_nowhere(dangling_directory.path());
+    let folder: PathBuf = folder_directory.path().join(NAME);
+    std::fs::create_dir_all(&folder).expect("make a folder named pnpm");
+
+    let lookup: Lookup = find_in_path(
+        NAME,
+        path_value(&[dangling_directory.path(), folder_directory.path()]),
+        Path::new(""),
+        &[],
+    );
+
+    assert_eq!(lookup.found, None);
+    let reasons: Vec<&SkipReason> = lookup
+        .passed_over
+        .iter()
+        .map(|entry| return &entry.reason)
+        .collect();
+    assert_eq!(reasons.len(), 2, "an entry was kept twice or not at all");
+    assert!(
+        matches!(reasons[0], SkipReason::DanglingLink),
+        "the dangling link was not read as one"
+    );
+    assert!(
+        matches!(reasons[1], SkipReason::Folder),
+        "the folder was not read as one"
+    );
+    assert_eq!(lookup.passed_over[0].path, dangling);
+    assert_eq!(lookup.passed_over[1].path, folder);
+}
+
+#[test]
+fn a_search_that_finds_the_program_keeps_only_the_entries_it_passed_over() {
+    let missing_directory = scratch();
+    let real_directory = scratch();
+    let expected: PathBuf = write_program(real_directory.path(), EXECUTABLE_MODE);
+
+    let lookup: Lookup = find_in_path(
+        NAME,
+        path_value(&[missing_directory.path(), real_directory.path()]),
+        Path::new(""),
+        &[],
+    );
+
+    assert_eq!(lookup.found, Some(expected));
+    assert!(
+        lookup.passed_over.is_empty(),
+        "a folder with nothing named pnpm in it was kept as a reason"
+    );
 }
