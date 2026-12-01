@@ -652,6 +652,14 @@ export * from './spawn-errors.ts';
  @internal
  */
 export { spawn, } from './spawn.ts';
+/**
+ The definition each template bake writes for the machine that bakes it, exposed for
+ built-artifact verification: each builder takes the bake's own arguments and no network
+ word, so a test of what a bake defines runs no machine.
+
+ @internal
+ */
+export * from './template-definition.ts';
 export * from './update.ts';
 /**
  Guest agent readiness and shutdown waits, exposed for built-artifact verification.

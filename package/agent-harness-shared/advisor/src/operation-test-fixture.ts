@@ -243,7 +243,16 @@ export function operationFixture({
       at: started + plan.after,
       run: function deliverResponse(): void { pending.resolve(response(plan,),); },
     },);
-    return await pending.promise;
+    /**
+     Terminal answer this request received.
+     */
+    const answered = await pending.promise;
+    input.onRequestSettled({
+      stopReason: answered.stopReason,
+      ...(answered.errorMessage === undefined ? {} : { diagnostic: answered.errorMessage, }),
+      usage: answered.usage,
+    },);
+    return answered;
   }
 
   /**
