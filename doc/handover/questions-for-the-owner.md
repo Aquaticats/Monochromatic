@@ -18,85 +18,65 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Open: do the clock states no pass can tell count against the bar for turning the cleanup service on? (recorded 2026-12-01T09:04:46-05:00)
+## Veto open: `cargo-shadow`'s record of mount points keeps every line again (recorded 2026-12-01T09:50:33-05:00)
 
-Ready for the next dialog.
-The wording is a Sonnet reader's,
-shortened here.
+A merge of this morning made a cleanup pass forget a mount point,
+once its folder was gone and no pass had seen it mounted for seven days.
+Build folders on a drive that is away for longer than a week could then be removed.
+A gate read found that your bar for the cleanup service counts that as a wrong removal,
+and that the change was not needed for the speed fix it came with.
+The session takes it back before any release carries it:
+the record keeps every line,
+as the last release does.
+What that gives up:
+a line for a folder that will never hold a file system again stays until a person removes it.
+The decision record has the whole of it under its heading on the mount record's seven-day drop.
+To veto,
+write under this heading "bound the record" and how long,
+or say so in the session.
 
-`cargo-shadow` has a cleanup that deletes build folders,
-old build units,
-run records,
-container images and dated toolchains once they have gone unused for a set number of days.
-If the machine's clock is set forward by days,
-everything looks older than it is,
-and the cleanup deletes things a person still builds from.
-What goes is what a build makes again or a download fetches again,
-never a source file.
-The tool keeps the clock's reading and the boot time of its last pass in a small file,
-`lean-clock`,
-and compares the two at the next pass,
-so a step shows.
-It needs an earlier reading for that.
-In three states it has none:
-the first pass on an account or after that file was removed by hand;
-the first pass after a reboot;
-and a machine with no state folder.
-There it trusts the clock the machine reports,
-and a more careful first pass would only delay the same removal by one pass.
+## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
 
-The owner's bar for turning the cleanup service on is that a release is installed,
-its dry run lists neither named tree,
-and "its read names no wrong removal in any state,
-fault states included".
-On 2026-12-01 the owner accepted one state as a stated limit and said nothing of the others.
-The read of `0.1.5-alpha.29` lists these clock states as removals that still happen,
-so as written no release can pass the bar.
-The service is off.
+The wrapper prints commands for you to paste.
+A word with a control character or a byte that is not UTF-8 is printed in a form bash,
+zsh and ksh read,
+and fish does not.
+Measured on fish 4.9.3:
+the pasted word ends with "Expected a variable name after this $" and status 127.
+A round's page left this as your choice because nobody had run the word in fish.
+The session ran it and filed issue 6833,
+whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
+each measured,
+or that the line says which shells it is for where no one form can carry a word.
+To veto,
+write under this heading what you want,
+or say so in the session.
 
-### Option A (recommended): accept these clock states as stated limits
+## Veto open: a single read of the machine listing is sent again when the provider gives no usable answer (recorded 2026-12-01T09:30:50-05:00)
 
-How it works:
-the tool does not change.
-The decision record names the states,
-and the README and the clock page say the owner accepted them,
-as they do for the mount state.
-What it stores for good:
-that section and those sentences.
-What it gives up:
-a clock set two or more days forward before the tool's first pass,
-before a reboot,
-or on a machine with no state folder can make a pass delete things that look old only because of the step,
-and no line says so.
-Example:
-a machine whose clock restarted five days ahead runs `cargo-shadow lean run` as its first pass after the boot.
-A tree last built three days ago is weighed as eight days idle against a seven-day bar and removed,
-and its next build compiles from scratch.
-
-### Option B: keep counting them
-
-How it works:
-the tool does not change and the bar stays as written.
-Every read keeps naming these states,
-so no release meets the bar's last part,
-and the service goes on only by the owner's own word or after a later round closes the states.
-What it stores for good:
-nothing.
-What it gives up:
-the bar stops being a test a release can pass,
-and the service stays off while the pool fills.
-
-### Ranking of the two options
-
-A over B.
-B protects nothing that A does not,
-since the states are open under both,
-and it only keeps the service off.
-A gives up a rebuild after a step no pass could have seen,
-which is the cost accepted for the mount state.
-Accepting now and closing the states later,
-if a measurement shows the kernel's flag for a synchronized clock can,
-is reachable from A.
+`mvm push`,
+`exec` and `pull` find an OVHcloud machine by listing the project's machines once.
+On 2026-12-01 that listing answered 500 five times in one round,
+and each command ended there,
+while the same command a minute later worked
+(issue 6830;
+the record is `package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`).
+The package already sends a failed read again inside a wait,
+and says nothing of a single read.
+The session's pick,
+given to the round on issue 6830 as a suggestion:
+the single read is sent again by the same rule,
+inside a bound the round can cite a reason for;
+a request that creates,
+changes or destroys a machine is never sent twice.
+If the round can cite no bound,
+it builds no second read,
+and the failure line says instead that the listing failed,
+that the machine was not touched,
+and that the command can be run again.
+To veto,
+write under this heading what you want,
+or say so in the session.
 
 ## Veto open: the other takings of the gate read of the shadow tools' design choices (recorded 2026-12-01T08:06:11-05:00)
 

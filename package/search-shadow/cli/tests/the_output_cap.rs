@@ -287,6 +287,68 @@ fn every_shadowed_tool_is_capped_the_same_way() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("search-shadow: stopped"));
 }
 
+/// A tool that acts while it prints is ended where it stood,
+/// and the line says so.
+#[test]
+fn a_tool_that_acts_while_it_prints_is_stopped_partway_and_the_line_says_so() {
+    // What:     `CHUNK_BYTES` is the output one action is worth and `CHUNKS` is how many actions the stand-in would do
+    // if nothing stopped it; its body prints one chunk and appends one line to `action.txt` for each of them, which is
+    // the shape of `find -fprintf FILE -print`.
+    // Why:      Measured with the real tool on 2026-12-01T08:20:26-05:00, GNU find 4.11.0 over `/usr/share`:
+    // `-fprintf FILE '%p\n' -print` made 237,584 actions run directly and 141,246 through the shadow, so the work of a
+    // capped run really does stop with its output; this stands a fixture in front of the same shape without a copy of
+    // a system tree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const CHUNK_BYTES = 65_536; const CHUNKS = 512;
+    // writeScript(real, 'find', `chunk=0; while [ $chunk -lt ${CHUNKS} ]; do printf '%${CHUNK_BYTES}s' a; echo chunk $chunk >> action.txt; chunk=$((chunk+1)); done`);
+    // ```
+    const CHUNK_BYTES: u64 = 65_536;
+    const CHUNKS: u64 = 512;
+    let (root, path_variable) = make_world();
+    let body: String = format!(
+        "chunk=0\nwhile [ \"$chunk\" -lt {CHUNKS} ]; do\n  printf '%{CHUNK_BYTES}s' a\n  printf 'chunk %s\\n' \"$chunk\" >> action.txt\n  chunk=$((chunk+1))\ndone"
+    );
+    write_script(&root.path().join("real"), "find", &body);
+
+    let output: Output = run_tool(root.path(), "find", &texts(&["x", "-name", "y"]), &path_variable);
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    let actions: String = fs::read_to_string(root.path().join("action.txt")).expect("the stand-in's action file");
+
+    assert_eq!(output.stdout.len() as u64, MAX_OUTPUT_BYTES, "{stderr}");
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains("was ended where it stood"),
+        "the line must say the command was ended where it stood: {stderr}"
+    );
+    assert!(
+        stderr.contains("its work is partial"),
+        "the line must say the work is partial: {stderr}"
+    );
+    // What:     `action_lines` counts what the stand-in did before it was ended, and the two bounds are the stop's own
+    // arithmetic: at least one action ran, and no action ran that the cap did not let through, with one chunk for the
+    // bytes already in the pipe when the copy stopped.
+    // Why:      The whole finding is that the actions stop where the output does; a fixture that did them all would show
+    // the opposite of what the line says.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const actionLines = actions.split('\n').filter((l) => l !== '').length;
+    // expect(actionLines).toBeLessThan(CHUNKS); expect(actionLines).toBeLessThanOrEqual(MAX_OUTPUT_BYTES / CHUNK_BYTES + 1);
+    // ```
+    let action_lines: u64 = actions.lines().count() as u64;
+    assert!(action_lines > 0, "the stand-in must have begun its actions: {stderr}");
+    assert!(
+        action_lines < CHUNKS,
+        "the actions must stop with the output, and {action_lines} of {CHUNKS} ran"
+    );
+    assert!(
+        action_lines <= MAX_OUTPUT_BYTES / CHUNK_BYTES + 1,
+        "the actions ran past what the cap let through: {action_lines} chunks of {CHUNK_BYTES} bytes"
+    );
+}
+
 /// A terminal shows the whole output:
 /// the cap is for an output nothing is watching,
 /// so with a terminal on standard output the shadow still replaces itself with the real tool and prints everything.

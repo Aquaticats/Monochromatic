@@ -1894,3 +1894,94 @@ fn a_resumed_copy_names_what_it_left_out() {
     );
     remove(root.as_path());
 }
+
+/// What:
+/// A copy the ceiling stopped writes the record that names its worktree and then removes its journal and its stage,
+/// and a kill between that write and the first removal leaves the journal whole in the staged phase,
+/// with the stage beside it and the record the copy wrote.
+/// The next command in the worktree installs that stage,
+/// and the record the stopped copy left must go with the copy it describes.
+/// Why:
+/// The record promises that files are missing there,
+/// so an installation that finishes the copy keeps nothing of that promise;
+/// a record that outlives it is read by every later command,
+/// which then says files are missing beside the very files it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopped = await aCopyStoppedAtItsCeiling(source, topic); expect(unfilledRecordsExist(common)).toBe(true); const report = await recoverWorktreeCopyTransactions(common); expect(read(topic, 'cache/data')).toBe('payload'); expect(unfilledRecordsExist(common)).toBe(false); expect(report.notices.join('\n')).not.toContain('holds less than');
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_record_a_stopped_copy_wrote_before_its_journal_went_is_settled_by_the_command_that_installs_it()
+ {
+    let root: PathBuf = fixture("recovery-record-beside-a-journal");
+    let (source, topic) = linked_source(root.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    // What: the claim, the stage and the journal of one copy, made in the order the release makes them.
+    // Why: the state a kill leaves between the record's write and the journal's removal is these three files, and the
+    // release's own writers make each of them here rather than a stand-in.
+    let claim: crate::worktree_copy_stage_claim::StageClaim =
+        claim_stage_for(common.as_path(), topic.as_path(), &dead_copy_owner())
+            .expect("the claim a copy stages under");
+    let snapshot: StagedSnapshot = stage_ignored_snapshot(
+        &git_context(),
+        source.as_path(),
+        claim.container(),
+        &[],
+        &CopySelection::Ignored,
+    )
+    .expect("staged");
+    let journal: PendingJournal = create_journal_for(
+        common.as_path(),
+        topic.as_path(),
+        &snapshot,
+        &dead_copy_owner(),
+    )
+    .expect("journal");
+    // What: the add's claim is released once the journal names its stage, which is the release's own order.
+    // Why: the release releases it before it asks the ceiling, so the state a kill in that window leaves holds a
+    // record and a journal and no claim at all; a control that left the claim standing would settle a different state.
+    claim
+        .release()
+        .expect("the claim is released once a journal names the stage");
+    // What: the record the stopping copy writes before it removes its journal and its stage, written by the release's
+    // own function for that step.
+    // Why: a kill after this write and before the first removal leaves the journal whole, so the next command installs
+    // that stage and must end this record with the copy it describes; and a control that wrote the record itself could
+    // not see which name the release gives it.
+    crate::worktree_copy_synchronize::remember_a_copy_that_stopped_at_its_ceiling(
+        common.as_path(),
+        &journal,
+        topic.as_path(),
+        source.as_path(),
+        &crate::worktree_copy_ceiling::CopyCeiling::lasting(std::time::Duration::ZERO),
+    )
+    .expect("the record a stopped copy writes");
+    assert!(
+        unfilled_records_exist(common.as_path()).expect("the journal root is readable"),
+        "the stopped copy wrote a record before it removed anything, and this one is not there: {}",
+        journal.path.display()
+    );
+    let report: RecoveryReport =
+        recover_worktree_copy_transactions(common.as_path()).expect("the pass");
+    assert_eq!(
+        std::fs::read(topic.join("cache/data")).expect("the command installed the stage"),
+        b"payload",
+        "the journal this record stands beside is the copy that installs: {report:?}"
+    );
+    assert_eq!(
+        report.recovered, 1,
+        "the command installs exactly the copy the kill left: {report:?}"
+    );
+    assert!(
+        !unfilled_records_exist(common.as_path()).expect("the journal root is readable"),
+        "the record went with the copy it describes, so no later command says files are missing there: {report:?}"
+    );
+    let said: String = report.notices.join("\n");
+    assert!(
+        !said.contains("holds less than"),
+        "no line names a worktree that holds its ignored entry: {said}"
+    );
+    remove(root.as_path());
+}
