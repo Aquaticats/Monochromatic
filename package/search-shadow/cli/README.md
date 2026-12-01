@@ -225,6 +225,83 @@ Measured 2026-11-30 with bash 5.3.20 and coreutils 9.12,
 against a four-line script whose first line names an interpreter no machine has
 and a copy of `/usr/bin/true` whose `PT_INTERP` names a path that does not exist.
 
+## The name a started tool shows
+
+A process list names a process after the last segment of the path its start was given,
+not after the file that path leads to (the kernel's `kbasename(bprm->filename)`,
+`fs/exec.c`).
+A start through `/proc/self/fd/<n>`,
+which is how a compiled program is started so that the file that runs is the file that was checked,
+therefore showed the descriptor's number where the tool's name belongs:
+`pgrep rg` and `pgrep --exact rg` found nothing,
+`pkill rg` and `killall rg` had no target,
+and `top` and `ps` showed a digit (finding M1 of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md`).
+
+The start now goes through a symbolic link whose own name is the name the tool was called by,
+pointing at `/proc/self/fd/<n>`.
+The kernel follows the link to the same open file,
+so the program that runs is still the one
+that was checked,
+and it names the process after the link:
+`comm` says `rg` or `grep`,
+and `pgrep`,
+`pkill` and `killall` by that name find it.
+The link lives in a folder made for that one start,
+under the first of `$XDG_RUNTIME_DIR`,
+`$TMPDIR`,
+`$HOME/.cache` and `/tmp` that this account may write in
+(`<folder>/monochromatic-shadow-start-names-<account number>/start-<process number>-<n>/<tool>`).
+A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
+a start that replaces the shadow's own process cannot,
+and the next start removes a folder older than a minute.
+
+`argv[0]` is the name the tool was called by,
+so the tool's own messages name the program the way a person typed it:
+`grep needle no-such-file` prints `grep: no-such-file: No such file or directory`
+through the shadow as it does directly,
+rather than the real tool's path (issue 6779).
+A multi-call program still picks its applet,
+because the last segment of that name is the one the person typed.
+
+### When the name cannot be right
+
+A machine that gives the shadow no folder it may write in leaves the start where every release
+up to 0.2.3-alpha.3 had it:
+through `/proc/self/fd/<n>` itself,
+which runs the same checked file and names the process after the descriptor's number.
+No kernel makes the name wrong here,
+because the name is the last segment of the path as written,
+and that segment is the link's:
+measured on `6.12.100+deb13-cloud-amd64`,
+a long-term branch,
+the kernel named the process
+after the link as it does on `7.3.6-3-cachyos`
+(`doc/start-names/start-routes-on-6.12.100-deb13-cloud-amd64.txt`).
+What differs between kernels is the other route,
+`execveat` on a descriptor with an empty path,
+which is named after the file's own name only from 6.14 and on the long-term branches that carry that backport
+(`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`).
+
+What a person sees on such a machine is the older behaviour:
+`comm`,
+`top` and `ps` show a number,
+`pgrep <tool>` and `pkill <tool>` find nothing,
+and the process is found by its command line instead:
+
+```bash
+# The tool is found by the word that starts its command line, which is right on every kernel.
+pgrep --full --exact "grep needle"
+# Or by the descriptor's number, which the name shows as its own process number would be.
+pgrep --exact 3
+# The command line of any process, whatever its name.
+tr '\0' ' ' < /proc/<process>/cmdline
+```
+
+The name a start is given is at most 15 bytes,
+because the kernel keeps that many
+(`TASK_COMM_LEN`);
+every name this crate shadows is shorter.
+
 ## Never starts a shadow
 
 The owner's rule:
