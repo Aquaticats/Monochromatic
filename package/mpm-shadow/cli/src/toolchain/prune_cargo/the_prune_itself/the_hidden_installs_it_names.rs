@@ -14,7 +14,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-hidden-installs-it-names.ts
-//! export function pruneHiddenSiblings(scope: Scope, every: Map<string, NamedArchive>, dryRun: boolean, removed: string[]): void;
+//! export function pruneHiddenSiblings(every: Map<string, NamedArchive>, listed: ListedVersionDirectories[], dryRun: boolean, removed: string[]): void;
 //! ```
 
 /// Imports the sorted collection the plan of deletions is held in.
@@ -44,13 +44,11 @@ use super::super::super::published_archive::{
     NamedArchive,
     is_finished,
 };
-/// Imports what this file uses from the toolchain scope.
-use super::super::super::scope::Scope;
-/// Imports the words a failed run leaves behind.
+/// Imports what a failed run leaves behind,
+/// and the listing of the tool directories the prune above took before it read any lock.
 use super::super::what_a_failed_run_says_it_removed::after_removing;
-/// Imports every tool directory under the toolchain root,
-/// which the prune above this file lists once for both passes.
-use super::tool_directories;
+/// Imports the listing type the prune above hands this pass.
+use super::super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
 
 /// What:
 /// What a `prune --toolchain` run read at a hidden name whose installer it cannot judge:
@@ -244,19 +242,30 @@ fn the_line_for_a_name_it_cannot_judge(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pruneHiddenSiblings(scope: Scope, every: Map<string, NamedArchive>, dryRun: boolean, removed: string[]): void
+/// function pruneHiddenSiblings(every: Map<string, NamedArchive>, listed: ListedVersionDirectories[], dryRun: boolean, removed: string[]): void
 /// ```
 pub(super) fn prune_hidden_siblings(
-    scope: &Scope,
     every: &BTreeMap<String, NamedArchive>,
+    listed: &[ListedVersionDirectories],
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
 ) -> Result<(), ToolchainError> {
-    for (id, directory) in tool_directories(&scope.toolchain_root)? {
+    // What: the tool directories the prune above this file listed before it read any lock,
+    //  paired with their names, which is what the pass below reads them as.
+    // Why: this pass removes directories for a tool, and a tool directory created after the listing held no hidden name
+    //  when the run looked, so the same listing answers both passes and neither lists a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const tool of listed) { const id = tool.name; const directory = tool.directory; ... }
+    // ```
+    for tool in listed {
+        let id: &str = &tool.name;
+        let directory: &Path = &tool.directory;
         let siblings =
-            hidden_siblings(&directory).map_err(|error| return after_removing(error, removed))?;
+            hidden_siblings(directory).map_err(|error| return after_removing(error, removed))?;
         for sibling in siblings {
-            let archive: Option<&NamedArchive> = every.get(&id);
+            let archive: Option<&NamedArchive> = every.get(id);
             let named_version: bool = archive.is_some_and(|named| {
                 return named.versions.contains(&sibling.version);
             });
@@ -274,7 +283,7 @@ pub(super) fn prune_hidden_siblings(
                     // const read = whatItRead(directory, sibling.path, sibling.version, firstBin);
                     // ```
                     let read: WhatItRead =
-                        what_it_read(&directory, &sibling.path, &sibling.version, first_bin);
+                        what_it_read(directory, &sibling.path, &sibling.version, first_bin);
                     // What: the crate's notice writer says the line about the name this run leaves
                     //  and drops a write the stream refuses.
                     // Why: the prune goes on to the next name and ends 0, so this line is a notice about
@@ -287,7 +296,7 @@ pub(super) fn prune_hidden_siblings(
                     crate::notices::say(&format!(
                         "mpm-shadow: {}",
                         the_line_for_a_name_it_cannot_judge(
-                            &id,
+                            id,
                             &sibling.version,
                             &sibling.path,
                             read

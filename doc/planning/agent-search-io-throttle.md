@@ -544,6 +544,11 @@ the only
 `unsafe` code,
 in `src/priority.rs`) and replaces itself with the real tool,
 so it adds no process.
+A run whose standard output is not a terminal is the exception:
+the shadow stays alive as the real tool's parent and caps that output at 8 MiB,
+which is one extra process and one pipe copy per search,
+and the crate's `README.md` section "The output cap" says what it costs,
+what it rests on and what it does not do.
 Started as `search-shadow`
 it offers `link DIRECTORY`,
 which links a name only when a real tool of that name is on `PATH`,
@@ -575,9 +580,14 @@ The owner decided on 2026-10-29 that breaking scripts which rely on plain GNU be
 
 Checks:
 `cargo clippy --deny warnings` clean;
-45 nextest tests pass (unit tests for each policy plus process-level tests in
+203 nextest tests pass on 2026-11-30 (`mise run //package/search-shadow/cli:test`,
+unit tests for each policy plus process-level tests in
 which a fake real tool reports `best-effort: prio 7` under the shadow and does not when run alone,
 grep and find refusals,
+the output cap's byte boundary,
+its terminal exception,
+a failed delivery,
+an early-closed pipe and a carried signal,
 and a non-UTF-8 argument passed through byte for byte).
 `mise run //package/search-shadow/cli:test:container` builds a podman
 image holding the real tools this host lacks and checks each shadow against its real tool;

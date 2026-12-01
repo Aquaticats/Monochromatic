@@ -124,19 +124,19 @@ export function theSteps({
     ],
     [
       'layout',
-      async function layout() {
+      async function layout(): Promise<void> {
         await guestLayout({ chosen, },);
       },
     ],
     [
       'build',
-      async function build() {
+      async function build(): Promise<void> {
         await buildAndInstall({ chosen, },);
       },
     ],
     [
       'rebuild',
-      async function rebuild() {
+      async function rebuild(): Promise<void> {
         // A build over the tree the last one left, so cargo reuses every dependency artifact.
         await buildInGuest({
           chosen,
@@ -151,43 +151,43 @@ export function theSteps({
     ],
     [
       'harness',
-      async function harness() {
+      async function harness(): Promise<void> {
         await harnessInGuest({ chosen, },);
       },
     ],
     [
       'record',
-      async function record() {
+      async function record(): Promise<void> {
         await recordTheCheckout({ chosen, },);
       },
     ],
     [
       'units',
-      async function units() {
+      async function units(): Promise<void> {
         await theUnitsReadBack({ chosen, },);
       },
     ],
     [
       'refusals',
-      async function refusals() {
+      async function refusals(): Promise<void> {
         await theRefusals({ chosen, },);
       },
     ],
     [
       'underlay',
-      async function underlay() {
+      async function underlay(): Promise<void> {
         await theImmutableEntry({ chosen, },);
       },
     ],
     [
       'snapdir',
-      async function snapdir() {
+      async function snapdir(): Promise<void> {
         await theSnapdirInheritance({ chosen, },);
       },
     ],
     [
       'boot',
-      async function boot() {
+      async function boot(): Promise<void> {
         await installThePlan({ chosen, },);
         await rebootTheGuest({ chosen, },);
         await readTheBoot({
@@ -205,25 +205,25 @@ export function theSteps({
     ],
     [
       'boot-install',
-      async function bootInstall() {
+      async function bootInstall(): Promise<void> {
         await installThePlan({ chosen, },);
       },
     ],
     [
       'boot-clone',
-      async function bootClone() {
+      async function bootClone(): Promise<void> {
         await makeTheClone({ chosen, },);
       },
     ],
     [
       'boot-reboot',
-      async function bootReboot() {
+      async function bootReboot(): Promise<void> {
         await rebootTheGuest({ chosen, },);
       },
     ],
     [
       'boot-read',
-      async function bootRead() {
+      async function bootRead(): Promise<void> {
         await readTheBoot({
           chosen,
           expect: 'healthy',
@@ -232,7 +232,7 @@ export function theSteps({
     ],
     [
       'boot-read-failed',
-      async function bootReadFailed() {
+      async function bootReadFailed(): Promise<void> {
         await readTheBoot({
           chosen,
           expect: 'failed',
@@ -241,13 +241,13 @@ export function theSteps({
     ],
     [
       'migration',
-      async function migration() {
+      async function migration(): Promise<void> {
         await migrateAndRollBack({ chosen, },);
       },
     ],
     [
       'remove',
-      async function remove() {
+      async function remove(): Promise<void> {
         await removeThePlan({ chosen, },);
       },
     ],

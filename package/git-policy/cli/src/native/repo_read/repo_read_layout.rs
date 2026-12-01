@@ -83,6 +83,7 @@ use crate::repo_read_layout_repository_format::{
 };
 pub use crate::repo_read_object_format::ObjectFormat;
 use crate::the_switch_that_turns_the_answers_off::enabled;
+/// The repository shape Git answered for this invocation.
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -114,6 +115,33 @@ pub struct RepoLayout {
     pub prefix: Vec<u8>,
     /// The object hash of the repository.
     pub object_format: ObjectFormat,
+}
+
+/// What:
+///  The start directory below the worktree top,
+///  with a trailing `/`,
+/// or nothing when the start directory is not below it.
+/// Why:
+///   Git prints the prefix of the directory its command starts in,
+/// and two callers build it here:
+///  the walk-up reader that found the worktree,
+///  and the reader that is handed the directory names Git answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prefixBelow(start: string, worktree: string): Uint8Array | undefined;
+/// ```
+pub(crate) fn prefix_below(
+    start: &Path,
+    worktree: &Path,
+) -> Option<Vec<u8>> {
+    let relative: &Path = start.strip_prefix(worktree).ok()?;
+    let mut prefix: Vec<u8> = Vec::new();
+    for component in relative.components() {
+        prefix.extend_from_slice(component.as_os_str().as_encoded_bytes());
+        prefix.push(b'/');
+    }
+    return Some(prefix);
 }
 
 /// What:
@@ -217,12 +245,7 @@ fn finish(
     if !head_is_valid(head.as_str(), object_format) {
         return None;
     }
-    let relative: &Path = start.strip_prefix(worktree).ok()?;
-    let mut prefix: Vec<u8> = Vec::new();
-    for component in relative.components() {
-        prefix.extend_from_slice(component.as_os_str().as_encoded_bytes());
-        prefix.push(b'/');
-    }
+    let prefix: Vec<u8> = prefix_below(start, worktree)?;
     return Some(RepoLayout {
         git_dir,
         common_dir,

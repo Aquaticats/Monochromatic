@@ -9,6 +9,7 @@ use std::fs;
 
 use clap::Command;
 
+use super::scope::ScopeKind;
 use super::agree::compare;
 use super::commands::subcommands;
 use super::error::ErrorKind;
@@ -64,7 +65,7 @@ pub(super) fn names(given: &[&str]) -> Vec<String> {
 }
 
 fn registry_plan() -> Plan {
-    return parse_plan(REGISTRY_PLAN, "registry plan").expect("the plan parses");
+    return parse_plan(ScopeKind::Repo, REGISTRY_PLAN, "registry plan").expect("the plan parses");
 }
 
 /// The state every named-update test starts from:
@@ -605,14 +606,14 @@ fn offline_lock_and_the_gate_name_update_with_the_new_tool_id() {
         );
     }
     let loaded =
-        parse_lock(&fs::read_to_string(&scope.lock_file).expect("read"), "lock").expect("parses");
+        parse_lock(ScopeKind::Repo, &fs::read_to_string(&scope.lock_file).expect("read"), "lock").expect("parses");
     let verdict = compare(&registry_plan_with_vite(), &loaded);
     assert_eq!(verdict.ids_needing_update(), vec!["npm:vite".to_string()]);
 }
 
 fn registry_plan_with_vite() -> Plan {
     let text = REGISTRY_PLAN.replace(WRANGLER_LINE, &format!("{WRANGLER_LINE}{VITE_LINE}"));
-    return parse_plan(&text, "plan with vite").expect("parses");
+    return parse_plan(ScopeKind::Repo, &text, "plan with vite").expect("parses");
 }
 
 //endregion

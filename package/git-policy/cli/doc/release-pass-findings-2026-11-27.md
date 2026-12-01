@@ -9,7 +9,7 @@ The part before that is the round of 2026-11-28 that kept the forced removal's t
 The round of 2026-11-29 over `0.6.1-alpha.56` answered a second pass over that release.
 The round of 2026-11-30 took the six points the two alpha.55 reads left open.
 The round of 2026-11-29 over `0.6.1-alpha.57` answered the second pass over that release.
-Six parts answer the second pass over `0.6.1-alpha.58`,
+Seven parts answer the second pass over `0.6.1-alpha.58`,
 and each names in its own heading the findings it took:
 the holder scan's refused links;
 one of its Mediums,
@@ -21,8 +21,11 @@ its Mediums 4 and 5 and its Lows 11 and 15,
 which are the detached child's claim,
 the answer a later command reads,
 the destroy's name and the stop's socket;
-and its ninth and fourteenth findings,
-the system unit's phase and a typed two-force removal against a held clone.
+its ninth and fourteenth findings,
+which are the system unit's phase and a typed two-force removal against a held clone;
+and the record a copy's ceiling stop leaves,
+a copy a person can have it made again,
+and the state this workstation holds.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -4117,6 +4120,16 @@ a command whose layout the reader declines shows no notice whatsoever.
 - The planning record still says a notice is shown by "the next wrapped command that is not machine-read".
   `SPEC.md` and `README.md` now say which command that may be,
   and the planning record stands as the record of the plan it was.
+  Note 2026-11-30T09:04:44-05:00:
+  the sentence this bullet quotes was corrected by `6267c70e9f`,
+  which reached `main` at `b08f601852`,
+  so the planning record now names both conditions a notice waits for:
+  "the next wrapped command whose output no program reads,
+  and whose standard error is not the null device".
+  That commit corrected the same older rule in the record's item on the orphaned notices of a removed worktree,
+  and added a dated note beside the sentence giving the rule's own history.
+  `SPEC.md` states both conditions,
+  and the README's paragraph on this notice states the standard-error one.
 
 ### The checks this round ran
 
@@ -6025,6 +6038,439 @@ and why:
 
 Nothing in this part was reviewed by anyone but this round,
 so it is unapproved and not final.
+
+## The alpha.58 second pass: the record a copy's ceiling stop leaves, a copy a person can have made again, and the state this workstation holds
+
+Round of 2026-11-30,
+started at 05:36:52-05:00 (`date --iso-8601=seconds`).
+Over `0.6.1-alpha.58` (`3d083152cc`,
+released 2026-11-30).
+Unapproved and non-final:
+only the owner declares work complete.
+
+A second-pass read of that release,
+by a reviewer on Claude Sonnet and labelled unapproved and not final,
+found no High,
+four Medium and five Low,
+and this round took the two Mediums and the three Lows of the part about what stands after an ignored-state copy ended before it finished.
+No test,
+build or container of this round ran outside its own capped scope,
+and every command it tested ran in a fixture repository of its own under its scratch folder.
+
+The read reasoned most of its findings from the source and did not show them,
+so every finding below was first made to fail against the code as it stood,
+then mended,
+then made to pass,
+and each of those three steps is named.
+
+### F1, held: the ceiling's stop removed the journal and the stage before it wrote the record, and the next command could call an unfilled worktree recovered
+
+The read's claim,
+in its own words:
+
+- "At the ceiling the new block first calls `remove_pending_journal(&pending)?` and only then `remember_a_copy_that_ended(...)`."
+- "So for the length of the stage's removal,
+  and after a kill in it,
+  nothing on disk names the worktree as unfilled:
+  no claim,
+  no record."
+- "so after `:216` the journal is the only thing that names the worktree,
+  and the new block removes that first"
+- "The next command in that worktree finds a `Complete` journal,
+  removes what is left and reports success".
+
+It held.
+Three things showed it:
+
+- The lines themselves,
+at `3d083152cc` (`worktree_copy_synchronize.rs`:
+the claim released,
+then `remove_pending_journal(&pending)?`,
+then the record),
+against the rule the code states in `settle_unfilled`'s own comment,
+which writes the record before it settles the claim for this reason.
+- The control below,
+run with the two calls put back in the old order:
+six of its thirteen sweeps failed,
+three at positions that left no record at all (`write` 9,
+`openat` 214 and `rename` 4 said nothing about the worktree) and three at positions that left a journal in the complete phase,
+where the next command printed exactly `recovered ignored-state copies for 1 worktree transaction.` for a worktree that held none of its ignored state.
+- This account's own state,
+under "The three journals and the records this workstation held" below:
+three journals stand in the complete phase today with the stage whose removal was cut short,
+which is the same window on the path where the copy installed.
+
+The read says of its own control for this block,
+"Its plant (the ceiling's journal removal) did not turn it red,
+because the same command's recovery pass ends the journal anyway on the already-reached ceiling;
+the change shortens the stage's life by that one pass".
+Reaching the block at all needs a way the release does not offer,
+"I could not reach it:
+the ceiling is a constant of 360 seconds and the release build has no switch to shorten it."
+
+What changed:
+
+- `worktree_copy_synchronize.rs`:
+the record is written before `remove_pending_journal`,
+with a comment saying why the order is the whole point,
+and the block asks a control's switch beside the clock.
+- `worktree_copy_ceiling_control_switch.rs` (new):
+one switch that answers the copy's last check before its installation has passed,
+compiled out of every release by the `test-only-switches` feature,
+so a control reaches that check without six minutes and without a plant in the release's timing.
+- `worktree_copy_recovery.rs`:
+a journal in the complete phase is settled and is counted among the recovered copies only when no record names its destination as unfilled,
+so the summary line never calls an unfilled worktree a copy that was finished.
+
+The controls,
+in `binary/binary_fault_trace_owed_copy_tests.rs`:
+`an_owed_copy_stopped_at_its_ceiling_killed_at_each_<call>_still_names_its_worktree` for each of `write`,
+`pwrite64`,
+`fsync`,
+`rename`,
+`unlink`,
+`rmdir`,
+`mkdir`,
+`chmod`,
+`ftruncate`,
+`openat`,
+`openat2` and `clone3`,
+with `the_owed_copy_kill_list_names_only_calls_its_command_makes` holding the list to the calls the flow makes.
+Each sweep kills the wrapper at each call the stop makes with `strace --inject=<call>:signal=SIGKILL:when=<n>`,
+the package's own means for a kill at a step,
+and then asks the next command in that worktree two things:
+the worktree holds the ignored entry its source ignores,
+or a line names it as unfilled and no line calls a copy into it recovered.
+Red:
+with the two calls swapped back,
+six of the thirteen failed,
+at the positions named above.
+Green:
+`Summary [   5.419s] 13 tests run: 13 passed, 1399 skipped`.
+And `worktree_copy_recovery::tests::a_journal_of_a_copy_that_ended_is_settled_and_not_counted_as_recovered`,
+whose red is one line in `recover_transaction` changed back to counting every complete journal (`recovered: 1` where the control requires `0`),
+beside `a_journal_of_a_copy_that_installed_is_counted_as_recovered`,
+which holds that the control can tell the two states apart.
+
+### F2, held: every staging failure was final, and the only way out the line gave discarded work and failed for an add with `-b`
+
+The read's words:
+
+- "The code applies to every staging failure."
+- "Staging can fail for a cause that goes away:
+  a full disk,
+  descriptors,
+  memory,
+  a path or file the person then removes,
+  `git ls-files` failing,
+  an I/O error."
+- "The line does not say that one force discards uncommitted and untracked work in that worktree,
+  which a person who has used it since the add has."
+
+It held,
+in the part that matters:
+a copy whose staging failed for a cause the person removed was final,
+where `0.6.1-alpha.57` filled the worktree on the next command (the read ran both releases with a fixture whose ignored directory is deeper than `PATH_MAX`).
+Of the remedy,
+its run showed `git worktree remove --force` exiting `0` with the uncommitted edit and the untracked file gone,
+and an add line with `-b` failing with `fatal: a branch named 'wt' already exists` because a removal leaves the branch.
+
+What changed:
+
+- `worktree_copy_unfilled_record_words.rs`:
+a record's answer to "may a later command try this copy again" is one of three,
+`Ended::NothingTriesItAgain`,
+`Ended::TheNextCommandTriesIt` and `Ended::AnEarlierReleaseWroteIt`,
+written on the line `ended=` before the reason,
+so a write a crash cuts short cannot lose it.
+- `worktree_copy_unfilled_record.rs`:
+a record's line now names the way that loses nothing first,
+which is copying the missing files from the source into the worktree by hand,
+says in plain words that `git worktree remove --force` discards every change not committed there and every file Git does not track there,
+and gives no add line that fails for a `-b` form:
+it names the same `git worktree add` line minus `-b`,
+because the removal leaves the branch.
+A copy the next command will try again names no removal at all.
+- `worktree_copy_synchronize.rs`:
+a failure while staging records the answer the clock decides,
+`never` when the ceiling stopped it and `by the next command` otherwise;
+`worktree_copy_transaction.rs` records `never` for a failure after the stage was whole,
+because a second attempt would pay for that whole stage again;
+and a copy that installs forgets the record an earlier attempt wrote under the claim's own name.
+- `worktree_copy_owed_copy_making_it.rs`:
+`settle_unfilled` keeps the claim when the next command may try again,
+which is what makes that promise true,
+and settles it only when nothing will.
+
+The control:
+`worktree_copy_owed_copy::tests::a_copy_whose_staging_failed_for_a_mended_cause_is_made_by_the_next_command`,
+which closes the folder the stage is made in for the first command,
+reads the line that promises the next attempt,
+opens the folder,
+and requires the next command to install the ignored entry and forget the record.
+Red:
+with the staging failure recorded as `never` and `settle_unfilled` settling the claim always,
+the control failed at `the claim stays, because it is what makes the second attempt`,
+which is the state the release left.
+Green:
+`Summary [   0.144s] 3 tests run: 3 passed`.
+`a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_instead` now holds the other answer:
+that failure came after the whole stage was paid for,
+so nothing tries it again.
+
+A way this round did not take:
+typing the differing-destination-entry refusal into a typed failure,
+so that refusal alone stays final while every other staging failure is retried.
+It costs a second field on the copy's one error type,
+or an out-parameter through the installation,
+and it buys one avoided stage per command in the one state where a build wrote a differing ignored file into a new worktree.
+The release's own cost rule is kept for the case it was written about,
+the ceiling,
+and for the installation,
+which has already paid for the stage.
+
+### F5, Low, held: one worktree was named twice
+
+The read:
+"After an ended copy there are two `.unfilled` records for the one worktree",
+"one from the installation's end in `worktree_copy_transaction.rs:364`,
+named by the journal's id and carrying the owner token,
+one from `settle_unfilled` at `worktree_copy_owed_copy_making_it.rs:343`,
+named by the claim's id",
+and "The second command printed the full line twice."
+
+It held,
+and this account's own state shows the shape:
+five records for three worktrees on 2026-11-30 at 06:30,
+two of those worktrees named by two records each.
+What changed:
+`report_unfilled_records` names one worktree once,
+whatever count of records names it,
+and `ended_copy_of` reads every record of the worktree together,
+so a record that says a later attempt is due is not hidden behind one that refuses it.
+The control is `worktree_copy_unfilled_record::tests::one_worktree_is_named_by_one_line_whatever_count_of_records_names_it`;
+red with the dedupe taken out,
+where the same line appears twice in the returned notices;
+green otherwise.
+
+### F7, Low, held: a copy a kill cut off installed without a word about what it left out
+
+The read:
+the resumed copy "builds the snapshot with every left-out list empty",
+and the only place the lists are printed "holds the snapshot the staging made",
+so a copy finished by the next command "installs without a word about what the walk left out,
+for unreadable,
+uncopiable and now other-file-system entries alike".
+
+It held.
+A copy that a kill cut off is finished from its journal,
+whose snapshot cannot hold the lists,
+and the installation's own notices were printed nowhere on that path.
+
+What changed:
+`worktree_copy_stage_left_out.rs` (new) writes the lists into the stage container beside the payload and the registration record,
+before the journal exists,
+and `worktree_copy_recovery.rs` reads them there and prints the same lines through the same function the staging command uses (`worktree_copy_notices::left_out_notices`).
+The record goes with the container,
+so nothing new outlives the copy,
+and a stage an earlier release filled holds no such record and installs as it did.
+
+The controls:
+`worktree_copy_recovery::tests::a_resumed_copy_names_what_it_left_out`,
+which plants a staged journal and the stage's own record with one unreadable entry and requires the resumed copy to install the stage and to print `left out 1 unreadable ignored entry`;
+red with the recovery's notice list emptied,
+where the only line is the summary;
+green otherwise.
+Beside it,
+`worktree_copy_stage_left_out::tests` holds the lists round-tripping (including a repository path whose bytes are not text) and a stage with no record or a damaged one answering every list empty.
+
+### F9, Low, held: a record with no `ended` line read as a copy a kill cut off, and its line promised a finish nothing makes
+
+The read:
+
+- "A record alone finishes nothing:
+  finishing needs a claim or a journal,
+  and the alpha.57 ending paths settled the claim (`settle_unfilled`) or removed the journal."
+- of the field's position:
+  "Because the field is last and its absence means "not ended",
+  a record torn at its tail loses exactly the line that stops re-staging."
+- of this account's records,
+  "will be named twice per worktree by every command in a linked worktree until those worktrees are removed or replaced,
+  and alpha.58 converts none of them".
+
+It held,
+and this workstation shows it:
+the records written by `0.6.1-alpha.57` hold no `ended` line and no claim stands beside them,
+so no command of `0.6.1-alpha.58` finishes the copies they name,
+while their line said the first command run in that worktree would.
+
+What changed:
+
+- The three answers above,
+so an earlier release's record is read as its own answer rather than as "a kill cut it off",
+and its line says no command of this release finishes that copy.
+- `ended=` is written before the reason,
+so a torn tail cannot lose it.
+- The SPEC paragraph that said such a record "finishes it" now says what the code does.
+
+The controls:
+`the_records_ended_line_answers_three_ways` (the three readings and the refused `ended=2`),
+`the_ended_line_is_published_before_the_reason_a_torn_tail_would_lose`,
+and `an_earlier_releases_record_says_no_command_finishes_the_copy_it_names`,
+which cuts the line out of a record this release wrote and requires the line to say `written by an earlier release`,
+to promise no attempt,
+and to name an add line that runs after a removal.
+Each fails without its change.
+
+### The three journals and the records this workstation held
+
+Read only,
+at 06:43:01-05:00 (`date --iso-8601=seconds`),
+in the checkout's journal root `<checkout>/.git/monochromatic-git-policy-cli-worktree-copy/v1`,
+with no file changed by this round.
+Other sessions work in this checkout and the wrapper settles these records on their commands,
+so the counts below moved during the round and each is given with the time it was measured.
+
+Three journals stand,
+all in the phase `complete`,
+all with an empty created and intended list (the install log inside the stage holds those),
+and each with the stage container whose removal never finished standing beside the payload:
+
+- `<boot id>.2015125~linux:5379958~pid:[4026531836].json`,
+written 2026-11-29 20:29,
+for the worktree `pi-guest-build-measurement-the-forced-act-driver-on-b3-32-flex-beside-the-standing-size`.
+- `<boot id>.2015124~linux:5379958~pid:[4026531836].json`,
+written 20:29,
+for `pi-guest-build-measurement-the-forced-act-driver-on-c3-16-flex-beside-the-standing-size`.
+- `<boot id>.2016791~linux:5380695~pid:[4026531836].json`,
+written 20:16,
+for the same c3-16 worktree.
+
+The field each name opens with is written `<boot id>` here and nowhere stands in full:
+a name of this machine's own file system is not a thing a committed file holds,
+and what the field tells a reader is only that the three names were made by three copies.
+The three names are otherwise as the journal directory held them,
+and the rest of each says what kind of journal it was.
+
+Which path left them:
+`remove_pending_journal` writes the `complete` phase first and only then removes the stage,
+so a journal in that phase with its stage still there is a cleanup a process ended inside (the command the file's owner token names,
+or another that adopted it).
+Both copies installed:
+the two worktrees hold their ignored state (`.cache`,
+`node_modules` and `.env.local.json` at the names the source's rules ignore).
+So this is the same removal window F1 is about,
+on the path where the copy finished.
+What the wrapper does at its next command:
+a command in another worktree prints `the ignored-state copy an interrupted git worktree add owed "<worktree>" is still owed; the first command run in that worktree makes it`,
+which is not true of a copy that installed;
+a command run in that worktree adopts the journal,
+removes what is left and counts one recovered transaction,
+which is true there.
+So the wrapper mends the state only from a command in the worktree it names,
+and until then it says a copy is owed that no command makes.
+Whether the process was killed or its stage removal failed is not told by the record,
+and this round did not determine which for these three.
+
+The records:
+five at 06:30,
+naming three worktrees,
+all written on 2026-11-29 between 22:23 and 22:32 by `0.6.1-alpha.57`,
+none holding an `ended` line,
+each holding the ceiling's sentence as its reason and no owner:
+
+- `2e322586-…unfilled`,
+for `pi-guest-build-measurement-the-shutdown-unmount-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`.
+- `3e22faf8-…unfilled` and `5dcbd436-…unfilled`,
+for `pi-guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`.
+- `8e936578-…unfilled` and `9ed0acf8-…unfilled`,
+for `pi-guest-build-measurement-the-zfs-step-21-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`.
+
+Which path left them:
+the owed copy's own failure in `0.6.1-alpha.57`,
+whose record held the reason and no answer about a second attempt,
+one per command that paid the whole ceiling for the same copy,
+which is why one worktree holds two.
+At 06:43 the two records of the zfs step 19 worktree were gone,
+because that worktree was removed by another session and the wrapper settles a record whose worktree is gone (three records then named two worktrees);
+the three other worktrees still stand.
+What the wrapper does at its next command,
+for `0.6.1-alpha.58` as released:
+it names the worktree,
+twice where two records name it,
+and stages nothing,
+because no claim or journal stands beside those records and a record alone finishes nothing.
+The line it printed promised the next command would finish the copy,
+which is the Low F9 above,
+and this round's change is that such a record now says nothing of this release finishes it,
+with the way that loses nothing and the removal that discards work.
+Nothing of this round's code ran against those records:
+the installed wrapper is `0.6.1-alpha.57`,
+and no build of this branch was installed or pointed at this checkout.
+
+### What this round did not verify, and why
+
+- The ceiling's own 360 seconds:
+no arm waited for it,
+and every arm of the F1 controls reached that check through the control switch.
+Whether the release reaches the check in practice is the read's argument from the source,
+and this round did not measure how often a copy arrives there with its bound spent.
+- What left the three journals in the complete phase:
+a kill or a failed removal.
+The record does not say,
+and this round did not determine it;
+it changed nothing of those files.
+- The record a copy writes when the disk is too full to write it:
+the read says the record's own error replaces the reason (`worktree_copy_synchronize.rs` uses `?` there),
+and that state cannot be made in a fixture without a fuller file system than this round may make.
+The answer is now the conservative one,
+so such a worktree is named and no command pays for its stage again,
+but nothing here shows it.
+- A copy that failed after its stage was whole and whose cause the person mended:
+`a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_instead` holds that it is not tried again,
+and no arm removes the differing entry and shows what the next command does.
+- The ZFS and Btrfs routes,
+the guest arms and the container gate:
+a round runs the modules it touched and its own controls (`how-to-write-this-packages-code-and-tests.md`,
+"A round runs no whole container gate"),
+and one gate runs on `main` for each batch of merges.
+
+### What was run for this part
+
+- `mise run //package/git-policy/cli:native:check` after the last change:
+no error and no warning.
+- `mise run //package/git-policy/cli:native:clippy` and `:clippy:test-only-switches`:
+both finished with no finding.
+- The threaded modules,
+each in its own capped scope,
+as the last run stands after `origin/main` was merged into this branch and every check was run again:
+`worktree_copying::`,
+`source_guard::`,
+`invocation::entry_slot_refusals`,
+`service::service_units_of_removed_worktrees`,
+`worktree_clone_record_settling::`,
+`worktree_clone_removal_proof_and_plan::`,
+`worktree_clone_slot_state::` and `worktree::` together (`2,289 tests run: 2,289 passed`).
+The counts before that merge were 573 in `worktree_copying::` and 238 in `source_guard::`,
+and 1,457 for the rest of that list.
+The btrfs controls were acknowledged absent (`CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`),
+this host's fixture root being on neither Btrfs nor a subvolume.
+- The binary target's owed-copy controls,
+red and green:
+`native_binary -- owed_copy` (`13 tests run: 13 passed` green,
+six failures red),
+as the package's own kill means are in that target,
+and the same count again after the merge.
+- `monochromatic-lint` over every file this branch changed:
+no finding on a line this branch wrote.
+The findings the run reports all sit in files and lines that came from `origin/main`,
+and the round that merges this branch inherits them:
+`rust/folder-uses-links` in `invocation/`,
+`worktree_clone_cancel_and_settle_commands/` and `worktree_clone_forced_removal/`,
+and line breaks `markdown/semantic-line-breaks` refuses in `README.md`,
+`SPEC.md` and `binary_fault_trace_tests.rs`.
+- Each Markdown file this part changed,
+rendered once with `pandoc --from=gfm --to=html5` and read.
 
 ## The alpha.58 read's forced-act findings 4, 5, 11 and 15: the detached child's claim, the answer a later command reads, the destroy's name, and the stop's socket
 

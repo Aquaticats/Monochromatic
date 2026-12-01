@@ -154,3 +154,25 @@ delivered no signal to any of them:
 
 What the change guarantees is that such an ending now names its signal instead of printing `-1`,
 so the next run that meets it says what ended it.
+
+## What this branch changed in those two files, and in the digest
+
+Recorded 2026-11-30T19:35:35-05:00,
+unapproved and non-final.
+The timer of each bound is still cleared whichever way the wait ended,
+and the shape that clears it is now a `using` disposal instead:
+`no-restricted-syntax/no-promise-finally` refuses the promise's `finally`,
+`no-restricted-syntax/no-try-finally` refuses the language's,
+and neither may be excused,
+so `bin/a-wait-a-case-stops-waiting-for.ts` holds the disposable both files take.
+The sentence a bound prints at its end is still each case's own,
+written where the case arms the wait.
+
+The digest staleness this record left alone was mended in the same branch:
+`bin/native-planted-controls-harness.ts` now carries
+`ec3fb53c011a3bee2966b46252f7788edeaf9940549bb35123bfe3f56e4f2120`,
+which is what the three sources answer,
+in `75ed26180e`.
+A run of the package's unit suite after that,
+at the checks' own caps,
+held 234 `[PASS]` lines for the package's 103 unit files and no failure.

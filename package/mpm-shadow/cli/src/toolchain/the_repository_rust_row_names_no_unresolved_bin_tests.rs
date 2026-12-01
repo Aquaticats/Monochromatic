@@ -61,6 +61,7 @@ use std::path::{
 // ```ts
 // import { Rig, writeExecutable } from './fakes.ts';
 // ```
+use super::scope::ScopeKind;
 use super::fakes::{
     Rig,
     write_executable,
@@ -328,7 +329,7 @@ fn the_repository_rust_row() -> LockedTool {
     // ```ts
     // const parsed = parseLock(text, label);
     // ```
-    let parsed = parse_lock(&text, &label).expect("the repository's lock decodes");
+    let parsed = parse_lock(ScopeKind::Repo, &text, &label).expect("the repository's lock decodes");
     // What:
     // the loop walks the lock's rows in written order,
     // and `return tool;` hands the first row whose id is `rust` back to the caller.

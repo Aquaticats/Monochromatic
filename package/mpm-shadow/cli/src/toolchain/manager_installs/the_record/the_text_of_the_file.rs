@@ -32,6 +32,11 @@ use serde_json::{
 
 /// Imports `Context` from `super::super::super::context`.
 use super::super::super::context::Context;
+/// Imports `ScopeKind` from `super::super::super::scope`,
+/// the scope whose record a refusal names the repair for.
+use super::super::super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::super::super::the_command_a_remedy_prints::the_command;
 /// Imports `ToolchainError` from `super::super::super::error`.
 use super::super::super::error::ToolchainError;
 /// Imports the route a row installs by.
@@ -64,9 +69,12 @@ use super::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readRecord(file: string): [Record, string | undefined]
+/// function readRecord(scope: 'repo' | 'global', file: string): [Record, string | undefined]
 /// ```
-pub fn read_record(file: &Path) -> (Record, Option<String>) {
+pub fn read_record(
+    scope: ScopeKind,
+    file: &Path,
+) -> (Record, Option<String>) {
     let text: String = match fs::read_to_string(file) {
         Ok(text) => text,
         Err(error) if error.kind() == ErrorKind::NotFound => {
@@ -83,7 +91,7 @@ pub fn read_record(file: &Path) -> (Record, Option<String>) {
             );
         }
     };
-    return decode_record(&text, file);
+    return decode_record(scope, &text, file);
 }
 
 /// What:
@@ -98,9 +106,10 @@ pub fn read_record(file: &Path) -> (Record, Option<String>) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function decodeRecord(text: string, file: string): [Record, string | undefined]
+/// function decodeRecord(scope: 'repo' | 'global', text: string, file: string): [Record, string | undefined]
 /// ```
 fn decode_record(
+    scope: ScopeKind,
     text: &str,
     file: &Path,
 ) -> (Record, Option<String>) {
@@ -111,7 +120,7 @@ fn decode_record(
         .and_then(|value| return value.get(INSTALLS_KEY))
         .and_then(Value::as_object);
     let Some(entries) = held else {
-        return (record, Some(the_unreadable_record_sentence(file)));
+        return (record, Some(the_unreadable_record_sentence(scope, file)));
     };
     for (id, value) in entries {
         if let Some(entry) = decode_entry(Some(id), value) {
@@ -123,7 +132,7 @@ fn decode_record(
         .and_then(|value| return value.get(SUPERSEDED_KEY))
     {
         let Some(list) = superseded.as_array() else {
-            return (record, Some(the_unreadable_record_sentence(file)));
+            return (record, Some(the_unreadable_record_sentence(scope, file)));
         };
         for value in list {
             if let Some(entry) = decode_entry(None, value) {
@@ -143,13 +152,17 @@ fn decode_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theUnreadableRecordSentence(file: string): string
+/// function theUnreadableRecordSentence(scope: 'repo' | 'global', file: string): string
 /// ```
-pub fn the_unreadable_record_sentence(file: &Path) -> String {
+pub fn the_unreadable_record_sentence(
+    scope: ScopeKind,
+    file: &Path,
+) -> String {
     return format!(
         "{} is not a record of manager installs, so no manager install is retired: restore it from a copy, \
-         or delete it and run `mpm-shadow install` again to record what that install makes",
-        file.display()
+         or delete it and run `{}` again to record what that install makes",
+        file.display(),
+        the_command(scope, "install", "")
     );
 }
 

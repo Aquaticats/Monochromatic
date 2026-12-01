@@ -349,7 +349,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "worktree_copying/worktree_copy_unfilled_record.rs",
+        "worktree_copying/worktree_copy_unfilled_record_reading.rs",
         1,
         "own-record",
     ),
