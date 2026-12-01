@@ -105,9 +105,17 @@ const A_CONTROLS_HEARTBEAT: Duration = Duration::from_millis(20);
 const A_CONTROLS_DEADLINE: u64 = 30;
 
 /// How many of the crate's give-up windows a control's own wait covers,
+/// which is one whole window of slack over the bound the code gives the read of the child's first
+/// line,
 /// so that a host which wakes the control's thread late spends the control's window and never the
-/// bound the code gives the read of the child's first line.
-const A_CONTROLS_WINDOWS_OVER_THE_CODES: u32 = 4;
+/// code's promise.
+const A_CONTROLS_WINDOWS_OVER_THE_CODES: u32 = 2;
+
+/// How many of the crate's give-up windows a control holds the child for,
+/// which is over the control's own window by the same slack,
+/// so that a command with no bound of its own is told apart from one that answers at its bound by a
+/// whole window rather than by the milliseconds a fork costs.
+const A_PLANTED_HOLD_OVER_THE_CODES: u32 = 3;
 
 /// One canonical dataset GUID a control files under.
 fn a_dataset() -> DatasetGuid {
@@ -1357,7 +1365,7 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
     let handed: TheHandedRequest<'_> = request.handed();
     let started: Instant = Instant::now();
     let held: AChildHeldBeforeItsClaim =
-        a_child_held_before_its_claim(control_window, number_file.as_path());
+        a_child_held_before_its_claim(bound * A_PLANTED_HOLD_OVER_THE_CODES, number_file.as_path());
     let answer: Result<TheDetachedChild, ChildRefusal> = detach(
         &handed,
         |_plan: &ThePlanToReread<'_>| return Ok(()),
@@ -1375,13 +1383,20 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
     // ```
     let written: String = std::fs::read_to_string(number_file.as_path()).unwrap_or_default();
     let number: i32 = written.trim().parse().unwrap_or(0);
-    if number > 0 {
-        let owned: OwnedDetachedChild = OwnedDetachedChild {
-            number,
-            finished: std::cell::Cell::new(false),
-        };
-        let _ending: i32 = owned.done();
-    }
+    assert!(
+        number > 0,
+        "the held child wrote its own process number at {} before it waited: {written:?}",
+        number_file.display()
+    );
+    let owned: OwnedDetachedChild = OwnedDetachedChild {
+        number,
+        finished: std::cell::Cell::new(false),
+    };
+    assert_eq!(
+        owned.done(),
+        0,
+        "the child the command gave up on went on and made the act, so the bound took nothing from it",
+    );
     assert!(
         waited < control_window,
         "the command answers within the bound it gives the read of the child's first line, and never after the control's own {control_window:?}: it waited {waited:?}",
