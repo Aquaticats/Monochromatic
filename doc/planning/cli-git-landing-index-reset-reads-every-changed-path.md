@@ -145,7 +145,9 @@ measured on both routes" holds the count.
 What the owner's answer still decides,
 in the section "The questions only the owner can answer":
 
-- what a landing writes for a path the commit staged.
+- what a landing writes for a path the commit staged,
+  which this round records there as a pick with the owner's veto open,
+  because the measurement leaves one answer.
 
 The second question that section used to ask,
 what a landing writes where the staging index cannot be used,
@@ -1840,8 +1842,7 @@ Two reasons sit outside this ranking:
 
 ## The questions only the owner can answer
 
-What this section asks is not answered.
-The owner was given the saved question on 2026-11-30 and it was not asked,
+What this section holds was put to the owner as a saved question on 2026-11-30 and was not asked,
 because the record of that day defers it:
 "the recommended option rests on whether the staging index's stat data equals the files',
 which the page calls open and which can be measured;
@@ -1855,7 +1856,9 @@ That premise is measured now
 (the section "What a commit's staging index records,
 measured on both routes"),
 the contradiction is corrected,
-and the question below is written from the count.
+and the measurement leaves one answer,
+so this page records it below as a pick the owner can still strike,
+with the two other options written out in full because a strike chooses between them.
 No record settles what a landing writes for a path the commit staged:
 `rg 'stat data' doc/decision/` finds three records,
 two about the clone rungs and this one about the deferral.
@@ -1938,7 +1941,12 @@ The measurement of 2026-11-30 holds four things about that:
   filed apart from this question as [issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744),
   and no answer to this question repairs it.
 
-What should the landing write for a path the commit staged?
+**The pick:
+the landing carries the staging index's stat data.**
+The measurement leaves one answer,
+and this page records it as taken,
+with the owner's veto open,
+rather than as a question.
 Ranking:
 carry the staging index's stat data > keep today's proof > write zeros.
 Carrying ranks above the proof because both leave the wrapper's own next commit the same clean
@@ -1948,8 +1956,20 @@ which is about 69 ms of a 4,096-path landing and at most 32 MiB of reading,
 and because carrying also describes the paths past the 32 MiB cap the proof refuses.
 The proof ranks above zeros because zeros hand the wrapper's next commit one hash a path and one Git start,
 and zeros win only where holding the lock for reads matters more than that.
-The order of the first two is the run's reading of the trade,
-and it is what this question asks.
+Where the answer is one:
+on every route measured,
+carrying keeps every path the proof keeps
+(4,096 of 4,096 on each of the three landed routes),
+and it loses nothing where the staging index carries nothing,
+because there the proof records nothing either (0 of 16 both ways on the rewriting-policy shape).
+So carrying is nowhere worse on a measured route,
+and it is the cheaper read wherever the staging index has the entry.
+A strike of the pick chooses option 2,
+today's proof,
+or option 3,
+zeros;
+both are written out here for that choice,
+and the veto stands until the owner answers.
 
 **Options:**
 
@@ -2109,6 +2129,13 @@ the first `git status` after a restart that lost the staging index would hash th
   today's proof for those paths,
   as "What a landing writes where the staging index cannot be used" says,
   because the proof's price is bounded and zeros cost the wrapper's next commit a Git start and a hash a path.
+- **What a landing writes for a path the commit staged.**
+  Adopted with the owner's veto open:
+  carrying the staging index's stat data,
+  because the measurement leaves one answer,
+  and the section "Question 1:
+  what a landing writes for a path the commit staged" says why,
+  and writes the two options a strike chooses between out in full.
 - **Whether any of this should be a flag.**
   Adopted with the owner's veto open:
   no flag,
