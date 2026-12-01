@@ -255,15 +255,15 @@ fn a_working_directory_under_the_clone_is_a_row() {
 }
 
 /// What:
-///  An open file under the clone is a row,
-///  and a socket bound under the clone is a row of its own kind.
+///  A descriptor of a socket is a row of its own kind,
+///  whose address the socket table answers rather than the descriptor.
 /// Why:
-///  The two shapes that need a folder listed are the ones a pass can get wrong by
-///  reading the descriptors too early or the table too late,
-///  and the socket's address is in the table rather than in its descriptor.
+///  A descriptor of a socket names an inode and no path,
+///  so a pass that read it as a path would find no holder at all,
+///  and the socket is the shape this round's guest arm measured a refusal for.
 #[test]
-fn an_open_file_and_a_bound_socket_under_the_clone_are_rows() {
-    let root: PathBuf = a_root_of_the_control("passes-a-descriptor");
+fn a_bound_socket_under_the_clone_is_a_row() {
+    let root: PathBuf = a_root_of_the_control("passes-a-socket");
     let process: PathBuf = a_process_of_the_control(
         root.as_path(),
         THE_HOLDERS_NUMBER,
@@ -279,12 +279,35 @@ fn an_open_file_and_a_bound_socket_under_the_clone_are_rows() {
         Some(AReadThatShowsAPathHolder::Socket),
         "the socket's address is under the clone and its inode names it"
     );
-    std::fs::remove_file(process.join("fd").join("4").as_path()).expect("the control's own link goes");
-    a_link(Path::new("/srv/slot/file"), process.join("fd").join("3").as_path());
+}
+
+/// What:
+///  An open file under the clone is a row,
+///  and a descriptor of a file outside it is no row.
+/// Why:
+///  An open file is the design's own proof of holding,
+///  and a descriptor elsewhere must not make a holder.
+#[test]
+fn an_open_file_under_the_clone_is_a_row() {
+    let root: PathBuf = a_root_of_the_control("passes-an-open-file");
+    let process: PathBuf = a_process_of_the_control(
+        root.as_path(),
+        THE_HOLDERS_NUMBER,
+        this_accounts_user(),
+        THE_COMMANDS_NAMESPACE,
+    );
+    a_link(Path::new("/etc/hostname"), process.join("fd").join("3").as_path());
     let points: Vec<PathBuf> = the_mount_points();
-    let seen = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    let outside = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
     assert_eq!(
-        seen.holders.first().map(|row| return row.how),
+        outside.holders,
+        Vec::new(),
+        "a descriptor of a file outside the clone is no row"
+    );
+    a_link(Path::new("/srv/slot/file"), process.join("fd").join("4").as_path());
+    let inside = the_path_holders_the_commands_namespace_has(&the_request(root.as_path(), points.as_slice()));
+    assert_eq!(
+        inside.holders.first().map(|row| return row.how),
         Some(AReadThatShowsAPathHolder::OpenFile),
         "an open file under the clone is a row"
     );
