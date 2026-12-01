@@ -8,7 +8,10 @@ use std::path::{
     PathBuf,
 };
 
-use std::collections::BTreeMap;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 use super::{
     MOUNT_RECORD_FILE_NAME,
     Record,
@@ -16,11 +19,114 @@ use super::{
     read_apart,
     remember,
 };
+use crate::lean_mounts::{
+    Absence,
+    DeclaredMounts,
+    MountTable,
+    WhyNotConfirmed,
+};
 use crate::lean_policy::{
     DAY_SECONDS,
     MOUNT_RECORD_STALE_SECONDS,
 };
 use crate::test_scratch::scratch;
+
+/// What:
+/// `mod the_parser_of_0_1_5_alpha_29` is the record's reader exactly as the last published release has it:
+/// `mount_points_named`,
+/// copied from `src/lean_mounts/remembered_mount_points.rs` at the tag
+/// `monochromatic-cargo-shadow-v0.1.5-alpha.29`,
+/// where it read `fn mount_points_named(text: &str) -> BTreeSet<PathBuf>`.
+/// Why:
+/// A record is shared state between the copy of this tool a person installs and the copy a later
+/// release installs,
+/// and a line shape this parser cannot read is a line that names nothing to that release,
+/// so the writer of today is held to the reader of the last release that is out.
+/// The copy is frozen rather than imported,
+/// because a test that read the live parser would move with the shape it is here to hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namespace theParserOf0_1_5Alpha29 { const MOUNT_LINE_PREFIX = 'mount '; export const mountPointsNamed = (text: string): Set<string> => new Set(text.split('\n').filter((line) => line.startsWith(MOUNT_LINE_PREFIX)).map((line) => line.slice(MOUNT_LINE_PREFIX.length)).filter((named) => named.length > 0)) }
+/// ```
+mod the_parser_of_0_1_5_alpha_29 {
+    // What: `use std::collections::BTreeSet;` imports the sorted set the release's reader answered with.
+    // Why: the frozen copy answers the same type the tag's function answered,
+    // so nothing below can be read as a shape this release alone chose.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type BTreeSet<T> = Set<T>
+    // ```
+    use std::collections::BTreeSet;
+    // What: `use std::path::PathBuf;` imports the owned path type a line of the record names.
+    // Why: the release's reader turned each line into an owned path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type PathBuf = string
+    // ```
+    use std::path::PathBuf;
+
+    /// What:
+    /// `const MOUNT_LINE_PREFIX: &str = "mount ";` is the first field of a line that names a mount point,
+    /// as the release has it.
+    /// Why:
+    /// Everything after this prefix is the whole path to that reader,
+    /// which is the property this control is about.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const MOUNT_LINE_PREFIX = 'mount '
+    /// ```
+    const MOUNT_LINE_PREFIX: &str = "mount ";
+
+    /// What:
+    /// `pub(super) fn mount_points_named(text: &str) -> BTreeSet<PathBuf>` is every mount point the
+    /// release reads out of a record's text.
+    /// Why:
+    /// The control asks this reader about the text this crate's writer wrote,
+    /// and the answer has to be every folder the writer meant.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const mountPointsNamed = (text: string): Set<string> => new Set(text.split('\n').filter((line) => line.startsWith(MOUNT_LINE_PREFIX)).map((line) => line.slice(MOUNT_LINE_PREFIX.length)).filter((named) => named.length > 0));;
+    /// ```
+    pub(super) fn mount_points_named(text: &str) -> BTreeSet<PathBuf> {
+        // What: `points` is one entry for each line that names a folder.
+        // Why: the answer is what the release knows about the mount points of a pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const points = new Set<string>()
+        // ```
+        let mut points: BTreeSet<PathBuf> = BTreeSet::new();
+        for line in text.lines() {
+            // What: `named` is the rest of a line that opens with the prefix, and nothing for any other line.
+            // Why: the release's reader took everything after the prefix as the path, with no field after it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const named = line.startsWith(MOUNT_LINE_PREFIX) ? line.slice(MOUNT_LINE_PREFIX.length) : undefined
+            // ```
+            let Some(named) = line.strip_prefix(MOUNT_LINE_PREFIX) else {
+                continue;
+            };
+            if named.is_empty() {
+                continue;
+            }
+            points.insert(PathBuf::from(named));
+        }
+        // What: `points` is the tail expression, so it is the answer.
+        // Why: the control compares this set with the folders the writer was given.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return points
+        // ```
+        return points;
+    }
+}
 
 /// What:
 /// `fn the_record(root: &Path) -> PathBuf` is where a pass of one fixture keeps its record.
@@ -399,5 +505,138 @@ fn a_pass_writes_a_line_s_second_again_once_it_is_a_day_old() {
         points.get(&folder),
         Some(&now),
         "the line carries the second this pass is at: {points:?}"
+    );
+}
+
+#[test]
+fn a_line_over_a_gone_folder_and_older_than_the_bar_keeps_a_ledger_path_below_it_reading_as_a_mount_a_pass_saw() {
+    // What: a record line written long before the bar the record weighs a line against, whose own mount point
+    // folder went with its dataset, and a ledger's path below it in a pass that reads the record after that.
+    // Why: the line is the one fact that tells a path below an unmounted dataset from a path a workspace was
+    // deleted from, so a pass that forgets the line reads the ledger's workspace as gone and its tree goes at the
+    // seven-day bar. A pass that drops a line still holds it in its own table, because the table reads the record
+    // before `remember` writes it, so the question is asked on the pass after it: `remember` first, then a table
+    // built from the record as it now stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = join(root, 'a-dataset-that-went'); const ledger = join(gone, 'ws', 'package', 'crate'); writeFileSync(theRecord(root), `mount ${now - 300 * DAY} ${gone}\n`); remember(root, [], now); const table = MountTable.fromParts(names([]), names([]), names(readApart(root, now).points.keys())); assert(absenceOf(table, ledger) === MaybeNotMounted(gone, APassSawItMounted));
+    // ```
+    let root = scratch();
+    let gone: PathBuf = root.path().join("a-dataset-that-went");
+    let ledger: PathBuf = gone.join("ws").join("package").join("crate");
+    let now: i64 = the_second_a_pass_is_at();
+    // What: the line is three hundred days old, which is far past the bar a line is weighed against.
+    // Why: the state is the one a dataset unmounted for a season leaves, and no fixture waits a season for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = now - 300 * DAY
+    // ```
+    let written: i64 = now - 300 * DAY_SECONDS;
+    fs::write(
+        the_record(root.path()),
+        format!("mount {written} {}\n", gone.display()),
+    )
+    .expect("a record an earlier pass wrote");
+    // What: `remember` is one pass that mounts nothing new.
+    // Why: the fixture is about what a pass leaves in the record, and a pass that saw a file system mounted at
+    // nothing new gives the rule no other fact.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // remember(root, [], now)
+    // ```
+    remember(Some(root.path()), &[], now);
+    // What: `remembered` is the record as the next pass reads it, prepared into the table's own reading.
+    // Why: the table a pass builds is built from the record, so a reading taken from the file is the same fact.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const remembered = { kind: 'names', names: [...readApart(root, now).points.keys()] }
+    // ```
+    let remembered: DeclaredMounts = DeclaredMounts::Names(
+        read_apart(Some(root.path()), now)
+            .points
+            .into_keys()
+            .collect(),
+    );
+    // What: `table` is a mount table that names no file system mounted and no register row, and holds the record's lines.
+    // Why: the two other readings name nothing so that the only fact the answer can rest on is the record's line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = MountTable.fromParts({ kind: 'names', names: [] }, { kind: 'names', names: [] }, remembered)
+    // ```
+    let table: MountTable = MountTable::from_parts(
+        DeclaredMounts::Names(Vec::new()),
+        DeclaredMounts::Names(Vec::new()),
+        remembered,
+    );
+    match table.absence_of(&ledger) {
+        Absence::MaybeNotMounted {
+            folder,
+            why,
+        } => {
+            assert_eq!(
+                why,
+                WhyNotConfirmed::APassSawItMounted,
+                "the line still says a pass saw a file system mounted at {}, and the ledger's path below it reads as that: {folder:?}",
+                gone.display()
+            );
+            assert_eq!(
+                folder, gone,
+                "the fact the line names is the mount point itself"
+            );
+        }
+        other => {
+            panic!(
+                "a line older than the bar over a folder that went with its dataset is still a line, and the path a ledger names below it still reads as a mount a pass saw: {other:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_parser_of_the_last_published_alpha_reads_every_folder_this_writer_wrote() {
+    // What: the record this crate's writer writes, read by the reader the last published release has.
+    // Why: one state directory is shared by the copy a person has installed and the copy a later release
+    // installs, and a line that reader cannot read names no folder to it, so the record a newer copy writes
+    // protects nothing to the older copy. The folders below include one whose name holds a space, because the
+    // prefix and the path are all a line holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = scratch(); const folders = [join(root, 'mounted-now'), join(root, 'a folder with a space')]; for (const f of folders) mkdirSync(f); remember(root, folders, now); const text = readFileSync(theRecord(root)); assert(theParserOf0_1_5Alpha29.mountPointsNamed(text) === new Set(folders));
+    // ```
+    let root = scratch();
+    let folder: PathBuf = root.path().join("mounted-now");
+    let spaced: PathBuf = root.path().join("a folder with a space");
+    for directory in [&folder, &spaced] {
+        fs::create_dir_all(directory).expect("a folder");
+    }
+    let now: i64 = the_second_a_pass_is_at();
+    assert_eq!(
+        remember(Some(root.path()), &[
+            folder.clone(),
+            spaced.clone(),
+        ], now),
+        Vec::<String>::new(),
+        "the record was kept"
+    );
+    let text: String = fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
+    // What: `wanted` is the folders the writer was told about, which is what the record has to name.
+    // Why: the comparison is between the writer's own input and the older reader's answer, so neither a line
+    // shape nor a spelling can hide inside the assertion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = new Set([folder, spaced])
+    // ```
+    let wanted: BTreeSet<PathBuf> = [folder.clone(), spaced.clone()].into_iter().collect();
+    let read: BTreeSet<PathBuf> = the_parser_of_0_1_5_alpha_29::mount_points_named(&text);
+    assert_eq!(
+        read, wanted,
+        "the reader of 0.1.5-alpha.29 names every folder this writer wrote, from this text: {text}"
     );
 }
