@@ -425,16 +425,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_forced_removal/the_acts_shapes_and_endings.rs",
-        2,
-        "issue-6818-s-folder",
-    ),
-    (
-        "worktree_clone_forced_removal/the_childs_act.rs",
-        1,
-        "issue-6818-s-folder",
-    ),
-    (
         "worktree_clone_forced_removal/the_refusal_sentences.rs",
         2,
         "issue-6818-s-folder",
@@ -497,11 +487,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     (
         "worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs",
         2,
-        "a-folder-the-layout-rule-closes",
-    ),
-    (
-        "worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs",
-        4,
         "a-folder-the-layout-rule-closes",
     ),
     (
