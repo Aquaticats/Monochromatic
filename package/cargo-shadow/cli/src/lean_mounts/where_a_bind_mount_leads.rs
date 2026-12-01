@@ -9,7 +9,7 @@
 //! in the fifth.
 //! A line whose fourth field is not `/` is a mount of a subtree,
 //! which a bind mount makes,
-//! and the subtree is reached in this namespace as the folder of another mount of the same file system plus that field.
+//! and the subtree is reached in this namespace as a folder of each mount of the same file system plus that field.
 //! So a workspace below such a mount point that is missing may lie inside a file system that is away,
 //! under a folder this tool's record of mount points names,
 //! and a pass that read only the fifth field of the line could not ask the record about it
@@ -302,7 +302,7 @@ impl WhereTheBindsLead {
 /// What:
 /// `pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead` works out, for every line that mounts a
 /// subtree,
-/// the folders of this namespace that its source names.
+/// every folder of this namespace that its source stands at.
 /// Why:
 /// Taking the file system's own root away leaves the bind shown and the folder its source was taken from out of the mount
 /// table,
@@ -311,7 +311,7 @@ impl WhereTheBindsLead {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const whereTheBindsLead = (lines: MountLine[]): WhereTheBindsLead => { const byPoint = new Map<string, string[]>(); for (const line of lines) { const base = longestProperPrefixOfTheSameDevice(lines, line); if (base === undefined) continue; const rest = line.root.slice(base.length); for (const mount of lines.filter((m) => m.device === line.device && m.root === base)) byPoint.set(line.point, [...(byPoint.get(line.point) ?? []), join(mount.point, rest)]); } return byPoint; };
+/// const whereTheBindsLead = (lines: MountLine[]): WhereTheBindsLead => { const byPoint = new Map<string, string[]>(); for (const line of lines) { for (const base of lines) { if (base.device !== line.device || !line.root.startsWith(base.root)) continue; const rest = line.root.slice(base.root.length); if (rest === '') continue; const sources = byPoint.get(line.point) ?? []; const source = join(base.point, rest); if (!sources.includes(source)) sources.push(source); byPoint.set(line.point, sources); } } return byPoint; };
 /// ```
 pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead {
     // What: `by_point` collects, for each mount point of a subtree, the folders of this namespace its source names.
@@ -324,65 +324,41 @@ pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead {
     // ```
     let mut by_point: HashMap<PathBuf, Vec<PathBuf>> = HashMap::new();
     for line in lines {
-        // What: `base_root` is the root of the innermost mount of this line's own file system that stands above the folder
-        // this line shows, and `None` when the table holds no such mount.
-        // Why: the root field is a path inside the file system and not in this namespace, so it names a folder of this
-        // namespace only once a mount of that same file system is found to place it under.
+        // What: `rest_of_the_root` is this line's root with the root of each mount of its own file system taken off, one entry a
+        // mount, and it is where the folders of this namespace start from.
+        // Why: each of those mounts places that root in this namespace, and every one of them is a folder the register or the
+        // record may name.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let baseRoot: string | undefined = undefined
+        // for (const base of lines.filter((m) => m.device === line.device)) { const rest = line.root.slice(base.root.length); ... }
         // ```
-        let mut base_root: Option<&Path> = None;
-        for candidate in lines {
-            if candidate.device != line.device {
+        for base in lines {
+            if base.device != line.device {
                 continue;
             }
-            if !is_a_proper_prefix(&candidate.root, &line.root) {
-                continue;
-            }
-            // What: `candidate.root.components().count() > kept.components().count()` keeps the longest of the roots that stand
-            // above this one.
-            // Why: a file system can be mounted at two folders of one namespace, and the innermost mount is the one whose
-            // mount point plus the rest of the root is a folder reached from this namespace's root.
+            // What: `rest` is this line's root with the base's root taken off, and `Err` is a root that does not start with it.
+            // Why: a mount of another subtree places no folder this mount shows, and the question about it would be about no folder.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (baseRoot === undefined || candidate.root.length > baseRoot.length) baseRoot = candidate.root
+            // const rest = line.root.startsWith(base.root) ? line.root.slice(base.root.length) : undefined; if (rest === undefined) continue
             // ```
-            if base_root.is_none_or(|kept| {
-                return candidate.root.components().count() > kept.components().count();
-            }) {
-                base_root = Some(candidate.root.as_path());
-            }
-        }
-        // What: `found` is the root that stands above this line's root, and `None` ends this line's question.
-        // Why: a line whose file system has no mount above its own root shows a folder this namespace cannot place, so
-        // nothing about it can be matched with the record.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = baseRoot; if (found === undefined) continue
-        // ```
-        let Some(found) = base_root else {
-            continue;
-        };
-        // What: `rest` is this line's root with the folder above it taken off, which is the way down from that mount's own
-        // mount point.
-        // Why: the folder of this namespace is that mount's mount point plus exactly this part.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const rest = line.root.slice(found.length)
-        // ```
-        let Ok(rest) = line.root.strip_prefix(found) else {
-            continue;
-        };
-        for base in lines {
-            if base.device != line.device || base.root.as_path() != found {
+            let Ok(rest) = line.root.strip_prefix(&base.root) else {
+                continue;
+            };
+            // What: `rest.as_os_str().is_empty()` skips the line whose root is this root itself.
+            // Why: two lines whose roots are one folder are two mounts of one subtree, and neither places the other; the folder this
+            // mount shows is then no folder below the other mount.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (rest === '') continue
+            // ```
+            if rest.as_os_str().is_empty() {
                 continue;
             }
-            // What: `source` is the folder of this namespace that this line shows: the mount point of the file system plus the
+            // What: `source` is the folder of this namespace that this mount shows: this mount's point of the file system plus the
             // folder inside it.
             // Why: it is the folder the register and the record have to be asked about, and the folder a person can mount.
             //
@@ -400,8 +376,8 @@ pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead {
             // ```
             let sources: &mut Vec<PathBuf> = by_point.entry(line.point.clone()).or_default();
             // What: `sources.contains(&source)` keeps one entry per folder.
-            // Why: two mounts of one file system can both stand at the same folder, and asking the record twice costs a lookup
-            // for nothing.
+            // Why: two mounts of one file system can both stand at the same folder, and asking the record twice costs a lookup for
+            // nothing.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -412,53 +388,8 @@ pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead {
             }
         }
     }
-    // What: `WhereTheBindsLead` is the answer, with every mount point of a subtree that the table could place.
-    // Why: the rule looks a mount point up in it and asks the register and the record about the folders it finds.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return byPoint
-    // ```
     return WhereTheBindsLead {
         by_point,
-    };
-}
-
-/// What:
-/// `fn is_a_proper_prefix(prefix: &Path, path: &Path) -> bool` says whether every part of `prefix` is a part of `path` and
-/// `path` holds at least one part more.
-/// Why:
-/// A mount of a whole file system has the root `/`,
-/// which is a prefix of every root,
-/// and a mount whose root is its own root shows nothing that stands below another mount.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isAProperPrefix = (prefix: string, path: string): boolean => path.startsWith(prefix) && path !== prefix
-/// ```
-fn is_a_proper_prefix(
-    prefix: &Path,
-    path: &Path,
-) -> bool {
-    return match path.strip_prefix(prefix) {
-        // What: `!rest.as_os_str().is_empty()` keeps the answer `true` only when the rest of the path is not empty, which is
-        // what makes the prefix proper.
-        // Why: two lines whose roots are the same folder are two mounts of one subtree and neither place the other, and
-        // joining the rest of an empty path would name the mount point itself.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Ok: (rest) => rest !== ''
-        // ```
-        Ok(rest) => !rest.as_os_str().is_empty(),
-        // What: `Err(_)` is a path that does not start with the prefix, which is no prefix of it at all.
-        // Why: a mount of another subtree names no folder below this one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Err: () => false
-        // ```
-        Err(_) => false,
     };
 }
 

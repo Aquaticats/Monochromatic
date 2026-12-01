@@ -23,6 +23,12 @@
 //! (Medium 2 of the second-pass read of `0.1.5-alpha.27`,
 //! where a stray folder written into the bare mount point stood between the mount point and the path,
 //! and was the only folder the rule asked about).
+//! The first of those is asked of where a mount leads as well as of the folder itself:
+//! a bind mount's point is the root of a mount now,
+//! and the folders its line shows come from a file system that may be away,
+//! so the folders at or above where the bind leads are asked about rather than passed over
+//! (H-2 of the second-pass read of `0.1.5-alpha.30`,
+//! `src/lean_mounts/where_a_bind_mount_leads.rs`).
 //! It sits in a file of its own because `src/lean_mounts.rs` has no code line left for it (`rust/max-lines`,
 //! 300).
 //!

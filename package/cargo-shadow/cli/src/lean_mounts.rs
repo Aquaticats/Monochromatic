@@ -26,8 +26,15 @@
 //! The folders are asked about under the spelling the path was given and under the spelling its symbolic links lead to,
 //! because a link to a folder below a mount point names that folder and stands on neither the mount point nor any folder above it
 //! (H-2 of the second-pass read of `0.1.5-alpha.29`).
+//! A folder that a file system is mounted at now is passed over,
+//! and one whose mount shows a folder of another file system is not:
+//! a bind mount stands on a file system of its own while the folders it shows come from one that may be away,
+//! so the folders at or above where the bind leads are asked about as well
+//! (H-2 of the second-pass read of `0.1.5-alpha.30`).
 //! The rule is written in `src/lean_mounts/absence.rs`,
 //! the two files a host declares and mounts its file systems through in `src/lean_mounts/declared_and_mounted.rs`,
+//! what a line of the mount table says about the folder inside its file system and where a bind mount leads in
+//! `src/lean_mounts/where_a_bind_mount_leads.rs`,
 //! and this tool's own record of the mount points it has seen in `src/lean_mounts/remembered_mount_points.rs`,
 //! because `src/lean_identity.rs` has no code line left to hold them (`rust/max-lines`,
 //! 300).

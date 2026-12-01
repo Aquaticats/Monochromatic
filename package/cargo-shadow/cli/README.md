@@ -2619,9 +2619,6 @@ Six mechanisms
   a mount point that neither the register nor the record names,
   where a file system was mounted once and no pass of this tool ever saw it mounted,
   still reads as gone with whatever stands on it;
-  a path reached under another spelling through a bind mount,
-  which no fixture can build without mounting anything,
-  is not matched with the record at all;
   and a mount point whose folder went with its dataset and that no line of the record names reads as gone
   for a path a pass asks about only through a folder below it.
   What an earlier pass left open is answered:
@@ -2631,6 +2628,18 @@ Six mechanisms
   because the folders above the folder a link leads to are asked about as well as the folders the path spells,
   and a link that stands beside the mount point and points into a stray folder below it is answered by the mount point
   (H-2 of the second-pass read of `0.1.5-alpha.29`);
+  a path reached under another spelling through a bind mount is matched with the record by where the bind leads:
+  the table's line for a mount of a folder of a file system names that folder in its fourth field,
+  the folders at or above that folder of every mount of the same file system are asked about,
+  and a workspace below a bind mount of a folder the record names is kept while the file system it lies in is away
+  (`src/lean_mounts/where_a_bind_mount_leads.rs`,
+  H-2 of the second-pass read of `0.1.5-alpha.30`);
+  a bind mount of a folder of a file system that is mounted now answers nothing new,
+  so a workspace deleted from inside such a folder is still removed,
+  and one whose line no other mount of its file system places answers nothing either,
+  because a bind holds the file system it shows alive and what is missing below it is missing;
+  one bind is followed and no second one inside its folders,
+  so a bind mount that stands among the folders above where another bind leads is passed over as mounted;
   a link that leads nowhere keeps what lies under it and names the link;
   and the one folder a pass asks about on purpose,
   the build base,
@@ -2639,6 +2648,18 @@ Six mechanisms
   Asking about both spellings costs one resolution of the path and one of the folder that held it,
   each kept for the rest of the pass,
   and the folders the two spellings share are asked about once.
+  Asking about where a bind mount leads costs one lookup of the mount point in the table the pass read,
+  and five `statx` calls for a path a bind mount stands above:
+  one resolution of the folder where the bind leads,
+  and the kernel's answer about the folders above it,
+  each kept for the rest of the pass.
+  A dry pass over 4,001 trees on a rented machine made the same `statx` calls before and after,
+  because no bind mount stood above any of those trees,
+  and the pass with the match was 0.9256 to 1.0387 times the pass before it,
+  which is inside the spread of that machine's own arm against itself,
+  which was 593 to 645 ms
+  (`doc/the-workspace-reached-through-a-bind-mount-2026-12-01.md`,
+  section "Step 4").
   The record closes the first of those on any machine whose passes ran while the file system was mounted,
   which is every pass but the first after an outage here,
   and it does not close it for that first pass:
