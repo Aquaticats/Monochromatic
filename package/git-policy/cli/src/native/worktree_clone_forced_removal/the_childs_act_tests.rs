@@ -182,8 +182,27 @@ static A_NAMESPACE_READ_THIS_MODULE_NEVER_ASKS: ANamespaceReadThisModuleNeverAsk
 /// The act one line is made for,
 /// over the slot and the clone this module states.
 fn the_act() -> TheActTheArmMakes<'static> {
+    return the_act_for(SLOT);
+}
+
+/// What:
+///  The act one line is made for,
+///  over the slot a control hands it and the clone this module states.
+/// Why:
+///  The line prints the slot inside a command,
+///  so a control that tries an awkward value has to build the act from that value,
+///  and the rest of the act is the same in every arm.
+///  The lifetime is the slot's own,
+///  because the act borrows the slot rather than copying it,
+///  which is what the release's own request does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theActFor = (slot: string): TheActTheArmMakes => ({ slot, dataset: DATASET, holders: [], ... });
+/// ```
+fn the_act_for<'a>(slot: &'a str) -> TheActTheArmMakes<'a> {
     return TheActTheArmMakes {
-        slot: SLOT,
+        slot,
         dataset: DATASET,
         common_dir: Path::new("/repo/.git"),
         dataset_guid: 7,
@@ -762,4 +781,75 @@ fn the_child_files_no_report_for_a_rest_that_stopped() {
         vec![String::from(A_STOP_SENTENCE)],
         "the lines hold the sentence the rest stopped with and no report line"
     );
+}
+
+/// What:
+///  The one command the line prints names the slot as exactly one shell word,
+///  with the two words that end `git worktree remove`'s options before it,
+///  for every awkward value a slot may hold.
+/// Why:
+///  This line is what a person reads instead of a removal's report,
+///  and it tells them to run a command whose operand is the slot they typed.
+///  A slot is a folder name that may hold a space,
+///  a quote,
+///  a `$`,
+///  a `;` or a line break,
+///  and printed bare such a value reaches Git as several operands or as shell syntax,
+///  while one that begins with a dash reaches it as an option.
+///  Measured on Git 2.56.1:
+///  `git worktree remove -rf` read `-rf` as options and refused with its usage,
+///  and `git worktree remove -- -rf` removed that worktree.
+///  Both sentences are issue 6818's own report of the first two.
+///  The words are read back from the line by the library's own test-only parser,
+///  whose reading is held against a real shell's,
+///  so the assertion is about the bytes a person copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const value of everyValue()) {
+///   const said = theLineNamingAChild(theActFor(value.toString('utf8')), reasons, theChild(), receipt);
+///   expect(wordsOf(commandOf(said, 'git worktree remove'))).toEqual([...'git worktree remove --'.split(' '), value]);
+/// }
+/// ```
+#[test]
+fn the_command_the_line_prints_names_the_slot_as_one_word() {
+    use crate::testing::a_printed_command_and_its_words::{
+        command_of,
+        every_value,
+        expect_words,
+    };
+    let receipt: PathBuf = PathBuf::from(
+        "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
+    );
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
+    for value in every_value() {
+        // What: the slot as the line's own parameter carries it, a text.
+        // Why:  a byte that is not UTF-8 reaches a text as the replacement character,
+        //       so the word the line prints is the word this control must compare with.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = value.toString('utf8'); // the replacement characters included
+        // ```
+        let slot: String = String::from_utf8_lossy(value.as_slice()).into_owned();
+        let act: TheActTheArmMakes<'_> = the_act_for(slot.as_str());
+        let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+        let command: String = command_of(said.as_str(), "git worktree remove");
+        // What: the words that command must present: the program, the two words that end its options, and the slot.
+        // Why:  one list says the whole set, and its last entry is the value's own bytes rather than a text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expected = ['git', 'worktree', 'remove', '--'].map(Buffer.from).concat(Buffer.from(slot));
+        // ```
+        let expected: Vec<Vec<u8>> = vec![
+            b"git".to_vec(),
+            b"worktree".to_vec(),
+            b"remove".to_vec(),
+            b"--".to_vec(),
+            slot.as_bytes().to_vec(),
+        ];
+        expect_words(command.as_str(), expected.as_slice())
+            .unwrap_or_else(|error| panic!("the line about {value:?}: {error}\nsentence: {said}"));
+    }
 }

@@ -55,6 +55,8 @@ use crate::index_reset_tree::{
 /// Where a new entry's stat data comes from,
 /// and the proof that answers with the worktree's.
 use crate::index_reset_worktree_stat::LandingStat;
+/// The stat data the index the commit was staged through can vouch for.
+use crate::index_reset_worktree_stat_carried::CarriedStat;
 use crate::index_reset_worktree_stat_source::WorktreeStat;
 /// The object hash the file is written in.
 use crate::repo_read_layout::ObjectFormat;
@@ -79,6 +81,7 @@ fn reset_file(
     paths: IndexPaths<'_>,
     built: &Path,
     times: Option<(std::time::SystemTime, std::time::SystemTime)>,
+    staging: Option<&Path>,
 ) -> Option<Vec<Vec<u8>>> {
     let around: Surroundings = surroundings(git, repository)?;
     let (mut index, stamp) = read_index(built, around.layout.object_format)?;
@@ -138,8 +141,26 @@ fn reset_file(
         };
     let hashed: std::cell::Cell<u64> = std::cell::Cell::new(0);
     let indexed: Vec<Vec<u8>> = indexed_attribute_directories(&index, tree.as_slice());
-    let source: LandingStat<'_> =
+    let proof: LandingStat<'_> =
         LandingStat::new(&root, &target, stamp, &hashed, indexed.as_slice());
+    // What:
+    //  Where the stat data of a written entry comes from, now that the index the commit was staged through can answer for
+    //  a path: the record that index took from the file, or this landing's own proof where it cannot.
+    // Why:
+    //  The staged index already hashed the file, so its record spares the landing one open, one read and one hash a path
+    //  inside its index lock, and every path it cannot vouch for keeps exactly the answer the proof gave before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = new CarriedStat({ root: worktreeRoot, staging, format, stamp, proof });
+    // ```
+    let source: CarriedStat<'_> = CarriedStat::new(
+        around.layout.worktree_root.as_path(),
+        staging,
+        around.layout.object_format,
+        stamp,
+        &proof,
+    );
     reset_paths(
         &mut index,
         names.as_slice(),
@@ -185,16 +206,18 @@ fn reset_file(
 /// the repository,
 /// the commit,
 /// the paths,
-/// the copy and its times.
+/// the copy and its times,
+/// and the index the commit was staged through.
 pub(super) fn reset_file_guarded(
-    (git, repository, new, paths, built, times): (
+    (git, repository, new, paths, built, times, staging): (
         &GitContext,
         &Path,
         &str,
         IndexPaths<'_>,
         &Path,
         Option<(std::time::SystemTime, std::time::SystemTime)>,
+        Option<&Path>,
     )
 ) -> Option<Vec<Vec<u8>>> {
-    return reset_file(git, repository, new, paths, built, times);
+    return reset_file(git, repository, new, paths, built, times, staging);
 }

@@ -762,7 +762,13 @@ and a program between its shadows handed the marker on."
 The count a real tool's own children inherit bounds them the same way:
 a chain of programs that keep handing the call on,
 whether by an `exec` or by a child start,
-reaches no ninth shadow.
+reaches no ninth shadow,
+because every start writes the next number into the marker the next start reads
+(`mark_start` in `src/shadow_identity/arrival_marker.rs`,
+which counts the marker it inherited and writes that count plus one).
+A program between the shadows that clears the environment hands on no marker,
+and the shadow it starts begins a count of its own,
+so a chain that loses the marker that way is bounded again from that start.
 The quote is what `0.1.5-alpha.28` printed;
 the line has changed since,
 and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
@@ -2584,8 +2590,10 @@ Six mechanisms
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   because no pass drops a line and a person removes one when nothing will be mounted there again
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
-  and a pass whose record,
-  register or table cannot be read keeps everything and says which file it was.
+  and a pass whose record or table cannot be read keeps everything and says which file it was,
+  where a register it cannot read keeps nothing:
+  one line names the register,
+  and a folder that holds entries and that only the register's row would have named then reads as a folder a workspace was deleted from.
   [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
   says what each way of asking a host about its mounts costs and what each one reads wrongly.
   The same state reaches the toolchains pass through the pin files:
@@ -3109,8 +3117,13 @@ What a person needs from this section:
   prints one line naming the file,
   and leaves the record as it was,
   because no later pass reads a record cut short:
-  every pass keeps every age unweighed until a person removes that file,
+  a text a power cut stopped inside the last line ends without a line feed,
+  and this version reads no such text as the record,
+  so every pass keeps every age unweighed until a person removes that file,
   which is the High 4 of the second-pass read of `0.1.5-alpha.29`.
+  A record an older release wrote ends with a line feed,
+  which is what a whole record ends with here,
+  so the step a write that finished left is weighed as it was written.
   A record that is not there at all is the ordinary first pass,
   which trusts the clock and says nothing.
   A first pass cannot tell whether the clock was stepped before it,
@@ -3119,13 +3132,20 @@ What a person needs from this section:
   so the pass after it compares the same already-moved clock and trusts it,
   and the removal would only come one pass later.
   Three of those states are stated limits of the bar for turning the cleanup service on:
-  a first pass,
-  the first pass after a reboot,
+  a first pass on an account,
+  or the pass after the file `lean-clock` was removed by hand;
+  the first pass after a reboot;
   and a machine with no state directory to keep the record in,
   because in each of them no earlier reading of the clock exists to compare with.
   The owner accepted them on 2026-12-01,
   as they accepted the mount-point state,
   and nothing about the rule changes.
+  What they can cost,
+  in the owner's own words:
+  "a clock set forward by days before the tool's first pass,
+  before a reboot,
+  or on a machine with no state folder can make a pass delete things that look old only because of the step,
+  and no line says so."
   An unreadable record is not among them:
   it still withholds a pass.
   The decision is in
@@ -3234,6 +3254,16 @@ and each of the two long passes continues where it stopped:
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
   A pass that saw nothing new writes nothing,
   and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
+  The last line of the file is a line of its own,
+  `# end of the record: every line above it was written by one pass`,
+  so a text a write a power cut stopped inside its last line ends without a line feed,
+  and a text a write stopped exactly between two lines cannot be told from a record an older release wrote:
+  both are read,
+  and the pass writes the mark into the file,
+  so the file says it is whole from that pass on and a write that stops in it afterwards ends without the mark.
+  What that leaves open is the line a write stopped at before this version ran:
+  it is gone from the file,
+  and the mark the pass writes says the rest of it was written whole.
   A record a build that bounded the record wrote is read as well:
   a line `mount <ten digits> <path>` names the folder after its second,
   and the pass writes the whole file again as one line a folder,
@@ -3249,10 +3279,15 @@ and each of the two long passes continues where it stopped:
   and the staging file's bytes are forced to the disk before the rename gives them the record's name,
   so a power cut between the two cannot leave a record cut short there,
   and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
-  A pass whose record is not there,
-  or is older than a boot,
-  trusts the clock the machine reports and says nothing:
+  A pass whose record is not there trusts the clock the machine reports and says nothing:
   that is the ordinary pass.
+  A record older than a boot is that pass with one thing forgotten:
+  two clocks cannot be compared across a boot,
+  so the pass trusts the clock the machine booted with and drops the step the last pass was counting,
+  and it prints one line saying so whenever there was a step to drop
+  (`src/lean_clock.rs`,
+  the arm that reads a boot clock smaller than the record's,
+  which is silent only when the record counted no step).
   A record that is there and cannot be read,
   or was read and is not one this version writes,
   may hold a step this tool is counting:
@@ -3260,9 +3295,17 @@ and each of the two long passes continues where it stopped:
   so no mechanism of it removes or retires anything,
   one line names the file and tells a person to check the machine's date and then remove it,
   and the record is left as it was,
-  because no later pass reads a record cut short.
-  What makes a record unreadable is one of two things,
-  the same two the read of `0.1.5-alpha.29` counts as the High 4:
+  because no later pass reads a record cut short:
+  a text a power cut stopped inside the last line ends without a line feed,
+  and this version reads no such text as the record,
+  so every pass after a cut file keeps every age unweighed.
+  A record an older release wrote ends with a line feed,
+  which is what a whole record ends with here,
+  so a record a write that finished left is read as it wrote it,
+  and no release's record is refused for this.
+  What makes a record unreadable is one of three things,
+  the same two the read of `0.1.5-alpha.29` counts as the High 4,
+  and the one this version adds to them:
   the file is at the name and could not be read at all,
   because it is a folder,
   a link,
@@ -3271,7 +3314,10 @@ and each of the two long passes continues where it stopped:
   or it was read whole,
   and is not this record,
   because its first line is another tool's or another version's,
-  or because one of the three lines the rule reads is missing or is not a number.
+  or because one of the three lines the rule reads is missing or is not a number;
+  or its text does not end with a line feed,
+  which is what a write a power cut stopped inside its last line leaves,
+  and no release before this one looked for.
   A line whose tag this version does not know is not a fault:
   it is skipped,
   and the pass weighs the clock as the record says.

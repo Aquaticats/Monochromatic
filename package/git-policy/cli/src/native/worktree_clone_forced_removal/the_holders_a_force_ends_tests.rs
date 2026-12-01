@@ -10,6 +10,13 @@
 //!  and no control reads a process it did not start or signals one.
 //!  The session and the ancestry are a fixture's own process table,
 //!  because this machine's session leader is no process a control may end.
+//!  The group the never-end set spares is the one this machine printed for the command the act runs in,
+//!  because the act reads that group for itself,
+//!  and a fixture's own word for it would leave the verdict to where the runner stands (issue 6823).
+//!  Measured on 2026-12-01 on a rented machine:
+//!  with the runner's group a unit's the control passes,
+//!  with a group that names no unit it failed before this fixture stated the group and passes now,
+//!  and with the root of the hierarchy it passes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,6 +47,11 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
+use crate::worktree_clone_forced_removal::the_requesters_unit::{
+    OWN_CONTROL_GROUP_LINE,
+    THE_LINE_LIMIT,
+    the_path_the_line_prints,
+};
 use std::ffi::OsStr;
 use std::os::unix::process::CommandExt as _;
 use std::path::{
@@ -230,6 +242,9 @@ fn ended_within(child: &mut Child) -> bool {
 ///  nor that ancestor, is what ends it.
 ///  A control cannot start a process outside its own control group,
 ///  so this is the shape every child of a control has.
+///  The fixture states the group this machine printed for the command
+///  (`the_group_the_never_end_set_spares`),
+///  so the verdict is the detach whether the runner's own unit lists its child or names none.
 #[test]
 fn a_holder_in_the_removal_s_own_group_takes_the_detach() {
     let (mut holder, _task) = a_holder_of_this_control(true);
@@ -241,11 +256,13 @@ fn a_holder_in_the_removal_s_own_group_takes_the_detach() {
     table.holding(pid, 1, pid, pid, held.started, "sleep");
     let mount: PathBuf = common.join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
+    let own_group: String = the_group_the_never_end_set_spares();
     let task: PathBuf = a_task_of_the_table(
         table.root.as_path(),
         pid,
         mount.as_path(),
         "mnt:[4026532011]",
+        own_group.as_str(),
     );
     let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
         at: String::from("namespace mnt:[4026532011] holds it at the control's own folder"),
@@ -332,11 +349,13 @@ fn a_holder_in_the_commands_own_session_takes_the_detach() {
     table.holding(1, 0, 1, 1, 1, "a fixture");
     let mount: PathBuf = common.join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
+    let own_group: String = the_group_the_never_end_set_spares();
     let task: PathBuf = a_task_of_the_table(
         table.root.as_path(),
         holder_pid,
         mount.as_path(),
         "mnt:[4026532011]",
+        own_group.as_str(),
     );
     let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
         at: String::from("namespace mnt:[4026532011] holds it at the control's own folder"),
@@ -462,11 +481,46 @@ fn a_stat_line(
 }
 
 /// What:
+///  The group the never-end set spares,
+///  as this machine printed it for the command the act runs in.
+/// Why:
+///  The act builds that half of the set from the command's own control-group line
+///  (`the_act_the_removal_asks_for.rs`,
+///  `make_the_act_of_one_requester`),
+///  so a fixture that stated a group of its own word left the verdict to where the runner stood:
+///  a runner in a unit whose tasks list the holder spared it,
+///  and a runner in a group that names no unit spared nothing by that half,
+///  so the act ended the holder in place and the control failed on correct code
+///  (issue 6823).
+///  The control states the group in the one shape every such runner prints,
+///  which is the group the act reads,
+///  so the verdict is the detach where the runner's group is a unit's,
+///  a group that names no unit,
+///  and the root of its hierarchy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = readPlainTextAt(OWN_CONTROL_GROUP_LINE, THE_LINE_LIMIT);   // the group the set spares
+/// ```
+fn the_group_the_never_end_set_spares() -> String {
+    let text: String = crate::foundation::plain_file::read_plain_text_at(
+        Path::new(OWN_CONTROL_GROUP_LINE),
+        THE_LINE_LIMIT,
+    )
+    .expect("this machine prints its own control-group lines");
+    assert!(
+        the_path_the_line_prints(text.as_str()).is_some(),
+        "this machine's own control-group file holds a unified line: {text:?}"
+    );
+    return text;
+}
+
+/// What:
 ///  One holder's task folder in a fixture process table,
 ///  with every read the act makes of it:
 ///  the thread group the kernel prints,
 ///  the namespace link,
-///  the control-group line,
+///  the control-group line the control states,
 ///  and a working directory under the clone.
 /// Why:
 ///  The act weighs the tasks of the namespace the scan named,
@@ -474,13 +528,14 @@ fn a_stat_line(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const task = aTaskOfTheTable(table.root, 4242, '/srv/holder', 'mnt:[4026532011]');
+/// const task = aTaskOfTheTable(table.root, 4242, '/srv/holder', 'mnt:[4026532011]', '0::/a-group');
 /// ```
 fn a_task_of_the_table(
     root: &Path,
     pid: i32,
     mount_point: &Path,
     namespace: &str,
+    control_group: &str,
 ) -> PathBuf {
     let process: PathBuf = root.join(pid.to_string());
     let thread: PathBuf = process.join("task").join(pid.to_string());
@@ -491,7 +546,7 @@ fn a_task_of_the_table(
     std::os::unix::fs::symlink(namespace, process.join("ns").join("mnt"))
         .expect("the process's namespace");
     std::fs::create_dir_all(process.join("fd").as_path()).expect("the process's descriptors");
-    std::fs::write(process.join("cgroup").as_path(), "0::/a-fixture-group\n")
+    std::fs::write(process.join("cgroup").as_path(), control_group)
         .expect("the process's control-group line");
     std::os::unix::fs::symlink(mount_point, process.join("cwd"))
         .expect("the process's working directory");
